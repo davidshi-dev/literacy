@@ -12,6 +12,9 @@ final class CaptureRouter {
     struct Capture: Identifiable {
         let id = UUID()
         let image: CGImage
+        /// When the intent handed us the screenshot; the Shortcut's own time is before this.
+        let receivedAt: ContinuousClock.Instant
+        let decodeTime: Duration
     }
 
     enum State {
@@ -23,12 +26,13 @@ final class CaptureRouter {
     private(set) var state: State = .none
 
     func present(imageData: Data) {
+        let received = ContinuousClock.now
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             state = .unreadable
             return
         }
-        state = .showing(Capture(image: image))
+        state = .showing(Capture(image: image, receivedAt: received, decodeTime: .now - received))
     }
 
     func close() {

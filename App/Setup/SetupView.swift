@@ -10,6 +10,9 @@ struct SetupView: View {
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
     @State private var downloadConfig: TranslationSession.Configuration?
+    #if DEBUG
+    @State private var benchmark = ""
+    #endif
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -36,6 +39,17 @@ struct SetupView: View {
                         }
                     }
                 }
+                #if DEBUG
+                Section("Debug") {
+                    Button("Run translation benchmark") {
+                        benchmark = "Running…"
+                        Task { benchmark = await TranslationBenchmark.run() }
+                    }
+                    if !benchmark.isEmpty {
+                        Text(benchmark).font(.footnote.monospaced()).textSelection(.enabled)
+                    }
+                }
+                #endif
             }
             .navigationTitle("Set up literacy")
             .toolbar {

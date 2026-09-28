@@ -14,7 +14,7 @@ struct TranslatedScreenView: View {
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
         self.onClose = onClose
-        _model = State(initialValue: CaptureViewModel(image: capture.image, pipeline: services.pipeline))
+        _model = State(initialValue: CaptureViewModel(capture: capture, pipeline: services.pipeline))
     }
 
     private var originalVisible: Bool { showOriginal || holding }
@@ -23,6 +23,15 @@ struct TranslatedScreenView: View {
         NavigationStack {
             screenshot
                 .overlay(alignment: .top) { banner }
+                #if DEBUG
+                .overlay(alignment: .bottom) {
+                    if !model.timings.isEmpty {
+                        Text(model.timings).font(.caption2.monospaced()).padding(8)
+                            .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
+                            .foregroundStyle(.white).padding()
+                    }
+                }
+                #endif
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
