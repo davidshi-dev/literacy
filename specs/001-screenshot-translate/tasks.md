@@ -50,11 +50,11 @@ verified by the device checklist in quickstart.md.
 - [x] T010 [P] [US1] Test + implement `Geometry.topLeft(fromVision:)` and normalized→view rect mapping in `Recognition/Geometry.swift`
 - [x] T011 [US1] Test + implement `Passage` and `VisionTextRecognizer` (`.accurate`, `[zh-Hans, en-US]`, keep lines with ≥ 1 Han character, top-to-bottom) in `Recognition/`; fixtures: rendered-Chinese PNGs generated in tests
 - [x] T012 [P] [US1] Test + implement `PassageTranslating`, `TranslationAvailability`, a `FakeTranslator` for tests, and `AppleTranslator` (`TranslationSession(installedSource:target:)`, one batch) in `Translation/`; real-translation test skipped unless the pack is installed
-- [ ] T013 [US1] Implement `CaptureRouter` (in-memory current capture; new capture replaces old; release on close) in `App/Capture/CaptureRouter.swift`
-- [ ] T014 [US1] Implement `TranslateScreenshotIntent` (`IntentFile` image, `supportedModes = .foreground`, undecodable → error state) and `LiteracyShortcuts` per contracts/app-intent.md in `App/Capture/`
-- [ ] T015 [US1] Implement `CaptureViewModel` (recognize → availability → translate; states: loading, noChinese, ready(passages, translated: Bool), error) in `App/Overlay/CaptureViewModel.swift`
-- [ ] T016 [US1] Implement `TranslatedScreenView` (image, overlay per passage with shrink-then-truncate English, toggle button + press-and-hold original, "No Chinese text found", pack-missing banner, close discards capture) in `App/Overlay/TranslatedScreenView.swift`
-- [ ] T017 [US1] Wire app root: capture present → translated view, else placeholder list, in `App/LiteracyApp.swift`
+- [x] T013 [US1] Implement `CaptureRouter` (in-memory current capture; new capture replaces old; release on close) in `App/Capture/CaptureRouter.swift`
+- [x] T014 [US1] Implement `TranslateScreenshotIntent` (`IntentFile` image, `supportedModes = .foreground`, undecodable → error state) and `LiteracyShortcuts` per contracts/app-intent.md in `App/Capture/`
+- [x] T015 [US1] Implement `CaptureViewModel` (recognize → availability → translate; states: loading, noChinese, ready(passages, translated: Bool), error) in `App/Overlay/CaptureViewModel.swift`
+- [x] T016 [US1] Implement `TranslatedScreenView` (image, overlay per passage with shrink-then-truncate English, toggle button + press-and-hold original, "No Chinese text found", pack-missing banner, close discards capture) in `App/Overlay/TranslatedScreenView.swift`
+- [x] T017 [US1] Wire app root: capture present → translated view, else placeholder list, in `App/LiteracyApp.swift`
 - [ ] T018 ⚑ [US1] Run quickstart D1–D4 on iPhone
 
 **Checkpoint**: MVP — read any screen in English.
@@ -72,8 +72,8 @@ verified by the device checklist in quickstart.md.
 - [x] T021 [P] [US2] Test + implement `Crop.jpeg(from:box:)` (8 pt padding, clamp to image, "≤ 600 px long side", JPEG q 0.7) in `Imaging/Crop.swift`
 - [x] T022 [US2] Test + implement SwiftData models `VocabEntry` (`simplified` unique, "Han characters only"; `readings`; `createdAt`; `tier` default `.now`; `learningStatus` `.new`; `sources` cascade, "≥ 1") and `VocabSource` (`sentence`, `cropJPEG` external storage, `origin`, `capturedAt`) plus `PriorityTier`, `LearningStatus`, `CaptureOrigin` in `Vocabulary/`
 - [x] T023 [US2] Test + implement `VocabularyStore` `shared(appGroupID:)`, `inMemory()`, `save(_:source:)` (insert or append source; tier unchanged on re-save; one transaction), `savedSet(among:)` in `Vocabulary/VocabularyStore.swift`
-- [ ] T024 [US2] Implement `WordSheetModel` (tokens, saved marks, selection, merge/split, save selected with crop from current capture) in `App/WordSheet/WordSheetModel.swift`
-- [ ] T025 [US2] Implement `WordSheetView` (passage + translation, rows: characters, pinyin, first definition or "no definition", "✓ saved", select toggles, merge/split controls, Save selected) and present it on passage tap in `App/WordSheet/WordSheetView.swift`
+- [x] T024 [US2] Implement `WordSheetModel` (tokens, saved marks, selection, merge/split, save selected with crop from current capture) in `App/WordSheet/WordSheetModel.swift`
+- [x] T025 [US2] Implement `WordSheetView` (passage + translation, rows: characters, pinyin, first definition or "no definition", "✓ saved", select toggles, merge/split controls, Save selected) and present it on passage tap in `App/WordSheet/WordSheetView.swift`
 - [ ] T026 ⚑ [US2] Run quickstart D5–D7 on iPhone
 
 ---
@@ -85,9 +85,9 @@ verified by the device checklist in quickstart.md.
 **Independent Test**: quickstart D8–D9.
 
 - [x] T027 [US3] Test + implement `VocabularyStore.entries(tier:matching:)` (newest first; match simplified substring, toneless pinyin, case-insensitive definitions), `pushBack` ("now→later→rarely→rarely"), `bringForward` (→ now)
-- [ ] T028 [US3] Implement `ToLearnListView` (count, search, tier filter, tier badge, swipe Push back / Bring forward, no delete) in `App/ToLearn/ToLearnListView.swift`
-- [ ] T029 [P] [US3] Implement `EntryDetailView` (all readings; sources with crop, sentence, date; push back / bring forward) in `App/ToLearn/EntryDetailView.swift`
-- [ ] T030 [US3] Make the list the root when no capture is present in `App/LiteracyApp.swift`
+- [x] T028 [US3] Implement `ToLearnListView` (count, search, tier filter, tier badge, swipe Push back / Bring forward, no delete) in `App/ToLearn/ToLearnListView.swift`
+- [x] T029 [P] [US3] Implement `EntryDetailView` (all readings; sources with crop, sentence, date; push back / bring forward) in `App/ToLearn/EntryDetailView.swift`
+- [x] T030 [US3] Make the list the root when no capture is present in `App/LiteracyApp.swift`
 - [ ] T031 ⚑ [US3] Run quickstart D8–D9 on iPhone
 
 ---
@@ -98,8 +98,8 @@ verified by the device checklist in quickstart.md.
 
 **Independent Test**: fresh install walkthrough, then trigger from another app.
 
-- [ ] T032 [US4] Implement `SetupView` (steps with completion state; Shortcut instructions + open Shortcuts; Action button / Back Tap instructions; language pack via `.translationTask` download prompt), shown on first launch and from settings, in `App/Setup/SetupView.swift`
-- [ ] T033 [P] [US4] Implement `AboutView` with CC-CEDICT attribution (FR-020) in `App/Setup/AboutView.swift`
+- [x] T032 [US4] Implement `SetupView` (steps with completion state; Shortcut instructions + open Shortcuts; Action button / Back Tap instructions; language pack via `.translationTask` download prompt), shown on first launch and from settings, in `App/Setup/SetupView.swift`
+- [x] T033 [P] [US4] Implement `AboutView` with CC-CEDICT attribution (FR-020) in `App/Setup/AboutView.swift`
 - [ ] T034 ⚑ [US4] Fresh-install walkthrough on iPhone
 
 ---

@@ -1,0 +1,88 @@
+import CoreGraphics
+import LiteracyKit
+import SwiftUI
+
+/// The tapped passage broken into words. Select words and save them to To Learn; fix bad
+/// splits with merge (join with next) and split (into characters).
+struct WordSheetView: View {
+    @State private var model: WordSheetModel
+    @Environment(\.dismiss) private var dismiss
+
+    init(passage: Passage, image: CGImage, services: AppServices) {
+        _model = State(initialValue: WordSheetModel(passage: passage, image: image, services: services))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text(model.passage.text).font(.title3)
+                    if let translation = model.passage.translation {
+                        Text(translation).foregroundStyle(.secondary)
+                    }
+                }
+                Section("Words") {
+                    if model.tokens.isEmpty {
+                        Text("No Chinese words in this text").foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
+                        WordRow(token: token,
+                                isSaved: model.saved.contains(token.text),
+                                isSelected: model.selected.contains(index))
+                            .contentShape(.rect)
+                            .onTapGesture { model.toggle(index) }
+                            .swipeActions(edge: .trailing) {
+                                if token.text.count > 1 {
+                                    Button("Split") { model.split(at: index) }.tint(.orange)
+                                }
+                                if index < model.tokens.count - 1 {
+                                    Button("Merge ↓") { model.merge(at: index) }.tint(.indigo)
+                                }
+                            }
+                    }
+                }
+                if let error = model.error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("Words")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(model.selected.isEmpty ? "Save" : "Save \(model.selected.count)") { model.saveSelected() }
+                        .disabled(model.selected.isEmpty)
+                }
+            }
+            .sensoryFeedback(.success, trigger: model.saved)
+        }
+    }
+}
+
+private struct WordRow: View {
+    let token: WordToken
+    let isSaved: Bool
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(token.text).font(.title2)
+                    Text(token.readings.first?.pinyin ?? "").foregroundStyle(.secondary)
+                }
+                Text(token.readings.first?.definitions.first ?? "no definition")
+                    .font(.subheadline)
+                    .foregroundStyle(token.readings.isEmpty ? .tertiary : .secondary)
+                    .lineLimit(2)
+            }
+            Spacer()
+            if isSaved {
+                Label("Saved", systemImage: "checkmark").labelStyle(.titleAndIcon)
+                    .font(.caption).foregroundStyle(.green)
+            }
+        }
+    }
+}

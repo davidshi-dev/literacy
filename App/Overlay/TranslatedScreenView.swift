@@ -1,0 +1,112 @@
+import LiteracyKit
+import SwiftUI
+
+/// The screenshot with English drawn over each Chinese passage. Tap a passage for its words;
+/// the eye button (or press-and-hold anywhere) shows the original.
+struct TranslatedScreenView: View {
+    let services: AppServices
+    let onClose: () -> Void
+    @State private var model: CaptureViewModel
+    @State private var showOriginal = false
+    @State private var holding = false
+    @State private var selected: Passage?
+
+    init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
+        self.services = services
+        self.onClose = onClose
+        _model = State(initialValue: CaptureViewModel(image: capture.image, pipeline: services.pipeline))
+    }
+
+    private var originalVisible: Bool { showOriginal || holding }
+
+    var body: some View {
+        NavigationStack {
+            screenshot
+                .overlay(alignment: .top) { banner }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark", action: onClose)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(originalVisible ? "Show English" : "Show Original",
+                               systemImage: originalVisible ? "character.bubble" : "eye") {
+                            showOriginal.toggle()
+                        }
+                    }
+                }
+        }
+        .task { await model.load() }
+        .sheet(item: $selected) { passage in
+            WordSheetView(passage: passage, image: model.image, services: services)
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var screenshot: some View {
+        let image = Image(decorative: model.image, scale: 1)
+        let aspect = CGFloat(model.image.width) / CGFloat(model.image.height)
+        return ScrollView {
+            image
+                .resizable()
+                .aspectRatio(aspect, contentMode: .fit)
+                .overlay {
+                    GeometryReader { geo in
+                        if case .ready(let passages, _) = model.state, !originalVisible {
+                            ForEach(passages) { passage in
+                                PassageOverlay(passage: passage)
+                                    .frame(width: Geometry.rect(passage.boundingBox, in: geo.size).width,
+                                           height: Geometry.rect(passage.boundingBox, in: geo.size).height)
+                                    .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
+                                              y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
+                                    .onTapGesture { selected = passage }
+                            }
+                        }
+                    }
+                }
+                .onLongPressGesture(minimumDuration: 0.3, perform: {}, onPressingChanged: { holding = $0 })
+        }
+        .background(.black)
+    }
+
+    @ViewBuilder private var banner: some View {
+        switch model.state {
+        case .loading:
+            ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
+        case .noChinese:
+            Text("No Chinese text found").padding().background(.regularMaterial, in: .capsule).padding()
+        case .ready(_, let availability) where availability != .installed:
+            Text("Download Chinese → English in Setup to see translations. Tap text for words.")
+                .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
+        case .failed(let message):
+            Text(message).padding().background(.regularMaterial, in: .capsule).padding()
+        default:
+            EmptyView()
+        }
+    }
+}
+
+private struct PassageOverlay: View {
+    let passage: Passage
+
+    var body: some View {
+        Group {
+            if let translation = passage.translation {
+                Text(translation)
+                    .font(.system(size: 17))
+                    .minimumScaleFactor(0.4)
+                    .lineLimit(2)
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .background(Color(.systemBackground).opacity(0.92))
+                    .foregroundStyle(.primary)
+            } else {
+                Color.accentColor.opacity(0.15)   // untranslated but tappable
+            }
+        }
+        .clipShape(.rect(cornerRadius: 3))
+        .contentShape(.rect)
+        .accessibilityLabel(passage.translation ?? passage.text)
+        .accessibilityAddTraits(.isButton)
+    }
+}
