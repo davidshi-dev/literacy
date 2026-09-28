@@ -20,7 +20,7 @@ public final class VocabEntry {
     @Attribute(.unique) public private(set) var simplified: String
     public private(set) var readings: [Reading]
     public private(set) var createdAt: Date
-    private var tierRaw: Int
+    private(set) var tierRaw: Int
     private var learningStatusRaw: String
     @Relationship(deleteRule: .cascade, inverse: \VocabSource.entry)
     public private(set) var sources: [VocabSource] = []

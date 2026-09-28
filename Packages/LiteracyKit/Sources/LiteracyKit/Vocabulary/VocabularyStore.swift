@@ -48,6 +48,35 @@ public final class VocabularyStore {
         return Set(try context.fetch(descriptor).map(\.simplified))
     }
 
+    /// Newest first. `query` matches characters, toneless pinyin, or English (case-insensitive).
+    public func entries(tier: PriorityTier? = nil, matching query: String? = nil) throws -> [VocabEntry] {
+        var descriptor = FetchDescriptor<VocabEntry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        if let raw = tier?.rawValue {
+            descriptor.predicate = #Predicate { $0.tierRaw == raw }
+        }
+        let entries = try context.fetch(descriptor)
+        guard let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return entries }
+        let plain = Pinyin.plain(query)
+        return entries.filter { entry in
+            entry.simplified.contains(query)
+                || entry.readings.contains { reading in
+                    (!plain.isEmpty && reading.pinyinPlain.contains(plain))
+                        || reading.definitions.contains { $0.localizedCaseInsensitiveContains(query) }
+                }
+        }
+    }
+
+    /// Now → Later → Rarely; Rarely stays Rarely.
+    public func pushBack(_ entry: VocabEntry) throws {
+        entry.tier = PriorityTier(rawValue: entry.tier.rawValue + 1) ?? .rarely
+        try context.save()
+    }
+
+    public func bringForward(_ entry: VocabEntry) throws {
+        entry.tier = .now
+        try context.save()
+    }
+
     public func count() throws -> Int {
         try context.fetchCount(FetchDescriptor<VocabEntry>())
     }

@@ -84,7 +84,7 @@ verified by the device checklist in quickstart.md.
 
 **Independent Test**: quickstart D8–D9.
 
-- [ ] T027 [US3] Test + implement `VocabularyStore.entries(tier:matching:)` (newest first; match simplified substring, toneless pinyin, case-insensitive definitions), `pushBack` ("now→later→rarely→rarely"), `bringForward` (→ now)
+- [x] T027 [US3] Test + implement `VocabularyStore.entries(tier:matching:)` (newest first; match simplified substring, toneless pinyin, case-insensitive definitions), `pushBack` ("now→later→rarely→rarely"), `bringForward` (→ now)
 - [ ] T028 [US3] Implement `ToLearnListView` (count, search, tier filter, tier badge, swipe Push back / Bring forward, no delete) in `App/ToLearn/ToLearnListView.swift`
 - [ ] T029 [P] [US3] Implement `EntryDetailView` (all readings; sources with crop, sentence, date; push back / bring forward) in `App/ToLearn/EntryDetailView.swift`
 - [ ] T030 [US3] Make the list the root when no capture is present in `App/LiteracyApp.swift`
