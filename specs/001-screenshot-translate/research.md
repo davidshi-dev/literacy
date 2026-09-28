@@ -104,3 +104,13 @@ APIs below were verified against the installed iPhoneOS 27.0 SDK (Xcode 27.0) sw
 
 - Translation language packs and the Action button require a physical iPhone. The Translation
   framework is not relied on in the simulator. Device checks are listed in `quickstart.md`.
+
+## Early measurements (2026-09-28, simulator/Mac)
+
+- **Recognition** on a zh.wikipedia screenshot (iPhone simulator, 1206×2622): every Chinese line
+  found with well-aligned boxes, including mixed Chinese/Latin lines and small captions; 4/4 on a
+  hand-labelled sample.
+- **Segmentation** of 北京烤鸭，是源自中国北京的一道全鸭菜式 → 北京 · 烤鸭 · 是 · 源自 · 中国 · 北京 ·
+  的 · 一 · 道 · 全 · 鸭 · 菜式. Differences from hand labels (北京烤鸭, 一道) are defensible splits;
+  SC-004 needs the owner's reference labels before it means anything.
+- **Translation** not yet measured: the Mac and simulator lack the zh-Hans pack.

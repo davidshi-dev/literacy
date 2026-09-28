@@ -33,7 +33,7 @@ verified by the device checklist in quickstart.md.
 
 ## Phase 2: Foundational
 
-- [ ] T007 ⚑ Device spike (throwaway, not merged): minimal `TranslateScreenshotIntent` that shows the received image; build Shortcut Take Screenshot → intent on Action button; confirm it captures the underlying app and arrives in < 1 s. Record result in `research.md` R1
+- [ ] T007 ⚑ Device spike: the real `TranslateScreenshotIntent` is already built, so the spike is just installing it; build Shortcut Take Screenshot → intent on Action button; confirm it captures the underlying app and arrives in < 1 s. Record result in `research.md` R1
 - [x] T008 [P] Test + implement `Pinyin.plain` (search form; tone marks are produced by the build script, e.g. "Tiān qì" → "tianqi") in `Packages/LiteracyKit/Sources/LiteracyKit/Dictionary/Pinyin.swift`
 - [x] T009 Test + implement `Reading`, `DictionaryLookup`, `CEDICTDictionary.bundled()` (SQLite3, read-only, multiple readings per simplified, `[]` when absent) in `Dictionary/`
 
@@ -106,7 +106,7 @@ verified by the device checklist in quickstart.md.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T035 Add `ReferenceSetTests` (skipped when `Tests/Fixtures/reference/` is empty) reporting recognition coverage (≥ 90%) and split accuracy (≥ 85%)
+- [x] T035 Add `ReferenceSetTests` (skipped when `Tests/Fixtures/reference/` is empty) reporting recognition coverage (≥ 90%) and split accuracy (≥ 85%)
 - [ ] T036 ⚑ Collect 20 reference screenshots with owner; run T035; tune (paragraph grouping per R2, `.lowLatency` per R3) if targets missed
 - [ ] T037 ⚑ Run full device checklist D1–D12 including D12 container inspection (SC-005) and timing (SC-001)
 - [ ] T038 Update `research.md` with measured results; close out spec status
