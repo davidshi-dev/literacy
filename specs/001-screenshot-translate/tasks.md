@@ -24,18 +24,18 @@ verified by the device checklist in quickstart.md.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create repo layout (`App/`, `Packages/LiteracyKit/`, `tools/`, `docs/`) and `.gitignore` (ignore `*.xcodeproj`, `.build/`, `Packages/LiteracyKit/Tests/Fixtures/reference/`)
-- [ ] T002 Create `Packages/LiteracyKit/Package.swift` (Swift 6, platforms iOS 26 / macOS 26, resource `Resources/cedict.sqlite`, test target) with a placeholder source so `swift test` runs
-- [ ] T003 [P] Write `tools/build_dict.py`: download CC-CEDICT, parse, convert numbered pinyin to tone marks, compute `pinyin_plain`, write `entries` + `meta` tables per data-model.md to `Packages/LiteracyKit/Sources/LiteracyKit/Resources/cedict.sqlite`
-- [ ] T004 Run `tools/build_dict.py --download`, commit `cedict.sqlite`, record CEDICT release in `meta`
-- [ ] T005 [P] Write `docs/LICENSES.md` (CC-CEDICT CC BY-SA 4.0, attribution text, share-alike note)
-- [ ] T006 Write `project.yml` (XcodeGen): `Literacy` iOS app target, iOS 26, bundle ID `com.davidshi.literacy`, depends on LiteracyKit, App Group entitlement `group.com.davidshi.literacy`; `App/LiteracyApp.swift` stub; verify `xcodegen generate` + `xcodebuild build` for generic iOS
+- [x] T001 Create repo layout (`App/`, `Packages/LiteracyKit/`, `tools/`, `docs/`) and `.gitignore` (ignore `*.xcodeproj`, `.build/`, `Packages/LiteracyKit/Tests/Fixtures/reference/`)
+- [x] T002 Create `Packages/LiteracyKit/Package.swift` (Swift 6, platforms iOS 26 / macOS 26, resource `Resources/cedict.sqlite`, test target) with a placeholder source so `swift test` runs
+- [x] T003 [P] Write `tools/build_dict.py`: download CC-CEDICT, parse, convert numbered pinyin to tone marks, compute `pinyin_plain`, write `entries` + `meta` tables per data-model.md to `Packages/LiteracyKit/Sources/LiteracyKit/Resources/cedict.sqlite`
+- [x] T004 Run `tools/build_dict.py --download`, commit `cedict.sqlite`, record CEDICT release in `meta`
+- [x] T005 [P] Write `docs/LICENSES.md` (CC-CEDICT CC BY-SA 4.0, attribution text, share-alike note)
+- [x] T006 Write `project.yml` (XcodeGen): `Literacy` iOS app target, iOS 26, bundle ID `com.davidshi.literacy`, depends on LiteracyKit, App Group entitlement `group.com.davidshi.literacy`; `App/LiteracyApp.swift` stub; verify `xcodegen generate` + `xcodebuild build` for generic iOS
 
 ## Phase 2: Foundational
 
 - [ ] T007 ⚑ Device spike (throwaway, not merged): minimal `TranslateScreenshotIntent` that shows the received image; build Shortcut Take Screenshot → intent on Action button; confirm it captures the underlying app and arrives in < 1 s. Record result in `research.md` R1
-- [ ] T008 [P] Test + implement `Pinyin` helpers (numbered → tone marks, plain form for search, e.g. "Tiān qì" → "tianqi") in `Packages/LiteracyKit/Sources/LiteracyKit/Dictionary/Pinyin.swift`
-- [ ] T009 Test + implement `Reading`, `DictionaryLookup`, `CEDICTDictionary.bundled()` (SQLite3, read-only, multiple readings per simplified, `[]` when absent) in `Dictionary/`
+- [x] T008 [P] Test + implement `Pinyin.plain` (search form; tone marks are produced by the build script, e.g. "Tiān qì" → "tianqi") in `Packages/LiteracyKit/Sources/LiteracyKit/Dictionary/Pinyin.swift`
+- [x] T009 Test + implement `Reading`, `DictionaryLookup`, `CEDICTDictionary.bundled()` (SQLite3, read-only, multiple readings per simplified, `[]` when absent) in `Dictionary/`
 
 **Checkpoint**: package builds and tests run on the Mac; spike confirms the trigger path.
 
