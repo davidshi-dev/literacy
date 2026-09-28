@@ -40,7 +40,7 @@ struct ToLearnListView: View {
                 }
             }
             .navigationTitle("To Learn (\(entries.count))")
-            .navigationSubtitle(services.languages.pairName)
+            .navigationSubtitle(services.languages.listName)
             .searchable(text: $query, prompt: services.languages.language.searchPrompt)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

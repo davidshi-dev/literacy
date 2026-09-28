@@ -24,8 +24,10 @@ final class LanguageSettings {
     var learningName: String { language.displayName }
     var nativeName: String { LanguageNames.english(pair.native) }
     var nativeShortName: String { LanguageNames.englishShort(pair.native) }
-    /// "Chinese (Simplified) → French"
+    /// "Chinese (Simplified) → French": the translation direction, for language downloads.
     var pairName: String { "\(learningName) → \(nativeName)" }
+    /// "French → Chinese (Simplified)": from the owner's language to the one being learned.
+    var listName: String { "\(nativeName) → \(learningName)" }
 
     /// Shown under definitions when they aren't in the owner's language (CC-CEDICT is English only).
     var definitionsNote: String? {
