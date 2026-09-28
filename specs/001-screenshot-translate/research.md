@@ -135,5 +135,6 @@ give ≤ 20%.
 **Decision**: warm the model at launch (AppServices) and stream translations line by line
 (CapturePipeline.updates). Measured on a 12-line screenshot, cold launch: first English at
 1.1–1.5 s after the screenshot arrives (was ~4.1 s), all lines at 4.4–4.7 s. SC-001 ("fully
-shown < 3 s") is not met for 12+ lines; the screen is usable from ~1.3 s. The Shortcut adds
-~4 s before the app receives the image, outside the app's control.
+shown < 3 s") is not met for 12+ lines; the screen is usable from ~1.3 s. (An earlier note
+attributed ~4 s to the Shortcut; that came from comparing two different measurements and was
+wrong — no Shortcut delay has been measured.)

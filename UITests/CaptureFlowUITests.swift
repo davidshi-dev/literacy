@@ -21,10 +21,7 @@ final class CaptureFlowUITests: XCTestCase {
         XCTAssertTrue(word.waitForExistence(timeout: 5), "word sheet lists 天气")
         word.tap()
         app.buttons["Save 1"].tap()
-        let savedMark = app.descendants(matching: .any)["Saved"]
-        if !savedMark.waitForExistence(timeout: 5) { print("TREE\n" + app.debugDescription) }
-        XCTAssertTrue(savedMark.exists, "word is marked saved")
-        print("TREE\n" + app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["Saved"].waitForExistence(timeout: 5), "word is marked saved")
 
         app.buttons["Done"].tap()
         app.buttons["Close"].tap()

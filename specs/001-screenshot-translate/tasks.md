@@ -120,7 +120,7 @@ verified by the device checklist in quickstart.md.
 - [x] T041 [US2] Translated view: "Add all on screen" with added-count alert (FR-013b)
 - [x] T042 Latency: availability check runs concurrently with recognition in `CapturePipeline`
 - [x] T043 Latency: warm-up at launch + streaming translations (first English 1.1–1.5 s; see research.md)
-- [ ] T044 First launch: attach setup sheet to root so an arriving capture can replace the list
+- [x] T044 First launch: setup sheet attached to root so an arriving capture can replace the list (UI test passes 3/3 on fresh installs)
 
 ---
 

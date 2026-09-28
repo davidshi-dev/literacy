@@ -231,6 +231,8 @@ from another app afterward.
 
 - **SC-001**: From pressing the trigger, the translated view is fully shown in under 3 seconds for
   a typical screen (≤ 20 passages) on the owner's iPhone.
+  **Status (2026-09-28): unmet.** Measured on a 12-line screen: first English at 1.1–1.5 s, all
+  lines at 4.4–4.7 s, limited by on-device translation (~290 ms/line, serial). See research.md.
 - **SC-002**: On a reference set of 20 real Chinese screenshots (chats, web, social, menus), at
   least 90% of visible Chinese passages are recognized and overlaid.
 - **SC-003**: Saving a word takes at most 3 taps after the translated view appears (tap passage,
