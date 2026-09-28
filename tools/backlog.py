@@ -54,8 +54,9 @@ def main():
         if r.get("expected"):
             lines += [f"**Expected:** {r['expected'].strip()}", ""]
         lines += [f"- Screen: {r['screen']}", f"- Version: {r['appVersion']}", f"- Filed: {r['createdAt']}"]
-        if r.get("timings"):
-            lines.append(f"- Timings: `{r['timings']}`")
+        if r.get("telemetry"):
+            lines.append("- Telemetry at filing time:")
+            lines += [f"  - `{e['summary']}`" for e in r["telemetry"]]
         image = INBOX / f"{r['id']}.png"
         if image.exists():
             lines.append(f"- Screen image (local only, gitignored): `backlog/inbox/{image.name}`")

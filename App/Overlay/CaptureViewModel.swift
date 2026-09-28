@@ -27,11 +27,13 @@ final class CaptureViewModel {
     let image: CGImage
     private let capture: CaptureRouter.Capture
     private let pipeline: CapturePipeline
+    private let languagePairID: String
 
-    init(capture: CaptureRouter.Capture, pipeline: CapturePipeline) {
+    init(capture: CaptureRouter.Capture, pipeline: CapturePipeline, languagePairID: String) {
         self.capture = capture
         self.image = capture.image
         self.pipeline = pipeline
+        self.languagePairID = languagePairID
     }
 
     func load() async {
@@ -41,18 +43,28 @@ final class CaptureViewModel {
             var parts = ["decode \(Self.format(capture.decodeTime))", "to view \(Self.format(viewStart))"]
             // Stage times are cumulative from the start of recognition.
             parts += laps.all.map { "\($0.0.rawValue) @\(Self.format($0.1))" }
-            if case .ready(let passages, _) = state { parts.append("\(passages.count) passages") }
+            var passageCount = 0
+            if case .ready(let passages, _) = state { passageCount = passages.count; parts.append("\(passageCount) passages") }
             parts.append("total \(Self.format(.now - capture.receivedAt))")
             timings = parts.joined(separator: " · ")
             Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
-            #if DEBUG
-            Diagnostics.append("capture " + timings)
-            #endif
+            let outcome: TelemetryOutcome = switch state {
+            case .ready: .ready
+            case .noLearnableText: .noLearnableText
+            case .failed, .loading: .failed
+            }
+            let stages = Dictionary(laps.all.map { ($0.0.rawValue, $0.1) }, uniquingKeysWith: { _, last in last })
+            try? TelemetryStore.app.record(TelemetryEvent(languagePairID: languagePairID, stages: stages,
+                passageCount: passageCount, outcome: outcome, appVersion: AppVersion.current))
         }
         translating = true
         defer { translating = false }
         do {
-            for try await update in pipeline.updates(on: image, report: { laps.add($0, $1) }) {
+            for try await update in pipeline.updates(on: image, report: { laps.add($0, $1) },
+                                                      onError: { stage, error in
+                try? TelemetryStore.app.record(TelemetryErrorEntry(stage: stage?.rawValue, error: error,
+                    languagePairID: languagePairID, appVersion: AppVersion.current))
+            }) {
                 switch update {
                 case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability): state = .ready(passages, translationAvailability: availability)

@@ -83,7 +83,9 @@ private struct ReportDetailView: View {
                 LabeledContent("Screen", value: report.screen)
                 LabeledContent("Version", value: report.appVersion)
                 LabeledContent("Filed", value: report.createdAt.formatted())
-                if let timings = report.timings { Text(timings).font(.caption.monospaced()) }
+                ForEach(report.telemetry ?? [], id: \.self) { entry in
+                    Text(entry.summary).font(.caption.monospaced())
+                }
             }
         }
         .navigationTitle(report.kind == .bug ? "Bug" : "Feature")

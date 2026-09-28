@@ -31,18 +31,24 @@ public struct CapturePipeline: Sendable {
 
     /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
     /// per translation received. `report` receives stage durations (SC-001 diagnostics).
+    /// `onError` receives the stage in progress (if known) and the error, once, right before it
+    /// is re-thrown — for telemetry (spec 006 FR-002), independent of the stream's own error.
     public func updates(on image: CGImage,
-                        report: @escaping @Sendable (Stage, Duration) -> Void = { _, _ in })
+                        report: @escaping @Sendable (Stage, Duration) -> Void = { _, _ in },
+                        onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
+                var currentStage: Stage?
                 do {
                     let clock = ContinuousClock()
                     let start = clock.now
                     // The availability check (~200 ms on device) runs alongside recognition.
                     async let availabilityCheck = translator.availability()
+                    currentStage = .recognize
                     var passages = try await recognizer.passages(in: image)
                     report(.recognize, clock.now - start)
+                    currentStage = .availability
                     let availability = await availabilityCheck
                     report(.availability, clock.now - start)
                     guard !passages.isEmpty else {
@@ -57,6 +63,7 @@ public struct CapturePipeline: Sendable {
                     }
                     let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
                     var first = true
+                    currentStage = .translate
                     for try await (id, translation) in translator.translations(for: passages) {
                         guard let i = index[id] else { continue }
                         passages[i].translation = translation
@@ -66,6 +73,7 @@ public struct CapturePipeline: Sendable {
                     report(.translate, clock.now - start)
                     continuation.finish()
                 } catch {
+                    onError(currentStage, error)
                     continuation.finish(throwing: error)
                 }
             }

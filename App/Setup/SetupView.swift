@@ -1,6 +1,7 @@
 import LiteracyKit
 import SwiftUI
 import Translation
+import os
 
 /// One-time steps: build the Shortcut, bind it to a trigger, download the language pack.
 /// iOS can't report Shortcut state, so those two steps are ticked by the user.
@@ -43,7 +44,7 @@ struct SetupView: View {
                         benchmark = "Running…"
                         Task {
                             benchmark = await TranslationBenchmark.run()
-                            Diagnostics.append("benchmark\n" + benchmark)
+                            Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(benchmark, privacy: .public)")
                         }
                     }
                     if !benchmark.isEmpty {

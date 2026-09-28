@@ -8,7 +8,7 @@ struct FeedbackStoreTests {
 
     func report(_ text: String, at t: TimeInterval = 1_000, kind: FeedbackReport.Kind = .bug) -> FeedbackReport {
         FeedbackReport(kind: kind, description: text, expected: nil, screen: "To Learn",
-                       appVersion: "0.1.0 (1)", timings: nil, createdAt: Date(timeIntervalSince1970: t))
+                       appVersion: "0.1.0 (1)", telemetry: nil, createdAt: Date(timeIntervalSince1970: t))
     }
 
     @Test func addsAndListsNewestFirst() throws {

@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 import LiteracyKit
+import os
 
 @main
 struct LiteracyApp: App {
@@ -28,7 +29,10 @@ extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
-            Task { Diagnostics.append("benchmark\n" + (await TranslationBenchmark.run())) }
+            Task {
+                let result = await TranslationBenchmark.run()
+                Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(result, privacy: .public)")
+            }
         }
         guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
         if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device

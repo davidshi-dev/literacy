@@ -10,20 +10,22 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public var expected: String?
     public let screen: String
     public let appVersion: String
-    public let timings: String?
+    /// Recent telemetry at the moment the report was filed (spec 006 FR-008), replacing the
+    /// free-text timings line this field used to be.
+    public let telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
     public internal(set) var hasAttachment = false
     public internal(set) var pulled = false
 
     public init(id: UUID = UUID(), kind: Kind, description: String, expected: String?, screen: String,
-                appVersion: String, timings: String?, createdAt: Date = .now) {
+                appVersion: String, telemetry: [TelemetrySnapshotEntry]?, createdAt: Date = .now) {
         self.id = id
         self.kind = kind
         self.description = description
         self.expected = expected
         self.screen = screen
         self.appVersion = appVersion
-        self.timings = timings
+        self.telemetry = telemetry
         self.createdAt = createdAt
     }
 }

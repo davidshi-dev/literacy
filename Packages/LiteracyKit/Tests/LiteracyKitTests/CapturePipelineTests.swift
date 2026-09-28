@@ -1,7 +1,13 @@
 import CoreGraphics
 import Foundation
+import os
 import Testing
 @testable import LiteracyKit
+
+struct FailingRecognizer: TextRecognizing {
+    struct Failure: Error {}
+    func passages(in image: CGImage) async throws -> [Passage] { throw Failure() }
+}
 
 struct FakeRecognizer: TextRecognizing {
     let result: [Passage]
@@ -56,5 +62,22 @@ struct CapturePipelineTests {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []),
                                        translator: FakeTranslator(status: .installed))
         #expect(try await collect(pipeline) == [.noLearnableText])
+    }
+
+    @Test func onErrorReportsTheStageInProgressBeforeRethrowing() async throws {
+        let pipeline = CapturePipeline(recognizer: FailingRecognizer(),
+                                       translator: FakeTranslator(status: .installed))
+        let reported = OSAllocatedUnfairLock<(CapturePipeline.Stage?, Error)?>(initialState: nil)
+        do {
+            for try await _ in pipeline.updates(on: image, onError: { stage, error in
+                reported.withLock { $0 = (stage, error) }
+            }) {}
+            Issue.record("expected the stream to throw")
+        } catch {
+            #expect(error is FailingRecognizer.Failure)
+        }
+        let (stage, error) = try #require(reported.withLock { $0 })
+        #expect(stage == .recognize)
+        #expect(error is FailingRecognizer.Failure)
     }
 }

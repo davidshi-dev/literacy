@@ -5,12 +5,12 @@ import UIKit
 /// Ladybug toolbar button: snapshots the screen as it is now, then opens the report form.
 struct ReportButton: View {
     let screen: String
-    var timings: String? = nil
     @State private var draft: ReportDraft?
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
-            draft = ReportDraft(screen: screen, timings: timings, snapshot: Self.snapshot())
+            let telemetry = try? TelemetryStore.app.recent(10)
+            draft = ReportDraft(screen: screen, telemetry: telemetry, snapshot: Self.snapshot())
         }
         .sheet(item: $draft) { draft in
             ReportView(draft: draft)
@@ -29,7 +29,7 @@ struct ReportButton: View {
 struct ReportDraft: Identifiable {
     let id = UUID()
     let screen: String
-    let timings: String?
+    let telemetry: [TelemetrySnapshotEntry]?
     let snapshot: Data?
 }
 
@@ -70,8 +70,8 @@ struct ReportView: View {
                 }
                 Section {
                     LabeledContent("Screen", value: draft.screen)
-                    if let timings = draft.timings, !timings.isEmpty {
-                        Text(timings).font(.caption.monospaced()).foregroundStyle(.secondary)
+                    ForEach(draft.telemetry ?? [], id: \.self) { entry in
+                        Text(entry.summary).font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red) }
@@ -91,17 +91,12 @@ struct ReportView: View {
     private func save() {
         let report = FeedbackReport(kind: kind, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
                                     expected: kind == .bug && !expected.isEmpty ? expected : nil,
-                                    screen: draft.screen, appVersion: Self.appVersion, timings: draft.timings)
+                                    screen: draft.screen, appVersion: AppVersion.current, telemetry: draft.telemetry)
         do {
             try FeedbackStore.app.add(report, attachment: attach ? draft.snapshot : nil)
             dismiss()
         } catch {
             self.error = "Couldn't save: \(error.localizedDescription)"
         }
-    }
-
-    static var appVersion: String {
-        let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
     }
 }

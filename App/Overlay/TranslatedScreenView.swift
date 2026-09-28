@@ -15,7 +15,8 @@ struct TranslatedScreenView: View {
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
         self.onClose = onClose
-        _model = State(initialValue: CaptureViewModel(capture: capture, pipeline: services.pipeline))
+        _model = State(initialValue: CaptureViewModel(capture: capture, pipeline: services.pipeline,
+                                                      languagePairID: services.languages.pairID))
     }
 
     private var originalVisible: Bool { showOriginal || holding }
@@ -45,7 +46,7 @@ struct TranslatedScreenView: View {
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        ReportButton(screen: "Translated screen", timings: model.timings)
+                        ReportButton(screen: "Translated screen")
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Menu("More", systemImage: "ellipsis") {
