@@ -12,3 +12,5 @@ tools/.cache/
 .DS_Store
 # Pulled feedback (may contain private screen images)
 backlog/inbox/
+# Agent worktrees (parallel feature sessions)
+.claude/worktrees/

@@ -1,5 +1,3 @@
-import CoreGraphics
-import Foundation
 import LiteracyKit
 import Observation
 
@@ -7,62 +5,55 @@ import Observation
 final class WordSheetModel {
     let passage: Passage
     private(set) var tokens: [WordToken]
-    private(set) var saved: Set<String> = []
-    var selected: Set<Int> = []
+    /// Sighting count per collected word; absent = not collected (no dictionary entry).
+    private(set) var counts: [String: Int] = [:]
     private(set) var error: String?
 
-    private let image: CGImage
+    private let capture: CaptureViewModel
     private let services: AppServices
 
-    init(passage: Passage, image: CGImage, services: AppServices) {
+    init(passage: Passage, capture: CaptureViewModel, services: AppServices) {
         self.passage = passage
-        self.image = image
+        self.capture = capture
         self.services = services
-        tokens = services.segmenter.words(in: passage.text)
-        refreshSaved()
+        tokens = capture.tokens[passage.id] ?? capture.language.segmenter.words(in: passage.text)
+        refresh()
     }
 
-    var unsavedIndices: [Int] {
-        tokens.indices.filter { !saved.contains(tokens[$0].text) }
-    }
-
-    func toggle(_ index: Int) {
-        guard !saved.contains(tokens[index].text) else { return }   // FR-012: no re-adding
-        if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
-    }
+    /// Corrections move stored sightings, so they wait until the screen has been collected.
+    var canCorrect: Bool { capture.summary != nil }
 
     func merge(at index: Int) {
-        tokens = services.segmenter.merge(tokens, at: index)
-        selected = []
+        apply(capture.language.segmenter.merge(tokens, at: index))
     }
 
     func split(at index: Int) {
-        tokens = services.segmenter.split(tokens, at: index)
-        selected = []
+        apply(capture.language.segmenter.split(tokens, at: index))
     }
 
-    func saveSelected() {
-        save(selected.sorted())
-    }
-
-    func saveAll() {
-        save(unsavedIndices)
-    }
-
-    private func save(_ indices: [Int]) {
-        let words = indices.map { tokens[$0] }
-        guard !words.isEmpty else { return }
+    /// Moves this passage's sightings from words that disappeared to words that appeared
+    /// (spec FR-008). Set difference, so a word still elsewhere in the passage keeps its sighting.
+    private func apply(_ corrected: [WordToken]) {
+        let before = Set(tokens.map(\.text))
+        let after = Set(corrected.map(\.text))
+        var added = Set<String>()
+        let adding = corrected.filter { !before.contains($0.text) && added.insert($0.text).inserted }
         do {
-            let crop = try Crop.jpeg(from: image, box: passage.boundingBox)
-            try services.store.save(words, source: NewSource(sentence: passage.text, cropJPEG: crop, origin: .screenshot))
-            selected = []
-            refreshSaved()
+            try services.store.correct(occasion: passage.id, removing: Array(before.subtracting(after)), adding: adding,
+                                       reading: capture.language.sentenceReading(of: passage.text, words: corrected),
+                                       language: capture.language.id, native: capture.native)
+            tokens = corrected
+            capture.tokens[passage.id] = corrected
+            refresh()
         } catch {
-            self.error = "Couldn't save: \(error.localizedDescription)"
+            self.error = "Couldn't update: \(error.localizedDescription)"
         }
     }
 
-    private func refreshSaved() {
-        saved = (try? services.store.savedSet(among: tokens.map(\.text))) ?? []
+    /// Re-reads tokens and counts, e.g. when collection finishes while the sheet is open.
+    func refresh() {
+        if let collected = capture.tokens[passage.id] { tokens = collected }
+        counts = (try? services.store.sightingCounts(for: tokens.map(\.text), language: capture.language.id,
+                                                             native: capture.native)) ?? [:]
     }
 }

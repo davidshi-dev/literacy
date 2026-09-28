@@ -26,8 +26,10 @@ final class LanguageSettings {
     var nativeShortName: String { LanguageNames.englishShort(pair.native) }
     /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (spec 006), never shown to the owner.
     var pairID: String { "\(pair.learning)>\(pair.native.minimalIdentifier)" }
-    /// "Chinese (Simplified) → French"
+    /// "Chinese (Simplified) → French": the translation direction, for language downloads.
     var pairName: String { "\(learningName) → \(nativeName)" }
+    /// "French → Chinese (Simplified)": from the owner's language to the one being learned.
+    var listName: String { "\(nativeName) → \(learningName)" }
 
     /// Shown under definitions when they aren't in the owner's language (CC-CEDICT is English only).
     var definitionsNote: String? {

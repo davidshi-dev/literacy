@@ -31,7 +31,9 @@ struct LanguagesView: View {
                     }
                     LanguagePackRow(languages: languages, installed: $packInstalled)
                 } footer: {
-                    Text(["Screens are translated into your language on your iPhone.", languages.definitionsNote.map { "\($0)." }]
+                    Text(["Screens are translated into your language on your iPhone.",
+                          "Each language has its own To Learn list. Switching keeps your current list.",
+                          languages.definitionsNote.map { "\($0)." }]
                         .compactMap(\.self).joined(separator: " "))
                 }
             }

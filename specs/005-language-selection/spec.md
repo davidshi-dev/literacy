@@ -21,6 +21,11 @@ Decisions confirmed with the owner on 2026-09-28:
   switching the phone to Chinese.
 - The language key on saved words ships in 003-auto-collect's data migration (one migration for
   the owner's data), not in a separate migration here.
+- Amendment (owner, 2026-09-28): **each language pair has its own To Learn list.** Switching the
+  native language (e.g. English → French) shows a separate list for the new pair; the previous
+  list is kept, untouched, and returns when the owner switches back. Saved phrases are never
+  converted between native languages. The pair key ships in 003's SchemaV2 alongside the
+  learning-language key.
 - A share-sheet capture channel is deferred until the paid Developer Program membership is active
   (App Groups); see `docs/backlog.md`.
 
@@ -77,6 +82,12 @@ confirm English returns without a new download.
    today).
 3. **Given** the native language changed, **When** the next screenshot is translated, **Then** it
    uses the new language; entries already in To Learn are unchanged.
+3a. **Given** a To Learn list for Chinese → English, **When** the owner switches the native
+   language to French, **Then** To Learn shows the Chinese → French list (empty at first) and new
+   words go there; **When** they switch back to English, **Then** the Chinese → English list
+   returns exactly as it was.
+3b. **Given** the owner opens "My language", **When** the options are shown, **Then** the screen
+   says that each language has its own To Learn list and that switching keeps the current one.
 4. **Given** any native language, **When** a word sheet or entry is shown, **Then** dictionary
    definitions appear in the dictionary's language (English for CC-CEDICT), labelled as such when
    the native language isn't English.
@@ -139,15 +150,18 @@ toggle reads "Show French" and setup reads "Download Chinese (Simplified) → Fr
   and its data, not changing the capture pipeline or screens.
 - **FR-006**: Screenshot translations MUST be produced in the current native language.
 - **FR-007**: Changing the native language MUST take effect for the next translation without
-  restarting the app and MUST NOT change saved entries.
+  restarting the app and MUST NOT change or convert saved entries.
+- **FR-007a**: Each (learning language, native language) pair MUST have its own To Learn list.
+  To Learn, search, collection and de-duplication MUST use only the current pair's list; other
+  pairs' lists MUST be kept unchanged and MUST return when their pair is chosen again.
 - **FR-008**: When the translation pack for the current pair is missing, the system MUST offer the
   system download from Settings and setup, naming both languages.
 - **FR-009**: User-visible text that names a language MUST use the current languages' names.
 - **FR-010**: The app's own interface MUST remain in English regardless of the phone's system
   language (interface localization is out of scope).
-- **FR-011**: Every saved word MUST record the learning language it belongs to, and a word MUST be
-  unique per learning language. (Delivered by 003-auto-collect's schema; this feature passes the
-  learning language when saving.)
+- **FR-011**: Every saved word MUST record the learning language and native language it belongs
+  to, and a word MUST be unique per (learning language, native language) pair. (Delivered by
+  003-auto-collect's schema; this feature passes the pair when saving and querying.)
 - **FR-012**: All processing MUST stay on-device (constitution principle I); choosing a language
   may trigger only the system's own language-pack download.
 
@@ -157,7 +171,9 @@ toggle reads "Show French" and setup reads "Download Chinese (Simplified) → Fr
   its text is recognized, how its text splits into words, its dictionary and reading search, and
   what counts as a learnable word. One exists: Simplified Chinese.
 - **Language pair (setting)**: the chosen learning language plus the chosen native language.
-- **To Learn entry** (from 003): gains the learning language it belongs to.
+- **To Learn entry** (from 003): gains the learning language and native language (the pair, i.e.
+  the list) it belongs to. Words saved before this feature belong to Chinese (Simplified) →
+  English.
 
 ## Success Criteria *(mandatory)*
 

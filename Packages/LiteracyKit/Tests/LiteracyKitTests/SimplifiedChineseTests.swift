@@ -46,6 +46,11 @@ struct SimplifiedChineseTests {
         #expect(throws: LearningLanguages.Error.self) { try LearningLanguages.load("ja") }
     }
 
+    @Test func sentenceReadingIsWordGroupedPinyin() {
+        let words = [WordToken(text: "你好", readings: [Reading(pinyin: "nǐ hǎo", pinyinPlain: "nihao", definitions: [])])]
+        #expect(chinese.sentenceReading(of: "你好！", words: words) == "nǐhǎo！")
+    }
+
     @Test func readingPronunciationIsPinyin() {
         #expect(Reading(pinyin: "nǐ hǎo", pinyinPlain: "nihao", definitions: []).pronunciation == "nǐ hǎo")
     }
