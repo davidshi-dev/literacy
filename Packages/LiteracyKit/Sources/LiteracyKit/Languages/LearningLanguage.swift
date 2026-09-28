@@ -1,0 +1,53 @@
+import Foundation
+
+/// Splits text into dictionary words and applies the user's merge/split corrections.
+public protocol WordSegmenting: Sendable {
+    /// Learnable words only, in order.
+    func words(in text: String) -> [WordToken]
+    /// Tokens for the given words with dictionary readings attached.
+    func tokens(_ words: [String]) -> [WordToken]
+    /// Joins the token at `index` with the next one. No-op at the last index.
+    func merge(_ tokens: [WordToken], at index: Int) -> [WordToken]
+    /// Breaks the token at `index` into single characters.
+    func split(_ tokens: [WordToken], at index: Int) -> [WordToken]
+}
+
+extension Segmenter: WordSegmenting {}
+
+/// Everything that differs between languages the app can teach. Code outside a conformer
+/// must not make language-specific decisions (spec 005 FR-005, SC-003).
+public protocol LearningLanguage: Sendable {
+    /// BCP-47 id, stored with each saved word.
+    var id: String { get }
+    var locale: Locale.Language { get }
+    /// English, whatever the phone's language (spec 005 FR-010).
+    var displayName: String { get }
+    /// Passed to Vision, before the native language.
+    var recognitionLanguages: [Locale.Language] { get }
+    /// The language the dictionary's definitions are written in.
+    var definitionLanguage: Locale.Language { get }
+    /// Licence notice for the bundled dictionary, shown in About.
+    var dictionaryAttribution: String { get }
+    var segmenter: any WordSegmenting { get }
+    /// Whether a recognized line is worth showing as a passage.
+    func containsLearnableText(_ text: String) -> Bool
+    /// Whether a word may be saved to To Learn.
+    func isLearnable(_ word: WordToken) -> Bool
+    /// To Learn search: `query` against a word and its readings.
+    func matches(query: String, text: String, readings: [Reading]) -> Bool
+}
+
+/// The languages the app can teach.
+public enum LearningLanguages {
+    public enum Error: Swift.Error { case unsupported(String) }
+
+    public static let supported = ["zh-Hans"]
+    public static let defaultID = "zh-Hans"
+
+    public static func load(_ id: String) throws -> any LearningLanguage {
+        switch id {
+        case "zh-Hans": try SimplifiedChinese.bundled()
+        default: throw Error.unsupported(id)
+        }
+    }
+}
