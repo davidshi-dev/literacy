@@ -42,6 +42,10 @@ Kit tasks are test-first (constitution IV): write the failing test, see it fail,
 - [ ] T019 Rebase onto 003; resolve `CaptureViewModel`/`WordSheetModel` conflicts
 - [ ] T020 Store search via `LearningLanguage.matches`; collect check via `isLearnable`; pass `language.id` to store APIs
 - [ ] T021 Re-run tests, SC-003 grep, D3
+- [ ] T022 Per-pair lists (FR-007a, owner 2026-09-28): SchemaV2 `nativeRaw` + unique
+  (languageRaw, nativeRaw, text); 001 import → `en`; every store call takes the pair; To Learn
+  title shows the pair; "My language" footer: "Each language has its own To Learn list. Switching
+  keeps your current list." Device check: switch en → fr → en and the English list returns intact.
 
 Rebase notes from 003 (fc16b64, 2026-09-28):
 - `CaptureViewModel.addAllOnScreen` is gone (auto-collect); rename its `.noChinese` match to
