@@ -184,5 +184,11 @@ toggle reads "Show French" and setup reads "Download Chinese (Simplified) → Fr
   data when the paid membership is active.
 - Depends on 003-auto-collect for the language key on saved entries; this feature is rebased onto
   003 before merging. Until then it saves with the learning language only where 003's API allows.
+- Contracts 003-auto-collect relies on (from literacy-4e, 2026-09-28), which 005 must keep or
+  coordinate: `Segmenter` stays `Sendable` and keeps `words(in:)`, `merge(_:at:)`,
+  `split(_:at:)`, `tokens(_:)`; `WordToken.text` / `readings` unchanged; 003's "all Han + has
+  readings" collect check is the spot 005 generalizes to the learning language's learnable-word
+  rule; `Passage.id` stays a fresh UUID per capture, stable across translation updates; the first
+  `.ready` from `CapturePipeline.updates` still arrives before any translation.
 - Vision may not recognize every native language; native-language recognition is included only
   where supported and exists solely so mixed screens are grouped correctly.
