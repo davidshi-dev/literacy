@@ -76,17 +76,19 @@ both appear in the To Learn list with pinyin, definition, source passage and cro
 
 ---
 
-### User Story 3 - Review and cull the "To Learn" list (Priority: P3)
+### User Story 3 - Review and reprioritize the "To Learn" list (Priority: P3)
 
 The user opens literacy directly and sees their To Learn list, newest first. They can search it
 by characters, pinyin or English, open an entry to see every source passage and crop it was saved
-from, and delete words they no longer want to learn.
+from, and push words they care less about to a lower priority tier so the learning phase shows
+them less often. Words are never deleted; a pushed-back word can be brought forward again.
 
-**Why this priority**: Keeps the list relevant; without culling it fills with noise. It is useful
+**Why this priority**: Keeps the list focused; without reprioritizing, low-value words compete
+with the ones the user cares about. It is useful
 only once Story 2 exists.
 
 **Independent Test**: With several saved words, search for one by pinyin, open it to see its
-sources, delete another, and confirm the list reflects both actions after relaunch.
+sources, push another back a tier, and confirm the list reflects both after relaunch.
 
 **Acceptance Scenarios**:
 
@@ -96,8 +98,13 @@ sources, delete another, and confirm the list reflects both actions after relaun
    pinyin (with or without tone marks) or English definitions are shown.
 3. **Given** an entry, **When** the user opens it, **Then** all its sources are shown, each with
    passage, cropped image and capture date.
-4. **Given** an entry, **When** the user deletes it (swipe or from detail), **Then** the entry and
-   all its sources, including crops, are permanently removed.
+4. **Given** an entry, **When** the user pushes it back (swipe or from detail), **Then** it moves
+   one tier lower (Now → Later → Rarely), shows its tier, and keeps all its sources.
+5. **Given** an entry already in the lowest tier (Rarely), **When** the user pushes it back,
+   **Then** it stays in Rarely.
+6. **Given** a pushed-back entry, **When** the user brings it forward, **Then** it returns to Now.
+7. **Given** the list, **When** the user filters by tier, **Then** only entries in that tier are
+   shown.
 
 ---
 
@@ -137,8 +144,9 @@ from another app afterward.
   whatever is recognized is handled the same way.
 - **Trigger pressed while literacy is already showing a translated view**: the new screenshot
   replaces the current one.
-- **Deleting the last source of an entry**: not possible separately; sources are removed only by
-  deleting the entry (v1).
+- **Removing words or sources**: not offered; words are reprioritized, never deleted (v1).
+- **Re-saving a word that is in a lower tier**: adds the new source and leaves the tier
+  unchanged; the user decides whether to bring it forward.
 
 ## Requirements *(mandatory)*
 
@@ -182,12 +190,16 @@ from another app afterward.
   screenshot.
 - **FR-015**: Users MUST be able to search the list by characters, pinyin (tone marks optional)
   and English.
-- **FR-016**: Users MUST be able to view an entry's sources and delete an entry, removing all its
-  stored data.
+- **FR-016**: Users MUST be able to view an entry's sources, push an entry back one priority tier
+  (Now → Later → Rarely), and bring it forward to Now. The system MUST NOT offer deletion of
+  entries in this feature.
+- **FR-016a**: Users MUST be able to filter the list by tier; each entry MUST show its tier.
 - **FR-017**: The To Learn dictionary MUST be stored so that future capture channels (e.g., a
   keyboard) and the learning phase can read and add to the same list.
-- **FR-018**: Each entry MUST carry a learning status field, set to "new" by this feature and
-  reserved for the learning phase.
+- **FR-018**: Each entry MUST carry a priority tier (default Now) and a learning status field, set
+  to "new" by this feature. The learning phase uses the tier to show lower-tier words less often;
+  the learning status is reserved
+  for the learning phase.
 
 **Setup & attribution**
 
@@ -199,7 +211,8 @@ from another app afterward.
 ### Key Entities
 
 - **To Learn Entry**: one word the user wants to learn. Characters (unique), pinyin, definitions,
-  date first saved, learning status (reserved for Phase 2), and one or more Sources.
+  date first saved, priority tier (Now / Later / Rarely), learning status (reserved for Phase 2),
+  and one or more Sources. Never deleted in this feature.
 - **Source**: one occasion a word was saved. Passage text, cropped image of the passage area,
   capture origin (screenshot now; keyboard later), capture date. Belongs to one entry.
 - **Passage** (transient): recognized Chinese text with position on the screenshot and its
