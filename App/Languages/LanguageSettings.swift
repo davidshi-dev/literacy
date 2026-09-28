@@ -1,0 +1,50 @@
+import Foundation
+import LiteracyKit
+import Observation
+
+/// The chosen learning and native languages, and the loaded learning language.
+/// Screens read names from here so nothing in the app says "Chinese" or "English" directly.
+@MainActor @Observable
+final class LanguageSettings {
+    private let store = LanguageSettingsStore(defaults: .standard)
+    private(set) var pair: LanguagePair
+    private(set) var language: any LearningLanguage
+    /// The native language was unsupported and reset to English; shown once in Languages.
+    var fellBack: Bool {
+        didSet { store.fellBack = fellBack }
+    }
+
+    init() throws {
+        pair = store.pair
+        language = try LearningLanguages.load(store.pair.learning)
+        fellBack = store.fellBack
+    }
+
+    var native: Locale.Language { pair.native }
+    var learningName: String { language.displayName }
+    var nativeName: String { LanguageNames.english(pair.native) }
+    var nativeShortName: String { LanguageNames.englishShort(pair.native) }
+    /// "Chinese (Simplified) → French"
+    var pairName: String { "\(learningName) → \(nativeName)" }
+
+    /// Shown under definitions when they aren't in the owner's language (CC-CEDICT is English only).
+    var definitionsNote: String? {
+        guard language.definitionLanguage.languageCode != pair.native.languageCode else { return nil }
+        return "Definitions in \(LanguageNames.englishShort(language.definitionLanguage))"
+    }
+
+    func setNative(_ native: Locale.Language) {
+        pair.native = native
+        store.pair = pair
+    }
+
+    /// Resets to English if translation no longer supports the chosen language (research R8).
+    /// Nothing to do when already on the fallback: telling the owner "set back to English" would
+    /// be false (the simulator reports every pair unsupported).
+    func resetNativeIfUnsupported(catalog: some TranslationCatalog) async {
+        guard pair.native != LanguagePair.initial.native,
+              await catalog.availability(from: language.locale, to: pair.native) == .unsupported else { return }
+        setNative(LanguagePair.initial.native)
+        fellBack = true
+    }
+}

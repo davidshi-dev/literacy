@@ -14,7 +14,7 @@ private final class Laps: @unchecked Sendable {
 final class CaptureViewModel {
     enum State: Equatable {
         case loading
-        case noChinese
+        case noLearnableText
         case ready([Passage], translationAvailability: TranslationAvailability)
         case failed(String)
     }
@@ -54,7 +54,7 @@ final class CaptureViewModel {
         do {
             for try await update in pipeline.updates(on: image, report: { laps.add($0, $1) }) {
                 switch update {
-                case .noChinese: state = .noChinese
+                case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability): state = .ready(passages, translationAvailability: availability)
                 }
             }
@@ -65,7 +65,7 @@ final class CaptureViewModel {
 
     /// Saves every unsaved word in every passage, each with its own passage as source (FR-013b).
     /// Returns how many words were added.
-    func addAllOnScreen(segmenter: Segmenter, store: VocabularyStore) throws -> Int {
+    func addAllOnScreen(segmenter: any WordSegmenting, store: VocabularyStore) throws -> Int {
         guard case .ready(let passages, _) = state else { return 0 }
         var added = 0
         for passage in passages {

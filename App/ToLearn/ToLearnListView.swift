@@ -11,6 +11,7 @@ struct ToLearnListView: View {
     @State private var showSetup = false
     @State private var showAbout = false
     @State private var showReports = false
+    @State private var showLanguages = false
 
     var body: some View {
         NavigationStack {
@@ -46,24 +47,26 @@ struct ToLearnListView: View {
                 if entries.isEmpty {
                     ContentUnavailableView(query.isEmpty ? "No words yet" : "No matches",
                                            systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any Chinese text, then tap words to save them." : ""))
+                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any \(services.languages.learningName) text, then tap words to save them." : ""))
                 }
             }
             .navigationTitle("To Learn (\(entries.count))")
-            .searchable(text: $query, prompt: "汉字, pinyin or English")
+            .searchable(text: $query, prompt: services.languages.language.searchPrompt)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: "To Learn") }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("More", systemImage: "ellipsis.circle") {
                         Button("Reports", systemImage: "ladybug") { showReports = true }
+                        Button("Languages", systemImage: "globe") { showLanguages = true }
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
                     }
                 }
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
-            .sheet(isPresented: $showSetup) { SetupView(onDone: { showSetup = false }) }
-            .sheet(isPresented: $showAbout) { AboutView() }
+            .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, onDone: { showSetup = false }) }
+            .sheet(isPresented: $showLanguages) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
+            .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
         }
         .onAppear(perform: reload)
         .onChange(of: query) { reload() }
@@ -88,7 +91,7 @@ private struct EntryRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(entry.simplified).font(.title2)
-                    Text(entry.readings.first?.pinyin ?? "").foregroundStyle(.secondary)
+                    Text(entry.readings.first?.pronunciation ?? "").foregroundStyle(.secondary)
                 }
                 Text(entry.readings.first?.definitions.first ?? "no definition")
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)

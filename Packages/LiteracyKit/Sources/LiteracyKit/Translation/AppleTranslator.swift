@@ -1,22 +1,28 @@
 import Foundation
 import Translation
 
-/// Simplified Chinese → English with Apple's on-device Translation framework.
+/// Learning language → native language with Apple's on-device Translation framework.
 public struct AppleTranslator: PassageTranslating {
-    static let source = Locale.Language(identifier: "zh-Hans")
-    static let target = Locale.Language(identifier: "en")
+    let source: Locale.Language
+    let target: Locale.Language
+    /// Translated by `warmUp()`; in the source language.
+    let sampleText: String
 
-    public init() {}
+    public init(source: Locale.Language, target: Locale.Language, sampleText: String) {
+        self.source = source
+        self.target = target
+        self.sampleText = sampleText
+    }
 
     public func availability() async -> TranslationAvailability {
-        Self.availability(from: await LanguageAvailability().status(from: Self.source, to: Self.target))
+        Self.availability(from: await LanguageAvailability().status(from: source, to: target))
     }
 
     public func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let session = TranslationSession(installedSource: Self.source, target: Self.target)
+                    let session = TranslationSession(installedSource: source, target: target)
                     let requests = passages.map {
                         TranslationSession.Request(sourceText: $0.text, clientIdentifier: $0.id.uuidString)
                     }
@@ -36,7 +42,7 @@ public struct AppleTranslator: PassageTranslating {
 
     public func warmUp() async {
         guard await availability() == .installed else { return }
-        _ = try? await TranslationSession(installedSource: Self.source, target: Self.target).translate("你好")
+        _ = try? await TranslationSession(installedSource: source, target: target).translate(sampleText)
     }
 
     static func availability(from status: LanguageAvailability.Status) -> TranslationAvailability {

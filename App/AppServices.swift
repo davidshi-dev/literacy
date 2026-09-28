@@ -7,19 +7,32 @@ final class AppServices {
     static let appGroupID = "group.com.davidshi.literacy"
 
     let store: VocabularyStore
-    let segmenter: Segmenter
-    let pipeline = CapturePipeline()
+    let languages: LanguageSettings
+
+    /// Built per capture so a language change applies to the next screenshot (spec 005 FR-007).
+    var pipeline: CapturePipeline {
+        CapturePipeline(language: languages.language, native: languages.native)
+    }
+
+    var segmenter: any WordSegmenting { languages.language.segmenter }
 
     init() {
         store = Self.makeStore()
-        // Load the translation model now (~1 s on first use) so it overlaps reading the
-        // screenshot rather than following it.
-        Task { [pipeline] in await pipeline.warmUp() }
         do {
-            segmenter = Segmenter(dictionary: try CEDICTDictionary.bundled())
+            languages = try LanguageSettings()
         } catch {
             fatalError("Bundled dictionary missing: \(error)")
         }
+        warmUp()
+        Task { [languages] in
+            await languages.resetNativeIfUnsupported(catalog: SystemTranslationCatalog())
+        }
+    }
+
+    /// Load the translation model now (~1 s on first use) so it overlaps reading the
+    /// screenshot rather than following it. Again after the native language changes.
+    func warmUp() {
+        Task { [pipeline] in await pipeline.warmUp() }
     }
 
     /// App Group store when entitled; otherwise (Personal Team signing) the app's own container.

@@ -52,9 +52,9 @@ struct CapturePipelineTests {
         #expect(try await collect(pipeline) == [.ready([a], translationAvailability: .downloadable)])
     }
 
-    @Test func reportsNoChinese() async throws {
+    @Test func reportsNoLearnableText() async throws {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []),
                                        translator: FakeTranslator(status: .installed))
-        #expect(try await collect(pipeline) == [.noChinese])
+        #expect(try await collect(pipeline) == [.noLearnableText])
     }
 }

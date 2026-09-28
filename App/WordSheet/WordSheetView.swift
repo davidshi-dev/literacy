@@ -6,10 +6,12 @@ import SwiftUI
 /// splits with merge (join with next) and split (into characters).
 struct WordSheetView: View {
     @State private var model: WordSheetModel
+    private let languages: LanguageSettings
     @Environment(\.dismiss) private var dismiss
 
     init(passage: Passage, image: CGImage, services: AppServices) {
         _model = State(initialValue: WordSheetModel(passage: passage, image: image, services: services))
+        languages = services.languages
     }
 
     var body: some View {
@@ -21,9 +23,9 @@ struct WordSheetView: View {
                         Text(translation).foregroundStyle(.secondary)
                     }
                 }
-                Section("Words") {
+                Section {
                     if model.tokens.isEmpty {
-                        Text("No Chinese words in this text").foregroundStyle(.secondary)
+                        Text("No \(languages.learningName) words in this text").foregroundStyle(.secondary)
                     }
                     ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
                         WordRow(token: token,
@@ -41,6 +43,10 @@ struct WordSheetView: View {
                                 }
                             }
                     }
+                } header: {
+                    Text("Words")
+                } footer: {
+                    if let note = languages.definitionsNote { Text(note) }
                 }
                 if let error = model.error {
                     Text(error).foregroundStyle(.red)
@@ -76,7 +82,7 @@ private struct WordRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(token.text).font(.title2)
-                    Text(token.readings.first?.pinyin ?? "").foregroundStyle(.secondary)
+                    Text(token.readings.first?.pronunciation ?? "").foregroundStyle(.secondary)
                 }
                 Text(token.readings.first?.definitions.first ?? "no definition")
                     .font(.subheadline)

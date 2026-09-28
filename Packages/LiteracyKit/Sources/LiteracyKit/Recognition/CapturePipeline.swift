@@ -1,11 +1,11 @@
 import CoreGraphics
 import Foundation
 
-/// Screenshot → recognized passages → English, streamed so the view can show each line's
+/// Screenshot → recognized passages → native language, streamed so the view can show each line's
 /// translation as it arrives.
 public struct CapturePipeline: Sendable {
     public enum Result: Equatable, Sendable {
-        case noChinese
+        case noLearnableText
         case ready([Passage], translationAvailability: TranslationAvailability)
     }
 
@@ -14,17 +14,22 @@ public struct CapturePipeline: Sendable {
     private let recognizer: TextRecognizing
     private let translator: PassageTranslating
 
-    public init(recognizer: TextRecognizing = VisionTextRecognizer(),
-                translator: PassageTranslating = AppleTranslator()) {
+    public init(recognizer: TextRecognizing, translator: PassageTranslating) {
         self.recognizer = recognizer
         self.translator = translator
+    }
+
+    /// Vision + Apple Translation for a language pair.
+    public init(language: any LearningLanguage, native: Locale.Language) {
+        self.init(recognizer: VisionTextRecognizer(language: language, native: native),
+                  translator: AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText))
     }
 
     public func warmUp() async {
         await translator.warmUp()
     }
 
-    /// Yields `.noChinese`, or `.ready` with untranslated passages followed by one `.ready`
+    /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
     /// per translation received. `report` receives stage durations (SC-001 diagnostics).
     public func updates(on image: CGImage,
                         report: @escaping @Sendable (Stage, Duration) -> Void = { _, _ in })
@@ -41,7 +46,7 @@ public struct CapturePipeline: Sendable {
                     let availability = await availabilityCheck
                     report(.availability, clock.now - start)
                     guard !passages.isEmpty else {
-                        continuation.yield(.noChinese)
+                        continuation.yield(.noLearnableText)
                         continuation.finish()
                         return
                     }
@@ -52,9 +57,9 @@ public struct CapturePipeline: Sendable {
                     }
                     let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
                     var first = true
-                    for try await (id, english) in translator.translations(for: passages) {
+                    for try await (id, translation) in translator.translations(for: passages) {
                         guard let i = index[id] else { continue }
-                        passages[i].translation = english
+                        passages[i].translation = translation
                         if first { report(.firstTranslation, clock.now - start); first = false }
                         continuation.yield(.ready(passages, translationAvailability: availability))
                     }

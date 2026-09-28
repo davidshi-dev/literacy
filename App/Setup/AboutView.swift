@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct AboutView: View {
+    /// The learning language's dictionary licence notice.
+    let attribution: String
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
                 Section("Dictionary") {
-                    Text("Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0.")
+                    Text(attribution)
                     Link("Licence", destination: URL(string: "https://creativecommons.org/licenses/by-sa/4.0/")!)
                 }
                 Section("Privacy") {

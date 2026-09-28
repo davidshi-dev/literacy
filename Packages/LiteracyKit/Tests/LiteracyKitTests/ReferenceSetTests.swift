@@ -29,7 +29,8 @@ struct ReferenceSetTests {
 
     @Test(.enabled(if: !cases.isEmpty, "no reference screenshots in Fixtures/reference/"))
     func recognitionCoverageMeetsTarget() async throws {
-        let recognizer = VisionTextRecognizer()
+        let recognizer = VisionTextRecognizer(language: try SimplifiedChinese.bundled(),
+                                              native: Locale.Language(identifier: "en"))
         var expected = 0, found = 0
         for c in Self.cases {
             let url = try #require(Self.folder?.appending(path: c.file))
