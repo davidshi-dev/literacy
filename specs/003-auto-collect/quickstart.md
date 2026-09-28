@@ -33,3 +33,13 @@ and the import rules are in [data-model.md](data-model.md#import-from-001-resear
 | D10 | Delete an entry from its detail | Confirmation, then gone; its crops gone if no other word used them | FR-018, R7 |
 | D11 | Airplane mode, repeat D2 | Still collects | FR-020 |
 | D12 | After a week, check the app's storage size (Settings → iPhone Storage) | < 200 MB for collected data | SC-006 |
+
+## Results (2026-09-28)
+
+- **D0** ✅ Backup of the 001 store: `~/Dev/literacy-backups/20260928-204030-pre-003/`
+  (73 entries, 73 sources, 26 distinct passages, all tier Now).
+- **D1** ✅ (read-only pull after first launch) log "import 001 store: 73 words";
+  `Vocabulary.store` holds 73 entries (zh-Hans → en, familiarity 1, sightings total 73) and 26
+  occasions; `Literacy.store` removed. Found: the list didn't reload after a language-pair
+  switch, which made the list look empty (fixed in 296bfd7, not yet on the device).
+- D2–D12: not yet run.
