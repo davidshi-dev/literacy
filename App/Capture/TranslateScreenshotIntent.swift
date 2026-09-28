@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// (Take Screenshot → Translate Screenshot). See contracts/app-intent.md.
 struct TranslateScreenshotIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Screenshot"
-    static let description = IntentDescription("Shows a screenshot with its Chinese text translated to English.")
+    static let description = IntentDescription("Shows a screenshot with the text you are learning translated into your language.")
     static let supportedModes: IntentModes = .foreground
 
     // Connects to the previous action's output, so "Take Screenshot → Translate Screenshot"

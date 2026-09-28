@@ -24,16 +24,20 @@ struct EntryDetailView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Section("Meanings") {
+            Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
                 }
                 ForEach(entry.readings, id: \.self) { reading in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(reading.pinyin).font(.headline)
+                        Text(reading.pronunciation).font(.headline)
                         Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("Meanings")
+            } footer: {
+                if let note = services.languages.definitionsNote { Text(note) }
             }
             Section("Seen \(entry.sightingCount)×") {
                 ForEach(entry.occasions.sorted { $0.capturedAt > $1.capturedAt }) { occasion in
@@ -43,15 +47,19 @@ struct EntryDetailView: View {
                                 .frame(maxHeight: 120).clipShape(.rect(cornerRadius: 6))
                         }
                         Text(occasion.text)
-                        Text(occasion.pinyin ?? derivedPinyin(occasion.text))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        if let english = occasion.translation {
-                            Text(english).font(.subheadline)
+                        if let reading = occasion.reading ?? derivedReading(occasion.text) {
+                            Text(reading).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if let translation = occasion.translation {
+                            Text(translation).font(.subheadline)
                         }
                         HStack {
                             Label(occasion.origin == .keyboard ? "Keyboard" : "Screenshot",
                                   systemImage: occasion.origin == .keyboard ? "keyboard" : "camera.viewfinder")
                             Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
+                            if let id = occasion.translationLanguage, occasion.translation != nil {
+                                Text(LanguageNames.englishShort(Locale.Language(identifier: id)))
+                            }
                         }
                         .font(.caption).foregroundStyle(.secondary)
                     }
@@ -78,8 +86,11 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Sightings imported from 001 have no stored pinyin; derive it from the passage.
-    private func derivedPinyin(_ text: String) -> String {
-        Pinyin.sentence(text, words: services.segmenter.words(in: text))
+    /// Sightings imported from 001 have no stored reading; derive it when the word is in the
+    /// current learning language.
+    private func derivedReading(_ text: String) -> String? {
+        let language = services.languages.language
+        guard language.id == entry.language else { return nil }
+        return language.sentenceReading(of: text, words: language.segmenter.words(in: text))
     }
 }

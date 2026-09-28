@@ -19,7 +19,7 @@ struct VocabularyQueryTests {
     }
 
     func words(_ query: String? = nil, familiarity: Familiarity? = nil, sort: EntrySort = .newest) throws -> [String] {
-        try store.entries(familiarity: familiarity, matching: query, sort: sort).map(\.text)
+        try store.entries(in: Words.chinese, familiarity: familiarity, matching: query, sort: sort).map(\.text)
     }
 
     @Test func listsNewestFirstByFirstSighting() throws {
@@ -59,8 +59,8 @@ struct VocabularyQueryTests {
     }
 
     @Test func onlyListsTheGivenLanguage() throws {
-        try store.collect([Words.occasion([Words.weather])], language: "ja")
-        #expect(try store.entries(language: "ja").map(\.text) == ["天气"])
+        try store.collect([Words.occasion([Words.weather])], language: StandInLanguage())
+        #expect(try store.entries(in: StandInLanguage()).map(\.text) == ["天气"])
         #expect(try words().count == 3)
     }
 }
@@ -107,10 +107,10 @@ struct CorrectTests {
         #expect(try store.entry(for: "一")?.sightingCount == 1)
     }
 
-    @Test func correctionRewritesPinyinWhenGiven() throws {
-        try store.collect([Words.occasion([one, piece], id: id, pinyin: "yī gè")])
-        try store.correct(occasion: id, removing: ["一", "个"], adding: [oneOf], pinyin: "yīgè")
-        #expect(try store.entry(for: "一个")?.occasions.first?.pinyin == "yīgè")
+    @Test func correctionRewritesReadingWhenGiven() throws {
+        try store.collect([Words.occasion([one, piece], id: id, reading: "yī gè")])
+        try store.correct(occasion: id, removing: ["一", "个"], adding: [oneOf], reading: "yīgè")
+        #expect(try store.entry(for: "一个")?.occasions.first?.reading == "yīgè")
     }
 
     @Test func unknownOccasionIsANoOp() throws {

@@ -1,3 +1,4 @@
+import Foundation
 import CoreGraphics
 import LiteracyKit
 import Observation
@@ -14,7 +15,7 @@ private final class Laps: @unchecked Sendable {
 final class CaptureViewModel {
     enum State: Equatable {
         case loading
-        case noChinese
+        case noLearnableText
         case ready([Passage], translationAvailability: TranslationAvailability)
         case failed(String)
     }
@@ -30,6 +31,9 @@ final class CaptureViewModel {
     /// Each passage's words as collected, then as corrected in the word sheet (research R4).
     var tokens: [Passage.ID: [WordToken]] = [:]
     let image: CGImage
+    /// Fixed at capture time, so a language change mid-capture can't mix languages (spec 005 FR-007).
+    let language: any LearningLanguage
+    private let native: Locale.Language
     private let capture: CaptureRouter.Capture
     private let services: AppServices
     private var collectLap: Duration?
@@ -38,6 +42,8 @@ final class CaptureViewModel {
         self.capture = capture
         self.image = capture.image
         self.services = services
+        language = services.languages.language
+        native = services.languages.native
     }
 
     func load() async {
@@ -63,7 +69,7 @@ final class CaptureViewModel {
         do {
             for try await update in services.pipeline.updates(on: image, report: { laps.add($0, $1) }) {
                 switch update {
-                case .noChinese: state = .noChinese
+                case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability):
                     if case .loading = state { collect(passages) }
                     state = .ready(passages, translationAvailability: availability)
@@ -78,14 +84,14 @@ final class CaptureViewModel {
     /// recognized; segmentation and crops run off the main actor, then one store save (research
     /// R5). Not tied to the view's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
-        let (image, segmenter, receivedAt) = (image, services.segmenter, capture.receivedAt)
+        let (image, language, receivedAt) = (image, language, capture.receivedAt)
         Task {
             let occasions = await Task.detached(priority: .userInitiated) {
-                Collector.occasions(for: passages, in: image, segmenter: segmenter)
+                Collector.occasions(for: passages, in: image, language: language)
             }.value
             for occasion in occasions { tokens[occasion.id] = occasion.words }
             do {
-                summary = try services.store.collect(occasions)
+                summary = try services.store.collect(occasions, language: language)
                 recordTranslations()
             } catch {
                 collectError = "Couldn't add words: \(error.localizedDescription)"
@@ -106,7 +112,7 @@ final class CaptureViewModel {
         let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
             passage.translation.map { (passage.id, $0) }
         })
-        try? services.store.setTranslations(translations)
+        try? services.store.setTranslations(translations, language: native.minimalIdentifier)
     }
 
     private static func format(_ d: Duration) -> String {

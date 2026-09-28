@@ -4,6 +4,9 @@ import Testing
 
 /// Shared test words and occasions.
 enum Words {
+    /// Chinese learnability and search; readings come from the tokens, so no dictionary needed.
+    static let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
+
     static let weather = token("天气", "tiān qì", "tianqi", ["weather"])
     static let today = token("今天", "jīn tiān", "jintian", ["today", "at the present"])
     static let coffee = token("咖啡", "kā fēi", "kafei", ["coffee (loanword)"])
@@ -13,8 +16,8 @@ enum Words {
     }
 
     static func occasion(_ words: [WordToken], text: String = "今天天气很好", id: UUID = UUID(),
-                         at t: TimeInterval = 1_000, pinyin: String? = nil) -> NewOccasion {
-        NewOccasion(id: id, text: text, pinyin: pinyin, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
+                         at t: TimeInterval = 1_000, reading: String? = nil) -> NewOccasion {
+        NewOccasion(id: id, text: text, reading: reading, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
                     capturedAt: Date(timeIntervalSince1970: t), words: words)
     }
 }
@@ -46,14 +49,15 @@ struct CollectTests {
         #expect(seen.entries.count == 2)
     }
 
-    @Test func storesPinyinAndRecordsTranslationsLater() throws {
-        let occasion = Words.occasion([Words.weather], pinyin: "jīntiān tiānqì hěn hǎo")
+    @Test func storesReadingAndRecordsTranslationsLater() throws {
+        let occasion = Words.occasion([Words.weather], reading: "jīntiān tiānqì hěn hǎo")
         try store.collect([occasion])
         let seen = try #require(try store.entry(for: "天气")?.occasions.first)
-        #expect(seen.pinyin == "jīntiān tiānqì hěn hǎo")
+        #expect(seen.reading == "jīntiān tiānqì hěn hǎo")
         #expect(seen.translation == nil)
-        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"])
+        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"], language: "en")
         #expect(seen.translation == "The weather is nice today")
+        #expect(seen.translationLanguage == "en")
     }
 
     @Test func existingWordGainsSightingAndKeepsFamiliarity() throws {
@@ -96,16 +100,26 @@ struct CollectTests {
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
-    @Test func languagesAreSeparate() throws {
-        try store.collect([Words.occasion([Words.weather])], language: "zh-Hans")
-        try store.collect([Words.occasion([Words.weather])], language: "ja")
-        #expect(try store.count() == 2)
-        #expect(try store.entry(for: "天气", language: "ja")?.sightingCount == 1)
+    @Test func languagesAreSeparateAndDecideLearnability() throws {
+        try store.collect([Words.occasion([Words.weather])])
+        let noReadings = WordToken(text: "HELLO", readings: [])
+        try store.collect([Words.occasion([Words.weather, noReadings])], language: StandInLanguage())
+        #expect(try store.count() == 3)
+        #expect(try store.entry(for: "天气", language: "en-x-test")?.sightingCount == 1)
+        #expect(try store.entry(for: "HELLO", language: "en-x-test") != nil)   // stand-in accepts all
     }
 
     @Test func reportsSightingCountsForKnownWords() throws {
         try store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
         #expect(try store.sightingCounts(for: ["天气", "今天", "很"]) == ["天气": 2, "今天": 1])
+    }
+}
+
+extension VocabularyStore {
+    /// Collects as Simplified Chinese.
+    @discardableResult
+    func collect(_ occasions: [NewOccasion]) throws -> CollectionSummary {
+        try collect(occasions, language: Words.chinese)
     }
 }
 

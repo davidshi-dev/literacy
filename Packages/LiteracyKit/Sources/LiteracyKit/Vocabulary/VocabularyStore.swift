@@ -4,7 +4,8 @@ import SwiftData
 /// The "To Learn" dictionary, shared by the app and (later) its extensions via an App Group.
 @MainActor
 public final class VocabularyStore {
-    public static let defaultLanguage = "zh-Hans"
+    /// For calls that only need an id; 001's data is all this language.
+    public static let defaultLanguage = LearningLanguages.defaultID
     /// Store file name (`Vocabulary.store`); 001's store is imported into it (research R3).
     static let storeName = "Vocabulary"
 
@@ -30,21 +31,21 @@ public final class VocabularyStore {
         container = try ModelContainer(for: Self.schema, configurations: configuration)
     }
 
-    /// Links every Chinese word with a dictionary entry to its occasion, creating entries at
+    /// Links every learnable word (per `language`) to its occasion, creating entries at
     /// Familiarity 1 for new words (spec FR-001–FR-005). A word repeated in one occasion is one
     /// sighting; occasions already stored are skipped. One save, so collection is all-or-nothing.
     @discardableResult
-    public func collect(_ occasions: [NewOccasion], language: String = defaultLanguage) throws -> CollectionSummary {
+    public func collect(_ occasions: [NewOccasion], language: any LearningLanguage) throws -> CollectionSummary {
         var touched = Set<String>()
         var created = 0
         for new in occasions where try occasion(new.id) == nil {
-            let words = new.words.filter { !$0.readings.isEmpty && Han.isAllHan($0.text) }
+            let words = new.words.filter(language.isLearnable)
             guard !words.isEmpty else { continue }
-            let occasion = Occasion(id: new.id, text: new.text, pinyin: new.pinyin, cropJPEG: new.cropJPEG,
+            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, cropJPEG: new.cropJPEG,
                                     origin: new.origin, capturedAt: new.capturedAt)
             context.insert(occasion)
             for word in words where !occasion.entries.contains(where: { $0.text == word.text }) {
-                let (entry, isNew) = try findOrCreate(word, language: language, at: new.capturedAt)
+                let (entry, isNew) = try findOrCreate(word, language: language.id, at: new.capturedAt)
                 link(entry, occasion)
                 touched.insert(word.text)
                 if isNew { created += 1 }
@@ -58,9 +59,9 @@ public final class VocabularyStore {
     /// (created even without readings — the user says they are words, research R4). Entries left
     /// with no sightings are deleted (FR-009). One save; an unknown occasion is a no-op.
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
-                        pinyin: String? = nil, language: String = defaultLanguage) throws {
+                        reading: String? = nil, language: String = defaultLanguage) throws {
         guard let occasion = try occasion(id) else { return }
-        if let pinyin { occasion.pinyin = pinyin }
+        if let reading { occasion.reading = reading }
         var unlinked: [VocabEntry] = []
         for text in removing {
             guard let entry = occasion.entries.first(where: { $0.text == text }) else { continue }
@@ -86,14 +87,15 @@ public final class VocabularyStore {
         try context.save()
     }
 
-    /// `query` matches characters, toneless pinyin, or English (case-insensitive).
-    public func entries(language: String = defaultLanguage, familiarity: Familiarity? = nil,
+    /// Words of `language`; `query` is matched by the language (spec 005 `matches`).
+    public func entries(in language: any LearningLanguage, familiarity: Familiarity? = nil,
                         matching query: String? = nil, sort: EntrySort = .newest) throws -> [VocabEntry] {
+        let id = language.id
         let predicate: Predicate<VocabEntry>
         if let raw = familiarity?.rawValue {
-            predicate = #Predicate { $0.languageRaw == language && $0.familiarityRaw == raw }
+            predicate = #Predicate { $0.languageRaw == id && $0.familiarityRaw == raw }
         } else {
-            predicate = #Predicate { $0.languageRaw == language }
+            predicate = #Predicate { $0.languageRaw == id }
         }
         let order: [SortDescriptor<VocabEntry>] = switch sort {
         case .newest: [SortDescriptor(\.createdAt, order: .reverse)]
@@ -101,21 +103,17 @@ public final class VocabularyStore {
         }
         let entries = try context.fetch(FetchDescriptor(predicate: predicate, sortBy: order))
         guard let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return entries }
-        let plain = Pinyin.plain(query)
-        return entries.filter { entry in
-            entry.text.contains(query)
-                || entry.readings.contains { reading in
-                    (!plain.isEmpty && reading.pinyinPlain.contains(plain))
-                        || reading.definitions.contains { $0.localizedCaseInsensitiveContains(query) }
-                }
-        }
+        return entries.filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 
-    /// Records English translations of stored occasions (spec FR-005b); unknown ids are ignored.
-    public func setTranslations(_ translations: [UUID: String]) throws {
+    /// Records translations of stored occasions into the native language `language` (BCP-47)
+    /// (spec FR-005b); unknown ids are ignored.
+    public func setTranslations(_ translations: [UUID: String], language: String) throws {
         guard !translations.isEmpty else { return }
-        for (id, english) in translations {
-            try occasion(id)?.translation = english
+        for (id, text) in translations {
+            guard let occasion = try occasion(id) else { continue }
+            occasion.translation = text
+            occasion.translationLanguage = language
         }
         try context.save()
     }

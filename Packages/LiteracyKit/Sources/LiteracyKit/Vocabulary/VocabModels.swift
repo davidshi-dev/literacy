@@ -29,7 +29,7 @@ public enum SchemaV2: VersionedSchema {
     public final class WordEntry {
         #Unique<WordEntry>([\.languageRaw, \.text])
 
-        /// BCP-47 learning-language id; "zh-Hans" until spec 005.
+        /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
         public private(set) var text: String
         public private(set) var readings: [Reading]
@@ -70,10 +70,13 @@ public enum SchemaV2: VersionedSchema {
     public final class Occasion {
         @Attribute(.unique) public private(set) var id: UUID
         public private(set) var text: String
-        /// Passage pinyin, one group per segmented word; nil for 001 imports.
-        public internal(set) var pinyin: String?
-        /// English translation of the passage, recorded once translation finishes.
+        /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for 001
+        /// imports and for languages without a separate reading.
+        public internal(set) var reading: String?
+        /// The passage in the owner's native language, recorded once translation finishes.
         public internal(set) var translation: String?
+        /// BCP-47 id of `translation`'s language: the native language at capture time.
+        public internal(set) var translationLanguage: String?
         /// Small crop of the passage area; nil for keyboard occasions (spec 004).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
         private var originRaw: String
@@ -82,11 +85,11 @@ public enum SchemaV2: VersionedSchema {
 
         public var origin: CaptureOrigin { CaptureOrigin(rawValue: originRaw) ?? .screenshot }
 
-        init(id: UUID, text: String, pinyin: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
+        init(id: UUID, text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
              capturedAt: Date) {
             self.id = id
             self.text = text
-            self.pinyin = pinyin
+            self.reading = reading
             self.cropJPEG = cropJPEG
             self.originRaw = origin.rawValue
             self.capturedAt = capturedAt
@@ -98,17 +101,17 @@ public enum SchemaV2: VersionedSchema {
 public struct NewOccasion: Sendable {
     public let id: UUID
     public let text: String
-    public let pinyin: String?
+    public let reading: String?
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
     public let capturedAt: Date
     public let words: [WordToken]
 
-    public init(id: UUID = UUID(), text: String, pinyin: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
+    public init(id: UUID = UUID(), text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
                 capturedAt: Date = .now, words: [WordToken]) {
         self.id = id
         self.text = text
-        self.pinyin = pinyin
+        self.reading = reading
         self.cropJPEG = cropJPEG
         self.origin = origin
         self.capturedAt = capturedAt
