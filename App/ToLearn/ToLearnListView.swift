@@ -70,6 +70,8 @@ struct ToLearnListView: View {
         .onChange(of: query) { reload() }
         .onChange(of: familiarity) { reload() }
         .onChange(of: sort) { reload() }
+        // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
+        .onChange(of: services.languages.pair) { reload() }
     }
 
     private func change(_ action: () throws -> Void) {
