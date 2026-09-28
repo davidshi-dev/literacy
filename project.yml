@@ -1,0 +1,54 @@
+# XcodeGen spec — the reviewable source of truth for the Xcode project.
+# Regenerate with:  xcodegen generate   (literacy.xcodeproj is gitignored)
+
+name: literacy
+
+options:
+  bundleIdPrefix: com.davidshi
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  LiteracyKit:
+    path: Packages/LiteracyKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Team ID from the existing Personal Team; replace with the paid team's ID once the
+    # Developer Program membership is active (App Groups need it).
+    DEVELOPMENT_TEAM: K662XDDHN2
+
+targets:
+  Literacy:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: App/Resources/Literacy.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: App/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        LiteracyAppGroup: group.com.davidshi.literacy
