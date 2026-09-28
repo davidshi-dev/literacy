@@ -12,6 +12,9 @@ final class AppServices {
 
     init() {
         store = Self.makeStore()
+        // Load the translation model now (~1 s on first use) so it overlaps reading the
+        // screenshot rather than following it.
+        Task { [pipeline] in await pipeline.warmUp() }
         do {
             segmenter = Segmenter(dictionary: try CEDICTDictionary.bundled())
         } catch {

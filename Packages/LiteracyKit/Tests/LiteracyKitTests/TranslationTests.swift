@@ -8,17 +8,6 @@ struct TranslationTests {
     let a = Passage(text: "今天天气很好", boundingBox: .zero)
     let b = Passage(text: "我想喝咖啡", boundingBox: .zero)
 
-    @Test func appliesTranslationsByPassageID() {
-        let result = AppleTranslator.apply([b.id.uuidString: "I want coffee", a.id.uuidString: "Nice weather"], to: [a, b])
-        #expect(result.map(\.translation) == ["Nice weather", "I want coffee"])
-        #expect(result.map(\.id) == [a.id, b.id])
-    }
-
-    @Test func leavesPassageUntranslatedWhenNoResponse() {
-        let result = AppleTranslator.apply([a.id.uuidString: "Nice weather"], to: [a, b])
-        #expect(result[1].translation == nil)
-    }
-
     @Test func mapsLanguageStatusToAvailability() {
         #expect(AppleTranslator.availability(from: .installed) == .installed)
         #expect(AppleTranslator.availability(from: .supported) == .downloadable)
@@ -30,8 +19,9 @@ struct TranslationTests {
     @Test func translatesWithInstalledLanguagePack() async throws {
         let translator = AppleTranslator()
         guard await translator.availability() == .installed else { return }
-        let result = try await translator.translate([a])
-        let english = try #require(result.first?.translation).lowercased()
-        #expect(english.contains("weather"))
+        var results: [UUID: String] = [:]
+        for try await (id, text) in translator.translations(for: [a, b]) { results[id] = text }
+        #expect(results[a.id]?.lowercased().contains("weather") == true)
+        #expect(results.count == 2)
     }
 }

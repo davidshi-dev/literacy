@@ -22,6 +22,8 @@ final class CaptureViewModel {
     private(set) var state: State = .loading
     /// Debug timing line: stage durations and total since the screenshot arrived.
     private(set) var timings = ""
+    /// True while translations are still streaming in.
+    private(set) var translating = false
     let image: CGImage
     private let capture: CaptureRouter.Capture
     private let pipeline: CapturePipeline
@@ -37,7 +39,8 @@ final class CaptureViewModel {
         let laps = Laps()
         defer {
             var parts = ["decode \(Self.format(capture.decodeTime))", "to view \(Self.format(viewStart))"]
-            parts += laps.all.map { "\($0.0.rawValue) \(Self.format($0.1))" }
+            // Stage times are cumulative from the start of recognition.
+            parts += laps.all.map { "\($0.0.rawValue) @\(Self.format($0.1))" }
             if case .ready(let passages, _) = state { parts.append("\(passages.count) passages") }
             parts.append("total \(Self.format(.now - capture.receivedAt))")
             timings = parts.joined(separator: " · ")
@@ -46,10 +49,14 @@ final class CaptureViewModel {
             Diagnostics.append("capture " + timings)
             #endif
         }
+        translating = true
+        defer { translating = false }
         do {
-            switch try await pipeline.run(on: image, report: { laps.add($0, $1) }) {
-            case .noChinese: state = .noChinese
-            case .ready(let passages, let availability): state = .ready(passages, translationAvailability: availability)
+            for try await update in pipeline.updates(on: image, report: { laps.add($0, $1) }) {
+                switch update {
+                case .noChinese: state = .noChinese
+                case .ready(let passages, let availability): state = .ready(passages, translationAvailability: availability)
+                }
             }
         } catch {
             state = .failed(error.localizedDescription)

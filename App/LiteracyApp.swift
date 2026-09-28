@@ -27,8 +27,12 @@ struct LiteracyApp: App {
 extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
-        guard let path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"],
-              let data = FileManager.default.contents(atPath: path) else { return }
+        if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
+            Task { Diagnostics.append("benchmark\n" + (await TranslationBenchmark.run())) }
+        }
+        guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
+        if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device
+        guard let data = FileManager.default.contents(atPath: path) else { return }
         router.present(imageData: data)
     }
 }

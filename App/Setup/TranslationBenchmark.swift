@@ -30,6 +30,41 @@ enum TranslationBenchmark {
         } else {
             lines.append("low-latency: needs iOS 26.4")
         }
+
+        // Per-call overhead vs per-length cost: 10 lines as a batch vs as one joined request.
+        let many = ["今天天气很好", "我想喝咖啡", "这家餐厅的小笼包特别好吃", "他们正在讨论人工智能的发展",
+                    "明天早上八点开会", "请把门关上", "地铁站在哪里？", "这个多少钱", "我下个月去上海出差",
+                    "谢谢你的帮助"]
+        let session = TranslationSession(installedSource: zh, target: en)
+        var start = clock.now
+        do {
+            let responses = try await session.translations(from: many.map { .init(sourceText: $0) })
+            lines.append("batch of 10: \(format(clock.now - start)) (\(responses.count) results)")
+        } catch { lines.append("batch failed: \(error.localizedDescription)") }
+        start = clock.now
+        do {
+            let joined = try await session.translate(many.joined(separator: "\n")).targetText
+            let count = joined.split(separator: "\n", omittingEmptySubsequences: true).count
+            lines.append("joined 10 lines: \(format(clock.now - start)) (\(count) lines back)")
+            lines.append("joined output: " + joined.replacingOccurrences(of: "\n", with: " ⏎ "))
+        } catch { lines.append("joined failed: \(error.localizedDescription)") }
+
+        // Do concurrent sessions overlap, or queue on one engine?
+        for parallel in [2, 3] {
+            start = clock.now
+            let chunks = stride(from: 0, to: many.count, by: (many.count + parallel - 1) / parallel)
+                .map { Array(many[$0..<min($0 + (many.count + parallel - 1) / parallel, many.count)]) }
+            let counts = await withTaskGroup(of: Int.self) { group in
+                for chunk in chunks {
+                    group.addTask {
+                        let s = TranslationSession(installedSource: zh, target: en)
+                        return (try? await s.translations(from: chunk.map { .init(sourceText: $0) }).count) ?? 0
+                    }
+                }
+                return await group.reduce(0, +)
+            }
+            lines.append("\(parallel) sessions in parallel: \(format(clock.now - start)) (\(counts) results)")
+        }
         return lines.joined(separator: "\n")
     }
 

@@ -119,7 +119,7 @@ verified by the device checklist in quickstart.md.
 - [x] T040 [US2] Word sheet: saved rows locked; "Add all" when nothing is selected (FR-013a)
 - [x] T041 [US2] Translated view: "Add all on screen" with added-count alert (FR-013b)
 - [x] T042 Latency: availability check runs concurrently with recognition in `CapturePipeline`
-- [ ] T043 Latency: fix translation stage (3.4 s on device) once the benchmark identifies the cause
+- [x] T043 Latency: warm-up at launch + streaming translations (first English 1.1–1.5 s; see research.md)
 - [ ] T044 First launch: attach setup sheet to root so an arriving capture can replace the list
 
 ---

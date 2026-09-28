@@ -111,6 +111,9 @@ struct TranslatedScreenView: View {
             ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
         case .noChinese:
             Text("No Chinese text found").padding().background(.regularMaterial, in: .capsule).padding()
+        case .ready(_, .installed) where model.translating:
+            ProgressView("Translating…").font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: .capsule).padding()
         case .ready(_, let availability) where availability != .installed:
             Text("Download Chinese → English in Setup to see translations. Tap text for words.")
                 .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()

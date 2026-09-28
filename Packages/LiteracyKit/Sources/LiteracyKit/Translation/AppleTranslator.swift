@@ -12,24 +12,31 @@ public struct AppleTranslator: PassageTranslating {
         Self.availability(from: await LanguageAvailability().status(from: Self.source, to: Self.target))
     }
 
-    public func translate(_ passages: [Passage]) async throws -> [Passage] {
-        guard !passages.isEmpty else { return passages }
-        let session = TranslationSession(installedSource: Self.source, target: Self.target)
-        let requests = passages.map {
-            TranslationSession.Request(sourceText: $0.text, clientIdentifier: $0.id.uuidString)
+    public func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let session = TranslationSession(installedSource: Self.source, target: Self.target)
+                    let requests = passages.map {
+                        TranslationSession.Request(sourceText: $0.text, clientIdentifier: $0.id.uuidString)
+                    }
+                    for try await response in session.translate(batch: requests) {
+                        if let id = response.clientIdentifier.flatMap(UUID.init(uuidString:)) {
+                            continuation.yield((id, response.targetText))
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
-        let responses = try await session.translations(from: requests)
-        let byID = Dictionary(responses.compactMap { r in r.clientIdentifier.map { ($0, r.targetText) } },
-                              uniquingKeysWith: { first, _ in first })
-        return Self.apply(byID, to: passages)
     }
 
-    static func apply(_ translations: [String: String], to passages: [Passage]) -> [Passage] {
-        passages.map { passage in
-            var p = passage
-            p.translation = translations[passage.id.uuidString]
-            return p
-        }
+    public func warmUp() async {
+        guard await availability() == .installed else { return }
+        _ = try? await TranslationSession(installedSource: Self.source, target: Self.target).translate("你好")
     }
 
     static func availability(from status: LanguageAvailability.Status) -> TranslationAvailability {

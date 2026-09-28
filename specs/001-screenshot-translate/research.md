@@ -114,3 +114,26 @@ APIs below were verified against the installed iPhoneOS 27.0 SDK (Xcode 27.0) sw
   的 · 一 · 道 · 全 · 鸭 · 菜式. Differences from hand labels (北京烤鸭, 一道) are defensible splits;
   SC-004 needs the owner's reference labels before it means anything.
 - **Translation** not yet measured: the Mac and simulator lack the zh-Hans pack.
+
+## Translation latency (2026-09-28, iPhone 15 Pro Max, debug build)
+
+Benchmark (App/Setup/TranslationBenchmark.swift), short sentence unless noted:
+
+| Case | Time |
+|---|---|
+| New session, 1st call after launch | 1.27–1.41 s (model load) |
+| Same session, 2nd call / another new session | 0.33–0.44 s |
+| Low-latency strategy (iOS 26.4) | 0.40–0.59 s (no gain) |
+| 10 lines, one batch | 2.85–2.96 s (≈ 290 ms/line, sequential) |
+| 10 lines joined by newlines, one call | 2.36 s (order preserved; only ~20% faster) |
+| 10 lines over 2 / 3 parallel sessions | 2.35 / 2.42 s (engine largely serial) |
+
+**Root cause**: cost is proportional to text, ~290 ms per line, processed serially, plus a
+~1 s model load per app launch. Session reuse, low-latency strategy, joining and parallelism
+give ≤ 20%.
+
+**Decision**: warm the model at launch (AppServices) and stream translations line by line
+(CapturePipeline.updates). Measured on a 12-line screenshot, cold launch: first English at
+1.1–1.5 s after the screenshot arrives (was ~4.1 s), all lines at 4.4–4.7 s. SC-001 ("fully
+shown < 3 s") is not met for 12+ lines; the screen is usable from ~1.3 s. The Shortcut adds
+~4 s before the app receives the image, outside the app's control.

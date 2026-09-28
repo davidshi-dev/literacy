@@ -1,3 +1,5 @@
+import Foundation
+
 public enum TranslationAvailability: Sendable, Equatable {
     /// Language pack on device; translation works offline.
     case installed
@@ -8,6 +10,9 @@ public enum TranslationAvailability: Sendable, Equatable {
 
 public protocol PassageTranslating: Sendable {
     func availability() async -> TranslationAvailability
-    /// Returns the passages with `translation` filled where the engine produced one.
-    func translate(_ passages: [Passage]) async throws -> [Passage]
+    /// English for each passage, yielded as soon as each is ready, in the passages' order.
+    /// On device each line costs ~300 ms, so streaming lets the first lines show early.
+    func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error>
+    /// Loads the model ahead of use (~1 s on first call after launch). No-op if unavailable.
+    func warmUp() async
 }
