@@ -31,7 +31,12 @@
 
 ## Notes
 
-- Pinyin-mode clarification resolved 2026-09-28: every insertion is collected (owner: "auto-add everything"). Depends on 003-auto-collect.
-- "Full Access" and CC-CEDICT are named because they are user-visible (a Settings switch, a
-  displayed attribution), not implementation choices.
-- Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
+- Re-validated 2026-09-28 after rebasing on 003 (shared examples with reading and translation)
+  and 005 (language pair, one list per pair). No [NEEDS CLARIFICATION] markers.
+- Decided without asking (owner may override): one example per composition, shared by its words
+  (FR-016); lookup searches the dictionary's English definitions when the user's language isn't
+  English (FR-010).
+- Dependency: paid Apple Developer membership for the App Group; the existing list moves to shared
+  storage (FR-020, SC-008).
+- "Full Access", CC-CEDICT and App Group are named because they are user-visible or licensing
+  facts, not implementation choices.
