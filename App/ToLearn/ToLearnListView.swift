@@ -63,7 +63,7 @@ struct ToLearnListView: View {
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
             .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, onDone: { showSetup = false }) }
-            .sheet(isPresented: $showLanguages) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
+            .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
         }
         .onAppear(perform: reload)
