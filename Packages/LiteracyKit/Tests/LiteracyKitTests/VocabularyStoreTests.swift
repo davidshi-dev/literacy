@@ -1,0 +1,55 @@
+import Foundation
+import Testing
+@testable import LiteracyKit
+
+@MainActor
+struct VocabularyStoreTests {
+    let store: VocabularyStore
+    let weather = WordToken(text: "天气", readings: [Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["weather"])])
+    let today = WordToken(text: "今天", readings: [Reading(pinyin: "jīn tiān", pinyinPlain: "jintian", definitions: ["today"])])
+
+    init() throws {
+        store = try VocabularyStore.inMemory()
+    }
+
+    func source(_ sentence: String = "今天天气很好", at date: Date = Date(timeIntervalSince1970: 1_000)) -> NewSource {
+        NewSource(sentence: sentence, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot, capturedAt: date)
+    }
+
+    @Test func savesNewWordsWithSourceAndDefaults() throws {
+        try store.save([weather, today], source: source())
+        let entry = try #require(try store.entry(for: "天气"))
+        #expect(entry.readings == weather.readings)
+        #expect(entry.tier == .now)
+        #expect(entry.learningStatus == .new)
+        #expect(entry.createdAt == Date(timeIntervalSince1970: 1_000))
+        #expect(entry.sources.map(\.sentence) == ["今天天气很好"])
+        #expect(entry.sources.first?.origin == .screenshot)
+        #expect(entry.sources.first?.cropJPEG == Data([0xFF, 0xD8]))
+        #expect(try store.count() == 2)
+    }
+
+    @Test func resavingAppendsSourceInsteadOfDuplicating() throws {
+        try store.save([weather], source: source())
+        try store.save([weather], source: source("天气预报说会下雨", at: Date(timeIntervalSince1970: 2_000)))
+        #expect(try store.count() == 1)
+        let entry = try #require(try store.entry(for: "天气"))
+        #expect(Set(entry.sources.map(\.sentence)) == ["今天天气很好", "天气预报说会下雨"])
+        #expect(entry.createdAt == Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func repeatedWordInOneSaveCreatesOneSource() throws {
+        try store.save([weather, weather], source: source())
+        #expect(try store.entry(for: "天气")?.sources.count == 1)
+    }
+
+    @Test func ignoresNonChineseTokens() throws {
+        try store.save([WordToken(text: "iPhone", readings: []), WordToken(text: "", readings: [])], source: source())
+        #expect(try store.count() == 0)
+    }
+
+    @Test func reportsWhichWordsAreAlreadySaved() throws {
+        try store.save([weather], source: source())
+        #expect(try store.savedSet(among: ["天气", "今天", "很"]) == ["天气"])
+    }
+}
