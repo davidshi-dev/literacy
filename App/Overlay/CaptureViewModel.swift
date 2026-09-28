@@ -42,6 +42,9 @@ final class CaptureViewModel {
             parts.append("total \(Self.format(.now - capture.receivedAt))")
             timings = parts.joined(separator: " · ")
             Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
+            #if DEBUG
+            Diagnostics.append("capture " + timings)
+            #endif
         }
         do {
             switch try await pipeline.run(on: image, report: { laps.add($0, $1) }) {
