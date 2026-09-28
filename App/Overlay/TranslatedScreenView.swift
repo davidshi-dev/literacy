@@ -1,5 +1,6 @@
 import LiteracyKit
 import SwiftUI
+import Translation
 
 /// The screenshot with the native-language translation drawn over each passage. Every learnable
 /// word on it is added to To Learn automatically; tap a passage for its words. The eye button
@@ -12,6 +13,8 @@ struct TranslatedScreenView: View {
     @State private var holding = false
     @State private var selected: Passage?
     @State private var showSummary = false
+    @State private var downloadConfig: TranslationSession.Configuration?
+    @AppStorage(DebugMode.key) private var debugMode = false
 
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
@@ -26,15 +29,13 @@ struct TranslatedScreenView: View {
             screenshot
                 .overlay(alignment: .top) { banner }
                 .overlay(alignment: .bottomTrailing) { summaryChip }
-                #if DEBUG
                 .overlay(alignment: .bottom) {
-                    if !model.timings.isEmpty {
+                    if debugMode && !model.timings.isEmpty {
                         Text(model.timings).font(.caption2.monospaced()).padding(8)
                             .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
                             .foregroundStyle(.white).padding()
                     }
                 }
-                #endif
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -52,6 +53,11 @@ struct TranslatedScreenView: View {
                 }
         }
         .task { await model.load() }
+        // The system download prompt, from the banner's Download button; translates on success.
+        .translationTask(downloadConfig) { session in
+            await LanguagePackRow.prepare(session)
+            await model.retranslate()
+        }
         .task(id: model.summary) {
             guard model.summary != nil else { return }
             withAnimation { showSummary = true }
@@ -105,6 +111,12 @@ struct TranslatedScreenView: View {
         .background(.black)
     }
 
+    private func startDownload() {
+        let config = TranslationSession.Configuration(source: services.languages.language.locale,
+                                                      target: services.languages.native)
+        if downloadConfig == config { downloadConfig?.invalidate() } else { downloadConfig = config }
+    }
+
     @ViewBuilder private var banner: some View {
         switch model.state {
         case .loading:
@@ -114,8 +126,15 @@ struct TranslatedScreenView: View {
         case .ready(_, .installed) where model.translating:
             ProgressView("Translating…").font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
-        case .ready(_, let availability) where availability != .installed:
-            Text("Download \(services.languages.pairName) in Languages to see translations. Tap text for words.")
+        case .ready(_, .downloadable):
+            VStack(spacing: 8) {
+                Text("To see translations, download the \(services.languages.pairName) language pack. It's a one-time download; after that, translation works offline. You can still tap text for words.")
+                Button("Download \(services.languages.pairName)", systemImage: "arrow.down.circle", action: startDownload)
+                    .buttonStyle(.borderedProminent)
+            }
+            .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
+        case .ready(_, .unsupported):
+            Text("Your iPhone can't translate \(services.languages.learningName) into \(services.languages.nativeName). Tap text for words, or choose another language in More → Languages.")
                 .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
         case .failed(let message):
             Text(message).padding().background(.regularMaterial, in: .capsule).padding()

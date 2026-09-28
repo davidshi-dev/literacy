@@ -29,10 +29,7 @@ extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
-            Task {
-                let result = await TranslationBenchmark.run()
-                Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(result, privacy: .public)")
-            }
+            Task { _ = await TranslationBenchmark.runAndRecord() }
         }
         guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
         if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device
@@ -46,6 +43,7 @@ struct RootView: View {
     let services: AppServices
     let router: CaptureRouter
     @AppStorage("setupComplete") private var setupComplete = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
@@ -54,6 +52,19 @@ struct RootView: View {
             .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
                 SetupView(languages: services.languages, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
+            }
+            // Telemetry cleanup (spec 007 FR-007) runs while the app is open, never during a
+            // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
+            // a capture.
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                while !Task.isCancelled {
+                    if isIdle { TelemetryWriter.app.maintain() }
+                    try? await Task.sleep(for: .seconds(600))
+                }
+            }
+            .onChange(of: isIdle) { _, idle in
+                if idle { TelemetryWriter.app.maintain() }
             }
     }
 

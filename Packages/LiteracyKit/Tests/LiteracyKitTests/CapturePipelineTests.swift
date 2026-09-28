@@ -15,15 +15,50 @@ struct FakeRecognizer: TextRecognizing {
 }
 
 struct FakeTranslator: PassageTranslating {
+    /// What the availability check reports.
     let status: TranslationAvailability
+    /// Whether the pack is really there; differs from `status` when the check is wrong.
+    var installed: Bool
+    /// Stop after this many translations and wait until cancelled.
+    var hangAfter: Int?
+
+    init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil) {
+        self.status = status
+        self.installed = installed ?? (status == .installed)
+        self.hangAfter = hangAfter
+    }
+
     func availability() async -> TranslationAvailability { status }
     func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error> {
         AsyncThrowingStream { continuation in
-            for p in passages { continuation.yield((p.id, "EN:" + p.text)) }
-            continuation.finish()
+            let task = Task {
+                guard installed else { return continuation.finish(throwing: TranslationNotInstalled()) }
+                for (i, p) in passages.enumerated() {
+                    if let hangAfter, i >= hangAfter {
+                        try? await Task.sleep(for: .seconds(60))
+                        return continuation.finish(throwing: CancellationError())
+                    }
+                    continuation.yield((p.id, "EN:" + p.text))
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
     func warmUp() async {}
+}
+
+/// Collects what a pipeline reports, from any thread.
+final class Recorder: Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: (steps: [TelemetryStep](), errors: [String]()))
+    var steps: [TelemetryStep] { lock.withLock { $0.steps } }
+    var errors: [String] { lock.withLock { $0.errors } }
+    var names: [TelemetryStep.Name] { steps.map(\.name) }
+    func step(_ name: TelemetryStep.Name) -> TelemetryStep? { steps.last { $0.name == name } }
+    func add(_ step: TelemetryStep) { lock.withLock { $0.steps.append(step) } }
+    func add(_ stage: CapturePipeline.Stage?, _ error: Error) {
+        lock.withLock { $0.errors.append("\(stage?.rawValue ?? "?"): \(error)") }
+    }
 }
 
 struct CapturePipelineTests {
@@ -31,9 +66,11 @@ struct CapturePipelineTests {
     let a = Passage(text: "你好", boundingBox: .zero)
     let b = Passage(text: "谢谢", boundingBox: .zero)
 
-    func collect(_ pipeline: CapturePipeline) async throws -> [CapturePipeline.Result] {
+    func collect(_ pipeline: CapturePipeline, _ recorder: Recorder = Recorder()) async throws -> [CapturePipeline.Result] {
         var states: [CapturePipeline.Result] = []
-        for try await state in pipeline.updates(on: image) { states.append(state) }
+        for try await state in pipeline.updates(on: image, onStep: recorder.add, onError: recorder.add) {
+            states.append(state)
+        }
         return states
     }
 
@@ -55,13 +92,80 @@ struct CapturePipelineTests {
     @Test func showsUntranslatedPassagesWhenPackMissing() async throws {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a]),
                                        translator: FakeTranslator(status: .downloadable))
-        #expect(try await collect(pipeline) == [.ready([a], translationAvailability: .downloadable)])
+        let recorder = Recorder()
+        #expect(try await collect(pipeline, recorder) == [
+            .ready([a], translationAvailability: .installed),
+            .ready([a], translationAvailability: .downloadable),
+        ])
+        let translate = try #require(recorder.step(.translate))
+        #expect(translate.outcome == .failed && translate.note == "notInstalled")
+        #expect(translate.done == 0 && translate.total == 1)
+        #expect(recorder.errors.isEmpty)
+    }
+
+    /// On device the availability check sometimes says an installed pack is downloadable.
+    @Test func translatesWhenTheCheckWronglySaysDownloadable() async throws {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a]),
+                                       translator: FakeTranslator(status: .downloadable, installed: true))
+        let recorder = Recorder()
+        #expect(try await collect(pipeline, recorder).last == .ready([translated(a)], translationAvailability: .installed))
+        #expect(recorder.step(.availability)?.note == "downloadable")
+        #expect(recorder.step(.translate)?.outcome == .succeeded)
+    }
+
+    @Test func unsupportedPairSkipsTranslation() async throws {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a]),
+                                       translator: FakeTranslator(status: .unsupported))
+        let recorder = Recorder()
+        #expect(try await collect(pipeline, recorder) == [.ready([a], translationAvailability: .unsupported)])
+        #expect(recorder.step(.translate)?.note == "unsupported")
+    }
+
+    @Test func reportsEachStepWithCounts() async throws {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a, b]),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        _ = try await collect(pipeline, recorder)
+        #expect(recorder.names == [.recognize, .availability, .translate])
+        #expect(recorder.step(.recognize)?.done == 2)
+        #expect(recorder.step(.availability)?.note == "installed")
+        let translate = try #require(recorder.step(.translate))
+        #expect(translate.outcome == .succeeded)
+        #expect(translate.done == 2 && translate.total == 2)
     }
 
     @Test func reportsNoLearnableText() async throws {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []),
                                        translator: FakeTranslator(status: .installed))
-        #expect(try await collect(pipeline) == [.noLearnableText])
+        let recorder = Recorder()
+        #expect(try await collect(pipeline, recorder) == [.noLearnableText])
+        #expect(recorder.step(.recognize)?.done == 0)
+        #expect(recorder.step(.translate)?.outcome == .skipped)
+    }
+
+    @Test func closingMidTranslationIsCancelledNotAnError() async throws {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a, b]),
+                                       translator: FakeTranslator(status: .installed, hangAfter: 1))
+        let recorder = Recorder()
+        for try await state in pipeline.updates(on: image, onStep: recorder.add, onError: recorder.add) {
+            if case .ready(let passages, _) = state, passages.contains(where: { $0.translation != nil }) { break }
+        }
+        // Leaving the loop cancels the stream; the step is reported from the pipeline's task.
+        for _ in 0..<100 where recorder.step(.translate) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let translate = try #require(recorder.step(.translate))
+        #expect(translate.outcome == .cancelled)
+        #expect(translate.done == 1 && translate.total == 2)
+        #expect(recorder.errors.isEmpty)
+    }
+
+    @Test func retranslateTranslatesPassagesAlreadyShown() async throws {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        var states: [CapturePipeline.Result] = []
+        for try await state in pipeline.retranslate([a], onStep: recorder.add) { states.append(state) }
+        #expect(states.last == .ready([translated(a)], translationAvailability: .installed))
+        #expect(recorder.names == [.translate])
     }
 
     @Test func onErrorReportsTheStageInProgressBeforeRethrowing() async throws {
@@ -79,5 +183,15 @@ struct CapturePipelineTests {
         let (stage, error) = try #require(reported.withLock { $0 })
         #expect(stage == .recognize)
         #expect(error is FailingRecognizer.Failure)
+    }
+
+    @Test func failedRecognitionIsAFailedStep() async throws {
+        let pipeline = CapturePipeline(recognizer: FailingRecognizer(),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        _ = try? await collect(pipeline, recorder)
+        #expect(recorder.step(.recognize)?.outcome == .failed)
+        #expect(recorder.step(.recognize)?.note == "Failure")
+        #expect(recorder.errors.count == 1)
     }
 }

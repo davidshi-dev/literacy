@@ -1,10 +1,20 @@
-#if DEBUG
 import Foundation
+import LiteracyKit
 import Translation
+import os
 
 /// Diagnoses where translation latency comes from (model load, session setup, or per call).
-/// Debug builds only; run from Setup.
+/// Run from Setup in Debug mode.
 enum TranslationBenchmark {
+    /// Runs, logs, and saves the result to telemetry so `tools/pull_telemetry.sh` gets it.
+    static func runAndRecord() async -> String {
+        let result = await run()
+        Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(result, privacy: .public)")
+        TelemetryWriter.app.record(TelemetryBenchmark(lines: result.components(separatedBy: "\n"),
+                                                      appVersion: AppVersion.current))
+        return result
+    }
+
     static func run() async -> String {
         let zh = Locale.Language(identifier: "zh-Hans"), en = Locale.Language(identifier: "en")
         let text = "今天天气很好，我们去公园散步吧。"
@@ -73,4 +83,3 @@ enum TranslationBenchmark {
         return "\(Int(ms)) ms"
     }
 }
-#endif

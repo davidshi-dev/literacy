@@ -1,33 +1,114 @@
 import Foundation
 
-/// How a capture ended (spec 007). Mirrors `CaptureViewModel.State` minus `.loading`.
+/// How a capture ended overall (spec 007), derived from its steps by `TelemetryEvent.overall`.
 public enum TelemetryOutcome: String, Codable, Sendable {
-    case ready, noLearnableText, failed
+    /// Still running; written so a crash mid-capture leaves a trail (FR-003).
+    case inProgress
+    /// Every step that ran succeeded.
+    case succeeded
+    /// Something showed, but a later step failed or did only part of its work
+    /// (e.g. no translations because the pack is missing, or some crops failed).
+    case partial
+    case noLearnableText
+    /// Nothing usable: recognition failed.
+    case failed
+    /// The owner closed the screen before every step finished.
+    case cancelled
+    /// Left `inProgress` by an earlier launch: the app was killed mid-capture.
+    case interrupted
 }
 
-/// One capture attempt (spec 007 FR-001): stage timings, language pair, passage count, outcome.
-/// Its initializer never takes recognized text or a screenshot, so it structurally cannot carry
-/// either (FR-005) — a guarantee, not a rule to remember at each call site.
+/// One step of a capture (spec 007 FR-001): recognize, availability, translate, crop, collect.
+public struct TelemetryStep: Codable, Sendable, Equatable {
+    public enum Name: String, Codable, Sendable { case recognize, availability, translate, crop, collect }
+
+    public enum Outcome: String, Codable, Sendable {
+        case succeeded
+        /// Finished, but only `done` of `total` units worked.
+        case partial
+        case failed
+        /// Not needed this time (e.g. translate with no passages).
+        case skipped
+        case cancelled
+    }
+
+    public let name: Name
+    public let outcome: Outcome
+    /// When the step ended, in milliseconds from the start of recognition.
+    public let atMs: Int?
+    /// Units the step handled, out of `total`: passages recognized or translated, crops made,
+    /// words collected.
+    public let done: Int?
+    public let total: Int?
+    /// Short technical detail, never on-screen text: the availability status reported,
+    /// `notInstalled`, an error type.
+    public let note: String?
+
+    public init(_ name: Name, _ outcome: Outcome, at: Duration? = nil, done: Int? = nil, total: Int? = nil,
+                note: String? = nil) {
+        self.name = name
+        self.outcome = outcome
+        atMs = at.map(\.milliseconds)
+        self.done = done
+        self.total = total
+        self.note = note
+    }
+}
+
+/// One capture attempt (spec 007 FR-001): each step's result and timing, the overall outcome,
+/// language pair, passage count and what auto-collect saved. Its initializer never takes
+/// recognized text or a screenshot, so it structurally cannot carry either (FR-005).
 public struct TelemetryEvent: Codable, Identifiable, Sendable {
     public let id: UUID
     public let createdAt: Date
+    /// The app launch that wrote it; an `inProgress` event from another launch was interrupted.
+    public let session: UUID
     /// e.g. `"zh-Hans>en"` — identifiers only, never a display name.
     public let languagePairID: String
-    /// `CapturePipeline.Stage.rawValue` -> duration since capture start.
-    public let stages: [String: Duration]
-    public let passageCount: Int
-    public let outcome: TelemetryOutcome
     public let appVersion: String
+    public var outcome: TelemetryOutcome
+    /// In the order they finished.
+    public var steps: [TelemetryStep]
+    public var passageCount: Int
+    /// Milliseconds from the start of recognition to the first translation shown.
+    public var firstTranslationMs: Int?
+    /// Auto-collect (spec 003): distinct words added to To Learn, and how many were new.
+    public var wordsCollected: Int?
+    public var wordsNew: Int?
 
-    public init(languagePairID: String, stages: [String: Duration], passageCount: Int,
-                outcome: TelemetryOutcome, appVersion: String, id: UUID = UUID(), createdAt: Date = .now) {
+    public init(languagePairID: String, appVersion: String, session: UUID, id: UUID = UUID(),
+                createdAt: Date = .now) {
         self.id = id
         self.createdAt = createdAt
+        self.session = session
         self.languagePairID = languagePairID
-        self.stages = stages
-        self.passageCount = passageCount
-        self.outcome = outcome
         self.appVersion = appVersion
+        outcome = .inProgress
+        steps = []
+        passageCount = 0
+    }
+
+    public func step(_ name: TelemetryStep.Name) -> TelemetryStep? {
+        steps.last { $0.name == name }
+    }
+
+    /// The overall outcome once no more steps will run. A step run again (translate after the
+    /// pack is downloaded) counts only its last attempt.
+    public static func overall(_ all: [TelemetryStep]) -> TelemetryOutcome {
+        var latest: [TelemetryStep.Name: TelemetryStep] = [:]
+        for step in all { latest[step.name] = step }
+        let steps = Array(latest.values)
+        let recognize = latest[.recognize]
+        switch recognize?.outcome {
+        case .failed: return .failed
+        // Closed before recognition finished.
+        case .cancelled, nil: return .cancelled
+        default: break
+        }
+        if recognize?.done == 0 { return .noLearnableText }
+        if steps.contains(where: { $0.outcome == .cancelled }) { return .cancelled }
+        if steps.contains(where: { $0.outcome == .failed || $0.outcome == .partial }) { return .partial }
+        return .succeeded
     }
 }
 
@@ -37,7 +118,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
 public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     public let id: UUID
     public let createdAt: Date
-    /// The stage in progress when the error occurred, if known.
+    /// The step in progress when the error occurred, if known.
     public let stage: String?
     public let message: String
     public let languagePairID: String
@@ -54,6 +135,29 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     }
 }
 
+/// A translation benchmark run from Debug mode (spec 007), kept so it can be pulled like the
+/// rest of telemetry. Its text is the benchmark's own fixed sentences, never on-screen text.
+public struct TelemetryBenchmark: Codable, Identifiable, Sendable {
+    public let id: UUID
+    public let createdAt: Date
+    public let appVersion: String
+    public let lines: [String]
+
+    public init(lines: [String], appVersion: String, id: UUID = UUID(), createdAt: Date = .now) {
+        self.id = id
+        self.createdAt = createdAt
+        self.appVersion = appVersion
+        self.lines = lines
+    }
+}
+
+extension Duration {
+    /// Whole milliseconds, for telemetry that reads well once pulled.
+    public var milliseconds: Int {
+        Int(components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000)
+    }
+}
+
 /// A recent event or error copied into a `FeedbackReport` at filing time (spec 007 FR-008), so
 /// the report stays meaningful after the telemetry store later evicts the originals (R6).
 public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
@@ -65,12 +169,20 @@ public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
         self.summary = summary
     }
 
+    /// e.g. `capture succeeded · recognize ok @554ms 23 · translate partial @934ms 20/23 · 23 passages · 12 words, 3 new`
     public init(_ event: TelemetryEvent) {
-        let stageParts = event.stages.sorted { $0.key < $1.key }
-            .map { "\($0.key) \(Self.format($0.value))" }
-            .joined(separator: " ")
+        var parts = ["capture \(event.outcome.rawValue)"]
+        parts += event.steps.map { step in
+            var s = "\(step.name.rawValue) \(step.outcome == .succeeded ? "ok" : step.outcome.rawValue)"
+            if let ms = step.atMs { s += " @\(Self.format(ms))" }
+            if let done = step.done { s += " \(done)" + (step.total.map { "/\($0)" } ?? "") }
+            if let note = step.note { s += " (\(note))" }
+            return s
+        }
+        parts.append("\(event.passageCount) passages")
+        if let words = event.wordsCollected { parts.append("\(words) words, \(event.wordsNew ?? 0) new") }
         createdAt = event.createdAt
-        summary = "capture \(stageParts) · \(event.passageCount) passages · \(event.outcome.rawValue)"
+        summary = parts.joined(separator: " · ")
     }
 
     public init(_ error: TelemetryErrorEntry) {
@@ -78,8 +190,7 @@ public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
         summary = "error @\(error.stage ?? "?"): \(error.message)"
     }
 
-    private static func format(_ d: Duration) -> String {
-        let ms = Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
-        return ms < 1000 ? "\(Int(ms))ms" : String(format: "%.1fs", ms / 1000)
+    static func format(_ ms: Int) -> String {
+        ms < 1000 ? "\(ms)ms" : String(format: "%.1fs", Double(ms) / 1000)
     }
 }

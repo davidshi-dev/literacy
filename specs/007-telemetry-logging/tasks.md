@@ -113,7 +113,37 @@ its operation/stage and no screenshot/sentence content (spec.md US3 Acceptance S
 - [x] T019 [P] `cd Packages/LiteracyKit && swift test` green; app builds (`xcodebuild`) green
 - [ ] T020 Update spec.md Success Criteria with measured status (SC-001–SC-006), same style as
   001's "Status (date): met/unmet" lines
-- [ ] T021 ⚑ Full device checklist quickstart.md D1–D7 sign-off; close out spec status
+- [ ] T021 ⚑ Full device checklist quickstart.md D1–D12 sign-off; close out spec status
+
+---
+
+## Phase 6: Owner feedback, 2026-09-29
+
+- [x] T022 Per-step results (FR-001 revised): `TelemetryStep` (recognize, availability, translate,
+  crop, collect) with outcome, time, done/total and a short note; overall outcome from the steps
+  (`TelemetryEvent.overall`, a retried step counts its last attempt). Times are stored as
+  milliseconds so the pulled JSON reads well.
+- [x] T023 Auto-collect in the event (FR-012): crop and collect steps, `wordsCollected`/`wordsNew`;
+  collect and translation-save failures recorded as error entries.
+- [x] T024 In-progress saves and `interrupted` (FR-013): `CaptureTelemetry` saves after each step
+  through `TelemetryWriter` (serial, off the main thread); `TelemetryStore.maintain` marks an
+  earlier launch's in-progress captures interrupted. Closing mid-capture is a cancelled step, not an
+  error. Note: T016's "no async gap" still holds for `TelemetryStore.record`, but the app now
+  writes through the queue, a few milliseconds behind.
+- [x] T025 Eviction off the capture path (FR-007 revised): recording never evicts; `maintain`
+  trims by file date on opening, every 10 minutes while open and idle, and after a capture closes.
+- [x] T026 Debug mode (FR-014): More → Debug mode gates the timing line and Setup's benchmark;
+  benchmark results saved as `<id>.benchmark.json` and printed by `tools/pull_telemetry.sh`.
+- [x] T027 Language pack wrongly reported missing: telemetry showed 3 of 6 `zh-Hans>en` captures
+  stopping after an availability check that said "downloadable" while the pack was installed
+  (the same screen translated 17 s later). The pipeline now translates unless the pair is
+  unsupported and shows the download banner only on `TranslationNotInstalled`; Languages/Setup
+  verify with a real translation. The banner gets a Download button that translates in place
+  once downloaded, and the download instructions are spelled out.
+- [x] T029 Setup/Languages prove the pack works (`AppleTranslator.checkPack`): always a real test
+  translation, shown as "Test translation: 你好 → Hello"; a pack reported installed that fails the
+  test is flagged with how to fix it; "Check again", and re-checked on returning from Settings.
+- [ ] T028 ⚑ Device checklist quickstart.md D8–D12.
 
 ---
 

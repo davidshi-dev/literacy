@@ -8,18 +8,29 @@ struct TestError: Error, CustomStringConvertible {
 
 struct TelemetryStoreTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "telemetry-\(UUID().uuidString)")
+    let session = UUID()
     var store: TelemetryStore { TelemetryStore(folder: folder) }
 
-    func event(at t: TimeInterval = 1_000, passages: Int = 1) -> TelemetryEvent {
-        TelemetryEvent(languagePairID: "zh-Hans>en", stages: ["recognize": .milliseconds(200)],
-                       passageCount: passages, outcome: .ready, appVersion: "0.1.0 (1)",
-                       createdAt: Date(timeIntervalSince1970: t))
+    func event(at t: TimeInterval = 1_000, passages: Int = 1, session: UUID? = nil,
+               outcome: TelemetryOutcome = .succeeded) -> TelemetryEvent {
+        var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)", session: session ?? self.session,
+                               createdAt: Date(timeIntervalSince1970: t))
+        e.steps = [TelemetryStep(.recognize, .succeeded, at: .milliseconds(200), done: passages)]
+        e.passageCount = passages
+        e.outcome = outcome
+        return e
     }
 
     func errorEntry(at t: TimeInterval = 1_000, message: String = "boom") -> TelemetryErrorEntry {
         TelemetryErrorEntry(stage: "translate", error: TestError(description: message),
                             languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)",
                             createdAt: Date(timeIntervalSince1970: t))
+    }
+
+    /// Distinct modification dates, since `maintain` evicts by file date.
+    func age(_ kind: String, by index: Int, of id: UUID) throws {
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(index))],
+                                              ofItemAtPath: folder.appending(path: "\(id.uuidString).\(kind).json").path)
     }
 
     @Test func recordsAndListsEventsNewestFirst() throws {
@@ -29,6 +40,19 @@ struct TelemetryStoreTests {
         #expect(try store.events().map(\.passageCount) == [2, 1])
     }
 
+    @Test func recordingAnEventAgainReplacesIt() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event(outcome: .inProgress)
+        try store.record(e)
+        e.outcome = .succeeded
+        e.steps.append(TelemetryStep(.translate, .succeeded, done: 1, total: 1))
+        try store.record(e)
+        let events = try store.events()
+        #expect(events.count == 1)
+        #expect(events[0].outcome == .succeeded)
+        #expect(events[0].steps.map(\.name) == [.recognize, .translate])
+    }
+
     @Test func recordsAndListsErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(errorEntry(at: 1, message: "old"))
@@ -36,25 +60,46 @@ struct TelemetryStoreTests {
         #expect(try store.errors().map(\.message) == ["new", "old"])
     }
 
-    @Test func evictsOldestEventsOverCap() throws {
+    @Test func recordsBenchmarks() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        for i in 0..<(TelemetryStore.eventCap + 3) {
-            try store.record(event(at: TimeInterval(i), passages: i))
-        }
-        let events = try store.events()
-        #expect(events.count == TelemetryStore.eventCap)
-        #expect(events.map(\.passageCount).max() == TelemetryStore.eventCap + 2)
-        #expect(events.map(\.passageCount).min() == 3)
+        try store.record(TelemetryBenchmark(lines: ["batch of 10: 900 ms"], appVersion: "0.1.0 (1)"))
+        #expect(try store.benchmarks().map(\.lines) == [["batch of 10: 900 ms"]])
     }
 
-    @Test func evictsOldestErrorsOverCapIndependentlyOfEvents() throws {
+    @Test func recordingNeverEvicts() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        try store.record(event(at: 1))
         for i in 0..<(TelemetryStore.errorCap + 2) {
             try store.record(errorEntry(at: TimeInterval(i), message: "e\(i)"))
         }
-        #expect(try store.errors().count == TelemetryStore.errorCap)
+        #expect(try store.errors().count == TelemetryStore.errorCap + 2)
+    }
+
+    @Test func maintainEvictsOldestOverCapPerKind() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.record(event(at: 1))
+        for i in 0..<(TelemetryStore.errorCap + 3) {
+            let e = errorEntry(at: TimeInterval(i), message: "e\(i)")
+            try store.record(e)
+            try age("error", by: i, of: e.id)
+        }
+        store.maintain(currentSession: session)
+        let messages = try store.errors().map(\.message)
+        #expect(messages.count == TelemetryStore.errorCap)
+        #expect(messages.first == "e\(TelemetryStore.errorCap + 2)")
+        #expect(messages.last == "e3")
         #expect(try store.events().count == 1)
+    }
+
+    @Test func maintainMarksEarlierLaunchesInProgressCapturesInterrupted() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let crashed = event(at: 1, session: UUID(), outcome: .inProgress)
+        let running = event(at: 2, outcome: .inProgress)
+        try store.record(crashed)
+        try store.record(running)
+        store.maintain(currentSession: session)
+        let outcomes = Dictionary(uniqueKeysWithValues: try store.events().map { ($0.id, $0.outcome) })
+        #expect(outcomes[crashed.id] == .interrupted)
+        #expect(outcomes[running.id] == .inProgress)
     }
 
     @Test func survivesReopeningTheSameFolder() throws {
@@ -75,6 +120,17 @@ struct TelemetryStoreTests {
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "\(e.id.uuidString).error.json").path))
     }
 
+    @Test func writerWritesInOrderOffTheCallersThread() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = TelemetryWriter(store: store)
+        var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)", session: writer.session)
+        writer.record(e)
+        e.outcome = .succeeded
+        writer.record(e)
+        writer.flush()
+        #expect(try store.events().map(\.outcome) == [.succeeded])
+    }
+
     @Test func recentCombinesEventsAndErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(event(at: 1, passages: 1))
@@ -90,5 +146,47 @@ struct TelemetryStoreTests {
         #expect(try store.events().isEmpty)
         #expect(try store.errors().isEmpty)
         #expect(try store.recent(5).isEmpty)
+        store.maintain(currentSession: session)
+    }
+
+    @Test func pulledJSONIsReadable() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event()
+        e.firstTranslationMs = 773
+        try store.record(e)
+        let json = try String(contentsOf: folder.appending(path: "\(e.id.uuidString).event.json"), encoding: .utf8)
+        #expect(json.contains("\"atMs\":200"))
+        #expect(json.contains("\"firstTranslationMs\":773"))
+    }
+}
+
+struct TelemetryOutcomeTests {
+    typealias S = TelemetryStep
+
+    @Test func allStepsOkIsSucceeded() {
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 2), S(.availability, .succeeded),
+                                        S(.translate, .succeeded), S(.crop, .succeeded), S(.collect, .succeeded)]) == .succeeded)
+    }
+
+    @Test func aFailedOrPartialLaterStepIsPartial() {
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 2), S(.translate, .failed, note: "notInstalled")]) == .partial)
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 2), S(.translate, .succeeded),
+                                        S(.crop, .partial, done: 1, total: 2)]) == .partial)
+    }
+
+    @Test func recognitionDecidesFailureAndNoText() {
+        #expect(TelemetryEvent.overall([S(.recognize, .failed)]) == .failed)
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 0), S(.translate, .skipped)]) == .noLearnableText)
+        #expect(TelemetryEvent.overall([]) == .cancelled)
+    }
+
+    @Test func closingEarlyIsCancelled() {
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 2), S(.translate, .cancelled, done: 1, total: 2),
+                                        S(.crop, .succeeded), S(.collect, .succeeded)]) == .cancelled)
+    }
+
+    @Test func aRetriedStepCountsItsLastAttempt() {
+        #expect(TelemetryEvent.overall([S(.recognize, .succeeded, done: 1), S(.translate, .failed, note: "notInstalled"),
+                                        S(.translate, .succeeded)]) == .succeeded)
     }
 }

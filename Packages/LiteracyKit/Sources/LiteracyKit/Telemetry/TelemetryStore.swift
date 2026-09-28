@@ -1,13 +1,16 @@
 import Foundation
 
-/// Events and errors as `<id>.event.json` / `<id>.error.json` in one folder, which
-/// `tools/pull_telemetry.sh` copies off the device (spec 007). Capped by count; `record` evicts
-/// the oldest of that kind first once over cap (R2/FR-007), so storage never grows unbounded
-/// between pulls. Writes are synchronous atomic file writes, so an entry that has returned from
-/// `record` is durable even if the app is force-quit immediately after (FR-003).
+/// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
+/// in one folder, which `tools/pull_telemetry.sh` copies off the device (spec 007). Writes are
+/// atomic file writes; recording an event again with the same id replaces it, so a capture can
+/// be saved after every step and a crash mid-capture still leaves its trail (FR-003).
+///
+/// Writing never evicts: `maintain` caps storage (FR-007) and is run while the app is open but
+/// not capturing, so a capture never pays for cleanup (SC-003).
 public struct TelemetryStore: Sendable {
     public static let eventCap = 500
     public static let errorCap = 200
+    public static let benchmarkCap = 50
 
     public let folder: URL
 
@@ -21,25 +24,30 @@ public struct TelemetryStore: Sendable {
     }
 
     public func record(_ event: TelemetryEvent) throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try JSONEncoder.telemetry.encode(event).write(to: eventURL(event.id), options: .atomic)
-        try evictOverCap(suffix: ".event.json", cap: Self.eventCap)
+        try write(event, id: event.id, kind: .event)
     }
 
     public func record(_ error: TelemetryErrorEntry) throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try JSONEncoder.telemetry.encode(error).write(to: errorURL(error.id), options: .atomic)
-        try evictOverCap(suffix: ".error.json", cap: Self.errorCap)
+        try write(error, id: error.id, kind: .error)
+    }
+
+    public func record(_ benchmark: TelemetryBenchmark) throws {
+        try write(benchmark, id: benchmark.id, kind: .benchmark)
     }
 
     /// Newest first.
     public func events() throws -> [TelemetryEvent] {
-        try decodeAll(suffix: ".event.json", as: TelemetryEvent.self).sorted { $0.createdAt > $1.createdAt }
+        decodeAll(.event, as: TelemetryEvent.self).sorted { $0.createdAt > $1.createdAt }
     }
 
     /// Newest first.
     public func errors() throws -> [TelemetryErrorEntry] {
-        try decodeAll(suffix: ".error.json", as: TelemetryErrorEntry.self).sorted { $0.createdAt > $1.createdAt }
+        decodeAll(.error, as: TelemetryErrorEntry.self).sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Newest first.
+    public func benchmarks() throws -> [TelemetryBenchmark] {
+        decodeAll(.benchmark, as: TelemetryBenchmark.self).sorted { $0.createdAt > $1.createdAt }
     }
 
     /// The newest `limit` events and errors combined, newest first — for attaching to a
@@ -49,35 +57,81 @@ public struct TelemetryStore: Sendable {
         return Array(snapshots.sorted { $0.createdAt > $1.createdAt }.prefix(limit))
     }
 
-    private func eventURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).event.json") }
-    private func errorURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).error.json") }
-
-    private func decodeAll<T: Decodable>(suffix: String, as type: T.Type) throws -> [T] {
-        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
-            return []
+    /// Marks captures left `inProgress` by an earlier launch as `interrupted`, then deletes the
+    /// oldest files of each kind beyond its cap. Oldest is by file date, so no file is decoded
+    /// except the few in-progress ones.
+    public func maintain(currentSession: UUID) {
+        for var event in decodeAll(.event, as: TelemetryEvent.self)
+        where event.outcome == .inProgress && event.session != currentSession {
+            event.outcome = .interrupted
+            try? record(event)
         }
-        let decoder = JSONDecoder.telemetry
-        return files.filter { $0.lastPathComponent.hasSuffix(suffix) }
-            .compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
+        trim(.event, cap: Self.eventCap)
+        trim(.error, cap: Self.errorCap)
+        trim(.benchmark, cap: Self.benchmarkCap)
     }
 
-    private struct Stamp: Decodable { let createdAt: Date }
+    enum Kind: String { case event, error, benchmark }
 
-    /// Deletes the oldest files of one kind (by their own `createdAt`) until at most `cap` remain.
-    private func evictOverCap(suffix: String, cap: Int) throws {
-        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
-        let matching = files.filter { $0.lastPathComponent.hasSuffix(suffix) }
-        guard matching.count > cap else { return }
+    private func url(_ id: UUID, _ kind: Kind) -> URL {
+        folder.appending(path: "\(id.uuidString).\(kind.rawValue).json")
+    }
+
+    private func write(_ value: some Encodable, id: UUID, kind: Kind) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONEncoder.telemetry.encode(value).write(to: url(id, kind), options: .atomic)
+    }
+
+    private func files(_ kind: Kind, keys: [URLResourceKey]? = nil) -> [URL] {
+        let suffix = ".\(kind.rawValue).json"
+        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+        return all.filter { $0.lastPathComponent.hasSuffix(suffix) }
+    }
+
+    private func decodeAll<T: Decodable>(_ kind: Kind, as type: T.Type) -> [T] {
         let decoder = JSONDecoder.telemetry
-        let dated = matching.map { url -> (URL, Date) in
-            let date = (try? decoder.decode(Stamp.self, from: Data(contentsOf: url)))?.createdAt ?? .distantPast
-            return (url, date)
+        // Files from an older format fail to decode and are skipped; `maintain` ages them out.
+        return files(kind).compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
+    }
+
+    /// Deletes the oldest files of one kind (by modification date) until at most `cap` remain.
+    private func trim(_ kind: Kind, cap: Int) {
+        let matching = files(kind, keys: [.contentModificationDateKey])
+        guard matching.count > cap else { return }
+        let dated = matching.map { url in
+            (url, (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast)
         }
-        let oldestFirst = dated.sorted { $0.1 < $1.1 }
-        for (url, _) in oldestFirst.prefix(matching.count - cap) {
+        for (url, _) in dated.sorted(by: { $0.1 < $1.1 }).prefix(matching.count - cap) {
             try? FileManager.default.removeItem(at: url)
         }
     }
+}
+
+/// Writes telemetry off the caller's thread, in the order it was handed over, and swallows
+/// failures (FR-004): telemetry must never slow or break a capture.
+public final class TelemetryWriter: Sendable {
+    public static let app = TelemetryWriter(store: .app)
+
+    public let store: TelemetryStore
+    /// This launch; see `TelemetryStore.maintain`.
+    public let session = UUID()
+    private let queue = DispatchQueue(label: "com.davidshi.literacy.telemetry", qos: .utility)
+
+    public init(store: TelemetryStore) {
+        self.store = store
+    }
+
+    public func record(_ event: TelemetryEvent) { queue.async { [store] in try? store.record(event) } }
+    public func record(_ error: TelemetryErrorEntry) { queue.async { [store] in try? store.record(error) } }
+    public func record(_ benchmark: TelemetryBenchmark) { queue.async { [store] in try? store.record(benchmark) } }
+
+    /// See `TelemetryStore.maintain`. Queued behind any pending writes.
+    public func maintain() {
+        queue.async { [store, session] in store.maintain(currentSession: session) }
+    }
+
+    /// Blocks until every write handed over so far is on disk (tests, and before reading back).
+    public func flush() { queue.sync {} }
 }
 
 extension JSONEncoder {

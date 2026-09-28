@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Copy on-device telemetry (capture events + handled errors) off the connected iPhone and print a
-# summary: counts, oldest/newest timestamps, and the errors in full (they're rarer and most
-# diagnostic). Nothing is written back to the phone or deleted — pulling is read-only.
+# Copy on-device telemetry (capture events, handled errors, Debug-mode benchmarks) off the
+# connected iPhone and print a summary: counts by outcome, the latest captures step by step, and
+# errors and benchmarks in full. The raw JSON is left in the printed folder for grepping.
+# Nothing is written back to the phone or deleted — pulling is read-only.
 #
 #   tools/pull_telemetry.sh [device-name-or-udid]
 set -euo pipefail
@@ -29,6 +30,7 @@ from pathlib import Path
 folder = Path(sys.argv[1])
 events = sorted(folder.glob("*.event.json"))
 errors = sorted(folder.glob("*.error.json"))
+benchmarks = sorted(folder.glob("*.benchmark.json"))
 
 if not events and not errors:
     print("No telemetry yet.")
@@ -44,13 +46,34 @@ def load(paths):
     out.sort(key=lambda e: e.get("createdAt", ""))
     return out
 
-events, errors = load(events), load(errors)
-print(f"{len(events)} event(s), {len(errors)} error(s)")
+events, errors, benchmarks = load(events), load(errors), load(benchmarks)
+print(f"raw files: {folder}")
+print(f"{len(events)} event(s), {len(errors)} error(s), {len(benchmarks)} benchmark(s)")
 if events:
     print(f"events: {events[0]['createdAt']} .. {events[-1]['createdAt']}")
+    outcomes = {}
+    for e in events:
+        outcomes[e.get("outcome", "?")] = outcomes.get(e.get("outcome", "?"), 0) + 1
+    print("outcomes: " + ", ".join(f"{k} {v}" for k, v in sorted(outcomes.items())))
+    print()
+    for e in events[-10:]:
+        steps = []
+        for st in e.get("steps", []):
+            part = f"{st['name']} {st['outcome']}"
+            if "atMs" in st: part += f" @{st['atMs']}ms"
+            if "done" in st: part += f" {st['done']}" + (f"/{st['total']}" if "total" in st else "")
+            if "note" in st: part += f" ({st['note']})"
+            steps.append(part)
+        words = f" · {e['wordsCollected']} words, {e.get('wordsNew', 0)} new" if "wordsCollected" in e else ""
+        print(f"{e['createdAt']} [{e.get('languagePairID', '?')}] {e.get('outcome', '?')}: " + " · ".join(steps) + words)
 if errors:
     print(f"errors: {errors[0]['createdAt']} .. {errors[-1]['createdAt']}")
     print()
     for e in errors:
         print(f"{e['createdAt']} [{e.get('languagePairID', '?')}] @{e.get('stage', '?')}: {e.get('message', '')}")
+for b in benchmarks:
+    print()
+    print(f"benchmark {b['createdAt']} ({b.get('appVersion', '?')})")
+    for line in b.get("lines", []):
+        print("  " + line)
 PY

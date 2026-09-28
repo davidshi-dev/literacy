@@ -18,6 +18,23 @@ public struct AppleTranslator: PassageTranslating {
         Self.availability(from: await LanguageAvailability().status(from: source, to: target))
     }
 
+    /// Whether the language pack actually works, proved by translating the sample text rather
+    /// than trusting the availability check, which on device sometimes reports an installed pack
+    /// as downloadable.
+    public func checkPack() async -> PackCheck {
+        let reported = await availability()
+        guard reported != .unsupported else { return .unsupported }
+        do {
+            let response = try await TranslationSession(installedSource: source, target: target).translate(sampleText)
+            return .working(sample: sampleText, translation: response.targetText)
+        } catch where TranslationError.notInstalled ~= error {
+            return .missing
+        } catch {
+            // A pack that isn't there can fail in other ways; one that is there shouldn't.
+            return reported == .installed ? .broken(error.localizedDescription) : .missing
+        }
+    }
+
     public func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -32,6 +49,8 @@ public struct AppleTranslator: PassageTranslating {
                         }
                     }
                     continuation.finish()
+                } catch where TranslationError.notInstalled ~= error {
+                    continuation.finish(throwing: TranslationNotInstalled())
                 } catch {
                     continuation.finish(throwing: error)
                 }
@@ -40,8 +59,10 @@ public struct AppleTranslator: PassageTranslating {
         }
     }
 
+    /// Tried unless the pair is unsupported: the availability check can wrongly report an
+    /// installed pack as downloadable, and a missing pack just fails quietly here.
     public func warmUp() async {
-        guard await availability() == .installed else { return }
+        guard await availability() != .unsupported else { return }
         _ = try? await TranslationSession(installedSource: source, target: target).translate(sampleText)
     }
 

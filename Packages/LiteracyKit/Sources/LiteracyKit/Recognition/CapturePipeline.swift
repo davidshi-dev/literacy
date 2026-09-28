@@ -9,7 +9,8 @@ public struct CapturePipeline: Sendable {
         case ready([Passage], translationAvailability: TranslationAvailability)
     }
 
-    public enum Stage: String, Sendable { case recognize, availability, firstTranslation, translate }
+    /// Where an unexpected error happened, for `onError`.
+    public enum Stage: String, Sendable { case recognize, translate }
 
     private let recognizer: TextRecognizing
     private let translator: PassageTranslating
@@ -30,54 +31,118 @@ public struct CapturePipeline: Sendable {
     }
 
     /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
-    /// per translation received. `report` receives stage durations (SC-001 diagnostics).
-    /// `onError` receives the stage in progress (if known) and the error, once, right before it
-    /// is re-thrown — for telemetry (spec 007 FR-002), independent of the stream's own error.
+    /// per translation received. `onStep` receives each step as it ends (spec 007 FR-001);
+    /// `onError` receives the stage and error of an unexpected failure, once, right before it is
+    /// re-thrown (FR-002). Closing the view cancels the stream: that is reported as a cancelled
+    /// step, never as an error.
+    ///
+    /// Translation is attempted even when the availability check says the pack is downloadable:
+    /// on device that check sometimes reports an installed pack as missing. Only a translator
+    /// that throws `TranslationNotInstalled` makes the result `.downloadable`.
     public func updates(on image: CGImage,
-                        report: @escaping @Sendable (Stage, Duration) -> Void = { _, _ in },
+                        onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
+                        onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                var currentStage: Stage?
+                let run = Run(continuation: continuation, onStep: onStep,
+                              onFirstTranslation: onFirstTranslation, onError: onError)
+                // The availability check (~200 ms on device) runs alongside recognition.
+                async let availabilityCheck = translator.availability()
+                let passages: [Passage]
                 do {
-                    let clock = ContinuousClock()
-                    let start = clock.now
-                    // The availability check (~200 ms on device) runs alongside recognition.
-                    async let availabilityCheck = translator.availability()
-                    currentStage = .recognize
-                    var passages = try await recognizer.passages(in: image)
-                    report(.recognize, clock.now - start)
-                    currentStage = .availability
-                    let availability = await availabilityCheck
-                    report(.availability, clock.now - start)
-                    guard !passages.isEmpty else {
-                        continuation.yield(.noLearnableText)
-                        continuation.finish()
-                        return
-                    }
-                    continuation.yield(.ready(passages, translationAvailability: availability))
-                    guard availability == .installed else {
-                        continuation.finish()
-                        return
-                    }
-                    let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
-                    var first = true
-                    currentStage = .translate
-                    for try await (id, translation) in translator.translations(for: passages) {
-                        guard let i = index[id] else { continue }
-                        passages[i].translation = translation
-                        if first { report(.firstTranslation, clock.now - start); first = false }
-                        continuation.yield(.ready(passages, translationAvailability: availability))
-                    }
-                    report(.translate, clock.now - start)
-                    continuation.finish()
+                    passages = try await recognizer.passages(in: image)
                 } catch {
-                    onError(currentStage, error)
-                    continuation.finish(throwing: error)
+                    return run.fail(.recognize, .recognize, error)
                 }
+                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, done: passages.count))
+                let reported = await availabilityCheck
+                onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, note: reported.rawValue))
+                guard !passages.isEmpty else {
+                    onStep(TelemetryStep(.translate, .skipped))
+                    continuation.yield(.noLearnableText)
+                    continuation.finish()
+                    return
+                }
+                guard reported != .unsupported else {
+                    onStep(TelemetryStep(.translate, .failed, done: 0, total: passages.count, note: "unsupported"))
+                    continuation.yield(.ready(passages, translationAvailability: .unsupported))
+                    continuation.finish()
+                    return
+                }
+                await translate(passages, run)
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Translates passages already on screen, e.g. again after the language pack is downloaded.
+    /// Same results and callbacks as the translate part of `updates`.
+    public func retranslate(_ passages: [Passage],
+                            onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
+                            onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
+                            onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+        -> AsyncThrowingStream<Result, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                await translate(passages.map { Passage(id: $0.id, text: $0.text, boundingBox: $0.boundingBox) },
+                                Run(continuation: continuation, onStep: onStep,
+                                    onFirstTranslation: onFirstTranslation, onError: onError))
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// One stream's callbacks and clock.
+    private struct Run {
+        let continuation: AsyncThrowingStream<Result, Error>.Continuation
+        let onStep: @Sendable (TelemetryStep) -> Void
+        let onFirstTranslation: @Sendable (Duration) -> Void
+        let onError: @Sendable (Stage?, Error) -> Void
+        let clock = ContinuousClock()
+        let start = ContinuousClock.now
+
+        var elapsed: Duration { clock.now - start }
+
+        /// Reports a step that threw — as cancelled if the view went away — and ends the stream.
+        func fail(_ stage: Stage, _ name: TelemetryStep.Name, _ error: Error, done: Int? = nil, total: Int? = nil) {
+            if Task.isCancelled || error is CancellationError {
+                onStep(TelemetryStep(name, .cancelled, at: elapsed, done: done, total: total))
+            } else {
+                onStep(TelemetryStep(name, .failed, at: elapsed, done: done, total: total,
+                                     note: String(describing: type(of: error))))
+                onError(stage, error)
+            }
+            continuation.finish(throwing: error)
+        }
+    }
+
+    private func translate(_ passages: [Passage], _ run: Run) async {
+        let continuation = run.continuation
+        continuation.yield(.ready(passages, translationAvailability: .installed))
+        var translated = passages
+        var done = 0
+        let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
+        do {
+            for try await (id, translation) in translator.translations(for: passages) {
+                guard let i = index[id] else { continue }
+                if translated[i].translation == nil { done += 1 }
+                translated[i].translation = translation
+                if done == 1 { run.onFirstTranslation(run.elapsed) }
+                continuation.yield(.ready(translated, translationAvailability: .installed))
+            }
+            let outcome: TelemetryStep.Outcome =
+                Task.isCancelled ? .cancelled : done == passages.count ? .succeeded : .partial
+            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, done: done, total: passages.count))
+            continuation.finish()
+        } catch is TranslationNotInstalled {
+            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, done: done, total: passages.count,
+                                     note: "notInstalled"))
+            continuation.yield(.ready(translated, translationAvailability: .downloadable))
+            continuation.finish()
+        } catch {
+            run.fail(.translate, .translate, error, done: done, total: passages.count)
         }
     }
 }

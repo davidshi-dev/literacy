@@ -11,6 +11,7 @@ struct ToLearnListView: View {
     @State private var entries: [VocabEntry] = []
     @State private var showSetup = false
     @State private var showAbout = false
+    @AppStorage(DebugMode.key) private var debugMode = false
     @State private var showReports = false
     @State private var showLanguages = false
 
@@ -58,6 +59,7 @@ struct ToLearnListView: View {
                         Button("Languages", systemImage: "globe") { showLanguages = true }
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
+                        Toggle("Debug mode", systemImage: "hammer", isOn: $debugMode)
                     }
                 }
             }

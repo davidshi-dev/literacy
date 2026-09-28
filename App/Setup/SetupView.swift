@@ -1,7 +1,6 @@
 import LiteracyKit
 import SwiftUI
 import Translation
-import os
 
 /// One-time steps: build the Shortcut, bind it to a trigger, download the language pack.
 /// iOS can't report Shortcut state, so those two steps are ticked by the user.
@@ -11,9 +10,8 @@ struct SetupView: View {
     @AppStorage("setup.shortcutCreated") private var shortcutCreated = false
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
-    #if DEBUG
     @State private var benchmark = ""
-    #endif
+    @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -33,25 +31,22 @@ struct SetupView: View {
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                         Toggle("I've assigned it", isOn: $triggerAssigned)
                     }
-                    step(done: packInstalled, title: "3. Download \(languages.pairName)") {
-                        Text("Translation runs on your iPhone, so it works offline once downloaded.")
+                    step(done: packInstalled, title: "3. Download the \(languages.pairName) language pack") {
+                        Text("Translation runs on your iPhone, so it needs this language pack. Without it you'll see the original text only.")
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
                 }
-                #if DEBUG
+                if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {
                         benchmark = "Running…"
-                        Task {
-                            benchmark = await TranslationBenchmark.run()
-                            Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(benchmark, privacy: .public)")
-                        }
+                        Task { benchmark = await TranslationBenchmark.runAndRecord() }
                     }
                     if !benchmark.isEmpty {
                         Text(benchmark).font(.footnote.monospaced()).textSelection(.enabled)
                     }
                 }
-                #endif
+                }
             }
             .navigationTitle("Set up literacy")
             .toolbar {

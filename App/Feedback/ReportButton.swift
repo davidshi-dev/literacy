@@ -9,6 +9,7 @@ struct ReportButton: View {
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
+            TelemetryWriter.app.flush()   // include the capture that just finished
             let telemetry = try? TelemetryStore.app.recent(10)
             draft = ReportDraft(screen: screen, telemetry: telemetry, snapshot: Self.snapshot())
         }

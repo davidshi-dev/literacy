@@ -121,8 +121,12 @@ with a timestamp, the stage/operation involved, and diagnostic details.
 ### Functional Requirements
 
 - **FR-001**: The system MUST record a telemetry event for every screenshot capture attempt,
-  covering: timestamp, the learning/native language pair in use, per-stage duration (recognize,
-  translate, display), passage count, and per-stage outcome (success/failure).
+  covering: timestamp, the learning/native language pair in use, passage count, and a result per
+  step — recognize, availability (with the status the system reported), translate, crop and
+  collect — each with its outcome (succeeded / partial / failed / skipped / cancelled), when it
+  ended, and how many units it handled out of how many (passages translated, crops made, words
+  collected). An overall outcome (succeeded / partial / noLearnableText / failed / cancelled /
+  interrupted) is derived from the steps. *(Revised 2026-09-29: one overall result was not enough.)*
 - **FR-002**: The system MUST record a telemetry error entry whenever a handled error or unexpected
   condition occurs in the capture pipeline, including the operation/stage and a short diagnostic
   message, without needing the owner to be looking at the screen when it happens.
@@ -138,9 +142,10 @@ with a timestamp, the stage/operation involved, and diagnostic details.
   entries off the iPhone over a wired connection, without the app needing to be foregrounded during
   the pull, following the same USB/`devicectl` pull pattern already used for feedback and debug
   diagnostics.
-- **FR-007**: The system MUST bound on-device telemetry storage (by age and/or count) and evict the
-  oldest entries first once the bound is reached, so storage never grows without limit between
-  pulls.
+- **FR-007**: The system MUST bound on-device telemetry storage (by count, per kind) and evict the
+  oldest entries first. Eviction MUST run while the app is open and not capturing — on opening,
+  periodically, and after a capture closes — never as part of recording a capture, so cleanup
+  never lags a capture. *(Revised 2026-09-29.)*
 - **FR-008**: Filing an in-app bug/feature report (spec 002) MUST attach the recent telemetry
   history at the time of filing, replacing today's manually-typed timings string.
 - **FR-009**: The pulled telemetry output MUST be in a structured, greppable/parseable form (not a
@@ -152,6 +157,16 @@ with a timestamp, the stage/operation involved, and diagnostic details.
 - **FR-011**: The system MUST continue recording telemetry when the learning or native language is
   changed, tagging events with the active language pair, so cross-language comparisons (e.g. before
   vs. after switching the phone to Chinese) are possible from the pulled data alone.
+
+- **FR-012**: Auto-collect (spec 003) MUST be part of the capture event: the crop and collect
+  steps' results, and how many words were collected and how many were new. A failure to save
+  collected words or their translations MUST be recorded as an error entry.
+- **FR-013**: A capture MUST be saved as in progress when it starts and after each step, so the
+  app being killed mid-capture leaves a trail; on the next launch such a capture is marked
+  `interrupted`. Closing the screen mid-capture is recorded as `cancelled`, not as an error.
+- **FR-014**: A **Debug mode** setting (More → Debug mode, off by default, in every build) MUST
+  control the timing line on the translated screen and the translation benchmark in Setup; neither
+  shows unless it is on. Benchmark results MUST be saved to telemetry so the pull tool returns them.
 
 ### Key Entities
 
