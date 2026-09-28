@@ -19,7 +19,7 @@ struct VocabularyQueryTests {
     }
 
     func words(_ query: String? = nil, familiarity: Familiarity? = nil, sort: EntrySort = .newest) throws -> [String] {
-        try store.entries(in: Words.chinese, familiarity: familiarity, matching: query, sort: sort).map(\.text)
+        try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, matching: query, sort: sort).map(\.text)
     }
 
     @Test func listsNewestFirstByFirstSighting() throws {
@@ -60,7 +60,8 @@ struct VocabularyQueryTests {
 
     @Test func onlyListsTheGivenLanguage() throws {
         try store.collect([Words.occasion([Words.weather])], language: StandInLanguage())
-        #expect(try store.entries(in: StandInLanguage()).map(\.text) == ["天气"])
+        #expect(try store.entries(in: StandInLanguage(), native: "en").map(\.text) == ["天气"])
+        #expect(try store.entries(in: Words.chinese, native: "fr").isEmpty)
         #expect(try words().count == 3)
     }
 }

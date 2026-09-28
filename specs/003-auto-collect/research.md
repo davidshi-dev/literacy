@@ -102,6 +102,17 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
   owner's data); keeping the name `simplified` (misleading once other languages exist, and free
   to rename now, before any SchemaV2 code exists).
 
+## R9. Integration with 005 (2026-09-28)
+
+- **Decision**: 005 merged first, so 003 integrated it. Learnability (`isLearnable`), search
+  (`matches`), segmentation and the passage reading (`sentenceReading(of:words:)`, new) all go
+  through `LearningLanguage`, so the store and collector make no Chinese-specific decisions.
+  `Occasion.pinyin` is `reading`. Per the owner (005 FR-007a), each (learning, native) pair has its
+  own list: `VocabEntry.nativeRaw`, unique on (language, native, text), with every store query
+  filtered by both. A list's translations are all in its native language, so `Occasion` stores
+  no translation language.
+- **Rationale**: SchemaV2 had not been installed, so all of this cost no migration.
+
 ## R7. Deleting an entry
 
 - **Decision**: `VocabularyStore.delete(_:)` removes the entry and then deletes any occasion left

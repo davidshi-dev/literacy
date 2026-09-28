@@ -23,6 +23,7 @@ struct LegacyImportTests {
         #expect(try store.importLegacy(from: legacyURL) == 3)
         let weather = try #require(try store.entry(for: "天气"))
         #expect(weather.language == "zh-Hans")
+        #expect(weather.native == "en")
         #expect(weather.familiarity == .unfamiliar)
         #expect(weather.readings.first?.pinyin == "tiān qì")
         #expect(weather.createdAt == Date(timeIntervalSince1970: 1_000))

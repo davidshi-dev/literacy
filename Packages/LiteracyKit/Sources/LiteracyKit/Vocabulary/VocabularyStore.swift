@@ -1,11 +1,13 @@
 import Foundation
 import SwiftData
 
-/// The "To Learn" dictionary, shared by the app and (later) its extensions via an App Group.
+/// The "To Learn" dictionaries, one per (learning, native) language pair (spec 005 FR-007a),
+/// shared by the app and (later) its extensions via an App Group.
 @MainActor
 public final class VocabularyStore {
-    /// For calls that only need an id; 001's data is all this language.
-    public static let defaultLanguage = LearningLanguages.defaultID
+    /// Defaults for calls that only need ids: the first pair, which 001's data belongs to.
+    public static let defaultLanguage = LanguagePair.initial.learning
+    public static let defaultNative = LanguagePair.initial.native.minimalIdentifier
     /// Store file name (`Vocabulary.store`); 001's store is imported into it (research R3).
     static let storeName = "Vocabulary"
 
@@ -35,7 +37,8 @@ public final class VocabularyStore {
     /// Familiarity 1 for new words (spec FR-001–FR-005). A word repeated in one occasion is one
     /// sighting; occasions already stored are skipped. One save, so collection is all-or-nothing.
     @discardableResult
-    public func collect(_ occasions: [NewOccasion], language: any LearningLanguage) throws -> CollectionSummary {
+    public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
+                        native: String) throws -> CollectionSummary {
         var touched = Set<String>()
         var created = 0
         for new in occasions where try occasion(new.id) == nil {
@@ -45,7 +48,7 @@ public final class VocabularyStore {
                                     origin: new.origin, capturedAt: new.capturedAt)
             context.insert(occasion)
             for word in words where !occasion.entries.contains(where: { $0.text == word.text }) {
-                let (entry, isNew) = try findOrCreate(word, language: language.id, at: new.capturedAt)
+                let (entry, isNew) = try findOrCreate(word, language: language.id, native: native, at: new.capturedAt)
                 link(entry, occasion)
                 touched.insert(word.text)
                 if isNew { created += 1 }
@@ -59,7 +62,8 @@ public final class VocabularyStore {
     /// (created even without readings — the user says they are words, research R4). Entries left
     /// with no sightings are deleted (FR-009). One save; an unknown occasion is a no-op.
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
-                        reading: String? = nil, language: String = defaultLanguage) throws {
+                        reading: String? = nil, language: String = defaultLanguage,
+                        native: String = defaultNative) throws {
         guard let occasion = try occasion(id) else { return }
         if let reading { occasion.reading = reading }
         var unlinked: [VocabEntry] = []
@@ -69,7 +73,7 @@ public final class VocabularyStore {
             unlinked.append(entry)
         }
         for word in adding where !occasion.entries.contains(where: { $0.text == word.text }) {
-            let (entry, _) = try findOrCreate(word, language: language, at: occasion.capturedAt)
+            let (entry, _) = try findOrCreate(word, language: language, native: native, at: occasion.capturedAt)
             link(entry, occasion)
         }
         for entry in unlinked where entry.sightingCount == 0 {
@@ -87,15 +91,15 @@ public final class VocabularyStore {
         try context.save()
     }
 
-    /// Words of `language`; `query` is matched by the language (spec 005 `matches`).
-    public func entries(in language: any LearningLanguage, familiarity: Familiarity? = nil,
+    /// The list for `language` → `native`; `query` is matched by the language (spec 005 `matches`).
+    public func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
                         matching query: String? = nil, sort: EntrySort = .newest) throws -> [VocabEntry] {
         let id = language.id
         let predicate: Predicate<VocabEntry>
         if let raw = familiarity?.rawValue {
-            predicate = #Predicate { $0.languageRaw == id && $0.familiarityRaw == raw }
+            predicate = #Predicate { $0.languageRaw == id && $0.nativeRaw == native && $0.familiarityRaw == raw }
         } else {
-            predicate = #Predicate { $0.languageRaw == id }
+            predicate = #Predicate { $0.languageRaw == id && $0.nativeRaw == native }
         }
         let order: [SortDescriptor<VocabEntry>] = switch sort {
         case .newest: [SortDescriptor(\.createdAt, order: .reverse)]
@@ -106,14 +110,12 @@ public final class VocabularyStore {
         return entries.filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 
-    /// Records translations of stored occasions into the native language `language` (BCP-47)
-    /// (spec FR-005b); unknown ids are ignored.
-    public func setTranslations(_ translations: [UUID: String], language: String) throws {
+    /// Records translations of stored occasions (spec FR-005b), in the native language of the
+    /// list they were collected into; unknown ids are ignored.
+    public func setTranslations(_ translations: [UUID: String]) throws {
         guard !translations.isEmpty else { return }
         for (id, text) in translations {
-            guard let occasion = try occasion(id) else { continue }
-            occasion.translation = text
-            occasion.translationLanguage = language
+            try occasion(id)?.translation = text
         }
         try context.save()
     }
@@ -124,9 +126,10 @@ public final class VocabularyStore {
     }
 
     /// Sighting count per stored word; words not in the list are absent.
-    public func sightingCounts(for texts: [String], language: String = defaultLanguage) throws -> [String: Int] {
+    public func sightingCounts(for texts: [String], language: String = defaultLanguage,
+                               native: String = defaultNative) throws -> [String: Int] {
         let descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && texts.contains($0.text)
+            $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
         })
         return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.sightingCount) })
     }
@@ -138,11 +141,11 @@ public final class VocabularyStore {
     }
 
     /// Existing entry for the word, or a new one inserted into the context.
-    func findOrCreate(_ word: WordToken, language: String, at date: Date,
+    func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
                       familiarity: Familiarity = .unfamiliar) throws -> (VocabEntry, isNew: Bool) {
-        if let existing = try entry(for: word.text, language: language) { return (existing, false) }
-        let entry = VocabEntry(language: language, text: word.text, readings: word.readings, createdAt: date,
-                               familiarity: familiarity)
+        if let existing = try entry(for: word.text, language: language, native: native) { return (existing, false) }
+        let entry = VocabEntry(language: language, native: native, text: word.text, readings: word.readings,
+                               createdAt: date, familiarity: familiarity)
         context.insert(entry)
         return (entry, true)
     }
@@ -157,9 +160,10 @@ public final class VocabularyStore {
         entry.sightingCount -= 1
     }
 
-    public func entry(for text: String, language: String = defaultLanguage) throws -> VocabEntry? {
+    public func entry(for text: String, language: String = defaultLanguage,
+                      native: String = defaultNative) throws -> VocabEntry? {
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.text == text
+            $0.languageRaw == language && $0.nativeRaw == native && $0.text == text
         })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first

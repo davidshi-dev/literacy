@@ -57,8 +57,9 @@ struct EntryDetailView: View {
                             Label(occasion.origin == .keyboard ? "Keyboard" : "Screenshot",
                                   systemImage: occasion.origin == .keyboard ? "keyboard" : "camera.viewfinder")
                             Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
-                            if let id = occasion.translationLanguage, occasion.translation != nil {
-                                Text(LanguageNames.englishShort(Locale.Language(identifier: id)))
+                            if occasion.translation != nil {
+                                // A list's sentences are all translated into its native language.
+                                Text(LanguageNames.englishShort(Locale.Language(identifier: entry.native)))
                             }
                         }
                         .font(.caption).foregroundStyle(.secondary)

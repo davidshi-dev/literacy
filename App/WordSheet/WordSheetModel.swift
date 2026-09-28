@@ -41,7 +41,7 @@ final class WordSheetModel {
         do {
             try services.store.correct(occasion: passage.id, removing: Array(before.subtracting(after)), adding: adding,
                                        reading: capture.language.sentenceReading(of: passage.text, words: corrected),
-                                       language: capture.language.id)
+                                       language: capture.language.id, native: capture.native)
             tokens = corrected
             capture.tokens[passage.id] = corrected
             refresh()
@@ -53,6 +53,7 @@ final class WordSheetModel {
     /// Re-reads tokens and counts, e.g. when collection finishes while the sheet is open.
     func refresh() {
         if let collected = capture.tokens[passage.id] { tokens = collected }
-        counts = (try? services.store.sightingCounts(for: tokens.map(\.text), language: capture.language.id)) ?? [:]
+        counts = (try? services.store.sightingCounts(for: tokens.map(\.text), language: capture.language.id,
+                                                             native: capture.native)) ?? [:]
     }
 }

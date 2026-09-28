@@ -40,6 +40,7 @@ struct ToLearnListView: View {
                 }
             }
             .navigationTitle("To Learn (\(entries.count))")
+            .navigationSubtitle(services.languages.pairName)
             .searchable(text: $query, prompt: services.languages.language.searchPrompt)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -77,7 +78,8 @@ struct ToLearnListView: View {
     }
 
     private func reload() {
-        entries = (try? services.store.entries(in: services.languages.language, familiarity: familiarity, matching: query, sort: sort)) ?? []
+        entries = (try? services.store.entries(in: services.languages.language,
+                                                  native: services.languages.native.minimalIdentifier, familiarity: familiarity, matching: query, sort: sort)) ?? []
     }
 }
 

@@ -10,7 +10,7 @@ public enum LegacyImportError: Error, Equatable {
 extension VocabularyStore {
     /// Imports a feature-001 store (research R3): tiers map Now/Later/Rarely → familiarity 1/3/5,
     /// sources with the same sentence and date (one "Add all") become one occasion, every entry
-    /// gets language "zh-Hans". Verified before one save; on any failure nothing is saved. The 001
+    /// goes into the Chinese → English list. Verified before one save; on any failure nothing is saved. The 001
     /// file is never opened, only a temporary copy of it. Returns the number of entries imported.
     @discardableResult
     public func importLegacy(from url: URL) throws -> Int {
@@ -39,7 +39,7 @@ extension VocabularyStore {
             case 2: .fullyFamiliar
             default: .unfamiliar
             }
-            let entry = VocabEntry(language: Self.defaultLanguage, text: oldEntry.simplified,
+            let entry = VocabEntry(language: Self.defaultLanguage, native: Self.defaultNative, text: oldEntry.simplified,
                                    readings: oldEntry.readings, createdAt: oldEntry.createdAt,
                                    familiarity: familiarity)
             context.insert(entry)

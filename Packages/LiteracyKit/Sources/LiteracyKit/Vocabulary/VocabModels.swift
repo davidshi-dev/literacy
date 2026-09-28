@@ -27,10 +27,12 @@ public enum SchemaV2: VersionedSchema {
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
     @Model
     public final class WordEntry {
-        #Unique<WordEntry>([\.languageRaw, \.text])
+        #Unique<WordEntry>([\.languageRaw, \.nativeRaw, \.text])
 
         /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
+        /// BCP-47 native-language id: each (learning, native) pair is its own list (spec 005 FR-007a).
+        public private(set) var nativeRaw: String
         public private(set) var text: String
         public private(set) var readings: [Reading]
         /// First sighting.
@@ -43,6 +45,7 @@ public enum SchemaV2: VersionedSchema {
         public internal(set) var occasions: [Occasion] = []
 
         public var language: String { languageRaw }
+        public var native: String { nativeRaw }
 
         public var familiarity: Familiarity {
             get { Familiarity(rawValue: familiarityRaw) ?? .unfamiliar }
@@ -53,9 +56,10 @@ public enum SchemaV2: VersionedSchema {
             LearningStatus(rawValue: learningStatusRaw) ?? .new
         }
 
-        init(language: String, text: String, readings: [Reading], createdAt: Date,
+        init(language: String, native: String, text: String, readings: [Reading], createdAt: Date,
              familiarity: Familiarity = .unfamiliar) {
             self.languageRaw = language
+            self.nativeRaw = native
             self.text = text
             self.readings = readings
             self.createdAt = createdAt
@@ -73,10 +77,8 @@ public enum SchemaV2: VersionedSchema {
         /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for 001
         /// imports and for languages without a separate reading.
         public internal(set) var reading: String?
-        /// The passage in the owner's native language, recorded once translation finishes.
+        /// The passage in the list's native language, recorded once translation finishes.
         public internal(set) var translation: String?
-        /// BCP-47 id of `translation`'s language: the native language at capture time.
-        public internal(set) var translationLanguage: String?
         /// Small crop of the passage area; nil for keyboard occasions (spec 004).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
         private var originRaw: String

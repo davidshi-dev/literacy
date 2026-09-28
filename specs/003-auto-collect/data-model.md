@@ -1,6 +1,6 @@
 # Data Model: Auto-collect (SchemaV2)
 
-`pinyin` and `translation` were added to `Occasion` on 2026-09-28, before SchemaV2 was installed
+`reading` (first named `pinyin`), `translation` and `VocabEntry.nativeRaw` were added to `Occasion` on 2026-09-28, before SchemaV2 was installed
 anywhere, so SchemaV2 was changed in place (no migration).
 
 Replaces 001's model (now frozen as `LegacySchemaV1`, used only by the import, research R3).
@@ -15,7 +15,8 @@ public API calls it `VocabEntry` through a typealias.
 | Field | Type | Notes |
 |---|---|---|
 | `languageRaw` | String | BCP-47 learning-language id; `"zh-Hans"` for everything in this feature (spec 005 adds others). |
-| `text` | String | The word as written (001's `simplified`). Unique together with `languageRaw`: `#Unique<VocabEntry>([\.languageRaw, \.text])`. |
+| `nativeRaw` | String | BCP-47 native-language id. Each (learning, native) pair is its own list (spec 005 FR-007a); 001 imports get `"en"`. |
+| `text` | String | The word as written (001's `simplified`). Unique per list: `#Unique([\.languageRaw, \.nativeRaw, \.text])`. |
 | `readings` | [Reading] | From CC-CEDICT; empty for words the user created by merging (R4). |
 | `createdAt` | Date | First sighting. The list's "Newest" order. |
 | `familiarityRaw` | Int | `Familiarity`, 1–5, default 1. |
@@ -23,7 +24,7 @@ public API calls it `VocabEntry` through a typealias.
 | `sightingCount` | Int | Equals `occasions.count`; kept by the store (R2). "Most seen" order. |
 | `occasions` | [Occasion] | Many-to-many, inverse `Occasion.entries`. |
 
-**Rules**: lookup and de-duplication are by `(languageRaw, text)`. An entry with `sightingCount == 0` must not exist (FR-009); deleting an entry
+**Rules**: lookup and de-duplication are by `(languageRaw, nativeRaw, text)`. An entry with `sightingCount == 0` must not exist (FR-009); deleting an entry
 deletes occasions it leaves without entries (R7). Familiarity changes only through
 `setFamiliarity` (FR-014).
 
@@ -35,8 +36,8 @@ One time something was seen or typed. A link to an entry is one sighting.
 |---|---|---|
 | `id` | UUID | `@Attribute(.unique)`. The `Passage.id` for screenshots (R5). |
 | `text` | String | Passage text (screenshot). In 004: the text typed. |
-| `pinyin` | String? | Passage pinyin, one tone-marked group per segmented word, non-Chinese text kept. Set at collection, rewritten by `correct`. Nil for 001 imports (derived when shown). |
-| `translation` | String? | English translation of the passage, recorded when translation finishes or the view closes. Nil if unavailable. |
+| `reading` | String? | `LearningLanguage.sentenceReading` of the passage (pinyin for Chinese: one tone-marked group per word, non-Chinese text kept). Set at collection, rewritten by `correct`. Nil for 001 imports (derived when shown). |
+| `translation` | String? | The passage in the list's native language, recorded when translation finishes or the view closes. Nil if unavailable. |
 | `cropJPEG` | Data? | `@Attribute(.externalStorage)`, ≤ 600 px long side. Always set for screenshots; nil for keyboard (004). |
 | `originRaw` | String | `CaptureOrigin`: `screenshot` (`keyboard` in 004). |
 | `capturedAt` | Date | Time of capture. |
@@ -60,7 +61,7 @@ One time something was seen or typed. A link to an entry is one sighting.
 | 001 | SchemaV2 |
 |---|---|
 | `VocabEntry.simplified` | `text` |
-| — | `languageRaw` = `"zh-Hans"` |
+| — | `languageRaw` = `"zh-Hans"`, `nativeRaw` = `"en"` |
 | `VocabEntry.readings`, `createdAt` | same |
 | `VocabEntry.tierRaw` now / later / rarely | `familiarityRaw` 1 / 3 / 5 |
 | `VocabSource` rows with equal `(sentence, capturedAt)` | one `Occasion` (`text` = sentence, first row's crop, `id` = new UUID) |

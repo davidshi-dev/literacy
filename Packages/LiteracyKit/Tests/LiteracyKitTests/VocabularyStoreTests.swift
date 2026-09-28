@@ -55,9 +55,8 @@ struct CollectTests {
         let seen = try #require(try store.entry(for: "天气")?.occasions.first)
         #expect(seen.reading == "jīntiān tiānqì hěn hǎo")
         #expect(seen.translation == nil)
-        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"], language: "en")
+        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"])
         #expect(seen.translation == "The weather is nice today")
-        #expect(seen.translationLanguage == "en")
     }
 
     @Test func existingWordGainsSightingAndKeepsFamiliarity() throws {
@@ -100,6 +99,17 @@ struct CollectTests {
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
+    @Test func eachNativeLanguageHasItsOwnList() throws {
+        try store.collect([Words.occasion([Words.weather])])
+        try store.collect([Words.occasion([Words.weather], at: 2_000)], language: Words.chinese, native: "fr")
+        #expect(try store.count() == 2)
+        let english = try #require(try store.entry(for: "天气"))
+        let french = try #require(try store.entry(for: "天气", native: "fr"))
+        #expect(english.native == "en" && french.native == "fr")
+        #expect(english.sightingCount == 1 && french.sightingCount == 1)
+        #expect(try store.sightingCounts(for: ["天气"], native: "fr") == ["天气": 1])
+    }
+
     @Test func languagesAreSeparateAndDecideLearnability() throws {
         try store.collect([Words.occasion([Words.weather])])
         let noReadings = WordToken(text: "HELLO", readings: [])
@@ -119,7 +129,12 @@ extension VocabularyStore {
     /// Collects as Simplified Chinese.
     @discardableResult
     func collect(_ occasions: [NewOccasion]) throws -> CollectionSummary {
-        try collect(occasions, language: Words.chinese)
+        try collect(occasions, language: Words.chinese, native: "en")
+    }
+
+    @discardableResult
+    func collect(_ occasions: [NewOccasion], language: any LearningLanguage) throws -> CollectionSummary {
+        try collect(occasions, language: language, native: "en")
     }
 }
 

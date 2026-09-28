@@ -33,7 +33,8 @@ final class CaptureViewModel {
     let image: CGImage
     /// Fixed at capture time, so a language change mid-capture can't mix languages (spec 005 FR-007).
     let language: any LearningLanguage
-    private let native: Locale.Language
+    /// BCP-47 id of the native language: with `language`, picks the To Learn list.
+    let native: String
     private let capture: CaptureRouter.Capture
     private let services: AppServices
     private var collectLap: Duration?
@@ -43,7 +44,7 @@ final class CaptureViewModel {
         self.image = capture.image
         self.services = services
         language = services.languages.language
-        native = services.languages.native
+        native = services.languages.native.minimalIdentifier
     }
 
     func load() async {
@@ -91,7 +92,7 @@ final class CaptureViewModel {
             }.value
             for occasion in occasions { tokens[occasion.id] = occasion.words }
             do {
-                summary = try services.store.collect(occasions, language: language)
+                summary = try services.store.collect(occasions, language: language, native: native)
                 recordTranslations()
             } catch {
                 collectError = "Couldn't add words: \(error.localizedDescription)"
@@ -112,7 +113,7 @@ final class CaptureViewModel {
         let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
             passage.translation.map { (passage.id, $0) }
         })
-        try? services.store.setTranslations(translations, language: native.minimalIdentifier)
+        try? services.store.setTranslations(translations)
     }
 
     private static func format(_ d: Duration) -> String {
