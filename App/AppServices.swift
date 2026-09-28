@@ -1,6 +1,5 @@
 import Foundation
 import LiteracyKit
-import os
 
 /// Long-lived services shared by the screens.
 @MainActor
@@ -12,17 +11,26 @@ final class AppServices {
     let pipeline = CapturePipeline()
 
     init() {
-        do {
-            store = try VocabularyStore.shared(appGroupID: Self.appGroupID)
-        } catch {
-            // Only expected before the App Group is provisioned (paid developer account).
-            Logger().error("App Group store unavailable, using in-memory store: \(error)")
-            store = try! VocabularyStore.inMemory()
-        }
+        store = Self.makeStore()
         do {
             segmenter = Segmenter(dictionary: try CEDICTDictionary.bundled())
         } catch {
             fatalError("Bundled dictionary missing: \(error)")
+        }
+    }
+
+    /// App Group store when entitled; otherwise (Personal Team signing) the app's own container.
+    /// Words saved there must be moved into the group once it is enabled.
+    private static func makeStore() -> VocabularyStore {
+        do {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil {
+                return try VocabularyStore.shared(appGroupID: appGroupID)
+            }
+            let folder = URL.applicationSupportDirectory
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return try VocabularyStore.local(at: folder.appending(path: "Literacy.store"))
+        } catch {
+            fatalError("Couldn't open the To Learn store: \(error)")
         }
     }
 }

@@ -11,6 +11,11 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(groupContainer: .identifier(appGroupID)))
     }
 
+    /// App-private store, for builds without the App Group (Personal Team signing).
+    public static func local(at url: URL) throws -> VocabularyStore {
+        try VocabularyStore(ModelConfiguration(url: url))
+    }
+
     public static func inMemory() throws -> VocabularyStore {
         try VocabularyStore(ModelConfiguration(isStoredInMemoryOnly: true))
     }

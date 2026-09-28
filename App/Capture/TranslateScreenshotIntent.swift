@@ -8,8 +8,15 @@ struct TranslateScreenshotIntent: AppIntent {
     static let description = IntentDescription("Shows a screenshot with its Chinese text translated to English.")
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Screenshot", supportedContentTypes: [.image])
+    // Connects to the previous action's output, so "Take Screenshot → Translate Screenshot"
+    // needs no manual variable wiring.
+    @Parameter(title: "Screenshot", supportedContentTypes: [.image],
+               inputConnectionBehavior: .connectToPreviousIntentResult)
     var screenshot: IntentFile
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Translate \(\.$screenshot)")
+    }
 
     @MainActor
     func perform() async throws -> some IntentResult {

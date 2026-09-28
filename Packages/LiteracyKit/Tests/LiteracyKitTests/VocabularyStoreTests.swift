@@ -53,3 +53,14 @@ struct VocabularyStoreTests {
         #expect(try store.savedSet(among: ["天气", "今天", "很"]) == ["天气"])
     }
 }
+
+@MainActor
+struct VocabularyStoreDiskTests {
+    @Test func localStorePersistsAcrossInstances() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "literacy-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let word = WordToken(text: "天气", readings: [])
+        try VocabularyStore.local(at: url).save([word], source: NewSource(sentence: "天气", cropJPEG: Data(), origin: .screenshot))
+        #expect(try VocabularyStore.local(at: url).count() == 1)
+    }
+}

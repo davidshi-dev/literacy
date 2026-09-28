@@ -35,6 +35,20 @@ struct RootView: View {
     @AppStorage("setupComplete") private var setupComplete = false
 
     var body: some View {
+        content
+            // Attached here, not to the list: a capture arriving (e.g. the Shortcut cold-
+            // launching the app) must be able to replace the list while setup is up.
+            .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
+                SetupView(onDone: { setupComplete = true })
+                    .interactiveDismissDisabled()
+            }
+    }
+
+    private var isIdle: Bool {
+        if case .none = router.state { true } else { false }
+    }
+
+    @ViewBuilder private var content: some View {
         switch router.state {
         case .showing(let capture):
             TranslatedScreenView(capture: capture, services: services, onClose: router.close)
@@ -47,10 +61,6 @@ struct RootView: View {
             }
         case .none:
             ToLearnListView(services: services)
-                .sheet(isPresented: Binding(get: { !setupComplete }, set: { if !$0 { setupComplete = true } })) {
-                    SetupView(onDone: { setupComplete = true })
-                        .interactiveDismissDisabled()
-                }
         }
     }
 }
