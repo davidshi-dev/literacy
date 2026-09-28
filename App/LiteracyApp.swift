@@ -48,7 +48,7 @@ struct RootView: View {
             // Attached here, not to the list: a capture arriving (e.g. the Shortcut cold-
             // launching the app) must be able to replace the list while setup is up.
             .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
-                SetupView(onDone: { setupComplete = true })
+                SetupView(languages: services.languages, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
     }

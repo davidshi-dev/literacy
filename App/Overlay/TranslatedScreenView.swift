@@ -1,7 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// The screenshot with English drawn over each Chinese passage. Tap a passage for its words;
+/// The screenshot with the native-language translation drawn over each passage. Tap a passage for its words;
 /// the eye button (or press-and-hold anywhere) shows the original.
 struct TranslatedScreenView: View {
     let services: AppServices
@@ -39,7 +39,7 @@ struct TranslatedScreenView: View {
                         Button("Close", systemImage: "xmark", action: onClose)
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button(originalVisible ? "Show English" : "Show Original",
+                        Button(originalVisible ? "Show \(services.languages.nativeShortName)" : "Show Original",
                                systemImage: originalVisible ? "character.bubble" : "eye") {
                             showOriginal.toggle()
                         }
@@ -109,13 +109,13 @@ struct TranslatedScreenView: View {
         switch model.state {
         case .loading:
             ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
-        case .noChinese:
-            Text("No Chinese text found").padding().background(.regularMaterial, in: .capsule).padding()
+        case .noLearnableText:
+            Text("No \(services.languages.learningName) text found").padding().background(.regularMaterial, in: .capsule).padding()
         case .ready(_, .installed) where model.translating:
             ProgressView("Translating…").font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
         case .ready(_, let availability) where availability != .installed:
-            Text("Download Chinese → English in Setup to see translations. Tap text for words.")
+            Text("Download \(services.languages.pairName) in Languages to see translations. Tap text for words.")
                 .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
         case .failed(let message):
             Text(message).padding().background(.regularMaterial, in: .capsule).padding()

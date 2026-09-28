@@ -5,11 +5,11 @@ import Translation
 /// One-time steps: build the Shortcut, bind it to a trigger, download the language pack.
 /// iOS can't report Shortcut state, so those two steps are ticked by the user.
 struct SetupView: View {
+    let languages: LanguageSettings
     let onDone: () -> Void
     @AppStorage("setup.shortcutCreated") private var shortcutCreated = false
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
-    @State private var downloadConfig: TranslationSession.Configuration?
     #if DEBUG
     @State private var benchmark = ""
     #endif
@@ -19,7 +19,7 @@ struct SetupView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Press one button on any screen with Chinese to see it in English and save words to learn.")
+                    Text("Press one button on any screen with \(languages.learningName) to see it in \(languages.nativeName) and save words to learn. Change languages any time from More → Languages.")
                 }
                 Section {
                     step(done: shortcutCreated, title: "1. Create the “Translate Screen” shortcut") {
@@ -32,11 +32,9 @@ struct SetupView: View {
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                         Toggle("I've assigned it", isOn: $triggerAssigned)
                     }
-                    step(done: packInstalled, title: "3. Download Chinese → English") {
+                    step(done: packInstalled, title: "3. Download \(languages.pairName)") {
                         Text("Translation runs on your iPhone, so it works offline once downloaded.")
-                        if !packInstalled {
-                            Button("Download") { startDownload() }
-                        }
+                        LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
                 }
                 #if DEBUG
@@ -59,11 +57,6 @@ struct SetupView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) }
             }
         }
-        .task { await refreshPack() }
-        .translationTask(downloadConfig) { session in
-            await Self.prepare(session)
-            await refreshPack()
-        }
     }
 
     private func step(done: Bool, title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -74,24 +67,5 @@ struct SetupView: View {
             content()
         }
         .padding(.vertical, 4)
-    }
-
-    private func startDownload() {
-        let config = TranslationSession.Configuration(source: Locale.Language(identifier: "zh-Hans"),
-                                                      target: Locale.Language(identifier: "en"))
-        if downloadConfig == config { downloadConfig?.invalidate() } else { downloadConfig = config }
-    }
-
-    /// Shows the system download prompt. `TranslationSession` isn't Sendable, but the
-    /// framework hands it to a main-actor closure and its methods are nonisolated; the box
-    /// moves it to a nonisolated task that is awaited inside the closure's lifetime.
-    private static func prepare(_ session: TranslationSession) async {
-        struct Box: @unchecked Sendable { let session: TranslationSession }
-        let box = Box(session: session)
-        await Task.detached { try? await box.session.prepareTranslation() }.value
-    }
-
-    private func refreshPack() async {
-        packInstalled = await AppleTranslator().availability() == .installed
     }
 }

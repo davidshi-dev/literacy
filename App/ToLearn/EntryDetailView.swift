@@ -16,16 +16,20 @@ struct EntryDetailView: View {
                     TierBadge(tier: entry.tier)
                 }
             }
-            Section("Meanings") {
+            Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
                 }
                 ForEach(entry.readings, id: \.self) { reading in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(reading.pinyin).font(.headline)
+                        Text(reading.pronunciation).font(.headline)
                         Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("Meanings")
+            } footer: {
+                if let note = services.languages.definitionsNote { Text(note) }
             }
             Section("Seen in (\(entry.sources.count))") {
                 ForEach(entry.sources.sorted { $0.capturedAt > $1.capturedAt }) { source in
