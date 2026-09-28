@@ -1,0 +1,49 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// The small image kept with a saved word — the only part of a screenshot that is persisted.
+public enum Crop {
+    public enum Error: Swift.Error { case emptyRegion, encodingFailed }
+
+    /// Pixels of context around the box (≈ 8 pt on a 3× screen).
+    static let padding = 24
+    static let maxLongSide = 600
+    static let quality = 0.7
+
+    /// Crops normalized top-left `box` from `image` with padding (clamped to the image),
+    /// scales down to ≤ 600 px on the long side, and encodes JPEG.
+    public static func jpeg(from image: CGImage, box: CGRect) throws -> Data {
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        let region = Geometry.rect(box, in: bounds.size).integral
+            .insetBy(dx: -CGFloat(padding), dy: -CGFloat(padding))
+            .intersection(bounds)
+        guard !region.isNull, region.width >= 1, region.height >= 1,
+              let cropped = image.cropping(to: region) else { throw Error.emptyRegion }
+
+        let output = try scaled(cropped)
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
+            throw Error.encodingFailed
+        }
+        CGImageDestinationAddImage(destination, output, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw Error.encodingFailed }
+        return data as Data
+    }
+
+    private static func scaled(_ image: CGImage) throws -> CGImage {
+        let longSide = max(image.width, image.height)
+        guard longSide > maxLongSide else { return image }
+        let scale = Double(maxLongSide) / Double(longSide)
+        let width = Int((Double(image.width) * scale).rounded())
+        let height = Int((Double(image.height) * scale).rounded())
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw Error.encodingFailed }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let result = ctx.makeImage() else { throw Error.encodingFailed }
+        return result
+    }
+}

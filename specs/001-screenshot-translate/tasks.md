@@ -69,7 +69,7 @@ verified by the device checklist in quickstart.md.
 
 - [x] T019 [P] [US2] Test + implement `WordToken` and `Segmenter.words(in:)` (NLTokenizer word unit, `.simplifiedChinese`, drop tokens with no Han characters, re-split unknown multi-char tokens by greedy longest dictionary match, else single characters) in `Segmentation/Segmenter.swift`
 - [x] T020 [US2] Test + implement `Segmenter.merge(_:at:)` (index & index+1) and `split(_:at:)` (into characters) with refreshed readings
-- [ ] T021 [P] [US2] Test + implement `Crop.jpeg(from:box:)` (8 pt padding, clamp to image, "≤ 600 px long side", JPEG q 0.7) in `Imaging/Crop.swift`
+- [x] T021 [P] [US2] Test + implement `Crop.jpeg(from:box:)` (8 pt padding, clamp to image, "≤ 600 px long side", JPEG q 0.7) in `Imaging/Crop.swift`
 - [ ] T022 [US2] Test + implement SwiftData models `VocabEntry` (`simplified` unique, "Han characters only"; `readings`; `createdAt`; `tier` default `.now`; `learningStatus` `.new`; `sources` cascade, "≥ 1") and `VocabSource` (`sentence`, `cropJPEG` external storage, `origin`, `capturedAt`) plus `PriorityTier`, `LearningStatus`, `CaptureOrigin` in `Vocabulary/`
 - [ ] T023 [US2] Test + implement `VocabularyStore` `shared(appGroupID:)`, `inMemory()`, `save(_:source:)` (insert or append source; tier unchanged on re-save; one transaction), `savedSet(among:)` in `Vocabulary/VocabularyStore.swift`
 - [ ] T024 [US2] Implement `WordSheetModel` (tokens, saved marks, selection, merge/split, save selected with crop from current capture) in `App/WordSheet/WordSheetModel.swift`
