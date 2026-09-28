@@ -29,13 +29,18 @@ struct VocabularyStoreTests {
         #expect(try store.count() == 2)
     }
 
-    @Test func resavingAppendsSourceInsteadOfDuplicating() throws {
+    @Test func resavingExistingWordChangesNothing() throws {
         try store.save([weather], source: source())
-        try store.save([weather], source: source("天气预报说会下雨", at: Date(timeIntervalSince1970: 2_000)))
-        #expect(try store.count() == 1)
+        let added = try store.save([weather, today], source: source("天气预报说会下雨", at: Date(timeIntervalSince1970: 2_000)))
+        #expect(added == 1)
+        #expect(try store.count() == 2)
         let entry = try #require(try store.entry(for: "天气"))
-        #expect(Set(entry.sources.map(\.sentence)) == ["今天天气很好", "天气预报说会下雨"])
-        #expect(entry.createdAt == Date(timeIntervalSince1970: 1_000))
+        #expect(entry.sources.map(\.sentence) == ["今天天气很好"])
+    }
+
+    @Test func reportsHowManyWordsWereAdded() throws {
+        #expect(try store.save([weather, today, weather], source: source()) == 2)
+        #expect(try store.save([weather], source: source()) == 0)
     }
 
     @Test func repeatedWordInOneSaveCreatesOneSource() throws {

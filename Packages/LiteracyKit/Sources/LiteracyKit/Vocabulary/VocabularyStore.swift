@@ -24,21 +24,24 @@ public final class VocabularyStore {
         container = try ModelContainer(for: VocabEntry.self, VocabSource.self, configurations: configuration)
     }
 
-    /// Adds each Chinese word, or appends this source to the existing entry. One save.
-    public func save(_ words: [WordToken], source: NewSource) throws {
+    /// Adds each Chinese word not already in the list, with this source. Words already saved
+    /// are left untouched (spec FR-012). Returns how many words were added. One save.
+    @discardableResult
+    public func save(_ words: [WordToken], source: NewSource) throws -> Int {
         var seen = Set<String>()
+        var added = 0
         for word in words where Han.isAllHan(word.text) && seen.insert(word.text).inserted {
-            let entry = try entry(for: word.text) ?? {
-                let new = VocabEntry(simplified: word.text, readings: word.readings, createdAt: source.capturedAt)
-                context.insert(new)
-                return new
-            }()
+            guard try entry(for: word.text) == nil else { continue }
+            let entry = VocabEntry(simplified: word.text, readings: word.readings, createdAt: source.capturedAt)
+            context.insert(entry)
             let record = VocabSource(sentence: source.sentence, cropJPEG: source.cropJPEG,
                                      origin: source.origin, capturedAt: source.capturedAt)
             context.insert(record)
             record.entry = entry
+            added += 1
         }
         try context.save()
+        return added
     }
 
     public func entry(for simplified: String) throws -> VocabEntry? {

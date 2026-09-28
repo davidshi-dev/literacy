@@ -29,11 +29,13 @@ public struct CapturePipeline: Sendable {
             start = now
         }
 
+        // The availability check (~200 ms on device) runs alongside recognition.
+        async let availabilityCheck = translator.availability()
         let passages = try await recognizer.passages(in: image)
         lap(.recognize)
+        let availability = await availabilityCheck
+        lap(.availability)   // only the time left waiting after recognition
         guard !passages.isEmpty else { return .noChinese }
-        let availability = await translator.availability()
-        lap(.availability)
         guard availability == .installed else { return .ready(passages, translationAvailability: availability) }
         let translated = try await translator.translate(passages)
         lap(.translate)

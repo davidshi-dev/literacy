@@ -31,6 +31,7 @@ struct WordSheetView: View {
                                 isSelected: model.selected.contains(index))
                             .contentShape(.rect)
                             .onTapGesture { model.toggle(index) }
+                            .disabled(model.saved.contains(token.text))
                             .swipeActions(edge: .trailing) {
                                 if token.text.count > 1 {
                                     Button("Split") { model.split(at: index) }.tint(.orange)
@@ -50,8 +51,12 @@ struct WordSheetView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(model.selected.isEmpty ? "Save" : "Save \(model.selected.count)") { model.saveSelected() }
-                        .disabled(model.selected.isEmpty)
+                    if model.selected.isEmpty {
+                        Button("Add all") { model.saveAll() }
+                            .disabled(model.unsavedIndices.isEmpty)
+                    } else {
+                        Button("Save \(model.selected.count)") { model.saveSelected() }
+                    }
                 }
             }
             .sensoryFeedback(.success, trigger: model.saved)
@@ -66,8 +71,8 @@ private struct WordRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+            Image(systemName: isSaved ? "checkmark.circle" : isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isSaved ? .green : isSelected ? Color.accentColor : .secondary)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(token.text).font(.title2)

@@ -22,7 +22,12 @@ final class WordSheetModel {
         refreshSaved()
     }
 
+    var unsavedIndices: [Int] {
+        tokens.indices.filter { !saved.contains(tokens[$0].text) }
+    }
+
     func toggle(_ index: Int) {
+        guard !saved.contains(tokens[index].text) else { return }   // FR-012: no re-adding
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
     }
 
@@ -37,7 +42,15 @@ final class WordSheetModel {
     }
 
     func saveSelected() {
-        let words = selected.sorted().map { tokens[$0] }
+        save(selected.sorted())
+    }
+
+    func saveAll() {
+        save(unsavedIndices)
+    }
+
+    private func save(_ indices: [Int]) {
+        let words = indices.map { tokens[$0] }
         guard !words.isEmpty else { return }
         do {
             let crop = try Crop.jpeg(from: image, box: passage.boundingBox)

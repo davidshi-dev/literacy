@@ -53,6 +53,20 @@ final class CaptureViewModel {
         }
     }
 
+    /// Saves every unsaved word in every passage, each with its own passage as source (FR-013b).
+    /// Returns how many words were added.
+    func addAllOnScreen(segmenter: Segmenter, store: VocabularyStore) throws -> Int {
+        guard case .ready(let passages, _) = state else { return 0 }
+        var added = 0
+        for passage in passages {
+            let words = segmenter.words(in: passage.text)
+            guard !words.isEmpty else { continue }
+            let crop = try Crop.jpeg(from: image, box: passage.boundingBox)
+            added += try store.save(words, source: NewSource(sentence: passage.text, cropJPEG: crop, origin: .screenshot))
+        }
+        return added
+    }
+
     private static func format(_ d: Duration) -> String {
         let ms = Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
         return ms < 1000 ? "\(Int(ms))ms" : String(format: "%.1fs", ms / 1000)

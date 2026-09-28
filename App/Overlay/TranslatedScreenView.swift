@@ -10,6 +10,7 @@ struct TranslatedScreenView: View {
     @State private var showOriginal = false
     @State private var holding = false
     @State private var selected: Passage?
+    @State private var addedMessage: String?
 
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
@@ -43,12 +44,35 @@ struct TranslatedScreenView: View {
                             showOriginal.toggle()
                         }
                     }
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu("More", systemImage: "ellipsis") {
+                            Button("Add all on screen", systemImage: "text.badge.plus", action: addAllOnScreen)
+                                .disabled(!isReady)
+                        }
+                    }
                 }
         }
         .task { await model.load() }
+        .alert(addedMessage ?? "", isPresented: Binding(get: { addedMessage != nil }, set: { if !$0 { addedMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         .sheet(item: $selected) { passage in
             WordSheetView(passage: passage, image: model.image, services: services)
                 .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var isReady: Bool {
+        if case .ready = model.state { true } else { false }
+    }
+
+    private func addAllOnScreen() {
+        do {
+            let added = try model.addAllOnScreen(segmenter: services.segmenter, store: services.store)
+            addedMessage = added == 0 ? "All words on this screen are already saved"
+                : "Added \(added) word\(added == 1 ? "" : "s") to To Learn"
+        } catch {
+            addedMessage = "Couldn't save: \(error.localizedDescription)"
         }
     }
 

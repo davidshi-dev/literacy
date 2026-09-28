@@ -66,8 +66,12 @@ both appear in the To Learn list with pinyin, definition, source passage and cro
    selected word is added to the To Learn dictionary with its pinyin, definitions, the source
    passage, and a cropped image of the passage's area.
 3. **Given** a word already in the To Learn dictionary, **When** it appears in a word sheet,
-   **Then** it is marked as already saved, and saving it again adds this passage and crop as an
-   additional source instead of creating a duplicate entry.
+   **Then** it is marked "✓ Saved" and cannot be selected or saved again.
+6. **Given** the word sheet, **When** the user taps "Add all", **Then** every word in the passage
+   not already saved is added in one action, and all rows show "✓ Saved".
+7. **Given** the translated view, **When** the user chooses "Add all on screen", **Then** every
+   word in every passage not already saved is added, each with its own passage as source, and
+   the user sees how many words were added.
 4. **Given** the word breakdown split a word incorrectly, **When** the user merges two adjacent
    words or splits a word into single characters, **Then** the rows update with the looked-up
    pinyin and definitions for the corrected word(s).
@@ -145,8 +149,7 @@ from another app afterward.
 - **Trigger pressed while literacy is already showing a translated view**: the new screenshot
   replaces the current one.
 - **Removing words or sources**: not offered; words are reprioritized, never deleted (v1).
-- **Re-saving a word that is in a lower tier**: adds the new source and leaves the tier
-  unchanged; the user decides whether to bring it forward.
+- **A saved word seen again**: shown as saved and not re-addable; its tier is unchanged.
 
 ## Requirements *(mandatory)*
 
@@ -180,9 +183,13 @@ from another app afterward.
 - **FR-011**: Each saved word MUST store: characters, pinyin, definitions, and a source record of
   the passage text, a cropped image of the passage's area, how it was captured (screenshot), and
   when.
-- **FR-012**: Saving a word already in the dictionary MUST add a new source to the existing entry
-  and MUST NOT create a duplicate.
+- **FR-012**: A word MUST be stored at most once. Words already saved MUST NOT be selectable or
+  re-saved from the word sheet or by the Add-all actions (amended 2026-09-28: re-saving no longer
+  adds another source).
 - **FR-013**: Words already saved MUST be visibly marked in the word sheet.
+- **FR-013a**: The word sheet MUST offer "Add all", saving every unsaved word in the passage.
+- **FR-013b**: The translated view MUST offer "Add all on screen", saving every unsaved word in
+  every passage, each with its own passage text and crop as its source, and report the count.
 
 **To Learn list**
 

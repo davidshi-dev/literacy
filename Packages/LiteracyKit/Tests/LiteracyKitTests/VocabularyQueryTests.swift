@@ -71,7 +71,7 @@ struct VocabularyQueryTests {
         #expect(try words(tier: .later, "coffee") == [])
     }
 
-    @Test func resavingKeepsTier() throws {
+    @Test func resavingLeavesTierUnchanged() throws {
         try store.pushBack(try #require(try store.entry(for: "天气")))
         try save("天气", "tiān qì", "tianqi", ["weather"], at: 10)
         #expect(try store.entry(for: "天气")?.tier == .later)

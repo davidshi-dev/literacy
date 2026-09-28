@@ -113,6 +113,17 @@ verified by the device checklist in quickstart.md.
 
 ---
 
+## Phase 8: Amendments (2026-09-28)
+
+- [x] T039 [US2] Store skips words already saved and returns the number added (FR-012) in `Vocabulary/VocabularyStore.swift`
+- [x] T040 [US2] Word sheet: saved rows locked; "Add all" when nothing is selected (FR-013a)
+- [x] T041 [US2] Translated view: "Add all on screen" with added-count alert (FR-013b)
+- [x] T042 Latency: availability check runs concurrently with recognition in `CapturePipeline`
+- [ ] T043 Latency: fix translation stage (3.4 s on device) once the benchmark identifies the cause
+- [ ] T044 First launch: attach setup sheet to root so an arriving capture can replace the list
+
+---
+
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → US1 → US2 → US3 → US4 → Polish.
