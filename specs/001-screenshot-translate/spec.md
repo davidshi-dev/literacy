@@ -45,6 +45,9 @@ original text and the toggle working.
 
 ### User Story 2 - Save individual words to the "To Learn" dictionary (Priority: P2)
 
+> Superseded by 003-auto-collect: every word is added automatically; the word sheet keeps
+> merge/split as a correction tool.
+
 From the translated view, the user taps a passage. A sheet shows the full Chinese passage, its
 English translation, and the passage broken into individual words, each with pinyin and an
 English definition. The user picks the words they want to learn and saves them in one action.
@@ -179,7 +182,7 @@ from another app afterward.
   words, each with pinyin and English definition(s) from a bundled dictionary.
 - **FR-009**: Users MUST be able to merge adjacent words and split a word into single characters,
   with lookups refreshed for the result.
-- **FR-010**: Users MUST be able to select any number of words and save them in one action.
+- **FR-010**: Users MUST be able to select any number of words and save them in one action. *(Superseded by 003-auto-collect: words are collected automatically, no selection or Add all.)*
 - **FR-011**: Each saved word MUST store: characters, pinyin, definitions, and a source record of
   the passage text, a cropped image of the passage's area, how it was captured (screenshot), and
   when.
@@ -187,9 +190,9 @@ from another app afterward.
   re-saved from the word sheet or by the Add-all actions (amended 2026-09-28: re-saving no longer
   adds another source).
 - **FR-013**: Words already saved MUST be visibly marked in the word sheet.
-- **FR-013a**: The word sheet MUST offer "Add all", saving every unsaved word in the passage.
+- **FR-013a**: The word sheet MUST offer "Add all", saving every unsaved word in the passage. *(Superseded by 003-auto-collect: words are collected automatically, no selection or Add all.)*
 - **FR-013b**: The translated view MUST offer "Add all on screen", saving every unsaved word in
-  every passage, each with its own passage text and crop as its source, and report the count.
+  every passage, each with its own passage text and crop as its source, and report the count. *(Superseded by 003-auto-collect: words are collected automatically, no selection or Add all.)*
 
 **To Learn list**
 
@@ -199,14 +202,14 @@ from another app afterward.
   and English.
 - **FR-016**: Users MUST be able to view an entry's sources, push an entry back one priority tier
   (Now → Later → Rarely), and bring it forward to Now. The system MUST NOT offer deletion of
-  entries in this feature.
-- **FR-016a**: Users MUST be able to filter the list by tier; each entry MUST show its tier.
+  entries in this feature. *(Superseded by 003-auto-collect: tiers replaced by 1–5 familiarity; entries can be deleted.)*
+- **FR-016a**: Users MUST be able to filter the list by tier; each entry MUST show its tier. *(Superseded by 003-auto-collect: tiers replaced by 1–5 familiarity; entries can be deleted.)*
 - **FR-017**: The To Learn dictionary MUST be stored so that future capture channels (e.g., a
   keyboard) and the learning phase can read and add to the same list.
 - **FR-018**: Each entry MUST carry a priority tier (default Now) and a learning status field, set
   to "new" by this feature. The learning phase uses the tier to show lower-tier words less often;
   the learning status is reserved
-  for the learning phase.
+  for the learning phase. *(Superseded by 003-auto-collect: tiers replaced by 1–5 familiarity; entries can be deleted.)*
 
 **Setup & attribution**
 
@@ -236,7 +239,7 @@ from another app afterward.
 - **SC-002**: On a reference set of 20 real Chinese screenshots (chats, web, social, menus), at
   least 90% of visible Chinese passages are recognized and overlaid.
 - **SC-003**: Saving a word takes at most 3 taps after the translated view appears (tap passage,
-  select word, save).
+  select word, save). *(Superseded by 003-auto-collect: words are collected automatically, no selection or Add all.)*
 - **SC-004**: At least 85% of words in the reference set are split correctly without manual
   merge/split.
 - **SC-005**: After using the feature, inspection of the app's storage finds zero full

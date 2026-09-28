@@ -42,6 +42,13 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
 - **Alternatives considered**: `SchemaMigrationPlan` with a custom stage (opaque failures,
   unit-testing needs on-disk fixtures anyway); keeping `tierRaw` as a dead column and migrating
   lightweight (leaves cruft and still needs the mapping somewhere).
+- **Found in implementation**: (1) SwiftData maps entity names to classes per process, so a
+  V2 class also named `VocabEntry` crashes the import (`NSUnknownKeyException` for
+  `simplified`). The V2 class is `WordEntry`, with `public typealias VocabEntry` keeping the API
+  name. (2) The import opens a temporary copy of the 001 files, never the originals: read-only
+  opening fails without WAL files, and read-write could rewrite the owner's file. (3) Tests run
+  against `Tests/LiteracyKitTests/Fixtures/legacy-v1`, a store written by 001's own code
+  (commit f8b7115), including a crop held in external storage.
 - **Safety**: the owner's real list is on the phone. The device checklist pulls a copy of the
   app container before the first install of this feature (quickstart D0).
 

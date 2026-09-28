@@ -1,0 +1,17 @@
+import CoreGraphics
+import Foundation
+
+/// Prepares a capture's passages for `VocabularyStore.collect`: segmentation and one crop per
+/// passage. Pure, so it runs off the main actor (research R5). A passage whose area cannot be
+/// cropped keeps its words without an image, rather than failing the whole screen.
+public enum Collector {
+    public static func occasions(for passages: [Passage], in image: CGImage, segmenter: Segmenter,
+                                 at date: Date = .now) -> [NewOccasion] {
+        passages.map { passage in
+            NewOccasion(id: passage.id, text: passage.text,
+                        cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
+                        origin: .screenshot, capturedAt: date,
+                        words: segmenter.words(in: passage.text))
+        }
+    }
+}

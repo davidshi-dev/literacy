@@ -1,12 +1,13 @@
 import LiteracyKit
 import SwiftUI
 
-/// Every saved word, newest first. Words are never deleted: push them back a tier
-/// (Now → Later → Rarely) so the learning phase shows them less often.
+/// Every collected word, newest first or most seen first. Mark words you know as familiar so
+/// the learning phase shows them less often.
 struct ToLearnListView: View {
     let services: AppServices
     @State private var query = ""
-    @State private var tier: PriorityTier?
+    @State private var familiarity: Familiarity?
+    @State private var sort: EntrySort = .newest
     @State private var entries: [VocabEntry] = []
     @State private var showSetup = false
     @State private var showAbout = false
@@ -15,9 +16,9 @@ struct ToLearnListView: View {
     var body: some View {
         NavigationStack {
             List {
-                Picker("Tier", selection: $tier) {
-                    Text("All").tag(PriorityTier?.none)
-                    ForEach(PriorityTier.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                Picker("Familiarity", selection: $familiarity) {
+                    Text("All").tag(Familiarity?.none)
+                    ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag(Optional($0)) }
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
@@ -26,19 +27,7 @@ struct ToLearnListView: View {
                     NavigationLink {
                         EntryDetailView(entry: entry, services: services, onChange: reload)
                     } label: {
-                        EntryRow(entry: entry)
-                    }
-                    .swipeActions(edge: .trailing) {
-                        if entry.tier != .rarely {
-                            Button("Push back", systemImage: "arrow.down.to.line") { change { try services.store.pushBack(entry) } }
-                                .tint(.orange)
-                        }
-                    }
-                    .swipeActions(edge: .leading) {
-                        if entry.tier != .now {
-                            Button("Bring forward", systemImage: "arrow.up.to.line") { change { try services.store.bringForward(entry) } }
-                                .tint(.green)
-                        }
+                        EntryRow(entry: entry) { level in change { try services.store.setFamiliarity(level, for: entry) } }
                     }
                 }
             }
@@ -46,12 +35,20 @@ struct ToLearnListView: View {
                 if entries.isEmpty {
                     ContentUnavailableView(query.isEmpty ? "No words yet" : "No matches",
                                            systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any Chinese text, then tap words to save them." : ""))
+                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any Chinese text — its words are added here automatically." : ""))
                 }
             }
             .navigationTitle("To Learn (\(entries.count))")
             .searchable(text: $query, prompt: "汉字, pinyin or English")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                        Picker("Sort", selection: $sort) {
+                            Text("Newest").tag(EntrySort.newest)
+                            Text("Most seen").tag(EntrySort.mostSeen)
+                        }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: "To Learn") }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("More", systemImage: "ellipsis.circle") {
@@ -67,7 +64,8 @@ struct ToLearnListView: View {
         }
         .onAppear(perform: reload)
         .onChange(of: query) { reload() }
-        .onChange(of: tier) { reload() }
+        .onChange(of: familiarity) { reload() }
+        .onChange(of: sort) { reload() }
     }
 
     private func change(_ action: () throws -> Void) {
@@ -76,55 +74,69 @@ struct ToLearnListView: View {
     }
 
     private func reload() {
-        entries = (try? services.store.entries(tier: tier, matching: query)) ?? []
+        entries = (try? services.store.entries(familiarity: familiarity, matching: query, sort: sort)) ?? []
     }
 }
 
 private struct EntryRow: View {
     let entry: VocabEntry
+    let setFamiliarity: (Familiarity) -> Void
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(entry.simplified).font(.title2)
+                    Text(entry.text).font(.title2)
                     Text(entry.readings.first?.pinyin ?? "").foregroundStyle(.secondary)
                 }
                 Text(entry.readings.first?.definitions.first ?? "no definition")
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            TierBadge(tier: entry.tier)
+            Text("\(entry.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            // Two taps from the list: open the menu, pick a level (spec SC-005).
+            Menu {
+                Picker("Familiarity", selection: Binding(get: { entry.familiarity }, set: setFamiliarity)) {
+                    ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue) · \($0.title)").tag($0) }
+                }
+            } label: {
+                FamiliarityBadge(level: entry.familiarity)
+            }
+            .buttonStyle(.borderless)
         }
     }
 }
 
-struct TierBadge: View {
-    let tier: PriorityTier
+struct FamiliarityBadge: View {
+    let level: Familiarity
 
     var body: some View {
-        Text(tier.title)
+        Text(level.title)
             .font(.caption.weight(.medium))
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(tier.color.opacity(0.15), in: .capsule)
-            .foregroundStyle(tier.color)
+            .background(level.color.opacity(0.15), in: .capsule)
+            .foregroundStyle(level.color)
     }
 }
 
-extension PriorityTier {
+extension Familiarity {
     var title: String {
         switch self {
-        case .now: "Now"
-        case .later: "Later"
-        case .rarely: "Rarely"
+        case .unfamiliar: "Unfamiliar"
+        case .recognize: "Recognize"
+        case .know: "Know"
+        case .confident: "Confident"
+        case .fullyFamiliar: "Fully familiar"
         }
     }
 
     var color: Color {
         switch self {
-        case .now: .blue
-        case .later: .orange
-        case .rarely: .gray
+        case .unfamiliar: .red
+        case .recognize: .orange
+        case .know: .yellow
+        case .confident: .mint
+        case .fullyFamiliar: .green
         }
     }
 }

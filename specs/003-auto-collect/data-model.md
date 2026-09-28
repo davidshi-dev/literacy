@@ -6,7 +6,8 @@ Stored with SwiftData in a new store file, `Vocabulary.store`, in the App Group 
 
 ## VocabEntry
 
-One word in To Learn.
+One word in To Learn. The persisted class and entity are named `WordEntry` (research R3); the
+public API calls it `VocabEntry` through a typealias.
 
 | Field | Type | Notes |
 |---|---|---|
