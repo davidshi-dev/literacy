@@ -40,8 +40,8 @@ public final class VocabularyStore {
         for new in occasions where try occasion(new.id) == nil {
             let words = new.words.filter { !$0.readings.isEmpty && Han.isAllHan($0.text) }
             guard !words.isEmpty else { continue }
-            let occasion = Occasion(id: new.id, text: new.text, cropJPEG: new.cropJPEG, origin: new.origin,
-                                    capturedAt: new.capturedAt)
+            let occasion = Occasion(id: new.id, text: new.text, pinyin: new.pinyin, cropJPEG: new.cropJPEG,
+                                    origin: new.origin, capturedAt: new.capturedAt)
             context.insert(occasion)
             for word in words where !occasion.entries.contains(where: { $0.text == word.text }) {
                 let (entry, isNew) = try findOrCreate(word, language: language, at: new.capturedAt)
@@ -58,8 +58,9 @@ public final class VocabularyStore {
     /// (created even without readings — the user says they are words, research R4). Entries left
     /// with no sightings are deleted (FR-009). One save; an unknown occasion is a no-op.
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
-                        language: String = defaultLanguage) throws {
+                        pinyin: String? = nil, language: String = defaultLanguage) throws {
         guard let occasion = try occasion(id) else { return }
+        if let pinyin { occasion.pinyin = pinyin }
         var unlinked: [VocabEntry] = []
         for text in removing {
             guard let entry = occasion.entries.first(where: { $0.text == text }) else { continue }
@@ -108,6 +109,15 @@ public final class VocabularyStore {
                         || reading.definitions.contains { $0.localizedCaseInsensitiveContains(query) }
                 }
         }
+    }
+
+    /// Records English translations of stored occasions (spec FR-005b); unknown ids are ignored.
+    public func setTranslations(_ translations: [UUID: String]) throws {
+        guard !translations.isEmpty else { return }
+        for (id, english) in translations {
+            try occasion(id)?.translation = english
+        }
+        try context.save()
     }
 
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {

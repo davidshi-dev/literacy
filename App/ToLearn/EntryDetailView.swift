@@ -43,6 +43,11 @@ struct EntryDetailView: View {
                                 .frame(maxHeight: 120).clipShape(.rect(cornerRadius: 6))
                         }
                         Text(occasion.text)
+                        Text(occasion.pinyin ?? derivedPinyin(occasion.text))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        if let english = occasion.translation {
+                            Text(english).font(.subheadline)
+                        }
                         HStack {
                             Label(occasion.origin == .keyboard ? "Keyboard" : "Screenshot",
                                   systemImage: occasion.origin == .keyboard ? "keyboard" : "camera.viewfinder")
@@ -71,5 +76,10 @@ struct EntryDetailView: View {
                 }
             }
         }
+    }
+
+    /// Sightings imported from 001 have no stored pinyin; derive it from the passage.
+    private func derivedPinyin(_ text: String) -> String {
+        Pinyin.sentence(text, words: services.segmenter.words(in: text))
     }
 }

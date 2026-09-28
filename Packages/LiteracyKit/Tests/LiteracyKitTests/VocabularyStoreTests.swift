@@ -13,8 +13,8 @@ enum Words {
     }
 
     static func occasion(_ words: [WordToken], text: String = "今天天气很好", id: UUID = UUID(),
-                         at t: TimeInterval = 1_000) -> NewOccasion {
-        NewOccasion(id: id, text: text, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
+                         at t: TimeInterval = 1_000, pinyin: String? = nil) -> NewOccasion {
+        NewOccasion(id: id, text: text, pinyin: pinyin, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
                     capturedAt: Date(timeIntervalSince1970: t), words: words)
     }
 }
@@ -44,6 +44,16 @@ struct CollectTests {
         #expect(seen.cropJPEG == Data([0xFF, 0xD8]))
         #expect(seen.origin == .screenshot)
         #expect(seen.entries.count == 2)
+    }
+
+    @Test func storesPinyinAndRecordsTranslationsLater() throws {
+        let occasion = Words.occasion([Words.weather], pinyin: "jīntiān tiānqì hěn hǎo")
+        try store.collect([occasion])
+        let seen = try #require(try store.entry(for: "天气")?.occasions.first)
+        #expect(seen.pinyin == "jīntiān tiānqì hěn hǎo")
+        #expect(seen.translation == nil)
+        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"])
+        #expect(seen.translation == "The weather is nice today")
     }
 
     @Test func existingWordGainsSightingAndKeepsFamiliarity() throws {

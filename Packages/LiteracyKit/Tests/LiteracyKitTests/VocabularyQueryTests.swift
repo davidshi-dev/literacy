@@ -107,6 +107,12 @@ struct CorrectTests {
         #expect(try store.entry(for: "一")?.sightingCount == 1)
     }
 
+    @Test func correctionRewritesPinyinWhenGiven() throws {
+        try store.collect([Words.occasion([one, piece], id: id, pinyin: "yī gè")])
+        try store.correct(occasion: id, removing: ["一", "个"], adding: [oneOf], pinyin: "yīgè")
+        #expect(try store.entry(for: "一个")?.occasions.first?.pinyin == "yīgè")
+    }
+
     @Test func unknownOccasionIsANoOp() throws {
         try store.collect([Words.occasion([one])])
         try store.correct(occasion: UUID(), removing: ["一"], adding: [piece])

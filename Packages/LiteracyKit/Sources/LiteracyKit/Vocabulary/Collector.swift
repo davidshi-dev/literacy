@@ -8,10 +8,11 @@ public enum Collector {
     public static func occasions(for passages: [Passage], in image: CGImage, segmenter: Segmenter,
                                  at date: Date = .now) -> [NewOccasion] {
         passages.map { passage in
-            NewOccasion(id: passage.id, text: passage.text,
-                        cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
-                        origin: .screenshot, capturedAt: date,
-                        words: segmenter.words(in: passage.text))
+            let words = segmenter.words(in: passage.text)
+            return NewOccasion(id: passage.id, text: passage.text,
+                               pinyin: Pinyin.sentence(passage.text, words: words),
+                               cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
+                               origin: .screenshot, capturedAt: date, words: words)
         }
     }
 }

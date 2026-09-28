@@ -43,6 +43,8 @@ final class CaptureViewModel {
     func load() async {
         let viewStart = ContinuousClock.now - capture.receivedAt
         let laps = Laps()
+        // Runs when translation finishes or the view closes (the task is cancelled).
+        defer { recordTranslations() }
         defer {
             var parts = ["decode \(Self.format(capture.decodeTime))", "to view \(Self.format(viewStart))"]
             // Stage times are cumulative from the start of recognition.
@@ -84,6 +86,7 @@ final class CaptureViewModel {
             for occasion in occasions { tokens[occasion.id] = occasion.words }
             do {
                 summary = try services.store.collect(occasions)
+                recordTranslations()
             } catch {
                 collectError = "Couldn't add words: \(error.localizedDescription)"
             }
@@ -94,6 +97,16 @@ final class CaptureViewModel {
             Diagnostics.append("collect @\(Self.format(lap)) · \(summary?.words ?? 0) words · \(summary?.new ?? 0) new")
             #endif
         }
+    }
+
+    /// Saves the English of every translated passage with its sighting (spec FR-005b). Called
+    /// after collection and again when translation ends, whichever order they finish in.
+    private func recordTranslations() {
+        guard summary != nil, case .ready(let passages, _) = state else { return }
+        let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
+            passage.translation.map { (passage.id, $0) }
+        })
+        try? services.store.setTranslations(translations)
     }
 
     private static func format(_ d: Duration) -> String {

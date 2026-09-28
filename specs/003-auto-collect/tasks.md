@@ -95,6 +95,15 @@ test, then implement). App/UI behaviour is verified by the device checklist in q
 - [X] T024 Test + implement `delete(_ entry:)` in `Kit/Vocabulary/VocabularyStore.swift` (tests in `KitTests/DeleteTests.swift`): removes the entry, then deletes occasions left with no entries; occasions shared with other entries remain
 - [X] T025 `App/ToLearn/EntryDetailView.swift`: destructive "Delete word" button with confirmation dialog, then pop back and reload the list
 
+## Phase 7b: Examples with pinyin and English (amendment 2026-09-28)
+
+- [X] T029 Test + implement `Pinyin.sentence(_ text: String, words: [WordToken]) -> String` in `Kit/Dictionary/Pinyin.swift` (tests in `KitTests/PinyinTests.swift`): first reading per word with spaces removed ("tiān qì" → "tiānqì"), words joined by single spaces, non-Han text between words kept as is (trimmed, e.g. "iPhone 很好" → "iPhone hěn hǎo"), a word without readings kept as its characters
+- [X] T030 Add `pinyin: String?` and `translation: String?` to `SchemaV2.Occasion` and `pinyin` to `NewOccasion` in `Kit/Vocabulary/VocabModels.swift` (in place, SchemaV2 never shipped); `collect` stores `pinyin`; `Collector.occasions` fills it with `Pinyin.sentence(passage.text, words:)` (tests in `KitTests/CollectorTests.swift`, `KitTests/VocabularyStoreTests.swift`)
+- [X] T031 Test + implement `setTranslations(_ translations: [UUID: String])` (unknown ids ignored, one save) and `correct(..., pinyin:)` rewriting the occasion's pinyin in `Kit/Vocabulary/VocabularyStore.swift`
+- [X] T032 [US1] `App/Overlay/CaptureViewModel.swift`: record translated passages with `setTranslations` right after collection and in `load()`'s `defer` (runs when translation finishes or the view closes)
+- [X] T033 [US2] `App/WordSheet/WordSheetModel.swift`: pass `Pinyin.sentence(passage.text, words: corrected)` to `correct`
+- [X] T034 [US4] `App/ToLearn/EntryDetailView.swift`: each example shows passage, pinyin (`occasion.pinyin` or derived with `Pinyin.sentence(text, words: segmenter.words(in: text))`), English when present, crop, origin, date
+
 ## Phase 8: Polish
 
 - [X] T026 [P] Mark superseded parts of `specs/001-screenshot-translate/spec.md` (FR-010–FR-013b, FR-016/016a/018 tiers, SC-003) with "Superseded by 003-auto-collect"

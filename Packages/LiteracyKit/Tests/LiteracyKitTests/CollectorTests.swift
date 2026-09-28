@@ -18,6 +18,7 @@ struct CollectorTests {
         #expect(occasions.map(\.id) == [first.id, second.id])
         #expect(occasions.map(\.text) == ["天气很好", "好"])
         #expect(occasions[0].words.map(\.text) == ["天气", "很", "好"])
+        #expect(occasions[0].pinyin == "p-天气 p-很 p-好")
         #expect(occasions.allSatisfy { $0.origin == .screenshot && $0.capturedAt == date })
         let crop = try #require(occasions[0].cropJPEG)
         let source = try #require(CGImageSourceCreateWithData(crop as CFData, nil))

@@ -39,7 +39,8 @@ final class WordSheetModel {
         var added = Set<String>()
         let adding = corrected.filter { !before.contains($0.text) && added.insert($0.text).inserted }
         do {
-            try services.store.correct(occasion: passage.id, removing: Array(before.subtracting(after)), adding: adding)
+            try services.store.correct(occasion: passage.id, removing: Array(before.subtracting(after)), adding: adding,
+                                       pinyin: Pinyin.sentence(passage.text, words: corrected))
             tokens = corrected
             capture.tokens[passage.id] = corrected
             refresh()

@@ -1,5 +1,8 @@
 # Data Model: Auto-collect (SchemaV2)
 
+`pinyin` and `translation` were added to `Occasion` on 2026-09-28, before SchemaV2 was installed
+anywhere, so SchemaV2 was changed in place (no migration).
+
 Replaces 001's model (now frozen as `LegacySchemaV1`, used only by the import, research R3).
 Stored with SwiftData in a new store file, `Vocabulary.store`, in the App Group container
 (app container while signing with the Personal Team, as in 001).
@@ -32,6 +35,8 @@ One time something was seen or typed. A link to an entry is one sighting.
 |---|---|---|
 | `id` | UUID | `@Attribute(.unique)`. The `Passage.id` for screenshots (R5). |
 | `text` | String | Passage text (screenshot). In 004: the text typed. |
+| `pinyin` | String? | Passage pinyin, one tone-marked group per segmented word, non-Chinese text kept. Set at collection, rewritten by `correct`. Nil for 001 imports (derived when shown). |
+| `translation` | String? | English translation of the passage, recorded when translation finishes or the view closes. Nil if unavailable. |
 | `cropJPEG` | Data? | `@Attribute(.externalStorage)`, ≤ 600 px long side. Always set for screenshots; nil for keyboard (004). |
 | `originRaw` | String | `CaptureOrigin`: `screenshot` (`keyboard` in 004). |
 | `capturedAt` | Date | Time of capture. |
@@ -46,7 +51,7 @@ One time something was seen or typed. A link to an entry is one sighting.
 
 ## Transient (not stored)
 
-- `NewOccasion`: `id`, `text`, `cropJPEG`, `origin`, `capturedAt`, `words: [WordToken]` — one
+- `NewOccasion`: `id`, `text`, `pinyin`, `cropJPEG`, `origin`, `capturedAt`, `words: [WordToken]` — one
   passage prepared for collection.
 - `CollectionSummary`: `words` (distinct words collected), `new` (entries created) — FR-006.
 

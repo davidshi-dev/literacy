@@ -119,7 +119,11 @@ exists; the data is already recorded by Story 1.
 2. **Given** any entry, **When** shown in the list, **Then** it shows its sighting count and
    familiarity.
 3. **Given** an entry, **When** opened, **Then** all its sightings are listed newest first, each
-   with passage text, cropped image, origin and date.
+   as an example: passage text, its pinyin, its English translation, cropped image, origin and
+   date.
+4. **Given** the translation language data is missing, or the view was closed before a passage
+   was translated, **When** its sighting is shown, **Then** it has no English line; everything
+   else is shown.
 
 ---
 
@@ -155,7 +159,12 @@ exists; the data is already recorded by Story 1.
 - **FR-004**: A word already in To Learn MUST gain one sighting per passage it appears in; its
   familiarity MUST NOT change.
 - **FR-005**: Each sighting MUST record the passage text, a cropped image of the passage area, the
-  capture origin (screenshot), and the date.
+  capture origin (screenshot), and the date. Every sighting is kept as an example; there is no
+  limit per word.
+- **FR-005a**: Each sighting MUST record the passage's pinyin (tone marks, one group per word, as
+  segmented; non-Chinese text kept as is), updated when the user merges or splits words in it.
+- **FR-005b**: Each sighting MUST record the passage's English translation once it is available
+  (the same on-device translation shown on screen); a sighting without one is still valid.
 - **FR-006**: The translated view MUST show, unobtrusively, how many words were collected and how
   many were new.
 - **FR-007**: The word sheet MUST NOT offer word selection, Save, "Add all" or "Add all on
@@ -183,8 +192,9 @@ exists; the data is already recorded by Story 1.
 - **FR-015**: Each entry MUST show its sighting count in the list.
 - **FR-016**: Users MUST be able to sort the list by "Newest" (first sighting, default) or "Most
   seen" (sighting count).
-- **FR-017**: Entry detail MUST list all sightings newest first with passage text, crop, origin
-  and date.
+- **FR-017**: Entry detail MUST list all sightings newest first with passage text, pinyin, English
+  translation (when recorded), crop, origin and date. Sightings imported from 001 have no stored
+  pinyin; it is derived from the passage text when shown.
 
 **Removal**
 
@@ -206,8 +216,9 @@ exists; the data is already recorded by Story 1.
 - **To Learn Entry**: one word. Characters (unique), pinyin, definitions, familiarity (1–5),
   learning status (reserved for the learning phase), date first seen, and one or more
   Sightings. Replaces the tier with familiarity.
-- **Sighting** (was Source in 001): one occasion the word was met. Passage text, cropped image of
-  the passage area, capture origin (screenshot; keyboard in 004), date. Belongs to one entry.
+- **Sighting** (was Source in 001): one occasion the word was met, kept as an example. Passage
+  text, its pinyin, its English translation (optional), cropped image of the passage area,
+  capture origin (screenshot; keyboard in 004), date. Shared by every word in the passage.
 - **Passage** (transient): unchanged from 001.
 
 ## Success Criteria *(mandatory)*
