@@ -110,7 +110,7 @@ its operation/stage and no screenshot/sentence content (spec.md US3 Acceptance S
 
 ## Phase 5: Polish
 
-- [ ] T019 [P] `cd Packages/LiteracyKit && swift test` green; app builds (`xcodebuild`) green
+- [x] T019 [P] `cd Packages/LiteracyKit && swift test` green; app builds (`xcodebuild`) green
 - [ ] T020 Update spec.md Success Criteria with measured status (SC-001–SC-006), same style as
   001's "Status (date): met/unmet" lines
 - [ ] T021 ⚑ Full device checklist quickstart.md D1–D7 sign-off; close out spec status
