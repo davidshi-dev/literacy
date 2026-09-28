@@ -47,9 +47,9 @@ verified by the device checklist in quickstart.md.
 
 **Independent Test**: quickstart D1–D4.
 
-- [ ] T010 [P] [US1] Test + implement `Geometry.topLeft(fromVision:)` and normalized→view rect mapping in `Recognition/Geometry.swift`
-- [ ] T011 [US1] Test + implement `Passage` and `VisionTextRecognizer` (`.accurate`, `[zh-Hans, en-US]`, keep lines with ≥ 1 Han character, top-to-bottom) in `Recognition/`; fixtures: rendered-Chinese PNGs generated in tests
-- [ ] T012 [P] [US1] Test + implement `PassageTranslating`, `TranslationAvailability`, a `FakeTranslator` for tests, and `AppleTranslator` (`TranslationSession(installedSource:target:)`, one batch) in `Translation/`; real-translation test skipped unless the pack is installed
+- [x] T010 [P] [US1] Test + implement `Geometry.topLeft(fromVision:)` and normalized→view rect mapping in `Recognition/Geometry.swift`
+- [x] T011 [US1] Test + implement `Passage` and `VisionTextRecognizer` (`.accurate`, `[zh-Hans, en-US]`, keep lines with ≥ 1 Han character, top-to-bottom) in `Recognition/`; fixtures: rendered-Chinese PNGs generated in tests
+- [x] T012 [P] [US1] Test + implement `PassageTranslating`, `TranslationAvailability`, a `FakeTranslator` for tests, and `AppleTranslator` (`TranslationSession(installedSource:target:)`, one batch) in `Translation/`; real-translation test skipped unless the pack is installed
 - [ ] T013 [US1] Implement `CaptureRouter` (in-memory current capture; new capture replaces old; release on close) in `App/Capture/CaptureRouter.swift`
 - [ ] T014 [US1] Implement `TranslateScreenshotIntent` (`IntentFile` image, `supportedModes = .foreground`, undecodable → error state) and `LiteracyShortcuts` per contracts/app-intent.md in `App/Capture/`
 - [ ] T015 [US1] Implement `CaptureViewModel` (recognize → availability → translate; states: loading, noChinese, ready(passages, translated: Bool), error) in `App/Overlay/CaptureViewModel.swift`
