@@ -1,16 +1,15 @@
-import CoreGraphics
 import LiteracyKit
 import SwiftUI
 
-/// The tapped passage broken into words. Select words and save them to To Learn; fix bad
-/// splits with merge (join with next) and split (into characters).
+/// The tapped passage broken into words, all already in To Learn. Fix bad splits with merge
+/// (join with next) and split (into characters); the passage's sightings move with them.
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings
     @Environment(\.dismiss) private var dismiss
 
-    init(passage: Passage, image: CGImage, services: AppServices) {
-        _model = State(initialValue: WordSheetModel(passage: passage, image: image, services: services))
+    init(passage: Passage, capture: CaptureViewModel, services: AppServices) {
+        _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services))
         languages = services.languages
     }
 
@@ -28,18 +27,15 @@ struct WordSheetView: View {
                         Text("No \(languages.learningName) words in this text").foregroundStyle(.secondary)
                     }
                     ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
-                        WordRow(token: token,
-                                isSaved: model.saved.contains(token.text),
-                                isSelected: model.selected.contains(index))
-                            .contentShape(.rect)
-                            .onTapGesture { model.toggle(index) }
-                            .disabled(model.saved.contains(token.text))
+                        WordRow(token: token, count: model.counts[token.text])
                             .swipeActions(edge: .trailing) {
-                                if token.text.count > 1 {
-                                    Button("Split") { model.split(at: index) }.tint(.orange)
-                                }
-                                if index < model.tokens.count - 1 {
-                                    Button("Merge ↓") { model.merge(at: index) }.tint(.indigo)
+                                if model.canCorrect {
+                                    if token.text.count > 1 {
+                                        Button("Split") { model.split(at: index) }.tint(.orange)
+                                    }
+                                    if index < model.tokens.count - 1 {
+                                        Button("Merge ↓") { model.merge(at: index) }.tint(.indigo)
+                                    }
                                 }
                             }
                     }
@@ -52,33 +48,23 @@ struct WordSheetView: View {
                     Text(error).foregroundStyle(.red)
                 }
             }
+            .onChange(of: model.canCorrect) { model.refresh() }
             .navigationTitle("Words")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if model.selected.isEmpty {
-                        Button("Add all") { model.saveAll() }
-                            .disabled(model.unsavedIndices.isEmpty)
-                    } else {
-                        Button("Save \(model.selected.count)") { model.saveSelected() }
-                    }
-                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
-            .sensoryFeedback(.success, trigger: model.saved)
         }
     }
 }
 
 private struct WordRow: View {
     let token: WordToken
-    let isSaved: Bool
-    let isSelected: Bool
+    /// Sightings in To Learn; nil when the word was not collected.
+    let count: Int?
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: isSaved ? "checkmark.circle" : isSelected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isSaved ? .green : isSelected ? Color.accentColor : .secondary)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(token.text).font(.title2)
@@ -90,9 +76,13 @@ private struct WordRow: View {
                     .lineLimit(2)
             }
             Spacer()
-            if isSaved {
-                Label("Saved", systemImage: "checkmark").labelStyle(.titleAndIcon)
-                    .font(.caption).foregroundStyle(.green)
+            switch count {
+            case 1?:
+                Text("new").font(.caption.weight(.medium)).foregroundStyle(.green)
+            case let seen?:
+                Text("seen \(seen)×").font(.caption).foregroundStyle(.secondary)
+            case nil:
+                EmptyView()
             }
         }
     }

@@ -1,0 +1,35 @@
+# Quickstart & Validation: Auto-collect
+
+Prerequisites, build and dictionary steps are unchanged from
+[001's quickstart](../001-screenshot-translate/quickstart.md).
+
+## Unit tests (no device)
+
+```sh
+cd Packages/LiteracyKit && swift test
+```
+
+Expected: all pass, including the new suites for `collect`, `correct`, familiarity, sorting,
+`delete`, and `importLegacy` (the last runs against a 001-format store it builds in a temp
+folder). The API under test is in [contracts/literacykit-api.md](contracts/literacykit-api.md),
+and the import rules are in [data-model.md](data-model.md#import-from-001-research-r3).
+
+## Device checklist (constitution IV — run before calling the feature done)
+
+| # | Check | Expected | Spec |
+|---|---|---|---|
+| D0 | **Before installing this build**: copy the app's store off the phone (`xcrun devicectl device copy from … --domain-type appDataContainer --domain-identifier com.davidshi.literacy --source "Library/Application Support"`, as `tools/pull_diagnostics.sh` does) | Backup folder holds the 001 store | R3 safety |
+| D1 | Install, open the To Learn list | Every 001 word present; former Now/Later/Rarely show familiarity 1/3/5; sighting counts equal old source counts; 001 store files gone | FR-019, SC-007 |
+| D2 | Translate a Chinese screen; tap nothing | Summary "N words · M new" appears; the list gains the words | US1, SC-001 |
+| D3 | Compare the timing line with a 001 capture of the same screen | "to view" and first English within 0.1 s of before; "collect @…" within 2 s of the view | SC-002, SC-003 |
+| D4 | Translate the same screen again | No new entries; each word's count +1; detail shows both sightings with passage, crop, date | FR-004, SC-004 |
+| D4a | Open an entry after translation finished | Each example shows passage, pinyin, English, crop, date | FR-005a/b, FR-017 |
+| D4b | Close a translated view immediately after it appears; open one of its words | Example has passage + pinyin; English missing or present only for lines already translated | Spec US4 #4 |
+| D5 | Scroll the translated view while collection runs | No visible stutter | R5 risk |
+| D6 | Open a word sheet | No checkboxes, Save or Add all; rows show "new" or "seen N×" | FR-007 |
+| D7 | Merge two words; close and reopen the sheet; split a word | Merged word shows; list has it with this sighting; parts lost it (and vanished if that was their only one) | US2, FR-008/009 |
+| D8 | Set a word's familiarity from the list row | ≤ 2 taps; level shown; persists after relaunch | US3, SC-005 |
+| D9 | Filter by familiarity; sort by Most seen | Only that level; ordered by count | FR-012, FR-016 |
+| D10 | Delete an entry from its detail | Confirmation, then gone; its crops gone if no other word used them | FR-018, R7 |
+| D11 | Airplane mode, repeat D2 | Still collects | FR-020 |
+| D12 | After a week, check the app's storage size (Settings → iPhone Storage) | < 200 MB for collected data | SC-006 |

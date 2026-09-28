@@ -68,4 +68,5 @@ struct StandInLanguage: LearningLanguage {
     func containsLearnableText(_ text: String) -> Bool { text.contains { $0.isUppercase } }
     func isLearnable(_ word: WordToken) -> Bool { true }
     func matches(query: String, text: String, readings: [Reading]) -> Bool { text.contains(query) }
+    func sentenceReading(of text: String, words: [WordToken]) -> String? { nil }
 }

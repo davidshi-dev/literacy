@@ -40,6 +40,13 @@ public struct SimplifiedChinese: LearningLanguage {
     }
 }
 
+extension SimplifiedChinese {
+    /// Word-grouped pinyin: "你好，世界！" → "nǐhǎo， shìjiè！".
+    public func sentenceReading(of text: String, words: [WordToken]) -> String? {
+        Pinyin.sentence(text, words: words)
+    }
+}
+
 extension Reading {
     /// How the word is said, in the learning language's reading system (pinyin for Chinese).
     public var pronunciation: String { pinyin }

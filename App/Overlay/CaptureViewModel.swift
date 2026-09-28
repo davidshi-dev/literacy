@@ -1,3 +1,4 @@
+import Foundation
 import CoreGraphics
 import LiteracyKit
 import Observation
@@ -24,24 +25,39 @@ final class CaptureViewModel {
     private(set) var timings = ""
     /// True while translations are still streaming in.
     private(set) var translating = false
+    /// Set once every word on the screen has been collected into To Learn (spec FR-006).
+    private(set) var summary: CollectionSummary?
+    private(set) var collectError: String?
+    /// Each passage's words as collected, then as corrected in the word sheet (research R4).
+    var tokens: [Passage.ID: [WordToken]] = [:]
     let image: CGImage
+    /// Fixed at capture time, so a language change mid-capture can't mix languages (spec 005 FR-007).
+    let language: any LearningLanguage
+    /// BCP-47 id of the native language: with `language`, picks the To Learn list.
+    let native: String
     private let capture: CaptureRouter.Capture
-    private let pipeline: CapturePipeline
+    private let services: AppServices
+    private var collectLap: Duration?
 
-    init(capture: CaptureRouter.Capture, pipeline: CapturePipeline) {
+    init(capture: CaptureRouter.Capture, services: AppServices) {
         self.capture = capture
         self.image = capture.image
-        self.pipeline = pipeline
+        self.services = services
+        language = services.languages.language
+        native = services.languages.native.minimalIdentifier
     }
 
     func load() async {
         let viewStart = ContinuousClock.now - capture.receivedAt
         let laps = Laps()
+        // Runs when translation finishes or the view closes (the task is cancelled).
+        defer { recordTranslations() }
         defer {
             var parts = ["decode \(Self.format(capture.decodeTime))", "to view \(Self.format(viewStart))"]
             // Stage times are cumulative from the start of recognition.
             parts += laps.all.map { "\($0.0.rawValue) @\(Self.format($0.1))" }
             if case .ready(let passages, _) = state { parts.append("\(passages.count) passages") }
+            if let collectLap { parts.append("collect @\(Self.format(collectLap))") }
             parts.append("total \(Self.format(.now - capture.receivedAt))")
             timings = parts.joined(separator: " · ")
             Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
@@ -52,10 +68,12 @@ final class CaptureViewModel {
         translating = true
         defer { translating = false }
         do {
-            for try await update in pipeline.updates(on: image, report: { laps.add($0, $1) }) {
+            for try await update in services.pipeline.updates(on: image, report: { laps.add($0, $1) }) {
                 switch update {
                 case .noLearnableText: state = .noLearnableText
-                case .ready(let passages, let availability): state = .ready(passages, translationAvailability: availability)
+                case .ready(let passages, let availability):
+                    if case .loading = state { collect(passages) }
+                    state = .ready(passages, translationAvailability: availability)
                 }
             }
         } catch {
@@ -63,18 +81,39 @@ final class CaptureViewModel {
         }
     }
 
-    /// Saves every unsaved word in every passage, each with its own passage as source (FR-013b).
-    /// Returns how many words were added.
-    func addAllOnScreen(segmenter: any WordSegmenting, store: VocabularyStore) throws -> Int {
-        guard case .ready(let passages, _) = state else { return 0 }
-        var added = 0
-        for passage in passages {
-            let words = segmenter.words(in: passage.text)
-            guard !words.isEmpty else { continue }
-            let crop = try Crop.jpeg(from: image, box: passage.boundingBox)
-            added += try store.save(words, source: NewSource(sentence: passage.text, cropJPEG: crop, origin: .screenshot))
+    /// Adds every word on the screen to To Learn (spec FR-001). Starts as soon as passages are
+    /// recognized; segmentation and crops run off the main actor, then one store save (research
+    /// R5). Not tied to the view's lifetime, so a started collection always completes.
+    private func collect(_ passages: [Passage]) {
+        let (image, language, receivedAt) = (image, language, capture.receivedAt)
+        Task {
+            let occasions = await Task.detached(priority: .userInitiated) {
+                Collector.occasions(for: passages, in: image, language: language)
+            }.value
+            for occasion in occasions { tokens[occasion.id] = occasion.words }
+            do {
+                summary = try services.store.collect(occasions, language: language, native: native)
+                recordTranslations()
+            } catch {
+                collectError = "Couldn't add words: \(error.localizedDescription)"
+            }
+            let lap = ContinuousClock.now - receivedAt
+            collectLap = lap
+            if !timings.isEmpty { timings += " · collect @\(Self.format(lap))" }
+            #if DEBUG
+            Diagnostics.append("collect @\(Self.format(lap)) · \(summary?.words ?? 0) words · \(summary?.new ?? 0) new")
+            #endif
         }
-        return added
+    }
+
+    /// Saves the English of every translated passage with its sighting (spec FR-005b). Called
+    /// after collection and again when translation ends, whichever order they finish in.
+    private func recordTranslations() {
+        guard summary != nil, case .ready(let passages, _) = state else { return }
+        let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
+            passage.translation.map { (passage.id, $0) }
+        })
+        try? services.store.setTranslations(translations)
     }
 
     private static func format(_ d: Duration) -> String {

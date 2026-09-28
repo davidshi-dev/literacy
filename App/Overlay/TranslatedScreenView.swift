@@ -1,8 +1,9 @@
 import LiteracyKit
 import SwiftUI
 
-/// The screenshot with the native-language translation drawn over each passage. Tap a passage for its words;
-/// the eye button (or press-and-hold anywhere) shows the original.
+/// The screenshot with the native-language translation drawn over each passage. Every learnable
+/// word on it is added to To Learn automatically; tap a passage for its words. The eye button
+/// (or press-and-hold anywhere) shows the original.
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
@@ -10,12 +11,12 @@ struct TranslatedScreenView: View {
     @State private var showOriginal = false
     @State private var holding = false
     @State private var selected: Passage?
-    @State private var addedMessage: String?
+    @State private var showSummary = false
 
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
         self.onClose = onClose
-        _model = State(initialValue: CaptureViewModel(capture: capture, pipeline: services.pipeline))
+        _model = State(initialValue: CaptureViewModel(capture: capture, services: services))
     }
 
     private var originalVisible: Bool { showOriginal || holding }
@@ -24,6 +25,7 @@ struct TranslatedScreenView: View {
         NavigationStack {
             screenshot
                 .overlay(alignment: .top) { banner }
+                .overlay(alignment: .bottomTrailing) { summaryChip }
                 #if DEBUG
                 .overlay(alignment: .bottom) {
                     if !model.timings.isEmpty {
@@ -47,35 +49,33 @@ struct TranslatedScreenView: View {
                     ToolbarItem(placement: .primaryAction) {
                         ReportButton(screen: "Translated screen", timings: model.timings)
                     }
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu("More", systemImage: "ellipsis") {
-                            Button("Add all on screen", systemImage: "text.badge.plus", action: addAllOnScreen)
-                                .disabled(!isReady)
-                        }
-                    }
                 }
         }
         .task { await model.load() }
-        .alert(addedMessage ?? "", isPresented: Binding(get: { addedMessage != nil }, set: { if !$0 { addedMessage = nil } })) {
-            Button("OK", role: .cancel) {}
+        .task(id: model.summary) {
+            guard model.summary != nil else { return }
+            withAnimation { showSummary = true }
+            try? await Task.sleep(for: .seconds(4))
+            withAnimation { showSummary = false }
         }
         .sheet(item: $selected) { passage in
-            WordSheetView(passage: passage, image: model.image, services: services)
+            WordSheetView(passage: passage, capture: model, services: services)
                 .presentationDetents([.medium, .large])
         }
     }
 
-    private var isReady: Bool {
-        if case .ready = model.state { true } else { false }
-    }
-
-    private func addAllOnScreen() {
-        do {
-            let added = try model.addAllOnScreen(segmenter: services.segmenter, store: services.store)
-            addedMessage = added == 0 ? "All words on this screen are already saved"
-                : "Added \(added) word\(added == 1 ? "" : "s") to To Learn"
-        } catch {
-            addedMessage = "Couldn't save: \(error.localizedDescription)"
+    /// "12 words · 3 new" for a few seconds once collection finishes (spec FR-006); never blocks taps.
+    @ViewBuilder private var summaryChip: some View {
+        if let error = model.collectError {
+            Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: .capsule).padding()
+        } else if showSummary, let summary = model.summary, summary.words > 0 {
+            Label("\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new",
+                  systemImage: "text.badge.plus")
+                .font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: .capsule).padding()
+                .allowsHitTesting(false)
+                .transition(.opacity)
         }
     }
 
