@@ -1,0 +1,117 @@
+import Foundation
+
+/// A bug or feature idea filed from inside the app (spec 002).
+public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
+    public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature }
+
+    public let id: UUID
+    public var kind: Kind
+    public var description: String
+    public var expected: String?
+    public let screen: String
+    public let appVersion: String
+    public let timings: String?
+    public let createdAt: Date
+    public internal(set) var hasAttachment = false
+    public internal(set) var pulled = false
+
+    public init(id: UUID = UUID(), kind: Kind, description: String, expected: String?, screen: String,
+                appVersion: String, timings: String?, createdAt: Date = .now) {
+        self.id = id
+        self.kind = kind
+        self.description = description
+        self.expected = expected
+        self.screen = screen
+        self.appVersion = appVersion
+        self.timings = timings
+        self.createdAt = createdAt
+    }
+}
+
+/// Reports as `<id>.json` (+ optional `<id>.png`) in one folder, which
+/// `tools/pull_feedback.sh` copies off the device. The script writes back `pulled.json`
+/// (an array of ids) so the app can delete pulled images.
+public struct FeedbackStore: Sendable {
+    public static let pulledManifest = "pulled.json"
+    public let folder: URL
+
+    public init(folder: URL) {
+        self.folder = folder
+    }
+
+    /// `Documents/Feedback` in the app container.
+    public static var app: FeedbackStore {
+        FeedbackStore(folder: URL.documentsDirectory.appending(path: "Feedback"))
+    }
+
+    public func add(_ report: FeedbackReport, attachment: Data?) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var report = report
+        if let attachment {
+            try attachment.write(to: imageURL(report.id), options: .atomic)
+            report.hasAttachment = true
+        }
+        try write(report)
+    }
+
+    public func update(_ report: FeedbackReport) throws {
+        try write(report)
+    }
+
+    public func delete(_ report: FeedbackReport) throws {
+        try? FileManager.default.removeItem(at: imageURL(report.id))
+        try FileManager.default.removeItem(at: jsonURL(report.id))
+    }
+
+    /// Newest first.
+    public func all() throws -> [FeedbackReport] {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        let decoder = JSONDecoder.feedback
+        return try files
+            .filter { $0.pathExtension == "json" && $0.lastPathComponent != Self.pulledManifest }
+            .map { try decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    public func attachment(for report: FeedbackReport) -> Data? {
+        try? Data(contentsOf: imageURL(report.id))
+    }
+
+    /// Marks reports listed in `pulled.json` as pulled and deletes their images.
+    public func applyPulledManifest() throws {
+        guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
+        let ids = Set(try JSONDecoder().decode([UUID].self, from: data))
+        for var report in try all() where ids.contains(report.id) && !report.pulled {
+            try? FileManager.default.removeItem(at: imageURL(report.id))
+            report.hasAttachment = false
+            report.pulled = true
+            try write(report)
+        }
+    }
+
+    private func write(_ report: FeedbackReport) throws {
+        try JSONEncoder.feedback.encode(report).write(to: jsonURL(report.id), options: .atomic)
+    }
+
+    private func jsonURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).json") }
+    private func imageURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).png") }
+}
+
+extension JSONEncoder {
+    static var feedback: JSONEncoder {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return e
+    }
+}
+
+extension JSONDecoder {
+    static var feedback: JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
+}

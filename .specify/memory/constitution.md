@@ -8,6 +8,9 @@
   No captured content may be sent to a network service.
 - Full screenshots and their translated renderings MUST live in memory only and MUST be
   discarded when the user leaves the view. They are never written to disk or Photos.
+  Sole exception: the user explicitly attaches the current screen to an in-app feedback
+  report (off by default). That image stays in the app container and is deleted once the
+  report is pulled to the development Mac.
 - Only what the user explicitly saves is persisted: the word, its source sentence, and a
   cropped image of the source region.
 
@@ -86,4 +89,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 1.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-28
+**Version**: 1.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-28
