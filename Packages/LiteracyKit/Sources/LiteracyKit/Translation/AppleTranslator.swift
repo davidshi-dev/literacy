@@ -5,10 +5,13 @@ import Translation
 public struct AppleTranslator: PassageTranslating {
     let source: Locale.Language
     let target: Locale.Language
+    /// Translated by `warmUp()`; in the source language.
+    let sampleText: String
 
-    public init(source: Locale.Language, target: Locale.Language) {
+    public init(source: Locale.Language, target: Locale.Language, sampleText: String) {
         self.source = source
         self.target = target
+        self.sampleText = sampleText
     }
 
     public func availability() async -> TranslationAvailability {
@@ -39,7 +42,7 @@ public struct AppleTranslator: PassageTranslating {
 
     public func warmUp() async {
         guard await availability() == .installed else { return }
-        _ = try? await TranslationSession(installedSource: source, target: target).translate("你好")
+        _ = try? await TranslationSession(installedSource: source, target: target).translate(sampleText)
     }
 
     static func availability(from status: LanguageAvailability.Status) -> TranslationAvailability {

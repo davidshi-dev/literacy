@@ -12,6 +12,8 @@ struct SimplifiedChineseTests {
         #expect(chinese.recognitionLanguages == [Locale.Language(identifier: "zh-Hans")])
         #expect(chinese.definitionLanguage.languageCode == .english)
         #expect(chinese.dictionaryAttribution.contains("CC-CEDICT"))
+        #expect(chinese.searchPrompt == "汉字, pinyin or English")
+        #expect(chinese.containsLearnableText(chinese.sampleText))
     }
 
     @Test func segmentsWithItsDictionary() {

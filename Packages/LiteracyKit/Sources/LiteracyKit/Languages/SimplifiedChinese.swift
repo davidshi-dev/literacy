@@ -9,6 +9,8 @@ public struct SimplifiedChinese: LearningLanguage {
     public let definitionLanguage = Locale.Language(identifier: "en")
     public let dictionaryAttribution =
         "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0."
+    public let searchPrompt = "汉字, pinyin or English"
+    public let sampleText = "你好"
     public let segmenter: any WordSegmenting
 
     public init(dictionary: DictionaryLookup) {

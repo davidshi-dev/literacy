@@ -62,6 +62,8 @@ struct StandInLanguage: LearningLanguage {
     let recognitionLanguages = [Locale.Language(identifier: "en-US")]
     let definitionLanguage = Locale.Language(identifier: "en")
     let dictionaryAttribution = ""
+    let searchPrompt = "Word"
+    let sampleText = "HELLO"
     let segmenter: any WordSegmenting = Segmenter(dictionary: FakeDictionary(words: []))
     func containsLearnableText(_ text: String) -> Bool { text.contains { $0.isUppercase } }
     func isLearnable(_ word: WordToken) -> Bool { true }

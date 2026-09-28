@@ -28,6 +28,10 @@ public protocol LearningLanguage: Sendable {
     var definitionLanguage: Locale.Language { get }
     /// Licence notice for the bundled dictionary, shown in About.
     var dictionaryAttribution: String { get }
+    /// Placeholder for To Learn search, naming what `matches` searches.
+    var searchPrompt: String { get }
+    /// A short phrase to translate when warming up the model.
+    var sampleText: String { get }
     var segmenter: any WordSegmenting { get }
     /// Whether a recognized line is worth showing as a passage.
     func containsLearnableText(_ text: String) -> Bool

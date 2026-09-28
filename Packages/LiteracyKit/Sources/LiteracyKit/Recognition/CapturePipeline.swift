@@ -22,7 +22,7 @@ public struct CapturePipeline: Sendable {
     /// Vision + Apple Translation for a language pair.
     public init(language: any LearningLanguage, native: Locale.Language) {
         self.init(recognizer: VisionTextRecognizer(language: language, native: native),
-                  translator: AppleTranslator(source: language.locale, target: native))
+                  translator: AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText))
     }
 
     public func warmUp() async {

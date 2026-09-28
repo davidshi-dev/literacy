@@ -18,7 +18,8 @@ struct TranslationTests {
     /// (macOS: System Settings → General → Language & Region → Translation Languages).
     @Test func translatesWithInstalledLanguagePack() async throws {
         let translator = AppleTranslator(source: Locale.Language(identifier: "zh-Hans"),
-                                         target: Locale.Language(identifier: "en"))
+                                         target: Locale.Language(identifier: "en"),
+                                         sampleText: "你好")
         guard await translator.availability() == .installed else { return }
         var results: [UUID: String] = [:]
         for try await (id, text) in translator.translations(for: [a, b]) { results[id] = text }

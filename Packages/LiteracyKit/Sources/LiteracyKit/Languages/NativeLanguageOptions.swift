@@ -46,4 +46,9 @@ public enum LanguageNames {
     public static func english(_ language: Locale.Language) -> String {
         english.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
     }
+
+    /// Without region or script ("English", not "English (United Kingdom)"), for short labels.
+    public static func englishShort(_ language: Locale.Language) -> String {
+        language.languageCode.flatMap { english.localizedString(forLanguageCode: $0.identifier) } ?? self.english(language)
+    }
 }

@@ -24,4 +24,9 @@ struct NativeLanguageOptionsTests {
         #expect(LanguageNames.english(Locale.Language(identifier: "fr")) == "French")
         #expect(LanguageNames.english(Locale.Language(identifier: "de")) == "German")
     }
+
+    @Test func shortNamesDropTheRegion() {
+        #expect(LanguageNames.englishShort(Locale.Language(identifier: "en-GB")) == "English")
+        #expect(LanguageNames.englishShort(Locale.Language(identifier: "fr")) == "French")
+    }
 }
