@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A line of recognized text containing Chinese. Transient: lives only while a capture is shown.
+/// A line of recognized text containing the learning language. Transient: lives only while a capture is shown.
 public struct Passage: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let text: String
@@ -18,7 +18,7 @@ public struct Passage: Identifiable, Hashable, Sendable {
 }
 
 public protocol TextRecognizing: Sendable {
-    /// Passages containing at least one Han character, top-to-bottom.
+    /// Passages containing learnable text, top-to-bottom.
     func passages(in image: CGImage) async throws -> [Passage]
 }
 
