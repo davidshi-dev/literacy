@@ -10,6 +10,7 @@ struct ToLearnListView: View {
     @State private var entries: [VocabEntry] = []
     @State private var showSetup = false
     @State private var showAbout = false
+    @State private var showReports = false
 
     var body: some View {
         NavigationStack {
@@ -51,11 +52,16 @@ struct ToLearnListView: View {
             .navigationTitle("To Learn (\(entries.count))")
             .searchable(text: $query, prompt: "汉字, pinyin or English")
             .toolbar {
-                Menu("More", systemImage: "ellipsis.circle") {
-                    Button("Setup", systemImage: "gearshape") { showSetup = true }
-                    Button("About", systemImage: "info.circle") { showAbout = true }
+                ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: "To Learn") }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("More", systemImage: "ellipsis.circle") {
+                        Button("Reports", systemImage: "ladybug") { showReports = true }
+                        Button("Setup", systemImage: "gearshape") { showSetup = true }
+                        Button("About", systemImage: "info.circle") { showAbout = true }
+                    }
                 }
             }
+            .sheet(isPresented: $showReports) { ReportsListView() }
             .sheet(isPresented: $showSetup) { SetupView(onDone: { showSetup = false }) }
             .sheet(isPresented: $showAbout) { AboutView() }
         }

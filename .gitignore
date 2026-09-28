@@ -10,3 +10,5 @@ Packages/LiteracyKit/Tests/LiteracyKitTests/Fixtures/reference/
 __pycache__/
 tools/.cache/
 .DS_Store
+# Pulled feedback (may contain private screen images)
+backlog/inbox/

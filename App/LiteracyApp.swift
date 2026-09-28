@@ -7,6 +7,11 @@ struct LiteracyApp: App {
     @State private var services = AppServices()
     @State private var router = CaptureRouter.shared
 
+    init() {
+        // Reports already copied to the Mac: drop their screen images (constitution I).
+        try? FeedbackStore.app.applyPulledManifest()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(services: services, router: router)

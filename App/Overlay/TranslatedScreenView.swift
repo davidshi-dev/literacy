@@ -45,6 +45,9 @@ struct TranslatedScreenView: View {
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
+                        ReportButton(screen: "Translated screen", timings: model.timings)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
                         Menu("More", systemImage: "ellipsis") {
                             Button("Add all on screen", systemImage: "text.badge.plus", action: addAllOnScreen)
                                 .disabled(!isReady)
