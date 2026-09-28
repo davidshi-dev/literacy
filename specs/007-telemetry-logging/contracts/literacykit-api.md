@@ -1,4 +1,4 @@
-# Contract: LiteracyKit telemetry API (006)
+# Contract: LiteracyKit telemetry API (007)
 
 ```swift
 public enum TelemetryOutcome: String, Codable, Sendable { case ready, noLearnableText, failed }

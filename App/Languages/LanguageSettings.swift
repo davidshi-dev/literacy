@@ -24,7 +24,7 @@ final class LanguageSettings {
     var learningName: String { language.displayName }
     var nativeName: String { LanguageNames.english(pair.native) }
     var nativeShortName: String { LanguageNames.englishShort(pair.native) }
-    /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (spec 006), never shown to the owner.
+    /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (spec 007), never shown to the owner.
     var pairID: String { "\(pair.learning)>\(pair.native.minimalIdentifier)" }
     /// "Chinese (Simplified) → French": the translation direction, for language downloads.
     var pairName: String { "\(learningName) → \(nativeName)" }

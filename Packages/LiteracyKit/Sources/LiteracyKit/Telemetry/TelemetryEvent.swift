@@ -1,11 +1,11 @@
 import Foundation
 
-/// How a capture ended (spec 006). Mirrors `CaptureViewModel.State` minus `.loading`.
+/// How a capture ended (spec 007). Mirrors `CaptureViewModel.State` minus `.loading`.
 public enum TelemetryOutcome: String, Codable, Sendable {
     case ready, noLearnableText, failed
 }
 
-/// One capture attempt (spec 006 FR-001): stage timings, language pair, passage count, outcome.
+/// One capture attempt (spec 007 FR-001): stage timings, language pair, passage count, outcome.
 /// Its initializer never takes recognized text or a screenshot, so it structurally cannot carry
 /// either (FR-005) — a guarantee, not a rule to remember at each call site.
 public struct TelemetryEvent: Codable, Identifiable, Sendable {
@@ -31,7 +31,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     }
 }
 
-/// One handled error or unexpected condition (spec 006 FR-002). `message` is built from the
+/// One handled error or unexpected condition (spec 007 FR-002). `message` is built from the
 /// error's own description, never from recognized/translated text, and is capped so a runaway
 /// error description can't grow the store.
 public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
@@ -54,7 +54,7 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     }
 }
 
-/// A recent event or error copied into a `FeedbackReport` at filing time (spec 006 FR-008), so
+/// A recent event or error copied into a `FeedbackReport` at filing time (spec 007 FR-008), so
 /// the report stays meaningful after the telemetry store later evicts the originals (R6).
 public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
     public let createdAt: Date

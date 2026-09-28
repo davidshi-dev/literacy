@@ -1,6 +1,6 @@
 # Feature Specification: On-Device Telemetry & Diagnostic Logging
 
-**Feature Branch**: `006-telemetry-logging`
+**Feature Branch**: `007-telemetry-logging`
 
 **Created**: 2026-09-28
 

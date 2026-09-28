@@ -1,8 +1,8 @@
 # Implementation Plan: On-Device Telemetry & Diagnostic Logging
 
-**Branch**: `006-telemetry-logging` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
+**Branch**: `007-telemetry-logging` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/006-telemetry-logging/spec.md`
+**Input**: Feature specification from `/specs/007-telemetry-logging/spec.md`
 
 ## Summary
 
@@ -66,7 +66,7 @@ structurally exclude passage/image data (R4); the store lives in LiteracyKit nex
 ### Documentation (this feature)
 
 ```text
-specs/006-telemetry-logging/
+specs/007-telemetry-logging/
 ├── plan.md
 ├── research.md
 ├── data-model.md

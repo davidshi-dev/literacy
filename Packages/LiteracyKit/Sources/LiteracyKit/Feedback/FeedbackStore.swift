@@ -10,7 +10,7 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public var expected: String?
     public let screen: String
     public let appVersion: String
-    /// Recent telemetry at the moment the report was filed (spec 006 FR-008), replacing the
+    /// Recent telemetry at the moment the report was filed (spec 007 FR-008), replacing the
     /// free-text timings line this field used to be.
     public let telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date

@@ -32,7 +32,7 @@ public struct CapturePipeline: Sendable {
     /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
     /// per translation received. `report` receives stage durations (SC-001 diagnostics).
     /// `onError` receives the stage in progress (if known) and the error, once, right before it
-    /// is re-thrown — for telemetry (spec 006 FR-002), independent of the stream's own error.
+    /// is re-thrown — for telemetry (spec 007 FR-002), independent of the stream's own error.
     public func updates(on image: CGImage,
                         report: @escaping @Sendable (Stage, Duration) -> Void = { _, _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
