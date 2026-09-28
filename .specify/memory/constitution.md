@@ -11,11 +11,17 @@
   Sole exception: the user explicitly attaches the current screen to an in-app feedback
   report (off by default). That image stays in the app container and is deleted once the
   report is pulled to the development Mac.
-- Only what the user explicitly saves is persisted: the word, its source sentence, and a
-  cropped image of the source region.
+- Words are collected automatically, and only words are persisted: every dictionary word
+  recognized on a translated screen, and every word inserted with the literacy keyboard,
+  becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
+  passage text and a cropped image of the passage region; a keyboard sighting keeps only the
+  text typed to produce the word. Nothing else captured or typed is persisted.
+- Users MUST be able to delete any entry together with all its sightings.
 
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
-nothing leaves the device and nothing is kept that the user did not choose to keep.
+nothing leaves the device and full screens are never kept. The owner accepts keeping passage
+text and small crops, private ones included, on-device in exchange for zero-effort collection
+(v2.0.0, spec 003-auto-collect).
 
 ### II. iOS Native, Apple Frameworks First
 
@@ -89,4 +95,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 1.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-28
+**Version**: 2.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-28
