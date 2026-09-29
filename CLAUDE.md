@@ -66,6 +66,17 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
   (`*Superseded by 003 FR-001.*`) and add an "Amended by" note to the old spec's Status line.
 - Keep **Status** current: Draft → Approved → Implemented; device checklist open → Done.
 - Record decisions the owner confirms in the spec, with their date.
+- **One layout for every spec.** Title `# Spec NNN: Name`; a Status line (status, depends on,
+  amends / amended by); 2-4 sentences of what and why; dated **Decisions**; `## User Stories`
+  (one line of intent, then numbered Given/When/Then checks); `## Edge Cases`; `## Requirements`
+  (FR-, grouped); `## Success Criteria` (SC-); `## Assumptions`; `## Platform Notes (iOS)`. No
+  quoted requests, no "Independent Test" lines, no story-telling. Background, spike findings and
+  measurements go in `research.md`.
+- **Revisiting a spec.** Every FR and SC must be checked by a unit test, a device check in
+  `quickstart.md` (which names the IDs it covers) or a task in `tasks.md`. Run
+  `tools/spec_coverage.py` to list any that are not. When a spec changes, update the code with
+  `/speckit-converge`; when the app changes, re-run the device checklist and either fix the code
+  or amend the spec.
 
 ## How to work (Karpathy principles)
 

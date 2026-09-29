@@ -1,89 +1,71 @@
-# Feature Specification: Viewing & Listening Capture Channels
-
-**Feature Branch**: `006-view-listen-capture` · **Created**: 2026-09-28
+# Spec 006: Viewing & Listening Capture Channels
 
 **Status**: Draft (not scheduled). US3 MUST NOT be implemented until its gate in Dependencies is
-met.
+met. **Depends on**: 001, 003 (collection), 005 (language pair).
 
-**Input**: "Add a new spec for this app, which is to collect extra sources. The current sources are
-writing (from keyboard) and reading (from screenshots). I want to add 2 more: from viewing (i.e.
-share photo to app, also add a shortcut to be able to take photo and then translate text in photo
-and send to vocab list) as well as from listening, which will be using the new Apple Watch feature
-of always listening. You can't implement these specs yet but I want to write the spec now for
-development later."
+Two more ways to collect words, beside Reading (screenshots, 001/003) and Writing (keyboard, 004):
 
-Channels today: **Reading** (screenshots, 001/003) and **Writing** (keyboard, 004). This adds
-**Viewing** (photos) and **Listening** (text transcribed from speech around the owner). Both
-collect exactly as 003 does.
+- **Viewing**: photos. The user photographs text, or shares a photo to the app, and sees it
+  translated in place; its words are collected.
+- **Listening**: text transcribed from the user's own speech. The user speaks their native
+  language; a transcription source turns it into text (short snippets or a recap of the day); the
+  app translates each phrase into the learning language and collects those words, so the user
+  learns to say what they actually said. The app receives text only, never audio.
 
-Owner decision (2026-09-28): Listening runs the other way. The owner speaks **English**; a
-transcription source turns it into text (short snippets, or a recap of the day); literacy
-translates each phrase into **Chinese** and collects those words, so the owner learns to say what
-they actually said. literacy receives text only, never audio.
+Both collect exactly as 003 does. Each channel gets its own plan cycle (constitution V); Viewing
+can ship long before Listening.
 
-Each channel gets its own plan cycle (constitution V); Viewing can ship long before Listening.
-
-## User Scenarios & Testing
+## User Stories
 
 ### US1 - Photograph text and collect its words (P1)
 
-At a restaurant, the owner presses the photo capture trigger, photographs the menu, and gets the
-translated view; every word is collected. It reuses the screenshot hand-off, so it is not blocked
-on shared storage.
+Reuses the screenshot hand-off, so it is not blocked on shared storage.
 
-**Independent Test**: Photograph a page with 火车站 on two lines and 出口 once; 火车站 has 2
-Viewing sightings, 出口 1, each with a crop.
-
-1. **When** the trigger is used and a photo taken, **Then** its translated view opens directly.
+1. **When** the photo trigger is used and a photo taken, **Then** its translated view opens
+   directly.
 2. **Then** its words are collected under 003's rules, with the summary shown.
 3. **Given** a sideways or upside-down photo, **Then** text is recognized upright.
 4. **Given** the camera is cancelled, **Then** nothing opens or is collected.
 5. **Then** setup explains the photo trigger next to the screenshot trigger.
 
-### US2 - Share a photo into literacy (P2)
+### US2 - Share a photo into the app (P2)
 
-The owner shares a photo (a sign from yesterday, a notice from a chat) to literacy and sees its
-translated view; words are collected. Blocked on shared storage (Dependencies).
+Blocked on shared storage (Dependencies).
 
-**Independent Test**: Share a photo of printed Chinese from the gallery, then from a chat app;
-both show the translated view and add Viewing sightings.
-
-1. **When** a photo is shared to literacy, **Then** its translated view appears and words are
+1. **When** a photo is shared to the app, **Then** its translated view appears and words are
    collected.
-2. **Given** up to 10 photos, **Then** each is processed and the owner can page between them.
-3. **Given** more than 10, **Then** the first 10 are processed and the owner is told the rest were
+2. **Given** up to 10 photos, **Then** each is processed and the user can page between them.
+3. **Given** more than 10, **Then** the first 10 are processed and the user is told the rest were
    skipped.
-4. **Given** a non-image, **Then** literacy says only photos are supported and collects nothing.
+4. **Given** a non-image, **Then** the app says only photos are supported and collects nothing.
 5. **Then** the original photo is unchanged.
 
-### US3 - Learn the Chinese for what I said today (P3)
+### US3 - Learn the learning-language phrase for what I said today (P3)
 
-The owner sends a snippet ("Could you tell me where the train station is?") or the day's recap to
-literacy; each phrase is translated to Chinese (请问火车站在哪里？) and its words collected, with the
-English kept as the example. Lowest priority only because no source yet hands text to apps.
+The user sends a snippet ("Could you tell me where the train station is?") or the day's recap; each
+phrase is translated (请问火车站在哪里？) and its words collected, with the original kept as the
+example. Lowest priority only because no source yet hands text to apps.
 
-**Independent Test**: Say the sentence, save the snippet, send it; 火车站 gains one Listening
-sighting with the Chinese, pinyin and English, no image.
-
-1. **Given** a snippet in the native language, **Then** each phrase is translated on-device and
-   its words collected under 003's rules.
+1. **Given** a snippet in the native language, **Then** each phrase is translated on-device and its
+   words collected under 003's rules.
 2. **Given** a recap, **Then** each sentence is one phrase.
-3. **When** a word's detail is opened, **Then** the sighting shows Chinese, pinyin, English
-   original, origin Listening (snippet/recap), time heard (or received), and a machine-translation
-   note.
+3. **When** a word's detail is opened, **Then** the sighting shows the translated phrase, its
+   reading, the original phrase, origin Listening (snippet/recap), time heard (or received), and a
+   machine-translation note.
 4. **Given** the same text sent twice, **Then** no duplicate sightings.
-5. **Given** the native → learning pack is missing, **Then** the download is offered and the text
-   kept until translated.
+5. **Given** translation data for native → learning is missing, **Then** the download is offered
+   and the text kept until translated.
 6. **Then** a confirmation ("3 phrases · 14 words · 5 new") appears without opening the list.
 
 ### Edge Cases
 
-- No learning-language text → "no Chinese text found"; nothing collected.
+- No learning-language text → "not detected" prompt (001 FR-005a); nothing collected.
 - Blurry, dim, handwritten or angled photo → collect only what is recognized with confidence
-  (screenshot threshold).
-- Huge photo or dense page → still opens; summary counts every passage.
+  (the screenshot threshold).
+- Huge photo or dense page → still opens; the summary counts every passage.
 - Mixed languages → only learning-language words collected; all text shown translated.
-- Pack missing → 005 FR-008 offer; words still collected, translations filled later (003 FR-005b).
+- Translation data missing → 005 FR-008 offer; words still collected, translations filled later
+  (003 FR-005b).
 - Photo too big for the share sheet's memory → reduced before recognition, never silently refused.
 - Listening text not in the native language → skipped and counted.
 - Misheard words → translated as received; the entry can be deleted, splits corrected.
@@ -101,24 +83,24 @@ sighting with the Chinese, pinyin and English, no image.
   per passage, familiarity kept, reading and translation recorded, summary shown).
 - **FR-004**: Both follow 005's language pair.
 
-**Viewing — trigger (US1)**
+**Viewing: trigger (US1)**
 
 - **FR-005**: A photo capture trigger takes a photo and opens its translated view.
 - **FR-006**: Setup explains how to set it up.
-- **FR-007**: literacy never saves the photo to the library.
+- **FR-007**: The app never saves the photo to the library.
 
-**Viewing — share sheet (US2)**
+**Viewing: share sheet (US2)**
 
-- **FR-008**: literacy appears in the share sheet for images and shows the translated view there.
+- **FR-008**: The app appears in the share sheet for images and shows the translated view there.
 - **FR-009**: Up to 10 images per share; beyond that, the first 10 and a notice.
 - **FR-010**: Non-images are declined with a message.
 
-**Viewing — shared**
+**Viewing: shared**
 
 - **FR-011**: Photos are recognized upright however the device was held.
 - **FR-012**: Viewing sightings keep passage text, reading, translation and crop; the full photo
   and rendering are never persisted and are discarded on leaving the view.
-- **FR-013**: literacy never modifies or deletes photos in the library or source app.
+- **FR-013**: The app never modifies or deletes photos in the library or source app.
 
 **Listening (US3)**
 
@@ -139,14 +121,14 @@ sighting with the Chinese, pinyin and English, no image.
 
 **Privacy**
 
-- **FR-020**: literacy's processing stays on-device; how the source makes its text is outside
-  literacy's control and is disclosed in setup.
+- **FR-020**: The app's processing stays on-device; how the source makes its text is outside the
+  app's control and is disclosed in setup.
 
 ### Key Entities
 
 - **Sighting** (003): Viewing = passage text, reading, translation, crop. Listening = translated
   phrase, reading, original phrase, source, time heard, machine-translated mark; no crop.
-- **Spoken Phrase** (transient): one native-language phrase plus time heard; survives only on its
+- **Spoken phrase** (transient): one native-language phrase plus time heard; survives only on its
   sighting.
 - **Photo** (transient): only passage crops survive.
 
@@ -155,25 +137,27 @@ sighting with the Chinese, pinyin and English, no image.
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's recognized dictionary words collected with no further taps.
 - **SC-003**: A sign takes ≤ 2 actions to capture: trigger and shutter.
-- **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed Chinese.
+- **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
+  learning language.
 - **SC-005**: Snippet → words in To Learn in < 5 s and ≤ 2 taps; a full day's recap < 30 s.
-- **SC-005a**: Each Listening sighting shows English, Chinese and pinyin on one screen.
+- **SC-005a**: Each Listening sighting shows the original, translated phrase and reading on one
+  screen.
 - **SC-006**: Storage holds no full photo and no audio after any Viewing or Listening capture.
 
 ## Assumptions
 
 - Out of scope: sharing text, video, live camera overlay, audio files, filtering by channel,
-  Chinese speech (until a source supports it), phrase-level entries.
+  speech in the learning language (until a source supports it), phrase-level entries.
 - Translations are machine output and may not be how a native speaker would say it.
 
 ## Dependencies
 
-- **US2**: storage shared between the app and its share-sheet integration (backlog
-  `share-sheet`); the share sheet's memory limit is a planning risk.
+- **US2**: storage shared between the app and its share-sheet integration (backlog `share-sheet`);
+  the share sheet's memory limit is a planning risk.
 - **US3 gate**: a transcription source ships on the owner's devices **and** documents a way to
   send its text to a third-party app. English support suffices. Re-check before planning.
-- **Constitution**: principle I must list Viewing and Listening sightings as persistable;
-  principle V's "watch listening" channel is covered here with separate plan cycles.
+- **Constitution**: principle I must list Viewing and Listening sightings as persistable; principle
+  V's "watch listening" channel is covered here with separate plan cycles.
 
 ## Platform Notes (iOS)
 
@@ -185,5 +169,5 @@ sighting with the Chinese, pinyin and English, no image.
   Support 148354, read 2026-09-28). **Live Rewind** = snippet (last 15 s, on-device; needs an Apple
   Intelligence iPhone); **Siri Recap** = recap (made with Private Cloud Compute). Apps never get
   audio; saved text can be exported "to other apps, including Notes, Journal, and more". Announced
-  2026-09-10 for beta "later this year, starting with English"; no Chinese announced. No literacy
-  Watch app is needed, so principle II (iOS only) stands.
+  2026-09-10 for beta "later this year, starting with English"; no Chinese announced. No Watch app
+  is needed, so principle II (iOS only) stands.

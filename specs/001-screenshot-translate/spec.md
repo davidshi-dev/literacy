@@ -1,28 +1,20 @@
-# Feature Specification: Screenshot Translate
+# Spec 001: Screenshot Translate
 
-**Feature Branch**: `001-screenshot-translate` · **Created**: 2026-09-28
+**Status**: Implemented; device checklist open. **Amended by**: 003 (collection), 005 (language
+pair: "learning language" and "native language" below are the pair the user chose), 009 (card mode,
+with its own FR-006 discard bound).
 
-**Status**: Implemented; device checklist open. Amended 2026-09-29 to be language-agnostic (owner
-request; v1: English native, Simplified Chinese learning only). Amended by 005 (language pair; "learning language"
-and "native language" below are the pair the user chose) and 009 (card mode: a second presentation
-over the source app, with its own FR-006 discard bound).
+The user takes a screenshot of an app or screen in the language they are learning. The app shows
+it back with the text translated, in place, into their native language, and lets them save
+individual words to a "to learn" list with the source sentence and a crop of where each came from.
+The screenshot itself is discarded.
 
-**Input**: "Capture whatever is on screen with one press. The user takes a screenshot of an app or
-screen in the language they are learning; the app shows it back with the text translated, in
-place, into their native language, and lets them save individual words from it to a 'to learn'
-list. Keep the source sentence and a cropped image of where the word came from; discard the
-screenshot itself."
+**Decisions** (owner): v1 supports English as the native language and Simplified Chinese as the
+learning language only (2026-09-29); Back Tap dropped as a trigger (2026-09-28).
 
-## User Scenarios & Testing
+## User Stories
 
 ### US1 - Read any screen in your native language with one press (P1)
-
-In any app showing the language the user is learning, the user presses the capture trigger;
-literacy opens on that screen with each passage of that language overlaid by its translation into
-the user's native language, in place. This is the core loop.
-
-**Independent Test**: Press the trigger on a screen in the learning language; the translation
-appears over each passage and the toggle works.
 
 1. **Given** a screen in the learning language, **When** the trigger is pressed, **Then** literacy
    shows it with every recognized passage overlaid by its translation at the same position.
@@ -40,9 +32,6 @@ reading aid and a definition. The reading aid depends on the learning language: 
 Chinese; for another language, whatever way of pronouncing, reading or typing its words suits it
 (for example phonetics). Words are collected automatically.
 
-**Independent Test**: Tap a passage; its words are listed with reading aids and definitions;
-merging two refreshes the lookup.
-
 1. **Given** the translated view, **When** a passage is tapped, **Then** the sheet lists one row
    per word (the word, its reading aid, its first definition); punctuation, numbers and text in
    other languages are not words.
@@ -55,9 +44,6 @@ merging two refreshes the lookup.
 Opening literacy directly shows the To Learn list, newest first, searchable, with each entry's
 sources.
 
-**Independent Test**: Search a saved word by its reading aid, open it, see its sources; relaunch
-and the list is intact.
-
 1. **Given** saved words, **When** literacy opens without a screenshot, **Then** the list shows
    newest first with an entry count.
 2. **Given** a search, **Then** entries matching the word, its reading aid (tone marks optional
@@ -68,8 +54,6 @@ and the list is intact.
 
 Setup walks through the capture trigger and the translation-data download, showing which steps
 are done; afterwards it stays reachable from settings.
-
-**Independent Test**: On a fresh install, follow setup; the trigger then works from another app.
 
 1. **Given** a fresh install, **Then** setup explains and links each step and shows completion.
 2. **Given** translation data is missing, **Then** setup offers the system download.

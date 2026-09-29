@@ -1,35 +1,25 @@
-# Feature Specification: Reports & Telemetry
+# Spec 007: Reports & Telemetry
 
-**Feature Branch**: `007-telemetry-logging` · **Created**: 2026-09-28 · **Merged with 002 (in-app
-feedback)**: 2026-09-29
+**Status**: On-device telemetry and reports (US1–US4, FR-001–FR-009, FR-011–FR-019): Implemented;
+device checklist open. Automatic delivery (US5, FR-020–FR-025, SC-008–SC-011): Draft, awaiting
+owner approval and the server spec. **Merges** the former spec 002 (in-app feedback), which is
+removed. **Amended by**: 009 (card captures also record telemetry).
 
-**Status**: Telemetry and reports on the device (US1–US4, FR-001–FR-009, FR-011–FR-019):
-Implemented; device checklist open. Automatic delivery (US5, FR-020–FR-025, SC-008–SC-011): Draft,
-awaiting owner approval; it also needs the server spec. Merges 002, which is removed; its wired
-pull is FR-006 here. Amended by 009 (card mode also records telemetry).
+The app records what it did on every capture (timings, outcomes, errors) and lets the user file
+bug reports and feature ideas from any screen, so problems can be diagnosed after the fact.
+Telemetry and reports are held on the phone only until they reach the owner: automatically when
+the phone is online, staged on the phone until then. A wired pull tool is the interim route.
 
-**Input**: "On-device logging and telemetry so I can diagnose problems after switching my iPhone to
-Chinese and using Screenshot Translate a lot more. I want bug reports/logs and telemetry metrics
-(e.g. capture latency, recognition/translation timings and failures, language used, crash-adjacent
-errors)." Plus, from 002: "A feature / testing method where I can input issues directly in the
-app, and next time I implement features I can go through the feature list / bug list to know what
-to work on next."
+**Decisions** (owner, 2026-09-29): a report attaches both the translated and the untranslated view
+of the capture; a network connection is the normal case when submitting, and being offline is a
+temporary gap to ride out, not a mode to design for.
 
-**Decisions (2026-09-29)**: reports and telemetry are held on the phone only until they reach the
-owner; they will be sent automatically when the phone is online and staged on the phone until
-then (the wired pull is an interim stopgap, not the final route). A report attaches both the
-translated and the untranslated view of the capture. A network connection is the normal case when
-submitting; being offline is a temporary gap to ride out.
-
-## User Scenarios & Testing
+## User Stories
 
 ### US1 - Diagnose a bad capture after the fact (P1)
 
 Every capture silently records stage timings, language pair, failures and handled errors. Later
 the owner gets the log and spots patterns without reproducing them.
-
-**Independent Test**: Capture, then get the log; the capture's event shows timings, pair and
-outcome.
 
 1. **When** a capture runs, **Then** an event records per-stage timings, language pair, passage
    count and per-stage outcome.
@@ -41,9 +31,6 @@ outcome.
 
 Filing a report attaches recent telemetry automatically, so the owner needn't type timings.
 
-**Independent Test**: Capture a few times (one failing), file a bug; the report includes those
-events.
-
 1. **When** a report is filed, **Then** recent events are attached.
 2. **When** the owner receives it, **Then** those events are readable with the report.
 
@@ -51,9 +38,6 @@ events.
 
 Unusual conditions (caught top-level errors, impossible states, stages that never finish) are
 written durably with what the app was doing, so a crash right after keeps the lead-up.
-
-**Independent Test**: Force a translation failure, relaunch, pull; the error entry is there with
-time, stage and details.
 
 1. **When** an error is caught in the pipeline, **Then** an entry is on disk before the app
    continues and survives a force-quit.
@@ -64,9 +48,6 @@ time, stage and details.
 
 The owner taps Report, picks Bug or Feature, describes it (plus the expected result for a bug),
 and saves. If a capture is showing, its translated and untranslated views go with the report.
-
-**Independent Test**: File a bug from a translated view and a feature from the To Learn list; both
-appear in Reports, the bug with two images.
 
 1. **Given** a main screen, **When** Report is tapped, **Then** a form offers Bug/Feature,
    description and (for bugs) expected result.
@@ -82,9 +63,6 @@ appear in Reports, the bug with two images.
 
 Once saved, a report or telemetry is sent to the owner's server without the owner doing anything.
 With no connection it stays on the phone and goes when the connection returns.
-
-**Independent Test**: File a report online; it reaches the server. Switch to airplane mode, file
-another, force-quit, reconnect; it arrives once.
 
 1. **Given** the phone is online, **When** a report or telemetry is saved, **Then** it is sent
    without user action.
