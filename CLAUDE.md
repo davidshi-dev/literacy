@@ -14,6 +14,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: dictionary build (`build_dict.py`), device pulls (`pull_feedback.sh`,
   `pull_telemetry.sh`), `backlog.py`.
+- `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
 - `docs/backlog.md`: triaged bugs and ideas. `docs/LICENSES.md`: every bundled dataset and
   dependency.
 
