@@ -90,19 +90,19 @@ collects it (spec US1 1–3).
 **Independent Test**: debug mode on, capture `cad80bb9`; outlines show reason and confidence; the
 pulled event lists every passage's numbers with no text.
 
-- [ ] T014 [P] [US2] Failing tests in `Tests/LiteracyKitTests/TelemetryStoreTests.swift`:
+- [x] T014 [P] [US2] Failing tests in `Tests/LiteracyKitTests/TelemetryStoreTests.swift`:
   `PassageRecord` (`confidence`, `relativeHeight` rounded to 2 decimals, `characters` whitespace
   excluded, `kept`, `reason` = rejection raw value or nil, `accepted: Bool?`) round-trips; an event
   JSON **without** `passages` still decodes; `PassageRecord` has no text field and its initializer
   takes a `Passage` but stores no string from it (007 FR-005).
-- [ ] T015 [US2] Implement `PassageRecord` and `TelemetryEvent.passages: [PassageRecord]?` in
+- [x] T015 [US2] Implement `PassageRecord` and `TelemetryEvent.passages: [PassageRecord]?` in
   `Sources/LiteracyKit/Telemetry/TelemetryEvent.swift`; `TelemetrySnapshotEntry` summary adds
   `· N rejected` when N > 0 (test in the same file's existing snapshot tests).
-- [ ] T016 [US2] Failing test in `Tests/LiteracyKitTests/CaptureSessionTests.swift`: after
+- [x] T016 [US2] Failing test in `Tests/LiteracyKitTests/CaptureSessionTests.swift`: after
   recognition the session's telemetry event has one record per passage; `accept` sets that record's
   `accepted` to true. Implement via a `CaptureTelemetry` method in
   `Sources/LiteracyKit/Telemetry/CaptureTelemetry.swift` called from `CaptureSession`.
-- [ ] T017 [US2] Debug label in `App/Overlay/TranslatedScreenView.swift`: with debug mode on, a
+- [x] T017 [US2] Debug label in `App/Overlay/TranslatedScreenView.swift`: with debug mode on, a
   rejected outline shows e.g. `picture ×4.5 · 0.5` / `low confidence · 0.3` (FR-006).
 
 **Checkpoint**: `swift test` green; device build succeeds.

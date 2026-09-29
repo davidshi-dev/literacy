@@ -75,6 +75,9 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// Auto-collect (spec 003): distinct words added to To Learn, and how many were new.
     public var wordsCollected: Int?
     public var wordsNew: Int?
+    /// Each recognized passage's numbers, for tuning the picture filter (spec 008 FR-007).
+    /// Missing in events written before 008.
+    public var passages: [PassageRecord]?
     /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
     /// snippet over the source app, backlog `return-to-source`). Absent in events before it.
     public var mode: String?
@@ -115,6 +118,38 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
         if steps.contains(where: { $0.outcome == .cancelled }) { return .cancelled }
         if steps.contains(where: { $0.outcome == .failed || $0.outcome == .partial }) { return .partial }
         return .succeeded
+    }
+}
+
+/// One recognized passage, as numbers only (spec 008 FR-007, 007 FR-005): built from a `Passage`
+/// without keeping any of its text.
+public struct PassageRecord: Codable, Sendable, Equatable {
+    public let confidence: Float
+    /// Height ÷ the screen's median line height, to 2 decimals.
+    public let relativeHeight: Double
+    /// Characters, whitespace excluded.
+    public let characters: Int
+    /// Kept when recognized; a later tap sets `accepted` instead.
+    public let kept: Bool
+    /// The `PassageRejection` raw value when not kept.
+    public let reason: String?
+    /// True once the owner tapped the rejected passage to keep it.
+    public var accepted: Bool?
+
+    public init(confidence: Float, relativeHeight: Double, characters: Int, kept: Bool, reason: String?,
+                accepted: Bool? = nil) {
+        self.confidence = confidence
+        self.relativeHeight = relativeHeight
+        self.characters = characters
+        self.kept = kept
+        self.reason = reason
+        self.accepted = accepted
+    }
+
+    public init(_ passage: Passage) {
+        self.init(confidence: passage.confidence, relativeHeight: (passage.relativeHeight * 100).rounded() / 100,
+                  characters: passage.text.count { !$0.isWhitespace }, kept: passage.isKept,
+                  reason: passage.rejection?.rawValue)
     }
 }
 
@@ -186,6 +221,7 @@ public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
             return s
         }
         parts.append("\(event.passageCount) passages")
+        if let rejected = event.passages?.count(where: { !$0.kept }), rejected > 0 { parts.append("\(rejected) rejected") }
         if let words = event.wordsCollected { parts.append("\(words) words, \(event.wordsNew ?? 0) new") }
         createdAt = event.createdAt
         summary = parts.joined(separator: " · ")

@@ -51,6 +51,19 @@ public final class CaptureTelemetry: Sendable {
         update { $0.firstTranslationMs = time.milliseconds }
     }
 
+    /// Each recognized passage's numbers (spec 008 FR-007), in screen order.
+    public func recognized(_ passages: [Passage]) {
+        update { $0.passages = passages.map(PassageRecord.init) }
+    }
+
+    /// The owner kept the passage at `index` of `recognized` (spec 008 FR-004).
+    public func accepted(at index: Int) {
+        update { event in
+            guard let passages = event.passages, passages.indices.contains(index) else { return }
+            event.passages?[index].accepted = true
+        }
+    }
+
     public func collected(_ summary: CollectionSummary) {
         update {
             $0.wordsCollected = summary.words

@@ -100,7 +100,7 @@ struct TranslatedScreenView: View {
                     GeometryReader { geo in
                         if case .ready(let passages, _) = model.state, !originalVisible {
                             ForEach(passages) { passage in
-                                PassageOverlay(passage: passage)
+                                PassageOverlay(passage: passage, debug: debugMode)
                                     .frame(width: Geometry.rect(passage.boundingBox, in: geo.size).width,
                                            height: Geometry.rect(passage.boundingBox, in: geo.size).height)
                                     .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
@@ -156,6 +156,8 @@ struct TranslatedScreenView: View {
 
 private struct PassageOverlay: View {
     let passage: Passage
+    /// Debug mode: label a rejected outline with why (spec 008 FR-006).
+    let debug: Bool
 
     var body: some View {
         Group {
@@ -163,6 +165,9 @@ private struct PassageOverlay: View {
                 // Looks like a picture (spec 008 FR-004): outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .overlay(alignment: .topLeading) {
+                        if debug, let rejection = passage.rejection { debugLabel(rejection) }
+                    }
             } else if let translation = passage.translation {
                 Text(translation)
                     .font(.system(size: 17))
@@ -180,5 +185,17 @@ private struct PassageOverlay: View {
         .contentShape(.rect)
         .accessibilityLabel(passage.isKept ? passage.translation ?? passage.text : "Picture: \(passage.text). Tap to translate.")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// e.g. "picture ×4.5 · 0.5" or "low confidence · 0.3".
+    private func debugLabel(_ rejection: PassageRejection) -> some View {
+        let reason = switch rejection {
+        case .pictureLike: "picture ×" + passage.relativeHeight.formatted(.number.precision(.fractionLength(1)))
+        case .lowConfidence: "low confidence"
+        }
+        return Text("\(reason) · \(passage.confidence.formatted(.number.precision(.fractionLength(1))))")
+            .font(.caption2.monospaced()).padding(2)
+            .background(.black.opacity(0.75)).foregroundStyle(.white)
+            .fixedSize()
     }
 }

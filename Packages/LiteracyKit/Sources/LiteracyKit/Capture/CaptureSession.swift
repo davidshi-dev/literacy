@@ -93,7 +93,10 @@ public final class CaptureSession {
                 switch update {
                 case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability):
-                    if case .loading = state { collect(passages.filter(\.isKept)) }
+                    if case .loading = state {
+                        telemetry.recognized(passages)
+                        collect(passages.filter(\.isKept))
+                    }
                     state = .ready(merged(passages), translationAvailability: availability)
                 }
                 onUpdate?()
@@ -134,8 +137,10 @@ public final class CaptureSession {
     /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage.
     public func accept(_ id: Passage.ID) async {
         guard case .ready(let passages, let availability) = state,
-              let passage = passages.first(where: { $0.id == id }), !passage.isKept else { return }
+              let index = passages.firstIndex(where: { $0.id == id }), !passages[index].isKept else { return }
+        let passage = passages[index]
         accepted.insert(id)
+        telemetry.accepted(at: index)
         state = .ready(merged(passages), translationAvailability: availability)
         onUpdate?()
         var kept = passage

@@ -223,4 +223,17 @@ struct CaptureSessionTests {
         #expect(passage(capture, logo.id)?.translation == nil)
         #expect(capture.summary?.words == 4)
     }
+
+    // Spec 008 FR-007.
+    @Test func recordsEachPassagesNumbersAndTaps() async throws {
+        let capture = session([weather, logo])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        let records = try #require(capture.telemetry.event.passages)
+        #expect(records == [PassageRecord(weather), PassageRecord(logo)])
+
+        await capture.accept(logo.id)
+        #expect(capture.telemetry.event.passages?.map(\.accepted) == [nil, true])
+    }
 }
