@@ -110,7 +110,7 @@ With no connection it stays on the phone and goes when the connection returns.
 - **FR-008**: Filing a report attaches recent telemetry.
 - **FR-009**: Pulled output is structured: filterable by stage, outcome and time.
 - **FR-011**: Every event carries the active language pair.
-- **FR-012**: The event includes auto-collect (003): crop and collect results, words collected and
+- **FR-012**: The event includes auto-collect (001 FR-021–FR-040): crop and collect results, words collected and
   new. Failing to save words or translations is an error entry.
 - **FR-013**: A capture is saved as in progress at start and after each step; one left in progress
   is marked `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an

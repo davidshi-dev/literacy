@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Feature 001's store, frozen. Opened only to import it into `SchemaV2` (003 research R3).
+/// Feature 001's store, frozen. Opened only to import it into `SchemaV2` (collection research R3).
 /// Never edit these models: they must match files already on the owner's phone.
 public enum LegacySchemaV1: VersionedSchema {
     public static let versionIdentifier = Schema.Version(1, 0, 0)

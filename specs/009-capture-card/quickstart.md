@@ -20,4 +20,4 @@ logic is covered by `cd Packages/LiteracyKit && swift test`. Status is as record
 | D12 | Press the card trigger while a card is shown | The new card replaces it | FR-013 | Open |
 | D13 | Dismiss the card before translations finish; open the word later | The sighting has the translations that arrived | FR-015 | Open |
 | D14 | Inspect app storage after captures; wait 5 minutes and tap "Open in literacy" | No full screenshot on disk or in Photos; after 5 minutes the card says the capture expired | FR-017, FR-018, FR-019, SC-007 | Open |
-| D15 | With the overlay trigger, run the 001 and 003 device checklists | Same results as before this spec | US1 #5, US4, SC-008 | Open |
+| D15 | With the overlay trigger, run the 001 device checklist | Same results as before this spec | US1 #5, US4, SC-008 | Open |

@@ -2,7 +2,7 @@
 """List spec requirements (FR-/SC-) that no check or task mentions.
 
 For each specs/NNN-name/spec.md, every "**FR-xxx**" / "**SC-xxx**" it defines should appear in that
-spec's quickstart.md (device checklist) or tasks.md. Ranges such as "FR-010–FR-014" and
+spec's quickstart.md (device checklist) or tasks.md (also `collection-` files). Ranges such as "FR-010–FR-014" and
 "FR-013/013a" count for every ID they span. Draft specs are skipped. Exit status is 1 if anything is uncovered.
 
     tools/spec_coverage.py            # all specs
@@ -42,12 +42,12 @@ def main(only: list[str]) -> int:
             print(f"{folder.name}: draft, skipped")
             continue
         defined = sorted(set(DEFINED.findall(text)), key=KEY)
-        checks = "\n".join(p.read_text() for name in ("quickstart.md", "tasks.md")
-                           if (p := folder / name).exists())
+        checks = "\n".join(p.read_text() for pattern in ("*quickstart.md", "*tasks.md")
+                           for p in sorted(folder.glob(pattern)))
         covered = mentioned(checks, defined)
         missing = [i for i in defined if i not in covered]
         print(f"{folder.name}: {len(defined) - len(missing)}/{len(defined)} covered"
-              + (f"; not in quickstart.md or tasks.md: {', '.join(missing)}" if missing else ""))
+              + (f"; not in a quickstart or tasks file: {', '.join(missing)}" if missing else ""))
         missing_any |= bool(missing)
     return 1 if missing_any else 0
 

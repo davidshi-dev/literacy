@@ -15,9 +15,10 @@ of in a separate study session. Three phases, in order.
 Build up the To Learn dictionary with as little effort as possible, from wherever the user
 meets the language:
 
-- Screenshot translate (001), with automatic collection (003) and the capture card (009).
-- The literacy keyboard (004).
-- View and listen capture (006).
+- Screenshot translate (001), with automatic collection for every channel, and the capture card (009).
+- Viewing: photos, taken in the app or shared to it (002).
+- Listening: speech turned into text (003).
+- Writing: the literacy keyboard (004).
 - Possibly more channels later.
 
 Every channel feeds the one To Learn list (constitution III). This phase is mostly built; its

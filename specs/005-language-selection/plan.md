@@ -12,7 +12,7 @@ Pinyin code. Store a `LanguagePair` (learning id + native language) in UserDefau
 zh-Hans / en regardless of the phone's language. Translator, recognizer and pipeline take the pair;
 the app builds the pipeline per capture from current settings. A Languages screen lets the owner
 pick the native language from the ones Apple Translation supports. Store-side generalisation waits
-for 003-auto-collect (Phase B, after rebase).
+for 001 auto-collect (Phase B, after rebase).
 
 ## Technical Context
 
@@ -21,7 +21,7 @@ for 003-auto-collect (Phase B, after rebase).
 **Primary Dependencies**: Apple only — Translation (`LanguageAvailability.supportedLanguages`),
 Vision (`supportedRecognitionLanguages`), NaturalLanguage, Foundation, SwiftUI
 
-**Storage**: UserDefaults (standard; App Group suite later). No SwiftData change here (003 owns it).
+**Storage**: UserDefaults (standard; App Group suite later). No SwiftData change here (001 owns it).
 
 **Testing**: Swift Testing in LiteracyKit (`swift test`, macOS host); device checklist in quickstart.md
 
@@ -39,7 +39,7 @@ Vision (`supportedRecognitionLanguages`), NaturalLanguage, Foundation, SwiftUI
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Checked against the committed constitution (v1.x on `main`) and 003's pending v2.0.0; nothing here
+Checked against the committed constitution (v1.x on `main`) and 001's pending v2.0.0; nothing here
 depends on the difference.
 
 | Principle | Status | Evidence |
@@ -111,7 +111,7 @@ Phase A (now, based on `main`):
    definitions label; attribution from the language.
 7. Build for device, run quickstart D1–D7.
 
-Phase B (after 003 merges, rebase):
+Phase B (after 001 merges, rebase):
 8. Store search via `LearningLanguage.matches`; collect check via `isLearnable`; pass `language.id`
    to `collect(_:language:)` and `entries(language:…)`; re-run SC-003 grep.
 
@@ -119,11 +119,11 @@ Phase B (after 003 merges, rebase):
 
 Not needed.
 
-## Contracts with 003-auto-collect
+## Contracts with 001 auto-collect
 
-Moved from the spec's Assumptions (2026-09-29). 003 relies on these (from literacy-4e,
+Moved from the spec's Assumptions (2026-09-29). 001 relies on these (from literacy-4e,
 2026-09-28); 005 keeps or coordinates them: `Segmenter` stays `Sendable` and keeps `words(in:)`,
-`merge(_:at:)`, `split(_:at:)`, `tokens(_:)`; `WordToken.text` / `readings` unchanged; 003's "all
+`merge(_:at:)`, `split(_:at:)`, `tokens(_:)`; `WordToken.text` / `readings` unchanged; 001's "all
 Han + has readings" collect check is the spot 005 generalizes to the learning language's
 learnable-word rule; `Passage.id` stays a fresh UUID per capture, stable across translation
 updates; the first `.ready` from `CapturePipeline.updates` still arrives before any translation.

@@ -74,7 +74,7 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// "12 words · 3 new" for a few seconds once collection finishes (spec FR-006); never blocks taps.
+    /// "12 words · 3 new" for a few seconds once collection finishes (001 FR-027); never blocks taps.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)

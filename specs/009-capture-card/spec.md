@@ -1,7 +1,7 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
 **Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open.
-**Depends on**: 001 (overlay), 003 (collection), 007 (telemetry). **Amends**: 001 FR-006 for card
+**Depends on**: 001 (overlay and collection), 007 (telemetry). **Amends**: 001 FR-006 for card
 mode. Relies on constitution v3.0.0. Built spike-first, so there is no `plan.md` or `tasks.md`;
 findings are in `research.md`.
 
@@ -52,7 +52,7 @@ fuller view; the card is a lightweight alternative the user picks per capture.
 
 ### US3 - Same collection and telemetry as the overlay (P1)
 
-1. **When** a card capture runs, **Then** words are collected per 003 FR-001–FR-005b.
+1. **When** a card capture runs, **Then** words are collected per 001 FR-021–FR-026.
 2. **Then** a telemetry event is recorded per 007, carrying the mode and the startup time.
 
 ### US4 - Choose the mode per capture (P2)
@@ -68,8 +68,8 @@ fuller view; the card is a lightweight alternative the user picks per capture.
   it is downloaded from literacy (005 FR-008); words are still collected.
 - Trigger pressed while a card is shown → the new card replaces it; the old screenshot is discarded.
 - Card dismissed before translations finish → work continues if the system allows it; translations
-  that arrive are saved to sightings (003 FR-005b); the event's outcome follows 007 FR-013.
-- Private content on screen → passage text and crops are stored as in 003.
+  that arrive are saved to sightings (001 FR-026); the event's outcome follows 007 FR-013.
+- Private content on screen → passage text and crops are stored as in 001.
 - "Open in literacy" after the screenshot is discarded (FR-018) → the card says the capture has
   expired.
 
@@ -98,7 +98,7 @@ fuller view; the card is a lightweight alternative the user picks per capture.
 - **FR-008**: The card appears once recognition finishes, without waiting for translation.
 - **FR-009**: Each passage shows a "translating" placeholder until its translation arrives; a
   failed translation shows "no translation".
-- **FR-010**: The card shows the collection summary of 003 FR-006 once collection finishes.
+- **FR-010**: The card shows the collection summary of 001 FR-027 once collection finishes.
 - **FR-011**: With no learning-language text, the card says so.
 - **FR-012**: With translation data missing, the card says which is missing and that it is
   downloaded from literacy; the card does not run the download.
@@ -110,7 +110,7 @@ fuller view; the card is a lightweight alternative the user picks per capture.
 
 **Collection & telemetry**
 
-- **FR-015**: Card captures collect per 003 FR-001–FR-005b, including translations that arrive
+- **FR-015**: Card captures collect per 001 FR-021–FR-026, including translations that arrive
   after the card is dismissed while work is still running.
 - **FR-016**: Every capture's telemetry event (007 FR-001) records its mode (overlay / card) and
   its startup time: screenshot received → result first shown.
@@ -146,7 +146,7 @@ fuller view; the card is a lightweight alternative the user picks per capture.
 - **SC-006**: 100% of pulled capture events carry a mode, and card events a startup time.
 - **SC-007**: No full screenshot is found in app storage, and none is held longer than FR-018's
   bound.
-- **SC-008**: With overlay mode selected, 001 and 003 device checks give the same results as
+- **SC-008**: With overlay mode selected, 001 device checks give the same results as
   before this spec.
 - **SC-009**: After "Open in literacy", the overlay shows the capture within 1 s and the capture's
   telemetry has one recognize step and one collect step.
@@ -155,10 +155,10 @@ fuller view; the card is a lightweight alternative the user picks per capture.
 
 - The card is read-only apart from paging, scrolling, "Open in literacy" and dismissing; toggling,
   the word sheet and merge/split are reached only through the overlay.
-- The card's crops are the passage crops stored in sightings (003 FR-005); no new data is
+- The card's crops are the passage crops stored in sightings (001 FR-011); no new data is
   persisted.
 - The platform may end background work after the card is dismissed; lost translations are
-  acceptable (sightings without translation, 003 FR-005b).
+  acceptable (sightings without translation, 001 FR-026).
 
 ## Platform Notes (iOS)
 

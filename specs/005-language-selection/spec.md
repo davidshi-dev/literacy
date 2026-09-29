@@ -99,4 +99,4 @@ is offered today. Neither language is inferred from the phone's system language.
 - Settings move with the rest of the app's data when the keyboard (004) needs shared storage.
 - Text recognition may not support every native language; it is used only where supported, so
   mixed screens group correctly.
-- A share-sheet channel is deferred (006 US2).
+- A share-sheet channel is deferred (002 US2).

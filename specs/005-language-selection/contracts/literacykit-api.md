@@ -10,7 +10,7 @@ public protocol WordSegmenting: Sendable {
 extension Segmenter: WordSegmenting {}          // unchanged methods
 
 public protocol LearningLanguage: Sendable {
-    var id: String { get }                        // BCP-47, stored in VocabEntry.languageRaw (003)
+    var id: String { get }                        // BCP-47, stored in VocabEntry.languageRaw (001)
     var locale: Locale.Language { get }
     var displayName: String { get }               // English
     var recognitionLanguages: [Locale.Language] { get }
@@ -66,4 +66,4 @@ Changed signatures:
 - `AppleTranslator.init(source: Locale.Language, target: Locale.Language)` (was fixed zh-Hans → en).
 - `VisionTextRecognizer.init(language: any LearningLanguage, native: Locale.Language)`.
 - `CapturePipeline.Result.noChinese` → `.noLearnableText`. Order guarantee unchanged: the first
-  `.ready` precedes every translation (003 relies on it). `Passage.id` unchanged.
+  `.ready` precedes every translation (001 relies on it). `Passage.id` unchanged.

@@ -1,11 +1,11 @@
 # Spec 004: literacy Keyboard
 
-**Status**: Draft (not planned; needs owner approval). **Depends on**: 003 (collection), 005
+**Status**: Draft (not planned; needs owner approval). **Depends on**: 001 (collection rules, FR-021–FR-040), 005
 (language pair). Blocked until the shared-storage requirement (FR-020) can be met on the platform.
 
 A second capture channel (constitution III, V): a keyboard that finds a word in the language being
 learned from its meaning in the user's language, or from its reading, and inserts it into whatever
-the user is typing. Every inserted word is collected into To Learn like a screenshot word (003).
+the user is typing. Every inserted word is collected into To Learn like a screenshot word (001).
 Words only; no sentence translation.
 
 Terms: "learning language" and "my language" are the pair chosen in the app (005). Examples use
@@ -13,7 +13,7 @@ Chinese, its pinyin reading and English. **Sharing permission** is whatever the 
 before a keyboard may write to storage shared with its app.
 
 **Decisions** (owner, 2026-09-28): two modes, lookup and reading; words only; automatic
-collection as in 003.
+collection as in 001.
 
 ## User Stories
 
@@ -35,7 +35,7 @@ Typing "train station" and tapping 火车站 inserts it. This is why the keyboar
 
 ### US2 - Inserted words are collected into To Learn (P2)
 
-Every inserted word, in either mode, is collected into the current pair's list as in 003. The
+Every inserted word, in either mode, is collected into the current pair's list as in 001. The
 sighting is the phrase inserted, its reading, and (lookup mode) what was typed as its meaning.
 
 1. **Given** sharing permission, **When** a candidate is inserted, **Then** a new word becomes an
@@ -112,7 +112,7 @@ each candidate shows its definition. This lets the literacy keyboard replace the
 - **FR-013**: Space inserts the first candidate; return inserts the letters.
 - **FR-014**: Punctuation is the learning language's.
 
-**Collecting** (003, 005)
+**Collecting** (001, 005)
 
 - **FR-015**: Every learnable inserted word is collected into the current pair's list (new →
   familiarity 1, status "new"; known → new sighting, familiarity kept).
@@ -146,7 +146,7 @@ each candidate shows its definition. This lets the literacy keyboard replace the
 
 ### Key Entities
 
-- **Sighting** (003): for the keyboard, one composition's phrase, reading, typed meaning?, origin
+- **Sighting** (001): for the keyboard, one composition's phrase, reading, typed meaning?, origin
   "keyboard", date; no image.
 - **Candidate** (transient): word, reading, short definition, familiarity if collected.
 - **Keyboard mode** (preference): lookup or reading.

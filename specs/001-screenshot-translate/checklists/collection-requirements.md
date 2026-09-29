@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Viewing & Listening Capture Channels
+# Specification Quality Checklist: Auto-collect Words, Sightings & Familiarity
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-09-28
@@ -31,7 +31,6 @@
 
 ## Notes
 
-- Share sheet, Shortcuts, Action button and Live Rewind are named because they are the
-  user-facing entry points (as in 001 and 004), not implementation choices.
-- FR-014 open question resolved 2026-09-28: Listening translates the owner's English speech into Chinese; Story 3 gated on Apple shipping the hand-off.
+- SC-013 (200 MB after a week) is an estimate to be checked against real use.
+- Depends on amending constitution principle I (persist every collected passage and crop).
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
