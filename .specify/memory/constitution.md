@@ -1,6 +1,15 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-feature-reports)
+- Principle I: a report the user files (bug, feature or word) always carries the capture showing:
+  the translated view, the original screenshot and the recognized passages with translations and
+  word breakdowns. The form lists what is attached; the user can no longer remove items (4.1.0
+  allowed removing the screen). Filing is voluntary and the report exists to be as detailed as
+  possible, so this is the sole exception to keeping captured content on-device.
+- Templates: none need changes. Specs citing removal: 006-error-and-feature-reports FR-005,
+  008-recognition-quality (device check D17, task T033).
+
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
   user can remove it before saving), matching 006-error-and-feature-reports FR-005; it was "explicitly attached, off by
@@ -30,10 +39,13 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
 - Full screenshots and their translated renderings MUST live in memory only and are never
   written to disk or Photos. They MUST be discarded when the user leaves the view, when the
   next capture replaces them, or when the time limit set by the feature showing them passes,
-  whichever comes first. Sole exception: a report filed while a capture is showing carries that
-  screen automatically, and the user can remove it before saving. That image stays in the app
-  container until the report is delivered (pulled to the development Mac or sent to the owner's
-  server), then is deleted from the phone.
+  whichever comes first. Sole exception: a report the user files while a capture is showing
+  (bug, feature or word) always carries that capture, because filing is voluntary and the report
+  must be as detailed as possible: the translated view, the original screenshot, and every
+  recognized passage with its translation and word breakdown. The form MUST list what is
+  attached; the user cannot remove items. The attached data stays in the app container until the
+  report is delivered (pulled to the development Mac or sent to the owner's server), then is
+  deleted from the phone. Nothing else leaves the device this way.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
@@ -48,7 +60,9 @@ text and small crops, private ones included, on-device in exchange for zero-effo
 stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
 the exception (v3.0.0, 009-capture-card). Owner decision 2026-09-29: accounts and a server
 will eventually be needed for competitions and payments; the line stays at private content, which
-never leaves the device (v4.0.0, docs/vision.md).
+never leaves the device (v4.0.0, docs/vision.md). Owner decision 2026-09-30: a report the user
+chooses to file is voluntary disclosure and always carries the whole capture, so the owner can
+diagnose it (v4.2.0, 006-error-and-feature-reports).
 
 ### II. iOS Native, Apple Frameworks First
 
@@ -122,4 +136,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29
+**Version**: 4.2.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
