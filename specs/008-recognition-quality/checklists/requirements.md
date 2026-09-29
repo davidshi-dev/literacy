@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Recognition Quality — Pictures Are Not Text
+# Specification Quality Checklist: Recognition Quality — Picture Filter, Word Reports & Backtest
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-09-29
@@ -34,3 +34,4 @@
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
 - FR-005 and FR-012 resolved by the owner on 2026-09-29.
 - Vertical text removed from scope 2026-09-29 (reads correctly on retest).
+- 2026-09-29: word reports and backtest (US3–US4, FR-009–FR-022, SC-005–SC-010) folded in from the draft 010 at the owner's request; re-checked, all items pass.
