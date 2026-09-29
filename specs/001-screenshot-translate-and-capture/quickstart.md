@@ -29,4 +29,4 @@ accuracy (≥ 85%). Not run: the folder does not exist.
 ## Unit-tested requirements
 
 FR-002, FR-005a, FR-009, FR-011, FR-012, FR-014, FR-015, FR-021–FR-026, FR-029–FR-031, FR-033,
-FR-035, FR-037, FR-039, SC-008, SC-011: `swift test`, 128 passing.
+FR-035, FR-037, FR-039, FR-040, SC-008, SC-011: `swift test`, 172 passing.
