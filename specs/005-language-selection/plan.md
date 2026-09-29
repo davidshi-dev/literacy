@@ -118,3 +118,12 @@ Phase B (after 003 merges, rebase):
 ## Complexity Tracking
 
 Not needed.
+
+## Contracts with 003-auto-collect
+
+Moved from the spec's Assumptions (2026-09-29). 003 relies on these (from literacy-4e,
+2026-09-28); 005 keeps or coordinates them: `Segmenter` stays `Sendable` and keeps `words(in:)`,
+`merge(_:at:)`, `split(_:at:)`, `tokens(_:)`; `WordToken.text` / `readings` unchanged; 003's "all
+Han + has readings" collect check is the spot 005 generalizes to the learning language's
+learnable-word rule; `Passage.id` stays a fresh UUID per capture, stable across translation
+updates; the first `.ready` from `CapturePipeline.updates` still arrives before any translation.
