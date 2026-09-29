@@ -101,7 +101,7 @@ check covers.
 - Use system frameworks over third-party code. Any dependency needs a written reason in the plan
   and a licence entry in `docs/LICENSES.md`.
 - Keep language-specific behaviour (Han, pinyin, CC-CEDICT, `zh-Hans`) behind the learning-language
-  layer in LiteracyKit, never in the pipeline or screens (005 SC-003).
+  layer in LiteracyKit, never in the pipeline or screens (005-language-selection SC-003).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
   server, so don't design against that. The spec for that server will amend principle I.

@@ -1,10 +1,10 @@
 # literacy Constitution
 
 <!--
-Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, spec 008 word reports)
+Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
-  user can remove it before saving), matching 007 FR-018; it was "explicitly attached, off by
-  default". Deleted once delivered (pulled or sent), per 007 FR-023.
+  user can remove it before saving), matching 006-error-and-feature-reports FR-005; it was "explicitly attached, off by
+  default". Deleted once delivered (pulled or sent), per 006-error-and-feature-reports FR-011.
 - Templates: none need changes.
 
 Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
@@ -44,9 +44,9 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
 nothing leaves the device and full screens are never kept. The owner accepts keeping passage
 text and small crops, private ones included, on-device in exchange for zero-effort collection
-(v2.0.0, auto-collect, now in spec 001). Owner decision 2026-09-29: privacy means everything captured
+(v2.0.0). Owner decision 2026-09-29: privacy means everything captured
 stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
-the exception (v3.0.0, spec 009-capture-card). Owner decision 2026-09-29: accounts and a server
+the exception (v3.0.0, 009-capture-card). Owner decision 2026-09-29: accounts and a server
 will eventually be needed for competitions and payments; the line stays at private content, which
 never leaves the device (v4.0.0, docs/vision.md).
 

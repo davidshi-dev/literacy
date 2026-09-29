@@ -13,5 +13,6 @@ Run on the iPhone. Unit tests cover FR-001, FR-002, FR-005, FR-006, FR-007a, FR-
 | D7 | Remove the French pack in system settings while French is chosen; capture | Original + download notice, no crash; downloading translates the same screen without a new capture | edge cases | Open |
 | D8 | A week with the phone in Chinese | No language-related problem | SC-005 | Open |
 
-SC-003: `grep -rn "zh-Hans\|Han\.\|Pinyin\|CEDICT\|simplifiedChinese" Packages/LiteracyKit/Sources App`
-should match only the Simplified Chinese implementation and its data.
+SC-003: search `Packages/LiteracyKit/Sources` and `App` for the learning-language implementation's terms
+(for Simplified Chinese: `zh-Hans`, `Han.`, `Pinyin`, `CEDICT`, `simplifiedChinese`); matches belong only in
+that implementation and its data.

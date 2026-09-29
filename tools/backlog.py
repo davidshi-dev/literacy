@@ -2,8 +2,8 @@
 """Merge pulled feedback reports (backlog/inbox/*.json) into docs/backlog.md.
 
 Adds one table row and one details section per new report, keyed by the report's short id;
-reports already in the backlog are skipped, so running it twice is harmless. Word reports (spec
-008) hold captured passage text, so they stay in the gitignored inbox for the backtest and never
+reports already in the backlog are skipped, so running it twice is harmless. Word reports
+(008-recognition-quality) hold captured passage text, so they stay in the gitignored inbox for the backtest and never
 reach the committed backlog. Writes
 backlog/inbox/pulled.json (every id seen) for tools/pull_feedback.sh to send back to the phone.
 Status and Spec columns are edited by hand (new → planned → done).

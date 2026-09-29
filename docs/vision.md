@@ -15,10 +15,10 @@ of in a separate study session. Three phases, in order.
 Build up the To Learn dictionary with as little effort as possible, from wherever the user
 meets the language:
 
-- Screenshot translate (001), with automatic collection for every channel, and the capture card (009).
-- Viewing: photos, taken in the app or shared to it (002).
-- Listening: speech turned into text (003).
-- Writing: the literacy keyboard (004).
+- Screenshot translate (001-screenshot-translate-and-capture), with automatic collection for every channel, and the capture card (009-capture-card).
+- Viewing: photos, taken in the app or shared to it (002-viewing-capture).
+- Listening: speech turned into text (003-listening-capture).
+- Writing: the literacy keyboard (004-keyboard-translate-and-capture).
 - Possibly more channels later.
 
 Every channel feeds the one To Learn list (constitution III). This phase is mostly built; its
@@ -45,7 +45,7 @@ Owner's preference: avoid subscriptions; prefer once-off purchases. Options bein
 
 - **Competition rake**: the app keeps a cut of each prize pool.
 - **Once-off purchase of a language** to learn (for example, Chinese is free to try, each
-  further language is bought once). Fits the learning-language layer (005).
+  further language is bought once). Fits the learning-language layer (005-language-selection).
 - **Paywalled features**: some Phase 2 features behind a purchase.
 
 Not decided. A subscription is the fallback, not the plan.
