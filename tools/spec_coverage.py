@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ID = re.compile(r"\b(FR|SC)-(\d+)([a-z]?)\b")
-DEFINED = re.compile(r"^- \*\*((?:FR|SC)-\d+[a-z]?)\*\*", re.M)
+DEFINED = re.compile(r"^(?:- \*\*|\| )((?:FR|SC)-\d+[a-z]?)(?:\*\*| \|)", re.M)
 KEY = lambda i: (i[:2], int(re.match(r"\w+-(\d+)", i).group(1)), i[-1] if i[-1].isalpha() else "")
 
 

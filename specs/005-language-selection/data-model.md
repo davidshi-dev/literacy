@@ -1,8 +1,8 @@
 # Data Model: Language Selection
 
 No stored model is added here. The language key on To Learn entries (`VocabEntry.languageRaw`,
-`#Unique([\.languageRaw, \.text])`) ships in 001 auto-collect's SchemaV2 (see
-`specs/001 auto-collect/data-model.md`).
+`#Unique([\.languageRaw, \.nativeRaw, \.text])`) is defined in 001 (see
+`specs/001-screenshot-translate-and-capture/data-model.md`).
 
 ## LanguagePair (setting, UserDefaults)
 

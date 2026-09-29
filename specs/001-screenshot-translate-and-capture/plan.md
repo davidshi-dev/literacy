@@ -1,145 +1,57 @@
-# Implementation Plan: Screenshot Translate & Save to "To Learn"
+# Plan: Screenshot Translate & Capture
 
-**Branch**: `001-screenshot-translate` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
+**Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/001-screenshot-translate-and-capture/spec.md`
+## Approach
 
-## Summary
+A Shortcut (Take Screenshot → the app's *Translate Screenshot* App Intent) hands the screenshot to
+the foreground app in memory (`CaptureRouter`). `CapturePipeline` recognizes passages (Vision),
+then streams translations (Translation framework, on-device). `CaptureSession` drives it: on the
+first recognition result it segments every passage, crops each passage once, and calls
+`VocabularyStore.collect` off the critical path, so the view never waits for collection. SwiftUI
+only renders session state. All domain logic is in `LiteracyKit`, tested with `swift test`.
 
-A Shortcut (Take Screenshot → literacy's *Translate Screenshot* App Intent) hands a screenshot to
-the foreground app in memory. Vision recognizes Simplified Chinese lines; Apple's Translation
-framework translates them on-device; SwiftUI draws English over each line with an
-original/translated toggle. Tapping a line segments it (NLTokenizer + CC-CEDICT fallback) into
-words with pinyin and definitions; selected words are saved to a SwiftData store in an App Group
-with the sentence and a small crop. The To Learn list supports search and Now/Later/Rarely
-priority tiers — no deletion. All domain logic lives in the `LiteracyKit` package, tested on the
-Mac with `swift test`.
+- **Sightings**: a sighting is a link between a word entry and an `Occasion` (one passage: text,
+  reading, translation, crop, origin, date) shared by all the passage's words, so a crop is stored
+  once per passage (research R1).
+- **Corrections**: `correct(occasion:removing:adding:)` moves this passage's sightings and removes
+  entries left with none (R3).
+- **Language**: learnability, search, reading aids and segmentation go through `LearningLanguage`
+  (005); the store makes no Chinese-specific decision. Each (learning, native) pair is its own list.
 
-## Technical Context
-
-**Language/Version**: Swift 6 (Xcode 27), strict concurrency
-
-**Primary Dependencies**: Apple only — Vision, Translation, NaturalLanguage, AppIntents,
-SwiftData, SwiftUI, SQLite3. Dev-time: XcodeGen, Python 3 (dictionary build).
-
-**Storage**: SwiftData in App Group container; bundled read-only `cedict.sqlite`
-
-**Testing**: Swift Testing in LiteracyKit (`swift test`, macOS host); device checklist in
-quickstart.md
-
-**Target Platform**: iOS 26+ (iPhone). LiteracyKit also builds for macOS 26 for testing.
-
-**Project Type**: mobile app + local Swift package
-
-**Performance Goals**: trigger → translated view < 3 s for ≤ 20 passages (SC-001); word sheet
-opens < 300 ms
-
-**Constraints**: fully offline after setup; no screenshot persisted; no network use for captured
-content
-
-**Scale/Scope**: single user; thousands of entries; ~8 screens
-
-## Constitution Check
-
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+## Constitution Check (v4.0.0)
 
 | Principle | Status | Evidence |
 |---|---|---|
-| I. On-device & private | ✅ | Intent → in-memory `CaptureRouter`; Vision/Translation/NLTokenizer on-device; only crop + sentence saved (R1, R7) |
-| II. Apple frameworks first | ✅ | No third-party runtime deps. XcodeGen is dev-only (R8) |
-| III. Shared core (LiteracyKit) | ✅ | Recognition, translation, dictionary, segmentation, store, imaging in package; store in App Group (R6) |
-| IV. Test-first core | ✅ | All LiteracyKit units test-first on the Mac; device checklist D1–D12 |
-| V. One channel at a time | ✅ | Only screenshot channel; `CaptureOrigin.keyboard` and `learningStatus` are data-model hooks only |
-| Licensing | ✅ | CC-CEDICT CC BY-SA 4.0, attribution screen; `docs/LICENSES.md` |
+| I. On-device & private | ✅ | Screenshot in memory only; only words, passage text and crops persist; entry deletion removes orphaned crops |
+| II. iOS native, Apple first | ✅ | Vision, Translation, NaturalLanguage, SwiftData, SwiftUI, SQLite3; no third-party runtime code |
+| III. Shared core | ✅ | Pipeline, dictionary, segmentation, store, crops in LiteracyKit |
+| IV. Test-first core | ✅ 128 tests pass; device checklist open | `quickstart.md` |
+| V. One channel at a time | ✅ | Later channels reuse `Occasion` and `collect` |
+| Licensing | ✅ | CC-CEDICT (CC BY-SA 4.0), attribution in About, `docs/LICENSES.md` |
 
-Post-design re-check: ✅ no violations; Complexity Tracking not needed.
+## Layout
 
-## Project Structure
+- `Packages/LiteracyKit/Sources/LiteracyKit/`: `Recognition/` (CapturePipeline, Vision recognizer,
+  Geometry), `Translation/`, `Dictionary/` (CC-CEDICT via SQLite, Pinyin), `Segmentation/`,
+  `Vocabulary/` (models, store, Collector), `Capture/` (CaptureSession), `Imaging/` (Crop),
+  `Languages/`.
+- `App/`: `Capture/` (intents, router), `Overlay/`, `WordSheet/`, `ToLearn/`, `Setup/`.
+- `tools/build_dict.py` builds the committed `cedict.sqlite` (schema in `data-model.md`).
 
-### Documentation (this feature)
+## App Intent
 
-```text
-specs/001-screenshot-translate-and-capture/
-├── plan.md
-├── research.md
-├── data-model.md
-├── quickstart.md
-├── contracts/
-│   ├── literacykit-api.md
-│   └── app-intent.md
-└── tasks.md             # /speckit-tasks
-```
-
-### Source Code (repository root)
-
-```text
-project.yml                         # XcodeGen: Literacy app target, App Group, entitlements
-App/
-├── LiteracyApp.swift               # scene, model container, CaptureRouter injection
-├── Capture/
-│   ├── TranslateScreenshotIntent.swift
-│   ├── LiteracyShortcuts.swift     # AppShortcutsProvider
-│   └── CaptureRouter.swift         # in-memory current capture
-├── Overlay/
-│   ├── TranslatedScreenView.swift  # screenshot + overlays + toggle
-│   └── CaptureViewModel.swift      # recognize → translate pipeline state
-├── WordSheet/
-│   ├── WordSheetView.swift
-│   └── WordSheetModel.swift        # tokens, selection, merge/split, save
-├── ToLearn/
-│   ├── ToLearnListView.swift       # search, tier filter, push back / bring forward
-│   └── EntryDetailView.swift       # readings + sources with crops
-├── Setup/
-│   ├── SetupView.swift             # shortcut steps, language pack (translationTask)
-│   └── AboutView.swift             # CC-CEDICT attribution
-└── Resources/                      # Assets, Info.plist, entitlements
-
-Packages/LiteracyKit/
-├── Package.swift                   # iOS 26, macOS 26
-├── Sources/LiteracyKit/
-│   ├── Recognition/  (Passage, TextRecognizing, VisionTextRecognizer, Geometry)
-│   ├── Translation/  (PassageTranslating, AppleTranslator)
-│   ├── Dictionary/   (Reading, DictionaryLookup, CEDICTDictionary, Pinyin)
-│   ├── Segmentation/ (WordToken, Segmenter)
-│   ├── Vocabulary/   (VocabEntry, VocabSource, enums, VocabularyStore)
-│   ├── Imaging/      (Crop)
-│   └── Resources/cedict.sqlite
-└── Tests/LiteracyKitTests/
-    ├── Fixtures/     (rendered-text PNGs, mini cedict, reference/ gitignored)
-    └── *Tests.swift
-
-tools/build_dict.py                 # CC-CEDICT → cedict.sqlite
-docs/LICENSES.md
-```
-
-**Structure Decision**: one iOS app target plus the local `LiteracyKit` package. The keyboard
-extension (spec 004) will be a second target linking the same package; nothing in this layout
-changes for it.
-
-## Build Order (feeds /speckit-tasks)
-
-0. **Device spike** (throwaway): confirm *Take Screenshot* from the Action button captures the
-   underlying app and passes to an App Intent in < 1 s. Blocks US1 design if it fails.
-1. **Foundation**: repo scaffolding, XcodeGen project, LiteracyKit package, dictionary build
-   script + committed `cedict.sqlite`, LICENSES.
-2. **US1 (P1)**: Geometry → VisionTextRecognizer → PassageTranslating (fake + Apple) →
-   intent/router → overlay + toggle → offline check.
-3. **US2 (P2)**: CEDICTDictionary → Segmenter (+ merge/split) → Crop → VocabularyStore.save /
-   savedSet → WordSheet.
-4. **US3 (P3)**: store queries (search, tier filter, pushBack/bringForward) → list + detail.
-5. **US4 (P4)**: Setup screens, language-pack download, attribution.
-6. **Polish**: reference-set test, device checklist D1–D12, performance pass on SC-001.
+`TranslateScreenshotIntent`: parameter `screenshot: IntentFile` (image), `supportedModes =
+.foreground`, no result. It decodes to an in-memory image (never written to disk) and calls
+`CaptureRouter.present`, replacing any capture shown. Undecodable data opens an error state with a
+Close button. Exposed through an `AppShortcutsProvider`.
 
 ## Risks
 
-| Risk | Mitigation |
+| Risk | Status |
 |---|---|
-| Shortcut screenshot captures the wrong screen or is slow | Step 0 spike before anything else |
-| Line-level passages split paragraphs, hurting translation | Measure on reference set; switch to `RecognizeDocumentsRequest` paragraphs (R2) |
-| Translation latency > 3 s | Batch requests; try `.lowLatency` strategy (R3) |
-| Tokenizer splits poorly on slang/names | Dictionary fallback + manual merge/split; measure SC-004 |
-| SwiftData unique constraint blocks future CloudKit sync | Recorded in R6; out of scope for v1 |
-
-## Complexity Tracking
-
-Not needed — no constitution violations.
+| Translation latency (SC-001) | Engine-bound (research R4); mitigated by streaming, not solved |
+| Line-level passages split paragraphs and hurt translation | Measure on the reference set (SC-002); paragraph grouping is the fallback |
+| Bad segmentation fills the list with junk | Merge/split and delete; measure with SC-004 |
+| Main-actor inserts stutter the view | Crops and segmentation run off-main; check in D5 |
+| Storage growth | Shared crop per passage; check in D13 |

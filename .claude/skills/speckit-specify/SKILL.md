@@ -145,97 +145,16 @@ Given that feature description, do this:
 
 7. Write the specification to SPEC_FILE using the template structure, replacing placeholders with concrete details derived from the feature description (arguments) while preserving section order and headings.
 
-8. **Specification Quality Validation**: After writing the initial spec, validate it against quality criteria:
+8. **Specification Quality Validation**: Review the spec against these before reporting. Fix
+   failures (max 3 passes); do not write a checklist file.
+   - No implementation details; focused on user value; every mandatory section present.
+   - No `[NEEDS CLARIFICATION]` left; requirements testable and unambiguous; success criteria
+     measurable and technology-agnostic; edge cases and scope stated.
+   - No duplicated requirement, no history wording, within the length budget.
 
-   a. **Create Spec Quality Checklist**: Generate a checklist file at `SPECIFY_FEATURE_DIRECTORY/checklists/requirements.md` using the checklist template structure with these validation items:
-
-      ```markdown
-      # Specification Quality Checklist: [FEATURE NAME]
-
-      **Purpose**: Validate specification completeness and quality before proceeding to planning
-      **Created**: [DATE]
-      **Feature**: [Link to spec.md]
-
-      ## Content Quality
-
-      - [ ] No implementation details (languages, frameworks, APIs)
-      - [ ] Focused on user value and business needs
-      - [ ] Written for non-technical stakeholders
-      - [ ] All mandatory sections completed
-
-      ## Requirement Completeness
-
-      - [ ] No [NEEDS CLARIFICATION] markers remain
-      - [ ] Requirements are testable and unambiguous
-      - [ ] Success criteria are measurable
-      - [ ] Success criteria are technology-agnostic (no implementation details)
-      - [ ] All acceptance scenarios are defined
-      - [ ] Edge cases are identified
-      - [ ] Scope is clearly bounded
-      - [ ] Dependencies and assumptions identified
-
-      ## Feature Readiness
-
-      - [ ] All functional requirements have clear acceptance criteria
-      - [ ] User scenarios cover primary flows
-      - [ ] Feature meets measurable outcomes defined in Success Criteria
-      - [ ] No implementation details leak into specification
-
-      ## Notes
-
-      - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
-      ```
-
-   b. **Run Validation Check**: Review the spec against each checklist item:
-      - For each item, determine if it passes or fails
-      - Document specific issues found (quote relevant spec sections)
-
-   c. **Handle Validation Results**:
-
-      - **If all items pass**: Mark checklist complete and proceed to the Mandatory Post-Execution Hooks section
-
-      - **If items fail (excluding [NEEDS CLARIFICATION])**:
-        1. List the failing items and specific issues
-        2. Update the spec to address each issue
-        3. Re-run validation until all items pass (max 3 iterations)
-        4. If still failing after 3 iterations, document remaining issues in checklist notes and warn user
-
-      - **If [NEEDS CLARIFICATION] markers remain**:
-        1. Extract all [NEEDS CLARIFICATION: ...] markers from the spec
-        2. **LIMIT CHECK**: If more than 3 markers exist, keep only the 3 most critical (by scope/security/UX impact) and make informed guesses for the rest
-        3. For each clarification needed (max 3), present options to user in this format:
-
-           ```markdown
-           ## Question [N]: [Topic]
-
-           **Context**: [Quote relevant spec section]
-
-           **What we need to know**: [Specific question from NEEDS CLARIFICATION marker]
-
-           **Suggested Answers**:
-
-           | Option | Answer | Implications |
-           |--------|--------|--------------|
-           | A      | [First suggested answer] | [What this means for the feature] |
-           | B      | [Second suggested answer] | [What this means for the feature] |
-           | C      | [Third suggested answer] | [What this means for the feature] |
-           | Custom | Provide your own answer | [Explain how to provide custom input] |
-
-           **Your choice**: _[Wait for user response]_
-           ```
-
-        4. **CRITICAL - Table Formatting**: Ensure markdown tables are properly formatted:
-           - Use consistent spacing with pipes aligned
-           - Each cell should have spaces around content: `| Content |` not `|Content|`
-           - Header separator must have at least 3 dashes: `|--------|`
-           - Test that the table renders correctly in markdown preview
-        5. Number questions sequentially (Q1, Q2, Q3 - max 3 total)
-        6. Present all questions together before waiting for responses
-        7. Wait for user to respond with their choices for all questions (e.g., "Q1: A, Q2: Custom - [details], Q3: B")
-        8. Update the spec by replacing each [NEEDS CLARIFICATION] marker with the user's selected or provided answer
-        9. Re-run validation after all clarifications are resolved
-
-   d. **Update Checklist**: After each validation iteration, update the checklist file with current pass/fail status
+   If `[NEEDS CLARIFICATION]` markers remain (max 3, ranked scope > privacy > UX > technical),
+   ask them together as short options (A/B/C/custom) with the implication of each, wait for the
+   answers, replace the markers, and re-check.
 
 ## Mandatory Post-Execution Hooks
 
@@ -277,7 +196,7 @@ Check if `.specify/extensions.yml` exists in the project root.
 Report completion to the user with:
 - `SPECIFY_FEATURE_DIRECTORY` — the feature directory path
 - `SPEC_FILE` — the spec file path
-- Checklist results summary
+- Validation result
 - Readiness for the next phase (`/speckit-clarify` or `/speckit-plan`)
 
 **NOTE:** Branch creation is handled by the `before_specify` hook (git extension). Spec directory and file creation are always handled by this core command.
@@ -296,31 +215,47 @@ spec template's wording and over the generic guidance below.
 - **Language-agnostic.** Say "learning language", "native language", "reading aid" (pinyin for
   Chinese, phonetics or another aid elsewhere) and "word". Chinese and English appear only as
   examples and in the stated v1 scope (English native, Simplified Chinese learning).
-- **Concise.** Each requirement is one testable sentence. No quoted requests, no story-telling,
-  no "Independent Test" lines. Every success criterion has a number or a yes/no check.
+- **Concise.** Say each thing once. Each requirement is one testable sentence. No quoted
+  requests, no story-telling, no "Independent Test" lines, no rationale in the spec (that is
+  `research.md`). Every success criterion has a number or a yes/no check. Budget: a spec is about
+  150 lines or fewer; if it grows past that, split the feature or cut.
+- **No duplication.** A user story is one line of intent plus the FR IDs that check it. It never
+  restates them as Given/When/Then. Edge cases list only what no FR already says. Don't repeat a
+  requirement in a success criterion, an assumption or a platform note.
 - **Rebuildable.** The spec is enough to rebuild the feature on another platform without reading
   the code.
 - **Written as if for the first time.** Describe current behaviour only. No history: no "amended
-  by", "revised", "formerly", "replaces the earlier…", "merged from…", no superseded stubs. When a
-  decision changes a requirement, edit it in place; delete removed requirements, stories and
-  success criteria outright. Cite another spec (`001 FR-024`) only for a real dependency, never to
-  restate it.
+  by", "revised", "formerly", "replaces the earlier…", "merged from…", no superseded stubs, no
+  migration or ID-map notes. When a decision changes a requirement, edit it in place; delete
+  removed requirements, stories and success criteria outright. When specs merge, rewrite the
+  result from scratch as one spec. Cite another spec (`001 FR-024`) only for a real dependency,
+  never to restate it.
 - **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
-  `tasks.md`, `quickstart.md`, contracts, code comments and tests in the same change. Don't
-  renumber an FR/SC/story that something else cites; fill a gap by splitting a requirement.
+  `tasks.md`, `quickstart.md`, code comments and tests in the same change. Don't renumber an
+  FR/SC/story that something else cites; fill a gap by splitting a requirement.
 - **Layout.** Title `# Spec NNN: Name`; a Status line (status, depends on); 2-4 sentences of what
-  and why; dated **Decisions** (owner decisions only, no change history); `## User Stories` (one
-  line of intent, then numbered Given/When/Then checks); `## Edge Cases`; `## Requirements` (FR-,
-  grouped); `## Success Criteria` (SC-); `## Assumptions`; `## Platform Notes (iOS)`. Background,
-  spike findings and measurements go in `research.md`.
+  and why; dated **Decisions** (owner decisions only, no change history); `## User Stories` (as
+  above); `## Edge Cases`; `## Requirements` (FR- tables grouped, with a Status column once
+  built); `## Success Criteria` (SC- table, same); `## Assumptions`; `## Platform Notes (iOS)`.
+  Background, spike findings and measurements go in `research.md`.
 - **Capture channels.** Each way of collecting words (reading, viewing, listening, writing) is its
   own spec, named `NNN-<channel>-capture` (001 and 004 are `…-translate-and-capture`). The rules
   every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
   live once, in 001. A channel spec says only what it captures and what its sighting stores, then
   points at 001.
-- **Status.** Keep it current: Draft → Approved → Implemented; device checklist open → Done.
-  Record decisions the owner confirms, with their date. The owner approves the spec before any
-  code is written.
+- **Status.** Keep the Status line current: Draft → Approved → Implemented; device checklist
+  open → Done. Once code exists, every FR and SC row carries a status: **Met** (unit-tested),
+  **Built** (implemented, device check open, naming the check), **Not met** or **Unmeasured**
+  (with the measured number or the reason). The owner approves the spec before any code is
+  written; record confirmed decisions with their date.
+- **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
+  `data-model.md`, `quickstart.md` (device checklist with a Result column), `tasks.md`. No
+  `checklists/` folder, no `contracts/` that copy signatures the code already holds (put
+  responsibilities in `plan.md`), no prefixed second set of files. `plan.md` is an approach, a
+  Constitution Check and a layout, without empty template fields, and never restates the spec.
+  `research.md` keeps decisions still in force and measurements, not the story of how they were
+  found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
+  keeps only the open ones.
 - **Revisiting.** Every FR and SC must be checked by a unit test, a device check in `quickstart.md`
   (which names the IDs it covers) or a task in `tasks.md`. `tools/spec_coverage.py` lists any that
   are not. When a spec changes, update the code with `/speckit-converge`; when the app changes,
@@ -389,6 +324,6 @@ Success criteria must be:
 
 ## Done When
 
-- [ ] Specification written to `SPEC_FILE` and validated against quality checklist
+- [ ] Specification written to `SPEC_FILE` and reviewed against the validation list
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
-- [ ] Completion reported to user with feature directory, spec file path, and checklist results
+- [ ] Completion reported to user with feature directory, spec file path, and validation result
