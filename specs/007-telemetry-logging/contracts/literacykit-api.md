@@ -30,7 +30,7 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
 }
 
 /// Files under Documents/Telemetry: `<id>.event.json` / `<id>.error.json`. Caps and evicts oldest
-/// on add (500 events, 200 errors). Mirrors FeedbackStore's file-per-entry shape (spec 002).
+/// on add (500 events, 200 errors). Mirrors FeedbackStore's file-per-entry shape (spec 007 US4).
 public struct TelemetryStore: Sendable {
     public static var app: TelemetryStore { get }   // Documents/Telemetry in the app container
     public init(folder: URL)
@@ -69,7 +69,7 @@ public struct CapturePipeline: Sendable {
 `Stage?` is `nil` when the error happens outside a named stage (shouldn't occur today, but keeps
 the hook honest rather than guessing a stage).
 
-## FeedbackStore changes (existing type, spec 002)
+## FeedbackStore changes (existing type, spec 007 US4)
 
 ```swift
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {

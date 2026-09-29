@@ -34,5 +34,5 @@
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
 - No [NEEDS CLARIFICATION] markers were needed: reasonable defaults were used for retention
   (bounded, oldest-evicted), transport (pull-only, no network in this feature), and relationship to
-  spec 002 (recent telemetry replaces the free-text timings field on reports) — all documented in
+  US4 (recent telemetry replaces the free-text timings field on reports) — all documented in
   Assumptions.
