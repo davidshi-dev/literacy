@@ -105,7 +105,6 @@ With no connection it stays on the phone and goes when the connection returns.
   deletes their images and marks them sent.
 - **FR-007**: Storage is capped by count per kind, oldest evicted first. Eviction runs while the
   app is open and idle (on open, periodically, after a capture closes), never while recording.
- 
 - **FR-008**: Filing a report attaches recent telemetry.
 - **FR-009**: Pulled output is structured: filterable by stage, outcome and time.
 - **FR-010**: The event includes collection (001 FR-021–FR-040): crop and collect results, words
