@@ -7,6 +7,8 @@ metadata:
   source: "templates/commands/converge.md"
 user-invocable: true
 disable-model-invocation: false
+model: claude-opus-5-5
+effort: high
 ---
 
 
