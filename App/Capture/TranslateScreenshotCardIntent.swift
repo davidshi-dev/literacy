@@ -157,7 +157,7 @@ final class CaptureCard {
 
     func turnPage(forward: Bool) {
         guard case .ready(let passages, _) = session?.state else { return }
-        let last = max(0, (passages.count - 1) / Self.pageSize)
+        let last = max(0, (passages.count { $0.isKept } - 1) / Self.pageSize)
         page = min(max(page + (forward ? 1 : -1), 0), last)
     }
 
@@ -183,7 +183,8 @@ final class CaptureCard {
     private static func canShow(_ session: CaptureSession) -> Bool {
         switch session.state {
         case .loading: false
-        case .ready: !session.prepared.isEmpty
+        // Everything rejected as pictures: nothing to prepare, the card just says so (spec 008).
+        case .ready(let passages, _): !session.prepared.isEmpty || !passages.contains(where: \.isKept)
         case .noLearnableText, .failed: true
         }
     }
@@ -200,7 +201,9 @@ final class CaptureCard {
             return CaptureCardView(result: .noLearnableText, stats: stats)
         case .failed(let message):
             return CaptureCardView(result: .failed(message), stats: stats)
-        case .ready(let passages, let availability):
+        case .ready(let all, let availability):
+            // Passages rejected as pictures aren't listed, only counted (spec 008 FR-008).
+            let passages = all.filter(\.isKept)
             let pages = max(1, (passages.count + Self.pageSize - 1) / Self.pageSize)
             let shown = passages.dropFirst(page * Self.pageSize).prefix(Self.pageSize)
             let rows = shown.map { passage in
@@ -208,8 +211,8 @@ final class CaptureCard {
                                     text: passage.text,
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
-            return CaptureCardView(result: .ready(availability), rows: Array(rows), stats: stats,
-                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
+            return CaptureCardView(result: .ready(availability), rows: Array(rows), hidden: session.hiddenCount,
+                                   stats: stats, page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
         }
     }
 }
@@ -238,6 +241,8 @@ struct CaptureCardView: View {
 
     let result: Outcome
     var rows: [Row] = []
+    /// Passages rejected as pictures, shown in the overlay after Open (spec 008 FR-008).
+    var hidden = 0
     var stats: String?
     var page: Page?
 
@@ -274,6 +279,10 @@ struct CaptureCardView: View {
                     }
                 }
                 if let page { pageControls(page) }
+                if hidden > 0 {
+                    Text("\(hidden) hidden as picture\(hidden == 1 ? "" : "s") — Open to see \(hidden == 1 ? "it" : "them")")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
             case .noLearnableText:
                 Text("No text to learn on this screen").font(.headline)
             case .failed(let message):

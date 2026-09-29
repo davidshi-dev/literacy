@@ -69,15 +69,15 @@ collects it (spec US1 1–3).
 - [x] T010 [US1] Implement T009 in `Sources/LiteracyKit/Capture/CaptureSession.swift` (reuse
   `collect` and `pipeline.retranslate`; no copy of either). Add `CollectionSummary` addition in
   `Sources/LiteracyKit/Vocabulary/VocabModels.swift` only if needed.
-- [ ] T011 [US1] Overlay in `App/Overlay/TranslatedScreenView.swift`: a rejected passage draws as a
+- [x] T011 [US1] Overlay in `App/Overlay/TranslatedScreenView.swift`: a rejected passage draws as a
   faint outline (no fill, no translation); tapping it calls `session.accept(id)` instead of opening
   the word sheet; after acceptance it behaves like any passage. When every passage is rejected,
   show a note that nothing was translated (spec edge case).
-- [ ] T012 [US1] Card in `App/Capture/TranslateScreenshotCardIntent.swift`: rows and paging use kept
+- [x] T012 [US1] Card in `App/Capture/TranslateScreenshotCardIntent.swift`: rows and paging use kept
   passages only; when `hiddenCount > 0` add one line "N hidden as pictures — Open to see them"
   (FR-008). When every passage is rejected, the card shows only that line. Open is unchanged (it
   already shows the overlay).
-- [ ] T013 [US1] `xcodegen generate` and the device build command from CLAUDE.md succeed.
+- [x] T013 [US1] `xcodegen generate` and the device build command from CLAUDE.md succeed.
 
 **Checkpoint**: US1 works end to end with the starting thresholds.
 

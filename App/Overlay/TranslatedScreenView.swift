@@ -105,7 +105,10 @@ struct TranslatedScreenView: View {
                                            height: Geometry.rect(passage.boundingBox, in: geo.size).height)
                                     .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
                                               y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
-                                    .onTapGesture { selected = passage }
+                                    .onTapGesture {
+                                        // A picture-like outline is kept on tap (spec 008 FR-004).
+                                        if passage.isKept { selected = passage } else { Task { await model.accept(passage.id) } }
+                                    }
                             }
                         }
                     }
@@ -127,6 +130,9 @@ struct TranslatedScreenView: View {
             ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
         case .noLearnableText:
             Text("No \(services.languages.learningName) text found").padding().background(.regularMaterial, in: .capsule).padding()
+        case .ready(let passages, _) where !passages.contains(where: \.isKept):
+            Text("Nothing translated: the \(services.languages.learningName) here looks like pictures. Tap an outline to translate it.")
+                .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
         case .ready(_, .installed) where model.translating:
             ProgressView("Translating…").font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
@@ -153,7 +159,11 @@ private struct PassageOverlay: View {
 
     var body: some View {
         Group {
-            if let translation = passage.translation {
+            if !passage.isKept {
+                // Looks like a picture (spec 008 FR-004): outlined, untranslated, tap to keep.
+                RoundedRectangle(cornerRadius: 3)
+                    .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            } else if let translation = passage.translation {
                 Text(translation)
                     .font(.system(size: 17))
                     .minimumScaleFactor(0.4)
@@ -168,7 +178,7 @@ private struct PassageOverlay: View {
         }
         .clipShape(.rect(cornerRadius: 3))
         .contentShape(.rect)
-        .accessibilityLabel(passage.translation ?? passage.text)
+        .accessibilityLabel(passage.isKept ? passage.translation ?? passage.text : "Picture: \(passage.text). Tap to translate.")
         .accessibilityAddTraits(.isButton)
     }
 }
