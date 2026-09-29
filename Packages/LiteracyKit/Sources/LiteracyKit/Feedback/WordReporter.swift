@@ -28,9 +28,11 @@ public struct WordReporter {
 
     /// `occasion`: the sighting being reported, nil for one without a screen image. `image`: the
     /// capture's original screen or the sighting's crop, saved as PNG. Throws before changing
-    /// anything if the report is incomplete.
+    /// anything if the report is incomplete. From a capture, `passages` and `translatedView` are the
+    /// rest of what every report carries then (006-error-and-feature-reports FR-005).
     public func file(_ report: WordReport, occasion: UUID?, image: Data?, appVersion: String,
-                     telemetry: [TelemetrySnapshotEntry]?) throws {
+                     telemetry: [TelemetrySnapshotEntry]?, passages: [CapturedPassage]? = nil,
+                     translatedView: Data? = nil) throws {
         let report = try check(report, occasion: occasion)
         let corrected = words(in: report)
 
@@ -59,7 +61,8 @@ public struct WordReporter {
                                    screen: report.source == .capture ? "Word sheet" : "To Learn",
                                    appVersion: appVersion, telemetry: telemetry)
         saved.word = report
-        try feedback.add(saved, attachment: image.flatMap(Crop.png))
+        saved.passages = passages
+        try feedback.add(saved, attachment: image.flatMap(Crop.png), translatedView: translatedView)
     }
 
     /// The report as it will be filed, or why it can't be: lets a screen catch a mistake before it

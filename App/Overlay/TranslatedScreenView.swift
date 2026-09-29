@@ -13,6 +13,8 @@ struct TranslatedScreenView: View {
     @State private var showOriginal = false
     @State private var holding = false
     @State private var selected: Passage?
+    /// The translated view as it was when the tapped passage's sheet opened, for a word report.
+    @State private var translatedView: Data?
     @State private var showSummary = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
@@ -50,7 +52,7 @@ struct TranslatedScreenView: View {
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        ReportButton(screen: "Translated screen", capture: true)
+                        ReportButton(screen: "Translated screen", capture: model)
                     }
                 }
         }
@@ -69,7 +71,7 @@ struct TranslatedScreenView: View {
             withAnimation { showSummary = false }
         }
         .sheet(item: $selected) { passage in
-            WordSheetView(passage: passage, capture: model, services: services)
+            WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView)
                 .presentationDetents([.medium, .large])
         }
     }
@@ -107,7 +109,7 @@ struct TranslatedScreenView: View {
                                               y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
                                     .onTapGesture {
                                         // A picture-like outline is kept on tap (008-recognition-quality FR-004).
-                                        if passage.isKept { selected = passage } else { Task { await model.accept(passage.id) } }
+                                        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
                                     }
                             }
                         }

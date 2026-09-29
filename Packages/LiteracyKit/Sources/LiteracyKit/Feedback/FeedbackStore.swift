@@ -17,7 +17,12 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public let createdAt: Date
     /// Set for kind `word` (008-recognition-quality FR-012); absent in older reports.
     public var word: WordReport?
+    /// The capture's passages when filed while one was showing (006-error-and-feature-reports FR-014). Cleared once the report is pulled.
+    public var passages: [CapturedPassage]?
+    /// `<id>.png` holds the capture's original screenshot (or a sighting's crop for a word report).
     public internal(set) var hasAttachment = false
+    /// `<id>-translated.png` holds the translated view (006-error-and-feature-reports FR-005).
+    public internal(set) var hasTranslatedView = false
     public internal(set) var pulled = false
 
     public init(id: UUID = UUID(), kind: Kind, description: String, expected: String?, screen: String,
@@ -49,12 +54,16 @@ public struct FeedbackStore: Sendable {
         FeedbackStore(folder: URL.documentsDirectory.appending(path: "Feedback"))
     }
 
-    public func add(_ report: FeedbackReport, attachment: Data?) throws {
+    public func add(_ report: FeedbackReport, attachment: Data?, translatedView: Data? = nil) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var report = report
         if let attachment {
             try attachment.write(to: imageURL(report.id), options: .atomic)
             report.hasAttachment = true
+        }
+        if let translatedView {
+            try translatedView.write(to: translatedURL(report.id), options: .atomic)
+            report.hasTranslatedView = true
         }
         try write(report)
     }
@@ -65,6 +74,7 @@ public struct FeedbackStore: Sendable {
 
     public func delete(_ report: FeedbackReport) throws {
         try? FileManager.default.removeItem(at: imageURL(report.id))
+        try? FileManager.default.removeItem(at: translatedURL(report.id))
         try FileManager.default.removeItem(at: jsonURL(report.id))
     }
 
@@ -84,13 +94,20 @@ public struct FeedbackStore: Sendable {
         try? Data(contentsOf: imageURL(report.id))
     }
 
+    public func translatedView(for report: FeedbackReport) -> Data? {
+        try? Data(contentsOf: translatedURL(report.id))
+    }
+
     /// Marks reports listed in `pulled.json` as pulled and deletes their images.
     public func applyPulledManifest() throws {
         guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
         let ids = Set(try JSONDecoder().decode([UUID].self, from: data))
         for var report in try all() where ids.contains(report.id) && !report.pulled {
             try? FileManager.default.removeItem(at: imageURL(report.id))
+            try? FileManager.default.removeItem(at: translatedURL(report.id))
             report.hasAttachment = false
+            report.hasTranslatedView = false
+            report.passages = nil
             report.pulled = true
             try write(report)
         }
@@ -102,6 +119,7 @@ public struct FeedbackStore: Sendable {
 
     private func jsonURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).json") }
     private func imageURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).png") }
+    private func translatedURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString)-translated.png") }
 }
 
 extension JSONEncoder {

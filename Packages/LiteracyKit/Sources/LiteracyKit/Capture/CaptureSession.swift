@@ -195,6 +195,16 @@ public final class CaptureSession {
         return records[index]
     }
 
+    /// What a report filed now carries from this capture (006-error-and-feature-reports FR-005, FR-014): the passages as
+    /// they are (translation and words when ready) and the original screenshot as PNG.
+    public func reportContent() -> ReportCapture {
+        guard case .ready(let passages, _) = state else { return ReportCapture(passages: [], original: Crop.png(image)) }
+        return ReportCapture(passages: passages.map { passage in
+            CapturedPassage(text: passage.text, translation: passage.translation, rejection: passage.rejection?.rawValue,
+                            words: tokens[passage.id].map { $0.map { CapturedWord(text: $0.text, readings: $0.readings) } })
+        }, original: Crop.png(image))
+    }
+
     /// Waits until collection into To Learn has finished (or returns at once if it never started).
     public func collection() async {
         await collecting?.value

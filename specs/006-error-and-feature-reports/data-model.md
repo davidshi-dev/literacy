@@ -11,7 +11,9 @@ and written by `FeedbackStore`.
 | `description`, `expected` | description required; expected result for bugs |
 | `screen`, `appVersion` | captured when Report is tapped |
 | `telemetry` | `[TelemetrySnapshotEntry]?`, a copy of the recent telemetry at filing time |
-| attachment | one screen image, optional (`hasAttachment`) |
+| attachment | the capture's original screenshot, optional (`hasAttachment`, `<id>.png`) |
+| translated view | the translated view, optional (`hasTranslatedView`, `<id>-translated.png`) |
+| `passages` | `[CapturedPassage]?`: each passage's text, translation, kept or rejection reason, and words (text, readings with reading aid and definitions) |
 | `pulled` | set once the wired pull has copied it and the phone has deleted the image |
 
 `TelemetrySnapshotEntry` is a small Codable projection of a telemetry event or error, not the full

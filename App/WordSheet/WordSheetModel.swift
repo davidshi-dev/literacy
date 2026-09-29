@@ -13,10 +13,14 @@ final class WordSheetModel {
     private let capture: CaptureSession
     private let services: AppServices
 
-    init(passage: Passage, capture: CaptureSession, services: AppServices) {
+    /// The translated view as it was when this sheet opened (006-error-and-feature-reports FR-005).
+    private let translatedView: Data?
+
+    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: Data?) {
         self.passage = passage
         self.capture = capture
         self.services = services
+        self.translatedView = translatedView
         tokens = capture.tokens[passage.id] ?? capture.language.segmenter.words(in: passage.text)
         refresh()
     }
@@ -70,7 +74,8 @@ final class WordSheetModel {
         TelemetryWriter.app.flush()
         do {
             try reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
-                              telemetry: try? TelemetryStore.app.recent(10))
+                              telemetry: try? TelemetryStore.app.recent(10),
+                              passages: capture.reportContent().passages, translatedView: translatedView)
             let words = reporter.words(in: report)
             tokens = words
             capture.tokens[passage.id] = words
