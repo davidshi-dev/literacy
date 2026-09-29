@@ -61,6 +61,19 @@ struct BacktestTests {
         #expect(results.allSatisfy { !$0.regression })
     }
 
+    /// FR-020: a replay runs the re-read a capture runs, so a misread it fixes passes.
+    @Test func aReplayIncludesTheReread() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = try add(.misread, "今天大气很好", correctedText: "今天天气很好", image: screen("今天大气很好"))
+        let recognizer = RereadingRecognizer(result: [Passage(text: "今天大气很好", boundingBox: .zero)],
+                                             corrected: "今天天气很好")
+
+        let results = try await Backtest(recognizer: recognizer, language: chinese)
+            .run(try Backtest.cases(in: folder), previous: [:])
+
+        #expect(status(results, id) == .pass)
+    }
+
     @Test func aCaseThatPassedBeforeAndFailsNowIsARegression() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let id = try add(.misread, "今天大气很好", correctedText: "今天天气很好", image: screen("今天大气很好"))

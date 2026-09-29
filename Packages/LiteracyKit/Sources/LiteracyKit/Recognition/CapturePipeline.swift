@@ -50,13 +50,18 @@ public struct CapturePipeline: Sendable {
                               onFirstTranslation: onFirstTranslation, onError: onError)
                 // The availability check (~200 ms on device) runs alongside recognition.
                 async let availabilityCheck = translator.availability()
-                let passages: [Passage]
+                var passages: [Passage]
                 do {
                     passages = try await recognizer.passages(in: image)
                 } catch {
                     return run.fail(.recognize, .recognize, error)
                 }
                 onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, done: passages.count))
+                let reread = await recognizer.reread(passages, in: image)
+                if reread.attempted > 0 {
+                    onStep(TelemetryStep(.reread, .succeeded, at: run.elapsed, done: reread.changed, total: reread.attempted))
+                }
+                passages = reread.passages
                 let reported = await availabilityCheck
                 onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, note: reported.rawValue))
                 guard !passages.isEmpty else {

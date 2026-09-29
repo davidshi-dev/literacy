@@ -2,7 +2,7 @@
 
 **Status**: Approved (owner, 2026-09-29). US1–US2 (FR-001–FR-008, SC-001–SC-004): code done,
 device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): built. US5 (FR-023–FR-027,
-SC-011–SC-014): Draft, awaiting owner approval.
+SC-011–SC-014): Approved (owner); code done, device checks D18–D19 open.
 **Depends on**: 001 (recognition, collection), 006 (reports), 007 (telemetry, debug mode), 009
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
@@ -132,8 +132,9 @@ display and positions stay those of the full screen. FR-023–FR-027, SC-011–S
   learning-language text and is not fully confident is read again from its box plus a margin;
   other passages are never re-read.
 - **FR-024**: A re-read never changes a passage's position, size or order.
-- **FR-025**: A passage takes the re-read text only if it has learning-language text and
-  confidence at least the first read's; otherwise the first text stays.
+- **FR-025**: A passage takes the re-read text only if it has learning-language text, confidence
+  at least the first read's and no more characters than the first text; otherwise the first text
+  stays.
 - **FR-026**: Translation, collection and display use the final text; the picture filter's
   decision is not revisited.
 - **FR-027**: The re-reads run alongside each other and the capture waits for them; the capture

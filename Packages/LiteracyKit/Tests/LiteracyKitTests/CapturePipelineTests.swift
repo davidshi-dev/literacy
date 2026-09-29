@@ -14,6 +14,18 @@ struct FakeRecognizer: TextRecognizing {
     func passages(in image: CGImage) async throws -> [Passage] { result }
 }
 
+/// A recognizer whose re-read corrects one passage's text.
+struct RereadingRecognizer: TextRecognizing {
+    let result: [Passage]
+    let corrected: String
+    func passages(in image: CGImage) async throws -> [Passage] { result }
+    func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
+        var fixed = passages
+        fixed[0] = Passage(id: fixed[0].id, text: corrected, boundingBox: fixed[0].boundingBox)
+        return RereadOutcome(passages: fixed, attempted: passages.count, changed: 1)
+    }
+}
+
 struct FakeTranslator: PassageTranslating {
     /// What the availability check reports.
     let status: TranslationAvailability
@@ -91,6 +103,28 @@ struct CapturePipelineTests {
             .ready([translated(a), b], translationAvailability: .installed),
             .ready([translated(a), translated(b)], translationAvailability: .installed),
         ])
+    }
+
+    /// Spec 008 FR-026, FR-027: the corrected text is what gets translated, and the step is recorded.
+    @Test func translatesTheRereadTextAndRecordsTheRereadStep() async throws {
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        let states = try await collect(pipeline, recorder)
+
+        let fixed = Passage(id: a.id, text: "改了", boundingBox: a.boundingBox)
+        #expect(states.last == .ready([translated(fixed), translated(b)], translationAvailability: .installed))
+        let reread = try #require(recorder.step(.reread))
+        #expect(reread.outcome == .succeeded && reread.done == 1 && reread.total == 2 && reread.atMs != nil)
+        let names = recorder.names
+        #expect(try #require(names.firstIndex(of: .recognize)) < #require(names.firstIndex(of: .reread)))
+    }
+
+    @Test func noRereadStepWhenNothingWasReread() async throws {
+        let recorder = Recorder()
+        _ = try await collect(CapturePipeline(recognizer: FakeRecognizer(result: [a]),
+                                              translator: FakeTranslator(status: .installed)), recorder)
+        #expect(recorder.step(.reread) == nil)
     }
 
     @Test func showsUntranslatedPassagesWhenPackMissing() async throws {

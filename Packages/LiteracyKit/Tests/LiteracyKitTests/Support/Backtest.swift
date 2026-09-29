@@ -84,7 +84,8 @@ struct Backtest {
     }
 
     private func keptTexts(in image: CGImage) async throws -> [String] {
-        try await recognizer.passages(in: image).filter(\.isKept).map { Self.normalized($0.text) }
+        let first = try await recognizer.passages(in: image)
+        return await recognizer.reread(first, in: image).passages.filter(\.isKept).map { Self.normalized($0.text) }
     }
 
     static func normalized(_ s: String) -> String { s.filter { !$0.isWhitespace } }

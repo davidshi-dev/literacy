@@ -1,4 +1,4 @@
-# Tasks: Recognition Quality — Picture Filter, Word Reports & Backtest
+# Tasks: Recognition Quality — Picture Filter, Word Reports, Backtest & Re-read
 
 **Input**: plan.md, research.md, data-model.md, contracts/literacykit-api.md, quickstart.md
 
@@ -206,6 +206,32 @@ fails the run (spec US4).
 
 ---
 
+## Phase 8: User Story 5 — re-read uncertain text (P1)
+
+- [x] T039 [US5] Failing tests in `Tests/LiteracyKitTests/PassageRereadTests.swift`: the re-read
+  wins only with learnable text and confidence ≥ the first (FR-025); box, size and order never
+  change (FR-024); rejected and fully confident passages are not re-read (FR-023); reads run
+  concurrently and one failing read keeps the first text.
+- [x] T040 [US5] `Sources/LiteracyKit/Recognition/PassageReread.swift` (rule + apply) and
+  `TextRecognizing.reread(_:in:)` with a default that returns the passages unchanged, until T039
+  passes.
+- [x] T041 [US5] Extract the padded region from `Crop.jpeg` into a shared helper; test-first in
+  `CropTests`. `VisionTextRecognizer.reread` crops each box with the margin and reads it; test on a
+  rendered synthetic screen in `VisionTextRecognizerTests`.
+- [x] T042 [US5] Failing pipeline tests with a fake recognizer: a `reread` step with `done` =
+  changed and `total` = attempted, and translation and collection use the final text (FR-026,
+  FR-027). Add `TelemetryStep.Name.reread`; run the step in `CapturePipeline` after recognize.
+- [x] T043 [US5] `Support/Backtest.swift` calls `reread` after `passages`; a `BacktestTests` case
+  proves a replay uses it (FR-020).
+- [x] T044 [US5] Run `swift test --filter Backtest` with and without the re-read on pulled
+  reports; record regressions (SC-011) and misreads gained (SC-012) in research.md R10.
+- [ ] T045 [US5] Device checks D18–D19 in quickstart.md; record each result there. Tune the margin
+  from the checks and record it in spec.md Assumptions. Never mark a check passed without running it.
+
+**Checkpoint**: `swift test` green; SC-011 measured; D18–D19 run on the iPhone.
+
+---
+
 ## Dependencies
 
 - Phase 1 blocks everything. US1 (Phase 2) before US2 (Phase 3): T016/T017 need `accept` and the
@@ -214,6 +240,7 @@ fails the run (spec US4).
 
 - US3: T022→T023, T024→T025, then T026→T027 (needs both), then T028–T030; T031–T033 any time.
 - US4: T035 needs T023 (report format); T036→T037.
+- US5: T039→T040, T041 (T040 first), T042→(T040), T043 needs T040–T041, T044 needs T043, T045 last.
 
 ## Parallel opportunities
 
