@@ -5,6 +5,7 @@ FR-007) are built and their device check has passed. Attaching the translated vi
 sent state (FR-006) and automatic delivery (US3, FR-008–FR-012, SC-003–SC-006) await owner approval
 and the server spec.
 **Depends on**: 007 (telemetry attached to a report), 001 FR-007 (screenshots stay on the phone).
+**Amended by**: 008 FR-009–FR-013 (a third kind, "word", filed from the word sheet and To Learn).
 
 The owner can file a bug report or a feature idea from any screen, with the context needed to act
 on it already attached. Reports are held on the phone until they reach the owner: automatically

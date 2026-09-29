@@ -5,7 +5,7 @@ import UIKit
 /// Ladybug toolbar button: snapshots the screen as it is now, then opens the report form.
 struct ReportButton: View {
     let screen: String
-    /// A capture is showing: its screen attaches by default (007 FR-018, constitution 4.1.0).
+    /// A capture is showing: its screen attaches by default (006 FR-005, constitution 4.1.0).
     var capture = false
     @State private var draft: ReportDraft?
 

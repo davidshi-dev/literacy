@@ -47,4 +47,4 @@ rejected per screenshot).
   From a worktree, point it at the main checkout's inbox:
   `BACKTEST_INBOX=/path/to/literacy/backlog/inbox swift test --filter runsEveryPulledReport`.
 - D16 Revert a fix that made a case pass, rerun: the run fails and names the case (SC-009).
-- D17 General Report while a capture is showing: "Attach this screen" is on by default (007 FR-018).
+- D17 General Report while a capture is showing: "Attach this screen" is on by default (006 FR-005).

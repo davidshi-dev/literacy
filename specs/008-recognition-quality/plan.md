@@ -67,7 +67,7 @@ Packages/LiteracyKit/Tests/LiteracyKitTests/
   Support/Backtest.swift + BacktestTests.swift (new; reads backlog/inbox/)
 App/WordSheet/WordReportView.swift      new form, used by the word sheet and To Learn
 App/WordSheet/WordSheetView.swift, App/ToLearn/EntryDetailView.swift   Report word entry points
-App/Feedback/ReportButton.swift         "Attach this screen" on by default (007 FR-018)
+App/Feedback/ReportButton.swift         "Attach this screen" on by default (006 FR-005)
 tools/backlog.py                        skip kind "word"
 ```
 

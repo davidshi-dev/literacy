@@ -2,7 +2,7 @@
 
 **Status**: Approved (owner, 2026-09-29). US1–US2 (FR-001–FR-008, SC-001–SC-004): code done,
 device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): not yet planned.
-**Depends on**: 001 (recognition, collection), 007 (telemetry, reports, debug mode), 009
+**Depends on**: 001 (recognition, collection), 006 (reports), 007 (telemetry, debug mode), 009
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
 Logos, icons and illustrations whose shapes look like characters were recognized as text and
@@ -17,7 +17,7 @@ thresholds are balanced against SC-001 and SC-002 (FR-005). Vertical text is out
 reads correctly on retest. Word reports cover all four mistake kinds (FR-010), can be filed from a
 capture and from To Learn (FR-009), and fix To Learn at once (FR-014–FR-017). Word reports and the
 backtest are part of this spec, not a separate one. A word report from a capture carries its screen
-automatically (007 FR-018; constitution 4.1.0).
+automatically (006 FR-005; constitution 4.1.0).
 
 ## User Stories
 
@@ -102,8 +102,8 @@ runs the backtest; it replays every reported mistake and names each one that has
   corrected split.
 - **FR-012**: A report keeps: kind, word, passage text and split as captured, the correction, the
   note, the passage's FR-007 numbers when known, the language pair, and an image — the full screen
-  from a capture (007 FR-018), else the sighting's crop.
-- **FR-013**: Word reports are saved, listed and delivered like other reports (007 FR-016–FR-025),
+  from a capture (006 FR-005), else the sighting's crop.
+- **FR-013**: Word reports are saved, listed and delivered like other reports (006 FR-002–FR-013),
   with kind "word".
 - **FR-014**: Not text removes that sighting from every word it produced; words left without
   sightings are removed (001 FR-030).
