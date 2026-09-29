@@ -1,13 +1,26 @@
 # literacy Constitution
 
+<!--
+Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
+- Principle I redefined: accounts, a server and payments may exist once a spec adds them. Only
+  what that spec names may leave the device. Captured content and word lists still never do.
+- Principle II unchanged (iOS only until a spec adds a platform).
+- Templates: none need changes now. Future plans' Constitution Check must list what each feature sends.
+-->
+
 ## Core Principles
 
 ### I. On-Device & Private by Default
 
 - Captured content (screenshots, recognized text, translations) MUST be processed and kept
-  on-device, and deleted within a reasonable, stated time. The only data that may leave the
-  device is telemetry and bug/feature reports, sent to the owner's own server once a spec adds
-  it.
+  on-device, and deleted within a reasonable, stated time. The To Learn list (words, sightings,
+  passages, crops, typed text) also stays on-device.
+- Data may leave the device only in these categories, sent to the owner's own server or a
+  payment provider once a spec adds them: telemetry and bug/feature reports; account identity;
+  competition activity (entries, scores, answers to server-provided questions); payment
+  references. Each spec MUST list exactly what it sends, and anything not listed stays on-device.
+- Accounts are for features that need other people or money. Gathering and local learning MUST
+  work without an account. Deleting an account MUST delete its server-side data.
 - Full screenshots and their translated renderings MUST live in memory only and are never
   written to disk or Photos. They MUST be discarded when the user leaves the view, when the
   next capture replaces them, or when the time limit set by the feature showing them passes,
@@ -26,7 +39,9 @@ nothing leaves the device and full screens are never kept. The owner accepts kee
 text and small crops, private ones included, on-device in exchange for zero-effort collection
 (v2.0.0, spec 003-auto-collect). Owner decision 2026-09-29: privacy means everything captured
 stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
-the exception (v3.0.0, spec 009-capture-card).
+the exception (v3.0.0, spec 009-capture-card). Owner decision 2026-09-29: accounts and a server
+will eventually be needed for competitions and payments; the line stays at private content, which
+never leaves the device (v4.0.0, docs/vision.md).
 
 ### II. iOS Native, Apple Frameworks First
 
@@ -100,4 +115,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 3.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29
+**Version**: 4.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29
