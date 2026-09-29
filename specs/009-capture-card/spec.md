@@ -1,6 +1,7 @@
 # Feature Specification: Capture Card (Stay in the Source App)
 
-**Feature Branch**: `008-capture-card` (developed on `return-to-source`) · **Created**: 2026-09-29
+**Feature Branch**: `009-capture-card` (developed on `return-to-source`; numbered 008 until
+`008-recognition-quality` landed first) · **Created**: 2026-09-29
 
 **Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open.
 Adds a second presentation beside 001's overlay; amends 001 FR-006 for card mode only. Relies on

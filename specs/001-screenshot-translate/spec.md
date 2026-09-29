@@ -3,7 +3,7 @@
 **Feature Branch**: `001-screenshot-translate` · **Created**: 2026-09-28
 
 **Status**: Implemented; device checklist open. Amended by 003 (automatic collection,
-familiarity), 005 (language pair; "Chinese"/"English" below mean learning/native language) and 008
+familiarity), 005 (language pair; "Chinese"/"English" below mean learning/native language) and 009
 (card mode: a second presentation over the source app, with its own FR-006 discard bound).
 
 **Input**: "On iOS, capture whatever is on screen with one press (Action button or Back Tap), show

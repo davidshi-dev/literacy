@@ -5,7 +5,7 @@ import LiteracyKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Spec 008: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
+/// Spec 009: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
 /// screenshot came from instead of bringing literacy to the front. The card appears once the
 /// passages are prepared (crops, text, reading) and fills in translations as they arrive via
 /// `CaptureCardSnippetIntent.reload()`.
@@ -24,7 +24,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
     }
 
     /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
-    /// button (spec 008 FR-014). Open closes the card and shows the capture in the overlay;
+    /// button (spec 009 FR-014). Open closes the card and shows the capture in the overlay;
     /// dismissing ends here. Waiting for the owner also keeps literacy running while the card
     /// fills in.
     @MainActor

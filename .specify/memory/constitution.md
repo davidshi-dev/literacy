@@ -26,7 +26,7 @@ nothing leaves the device and full screens are never kept. The owner accepts kee
 text and small crops, private ones included, on-device in exchange for zero-effort collection
 (v2.0.0, spec 003-auto-collect). Owner decision 2026-09-29: privacy means everything captured
 stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
-the exception (v3.0.0, spec 008-capture-card).
+the exception (v3.0.0, spec 009-capture-card).
 
 ### II. iOS Native, Apple Frameworks First
 
