@@ -1,4 +1,4 @@
-# Spec 004: literacy Keyboard
+# Spec 004: Keyboard Translate & Capture
 
 **Status**: Draft (not planned; needs owner approval). **Depends on**: 001 (collection rules, FR-021–FR-040), 005
 (language pair). Blocked until the shared-storage requirement (FR-020) can be met on the platform.

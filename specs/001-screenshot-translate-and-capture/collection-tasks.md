@@ -109,7 +109,7 @@ test, then implement). App/UI behaviour is verified by the device checklist in q
 
 ## Phase 8: Polish
 
-- [X] T026 [P] Mark superseded parts of `specs/001-screenshot-translate/spec.md` (then FR-010–FR-013b, FR-016/016a/018 tiers, SC-003) with "Superseded by 003-auto-collect"
+- [X] T026 [P] Mark superseded parts of `specs/001-screenshot-translate-and-capture/spec.md` (then FR-010–FR-013b, FR-016/016a/018 tiers, SC-003) with "Superseded by 003-auto-collect"
 - [X] T027 Run `swift test` and `xcodebuild` for generic iOS; both pass
 - [ ] T028 ⚑ Run quickstart D0 (back up the phone's store) **before** installing, then D1–D12 on the iPhone; record results in quickstart.md
 

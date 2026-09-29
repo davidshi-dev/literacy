@@ -1,4 +1,4 @@
-# Spec 001: Screenshot Capture & To Learn
+# Spec 001: Screenshot Translate & Capture
 
 **Status**: Implemented; device checklist open. **Amended by**: 005 (language pair: "learning
 language" and "native language" below are the pair the user chose), 009 (card mode, with its own

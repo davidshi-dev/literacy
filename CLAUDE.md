@@ -26,7 +26,7 @@ xcodegen generate                              # from the repo root, after editi
 xcodebuild -scheme Literacy -destination 'generic/platform=iOS' -derivedDataPath build build
 ```
 
-- Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard`).
+- Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard-translate-and-capture`).
   Build there before changing anything.
 - The on-device store holds the owner's real data, so a schema change needs a migration. No
   backup is needed before installing.
