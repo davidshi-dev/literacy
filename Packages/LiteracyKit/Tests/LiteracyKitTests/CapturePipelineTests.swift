@@ -21,11 +21,14 @@ struct FakeTranslator: PassageTranslating {
     var installed: Bool
     /// Stop after this many translations and wait until cancelled.
     var hangAfter: Int?
+    /// Wait this long before each translation.
+    var delay: Duration?
 
-    init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil) {
+    init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil) {
         self.status = status
         self.installed = installed ?? (status == .installed)
         self.hangAfter = hangAfter
+        self.delay = delay
     }
 
     func availability() async -> TranslationAvailability { status }
@@ -38,6 +41,7 @@ struct FakeTranslator: PassageTranslating {
                         try? await Task.sleep(for: .seconds(60))
                         return continuation.finish(throwing: CancellationError())
                     }
+                    if let delay { try? await Task.sleep(for: delay) }
                     continuation.yield((p.id, "EN:" + p.text))
                 }
                 continuation.finish()

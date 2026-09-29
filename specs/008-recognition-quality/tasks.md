@@ -58,7 +58,7 @@ collects it (spec US1 1–3).
   `skipped`; none at all → `.noLearnableText`; `retranslate` sends only kept passages.
 - [x] T008 [US1] Implement T007 in `Sources/LiteracyKit/Recognition/CapturePipeline.swift`
   (`recognize.done` stays kept + rejected — data-model "State rules").
-- [ ] T009 [US1] Failing tests in `Tests/LiteracyKitTests/CaptureSessionTests.swift`: collection
+- [x] T009 [US1] Failing tests in `Tests/LiteracyKitTests/CaptureSessionTests.swift`: collection
   gets only kept passages; `hiddenCount` = rejected not yet accepted; `accept(id)` clears the
   rejection, translates that passage (merged by id into `state`, other translations untouched),
   collects its words with `summary` counts adding up, decrements `hiddenCount`; `accept` on a kept
@@ -66,7 +66,7 @@ collects it (spec US1 1–3).
   kept and translated after later updates (the session re-applies accepted ids to every update);
   accepting with the pack missing still collects its words, leaves it untranslated and sets
   availability `.downloadable`.
-- [ ] T010 [US1] Implement T009 in `Sources/LiteracyKit/Capture/CaptureSession.swift` (reuse
+- [x] T010 [US1] Implement T009 in `Sources/LiteracyKit/Capture/CaptureSession.swift` (reuse
   `collect` and `pipeline.retranslate`; no copy of either). Add `CollectionSummary` addition in
   `Sources/LiteracyKit/Vocabulary/VocabModels.swift` only if needed.
 - [ ] T011 [US1] Overlay in `App/Overlay/TranslatedScreenView.swift`: a rejected passage draws as a

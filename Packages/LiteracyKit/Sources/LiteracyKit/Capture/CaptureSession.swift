@@ -33,6 +33,11 @@ public final class CaptureSession {
     public var tokens: [Passage.ID: [WordToken]] = [:]
     /// Debug mode's timing line: startup, each step, and the total so far.
     public private(set) var timings = ""
+    /// Passages rejected as pictures and not tapped (spec 008 FR-008).
+    public var hiddenCount: Int {
+        guard case .ready(let passages, _) = state else { return 0 }
+        return passages.count { !$0.isKept }
+    }
     /// Called after every change, for a view that isn't observing (the card's redraw).
     @ObservationIgnored public var onUpdate: (@MainActor () -> Void)?
 
@@ -48,6 +53,8 @@ public final class CaptureSession {
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
     @ObservationIgnored private var started = false
+    /// Passages the owner tapped to keep (spec 008 FR-004), re-applied to every streamed update.
+    @ObservationIgnored private var accepted: Set<Passage.ID> = []
 
     public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
                 store: VocabularyStore, telemetry: CaptureTelemetry) {
@@ -86,8 +93,8 @@ public final class CaptureSession {
                 switch update {
                 case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability):
-                    if case .loading = state { collect(passages) }
-                    state = .ready(passages, translationAvailability: availability)
+                    if case .loading = state { collect(passages.filter(\.isKept)) }
+                    state = .ready(merged(passages), translationAvailability: availability)
                 }
                 onUpdate?()
             }
@@ -114,13 +121,66 @@ public final class CaptureSession {
                 onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
             ) {
                 if case .ready(let passages, let availability) = update {
-                    state = .ready(passages, translationAvailability: availability)
+                    state = .ready(merged(passages), translationAvailability: availability)
                     onUpdate?()
                 }
             }
         } catch {
             state = .failed(error.localizedDescription)
         }
+    }
+
+    /// Keeps a passage that was rejected as a picture (spec 008 FR-004): translates it and adds its
+    /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage.
+    public func accept(_ id: Passage.ID) async {
+        guard case .ready(let passages, let availability) = state,
+              let passage = passages.first(where: { $0.id == id }), !passage.isKept else { return }
+        accepted.insert(id)
+        state = .ready(merged(passages), translationAvailability: availability)
+        onUpdate?()
+        var kept = passage
+        kept.rejection = nil
+        collect([kept])
+        let telemetry = telemetry
+        do {
+            for try await update in pipeline.retranslate(
+                [kept], onStep: telemetry.add,
+                onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
+            ) {
+                guard case .ready(let translated, let availability) = update,
+                      case .ready(let current, _) = state else { continue }
+                let translation = translated.first?.translation
+                state = .ready(current.map { $0.id == id ? Self.with(translation, $0) : $0 },
+                               translationAvailability: availability)
+                onUpdate?()
+            }
+        } catch {
+            // Recorded by the pipeline; the passage stays untranslated.
+        }
+        recordTranslations()
+    }
+
+    /// `incoming` with the owner's taps applied: an accepted passage stays kept and keeps the
+    /// translation it already has, whatever a stream that started before the tap says.
+    private func merged(_ incoming: [Passage]) -> [Passage] {
+        guard !accepted.isEmpty else { return incoming }
+        var current: [Passage.ID: Passage] = [:]
+        if case .ready(let passages, _) = state {
+            for passage in passages { current[passage.id] = passage }
+        }
+        return incoming.map { passage in
+            guard accepted.contains(passage.id) else { return passage }
+            var kept = passage
+            kept.rejection = nil
+            if kept.translation == nil { kept.translation = current[passage.id]?.translation }
+            return kept
+        }
+    }
+
+    private static func with(_ translation: String?, _ passage: Passage) -> Passage {
+        var passage = passage
+        passage.translation = translation ?? passage.translation
+        return passage
     }
 
     /// Waits until collection into To Learn has finished (or returns at once if it never started).
@@ -134,7 +194,9 @@ public final class CaptureSession {
     private func collect(_ passages: [Passage]) {
         let (image, language, telemetry) = (image, language, telemetry)
         telemetry.collectStarted()
+        let previous = collecting
         collecting = Task {
+            await previous?.value
             let occasions = await Task.detached(priority: .userInitiated) {
                 Collector.occasions(for: passages, in: image, language: language)
             }.value
@@ -147,7 +209,10 @@ public final class CaptureSession {
             }
             onUpdate?()
             do {
-                let summary = try store.collect(occasions, language: language, native: native)
+                var summary = try store.collect(occasions, language: language, native: native)
+                if let earlier = self.summary {
+                    summary = CollectionSummary(words: earlier.words + summary.words, new: earlier.new + summary.new)
+                }
                 self.summary = summary
                 telemetry.collected(summary)
                 telemetry.add(TelemetryStep(.collect, .succeeded, at: telemetry.elapsed, done: summary.words))
