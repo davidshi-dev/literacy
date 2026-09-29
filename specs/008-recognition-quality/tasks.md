@@ -135,23 +135,23 @@ saved as a report of kind "word" (FR-009–FR-018).
 **Independent Test**: In To Learn, report a word from a logo as not text; its sighting is gone and
 Reports lists a word report with the crop (spec US3).
 
-- [ ] T022 [US3] Failing tests in `Tests/LiteracyKitTests/FeedbackStoreTests.swift`: a report of
+- [x] T022 [US3] Failing tests in `Tests/LiteracyKitTests/FeedbackStoreTests.swift`: a report of
   kind `.word` with a `WordReport` (fields per data-model.md) round-trips with its attachment; a
   report JSON without `word` still decodes.
-- [ ] T023 [US3] Implement `WordReport` in `Sources/LiteracyKit/Feedback/WordReport.swift` and
+- [x] T023 [US3] Implement `WordReport` in `Sources/LiteracyKit/Feedback/WordReport.swift` and
   `FeedbackReport.Kind.word` + `word: WordReport?` in `Sources/LiteracyKit/Feedback/FeedbackStore.swift`.
-- [ ] T024 [US3] Failing tests in `Tests/LiteracyKitTests/VocabularyStoreTests.swift`:
+- [x] T024 [US3] Failing tests in `Tests/LiteracyKitTests/VocabularyStoreTests.swift`:
   `removeOccasion` unlinks the occasion from every entry, removes entries left with no sightings,
   keeps entries with other sightings, deletes the occasion; `replaceText` sets text and reading and
   moves sightings from old to new words, removing emptied entries; unknown id is a no-op.
-- [ ] T025 [US3] Implement both in `Sources/LiteracyKit/Vocabulary/VocabularyStore.swift` (reuse the
+- [x] T025 [US3] Implement both in `Sources/LiteracyKit/Vocabulary/VocabularyStore.swift` (reuse the
   link/unlink/orphan logic of `correct`; no copy).
-- [ ] T026 [US3] Failing tests in `Tests/LiteracyKitTests/WordReporterTests.swift` (in-memory store,
+- [x] T026 [US3] Failing tests in `Tests/LiteracyKitTests/WordReporterTests.swift` (in-memory store,
   temp `FeedbackStore`): not text → sighting removed + report saved with image; misread → text
   replaced + report; misread with no learnable text → saved as not text; split → sightings follow
   `correctedSplit`; a split that doesn't join to the same characters throws and changes nothing;
   meaning → store unchanged + report; `occasion: nil` (keyboard) allows only meaning.
-- [ ] T027 [US3] Implement `WordReporter` in `Sources/LiteracyKit/Feedback/WordReporter.swift`; a
+- [x] T027 [US3] Implement `WordReporter` in `Sources/LiteracyKit/Feedback/WordReporter.swift`; a
   JPEG crop is stored as PNG (helper in `Sources/LiteracyKit/Imaging/Crop.swift`, with a test in
   `CropTests.swift`).
 - [ ] T028 [US3] `App/WordSheet/WordReportView.swift`: kind picker (keyboard sightings: meaning

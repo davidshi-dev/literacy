@@ -123,7 +123,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
 
 /// One recognized passage, as numbers only (spec 008 FR-007, 007 FR-005): built from a `Passage`
 /// without keeping any of its text.
-public struct PassageRecord: Codable, Sendable, Equatable {
+public struct PassageRecord: Codable, Sendable, Hashable {
     public let confidence: Float
     /// Height ÷ the screen's median line height, to 2 decimals.
     public let relativeHeight: Double

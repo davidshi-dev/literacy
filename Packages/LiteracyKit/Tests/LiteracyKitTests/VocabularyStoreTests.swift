@@ -147,3 +147,47 @@ struct VocabularyStoreDiskTests {
         #expect(try VocabularyStore.local(at: url).count() == 1)
     }
 }
+
+/// Spec 008 US3: word reports fix To Learn (FR-014, FR-015).
+@MainActor
+struct ReportFixTests {
+    let store: VocabularyStore
+
+    init() throws {
+        store = try VocabularyStore.inMemory()
+    }
+
+    @Test func removingAnOccasionDropsItsSightingsAndEmptiedWords() throws {
+        let logo = Words.occasion([Words.coffee, Words.weather], text: "咖啡天气")
+        try store.collect([logo, Words.occasion([Words.weather, Words.today])])
+
+        try store.removeOccasion(logo.id)
+
+        #expect(try store.entry(for: "咖啡") == nil)
+        #expect(try store.entry(for: "天气")?.sightingCount == 1)
+        #expect(try store.entry(for: "今天")?.sightingCount == 1)
+        #expect(try store.occasionCount() == 1)
+    }
+
+    @Test func replacingTextMovesSightingsToTheCorrectedWords() throws {
+        let misread = Words.occasion([Words.coffee, Words.today], text: "今天咖啡")
+        try store.collect([misread, Words.occasion([Words.today], text: "今天")])
+
+        try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.today, Words.weather],
+                              reading: "jīntiān tiānqì", language: Words.chinese.id, native: "en")
+
+        #expect(try store.entry(for: "咖啡") == nil)
+        let weather = try #require(try store.entry(for: "天气"))
+        #expect(weather.occasions.map(\.text) == ["今天天气"])
+        #expect(weather.occasions.first?.reading == "jīntiān tiānqì")
+        #expect(try store.entry(for: "今天")?.sightingCount == 2)
+    }
+
+    @Test func unknownOccasionIsANoOp() throws {
+        try store.collect([Words.occasion([Words.weather])])
+        try store.removeOccasion(UUID())
+        try store.replaceText(occasion: UUID(), with: "今天", words: [Words.today], reading: nil,
+                              language: Words.chinese.id, native: "en")
+        #expect(try store.count() == 1)
+    }
+}

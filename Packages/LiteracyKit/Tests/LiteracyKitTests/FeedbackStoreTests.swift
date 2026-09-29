@@ -60,4 +60,30 @@ struct FeedbackStoreTests {
         #expect(try store.all().isEmpty)
         try store.applyPulledManifest()
     }
+
+    // Spec 008 US3: word reports.
+    @Test func storesAWordReportWithItsImage() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let word = WordReport(mistake: .misread, word: "大气", passageText: "今天大气很好", split: ["今天", "大气", "很", "好"],
+                              correctedText: "今天天气很好", correctedSplit: nil, note: "天 not 大",
+                              numbers: PassageRecord(confidence: 0.5, relativeHeight: 1, characters: 6, kept: true, reason: nil),
+                              languagePairID: "zh-Hans>en", source: .capture)
+        var r = report("")
+        r.kind = .word
+        r.word = word
+        try store.add(r, attachment: Data([7]))
+        let saved = try #require(try store.all().first)
+        #expect(saved.kind == .word)
+        #expect(saved.word == word)
+        #expect(store.attachment(for: saved) == Data([7]))
+    }
+
+    @Test func reportsWrittenBeforeWordReportsStillDecode() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.add(report("old bug"), attachment: nil)
+        let json = try String(contentsOf: try #require(FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first),
+                              encoding: .utf8)
+        #expect(!json.contains("\"word\""))
+        #expect(try store.all().first?.word == nil)
+    }
 }

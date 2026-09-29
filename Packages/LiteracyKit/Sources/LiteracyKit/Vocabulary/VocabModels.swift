@@ -73,7 +73,7 @@ public enum SchemaV2: VersionedSchema {
     @Model
     public final class Occasion {
         @Attribute(.unique) public private(set) var id: UUID
-        public private(set) var text: String
+        public internal(set) var text: String
         /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for 001
         /// imports and for languages without a separate reading.
         public internal(set) var reading: String?

@@ -45,3 +45,13 @@ struct CropTests {
         #expect(thumbnail.width == 200 + 2 * Crop.padding)
     }
 }
+
+struct CropPNGTests {
+    /// Spec 008 R6: report images are stored as PNG, whatever they came as.
+    @Test func reencodesAJPEGCropAsPNG() throws {
+        let image = TextImage.render([("好", CGPoint(x: 10, y: 10))], size: CGSize(width: 100, height: 100))
+        let jpeg = try Crop.jpeg(from: image, box: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let png = try #require(Crop.png(jpeg))
+        #expect(png.starts(with: [0x89, 0x50, 0x4E, 0x47]))
+    }
+}
