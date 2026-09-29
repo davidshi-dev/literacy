@@ -63,6 +63,23 @@ The text the user typed after `/speckit-specify` in the triggering message **is*
 
 Given that feature description, do this:
 
+0. **Fit check: prefer changing a spec over adding one.** Before creating a folder, list `specs/`
+   and read the Status line and requirements of every spec that could own the behaviour (same
+   user-facing area, same pipeline stage, same screen or channel). A new spec is the last resort.
+   Choose, in this order, and tell the owner which you chose and why in one line:
+   1. **Edit an existing spec in place**: the behaviour belongs to a spec's area. Add or change its
+      FRs/SCs (Project Spec Style: no history wording, fill gaps by splitting, never renumber), and
+      set its Status back to Draft if it was Approved or Implemented.
+   2. **Generalise an existing spec**: two specs would now say similar things (a second language, a
+      second trigger, a second channel). Widen the existing wording and put the difference in one
+      place, as the "Capture channels" rule does for 001. Never copy.
+   3. **New spec**: only when the behaviour has its own user story, its own success criteria and
+      no existing spec can hold it without becoming unfocused or past ~150 lines. Say which specs
+      you considered and why each didn't fit.
+   Ask the owner (one question, options with the implication of each) only if two options both
+   fit. When editing or generalising, skip steps 1-3 below (no new folder, no new number), keep
+   the spec's folder, and continue from step 4.
+
 1. **Generate a concise short name** (2-4 words) for the feature:
    - Analyze the feature description and extract the most meaningful keywords
    - Create a 2-4 word short name that captures the essence of the feature
@@ -206,6 +223,10 @@ Report completion to the user with:
 These rules apply to every spec in this repo, whenever it is written or edited, and win over the
 spec template's wording and over the generic guidance below.
 
+- **Fewer, broader specs.** One spec per user-facing area, not per change. A tweak, fix or
+  improvement to something a spec already covers is an edit to that spec. A new spec needs a
+  reason no existing spec can hold it (see step 0). Two specs that overlap are merged or
+  generalised, and rewritten as if for the first time.
 - **What and why, not how.** Describe what the user does and sees. Types, file paths, APIs and
   framework names belong in `plan.md`, `research.md` or `data-model.md`.
 - **Platform-neutral.** Use generic terms such as "capture trigger", "system translation data",
@@ -228,26 +249,32 @@ spec template's wording and over the generic guidance below.
   by", "revised", "formerly", "replaces the earlier…", "merged from…", no superseded stubs, no
   migration or ID-map notes. When a decision changes a requirement, edit it in place; delete
   removed requirements, stories and success criteria outright. When specs merge, rewrite the
-  result from scratch as one spec. Cite another spec (`001 FR-024`) only for a real dependency,
-  never to restate it.
+  result from scratch as one spec.
+- **No dates.** Specs carry no dates: not in Decisions, Status, results or measurements. Git has
+  them.
+- **Few cross-references, full names.** Reference another spec only when this one truly depends on
+  its behaviour, never to restate, explain or credit it. Write the folder's full name and the ID,
+  `001-screenshot-translate-and-capture FR-024`, never "spec 001" or "001 FR-024", so a rename or
+  renumber is one find-and-replace. Prefer moving the shared rule into one spec and having the
+  others not mention it at all.
 - **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
   `tasks.md`, `quickstart.md`, code comments and tests in the same change. Don't renumber an
   FR/SC/story that something else cites; fill a gap by splitting a requirement.
 - **Layout.** Title `# Spec NNN: Name`; a Status line (status, depends on); 2-4 sentences of what
-  and why; dated **Decisions** (owner decisions only, no change history); `## User Stories` (as
+  and why; **Decisions** (owner decisions only, undated, no change history); `## User Stories` (as
   above); `## Edge Cases`; `## Requirements` (FR- tables grouped, with a Status column once
   built); `## Success Criteria` (SC- table, same); `## Assumptions`; `## Platform Notes (iOS)`.
   Background, spike findings and measurements go in `research.md`.
 - **Capture channels.** Each way of collecting words (reading, viewing, listening, writing) is its
   own spec, named `NNN-<channel>-capture` (001 and 004 are `…-translate-and-capture`). The rules
   every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
-  live once, in 001. A channel spec says only what it captures and what its sighting stores, then
-  points at 001.
+  live once, in `001-screenshot-translate-and-capture`. A channel spec says only what it captures
+  and what its sighting stores, and names that spec once, in its Status line.
 - **Status.** Keep the Status line current: Draft → Approved → Implemented; device checklist
-  open → Done. Once code exists, every FR and SC row carries a status: **Met** (unit-tested),
+  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test or device check),
   **Built** (implemented, device check open, naming the check), **Not met** or **Unmeasured**
   (with the measured number or the reason). The owner approves the spec before any code is
-  written; record confirmed decisions with their date.
+  written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
   `data-model.md`, `quickstart.md` (device checklist with a Result column), `tasks.md`. No
   `checklists/` folder, no `contracts/` that copy signatures the code already holds (put

@@ -17,7 +17,7 @@ only renders session state. All domain logic is in `LiteracyKit`, tested with `s
 - **Corrections**: `correct(occasion:removing:adding:)` moves this passage's sightings and removes
   entries left with none (R3).
 - **Language**: learnability, search, reading aids and segmentation go through `LearningLanguage`
-  (005); the store makes no Chinese-specific decision. Each (learning, native) pair is its own list.
+  (005-language-selection); the store makes no Chinese-specific decision. Each (learning, native) pair is its own list.
 
 ## Constitution Check (v4.0.0)
 

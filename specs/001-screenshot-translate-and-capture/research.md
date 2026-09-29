@@ -36,7 +36,7 @@ app and arrives in < 1 s (D2).
 - Collection runs once, on the first recognition result, off the main actor except the single
   save (all-or-nothing). It continues if the view closes.
 
-## R4. Translation latency (iPhone 15 Pro Max, debug, 2026-09-28)
+## R4. Translation latency (iPhone 15 Pro Max, debug build)
 
 | Case | Time |
 |---|---|
@@ -52,7 +52,7 @@ strategy give ≤ 20%. Decision: warm the model at launch and stream translation
 Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. SC-001 is not met
 for 12+ lines; the screen is usable from ~1.3 s.
 
-## R5. Recognition sample (simulator, 2026-09-28)
+## R5. Recognition sample (simulator)
 
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled
 sample). SC-002/SC-004 need the owner's 20 labelled screenshots in

@@ -1,43 +1,28 @@
-# Data Model: On-Device Telemetry & Diagnostic Logging
+# Data Model
 
-No SwiftData/UserDefaults model. Two file-backed entities under `Documents/Telemetry/`, one JSON
-file per instance (`<uuid>.json`), read/written by `TelemetryStore` (see contracts).
+File-backed under `Documents/Telemetry/`, one `<uuid>.json` per instance, read and written by
+`TelemetryStore`.
 
-## TelemetryEvent (one per capture attempt — FR-001)
+## TelemetryEvent (one per capture)
 
-| Field | Type | Rule |
-|---|---|---|
-| `id` | UUID | primary key / filename |
-| `createdAt` | Date | ISO-8601 encoded |
-| `languagePairID` | String | e.g. `"zh-Hans>en"`; identifiers only, never display names or text (R4) |
-| `stages` | `[Stage: Duration]` (encoded as array of `{stage, milliseconds}`) | one entry per `CapturePipeline.Stage` reached before completion/failure |
-| `passageCount` | Int | 0 for `.noLearnableText` |
-| `outcome` | `Outcome` | `.ready`, `.noLearnableText`, or `.failed` |
-| `appVersion` | String | same format as `FeedbackReport.appVersion` |
+| Field | Rule |
+|---|---|
+| `id`, `createdAt` | UUID (filename); ISO-8601 date |
+| `languagePairID` | e.g. `"zh-Hans>en"`; identifiers only |
+| steps | recognize, availability, translate, crop, collect: outcome, end time, done/total |
+| `passageCount` | 0 for `noLearnableText` |
+| `outcome` | succeeded, partial, noLearnableText, failed, cancelled or interrupted; derived from the steps |
+| `appVersion` | same format as a report's |
+| collection | words collected and new |
 
-## TelemetryErrorEntry (one per handled error — FR-002)
+## TelemetryErrorEntry (one per handled error)
 
-| Field | Type | Rule |
-|---|---|---|
-| `id` | UUID | primary key / filename |
-| `createdAt` | Date | ISO-8601 encoded |
-| `stage` | `CapturePipeline.Stage?` | which stage the error occurred in, if known |
-| `message` | String | ≤ 200 chars, built from the error's type/description only — never from passage/recognized text (R4, FR-005) |
-| `languagePairID` | String | same as above |
-| `appVersion` | String | |
+`id`, `createdAt`, `stage?`, `message` (≤ 200 characters, from the error only), `languagePairID`,
+`appVersion`.
 
-## Shared
+## TelemetrySnapshotEntry (read API, not a file)
 
-- **`Outcome`**: `ready`, `noLearnableText`, `failed` — mirrors `CaptureViewModel.State` cases
-  minus `.loading`.
-- **Cap**: `TelemetryStore` keeps at most 500 `TelemetryEvent` and 200 `TelemetryErrorEntry` files;
-  `add` evicts the oldest of that kind first once over cap (R2, FR-007).
+`createdAt` and a one-line `summary`, e.g. `"capture recognize 210ms translate 640ms · 4 passages ·
+succeeded"` or `"error @translate: <message>"`.
 
-## TelemetrySnapshotEntry (read API for spec 006's report attachment)
-
-A small Codable projection returned by `TelemetryStore.recent(_:)`; not a separate file:
-
-| Field | Type | Rule |
-|---|---|---|
-| `createdAt` | Date | copied from the source event/error |
-| `summary` | String | one line, e.g. `"capture recognize 210ms translate 640ms · 4 passages · ready"` or `"error @translate: <message>"` |
+Cap: at most 500 events and 200 errors; the oldest of a kind is evicted first.

@@ -154,6 +154,7 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 #### E2. Spec Style (literacy)
 
 - Run `tools/spec_coverage.py` and report every FR/SC in a non-Draft spec that no quickstart or tasks file covers
+- Flag a spec whose behaviour an existing spec already covers or could hold (a second spec for the same area, pipeline stage or screen; a variant that should generalise an existing spec instead of copying it), per "Fewer, broader specs" in the `speckit-specify` skill
 - Flag spec text that breaks "Project Spec Style" in the `speckit-specify` skill: history wording ("amended by", "revised", "formerly", superseded stubs), Chinese-specific terms outside examples and Platform Notes, platform or implementation detail outside Platform Notes, requirements longer than one sentence, capture-channel specs that restate 001's collection rules instead of pointing at them
 
 #### F. Inconsistency

@@ -1,109 +1,33 @@
-# Research: Telemetry
+# Research
 
-## R1 — Store shape: one JSON file per entry vs. an append-only log
+## R1. One JSON file per entry
 
-**Decision**: reuse the `FeedbackStore` shape exactly — one small JSON file per event/error under
-`Documents/Telemetry/`, named `<uuid>.json`, no attachments. `TelemetryStore.all()` lists and
-decodes them; `TelemetryStore.recent(_:)` returns the newest N for spec 006 to attach to a report.
+Each event and error is one small file, `<uuid>.json`, written atomically. A crash right after an
+event keeps it, a pull sees a consistent snapshot even mid-write, and capping evicts whole entries.
+A single append-only log has no atomic per-entry write and no entry-level cap; SwiftData is
+unnecessary because the only queries are "recent N" and "all".
 
-**Rationale**: `FeedbackStore` already solves "durable, crash-safe, pullable via `devicectl`,
-readable off-device" (US4). A per-file write is a single atomic `Data.write(options:.atomic)`
-— no partial-write risk from a shared log file being appended to mid-capture, which matters because
-FR-003 requires surviving a crash right after the event and the edge case requires the pull tool to
-see a consistent snapshot even mid-write. `Diagnostics.append`'s single growing `diagnostics.log`
-file does not give atomicity per entry and has no cap (edge case: unbounded growth).
+## R2. Cap by count
 
-**Alternatives**: a single append-only `.log` file (rejected: no atomic per-entry write, harder to
-cap by evicting the oldest *entries* rather than truncating bytes); SQLite/SwiftData (rejected:
-constitution III keeps LiteracyKit's storage simple/file-based where SwiftData isn't already
-justified — the reports' precedent (US4) is files, and telemetry has no need for queries beyond "recent N"
-and "all").
+At most 500 events and 200 errors, oldest evicted first. Count bounds storage predictably (a few
+hundred bytes each, well under 1 MB) where an age window would not, and 500 events is roughly a
+week of heavy use. Eviction is a separate maintenance pass while the app is open and idle, never
+during recording.
 
-## R2 — Bounding storage (FR-007)
+## R3. Content restriction is structural
 
-**Decision**: cap by count, not age — `TelemetryStore` keeps at most 500 events and 200 errors
-(separate counters; errors are rarer and worth keeping longer between pulls). On `add`, if the
-folder holds more than the cap for that kind, delete the oldest (by `createdAt`, read from the
-already-decoded list) until back at the cap. This bounds worst-case disk to a small, fixed number
-of tiny JSON files regardless of how long the owner goes between pulls (edge case in spec).
+`TelemetryEvent` and `TelemetryErrorEntry` have no field that could hold passage text, a crop or a
+screenshot. Their strings are a stage name, a language-pair id (`"zh-Hans>en"`) and a message
+capped at 200 characters built from the error type. A free-form metadata bag was rejected because
+nothing would stop a call site from putting text in it.
 
-**Rationale**: count is simpler to reason about and test than a time window, and directly bounds
-storage (SC-004) without a background sweep — eviction happens inline on write, same as
-`FeedbackStore.applyPulledManifest` does its cleanup inline. 500 events covers roughly a week of
-heavy real-device use (the owner's stated new pattern) at well under 1 MB total (each event is a
-few hundred bytes of JSON).
+## R4. Where the event is written
 
-**Alternatives**: age-based (e.g. "keep 30 days") — rejected because a burst of heavy use (exactly
-the scenario motivating this feature) could still grow unbounded within the window; a fixed byte
-budget — rejected as harder to keep predictable across JSON's variable-length fields (error
-messages).
+`CapturePipeline` stays a recognize → translate stream and reports through callbacks;
+`CaptureSession` already sees the whole capture, so it builds and writes the event.
 
-## R3 — Where the event is written (pipeline vs. view model)
+## R5. Pull mechanism
 
-**Decision**: `CapturePipeline` stays focused on stage timings via its existing `report` callback
-and gains a second callback, `onError: @Sendable (Stage, Error) -> Void`, fired from its single
-`catch` right before re-throwing. `CaptureViewModel.load()` — which already assembles the full
-picture (stage laps, passage count, language pair is known to `AppServices`) — is what actually
-constructs and writes the `TelemetryEvent`/`TelemetryErrorEntry`, replacing its `Diagnostics.append`
-call in the existing `defer` block.
-
-**Rationale**: `CapturePipeline` is a LiteracyKit type that doesn't know the active language pair's
-display identity or hold a `TelemetryStore` reference (constitution III: UI-adjacent wiring stays
-in the app target; the pipeline stays a pure recognize→translate stream). `CaptureViewModel`
-already has a `defer` block computing exactly this data (`App/Overlay/CaptureViewModel.swift:40-51`)
-— extending it is the smallest change, and per-stage failure detail (FR-002) comes from the new
-`onError` hook rather than parsing `error.localizedDescription` after the fact.
-
-**Alternatives**: writing inside `CapturePipeline` itself — rejected, would require injecting a
-store/language-pair into a package that currently has neither, widening its surface for one
-call site.
-
-## R4 — Content restriction enforcement (FR-005)
-
-**Decision**: `TelemetryEvent`/`TelemetryErrorEntry` are structs whose only string-typed fields are
-a `stage` enum raw value, a `languagePairID` (e.g. `"zh-Hans>en"`, an id not display text), and — for
-errors only — `message: String` capped at 200 characters and built from `String(describing: error)`
-/ a fixed short literal, never from passage or recognized text. There is no field on either type
-that *could* hold a passage's `.text`, a crop, or a screenshot — the types are constructed without
-ever being passed a `Passage` or `CGImage`, so the restriction is structural, not a filtering step
-that could be forgotten.
-
-**Rationale**: FR-005 and SC-005 ask for a guarantee, not a best effort. Making it a type-level
-impossibility (the constructor never accepts passage/image data) is stronger than "remember not to
-log the text" and matches how `FeedbackStore`'s image attachment is opt-in and separate rather than
-mixed into the same struct.
-
-**Alternatives**: a general-purpose `[String: String]` metadata bag (rejected: nothing stops a
-future call site from putting passage text in it — fails the "structural" bar).
-
-## R5 — Relationship to `Diagnostics.swift` and the translation benchmark
-
-**Decision**: `TelemetryEvent` fully supersedes `Diagnostics.append("capture " + timings)`
-(`App/Overlay/CaptureViewModel.swift:49`) and `App/Diagnostics.swift` is deleted. The two benchmark
-call sites (`App/LiteracyApp.swift:31`, `App/Setup/SetupView.swift:46`,
-`Diagnostics.append("benchmark\n" + ...)`) are left as `os.Logger` output only (they already log
-there too) — the one-time startup/setup translation benchmark is a developer-facing warm-up
-measurement, not a per-capture event or error, and doesn't fit `TelemetryEvent`'s shape. It's out of
-this feature's scope per the constitution's "one channel at a time" (V); if the owner wants it
-pullable later, that's a one-line addition once `TelemetryStore` exists, not a blocker now.
-
-**Rationale**: keeps one store instead of two competing pullable logs (Assumptions: "existing
-DEBUG-only Diagnostics.swift ... is superseded"). Avoids scope creep into a new "benchmark event"
-type the spec never asked for.
-
-**Alternatives**: keep `Diagnostics.swift` running in parallel — rejected, directly contradicts the
-Assumptions section and would leave two pull tools reporting overlapping capture timings.
-
-## R6 — Pull mechanism (FR-006)
-
-**Decision**: `tools/pull_telemetry.sh`, a near-copy of `tools/pull_diagnostics.sh`'s `devicectl
-device copy from` invocation, pointed at `Documents/Telemetry` (a directory, not a single file) and
-copying the whole folder to a local temp dir before printing/summarizing it. 
-
-**Rationale**: matches the existing owner workflow exactly (spec Assumptions) and constitution's
-"iOS native... system frameworks" doesn't apply to the Mac-side tool, so mirroring the two existing
-scripts is the established pattern rather than a new one.
-
-**Alternatives**: extend `pull_diagnostics.sh` to also grab `Documents/Telemetry` — rejected, mixes
-two different owners' folders (Diagnostics.swift is being removed per R5) into one script's
-purpose; a dedicated script is clearer once Diagnostics.swift is gone.
+`tools/pull_telemetry.sh` copies `Documents/Telemetry` with `devicectl device copy from` and
+summarizes it, matching the other pull script. Debug-mode benchmark results are recorded as
+telemetry rather than a second log.

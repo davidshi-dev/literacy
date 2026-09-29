@@ -1,19 +1,17 @@
 # Spec 001: Screenshot Translate & Capture
 
 **Status**: Implemented · not done: device checklist unrun, SC-001 not met, SC-002/SC-004 unmeasured
-(see Status column and `quickstart.md`). **Depends on**: 005 (language pair).
+(see Status column and `quickstart.md`). **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
 "To Learn" list, each with the sentence and a crop of where it was met. The screenshot is discarded.
 
-This spec also owns the rules every capture channel follows (FR-021–FR-040): 002, 003, 004 and 009
-say only what they capture and what their sighting stores, then collect under these rules.
+This spec also owns the rules every capture channel follows (FR-021–FR-040).
 
-**Decisions** (owner): v1 is English native, Simplified Chinese learning only (2026-09-29); every
-word from every channel is collected automatically, none chosen by hand (2026-09-28); every
-sighting keeps passage text and crop; familiarity is set by hand until the learning phase
-(2026-09-28).
+**Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
+every channel is collected automatically, none chosen by hand; every sighting keeps passage text
+and crop; familiarity is set by hand until the learning phase.
 
 ## User Stories
 
@@ -43,7 +41,7 @@ Each story's checks are its requirements below.
 
 ## Requirements
 
-Status: **Met** = unit-tested; **Built** = implemented, device check still open (`quickstart.md`);
+Status: **Met** = verified by a passed test or device check; **Built** = implemented, device check still open (`quickstart.md`);
 **Not met** / **Unmeasured** say why.
 
 **Capture & display**
@@ -79,7 +77,7 @@ Status: **Met** = unit-tested; **Built** = implemented, device check still open 
 |---|---|---|
 | FR-014 | Opening without a screenshot shows the list, newest first. | Met |
 | FR-015 | Search by word, reading aid (tone marks optional where the language has them) and definition. | Met |
-| FR-017 | One stored list is shared by every capture channel and the learning phase. | Built (overlay and card share it; keyboard 004 not built) |
+| FR-017 | One stored list is shared by every capture channel and the learning phase. | Built (overlay and card share it; keyboard channel not built) |
 
 **Setup & attribution**
 
@@ -124,7 +122,7 @@ Status: **Met** = unit-tested; **Built** = implemented, device check still open 
 
 ### Key Entities
 
-- **To Learn Entry**: one word in one language pair's list (005): word (unique per list), readings,
+- **To Learn Entry**: one word in one language pair's list: word (unique per list), readings,
   definitions, familiarity, learning status (reserved), first-seen date, sightings.
 - **Sighting**: one occasion a word was met, shared by every word in that passage: passage text,
   reading, translation?, crop?, origin (reading, writing, viewing, listening), date.

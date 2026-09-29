@@ -53,7 +53,14 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 The spec-writing rules live in the `speckit-specify` skill ("Project Spec Style"). Follow them
 whenever you write or edit a spec, whether or not you run the skill. `speckit-clarify` and
 `speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists requirements no
-check covers.
+check covers. In short:
+
+- Specs are short, say each thing once, and describe current behaviour only. No dates, no history.
+- A spec references another spec only when its behaviour truly depends on it. Never to restate it,
+  explain it or give credit. When it must, write the folder's full name, e.g.
+  `005-language-selection FR-003`, never "spec 005" or "005", so a rename is one find-and-replace.
+  The same goes for code comments and tests.
+- When a requirement is dropped, its code and tests are deleted in the same change.
 
 ## How to work (Karpathy principles)
 
@@ -63,7 +70,8 @@ check covers.
    configuration or abstractions. Constitution V (YAGNI) applies.
 3. **Surgical changes.** Every changed line should trace back to the task. Don't reformat,
    refactor or "improve" nearby code. Match the existing style. Mention unrelated problems rather
-   than fixing them.
+   than fixing them. The exception is dead code and duplicated behaviour: delete or merge those
+   whenever you find them (see below).
 4. **Goal-driven execution.** Turn each task into a check you can run (a failing test first, then
    make it pass) and keep going until it passes. Report results as they are: failing tests,
    skipped steps and unrun device checks included.
@@ -80,6 +88,17 @@ check covers.
 - **Each type has one job**, and gets its collaborators (store, pipeline, telemetry writer) through
   its initializer, not by reaching for singletons. That keeps it testable with the fakes in
   `Tests/LiteracyKitTests`. Singletons such as `AppServices.shared` are only for the app's wiring.
+- **Delete dead code immediately, and be aggressive about it.** Code, tests, fixtures, resources,
+  settings, scripts and docs with no live caller are removed in the same change that orphans them,
+  or the moment you notice them. Don't keep something "in case", for a migration that has run, for
+  a channel or language nobody has built, or behind a flag nobody sets; git history is the
+  archive. Before finishing any change, grep for what it left unused (a type, a parameter, a
+  test, a fixture, a `Package.swift` resource, a script) and delete it. When a spec drops a
+  requirement, delete the code and tests that served it.
+- **Merge similar implementations.** Two types, functions, screens or tests that do nearly the same
+  thing become one, with the difference as a parameter or a small protocol. Look for this whenever
+  you add code that resembles existing code, and whenever you touch code that looks like a copy.
+  Merging is part of the task, not an unrelated refactor.
 - **Extract when the second use arrives, not before.** This works with "Simplicity first": no
   abstractions for callers that don't exist. But once a second one exists, duplication isn't an
   option. Making the shared piece is part of that task, not an unrelated refactor.

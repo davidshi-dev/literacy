@@ -1,82 +1,54 @@
 # Spec 002: Viewing Capture (Photos)
 
-**Status**: Draft (not scheduled; needs owner approval). **Depends on**: 001 (translated view and
-collection rules), 005 (language pair). Replaces the photo-trigger and share-sheet parts of the
-old spec 006.
+**Status**: Draft. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
+collection rules), 005-language-selection.
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
-screenshot (001). Every word is collected under 001 FR-021–FR-040 with origin "viewing".
+screenshot. Every word is collected with origin "viewing".
 
-**Decisions** (owner, 2026-09-29): photos come in two ways, the app's own camera and sharing a
-photo to the app; the earlier Shortcut-based photo trigger is replaced by the in-app camera.
+**Decisions** (owner): photos come in two ways, the app's own camera and sharing a photo to the
+app.
 
-**Open questions** (for `/speckit-clarify`): where the in-app camera is opened from (a button on
-the To Learn list, a home-screen shortcut, or both); whether photos can also be picked from the
-photo library inside the app.
+**Open questions**: where the in-app camera opens from (a button on the To Learn list, a
+home-screen shortcut, or both); whether photos can also be picked from the photo library inside
+the app.
 
 ## User Stories
 
-### US1 - Photograph text in the app and collect its words (P1)
+- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-011.
+  Needs no shared storage, so it is not blocked.
+- **US2 (P2) Share a photo into the app**: FR-006–FR-008. Blocked on shared storage (Dependencies).
 
-Needs no shared storage, so it is not blocked.
+## Edge Cases
 
-1. **When** the user opens the in-app camera and takes a photo, **Then** its translated view opens
-   directly.
-2. **Then** its words are collected under 001's rules, with the summary shown.
-3. **Given** a sideways or upside-down photo, **Then** text is recognized upright.
-4. **Given** the camera is cancelled, **Then** nothing opens or is collected.
-5. **Given** camera permission is refused, **Then** the app explains how to allow it.
-
-### US2 - Share a photo into the app (P2)
-
-Blocked on shared storage (Dependencies).
-
-1. **When** a photo is shared to the app, **Then** its translated view appears and words are
-   collected.
-2. **Given** up to 10 photos, **Then** each is processed and the user can page between them.
-3. **Given** more than 10, **Then** the first 10 are processed and the user is told the rest were
-   skipped.
-4. **Given** a non-image, **Then** the app says only photos are supported and collects nothing.
-5. **Then** the original photo is unchanged.
-
-### Edge Cases
-
-- No learning-language text → the "language not detected" prompt (001 FR-005a); nothing collected.
-- Blurry, dim, handwritten or angled photo → collect only what is recognized with confidence (the
-  screenshot threshold).
+- Cancelling the camera opens and collects nothing; refusing camera permission shows how to allow it.
+- Blurry, dim, handwritten or angled photo → only text recognized with confidence is collected.
 - Huge photo or dense page → still opens; the summary counts every passage.
-- Mixed languages → only learning-language words collected; all text shown translated.
-- Translation data missing → 005 FR-008 offer; words still collected, translations filled later
-  (001 FR-026).
-- Photo too big for the share sheet's memory → reduced before recognition, never silently refused.
+- A photo too big for the share sheet's memory is reduced before recognition, never refused.
 
 ## Requirements
 
 - **FR-001**: Viewing is a capture origin; its sightings show as "Viewing".
-- **FR-002**: Photos collect under 001 FR-021–FR-040 and follow 005's language pair.
+- **FR-002**: Photos are collected under the capture rules and follow the chosen language pair.
 - **FR-003**: The app has a camera capture that takes a photo and opens its translated view.
 - **FR-004**: Setup explains the camera and, once it exists, sharing.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet for images and shows the translated view there.
-- **FR-007**: Up to 10 images per share; beyond that, the first 10 and a notice.
-- **FR-008**: Non-images are declined with a message.
+- **FR-007**: Up to 10 images per share, paged; beyond that the first 10 are processed and a notice
+  says the rest were skipped.
+- **FR-008**: Non-images are declined with a message; the original photo is never changed.
 - **FR-009**: Viewing sightings keep passage text, reading, translation and crop; the full photo
   and its rendering are never persisted (nor saved to the photo library) and are discarded on
-  leaving the view (001 FR-006).
+  leaving the view.
 - **FR-010**: The app never modifies or deletes photos in the photo library or source app.
-- **FR-011**: A captured photo never leaves the device (001 FR-007).
-
-### Key Entities
-
-- **Sighting** (001): passage text, reading, translation, crop, origin "viewing".
-- **Photo** (transient): only passage crops survive.
+- **FR-011**: A captured photo never leaves the device.
 
 ## Success Criteria
 
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's recognized dictionary words are collected with no further taps.
-- **SC-003**: A sign takes ≤ 2 actions to capture: open the camera and press the shutter.
+- **SC-003**: Capturing a sign takes ≤ 2 actions: open the camera, press the shutter.
 - **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
   learning language.
 - **SC-005**: Storage holds no full photo after any Viewing capture.
@@ -84,13 +56,7 @@ Blocked on shared storage (Dependencies).
 ## Assumptions
 
 - Out of scope: sharing text or video, live camera overlay, filtering by channel.
-
-## Dependencies
-
-- **US2**: storage shared between the app and its share-sheet integration (backlog `share-sheet`);
-  the share sheet's memory limit is a planning risk.
-- **Constitution**: principle I must list Viewing sightings as persistable, and V lists the
-  channel.
+- Constitution principle I must list Viewing sightings as persistable, and principle V the channel.
 
 ## Platform Notes (iOS)
 

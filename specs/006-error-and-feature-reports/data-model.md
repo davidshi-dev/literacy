@@ -1,20 +1,18 @@
-# Data Model: Error and Feature Reports
+# Data Model
 
-File-backed under `Documents/Feedback/`: one JSON file per report plus its images, read and written
-by `FeedbackStore`.
+File-backed under `Documents/Feedback/`: one `<id>.json` per report plus an optional image, read
+and written by `FeedbackStore`.
 
-## FeedbackReport (FR-001–FR-006)
+| Field | Rule |
+|---|---|
+| `id` | UUID; the filename |
+| `createdAt` | Date |
+| `kind` | bug, feature or word |
+| `description`, `expected` | description required; expected result for bugs |
+| `screen`, `appVersion` | captured when Report is tapped |
+| `telemetry` | `[TelemetrySnapshotEntry]?`, a copy of the recent telemetry at filing time |
+| attachment | one screen image, optional (`hasAttachment`) |
+| `pulled` | set once the wired pull has copied it and the phone has deleted the image |
 
-| Field | Type | Rule |
-|---|---|---|
-| `id` | UUID | primary key / filename |
-| `createdAt` | Date | |
-| `kind` | bug / feature | |
-| `text`, `expected` | String, String? | description required; expected result for bugs |
-| `screen`, `appVersion` | String | captured when Report is tapped |
-| `telemetry` | `[TelemetrySnapshotEntry]?` | copy of `TelemetryStore.recent(_:)` (007), FR-004 |
-| images | files | translated view and original screenshot, both optional (FR-005) |
-| delivery state | waiting / sent | FR-006 |
-
-Snapshots are copied, not referenced, so a filed report stays meaningful after the telemetry store
-later evicts the originals (research R1).
+`TelemetrySnapshotEntry` is a small Codable projection of a telemetry event or error, not the full
+types, so a report stays readable if the telemetry schema changes.

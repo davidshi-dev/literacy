@@ -1,29 +1,27 @@
-# Data Model: Language Selection
+# Data Model
 
-No stored model is added here. The language key on To Learn entries (`VocabEntry.languageRaw`,
-`#Unique([\.languageRaw, \.nativeRaw, \.text])`) is defined in 001 (see
-`specs/001-screenshot-translate-and-capture/data-model.md`).
+No stored model beyond two settings. The language key on To Learn entries is defined in
+`001-screenshot-translate-and-capture` (`data-model.md`).
 
-## LanguagePair (setting, UserDefaults)
+## LanguagePair (UserDefaults)
 
-| Field | Key | Type | Default | Rule |
-|---|---|---|---|---|
-| `learning` | `language.learning` | String (BCP-47) | `"zh-Hans"` | Must be in `LearningLanguages.supported`; otherwise the default. |
-| `native` | `language.native` | `Locale.Language` stored as BCP-47 | `"en"` | Never the learning language (R3). Reset to `en` if translation reports it unsupported (R8). |
+| Field | Key | Default | Rule |
+|---|---|---|---|
+| `learning` | `language.learning` | `"zh-Hans"` | Must be in `LearningLanguages.supported`, else the default |
+| `native` | `language.native` | `"en"` | Never the learning language; reset to `en` if translation reports it unsupported |
 
-Also `language.fellBack` (Bool): set on reset to `en`, cleared once the Languages screen shows it.
+`language.fellBack` (Bool): set on reset to `en`, cleared once the Languages screen shows it.
 
 ## LearningLanguage (code, not stored)
 
 | Member | Simplified Chinese |
 |---|---|
 | `id` | `"zh-Hans"` |
-| `locale` | `Locale.Language("zh-Hans")` |
 | `displayName` | "Chinese (Simplified)" |
 | `recognitionLanguages` | `[zh-Hans]` |
 | `containsLearnableText(_:)` | any Han character |
 | `isLearnable(_:)` | all Han and at least one reading |
-| `segmenter` | existing `Segmenter` over CC-CEDICT |
+| `segmenter` | the segmenter over CC-CEDICT |
 | `definitionLanguage` | `en` |
-| `dictionaryAttribution` | CC-CEDICT notice (moved from AboutView) |
-| `matches(query:text:readings:)` | characters, toneless pinyin, definitions (today's store search) |
+| `dictionaryAttribution` | CC-CEDICT notice |
+| `matches(query:text:readings:)` | characters, toneless pinyin, definitions |
