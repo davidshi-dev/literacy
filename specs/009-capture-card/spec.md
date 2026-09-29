@@ -2,7 +2,7 @@
 
 **Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open.
 **Depends on**: 001 (overlay and collection), 007 (telemetry). **Amends**: 001 FR-006 for card
-mode. Relies on constitution v3.0.0. Built spike-first, so there is no `plan.md` or `tasks.md`;
+mode. **Amended by**: 008 FR-008 (rejected passages are counted, not listed). Relies on constitution v3.0.0. Built spike-first, so there is no `plan.md` or `tasks.md`;
 findings are in `research.md`.
 
 Device checks done 2026-09-29 (iPhone 15 Pro Max): US1, FR-007, FR-014, SC-001, SC-006. Open:

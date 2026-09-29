@@ -190,3 +190,39 @@ struct TelemetryOutcomeTests {
                                         S(.translate, .succeeded)]) == .succeeded)
     }
 }
+
+/// Spec 008 FR-007: per-passage numbers for tuning the picture filter, never the passage's text.
+struct PassageRecordTests {
+    let logo = Passage(text: "淘 宝", boundingBox: .zero, confidence: 0.5, relativeHeight: 4.5678, rejection: .pictureLike)
+
+    @Test func recordsNumbersNotText() throws {
+        let record = PassageRecord(logo)
+        #expect(record == PassageRecord(confidence: 0.5, relativeHeight: 4.57, characters: 2, kept: false,
+                                        reason: "pictureLike", accepted: nil))
+        let json = try String(decoding: JSONEncoder.telemetry.encode(record), as: UTF8.self)
+        #expect(!json.contains("淘"))
+    }
+
+    @Test func roundTripsInAnEvent() throws {
+        var event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "t", session: UUID())
+        event.passages = [PassageRecord(logo), PassageRecord(Passage(text: "你好", boundingBox: .zero))]
+        let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: JSONEncoder.telemetry.encode(event))
+        #expect(decoded.passages == event.passages)
+    }
+
+    @Test func eventsWrittenBefore008StillDecode() throws {
+        let event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "t", session: UUID())
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder.telemetry.encode(event)) as! [String: Any]
+        json["passages"] = nil
+        let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.passages == nil)
+    }
+
+    @Test func summaryCountsRejectedPassages() {
+        var event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "t", session: UUID())
+        event.passageCount = 2
+        #expect(!TelemetrySnapshotEntry(event).summary.contains("rejected"))
+        event.passages = [PassageRecord(logo), PassageRecord(Passage(text: "你好", boundingBox: .zero))]
+        #expect(TelemetrySnapshotEntry(event).summary.contains("2 passages · 1 rejected"))
+    }
+}

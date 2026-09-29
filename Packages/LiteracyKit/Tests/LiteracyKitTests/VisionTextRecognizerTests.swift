@@ -29,6 +29,23 @@ struct VisionTextRecognizerTests {
         #expect(passages.map(\.text) == ["你好"])
     }
 
+    /// Spec 008 FR-003: a logo glyph comes back rejected; the text around it is kept.
+    @Test func rejectsALogoGlyphAndKeepsTheText() async throws {
+        let image = TextImage.render([
+            ("今天天气很好，我们去公园散步吧", CGPoint(x: 40, y: 100)),
+            ("限时抢购 全场五折", CGPoint(x: 40, y: 220)),
+            ("商品详情", CGPoint(x: 40, y: 340)),
+        ], logos: [("淘", CGRect(x: 80, y: 700, width: 300, height: 300))])
+        let passages = try await recognizer.passages(in: image)
+
+        let logo = try #require(passages.first { $0.text.contains("淘") })
+        #expect(logo.rejection == .pictureLike)
+        #expect(logo.relativeHeight > 2.5)
+        let text = passages.filter { !$0.text.contains("淘") }
+        #expect(text.count == 3)
+        #expect(text.allSatisfy { $0.isKept && $0.confidence > 0 })
+    }
+
     @Test func returnsNothingForBlankImage() async throws {
         let passages = try await recognizer.passages(in: TextImage.render([]))
         #expect(passages.isEmpty)
@@ -64,6 +81,7 @@ struct StandInLanguage: LearningLanguage {
     let dictionaryAttribution = ""
     let searchPrompt = "Word"
     let sampleText = "HELLO"
+    let minimumRecognitionConfidence: Float = 0.3
     let segmenter: any WordSegmenting = Segmenter(dictionary: FakeDictionary(words: []))
     func containsLearnableText(_ text: String) -> Bool { text.contains { $0.isUppercase } }
     func isLearnable(_ word: WordToken) -> Bool { true }

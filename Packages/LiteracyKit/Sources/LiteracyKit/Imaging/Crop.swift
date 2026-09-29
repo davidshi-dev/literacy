@@ -33,6 +33,24 @@ public enum Crop {
         return try? encode(scaled(image, maxLongSide: maxLongSide))
     }
 
+    /// Lossless PNG of `image`, for a word report's image (spec 008 research R6): the backtest
+    /// replays exactly what the recognizer saw.
+    public static func png(_ image: CGImage) -> Data? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
+    /// Re-encodes any image data (e.g. a sighting's JPEG crop) as PNG, or nil if it can't be read.
+    public static func png(_ data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return png(image)
+    }
+
     private static func encode(_ image: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {

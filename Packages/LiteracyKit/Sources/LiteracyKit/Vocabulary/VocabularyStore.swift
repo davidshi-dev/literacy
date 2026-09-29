@@ -82,6 +82,30 @@ public final class VocabularyStore {
         try context.save()
     }
 
+    /// A word report says this sighting was a picture, not text (spec 008 FR-014): it leaves every
+    /// word it produced, words left with no sightings are removed (001 FR-030), and the occasion
+    /// and its crop are deleted. One save; an unknown occasion is a no-op.
+    public func removeOccasion(_ id: UUID) throws {
+        guard let occasion = try occasion(id) else { return }
+        let entries = occasion.entries
+        for entry in entries { unlink(entry, occasion) }
+        for entry in entries where entry.sightingCount == 0 { context.delete(entry) }
+        context.delete(occasion)
+        try context.save()
+    }
+
+    /// A word report corrects misread characters (spec 008 FR-015): the passage text becomes `text`
+    /// and its sightings move from the old words to `words`, as a merge/split does (001 FR-029).
+    public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
+                            language: String, native: String) throws {
+        guard let occasion = try occasion(id) else { return }
+        occasion.text = text
+        let new = Set(words.map(\.text))
+        let old = occasion.entries.map(\.text)
+        try correct(occasion: id, removing: old.filter { !new.contains($0) },
+                    adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
+    }
+
     /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains
     /// (FR-018, research R7).
     public func delete(_ entry: VocabEntry) throws {

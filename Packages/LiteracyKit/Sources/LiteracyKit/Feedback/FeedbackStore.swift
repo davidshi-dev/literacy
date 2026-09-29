@@ -2,7 +2,8 @@ import Foundation
 
 /// A bug or feature idea filed from inside the app (spec 007 US4).
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
-    public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature }
+    /// `word`: a wrongly read or split word, filed from the word sheet or To Learn (spec 008 US3).
+    public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature, word }
 
     public let id: UUID
     public var kind: Kind
@@ -14,6 +15,8 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     /// free-text timings line this field used to be.
     public let telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
+    /// Set for kind `word` (spec 008 FR-012); absent in older reports.
+    public var word: WordReport?
     public internal(set) var hasAttachment = false
     public internal(set) var pulled = false
 

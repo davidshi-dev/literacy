@@ -7,6 +7,7 @@ struct EntryDetailView: View {
     let services: AppServices
     let onChange: () -> Void
     @State private var confirmDelete = false
+    @State private var report: WordReportDraft?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -53,6 +54,12 @@ struct EntryDetailView: View {
                         if let translation = occasion.translation {
                             Text(translation).font(.subheadline)
                         }
+                        if let reporter {
+                            Button("Report a mistake", systemImage: "exclamationmark.bubble") {
+                                report = draft(for: occasion)
+                            }
+                            .font(.subheadline).buttonStyle(.borderless)
+                        }
                         HStack {
                             Label(occasion.origin == .keyboard ? "Keyboard" : "Screenshot",
                                   systemImage: occasion.origin == .keyboard ? "keyboard" : "camera.viewfinder")
@@ -72,6 +79,13 @@ struct EntryDetailView: View {
         }
         .navigationTitle(entry.text)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $report) { draft in
+            if let reporter {
+                WordReportView(draft: draft, reporter: reporter) { checked, image in
+                    file(checked, draft: draft, image: image, with: reporter)
+                }
+            }
+        }
         .confirmationDialog("Delete \(entry.text) and everywhere it was seen?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -84,6 +98,49 @@ struct EntryDetailView: View {
                     onChange()
                 }
             }
+        }
+    }
+
+    /// Word reports (spec 008 US3), for words in the current learning language.
+    private var reporter: WordReporter? {
+        let language = services.languages.language
+        guard language.id == entry.language else { return nil }
+        return WordReporter(store: services.store, feedback: .app, language: language, native: entry.native)
+    }
+
+    /// The sighting as captured: its words in the order they appear in the passage. A keyboard
+    /// sighting has no image, so only pinyin/meaning can be reported.
+    private func draft(for occasion: Occasion) -> WordReportDraft {
+        let text = occasion.text
+        let split = occasion.entries.map(\.text).sorted {
+            (text.range(of: $0)?.lowerBound ?? text.endIndex) < (text.range(of: $1)?.lowerBound ?? text.endIndex)
+        }
+        return WordReportDraft(word: entry.text, passageText: text, split: split,
+                               occasion: occasion.origin == .keyboard ? nil : occasion.id,
+                               image: occasion.cropJPEG, numbers: nil, source: .toLearn,
+                               languagePairID: "\(entry.language)>\(entry.native)")
+    }
+
+    /// Pinyin/meaning changes nothing, so it files in place. Any other fix may delete this word, so
+    /// leave the screen first, as Delete does.
+    private func file(_ checked: WordReport, draft: WordReportDraft, image: Data?, with reporter: WordReporter) {
+        let file = {
+            TelemetryWriter.app.flush()
+            do {
+                try reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
+                                  telemetry: try? TelemetryStore.app.recent(10))
+            } catch {
+                TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error,
+                                                               languagePairID: draft.languagePairID,
+                                                               appVersion: AppVersion.current))
+            }
+            onChange()
+        }
+        guard checked.mistake != .meaning else { return file() }
+        dismiss()
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            file()
         }
     }
 

@@ -1,6 +1,12 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, spec 008 word reports)
+- Principle I: a report filed while a capture is showing carries that screen automatically (the
+  user can remove it before saving), matching 007 FR-018; it was "explicitly attached, off by
+  default". Deleted once delivered (pulled or sent), per 007 FR-023.
+- Templates: none need changes.
+
 Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
 - Principle I redefined: accounts, a server and payments may exist once a spec adds them. Only
   what that spec names may leave the device. Captured content and word lists still never do.
@@ -24,9 +30,10 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
 - Full screenshots and their translated renderings MUST live in memory only and are never
   written to disk or Photos. They MUST be discarded when the user leaves the view, when the
   next capture replaces them, or when the time limit set by the feature showing them passes,
-  whichever comes first. Sole exception: the user explicitly attaches the current screen to an
-  in-app feedback report (off by default). That image stays in the app container and is deleted once the
-  report is pulled to the development Mac.
+  whichever comes first. Sole exception: a report filed while a capture is showing carries that
+  screen automatically, and the user can remove it before saving. That image stays in the app
+  container until the report is delivered (pulled to the development Mac or sent to the owner's
+  server), then is deleted from the phone.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
@@ -115,4 +122,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29
+**Version**: 4.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29

@@ -133,4 +133,108 @@ struct CaptureSessionTests {
         }
         #expect(passages.first?.translation == "EN:天气很好")
     }
+
+    // Spec 008 FR-004: a passage rejected as a picture isn't collected until the owner taps it.
+    let logo = Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.7, width: 0.2, height: 0.1),
+                       confidence: 0.5, relativeHeight: 4, rejection: .pictureLike)
+
+    func passage(_ capture: CaptureSession, _ id: Passage.ID) -> Passage? {
+        guard case .ready(let passages, _) = capture.state else { return nil }
+        return passages.first { $0.id == id }
+    }
+
+    @Test func collectsOnlyKeptPassages() async throws {
+        let capture = session([weather, logo])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(capture.summary?.words == 3)
+        #expect(capture.tokens[logo.id] == nil)
+        #expect(capture.hiddenCount == 1)
+        #expect(passage(capture, logo.id)?.translation == nil)
+        #expect(passage(capture, logo.id)?.rejection == .pictureLike)
+    }
+
+    @Test func acceptTranslatesAndCollectsATappedPassage() async throws {
+        let capture = session([weather, logo])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        await capture.accept(logo.id)
+        await capture.collection()
+
+        let accepted = try #require(passage(capture, logo.id))
+        #expect(accepted.isKept)
+        #expect(accepted.translation == "EN:好")
+        #expect(passage(capture, weather.id)?.translation == "EN:天气很好")
+        #expect(capture.hiddenCount == 0)
+        #expect(capture.summary?.words == 4)
+        #expect(capture.tokens[logo.id]?.map(\.text) == ["好"])
+        #expect(try store.sightingCounts(for: ["好"], language: chinese.id, native: "en")["好"] == 2)
+    }
+
+    @Test func acceptIgnoresKeptAndUnknownPassages() async throws {
+        let capture = session([weather, logo])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        let before = (capture.state, capture.summary, capture.telemetry.event.steps.count)
+
+        await capture.accept(weather.id)
+        await capture.accept(UUID())
+        await capture.collection()
+
+        #expect(capture.state == before.0)
+        #expect(capture.summary == before.1)
+        #expect(capture.telemetry.event.steps.count == before.2)
+    }
+
+    @Test func anAcceptedPassageSurvivesLaterStreamedTranslations() async throws {
+        let capture = session([weather, logo, good],
+                              translator: FakeTranslator(status: .installed, delay: .milliseconds(150)))
+        let run = Task { await capture.run(mode: "overlay", startup: .zero) }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while passage(capture, logo.id) == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        await capture.accept(logo.id)
+        await run.value
+        await capture.collection()
+
+        let accepted = try #require(passage(capture, logo.id))
+        #expect(accepted.isKept)
+        #expect(accepted.translation == "EN:好")
+        #expect(passage(capture, good.id)?.translation == "EN:好")
+        #expect(passage(capture, weather.id)?.translation == "EN:天气很好")
+    }
+
+    @Test func acceptWithThePackMissingStillCollects() async throws {
+        let capture = session([weather, logo], translator: FakeTranslator(status: .downloadable))
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        await capture.accept(logo.id)
+        await capture.collection()
+
+        guard case .ready(_, let availability) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(availability == .downloadable)
+        #expect(passage(capture, logo.id)?.isKept == true)
+        #expect(passage(capture, logo.id)?.translation == nil)
+        #expect(capture.summary?.words == 4)
+    }
+
+    // Spec 008 FR-007.
+    @Test func recordsEachPassagesNumbersAndTaps() async throws {
+        let capture = session([weather, logo])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        let records = try #require(capture.telemetry.event.passages)
+        #expect(records == [PassageRecord(weather), PassageRecord(logo)])
+        #expect(capture.record(for: logo.id) == PassageRecord(logo))
+
+        await capture.accept(logo.id)
+        #expect(capture.telemetry.event.passages?.map(\.accepted) == [nil, true])
+    }
 }

@@ -8,17 +8,38 @@ public struct Passage: Identifiable, Hashable, Sendable {
     /// Normalized 0…1, top-left origin.
     public let boundingBox: CGRect
     public var translation: String?
+    /// The recognizer's confidence in its reading (spec 008 FR-001).
+    public let confidence: Float
+    /// Box height ÷ the median height of every line on the screen (008 research R2).
+    public let relativeHeight: Double
+    /// Why the passage looks like a picture; nil = kept. Cleared when the owner taps its outline.
+    public var rejection: PassageRejection?
 
-    public init(id: UUID = UUID(), text: String, boundingBox: CGRect, translation: String? = nil) {
+    public var isKept: Bool { rejection == nil }
+
+    public init(id: UUID = UUID(), text: String, boundingBox: CGRect, translation: String? = nil,
+                confidence: Float = 1, relativeHeight: Double = 1, rejection: PassageRejection? = nil) {
         self.id = id
         self.text = text
         self.boundingBox = boundingBox
         self.translation = translation
+        self.confidence = confidence
+        self.relativeHeight = relativeHeight
+        self.rejection = rejection
     }
 }
 
+/// Why a recognized passage isn't treated as text (spec 008). Raw values are telemetry reasons.
+public enum PassageRejection: String, Codable, Sendable {
+    /// Below the learning language's confidence threshold (FR-002).
+    case lowConfidence
+    /// Short, oversized and isolated, like a glyph in a logo (FR-003).
+    case pictureLike
+}
+
 public protocol TextRecognizing: Sendable {
-    /// Passages containing learnable text, top-to-bottom.
+    /// Passages containing learnable text, top-to-bottom, including ones rejected as pictures
+    /// (spec 008), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
 }
 

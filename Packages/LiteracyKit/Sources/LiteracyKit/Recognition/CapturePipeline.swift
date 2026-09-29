@@ -66,7 +66,7 @@ public struct CapturePipeline: Sendable {
                     return
                 }
                 guard reported != .unsupported else {
-                    onStep(TelemetryStep(.translate, .failed, done: 0, total: passages.count, note: "unsupported"))
+                    onStep(TelemetryStep(.translate, .failed, done: 0, total: passages.count { $0.isKept }, note: "unsupported"))
                     continuation.yield(.ready(passages, translationAvailability: .unsupported))
                     continuation.finish()
                     return
@@ -86,7 +86,7 @@ public struct CapturePipeline: Sendable {
         -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                await translate(passages.map { Passage(id: $0.id, text: $0.text, boundingBox: $0.boundingBox) },
+                await translate(passages.map { var passage = $0; passage.translation = nil; return passage },
                                 Run(continuation: continuation, onStep: onStep,
                                     onFirstTranslation: onFirstTranslation, onError: onError))
             }
@@ -118,14 +118,21 @@ public struct CapturePipeline: Sendable {
         }
     }
 
+    /// Translates the kept passages; ones rejected as pictures are shown untranslated (spec 008
+    /// FR-004).
     private func translate(_ passages: [Passage], _ run: Run) async {
         let continuation = run.continuation
         continuation.yield(.ready(passages, translationAvailability: .installed))
+        let kept = passages.filter(\.isKept)
+        guard !kept.isEmpty else {
+            run.onStep(TelemetryStep(.translate, .skipped))
+            return continuation.finish()
+        }
         var translated = passages
         var done = 0
         let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
         do {
-            for try await (id, translation) in translator.translations(for: passages) {
+            for try await (id, translation) in translator.translations(for: kept) {
                 guard let i = index[id] else { continue }
                 if translated[i].translation == nil { done += 1 }
                 translated[i].translation = translation
@@ -133,16 +140,16 @@ public struct CapturePipeline: Sendable {
                 continuation.yield(.ready(translated, translationAvailability: .installed))
             }
             let outcome: TelemetryStep.Outcome =
-                Task.isCancelled ? .cancelled : done == passages.count ? .succeeded : .partial
-            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, done: done, total: passages.count))
+                Task.isCancelled ? .cancelled : done == kept.count ? .succeeded : .partial
+            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, done: done, total: kept.count))
             continuation.finish()
         } catch is TranslationNotInstalled {
-            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, done: done, total: passages.count,
+            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, done: done, total: kept.count,
                                      note: "notInstalled"))
             continuation.yield(.ready(translated, translationAvailability: .downloadable))
             continuation.finish()
         } catch {
-            run.fail(.translate, .translate, error, done: done, total: passages.count)
+            run.fail(.translate, .translate, error, done: done, total: kept.count)
         }
     }
 }

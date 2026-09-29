@@ -2,11 +2,13 @@ import LiteracyKit
 import SwiftUI
 
 /// The tapped passage broken into words, all already in To Learn. Fix bad splits with merge
-/// (join with next) and split (into characters); the passage's sightings move with them.
+/// (join with next) and split (into characters); the passage's sightings move with them. Swipe a
+/// word to report it as wrongly read (spec 008 US3).
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings
     @Environment(\.dismiss) private var dismiss
+    @State private var report: WordReportDraft?
 
     init(passage: Passage, capture: CaptureSession, services: AppServices) {
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services))
@@ -29,6 +31,10 @@ struct WordSheetView: View {
                     ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
                         WordRow(token: token, count: model.counts[token.text])
                             .swipeActions(edge: .trailing) {
+                                Button("Report", systemImage: "exclamationmark.bubble") {
+                                    report = model.reportDraft(for: token)
+                                }
+                                .tint(.red)
                                 if model.canCorrect {
                                     if token.text.count > 1 {
                                         Button("Split") { model.split(at: index) }.tint(.orange)
@@ -49,6 +55,11 @@ struct WordSheetView: View {
                 }
             }
             .onChange(of: model.canCorrect) { model.refresh() }
+            .sheet(item: $report) { draft in
+                WordReportView(draft: draft, reporter: model.reporter) { checked, image in
+                    model.file(checked, occasion: draft.occasion, image: image)
+                }
+            }
             .navigationTitle("Words")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

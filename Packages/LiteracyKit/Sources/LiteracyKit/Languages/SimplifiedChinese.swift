@@ -11,6 +11,9 @@ public struct SimplifiedChinese: LearningLanguage {
         "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0."
     public let searchPrompt = "汉字, pinyin or English"
     public let sampleText = "你好"
+    /// Vision only reports 0.3, 0.5 or 1.0; 0.3 rejects nothing until device data says otherwise
+    /// (spec 008 research R1).
+    public let minimumRecognitionConfidence: Float = 0.3
     public let segmenter: any WordSegmenting
 
     public init(dictionary: DictionaryLookup) {
