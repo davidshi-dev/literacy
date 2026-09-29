@@ -7,7 +7,7 @@ The user screenshots an app or screen in the language they are learning. literac
 with each passage translated in place into their native language, and adds every word on it to a
 "To Learn" list, each with the sentence and a crop of where it was met. The screenshot is discarded.
 
-This spec also owns the rules every capture channel follows (FR-021–FR-039): 002, 003, 004 and 009
+This spec also owns the rules every capture channel follows (FR-021–FR-040): 002, 003, 004 and 009
 say only what they capture and what their sighting stores, then collect under these rules.
 
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only (2026-09-29); every
@@ -20,7 +20,7 @@ sighting keeps passage text and crop; familiarity is set by hand until the learn
 Each story's checks are its requirements below.
 
 - **US1 (P1) Read any screen in your native language with one press**: FR-001–FR-005a.
-- **US5 (P1) Every word from any capture is collected**: FR-011, FR-012, FR-021–FR-027.
+- **US5 (P1) Every word from any capture is collected**: FR-011, FR-012, FR-021–FR-027, FR-040.
 - **US2 (P2) Word breakdown for a passage**: FR-008, FR-009, FR-028.
 - **US6 (P2) Correct a wrong word split**: FR-029, FR-030.
 - **US3 (P3) Browse and search the To Learn list**: FR-014, FR-015, FR-038.
@@ -35,7 +35,7 @@ Each story's checks are its requirements below.
   the download; collection still happens.
 - Long translations shrink, then truncate; the full text is in the word sheet.
 - Mixed-language passages: only words of the learning language are words.
-- Same screen translated twice → sightings added again.
+- Same screen translated twice → FR-040; nothing is added the second time.
 - A word without a dictionary entry is not collected (unless the user made it by merging) and shows
   "no definition".
 - View closed mid-collection → what was collected stays; nothing half-written.
@@ -95,7 +95,7 @@ Status: **Met** = unit-tested; **Built** = implemented, device check still open 
 | FR-021 | When a capture yields passages, add every learnable dictionary word in every passage without user action. | Met; Built (D2) |
 | FR-022 | Collection neither waits for translation nor delays the view. | Met; timing open (D5) |
 | FR-023 | A new word becomes an entry: readings, definitions, familiarity 1, learning status "new", one sighting. | Met |
-| FR-024 | A known word gains one sighting per passage; familiarity unchanged. | Met |
+| FR-024 | A known word gains one sighting per new passage; familiarity unchanged. | Met |
 | FR-025 | A sighting records the passage's reading (one group per word as segmented, other text as is), updated on merge/split; none for a language without a reading aid. | Met |
 | FR-026 | A sighting records the passage's translation once available; it is optional. | Met |
 | FR-027 | The view shows, unobtrusively, words collected and how many are new. | Built (D2) |
@@ -120,6 +120,7 @@ Status: **Met** = unit-tested; **Built** = implemented, device check still open 
 | FR-037 | Sort by "Newest" (first sighting, default) or "Most seen". | Met |
 | FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Built (D10) |
 | FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met; Built (D10) |
+| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. | Not built |
 
 ### Key Entities
 

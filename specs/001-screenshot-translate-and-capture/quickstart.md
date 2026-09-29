@@ -10,7 +10,7 @@ unless a Result is given.
 | D3 | Press-and-hold / toggle | Original, then translation again | FR-004 | Open |
 | D4 | Airplane mode, repeat D2 | Still works and collects | FR-005, SC-006 | Open |
 | D5 | Time a ~20-passage screen against a build without collection | View within 0.1 s of before; collection done within 2 s | FR-022, SC-009, SC-010 | Open (SC-001 measured: not met) |
-| D6 | Translate the same screen twice | No new entries; each count +1; detail shows both sightings | FR-012, FR-024, SC-011 | Open |
+| D6 | Translate the same screen twice | No new entries, counts unchanged, detail shows one sighting per passage, storage does not grow | FR-012, FR-024, FR-040, SC-011 | Open |
 | D7 | Tap a passage; merge two words; reopen; split one | No selection/Save controls; rows "new" or "seen N times"; corrected words in list, parts lose the sighting | FR-008, FR-009, FR-028–FR-030 | Open |
 | D8 | Set a word's familiarity from the list row; relaunch | ≤ 2 taps; level persists | FR-032, SC-012 | Open |
 | D9 | Search by character, pinyin without tones, English; filter by level; sort Most seen | Matching entries; rows show counts | FR-015, FR-033, FR-036, FR-037 | Open |
