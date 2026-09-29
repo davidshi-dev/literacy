@@ -168,6 +168,42 @@ struct CapturePipelineTests {
         #expect(recorder.names == [.translate])
     }
 
+    // Spec 008 FR-004: passages rejected as pictures are shown but never translated.
+    var logo: Passage { Passage(text: "淘", boundingBox: .zero, confidence: 0.5, relativeHeight: 5, rejection: .pictureLike) }
+
+    @Test func translatesOnlyKeptPassages() async throws {
+        let logo = logo
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a, logo]),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        let states = try await collect(pipeline, recorder)
+        #expect(states.first == .ready([a, logo], translationAvailability: .installed))
+        #expect(states.last == .ready([translated(a), logo], translationAvailability: .installed))
+        #expect(recorder.step(.recognize)?.done == 2)
+        let translate = try #require(recorder.step(.translate))
+        #expect(translate.outcome == .succeeded && translate.done == 1 && translate.total == 1)
+    }
+
+    @Test func allRejectedIsShownWithTranslationSkipped() async throws {
+        let logo = logo
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [logo]),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        #expect(try await collect(pipeline, recorder) == [.ready([logo], translationAvailability: .installed)])
+        #expect(recorder.step(.translate)?.outcome == .skipped)
+    }
+
+    @Test func retranslateSendsOnlyKeptPassagesAndKeepsTheirFields() async throws {
+        let logo = logo
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []),
+                                       translator: FakeTranslator(status: .installed))
+        let recorder = Recorder()
+        var states: [CapturePipeline.Result] = []
+        for try await state in pipeline.retranslate([a, logo], onStep: recorder.add) { states.append(state) }
+        #expect(states.last == .ready([translated(a), logo], translationAvailability: .installed))
+        #expect(recorder.step(.translate)?.total == 1)
+    }
+
     @Test func onErrorReportsTheStageInProgressBeforeRethrowing() async throws {
         let pipeline = CapturePipeline(recognizer: FailingRecognizer(),
                                        translator: FakeTranslator(status: .installed))

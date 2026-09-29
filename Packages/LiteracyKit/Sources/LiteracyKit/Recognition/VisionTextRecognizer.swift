@@ -22,13 +22,17 @@ public struct VisionTextRecognizer: TextRecognizing {
         request.usesLanguageCorrection = true
 
         let observations = try await request.perform(on: image)
-        return observations
-            .compactMap { observation -> Passage? in
+        // Every line, learnable or not, sets the screen's scale for the picture filter (spec 008).
+        let lines = observations.map { observation in
+            let box = observation.boundingBox
+            return Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height))
+        }
+        let passages = zip(observations, lines)
+            .compactMap { observation, box -> Passage? in
                 guard let text = observation.topCandidates(1).first?.string, language.containsLearnableText(text) else { return nil }
-                let box = observation.boundingBox
-                let vision = CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height)
-                return Passage(text: text, boundingBox: Geometry.topLeft(fromVision: vision))
+                return Passage(text: text, boundingBox: box, confidence: observation.confidence)
             }
             .sorted { ($0.boundingBox.minY, $0.boundingBox.minX) < ($1.boundingBox.minY, $1.boundingBox.minX) }
+        return PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
     }
 }

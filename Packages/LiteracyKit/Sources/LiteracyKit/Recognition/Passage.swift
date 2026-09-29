@@ -38,7 +38,8 @@ public enum PassageRejection: String, Codable, Sendable {
 }
 
 public protocol TextRecognizing: Sendable {
-    /// Passages containing learnable text, top-to-bottom.
+    /// Passages containing learnable text, top-to-bottom, including ones rejected as pictures
+    /// (spec 008), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
 }
 

@@ -42,21 +42,21 @@ overlay and hidden-with-a-count on the card.
 Translate or Facebook icons; nothing collected from them; tapping an outline translates and
 collects it (spec US1 1–3).
 
-- [ ] T005 [US1] Failing test in `Tests/LiteracyKitTests/VisionTextRecognizerTests.swift`: render a
+- [x] T005 [US1] Failing test in `Tests/LiteracyKitTests/VisionTextRecognizerTests.swift`: render a
   synthetic screen (normal Chinese lines at ~48 pt plus a ~240 pt white 淘 on an orange square,
   like research R2) — extend `TextImage.render` in `Tests/LiteracyKitTests/Support/` with per-line
   font size and optional background only as far as needed; expect the logo passage `.pictureLike`
   and the normal lines kept with `confidence` set.
-- [ ] T006 [US1] `VisionTextRecognizer.passages(in:)` in
+- [x] T006 [US1] `VisionTextRecognizer.passages(in:)` in
   `Sources/LiteracyKit/Recognition/VisionTextRecognizer.swift`: record `observation.confidence`,
   collect every observation's box (learnable or not), run `PictureFilter(minimumConfidence:
   language.minimumRecognitionConfidence)` over the learnable passages; return kept and rejected in
   screen order. T005 and existing recognizer tests pass.
-- [ ] T007 [US1] Failing tests in `Tests/LiteracyKitTests/CapturePipelineTests.swift` (fake
+- [x] T007 [US1] Failing tests in `Tests/LiteracyKitTests/CapturePipelineTests.swift` (fake
   recognizer returning kept + rejected passages): `.ready` carries all passages; the translator is
   asked only for kept ones; translate step `total` = kept count; all rejected → `.ready`, translate
   `skipped`; none at all → `.noLearnableText`; `retranslate` sends only kept passages.
-- [ ] T008 [US1] Implement T007 in `Sources/LiteracyKit/Recognition/CapturePipeline.swift`
+- [x] T008 [US1] Implement T007 in `Sources/LiteracyKit/Recognition/CapturePipeline.swift`
   (`recognize.done` stays kept + rejected — data-model "State rules").
 - [ ] T009 [US1] Failing tests in `Tests/LiteracyKitTests/CaptureSessionTests.swift`: collection
   gets only kept passages; `hiddenCount` = rejected not yet accepted; `accept(id)` clears the
