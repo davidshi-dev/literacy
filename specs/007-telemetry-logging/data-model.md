@@ -33,15 +33,11 @@ file per instance (`<uuid>.json`), read/written by `TelemetryStore` (see contrac
 - **Cap**: `TelemetryStore` keeps at most 500 `TelemetryEvent` and 200 `TelemetryErrorEntry` files;
   `add` evicts the oldest of that kind first once over cap (R2, FR-007).
 
-## TelemetrySnapshotEntry (embedded in a Feedback report — FR-008)
+## TelemetrySnapshotEntry (read API for spec 006's report attachment)
 
-A small Codable projection stored *inside* `FeedbackReport`, not a separate file:
+A small Codable projection returned by `TelemetryStore.recent(_:)`; not a separate file:
 
 | Field | Type | Rule |
 |---|---|---|
-| `createdAt` | Date | copied from the source event/error at filing time |
+| `createdAt` | Date | copied from the source event/error |
 | `summary` | String | one line, e.g. `"capture recognize 210ms translate 640ms · 4 passages · ready"` or `"error @translate: <message>"` |
-
-`FeedbackReport.telemetry: [TelemetrySnapshotEntry]?` replaces `FeedbackReport.timings: String?`.
-Snapshots are copied, not referenced, so a filed report stays meaningful after the telemetry store
-later evicts the originals (R6).

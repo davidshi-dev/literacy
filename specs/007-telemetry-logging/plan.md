@@ -1,4 +1,4 @@
-# Implementation Plan: On-Device Telemetry & Diagnostic Logging
+# Implementation Plan: Telemetry
 
 **Branch**: `007-telemetry-logging` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
 
@@ -10,8 +10,8 @@ Replace the DEBUG-only `Diagnostics.append` timing line with a structured `Telem
 LiteracyKit: one small JSON file per capture event (stage durations, language pair, passage count,
 outcome) and per error entry, written in RELEASE too, capped by count with oldest-first eviction.
 `CapturePipeline` gains an error-reporting hook alongside its existing stage `report` callback so
-handled failures are recorded the same way successes are. Filing a Feedback report (US4)
-attaches the store's recent events instead of the free-text `timings` string. A new
+handled failures are recorded the same way successes are. `TelemetryStore.recent(_:)` gives spec
+006 a snapshot to attach to reports. A new
 `tools/pull_telemetry.sh` (same `devicectl` pull pattern as `pull_feedback.sh` /
 `pull_diagnostics.sh`) copies the on-device folder to the Mac. No network code is added.
 
@@ -23,7 +23,7 @@ attaches the store's recent events instead of the free-text `timings` string. A 
 (kept alongside, unchanged). No third-party dependency.
 
 **Storage**: Flat files under `Documents/Telemetry` in the app container (events + errors as
-`<id>.json`), mirroring `Documents/Feedback` from US4. Not SwiftData: telemetry is
+`<id>.json`), mirroring `Documents/Feedback` (spec 006). Not SwiftData: telemetry is
 write-once/append, pulled and deleted like feedback, not queried in-app.
 
 **Testing**: Swift Testing in LiteracyKit (`swift test`, macOS host) for `TelemetryStore`
@@ -42,8 +42,7 @@ never contain screenshot/crop images or full recognized/translated sentence text
 storage, oldest evicted first (FR-007)
 
 **Scale/Scope**: 2 new file-backed stores worth of code (events, errors) sharing one folder and cap
-policy; 1 new pull script; edits to `CapturePipeline`, `CaptureViewModel`, and the Feedback report
-flow
+policy; 1 new pull script; edits to `CapturePipeline` and `CaptureViewModel`
 
 ## Constitution Check
 
@@ -82,15 +81,13 @@ Packages/LiteracyKit/Sources/LiteracyKit/
 ├── Telemetry/
 │   ├── TelemetryEvent.swift        # TelemetryEvent (capture), TelemetryErrorEntry, shared Stage/Outcome types
 │   └── TelemetryStore.swift        # file-backed store: add, recent(_:), all, evict-over-cap, folder = Documents/Telemetry
-├── Recognition/CapturePipeline.swift   # add error-reporting alongside existing stage `report` callback
-└── Feedback/FeedbackStore.swift        # FeedbackReport.timings: String? → FeedbackReport.telemetry: [TelemetrySnapshotEntry]?
+└── Recognition/CapturePipeline.swift   # add error-reporting alongside existing stage `report` callback
 Packages/LiteracyKit/Tests/LiteracyKitTests/
 ├── TelemetryStoreTests.swift        # add/list-newest-first/cap-eviction/durability-across-instances
 └── (updated) CapturePipelineTests.swift  # error path reports a Stage + message
 
 App/
 ├── Overlay/CaptureViewModel.swift   # writes a TelemetryEvent in the existing `defer` block (replaces Diagnostics.append call; RELEASE too)
-├── Feedback/ReportButton.swift      # passes TelemetryStore.app.recent(_:) instead of a typed-in timings string
 └── Diagnostics.swift                # removed; superseded by TelemetryStore (Assumptions)
 
 tools/
@@ -112,16 +109,11 @@ paralleling the existing `Feedback/` folder, no new UI target or screen.
    `Setup/SetupView.swift`) once the benchmark line has an equivalent telemetry home (research.md
    decides whether the benchmark becomes its own error-free "info" entry or is dropped as
    superseded).
-4. Kit: `FeedbackReport.timings: String?` → `telemetry: [TelemetrySnapshotEntry]?`; `FeedbackStore`
-   encodes/decodes the array field.
-5. App: `ReportButton`/`ReportView` pass `TelemetryStore.app.recent(_:)` instead of the typed-in
-   timings string; `ReportsListView` renders the attached events instead of a raw string.
-6. `tools/pull_telemetry.sh` (new) mirrors `pull_feedback.sh`'s `devicectl` copy, pulling
-   `Documents/Telemetry` as a whole; `tools/pull_feedback.sh` output already carries a report's
-   attached telemetry since it's now part of the JSON.
-7. Device checklist: trigger captures (including a forced failure), relaunch, pull both tools,
+4. `tools/pull_telemetry.sh` (new) mirrors `pull_feedback.sh`'s `devicectl` copy, pulling
+   `Documents/Telemetry` as a whole.
+5. Device checklist: trigger captures (including a forced failure), relaunch, pull,
    confirm events/errors present, cap holds under heavy use, no screenshot/crop/sentence content in
-   the pulled files, no regression in capture timings (quickstart.md D1–D6).
+   the pulled files, no regression in capture timings (quickstart.md D1–D3, D5–D7).
 
 ## Complexity Tracking
 

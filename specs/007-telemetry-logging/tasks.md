@@ -1,4 +1,4 @@
-# Tasks: On-Device Telemetry & Diagnostic Logging
+# Tasks: Telemetry
 
 **Input**: plan.md, research.md, data-model.md, contracts/literacykit-api.md, quickstart.md
 
@@ -59,30 +59,15 @@ and pullable.
 
 ---
 
-## Phase 3: User Story 2 — bug report with technical context attached (P2)
+## Phase 3: Recent-entries read API (P2)
 
-**Goal**: filing a Feedback report (US4) attaches recent telemetry automatically instead of a
-typed-in timings string.
-
-**Independent Test**: trigger a few captures (one failing), file a report, confirm the saved report
-carries those telemetry entries and they survive a `pull_feedback.sh` pull (spec.md US2 Acceptance
-Scenario 1–2).
+**Goal**: `TelemetryStore.recent(_:)` gives spec 006 a copyable snapshot of the newest entries.
 
 - [x] T011 [US2] Add `TelemetrySnapshotEntry` (`createdAt`, one-line `summary`) and
   `TelemetryStore.recent(_ limit: Int) throws -> [TelemetrySnapshotEntry]` (events + errors
   interleaved, newest first) in `Telemetry/TelemetryStore.swift`; test in `TelemetryStoreTests.swift`
-- [x] T012 [US2] `FeedbackReport.timings: String?` → `telemetry: [TelemetrySnapshotEntry]?` in
-  `Packages/LiteracyKit/Sources/LiteracyKit/Feedback/FeedbackStore.swift` (Codable field swap only;
-  store logic unchanged); updated `tools/backlog.py` to render the new field
-- [x] T013 [US2] `App/Feedback/ReportButton.swift`: `ReportDraft` fetches
-  `TelemetryStore.app.recent(10)` when Report is tapped (replacing the typed-in `timings` param);
-  pass through to the saved `FeedbackReport`
-- [x] T014 [US2] `App/Feedback/ReportsListView.swift`: render the attached
-  `[TelemetrySnapshotEntry]` (summary lines) instead of the old raw timings string
-- [ ] T015 [US2] ⚑ Device checklist quickstart.md D4: file a report right after a capture; confirm
-  via `tools/pull_feedback.sh` that the saved report's telemetry field shows that capture
 
-**Checkpoint**: User Stories 1 and 2 both work independently; filing a report needs no manual typing.
+**Checkpoint**: 006's report attachment can read recent telemetry.
 
 ---
 
@@ -151,8 +136,6 @@ its operation/stage and no screenshot/sentence content (spec.md US3 Acceptance S
 
 - **Phase 1 (Foundational)**: no dependencies; blocks every user story.
 - **US1 (P1)**: depends only on Phase 1. This is the MVP — ship it alone and telemetry is useful.
-- **US2 (P2)**: depends on Phase 1 (`TelemetryStore`/`recent`); independently testable with
-  synthetic store entries, but only meaningful once US1 is producing real ones.
 - **US3 (P2)**: depends on Phase 1 and on US1's error-writing path (T007) existing to verify; its
   own tasks are verification/hardening, not new plumbing.
 - **Polish**: after whichever stories are in scope for this pass.
@@ -167,18 +150,17 @@ its operation/stage and no screenshot/sentence content (spec.md US3 Acceptance S
 ## Implementation Strategy
 
 **MVP = Phase 1 + Phase 2 (US1)**: on-device telemetry recording and the pull tool. This alone
-answers the owner's immediate need — plug in the iPhone and see what happened. US2 and US3 are
+answers the owner's immediate need — plug in the iPhone and see what happened. US3 is
 incremental hardening on top and can ship in the same pass or a follow-up commit each.
 
 ## Status (2026-09-28)
 
-All code tasks (T001–T009, T011–T014, T016–T017) are implemented: `TelemetryEvent`,
+All code tasks (T001–T009, T011, T016–T017) are implemented: `TelemetryEvent`,
 `TelemetryErrorEntry`, `TelemetrySnapshotEntry`, `TelemetryStore` (capped, atomic, oldest-evicted)
 in `Packages/LiteracyKit/Sources/LiteracyKit/Telemetry/`; `CapturePipeline`'s `onError` hook;
 `CaptureViewModel` recording events/errors in place of `Diagnostics.append` (DEBUG and RELEASE);
 `App/Diagnostics.swift` and the now-dead `tools/pull_diagnostics.sh` removed; new
-`tools/pull_telemetry.sh`; `FeedbackReport.timings` → `telemetry`, with `ReportButton`,
-`ReportsListView` and `tools/backlog.py` updated to match.
+`tools/pull_telemetry.sh`; `TelemetryStore.recent(_:)` for 006.
 
 **This session's environment has no Swift toolchain** (Linux container, iOS-only project), so
 T019's `swift test` / `xcodebuild` could not be run here — the code was reviewed by hand instead
@@ -187,18 +169,8 @@ T019's `swift test` / `xcodebuild` could not be run here — the code was review
 closure). **Run `cd Packages/LiteracyKit && swift test` and an app build on the owner's Mac before
 trusting this as done.**
 
-Remaining, all require the owner's iPhone and cannot be done from here: T010, T015, T018, T021
-(device checklist quickstart.md D1–D7) and T020 (spec.md Success Criteria status, which needs real
+Remaining, all require the owner's iPhone and cannot be done from here: T010, T018, T021
+(device checklist quickstart.md D1–D3, D5–D7) and T020 (spec.md Success Criteria status, which needs real
 device measurements — left unfilled rather than guessed).
 
-## Reports (US4)
-
-- [x] F001 Test + implement `FeedbackReport` and file-backed `FeedbackStore` (add, list newest first, update, delete, apply pulled manifest) in `Packages/LiteracyKit/Sources/LiteracyKit/Feedback/`
-- [x] F002 [US1] `ReportView` form + ladybug button on translated view and To Learn list; window snapshot for "Attach this screen"
-- [x] F003 [US1] `ReportsListView` (read, edit, delete, pulled badge) under More → Reports
-- [x] F004 [US2] `tools/pull_feedback.sh` + `tools/backlog.py`: pull, dedupe into `docs/backlog.md`, push `pulled.json`
-- [x] F005 [US2] App applies `pulled.json` on launch
-- [x] F006 Device check: file two reports, pull, confirm backlog rows and image deletion
-
-Not yet tasked (needs owner approval of US5 and the server spec): automatic delivery, FR-018's second
-image (translated view), FR-019's sent state.
+Not yet tasked (needs owner approval of US5 and the server spec): automatic delivery.
