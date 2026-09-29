@@ -4,12 +4,15 @@
 
 ### I. On-Device & Private by Default
 
-- Captured content (screenshots, recognized text, translations) MUST be processed on-device.
-  No captured content may be sent to a network service.
-- Full screenshots and their translated renderings MUST live in memory only and MUST be
-  discarded when the user leaves the view. They are never written to disk or Photos.
-  Sole exception: the user explicitly attaches the current screen to an in-app feedback
-  report (off by default). That image stays in the app container and is deleted once the
+- Captured content (screenshots, recognized text, translations) MUST be processed and kept
+  on-device, and deleted within a reasonable, stated time. The only data that may leave the
+  device is telemetry and bug/feature reports, sent to the owner's own server once a spec adds
+  it.
+- Full screenshots and their translated renderings MUST live in memory only and are never
+  written to disk or Photos. They MUST be discarded when the user leaves the view, when the
+  next capture replaces them, or when the time limit set by the feature showing them passes,
+  whichever comes first. Sole exception: the user explicitly attaches the current screen to an
+  in-app feedback report (off by default). That image stays in the app container and is deleted once the
   report is pulled to the development Mac.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
@@ -21,7 +24,9 @@
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
 nothing leaves the device and full screens are never kept. The owner accepts keeping passage
 text and small crops, private ones included, on-device in exchange for zero-effort collection
-(v2.0.0, spec 003-auto-collect).
+(v2.0.0, spec 003-auto-collect). Owner decision 2026-09-29: privacy means everything captured
+stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
+the exception (v3.0.0, spec 008-capture-card).
 
 ### II. iOS Native, Apple Frameworks First
 
@@ -95,4 +100,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-28
+**Version**: 3.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-29
