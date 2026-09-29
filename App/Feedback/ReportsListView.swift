@@ -16,10 +16,9 @@ struct ReportsListView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Label(report.kind == .bug ? "Bug" : "Feature",
-                                      systemImage: report.kind == .bug ? "ladybug" : "lightbulb")
+                                Label(report.kind.title, systemImage: report.kind.symbol)
                                     .font(.caption.weight(.medium))
-                                    .foregroundStyle(report.kind == .bug ? .red : .orange)
+                                    .foregroundStyle(report.kind.color)
                                 if report.pulled {
                                     Text("Pulled").font(.caption).foregroundStyle(.green)
                                 }
@@ -59,13 +58,21 @@ private struct ReportDetailView: View {
 
     var body: some View {
         Form {
-            Picker("Kind", selection: $report.kind) {
-                Text("Bug").tag(FeedbackReport.Kind.bug)
-                Text("Feature").tag(FeedbackReport.Kind.feature)
-            }
-            .pickerStyle(.segmented)
-            Section("Description") {
-                TextField("Describe it", text: $report.description, axis: .vertical)
+            if let word = report.word {
+                // A word report's fix is already applied to To Learn, so it is read-only (spec 008).
+                Section("Word") {
+                    Text(report.description)
+                    if let note = word.note { Text(note).foregroundStyle(.secondary) }
+                }
+            } else {
+                Picker("Kind", selection: $report.kind) {
+                    Text("Bug").tag(FeedbackReport.Kind.bug)
+                    Text("Feature").tag(FeedbackReport.Kind.feature)
+                }
+                .pickerStyle(.segmented)
+                Section("Description") {
+                    TextField("Describe it", text: $report.description, axis: .vertical)
+                }
             }
             if report.kind == .bug {
                 Section("Expected") {
@@ -88,10 +95,36 @@ private struct ReportDetailView: View {
                 }
             }
         }
-        .navigationTitle(report.kind == .bug ? "Bug" : "Feature")
+        .navigationTitle(report.kind.title)
         .onDisappear {
             try? FeedbackStore.app.update(report)
             onChange()
+        }
+    }
+}
+
+private extension FeedbackReport.Kind {
+    var title: String {
+        switch self {
+        case .bug: "Bug"
+        case .feature: "Feature"
+        case .word: "Word"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .bug: "ladybug"
+        case .feature: "lightbulb"
+        case .word: "exclamationmark.bubble"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .bug: .red
+        case .feature: .orange
+        case .word: .purple
         }
     }
 }

@@ -188,6 +188,13 @@ public final class CaptureSession {
         return passage
     }
 
+    /// A passage's picture-filter numbers as recorded (spec 008 FR-007), for a word report.
+    public func record(for id: Passage.ID) -> PassageRecord? {
+        guard case .ready(let passages, _) = state, let index = passages.firstIndex(where: { $0.id == id }),
+              let records = telemetry.event.passages, records.indices.contains(index) else { return nil }
+        return records[index]
+    }
+
     /// Waits until collection into To Learn has finished (or returns at once if it never started).
     public func collection() async {
         await collecting?.value

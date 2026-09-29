@@ -232,6 +232,7 @@ struct CaptureSessionTests {
 
         let records = try #require(capture.telemetry.event.passages)
         #expect(records == [PassageRecord(weather), PassageRecord(logo)])
+        #expect(capture.record(for: logo.id) == PassageRecord(logo))
 
         await capture.accept(logo.id)
         #expect(capture.telemetry.event.passages?.map(\.accepted) == [nil, true])

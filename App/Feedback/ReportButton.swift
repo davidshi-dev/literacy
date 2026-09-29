@@ -5,13 +5,15 @@ import UIKit
 /// Ladybug toolbar button: snapshots the screen as it is now, then opens the report form.
 struct ReportButton: View {
     let screen: String
+    /// A capture is showing: its screen attaches by default (007 FR-018, constitution 4.1.0).
+    var capture = false
     @State private var draft: ReportDraft?
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
             TelemetryWriter.app.flush()   // include the capture that just finished
             let telemetry = try? TelemetryStore.app.recent(10)
-            draft = ReportDraft(screen: screen, telemetry: telemetry, snapshot: Self.snapshot())
+            draft = ReportDraft(screen: screen, telemetry: telemetry, snapshot: Self.snapshot(), capture: capture)
         }
         .sheet(item: $draft) { draft in
             ReportView(draft: draft)
@@ -32,6 +34,7 @@ struct ReportDraft: Identifiable {
     let screen: String
     let telemetry: [TelemetrySnapshotEntry]?
     let snapshot: Data?
+    let capture: Bool
 }
 
 struct ReportView: View {
@@ -40,8 +43,13 @@ struct ReportView: View {
     @State private var kind: FeedbackReport.Kind = .bug
     @State private var description = ""
     @State private var expected = ""
-    @State private var attach = false
+    @State private var attach: Bool
     @State private var error: String?
+
+    init(draft: ReportDraft) {
+        self.draft = draft
+        _attach = State(initialValue: draft.capture)
+    }
 
     var body: some View {
         NavigationStack {

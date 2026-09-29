@@ -1,3 +1,4 @@
+import Foundation
 import LiteracyKit
 import Observation
 
@@ -47,6 +48,35 @@ final class WordSheetModel {
             refresh()
         } catch {
             self.error = "Couldn't update: \(error.localizedDescription)"
+        }
+    }
+
+    var reporter: WordReporter {
+        WordReporter(store: services.store, feedback: .app, language: capture.language, native: capture.native)
+    }
+
+    /// A word report on `token` (spec 008 US3), with the capture's original screen: what the
+    /// recognizer saw, not the translated overlay (research R6). Before collection finishes there
+    /// is no stored sighting yet, so only pinyin/meaning can be reported.
+    func reportDraft(for token: WordToken) -> WordReportDraft {
+        WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),
+                        occasion: canCorrect ? passage.id : nil, image: Crop.png(capture.image),
+                        numbers: capture.record(for: passage.id), source: .capture,
+                        languagePairID: capture.telemetry.languagePairID)
+    }
+
+    /// Files the report, then shows the passage's words as they now are in To Learn.
+    func file(_ report: WordReport, occasion: UUID?, image: Data?) {
+        TelemetryWriter.app.flush()
+        do {
+            try reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
+                              telemetry: try? TelemetryStore.app.recent(10))
+            let words = reporter.words(in: report)
+            tokens = words
+            capture.tokens[passage.id] = words
+            refresh()
+        } catch {
+            self.error = "Couldn't report: \(error.localizedDescription)"
         }
     }
 

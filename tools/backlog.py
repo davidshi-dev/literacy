@@ -2,7 +2,9 @@
 """Merge pulled feedback reports (backlog/inbox/*.json) into docs/backlog.md.
 
 Adds one table row and one details section per new report, keyed by the report's short id;
-reports already in the backlog are skipped, so running it twice is harmless. Writes
+reports already in the backlog are skipped, so running it twice is harmless. Word reports (spec
+008) hold captured passage text, so they stay in the gitignored inbox for the backtest and never
+reach the committed backlog. Writes
 backlog/inbox/pulled.json (every id seen) for tools/pull_feedback.sh to send back to the phone.
 Status and Spec columns are edited by hand (new → planned → done).
 """
@@ -36,7 +38,8 @@ def one_line(text: str, limit: int = 80) -> str:
 
 def main():
     reports = sorted(
-        (json.loads(p.read_text()) for p in INBOX.glob("*.json") if p.name != "pulled.json"),
+        (json.loads(p.read_text()) for p in INBOX.glob("*.json")
+         if p.name not in ("pulled.json", "backtest-results.json")),
         key=lambda r: r["createdAt"],
     )
     text = BACKLOG.read_text() if BACKLOG.exists() else HEADER + DETAILS
@@ -46,7 +49,7 @@ def main():
     added = 0
     for r in reports:
         sid = short(r["id"])
-        if sid in known:
+        if sid in known or r["kind"] == "word":
             continue
         kind = "🐞 bug" if r["kind"] == "bug" else "💡 feature"
         table = table.rstrip("\n") + f"\n| `{sid}` | {kind} | {one_line(r['description'])} | new | | {r['createdAt'][:10]} |\n"

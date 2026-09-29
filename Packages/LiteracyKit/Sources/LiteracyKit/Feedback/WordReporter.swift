@@ -31,21 +31,8 @@ public struct WordReporter {
     /// anything if the report is incomplete.
     public func file(_ report: WordReport, occasion: UUID?, image: Data?, appVersion: String,
                      telemetry: [TelemetrySnapshotEntry]?) throws {
-        var report = report
-        if report.mistake != .meaning && occasion == nil { throw Error.needsScreenSighting }
-        var corrected: [WordToken] = []
-        switch report.mistake {
-        case .misread:
-            guard let text = report.correctedText, !text.isEmpty else { throw Error.missingCorrection }
-            corrected = language.segmenter.words(in: text).filter(language.isLearnable)
-            // Nothing learnable in the correction: the passage wasn't text at all.
-            if corrected.isEmpty { report.mistake = .notText }
-        case .split:
-            guard let split = report.correctedSplit, !split.isEmpty else { throw Error.missingCorrection }
-            guard split.joined() == report.split.joined() else { throw Error.splitChangesCharacters }
-        case .notText, .meaning:
-            break
-        }
+        let report = try check(report, occasion: occasion)
+        let corrected = words(in: report)
 
         if let occasion {
             switch report.mistake {
@@ -73,6 +60,35 @@ public struct WordReporter {
                                    appVersion: appVersion, telemetry: telemetry)
         saved.word = report
         try feedback.add(saved, attachment: image.flatMap(Crop.png))
+    }
+
+    /// The report as it will be filed, or why it can't be: lets a screen catch a mistake before it
+    /// closes, since filing may delete the word it shows. A misread correction with nothing
+    /// learnable in it becomes not text.
+    public func check(_ report: WordReport, occasion: UUID?) throws -> WordReport {
+        var report = report
+        if report.mistake != .meaning && occasion == nil { throw Error.needsScreenSighting }
+        switch report.mistake {
+        case .misread:
+            guard let text = report.correctedText, !text.isEmpty else { throw Error.missingCorrection }
+            if words(in: report).isEmpty { report.mistake = .notText }
+        case .split:
+            guard let split = report.correctedSplit, !split.isEmpty else { throw Error.missingCorrection }
+            guard split.joined() == report.split.joined() else { throw Error.splitChangesCharacters }
+        case .notText, .meaning:
+            break
+        }
+        return report
+    }
+
+    /// The words a report leaves the passage with, as collection would find them.
+    public func words(in report: WordReport) -> [WordToken] {
+        switch report.mistake {
+        case .notText: []
+        case .misread: language.segmenter.words(in: report.correctedText ?? "").filter(language.isLearnable)
+        case .split: language.segmenter.tokens(report.correctedSplit ?? [])
+        case .meaning: language.segmenter.tokens(report.split)
+        }
     }
 
     /// e.g. "Misread: 今天大气 → 今天天气"; the report's one-line description.

@@ -154,23 +154,23 @@ Reports lists a word report with the crop (spec US3).
 - [x] T027 [US3] Implement `WordReporter` in `Sources/LiteracyKit/Feedback/WordReporter.swift`; a
   JPEG crop is stored as PNG (helper in `Sources/LiteracyKit/Imaging/Crop.swift`, with a test in
   `CropTests.swift`).
-- [ ] T028 [US3] `App/WordSheet/WordReportView.swift`: kind picker (keyboard sightings: meaning
+- [x] T028 [US3] `App/WordSheet/WordReportView.swift`: kind picker (keyboard sightings: meaning
   only), corrected characters prefilled with the passage text (misread), corrected split prefilled
   with the words separated by spaces (split), note, image preview with a remove toggle on by
   default; Save calls `WordReporter.file`. "Not text" saves in ≤ 3 taps from the word (SC-005).
-- [ ] T029 [US3] Word sheet entry point in `App/WordSheet/WordSheetView.swift` /
+- [x] T029 [US3] Word sheet entry point in `App/WordSheet/WordSheetView.swift` /
   `WordSheetModel.swift`: Report word on each word; attaches the capture's original image as PNG and
   the passage's `PassageRecord` from `capture.telemetry.event.passages`; after saving, refresh the
   sheet's tokens and counts (not text → empty; misread/split → new words).
-- [ ] T030 [US3] To Learn entry point in `App/ToLearn/EntryDetailView.swift`: Report on each
+- [x] T030 [US3] To Learn entry point in `App/ToLearn/EntryDetailView.swift`: Report on each
   sighting, attaching its crop; the list reflects the fix without relaunching (SC-006).
-- [ ] T031 [US3] `App/Feedback/ReportsListView.swift` shows kind "word" (and the word) where it
+- [x] T031 [US3] `App/Feedback/ReportsListView.swift` shows kind "word" (and the word) where it
   shows bug/feature.
-- [ ] T032 [US3] `tools/backlog.py` skips reports whose kind is "word" (R8); check by running it on
+- [x] T032 [US3] `tools/backlog.py` skips reports whose kind is "word" (R8); check by running it on
   a folder holding one word report and one bug report.
-- [ ] T033 [US3] `App/Feedback/ReportButton.swift`: "Attach this screen" defaults to on (007
+- [x] T033 [US3] `App/Feedback/ReportButton.swift`: "Attach this screen" defaults to on (007
   FR-018, constitution 4.1.0).
-- [ ] T034 [US3] `xcodegen generate` and the device build succeed.
+- [x] T034 [US3] `xcodegen generate` and the device build succeed.
 
 **Checkpoint**: `swift test` green; word reports fix To Learn and appear in Reports.
 

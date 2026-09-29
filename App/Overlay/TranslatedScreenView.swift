@@ -50,7 +50,7 @@ struct TranslatedScreenView: View {
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        ReportButton(screen: "Translated screen")
+                        ReportButton(screen: "Translated screen", capture: true)
                     }
                 }
         }
