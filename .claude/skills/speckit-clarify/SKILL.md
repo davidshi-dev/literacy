@@ -181,30 +181,26 @@ Execution steps:
     - Never reveal future queued questions in advance.
     - If no valid questions exist at start, immediately report no critical ambiguities.
 
-6. Integration after EACH accepted answer (incremental update approach):
+6. Integration after EACH accepted answer (incremental update approach). Follow "Project Spec Style" in the `speckit-specify` skill: the spec keeps no history, so there is no `## Clarifications` section and no Q/A log.
     - Maintain in-memory representation of the spec (loaded once at start) plus the raw file contents.
-    - For the first integrated answer in this session:
-       - Ensure a `## Clarifications` section exists (create it just after the highest-level contextual/overview section per the spec template if missing).
-       - Under it, create (if not present) a `### Session YYYY-MM-DD` subheading for today.
-    - Append a bullet line immediately after acceptance: `- Q: <question> → A: <final answer>`.
-    - Then immediately apply the clarification to the most appropriate section(s):
-       - Functional ambiguity → Update or add a bullet in Functional Requirements.
-       - User interaction / actor distinction → Update User Stories or Actors subsection (if present) with clarified role, constraint, or scenario.
-       - Data shape / entities → Update Data Model (add fields, types, relationships) preserving ordering; note added constraints succinctly.
-       - Non-functional constraint → Add/modify measurable criteria in Success Criteria > Measurable Outcomes (convert vague adjective to metric or explicit target).
-       - Edge case / negative flow → Add a new bullet under Edge Cases / Error Handling (or create such subsection if template provides placeholder for it).
-       - Terminology conflict → Normalize term across spec; retain original only if necessary by adding `(formerly referred to as "X")` once.
-    - If the clarification invalidates an earlier ambiguous statement, replace that statement instead of duplicating; leave no obsolete contradictory text.
+    - Apply the answer immediately to the most appropriate section(s), as plain current behaviour:
+       - Functional ambiguity → Update or add a requirement (one testable sentence).
+       - User interaction / actor distinction → Update User Stories with the clarified role, constraint, or check.
+       - Data shape / entities → Update Key Entities (fields, relationships, constraints) succinctly.
+       - Non-functional constraint → Add/modify a measurable Success Criterion (convert a vague adjective to a metric or yes/no check).
+       - Edge case / negative flow → Add a bullet under Edge Cases.
+       - Terminology conflict → Normalize the term across the spec; do not note the old term.
+    - If the owner's answer is a decision (scope, product direction), also add it to the spec's dated **Decisions** list as one line.
+    - If the answer invalidates an earlier statement, replace that statement; leave no obsolete or contradictory text and no "changed from" note.
     - Save the spec file AFTER each integration to minimize risk of context loss (atomic overwrite).
     - Preserve formatting: do not reorder unrelated sections; keep heading hierarchy intact.
-    - Keep each inserted clarification minimal and testable (avoid narrative drift).
+    - Keep each inserted change minimal and testable (avoid narrative drift).
 
 7. Validation (performed after EACH write plus final pass):
-   - Clarifications session contains exactly one bullet per accepted answer (no duplicates).
    - Total asked (accepted) questions ≤ 5.
    - Updated sections contain no lingering vague placeholders the new answer was meant to resolve.
    - No contradictory earlier statement remains (scan for now-invalid alternative choices removed).
-   - Markdown structure valid; only allowed new headings: `## Clarifications`, `### Session YYYY-MM-DD`.
+   - No new headings and no history wording ("clarified", "changed", "formerly").
    - Terminology consistency: same canonical term used across all updated sections.
 
 8. Write the updated spec back to `FEATURE_SPEC`.
@@ -288,7 +284,7 @@ Report completion (after questioning loop ends or early termination):
 
 ## Done When
 
-- [ ] Spec ambiguities identified and clarifications integrated into spec file
+- [ ] Spec ambiguities identified and answers integrated into the spec file
 - [ ] Spec quality checklist re-validated against updated spec (if `FEATURE_DIR/checklists/requirements.md` exists)
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with questions answered, sections touched, checklist status, and coverage summary
