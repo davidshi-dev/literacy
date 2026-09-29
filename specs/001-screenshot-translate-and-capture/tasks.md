@@ -4,7 +4,7 @@ description: "Task list for 001 Screenshot Translate & Save to To Learn"
 
 # Tasks: Screenshot Translate & Save to "To Learn"
 
-**Input**: Design documents from `/specs/001-screenshot-translate/`
+**Input**: Design documents from `/specs/001-screenshot-translate-and-capture/`
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md
 

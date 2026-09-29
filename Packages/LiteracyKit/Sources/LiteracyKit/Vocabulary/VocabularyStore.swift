@@ -34,7 +34,7 @@ public final class VocabularyStore {
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at
-    /// Familiarity 1 for new words (spec FR-001–FR-005). A word repeated in one occasion is one
+    /// Familiarity 1 for new words (001 FR-021–FR-024). A word repeated in one occasion is one
     /// sighting; occasions already stored are skipped. One save, so collection is all-or-nothing.
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
@@ -110,7 +110,7 @@ public final class VocabularyStore {
         return entries.filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 
-    /// Records translations of stored occasions (spec FR-005b), in the native language of the
+    /// Records translations of stored occasions (001 FR-026), in the native language of the
     /// list they were collected into; unknown ids are ignored.
     public func setTranslations(_ translations: [UUID: String]) throws {
         guard !translations.isEmpty else { return }

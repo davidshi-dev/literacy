@@ -72,7 +72,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     public var passageCount: Int
     /// Milliseconds from the start of recognition to the first translation shown.
     public var firstTranslationMs: Int?
-    /// Auto-collect (spec 003): distinct words added to To Learn, and how many were new.
+    /// Collection (spec 001): distinct words added to To Learn, and how many were new.
     public var wordsCollected: Int?
     public var wordsNew: Int?
     /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background

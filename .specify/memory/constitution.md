@@ -37,7 +37,7 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
 nothing leaves the device and full screens are never kept. The owner accepts keeping passage
 text and small crops, private ones included, on-device in exchange for zero-effort collection
-(v2.0.0, spec 003-auto-collect). Owner decision 2026-09-29: privacy means everything captured
+(v2.0.0, auto-collect, now in spec 001). Owner decision 2026-09-29: privacy means everything captured
 stays on-device and is deleted in a reasonable timeframe; telemetry and bug/feature reports are
 the exception (v3.0.0, spec 009-capture-card). Owner decision 2026-09-29: accounts and a server
 will eventually be needed for competitions and payments; the line stays at private content, which

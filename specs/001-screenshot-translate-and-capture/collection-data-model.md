@@ -1,5 +1,7 @@
 # Data Model: Auto-collect (SchemaV2)
 
+> Formerly spec 003 (auto-collect), merged into 001 (2026-09-29). Requirement IDs below are 001's (see `collection-id-map.md`); "US1–US4" of the old spec are 001 US5–US8. Other text is kept as written.
+
 `reading` (first named `pinyin`), `translation` and `VocabEntry.nativeRaw` were added to `Occasion` on 2026-09-28, before SchemaV2 was installed
 anywhere, so SchemaV2 was changed in place (no migration).
 
@@ -24,9 +26,9 @@ public API calls it `VocabEntry` through a typealias.
 | `sightingCount` | Int | Equals `occasions.count`; kept by the store (R2). "Most seen" order. |
 | `occasions` | [Occasion] | Many-to-many, inverse `Occasion.entries`. |
 
-**Rules**: lookup and de-duplication are by `(languageRaw, nativeRaw, text)`. An entry with `sightingCount == 0` must not exist (FR-009); deleting an entry
+**Rules**: lookup and de-duplication are by `(languageRaw, nativeRaw, text)`. An entry with `sightingCount == 0` must not exist (FR-030); deleting an entry
 deletes occasions it leaves without entries (R7). Familiarity changes only through
-`setFamiliarity` (FR-014).
+`setFamiliarity` (FR-035).
 
 ## Occasion
 
@@ -54,7 +56,7 @@ One time something was seen or typed. A link to an entry is one sighting.
 
 - `NewOccasion`: `id`, `text`, `pinyin`, `cropJPEG`, `origin`, `capturedAt`, `words: [WordToken]` — one
   passage prepared for collection.
-- `CollectionSummary`: `words` (distinct words collected), `new` (entries created) — FR-006.
+- `CollectionSummary`: `words` (distinct words collected), `new` (entries created) — FR-027.
 
 ## Import from 001 (R3)
 

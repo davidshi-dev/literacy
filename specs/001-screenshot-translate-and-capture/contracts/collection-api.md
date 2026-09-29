@@ -1,6 +1,6 @@
 # Contract: LiteracyKit API changes (feature 003)
 
-A delta on [001's contract](../../001-screenshot-translate/contracts/literacykit-api.md).
+A delta on [001's contract](../../001-screenshot-translate-and-capture/contracts/literacykit-api.md).
 Signatures are indicative; names and responsibilities are the contract. Everything here is
 UI-free and tested with `swift test`.
 

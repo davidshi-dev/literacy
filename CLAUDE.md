@@ -26,7 +26,7 @@ xcodegen generate                              # from the repo root, after editi
 xcodebuild -scheme Literacy -destination 'generic/platform=iOS' -derivedDataPath build build
 ```
 
-- Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard`).
+- Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard-translate-and-capture`).
   Build there before changing anything.
 - The on-device store holds the owner's real data, so a schema change needs a migration. No
   backup is needed before installing.
@@ -50,22 +50,10 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 
 ### Writing specs
 
-- **A spec says what and why, not how.** Describe what the user does and sees. Types, file paths,
-  APIs and framework names belong in `plan.md`, `research.md` or `data-model.md`.
-- **Keep specs platform-neutral.** Use generic terms such as "capture trigger", "system
-  translation data", "sharing permission" or "the phone". When a platform mechanism must be named
-  (Shortcuts, Action button, App Groups, Full Access, `devicectl`), put it in a
-  `## Platform Notes (iOS)` section at the end of the spec. An Android port would then add its own
-  `Platform Notes (Android)` section, not rewrite the spec.
-- **Be concise.** Each requirement is one testable sentence. Don't restate other specs; reference
-  them (`003 FR-004`). Every success criterion has a number or a yes/no check.
-- **A spec must be enough to rebuild the feature** on another platform without reading the code.
-  When a later spec amends it, update the Status line and the affected wording.
-- **IDs are stable.** Never renumber or reuse FR/SC/story IDs; plans, tasks and commits refer to
-  them. When a later spec changes behaviour, replace the old requirement with a one-line stub
-  (`*Superseded by 003 FR-001.*`) and add an "Amended by" note to the old spec's Status line.
-- Keep **Status** current: Draft → Approved → Implemented; device checklist open → Done.
-- Record decisions the owner confirms in the spec, with their date.
+The spec-writing rules live in the `speckit-specify` skill ("Project Spec Style"). Follow them
+whenever you write or edit a spec, whether or not you run the skill. `speckit-clarify` and
+`speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists requirements no
+check covers.
 
 ## How to work (Karpathy principles)
 

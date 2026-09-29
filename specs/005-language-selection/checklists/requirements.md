@@ -34,4 +34,4 @@
 - SC-003 names Chinese-specific identifiers (`zh-Hans`, CC-CEDICT) as the thing searched for; this
   is a verifiable structural outcome the owner asked for ("support multiple languages"), kept
   deliberately.
-- Depends on 003-auto-collect's SchemaV2 for the language key on entries (FR-011).
+- Depends on 001 auto-collect's SchemaV2 for the language key on entries (FR-011).

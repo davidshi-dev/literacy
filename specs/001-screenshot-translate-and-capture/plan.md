@@ -2,7 +2,7 @@
 
 **Branch**: `001-screenshot-translate` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/001-screenshot-translate/spec.md`
+**Input**: Feature specification from `/specs/001-screenshot-translate-and-capture/spec.md`
 
 ## Summary
 
@@ -59,7 +59,7 @@ Post-design re-check: ✅ no violations; Complexity Tracking not needed.
 ### Documentation (this feature)
 
 ```text
-specs/001-screenshot-translate/
+specs/001-screenshot-translate-and-capture/
 ├── plan.md
 ├── research.md
 ├── data-model.md

@@ -191,7 +191,7 @@ Remaining, all require the owner's iPhone and cannot be done from here: T010, T0
 (device checklist quickstart.md D1–D7) and T020 (spec.md Success Criteria status, which needs real
 device measurements — left unfilled rather than guessed).
 
-## Carried over from 002 (in-app feedback, merged 2026-09-29)
+## Reports (US4)
 
 - [x] F001 Test + implement `FeedbackReport` and file-backed `FeedbackStore` (add, list newest first, update, delete, apply pulled manifest) in `Packages/LiteracyKit/Sources/LiteracyKit/Feedback/`
 - [x] F002 [US1] `ReportView` form + ladybug button on translated view and To Learn list; window snapshot for "Attach this screen"

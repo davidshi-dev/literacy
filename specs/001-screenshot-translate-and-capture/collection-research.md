@@ -1,5 +1,7 @@
 # Research: Auto-collect Words, Sightings & Familiarity
 
+> Formerly spec 003 (auto-collect), merged into 001 (2026-09-29). Requirement IDs below are 001's (see `collection-id-map.md`); "US1–US4" of the old spec are 001 US5–US8. Other text is kept as written.
+
 Builds on 001's research (R1–R7). Only decisions new to this feature are recorded here.
 
 ## R1. What a sighting is stored as
@@ -9,9 +11,9 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
   sighting. Every word in a passage links to the same occasion.
 - **Rationale**: a recognized line holds ~8 words. A crop per word (001's `VocabSource` shape)
   stores the same image ~8×: at ~10 KB per line crop and ~10 screens a day that is ~70 MB/week
-  against ~9 MB shared (SC-006). The shared occasion is also the natural key for corrections
+  against ~9 MB shared (SC-013). The shared occasion is also the natural key for corrections
   (R4): "this passage's sightings" = the links to one occasion. Many-to-many makes "one
-  sighting per passage" (FR-004) structural rather than checked.
+  sighting per passage" (FR-024) structural rather than checked.
 - **Alternatives considered**: keep `VocabSource` per word and add an occasion id (simplest
   migration, 8× storage, duplicate passage text); an explicit `Sighting` join model (needed only
   if a sighting gets its own fields — none do in this spec; keyboard mode in 004 belongs to the
@@ -33,7 +35,7 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
   store in one save, verify entry and source counts, then delete the 001 files. Import rules:
   sources with the same `(sentence, capturedAt)` become one occasion (001's "Add all" saved one
   source per word with identical values); each entry keeps `createdAt` and readings; tiers map
-  Now → 1, Later → 3, Rarely → 5 (FR-019); `sightingCount` = number of linked occasions.
+  Now → 1, Later → 3, Rarely → 5 (FR-040); `sightingCount` = number of linked occasions.
 - **Rationale**: the change is not lightweight (tier → familiarity mapping, one entity split into
   two with de-duplication). SwiftData's custom `MigrationStage` would need the old data carried
   between `willMigrate` and `didMigrate` and is hard to test; an explicit import between two
@@ -56,7 +58,7 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
 
 - **Decision**: `VocabularyStore.correct(occasion:removing:adding:)` unlinks the old words from
   that occasion, links the new ones (creating entries as needed), updates counts, and deletes
-  entries left with no sightings (FR-009), in one save. The capture view model keeps each
+  entries left with no sightings (FR-030), in one save. The capture view model keeps each
   passage's corrected token list in memory, so reopening the word sheet shows the correction.
 - **Words the user creates by merging that have no dictionary entry** (typically names) are
   collected anyway: a merge is the user saying "this is a word". Automatic collection still
@@ -72,8 +74,8 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
   `VocabularyStore.collect(_:)` on the main actor: one fetch of existing entries, inserts, one
   save. The task is not cancelled when the view closes, so a started collection completes (the
   screenshot is held in memory until then, never written).
-- **Rationale**: keeps the translated view's appearance unchanged (SC-002) and starts as early as
-  possible (SC-003); one save makes collection all-or-nothing (spec edge case). Occasion ids
+- **Rationale**: keeps the translated view's appearance unchanged (SC-009) and starts as early as
+  possible (SC-010); one save makes collection all-or-nothing (spec edge case). Occasion ids
   are the `Passage.id`s, which are unique per capture and stable across translation updates, and
   `Occasion.id` is unique, so a repeated `collect` for the same passages is a no-op.
 - **Risk**: ~100 inserts on the main context while translations stream in could drop frames. It
@@ -84,7 +86,7 @@ Builds on 001's research (R1–R7). Only decisions new to this feature are recor
 
 - **Decision**: `Familiarity: Int` 1–5 (Unfamiliar, Recognize, Know, Confident, Fully familiar),
   stored as `familiarityRaw`, default 1. `PriorityTier`, `pushBack` and `bringForward` are
-  removed. In the list, a menu on each row sets the level (2 taps, SC-005); the detail view uses
+  removed. In the list, a menu on each row sets the level (2 taps, SC-012); the detail view uses
   a segmented picker.
 - **Rationale**: an Int keeps it sortable and filterable in a fetch predicate. The learning phase
   can read it without knowing the labels.

@@ -32,7 +32,7 @@ final class WordSheetModel {
     }
 
     /// Moves this passage's sightings from words that disappeared to words that appeared
-    /// (spec FR-008). Set difference, so a word still elsewhere in the passage keeps its sighting.
+    /// (001 FR-029). Set difference, so a word still elsewhere in the passage keeps its sighting.
     private func apply(_ corrected: [WordToken]) {
         let before = Set(tokens.map(\.text))
         let after = Set(corrected.map(\.text))

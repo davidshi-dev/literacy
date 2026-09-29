@@ -10,15 +10,15 @@ existing `Segmenter`, `CEDICTDictionary`, `Han` and `Pinyin` unchanged. `Learnin
 registry (`supported` ids + `load(id:)`).
 
 `WordSegmenting` (`words(in:)`, `tokens(_:)`, `merge(_:at:)`, `split(_:at:)`, `Sendable`) is
-extracted from `Segmenter`'s existing API so screens and 003's Collector keep calling the same
+extracted from `Segmenter`'s existing API so screens and 001's Collector keep calling the same
 methods through `services.segmenter`.
 
 **Rationale**: the owner asked for code ready for more languages without building them (spec
-FR-005, constitution V: hooks limited to boundaries). Wrapping rather than moving keeps 003's
+FR-005, constitution V: hooks limited to boundaries). Wrapping rather than moving keeps 001's
 dependencies (`Segmenter` Sendable, same methods, `WordToken`) untouched.
 
 **Alternatives**: generic `Segmenter<L>` (more type noise, no benefit with one language); moving
-Dictionary/Segmentation files into `Languages/SimplifiedChinese/` (rename churn during 003's
+Dictionary/Segmentation files into `Languages/SimplifiedChinese/` (rename churn during 001's
 parallel work — the directories stay and count as part of the Chinese implementation for SC-003).
 
 ## R2 — Settings storage and defaults
@@ -31,7 +31,7 @@ default to `zh-Hans` / `en`. The phone's locale is never consulted. The app wrap
 **Rationale**: FR-001/FR-002, User Story 1 scenario 3. UserDefaults moves to the App Group suite
 with the rest of the data later. Injected defaults make it unit-testable.
 
-**Alternatives**: SwiftData settings row (overkill, couples to 003's schema); `@AppStorage` only
+**Alternatives**: SwiftData settings row (overkill, couples to 001's schema); `@AppStorage` only
 (untestable in the kit).
 
 ## R3 — Native language options
@@ -84,10 +84,10 @@ not renamed (it is Codable inside saved entries).
 **Decision**: on launch and when Settings opens, if the pair's status is `.unsupported`, reset
 native to `en` and set a one-shot `language.fellBack` flag the Languages screen shows once.
 
-## R9 — Deferred to the rebase onto 003
+## R9 — Deferred to the rebase onto 001
 
 The store's search (`Pinyin.plain`, `simplified`), the save/collect "all Han + readings" check, and
-`VocabularyStore`'s language parameter live in code 003 is rewriting. After 003 merges, 005 rebases
+`VocabularyStore`'s language parameter live in code 001 is rewriting. After 001 merges, 005 rebases
 and (a) routes search through `LearningLanguage.matches(query:text:readings:)`, (b) routes the
 collect check through `isLearnable(_:)`, (c) passes `language.id` to `collect(_:language:)`.
 Tasks for these are in Phase B of tasks.md; until then SC-003 is met except for these two store call

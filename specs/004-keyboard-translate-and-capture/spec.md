@@ -1,28 +1,25 @@
-# Feature Specification: literacy Keyboard
+# Spec 004: Keyboard Translate & Capture
 
-**Feature Branch**: `004-keyboard` · **Created**: 2026-09-28 · **Updated**: 2026-09-28 (rebased
-on 003 and 005)
+**Status**: Draft (not planned; needs owner approval). **Depends on**: 001 (collection rules, FR-021–FR-040), 005
+(language pair). Blocked until the shared-storage requirement (FR-020) can be met on the platform.
 
-**Status**: Draft (not planned).
+A second capture channel (constitution III, V): a keyboard that finds a word in the language being
+learned from its meaning in the user's language, or from its reading, and inserts it into whatever
+the user is typing. Every inserted word is collected into To Learn like a screenshot word (001).
+Words only; no sentence translation.
 
-**Input**: The second capture channel (constitution III, V). Scope confirmed with the owner on
-2026-09-28: a lookup mode (type in your language, insert the word in the language you're
-learning) and a reading mode (pinyin for Chinese); words only, no sentence translation; every
-inserted word is collected automatically, as screenshots are (003).
+Terms: "learning language" and "my language" are the pair chosen in the app (005). Examples use
+Chinese, its pinyin reading and English. **Sharing permission** is whatever the platform requires
+before a keyboard may write to storage shared with its app.
 
-Terms: "learning language" and "my language" are the pair chosen in the app (005); examples use
-Chinese, pinyin and English. **Sharing permission** is whatever the platform requires before a
-keyboard may write to storage shared with its app.
+**Decisions** (owner, 2026-09-28): two modes, lookup and reading; words only; automatic
+collection as in 001.
 
-## User Scenarios & Testing
+## User Stories
 
 ### US1 - Type in my language, insert the learning-language word (P1)
 
-Writing a message, the user types "train station" in the literacy keyboard; candidates show
-characters, pinyin and a short definition; tapping 火车站 inserts it. This is why the keyboard
-exists.
-
-**Independent Test**: In any text field, type "train station", tap 火车站; it is inserted.
+Typing "train station" and tapping 火车站 inserts it. This is why the keyboard exists.
 
 1. **When** the user types, **Then** the text shows in a composition bar and candidates whose
    definitions match appear (word, reading, short definition).
@@ -33,52 +30,43 @@ exists.
    inserted as is.
 6. **Given** no match, **Then** the bar says "No match"; the text can still be inserted.
 7. **Given** no network, **Then** everything works.
-8. **Given** my language differs from the dictionary's (e.g. French vs CC-CEDICT's English),
+8. **Given** my language differs from the dictionary's (e.g. French vs an English dictionary),
    **Then** the mode is labelled "English → Chinese" and matches English.
 
 ### US2 - Inserted words are collected into To Learn (P2)
 
-Every inserted word, in either mode, is collected into the current pair's list as 003 does. The
-sighting is the phrase inserted, its pinyin, and (lookup mode) what was typed as its meaning.
-
-**Independent Test**: Insert 火车站 and 便宜 via lookup; both are in To Learn with keyboard
-examples ("train station", "cheap"); insert 火车站 again → 2 sightings.
+Every inserted word, in either mode, is collected into the current pair's list as in 001. The
+sighting is the phrase inserted, its reading, and (lookup mode) what was typed as its meaning.
 
 1. **Given** sharing permission, **When** a candidate is inserted, **Then** a new word becomes an
    entry (familiarity 1, one keyboard sighting); a known word gains a sighting.
-3. **Given** 我 + 想 + 去 chosen in one composition, **Then** one example "我想去 / wǒ xiǎng qù" is
-   shared by all three words.
-4. **Then** candidates already in the list show their familiarity.
-5. **When** a new word is collected, **Then** the keyboard briefly shows "New word".
-6. **Given** no sharing permission, **Then** words are inserted but not collected, and the
+2. **Given** three words chosen in one composition, **Then** one example (the phrase and its
+   reading) is shared by all three.
+3. **Then** candidates already in the list show their familiarity.
+4. **When** a new word is collected, **Then** the keyboard briefly shows "New word".
+5. **Given** no sharing permission, **Then** words are inserted but not collected, and the
    keyboard says so once per session.
-7. **When** an entry is opened in the app, **Then** keyboard examples show phrase, pinyin, typed
+6. **When** an entry is opened in the app, **Then** keyboard examples show phrase, reading, typed
    meaning, a keyboard marker and date, no image.
-8. **Given** the pair changes in the app, **Then** the next word goes to the new pair's list.
+7. **Given** the pair changes in the app, **Then** the next word goes to the new pair's list.
 
-### US3 - Reading mode: pinyin (P3)
+### US3 - Reading mode: type the reading (P3)
 
-The user types "pengyou" (no tones) and picks 朋友; unlike the system pinyin keyboard, each
-candidate shows its definition. This lets the literacy keyboard replace the system one.
+For Chinese: the user types "pengyou" (no tones) and picks 朋友; unlike the system pinyin keyboard,
+each candidate shows its definition. This lets the literacy keyboard replace the system one.
 
-**Independent Test**: Type "pengyou", insert 朋友; type "wo xiang qu" and build 我想去 in steps.
-
-1. **When** toneless pinyin is typed, **Then** candidates show characters, tone-marked pinyin and a
-   short definition, common words first.
-2. **When** a candidate covers only the start, **Then** it is inserted and the rest gets new
-   candidates.
+1. **When** a toneless reading is typed, **Then** candidates show the word, its tone-marked reading
+   and a short definition, common words first.
+2. **When** a candidate covers only the start of the input, **Then** it is inserted and the rest
+   gets new candidates.
 3. **Then** space inserts the first candidate; return inserts the letters.
 4. **Then** typed punctuation becomes the learning language's (，。？！).
 5. **Then** inserted words are collected as in US2, with no meaning line.
 
 ### US4 - Keyboard setup (P4)
 
-Setup gains a keyboard step: how to enable the keyboard, why sharing permission is asked, that
-nothing typed leaves the phone, and a link to the system settings.
-
-**Independent Test**: Follow the step on a fresh install, then insert a word; it is in To Learn.
-
-1. **Then** the step explains enabling and permission, with the privacy statement and a link.
+1. **Then** setup has a keyboard step explaining how to enable it, why sharing permission is asked,
+   that nothing typed leaves the phone, and a link to the system settings.
 2. **Then** the step shows complete where the system lets the app tell.
 3. **Then** it stays reachable after setup.
 
@@ -124,7 +112,7 @@ nothing typed leaves the phone, and a link to the system settings.
 - **FR-013**: Space inserts the first candidate; return inserts the letters.
 - **FR-014**: Punctuation is the learning language's.
 
-**Collecting** (003, 005)
+**Collecting** (001, 005)
 
 - **FR-015**: Every learnable inserted word is collected into the current pair's list (new →
   familiarity 1, status "new"; known → new sighting, familiarity kept).
@@ -136,7 +124,7 @@ nothing typed leaves the phone, and a link to the system settings.
   session.
 - **FR-019**: The keyboard never changes familiarity.
 - **FR-020**: The list lives where app and keyboard can both read and write it; existing words
-  are kept when it moves (back up first, as 003 did).
+  are kept when it moves.
 
 **App**
 
@@ -158,10 +146,10 @@ nothing typed leaves the phone, and a link to the system settings.
 
 ### Key Entities
 
-- **Sighting** (003): for the keyboard, one composition's phrase, reading, typed meaning?,
-  origin "keyboard", date; no image.
+- **Sighting** (001): for the keyboard, one composition's phrase, reading, typed meaning?, origin
+  "keyboard", date; no image.
 - **Candidate** (transient): word, reading, short definition, familiarity if collected.
-- **Keyboard Mode** (preference): lookup or reading.
+- **Keyboard mode** (preference): lookup or reading.
 
 ## Success Criteria
 
@@ -190,6 +178,6 @@ nothing typed leaves the phone, and a link to the system settings.
 
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is
   the globe key.
-- Shared storage is an App Group, which needs the paid Apple Developer membership. The app
-  currently signs with the Personal Team, so the list sits in the app's own container, out of the
-  extension's reach.
+- Shared storage is an App Group, which needs the paid Apple Developer membership (see
+  `project.yml`). Without it the list sits in the app's own container, out of the extension's
+  reach.

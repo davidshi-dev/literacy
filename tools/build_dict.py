@@ -5,7 +5,7 @@
     python3 tools/build_dict.py --input cedict.txt  # build from a local file
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
-Output schema is specs/001-screenshot-translate/data-model.md.
+Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
 CC-CEDICT is CC BY-SA 4.0 — see docs/LICENSES.md.
 """
 import argparse
