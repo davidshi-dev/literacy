@@ -111,7 +111,7 @@ pulled event lists every passage's numbers with no text.
 
 ## Phase 4: Reference set, device checks, tuning
 
-- [ ] T018 Extend `Tests/LiteracyKitTests/ReferenceSetTests.swift`: optional `pictures: [String]`
+- [x] T018 Extend `Tests/LiteracyKitTests/ReferenceSetTests.swift`: optional `pictures: [String]`
   per case; coverage counts kept passages only (SC-002 ≥ 90%); new test: every `pictures` text is
   rejected (SC-001) and ≤ 1 expected passage rejected per screenshot (SC-002). Skipped when no
   fixtures, as today.
