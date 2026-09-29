@@ -1,6 +1,6 @@
 import Foundation
 
-/// Files a word report (spec 008 US3): applies its fix to To Learn at once (FR-014–FR-017), then
+/// Files a word report (008-recognition-quality US3): applies its fix to To Learn at once (FR-014–FR-017), then
 /// saves it as a report of kind `word` with its image (FR-012, FR-013). The word sheet and To Learn
 /// both use this; neither changes the store itself.
 @MainActor

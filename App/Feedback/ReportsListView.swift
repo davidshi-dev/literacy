@@ -59,7 +59,7 @@ private struct ReportDetailView: View {
     var body: some View {
         Form {
             if let word = report.word {
-                // A word report's fix is already applied to To Learn, so it is read-only (spec 008).
+                // A word report's fix is already applied to To Learn, so it is read-only (008-recognition-quality).
                 Section("Word") {
                     Text(report.description)
                     if let note = word.note { Text(note).foregroundStyle(.secondary) }

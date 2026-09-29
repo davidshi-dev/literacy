@@ -5,8 +5,8 @@ import os
 
 /// One screenshot from capture to To Learn, shared by every way of showing it (the full-screen
 /// overlay and the card over the source app): recognize and translate (streamed), prepare each
-/// passage (crop, reading, words), collect every word into To Learn (001 FR-021), save the
-/// translations with their sightings (001 FR-026), and record telemetry (spec 007).
+/// passage (crop, reading, words), collect every word into To Learn (001-screenshot-translate-and-capture FR-021), save the
+/// translations with their sightings (001-screenshot-translate-and-capture FR-026), and record telemetry (007-telemetry-logging).
 @MainActor @Observable
 public final class CaptureSession {
     public enum State: Equatable {
@@ -29,11 +29,11 @@ public final class CaptureSession {
     public private(set) var summary: CollectionSummary?
     public private(set) var collectError: String?
     public private(set) var prepared: [Passage.ID: Prepared] = [:]
-    /// Each passage's words as collected, then as corrected in the word sheet (collection research R4).
+    /// Each passage's words as collected, then as corrected in the word sheet (001-screenshot-translate-and-capture research R3).
     public var tokens: [Passage.ID: [WordToken]] = [:]
     /// Debug mode's timing line: startup, each step, and the total so far.
     public private(set) var timings = ""
-    /// Passages rejected as pictures and not tapped (spec 008 FR-008).
+    /// Passages rejected as pictures and not tapped (008-recognition-quality FR-008).
     public var hiddenCount: Int {
         guard case .ready(let passages, _) = state else { return 0 }
         return passages.count { !$0.isKept }
@@ -42,7 +42,7 @@ public final class CaptureSession {
     @ObservationIgnored public var onUpdate: (@MainActor () -> Void)?
 
     public let image: CGImage
-    /// Fixed at capture time, so a language change mid-capture can't mix languages (005 FR-007).
+    /// Fixed at capture time, so a language change mid-capture can't mix languages (005-language-selection FR-007).
     public let language: any LearningLanguage
     /// BCP-47 id of the native language: with `language`, picks the To Learn list.
     public let native: String
@@ -53,7 +53,7 @@ public final class CaptureSession {
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
     @ObservationIgnored private var started = false
-    /// Passages the owner tapped to keep (spec 008 FR-004), re-applied to every streamed update.
+    /// Passages the owner tapped to keep (008-recognition-quality FR-004), re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
 
     public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
@@ -133,7 +133,7 @@ public final class CaptureSession {
         }
     }
 
-    /// Keeps a passage that was rejected as a picture (spec 008 FR-004): translates it and adds its
+    /// Keeps a passage that was rejected as a picture (008-recognition-quality FR-004): translates it and adds its
     /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage.
     public func accept(_ id: Passage.ID) async {
         guard case .ready(let passages, let availability) = state,
@@ -188,7 +188,7 @@ public final class CaptureSession {
         return passage
     }
 
-    /// A passage's picture-filter numbers as recorded (spec 008 FR-007), for a word report.
+    /// A passage's picture-filter numbers as recorded (008-recognition-quality FR-007), for a word report.
     public func record(for id: Passage.ID) -> PassageRecord? {
         guard case .ready(let passages, _) = state, let index = passages.firstIndex(where: { $0.id == id }),
               let records = telemetry.event.passages, records.indices.contains(index) else { return nil }
@@ -201,8 +201,8 @@ public final class CaptureSession {
     }
 
     /// Prepares every passage and adds its words to To Learn. Starts as soon as passages are
-    /// recognized; segmentation and crops run off the main actor, then one store save (collection
-    /// research R5). Not tied to the caller's lifetime, so a started collection always completes.
+    /// recognized; segmentation and crops run off the main actor, then one store save (001-screenshot-translate-and-capture
+    /// research R3). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
         let (image, language, telemetry) = (image, language, telemetry)
         telemetry.collectStarted()
@@ -250,7 +250,7 @@ public final class CaptureSession {
         Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
     }
 
-    /// Saves the translation of every translated passage with its sighting (001 FR-026). Called
+    /// Saves the translation of every translated passage with its sighting (001-screenshot-translate-and-capture FR-026). Called
     /// after collection and again when translation ends, whichever order they finish in.
     private func recordTranslations() {
         guard summary != nil, case .ready(let passages, _) = state else { return }

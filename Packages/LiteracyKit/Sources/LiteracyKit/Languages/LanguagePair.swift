@@ -12,7 +12,7 @@ public struct LanguagePair: Equatable, Sendable {
     }
 
     /// Never derived from the phone's language: the owner's phone may be set to the learning
-    /// language itself (spec 005 FR-002).
+    /// language itself (005-language-selection FR-002).
     public static let initial = LanguagePair(learning: LearningLanguages.defaultID,
                                              native: Locale.Language(identifier: "en"))
 }

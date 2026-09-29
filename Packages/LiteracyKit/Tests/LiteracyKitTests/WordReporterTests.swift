@@ -4,7 +4,7 @@ import ImageIO
 import Testing
 @testable import LiteracyKit
 
-/// Spec 008 US3: a word report fixes To Learn at once and is saved as a report (FR-012–FR-017).
+/// 008-recognition-quality US3: a word report fixes To Learn at once and is saved as a report (FR-012–FR-017).
 @MainActor
 struct WordReporterTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["今天", "天气", "咖啡", "很", "好", "一个", "一", "个"]))

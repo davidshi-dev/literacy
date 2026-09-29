@@ -191,7 +191,7 @@ struct TelemetryOutcomeTests {
     }
 }
 
-/// Spec 008 FR-007: per-passage numbers for tuning the picture filter, never the passage's text.
+/// 008-recognition-quality FR-007: per-passage numbers for tuning the picture filter, never the passage's text.
 struct PassageRecordTests {
     let logo = Passage(text: "淘 宝", boundingBox: .zero, confidence: 0.5, relativeHeight: 4.5678, rejection: .pictureLike)
 

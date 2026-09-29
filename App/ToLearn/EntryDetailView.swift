@@ -101,7 +101,7 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Word reports (spec 008 US3), for words in the current learning language.
+    /// Word reports (008-recognition-quality US3), for words in the current learning language.
     private var reporter: WordReporter? {
         let language = services.languages.language
         guard language.id == entry.language else { return nil }
@@ -144,7 +144,7 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Sightings imported from 001 have no stored reading; derive it when the word is in the
+    /// Older sightings have no stored reading; derive it when the word is in the
     /// current learning language.
     private func derivedReading(_ text: String) -> String? {
         let language = services.languages.language

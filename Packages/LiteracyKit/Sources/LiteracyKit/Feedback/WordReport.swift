@@ -1,6 +1,6 @@
 import Foundation
 
-/// A word the user says was read or split wrongly (spec 008 US3, FR-010–FR-012). Kept with the
+/// A word the user says was read or split wrongly (008-recognition-quality US3, FR-010–FR-012). Kept with the
 /// report so the backtest (US4) can replay it; `word`, `passageText` and `split` are as captured.
 public struct WordReport: Codable, Sendable, Hashable {
     public enum Mistake: String, Codable, CaseIterable, Sendable {

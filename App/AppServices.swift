@@ -12,7 +12,7 @@ final class AppServices {
     let store: VocabularyStore
     let languages: LanguageSettings
 
-    /// Built per capture so a language change applies to the next screenshot (spec 005 FR-007).
+    /// Built per capture so a language change applies to the next screenshot (005-language-selection FR-007).
     var pipeline: CapturePipeline {
         CapturePipeline(language: languages.language, native: languages.native)
     }

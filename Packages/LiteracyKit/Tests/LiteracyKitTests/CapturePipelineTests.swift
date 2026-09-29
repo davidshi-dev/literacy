@@ -172,7 +172,7 @@ struct CapturePipelineTests {
         #expect(recorder.names == [.translate])
     }
 
-    // Spec 008 FR-004: passages rejected as pictures are shown but never translated.
+    // 008-recognition-quality FR-004: passages rejected as pictures are shown but never translated.
     var logo: Passage { Passage(text: "淘", boundingBox: .zero, confidence: 0.5, relativeHeight: 5, rejection: .pictureLike) }
 
     @Test func translatesOnlyKeptPassages() async throws {

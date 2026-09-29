@@ -1,7 +1,7 @@
 import Foundation
 
 /// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
-/// in one folder, which `tools/pull_telemetry.sh` copies off the device (spec 007). Writes are
+/// in one folder, which `tools/pull_telemetry.sh` copies off the device (007-telemetry-logging). Writes are
 /// atomic file writes; recording an event again with the same id replaces it, so a capture can
 /// be saved after every step and a crash mid-capture still leaves its trail (FR-003).
 ///
@@ -51,7 +51,7 @@ public struct TelemetryStore: Sendable {
     }
 
     /// The newest `limit` events and errors combined, newest first — for attaching to a
-    /// Feedback report (spec 007 FR-008).
+    /// Feedback report (007-telemetry-logging FR-008).
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry] {
         let snapshots = try events().map { TelemetrySnapshotEntry($0) } + errors().map { TelemetrySnapshotEntry($0) }
         return Array(snapshots.sorted { $0.createdAt > $1.createdAt }.prefix(limit))

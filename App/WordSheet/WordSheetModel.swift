@@ -33,7 +33,7 @@ final class WordSheetModel {
     }
 
     /// Moves this passage's sightings from words that disappeared to words that appeared
-    /// (001 FR-029). Set difference, so a word still elsewhere in the passage keeps its sighting.
+    /// (001-screenshot-translate-and-capture FR-029). Set difference, so a word still elsewhere in the passage keeps its sighting.
     private func apply(_ corrected: [WordToken]) {
         let before = Set(tokens.map(\.text))
         let after = Set(corrected.map(\.text))
@@ -55,8 +55,8 @@ final class WordSheetModel {
         WordReporter(store: services.store, feedback: .app, language: capture.language, native: capture.native)
     }
 
-    /// A word report on `token` (spec 008 US3), with the capture's original screen: what the
-    /// recognizer saw, not the translated overlay (research R6). Before collection finishes there
+    /// A word report on `token` (008-recognition-quality US3), with the capture's original screen: what the
+    /// recognizer saw, not the translated overlay (008-recognition-quality research R6). Before collection finishes there
     /// is no stored sighting yet, so only pinyin/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),

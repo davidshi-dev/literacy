@@ -11,7 +11,7 @@ import Testing
 /// [{ "file": "chat1.png",
 ///    "passages": ["今天天气很好", …],
 ///    "words": [["今天", "天气", "很", "好"], …],      // optional; one list per passage
-///    "pictures": ["淘"] }]                              // optional; text read from logos/icons (spec 008)
+///    "pictures": ["淘"] }]                              // optional; text read from logos/icons (008-recognition-quality)
 struct ReferenceSetTests {
     struct Case: Decodable {
         let file: String
@@ -38,7 +38,7 @@ struct ReferenceSetTests {
         return try await recognizer.passages(in: image)
     }
 
-    /// Counts kept passages only: a real passage rejected as a picture is a miss (spec 008 SC-002).
+    /// Counts kept passages only: a real passage rejected as a picture is a miss (008-recognition-quality SC-002).
     @Test(.enabled(if: !cases.isEmpty, "no reference screenshots in Fixtures/reference/"))
     func recognitionCoverageMeetsTarget() async throws {
         var expected = 0, found = 0
@@ -54,7 +54,7 @@ struct ReferenceSetTests {
         #expect(coverage >= 0.9)
     }
 
-    /// Spec 008 SC-001: every picture's text is rejected. SC-002: at most one real passage per
+    /// 008-recognition-quality SC-001: every picture's text is rejected. SC-002: at most one real passage per
     /// screenshot is.
     @Test(.enabled(if: !cases.isEmpty, "no reference screenshots in Fixtures/reference/"))
     func picturesAreRejectedAndTextIsNot() async throws {

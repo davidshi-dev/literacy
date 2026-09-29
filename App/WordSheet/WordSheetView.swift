@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The tapped passage broken into words, all already in To Learn. Fix bad splits with merge
 /// (join with next) and split (into characters); the passage's sightings move with them. Swipe a
-/// word to report it as wrongly read (spec 008 US3).
+/// word to report it as wrongly read (008-recognition-quality US3).
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings

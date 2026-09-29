@@ -1,14 +1,14 @@
 import Foundation
 import SwiftData
 
-/// The "To Learn" dictionaries, one per (learning, native) language pair (spec 005 FR-007a),
+/// The "To Learn" dictionaries, one per (learning, native) language pair (005-language-selection FR-007a),
 /// shared by the app and (later) its extensions via an App Group.
 @MainActor
 public final class VocabularyStore {
-    /// Defaults for calls that only need ids: the first pair, which 001's data belongs to.
+    /// Defaults for calls that only need ids: the first pair.
     public static let defaultLanguage = LanguagePair.initial.learning
     public static let defaultNative = LanguagePair.initial.native.minimalIdentifier
-    /// Store file name (`Vocabulary.store`); 001's store is imported into it (research R3).
+    /// Store file name (`Vocabulary.store`).
     static let storeName = "Vocabulary"
 
     public let container: ModelContainer
@@ -34,7 +34,7 @@ public final class VocabularyStore {
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at
-    /// Familiarity 1 for new words (001 FR-021–FR-024). A word repeated in one occasion is one
+    /// Familiarity 1 for new words (001-screenshot-translate-and-capture FR-021–FR-024). A word repeated in one occasion is one
     /// sighting; a passage whose id or text is already stored in this list is skipped (FR-040). One save, so collection is all-or-nothing.
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
@@ -59,7 +59,7 @@ public final class VocabularyStore {
     }
 
     /// Merge/split in the word sheet: this occasion's sightings move from `removing` to `adding`
-    /// (created even without readings — the user says they are words, research R4). Entries left
+    /// (created even without readings — the user says they are words). Entries left
     /// with no sightings are deleted (FR-009). One save; an unknown occasion is a no-op.
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
                         reading: String? = nil, language: String = defaultLanguage,
@@ -82,8 +82,8 @@ public final class VocabularyStore {
         try context.save()
     }
 
-    /// A word report says this sighting was a picture, not text (spec 008 FR-014): it leaves every
-    /// word it produced, words left with no sightings are removed (001 FR-030), and the occasion
+    /// A word report says this sighting was a picture, not text (008-recognition-quality FR-014): it leaves every
+    /// word it produced, words left with no sightings are removed (001-screenshot-translate-and-capture FR-030), and the occasion
     /// and its crop are deleted. One save; an unknown occasion is a no-op.
     public func removeOccasion(_ id: UUID) throws {
         guard let occasion = try occasion(id) else { return }
@@ -94,8 +94,8 @@ public final class VocabularyStore {
         try context.save()
     }
 
-    /// A word report corrects misread characters (spec 008 FR-015): the passage text becomes `text`
-    /// and its sightings move from the old words to `words`, as a merge/split does (001 FR-029).
+    /// A word report corrects misread characters (008-recognition-quality FR-015): the passage text becomes `text`
+    /// and its sightings move from the old words to `words`, as a merge/split does (001-screenshot-translate-and-capture FR-029).
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
         guard let occasion = try occasion(id) else { return }
@@ -107,7 +107,7 @@ public final class VocabularyStore {
     }
 
     /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains
-    /// (FR-018, research R7).
+    /// (001-screenshot-translate-and-capture FR-039).
     public func delete(_ entry: VocabEntry) throws {
         let orphans = entry.occasions.filter { occasion in occasion.entries.allSatisfy { $0 === entry } }
         context.delete(entry)
@@ -115,7 +115,7 @@ public final class VocabularyStore {
         try context.save()
     }
 
-    /// The list for `language` → `native`; `query` is matched by the language (spec 005 `matches`).
+    /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).
     public func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
                         matching query: String? = nil, sort: EntrySort = .newest) throws -> [VocabEntry] {
         let id = language.id
@@ -134,7 +134,7 @@ public final class VocabularyStore {
         return entries.filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 
-    /// Records translations of stored occasions (001 FR-026), in the native language of the
+    /// Records translations of stored occasions (001-screenshot-translate-and-capture FR-026), in the native language of the
     /// list they were collected into; unknown ids are ignored.
     public func setTranslations(_ translations: [UUID: String]) throws {
         guard !translations.isEmpty else { return }

@@ -53,7 +53,7 @@ struct RootView: View {
                 SetupView(languages: services.languages, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
-            // Telemetry cleanup (spec 007 FR-007) runs while the app is open, never during a
+            // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
             .task(id: scenePhase) {
