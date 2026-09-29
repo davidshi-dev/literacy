@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BUNDLE=com.davidshi.literacy
-DEVICE="${1:-$(xcrun devicectl list devices 2>/dev/null | grep -E 'connected|available' | grep -vE 'simulated|unavailable' \
+DEVICE="${1:-$(xcrun devicectl list devices 2>/dev/null | grep -E 'connected|available' | grep -vE 'simulated|unavailable' | grep -i 'iphone' \
   | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)}"
 if [[ -z "$DEVICE" ]]; then
   echo "No paired iPhone found. Connect it (cable or same Wi-Fi) and unlock it." >&2
@@ -22,7 +22,9 @@ xcrun devicectl device copy from --quiet --device "$DEVICE" \
   --source Documents/Telemetry --destination "$OUT" 2>/dev/null \
   || { echo "No telemetry yet."; exit 0; }
 
-python3 - "$OUT/Telemetry" <<'PY'
+# devicectl copies the folder's contents into $OUT itself (older versions made $OUT/Telemetry).
+DIR="$OUT"; [[ -d "$OUT/Telemetry" ]] && DIR="$OUT/Telemetry"
+python3 - "$DIR" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -65,7 +67,39 @@ if events:
             if "note" in st: part += f" ({st['note']})"
             steps.append(part)
         words = f" · {e['wordsCollected']} words, {e.get('wordsNew', 0)} new" if "wordsCollected" in e else ""
-        print(f"{e['createdAt']} [{e.get('languagePairID', '?')}] {e.get('outcome', '?')}: " + " · ".join(steps) + words)
+        mode = f" {e['mode']}" if "mode" in e else ""
+        startup = f"startup {e['startupMs']}ms · " if "startupMs" in e else ""
+        print(f"{e['createdAt']} [{e.get('languagePairID', '?')}]{mode} {e.get('outcome', '?')}: " + startup
+              + " · ".join(steps) + words)
+
+    # Overlay vs card (backlog `return-to-source`), times from the screenshot reaching the app.
+    # Overlay: the screenshot is on screen at startup, translations stream in until "translated".
+    # Card: nothing is on screen until the card appears at "shown" (after translation and crops).
+    def step_ms(e, name):
+        return next((st.get("atMs") for st in reversed(e.get("steps", [])) if st["name"] == name), None)
+    rows = []
+    for e in events:
+        if "mode" not in e or "startupMs" not in e:
+            continue
+        start, translated = e["startupMs"], step_ms(e, "translate")
+        if translated is None:
+            continue
+        if e["mode"] == "card":
+            shown = start + (step_ms(e, "crop") or translated)
+        else:
+            shown = start
+        rows.append((e["mode"], e.get("passageCount", 0), start, shown, start + translated))
+    if rows:
+        print()
+        print("overlay vs card (ms from screenshot received; last 10 of each):")
+        print(f"  {'mode':8}{'passages':>9}{'startup':>9}{'shown':>8}{'translated':>11}")
+        for mode in ("overlay", "card"):
+            mine = [r for r in rows if r[0] == mode][-10:]
+            for r in mine:
+                print(f"  {r[0]:8}{r[1]:>9}{r[2]:>9}{r[3]:>8}{r[4]:>11}")
+            if mine:
+                med = lambda i: sorted(r[i] for r in mine)[len(mine) // 2]
+                print(f"  {mode + ' median':>17}{med(2):>9}{med(3):>8}{med(4):>11}")
 if errors:
     print(f"errors: {errors[0]['createdAt']} .. {errors[-1]['createdAt']}")
     print()

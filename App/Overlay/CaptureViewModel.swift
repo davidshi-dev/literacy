@@ -48,6 +48,7 @@ final class CaptureViewModel {
         viewStart = ContinuousClock.now - capture.receivedAt
         let telemetry = CaptureTelemetry(languagePairID: languagePairID)
         self.telemetry = telemetry
+        telemetry.started(mode: "overlay", after: viewStart)
         // Runs when translation finishes or the view closes (the task is cancelled).
         defer { recordTranslations() }
         defer {

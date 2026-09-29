@@ -70,3 +70,8 @@ in literacy" for the full view and word sheet.
 
 Capture is now triggered from the Action button only (Back Tap removed 2026-09-28), so check the
 breadcrumb in option (2) after an Action-button run.
+
+**Device check (2026-09-29):** after an Action-button capture, the translated screen
+shows no "◀" back breadcrumb in the top-left, so option (2) is out. Next: options (1)/(3) — first a
+spike to confirm the intent can recognize and translate without foregrounding, within the snippet
+memory limit.

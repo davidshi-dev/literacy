@@ -75,6 +75,12 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// Auto-collect (spec 003): distinct words added to To Learn, and how many were new.
     public var wordsCollected: Int?
     public var wordsNew: Int?
+    /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
+    /// snippet over the source app, backlog `return-to-source`). Absent in events before it.
+    public var mode: String?
+    /// Milliseconds from the screenshot reaching the app to recognition starting: decoding, plus
+    /// opening the view (overlay) or loading settings (card). Step times are after this.
+    public var startupMs: Int?
 
     public init(languagePairID: String, appVersion: String, session: UUID, id: UUID = UUID(),
                 createdAt: Date = .now) {

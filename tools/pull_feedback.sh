@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BUNDLE=com.davidshi.literacy
-DEVICE="${1:-$(xcrun devicectl list devices 2>/dev/null | grep -E 'connected|available' | grep -vE 'simulated|unavailable' \
+DEVICE="${1:-$(xcrun devicectl list devices 2>/dev/null | grep -E 'connected|available' | grep -vE 'simulated|unavailable' | grep -i 'iphone' \
   | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}' | head -1)}"
 if [[ -z "$DEVICE" ]]; then
   echo "No paired iPhone found. Connect it (cable or same Wi-Fi) and unlock it." >&2

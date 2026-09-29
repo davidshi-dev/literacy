@@ -38,6 +38,14 @@ final class CaptureTelemetry: Sendable {
         }
     }
 
+    /// Which path showed this capture, and how long before recognition started.
+    func started(mode: String, after startup: Duration) {
+        update {
+            $0.mode = mode
+            $0.startupMs = startup.milliseconds
+        }
+    }
+
     func firstTranslation(at time: Duration) {
         update { $0.firstTranslationMs = time.milliseconds }
     }
