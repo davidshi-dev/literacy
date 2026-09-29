@@ -1,4 +1,4 @@
-# Quickstart: Reports
+# Quickstart: Error and Feature Reports
 
 ## Automated
 

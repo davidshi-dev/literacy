@@ -1,4 +1,4 @@
-# Tasks: Reports
+# Tasks: Error and Feature Reports
 
 **Input**: plan.md, data-model.md, contracts/literacykit-api.md, quickstart.md. Depends on 007's
 `TelemetryStore.recent(_:)`.

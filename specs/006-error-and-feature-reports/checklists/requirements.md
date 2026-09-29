@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Reports
+# Specification Quality Checklist: Error and Feature Reports
 
 **Created**: 2026-09-29 | **Feature**: [spec.md](../spec.md)
 

@@ -1,4 +1,4 @@
-# Data Model: Reports
+# Data Model: Error and Feature Reports
 
 File-backed under `Documents/Feedback/`: one JSON file per report plus its images, read and written
 by `FeedbackStore`.

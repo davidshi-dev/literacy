@@ -1,4 +1,4 @@
-# Research: Reports
+# Research: Error and Feature Reports
 
 ## R1 — Telemetry attachment (FR-004, US2)
 

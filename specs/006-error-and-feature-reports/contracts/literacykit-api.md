@@ -1,4 +1,4 @@
-# Contract: LiteracyKit reports API (006)
+# Contract: LiteracyKit error and feature reports API (006)
 
 ```swift
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
