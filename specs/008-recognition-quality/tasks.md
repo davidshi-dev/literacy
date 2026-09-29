@@ -8,14 +8,14 @@ unless they start with `App/`.
 
 ## Phase 1: Foundational — passage fields and the filter (blocks all stories)
 
-- [ ] T001 Add to `Passage` in `Sources/LiteracyKit/Recognition/Passage.swift`: `confidence: Float`
+- [x] T001 Add to `Passage` in `Sources/LiteracyKit/Recognition/Passage.swift`: `confidence: Float`
   (default 1), `relativeHeight: Double` (default 1), `rejection: PassageRejection?` (default nil;
   "nil = kept"), `isKept`; and `public enum PassageRejection: String, Codable, Sendable { case
   lowConfidence, pictureLike }`. Existing call sites keep compiling. `swift build` passes.
-- [ ] T002 Add `minimumRecognitionConfidence: Float` to `LearningLanguage` in
+- [x] T002 Add `minimumRecognitionConfidence: Float` to `LearningLanguage` in
   `Sources/LiteracyKit/Languages/LearningLanguage.swift`; `SimplifiedChinese` returns 0.3 (R1); the
   test stand-in language(s) in `Tests/LiteracyKitTests/Support/` return 0.3.
-- [ ] T003 Write failing `Tests/LiteracyKitTests/PictureFilterTests.swift` on synthetic passages and
+- [x] T003 Write failing `Tests/LiteracyKitTests/PictureFilterTests.swift` on synthetic passages and
   line boxes (no Vision):
   - sets `relativeHeight` = box height ÷ median height of `lines` on every passage;
   - confidence below `minimumConfidence` → `.lowConfidence` (FR-002);
@@ -25,7 +25,7 @@ unless they start with `App/`.
   - big 2-char passage next to another big line → kept (not isolated);
   - 3-character big passage → kept; small 1-character passage → kept;
   - order of passages unchanged.
-- [ ] T004 Implement `PictureFilter` (`init(minimumConfidence:)`,
+- [x] T004 Implement `PictureFilter` (`init(minimumConfidence:)`,
   `apply(to:lines:) -> [Passage]`, pure) in `Sources/LiteracyKit/Recognition/PictureFilter.swift`
   until T003 passes.
 

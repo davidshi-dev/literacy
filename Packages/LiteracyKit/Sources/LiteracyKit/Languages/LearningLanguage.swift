@@ -33,6 +33,8 @@ public protocol LearningLanguage: Sendable {
     /// A short phrase to translate when warming up the model.
     var sampleText: String { get }
     var segmenter: any WordSegmenting { get }
+    /// Passages the recognizer is less sure of than this are rejected (spec 008 FR-002).
+    var minimumRecognitionConfidence: Float { get }
     /// Whether a recognized line is worth showing as a passage.
     func containsLearnableText(_ text: String) -> Bool
     /// Whether a word may be saved to To Learn.
