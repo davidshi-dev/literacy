@@ -2,25 +2,27 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// Ladybug toolbar button: snapshots the screen as it is now, then opens the report form.
+/// Ladybug toolbar button: opens the report form. With a capture showing it also snapshots the
+/// translated view and gathers the capture's original and passages, which the report always
+/// carries (006-error-and-feature-reports FR-005, FR-014).
 struct ReportButton: View {
     let screen: String
-    /// A capture is showing: its screen attaches by default (006-error-and-feature-reports FR-005, constitution 4.1.0).
-    var capture = false
+    var capture: CaptureSession?
     @State private var draft: ReportDraft?
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
             TelemetryWriter.app.flush()   // include the capture that just finished
             let telemetry = try? TelemetryStore.app.recent(10)
-            draft = ReportDraft(screen: screen, telemetry: telemetry, snapshot: Self.snapshot(), capture: capture)
+            draft = ReportDraft(screen: screen, telemetry: telemetry,
+                                translatedView: capture == nil ? nil : Self.snapshot(), content: capture?.reportContent())
         }
         .sheet(item: $draft) { draft in
             ReportView(draft: draft)
         }
     }
 
-    /// PNG of the key window, taken before the sheet covers it. Kept only if the user attaches it.
+    /// PNG of the key window, taken before the sheet covers it.
     @MainActor static func snapshot() -> Data? {
         guard let window = UIApplication.shared.connectedScenes
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
@@ -33,8 +35,9 @@ struct ReportDraft: Identifiable {
     let id = UUID()
     let screen: String
     let telemetry: [TelemetrySnapshotEntry]?
-    let snapshot: Data?
-    let capture: Bool
+    let translatedView: Data?
+    /// Nil when no capture is showing: the report then has no images or text.
+    let content: ReportCapture?
 }
 
 struct ReportView: View {
@@ -43,13 +46,7 @@ struct ReportView: View {
     @State private var kind: FeedbackReport.Kind = .bug
     @State private var description = ""
     @State private var expected = ""
-    @State private var attach: Bool
     @State private var error: String?
-
-    init(draft: ReportDraft) {
-        self.draft = draft
-        _attach = State(initialValue: draft.capture)
-    }
 
     var body: some View {
         NavigationStack {
@@ -67,14 +64,16 @@ struct ReportView: View {
                         TextField("Optional", text: $expected, axis: .vertical).lineLimit(2...6)
                     }
                 }
-                if let snapshot = draft.snapshot, let image = UIImage(data: snapshot) {
+                if let content = draft.content {
                     Section {
-                        Toggle("Attach this screen", isOn: $attach)
-                        if attach {
-                            Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220)
-                        }
+                        Label("Translated view", systemImage: "character.bubble")
+                        Label("Original screenshot", systemImage: "photo")
+                        Label("\(content.passages.count) passages with translations and word breakdowns",
+                              systemImage: "text.alignleft")
+                    } header: {
+                        Text("Attached")
                     } footer: {
-                        Text("The image may show private content. It stays on this iPhone until the report is pulled to your Mac, then it's deleted.")
+                        Text("These are always included and may show private content. They stay on this iPhone until the report is pulled to your Mac, then they're deleted.")
                     }
                 }
                 Section {
@@ -98,11 +97,12 @@ struct ReportView: View {
     }
 
     private func save() {
-        let report = FeedbackReport(kind: kind, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
+        var report = FeedbackReport(kind: kind, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
                                     expected: kind == .bug && !expected.isEmpty ? expected : nil,
                                     screen: draft.screen, appVersion: AppVersion.current, telemetry: draft.telemetry)
+        report.passages = draft.content?.passages
         do {
-            try FeedbackStore.app.add(report, attachment: attach ? draft.snapshot : nil)
+            try FeedbackStore.app.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
             dismiss()
         } catch {
             self.error = "Couldn't save: \(error.localizedDescription)"

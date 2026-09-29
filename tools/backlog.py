@@ -60,9 +60,12 @@ def main():
         if r.get("telemetry"):
             lines.append("- Telemetry at filing time:")
             lines += [f"  - `{e['summary']}`" for e in r["telemetry"]]
-        image = INBOX / f"{r['id']}.png"
-        if image.exists():
-            lines.append(f"- Screen image (local only, gitignored): `backlog/inbox/{image.name}`")
+        for label, name in (("Original screenshot", f"{r['id']}.png"), ("Translated view", f"{r['id']}-translated.png")):
+            if (INBOX / name).exists():
+                lines.append(f"- {label} (local only, gitignored): `backlog/inbox/{name}`")
+        if r.get("passages"):
+            # Passage text is private: only the count goes in the committed backlog; the text stays in the inbox JSON.
+            lines.append(f"- Passages with translations and words: {len(r['passages'])} (in `backlog/inbox/{r['id']}.json`)")
         details += "\n".join(lines) + "\n"
         added += 1
 

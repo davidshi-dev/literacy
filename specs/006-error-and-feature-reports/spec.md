@@ -1,8 +1,9 @@
 # Spec 006: Error and Feature Reports
 
-**Status**: Draft. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
-their device check. FR-005 (both images and the text, always attached), FR-014 (the capture's text), the sent
-state (FR-006) and automatic delivery (FR-008–FR-013) await owner approval and the server spec.
+**Status**: Approved. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
+their device check. FR-005 (both images and the text, always attached) and FR-014 are built; device
+checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
+server spec.
 **Depends on**: 007-telemetry-logging (telemetry attached to a report).
 
 The owner can file a bug report or a feature idea from any screen, with the context needed to act
@@ -42,7 +43,7 @@ temporary gap to ride out, not a mode to design for.
 | FR-002 | Fields: kind (bug or feature), description (required), expected result (bugs). | Built (R2) |
 | FR-003 | Automatic context: date, screen name, app version/build. | Built (R1) |
 | FR-004 | Filing attaches recent telemetry, copied so the report stays meaningful after the telemetry is evicted. | Built (R1) |
-| FR-005 | When a capture is showing, the report always carries the translated view, the original screenshot and the capture's text (FR-014) as they were when Report was tapped, and the form lists them and warns they may show private content. | Not met: one screen image is attached |
+| FR-005 | When a capture is showing, the report always carries the translated view, the original screenshot and the capture's text (FR-014) as they were when Report was tapped, and the form lists them and warns they may show private content. | Built (R5, R6, R7) |
 | FR-006 | An in-app list to read and delete reports, and edit those not yet sent, each marked waiting or sent. | Built (R4); shows "pulled", not "sent" |
 | FR-007 | Until automatic delivery exists, a tool copies all reports (with images) off the phone over a wired connection without foregrounding the app, adds each to the backlog list without duplicates, and tells the phone which were copied so it deletes their images and marks them sent. | Built (R2) |
 | FR-008 | A saved report is sent to the owner's server automatically when the phone is online. | Not built |
@@ -51,7 +52,7 @@ temporary gap to ride out, not a mode to design for.
 | FR-011 | After confirmed receipt, a report's images and data are removed from the phone and it is marked sent. | Not built |
 | FR-012 | Unsent reports are never evicted to make room. | Not built |
 | FR-013 | Reports are the only place a captured screenshot or recognized text may leave the phone, and only when attached under FR-005. | Built for the wired pull |
-| FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Not built |
+| FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Built (R5) |
 
 ### Key Entities
 
@@ -69,7 +70,7 @@ temporary gap to ride out, not a mode to design for.
 | SC-004 | A report filed offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit. | Not built |
 | SC-005 | After delivery, 0 report images remain on the phone. | Not built |
 | SC-006 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
-| SC-007 | A report filed with a capture showing carries the translated view, the original and the passages with nothing typed, and the form lists all three before saving (yes/no). | Not built |
+| SC-007 | A report filed with a capture showing carries the translated view, the original and the passages with nothing typed, and the form lists all three before saving (yes/no). | Built (R5) |
 
 ## Assumptions
 

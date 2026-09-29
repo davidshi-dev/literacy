@@ -10,8 +10,9 @@ struct WordSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
 
-    init(passage: Passage, capture: CaptureSession, services: AppServices) {
-        _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services))
+    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: Data?) {
+        _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services,
+                                                    translatedView: translatedView))
         languages = services.languages
     }
 

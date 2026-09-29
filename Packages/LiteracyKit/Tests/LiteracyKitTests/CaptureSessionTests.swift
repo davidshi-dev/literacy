@@ -156,6 +156,31 @@ struct CaptureSessionTests {
         #expect(passage(capture, logo.id)?.rejection == .pictureLike)
     }
 
+    /// 006-error-and-feature-reports FR-005, FR-014: everything a report carries from a capture.
+    @Test func reportContentListsEveryPassageWithTranslationAndWords() async throws {
+        let capture = session([weather, logo])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        let content = capture.reportContent()
+
+        #expect(content.passages.map(\.text) == ["天气很好", logo.text])
+        let kept = content.passages[0]
+        #expect(kept.translation == "EN:天气很好" && kept.rejection == nil)
+        #expect(kept.words?.map(\.text) == ["天气", "很", "好"])
+        #expect(kept.words?.first?.readings.first?.pinyin == "p-天气")
+        #expect(kept.words?.first?.readings.first?.definitions == ["d-天气"])
+        let rejected = content.passages[1]
+        #expect(rejected.rejection == "pictureLike" && rejected.translation == nil && rejected.words == nil)
+        #expect(content.original == Crop.png(image))
+    }
+
+    @Test func reportContentBeforePassagesAreReadHasNoPassages() {
+        let content = session([weather]).reportContent()
+        #expect(content.passages.isEmpty)
+        #expect(content.original != nil)
+    }
+
     @Test func acceptTranslatesAndCollectsATappedPassage() async throws {
         let capture = session([weather, logo])
         await capture.run(mode: "overlay", startup: .zero)

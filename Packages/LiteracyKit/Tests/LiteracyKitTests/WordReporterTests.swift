@@ -47,6 +47,18 @@ struct WordReporterTests {
         #expect(!r.description.isEmpty)
     }
 
+    /// 006-error-and-feature-reports FR-005: a word report from a capture carries the whole capture.
+    @Test func aWordReportFromACaptureAlsoCarriesTheTranslatedViewAndPassages() throws {
+        let id = try sighting("咖啡")
+        let passage = CapturedPassage(text: "咖啡", translation: "coffee", rejection: nil, words: nil)
+        try reporter.file(report(.notText, "咖啡"), occasion: id, image: png, appVersion: "t", telemetry: nil,
+                          passages: [passage], translatedView: Data([7]))
+
+        let r = try saved()
+        #expect(r.passages == [passage] && r.hasTranslatedView && r.hasAttachment)
+        #expect(feedback.translatedView(for: r) == Data([7]))
+    }
+
     @Test func misreadReplacesTheTextAndItsWords() throws {
         let id = try sighting("今天咖啡")
         try reporter.file(report(.misread, "今天咖啡", correctedText: "今天天气"), occasion: id, image: nil,

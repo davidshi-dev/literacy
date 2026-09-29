@@ -81,9 +81,24 @@ private struct ReportDetailView: View {
                               axis: .vertical)
                 }
             }
-            if let data = FeedbackStore.app.attachment(for: report), let image = UIImage(data: data) {
-                Section("Attached screen") {
+            if let data = FeedbackStore.app.translatedView(for: report), let image = UIImage(data: data) {
+                Section("Translated view") {
                     Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 320)
+                }
+            }
+            if let data = FeedbackStore.app.attachment(for: report), let image = UIImage(data: data) {
+                Section("Original screenshot") {
+                    Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 320)
+                }
+            }
+            if let passages = report.passages, !passages.isEmpty {
+                Section("\(passages.count) passages") {
+                    ForEach(passages, id: \.self) { passage in
+                        VStack(alignment: .leading) {
+                            Text(passage.text)
+                            if let translation = passage.translation { Text(translation).foregroundStyle(.secondary) }
+                        }
+                    }
                 }
             }
             Section("Context") {

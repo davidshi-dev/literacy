@@ -27,6 +27,51 @@ struct FeedbackStoreTests {
         #expect(store.attachment(for: saved) == Data([1, 2, 3]))
     }
 
+    let passage = CapturedPassage(
+        text: "今天天气很好", translation: "The weather is nice today.", rejection: nil,
+        words: [CapturedWord(text: "天气", readings: [Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["weather"])])])
+
+    /// Spec 006 FR-005, FR-014: the original, the translated view and the passages travel together.
+    @Test func storesTheCapturesViewsAndPassages() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var r = report("wrong")
+        r.passages = [passage]
+        try store.add(r, attachment: Data([1]), translatedView: Data([2]))
+
+        let saved = try #require(try store.all().first)
+        #expect(saved.hasAttachment && saved.hasTranslatedView)
+        #expect(store.attachment(for: saved) == Data([1]))
+        #expect(store.translatedView(for: saved) == Data([2]))
+        #expect(saved.passages == [passage])
+    }
+
+    @Test func aReportWithoutTheNewFieldsStillDecodes() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.add(report("old"), attachment: nil)
+        let json = try String(contentsOf: folder.appending(path: "\(try #require(try store.all().first).id.uuidString).json"), encoding: .utf8)
+        #expect(!json.contains("passages"))
+        #expect(try store.all().first?.passages == nil)
+        #expect(try store.all().first?.hasTranslatedView == false)
+    }
+
+    @Test func deletingOrPullingRemovesBothImagesAndThePassages() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var pulled = report("pulled"), deleted = report("deleted", at: 2)
+        pulled.passages = [passage]
+        deleted.passages = [passage]
+        try store.add(pulled, attachment: Data([1]), translatedView: Data([2]))
+        try store.add(deleted, attachment: Data([3]), translatedView: Data([4]))
+        try JSONEncoder().encode([pulled.id]).write(to: folder.appending(path: FeedbackStore.pulledManifest))
+
+        try store.applyPulledManifest()
+        try store.delete(deleted)
+
+        let saved = try #require(try store.all().first)
+        #expect(saved.pulled && !saved.hasAttachment && !saved.hasTranslatedView && saved.passages == nil)
+        #expect(store.translatedView(for: pulled) == nil)
+        #expect(store.translatedView(for: deleted) == nil && store.attachment(for: deleted) == nil)
+    }
+
     @Test func updatesAndDeletes() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         var r = report("typo")
