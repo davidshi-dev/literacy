@@ -53,14 +53,7 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 The spec-writing rules live in the `speckit-specify` skill ("Project Spec Style"). Follow them
 whenever you write or edit a spec, whether or not you run the skill. `speckit-clarify` and
 `speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists requirements no
-check covers. In short:
-
-- Specs are short, say each thing once, and describe current behaviour only. No dates, no history.
-- A spec references another spec only when its behaviour truly depends on it. Never to restate it,
-  explain it or give credit. When it must, write the folder's full name, e.g.
-  `005-language-selection FR-003`, never "spec 005" or "005", so a rename is one find-and-replace.
-  The same goes for code comments and tests.
-- When a requirement is dropped, its code and tests are deleted in the same change.
+check covers.
 
 ## How to work (Karpathy principles)
 
