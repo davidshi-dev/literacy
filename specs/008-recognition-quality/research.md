@@ -108,5 +108,10 @@ constitution 4.1.0; the fix is a one-line default (T033).
 - About half the re-read passages read differently. Crops fixed `Lakoaway`→`takeaway`,
   `ed emelope-`→`Red envelope..`, `Zhangiiajie`→`Zhangjiajie`, and broke some: neighbour leakage
   gave `volvcllclcc Ol the supermarket`. FR-025 keeps the first text in that case.
-- Not yet measured: Chinese screens on the iPhone.
+- Backtest on the one real Chinese case (`0CED819E`, crop only): the first read was already
+  `蜜雪冰城 | 汪氏皮影`; the re-read gave `汪氏皮影 室雪冰城 WANG'S SHADOW` at confidence 0.5, above the
+  first read's 0.3. The crop took in the logo and the English line. FR-025 now also rejects a
+  re-read with more characters than the first. The case still fails only because the owner's
+  correction kept `鹤` and `三`; 0 regressions, 0 gained (SC-011, SC-012).
+- Not yet measured: Chinese screens on the iPhone (D18–D19).
 

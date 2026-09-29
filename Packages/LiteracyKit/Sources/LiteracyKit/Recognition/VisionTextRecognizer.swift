@@ -16,12 +16,7 @@ public struct VisionTextRecognizer: TextRecognizing {
     }
 
     public func passages(in image: CGImage) async throws -> [Passage] {
-        var request = RecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.recognitionLanguages = recognitionLanguages
-        request.usesLanguageCorrection = true
-
-        let observations = try await request.perform(on: image)
+        let observations = try await makeRequest().perform(on: image)
         // Every line, learnable or not, sets the screen's scale for the picture filter (008-recognition-quality).
         let lines = observations.map { observation in
             let box = observation.boundingBox
@@ -34,5 +29,32 @@ public struct VisionTextRecognizer: TextRecognizing {
             }
             .sorted { ($0.boundingBox.minY, $0.boundingBox.minX) < ($1.boundingBox.minY, $1.boundingBox.minX) }
         return PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
+    }
+
+    public func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
+        let size = CGSize(width: image.width, height: image.height)
+        return await PassageReread(language: language).apply(to: passages) { passage in
+            let region = Crop.paddedRegion(of: passage.boundingBox, in: size)
+            let crop = try Crop.padded(image, box: passage.boundingBox)
+            let own = Geometry.rect(passage.boundingBox, in: size)
+            let inCrop = CGRect(x: (own.minX - region.minX) / region.width, y: (own.minY - region.minY) / region.height,
+                                width: own.width / region.width, height: own.height / region.height)
+            let lines = try await makeRequest().perform(on: crop).compactMap { observation -> PassageReread.Line? in
+                guard let text = observation.topCandidates(1).first?.string else { return nil }
+                let box = observation.boundingBox
+                return PassageReread.Line(text: text,
+                                          box: Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height)),
+                                          confidence: observation.confidence)
+            }
+            return PassageReread.reading(from: lines, inside: inCrop)
+        }
+    }
+
+    private func makeRequest() -> RecognizeTextRequest {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = recognitionLanguages
+        request.usesLanguageCorrection = true
+        return request
     }
 }

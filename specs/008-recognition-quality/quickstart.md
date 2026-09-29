@@ -48,3 +48,8 @@ rejected per screenshot).
   `BACKTEST_INBOX=/path/to/literacy/backlog/inbox swift test --filter runsEveryPulledReport`.
 - D16 Revert a fix that made a case pass, rerun: the run fails and names the case (SC-009).
 - D17 General Report while a capture is showing: "Attach this screen" is on by default (006 FR-005).
+- D18 Capture a screen with stylized or small Chinese text: read it with the re-read on. Compare
+  with the pre-re-read build or a report of the same screen: misreads fixed, none introduced
+  (SC-012, FR-025).
+- D19 Debug mode capture on a typical Chinese screen: the `reread` step is ≤ 300 ms and lists
+  re-read and changed counts; nothing moves on screen (SC-013, SC-014, FR-024, FR-027).

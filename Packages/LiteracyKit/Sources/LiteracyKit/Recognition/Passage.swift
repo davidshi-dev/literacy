@@ -41,6 +41,16 @@ public protocol TextRecognizing: Sendable {
     /// Passages containing learnable text, top-to-bottom, including ones rejected as pictures
     /// (008-recognition-quality), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
+
+    /// The same passages, each one that might be misread read again from a crop of its own box
+    /// (008-recognition-quality FR-023–FR-025). Positions never change.
+    func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome
+}
+
+extension TextRecognizing {
+    public func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
+        RereadOutcome(passages: passages, attempted: 0, changed: 0)
+    }
 }
 
 enum Han {

@@ -18,9 +18,10 @@ public enum TelemetryOutcome: String, Codable, Sendable {
     case interrupted
 }
 
-/// One step of a capture (007-telemetry-logging FR-001): recognize, availability, translate, crop, collect.
+/// One step of a capture (007-telemetry-logging FR-001): recognize, reread (008-recognition-quality
+/// FR-027: `done` = passages changed of `total` re-read), availability, translate, crop, collect.
 public struct TelemetryStep: Codable, Sendable, Equatable {
-    public enum Name: String, Codable, Sendable { case recognize, availability, translate, crop, collect }
+    public enum Name: String, Codable, Sendable { case recognize, reread, availability, translate, crop, collect }
 
     public enum Outcome: String, Codable, Sendable {
         case succeeded

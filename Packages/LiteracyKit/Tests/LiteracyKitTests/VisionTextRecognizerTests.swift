@@ -46,6 +46,29 @@ struct VisionTextRecognizerTests {
         #expect(text.allSatisfy { $0.isKept && $0.confidence > 0 })
     }
 
+    /// 008-recognition-quality FR-023–FR-025: a re-read never moves a passage and keeps Chinese text readable.
+    @Test func rereadKeepsEveryBoxAndReadsTheTextFromItsCrop() async throws {
+        let image = TextImage.render([
+            ("今天天气很好，我们去公园散步吧", CGPoint(x: 40, y: 100)),
+            ("限时抢购 全场五折", CGPoint(x: 40, y: 220)),
+        ])
+        let first = try await recognizer.passages(in: image)
+        let second = try await recognizer.reread(first, in: image).passages
+
+        #expect(second.map(\.id) == first.map(\.id))
+        #expect(second.map(\.boundingBox) == first.map(\.boundingBox))
+        #expect(second.map(\.relativeHeight) == first.map(\.relativeHeight))
+        #expect(second.allSatisfy { Han.contains($0.text) })
+    }
+
+    @Test func aRecognizerWithoutARereadReturnsThePassagesUnchanged() async throws {
+        struct First: TextRecognizing {
+            func passages(in image: CGImage) async throws -> [Passage] { [] }
+        }
+        let passage = Passage(text: "你好", boundingBox: .init(x: 0, y: 0, width: 0.1, height: 0.1))
+        #expect(await First().reread([passage], in: TextImage.render([])) == RereadOutcome(passages: [passage], attempted: 0, changed: 0))
+    }
+
     @Test func returnsNothingForBlankImage() async throws {
         let passages = try await recognizer.passages(in: TextImage.render([]))
         #expect(passages.isEmpty)

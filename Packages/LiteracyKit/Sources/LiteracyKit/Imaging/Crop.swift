@@ -15,14 +15,23 @@ public enum Crop {
     /// Crops normalized top-left `box` from `image` with padding (clamped to the image),
     /// scales down to ≤ 600 px on the long side, and encodes JPEG.
     public static func jpeg(from image: CGImage, box: CGRect) throws -> Data {
-        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-        let region = Geometry.rect(box, in: bounds.size).integral
-            .insetBy(dx: -CGFloat(padding), dy: -CGFloat(padding))
-            .intersection(bounds)
+        try encode(scaled(padded(image, box: box), maxLongSide: maxLongSide))
+    }
+
+    /// Normalized top-left `box` from `image` with padding (clamped to the image), at full
+    /// resolution and not encoded.
+    static func padded(_ image: CGImage, box: CGRect) throws -> CGImage {
+        let region = paddedRegion(of: box, in: CGSize(width: image.width, height: image.height))
         guard !region.isNull, region.width >= 1, region.height >= 1,
               let cropped = image.cropping(to: region) else { throw Error.emptyRegion }
+        return cropped
+    }
 
-        return try encode(scaled(cropped, maxLongSide: maxLongSide))
+    /// The pixel rect `padded` cuts: `box` (normalized, top-left) in `size` plus padding, clamped.
+    static func paddedRegion(of box: CGRect, in size: CGSize) -> CGRect {
+        Geometry.rect(box, in: size).integral
+            .insetBy(dx: -CGFloat(padding), dy: -CGFloat(padding))
+            .intersection(CGRect(origin: .zero, size: size))
     }
 
     /// `jpeg`, made smaller for a view that shows many at once (≤ `maxLongSide` px), or nil if
