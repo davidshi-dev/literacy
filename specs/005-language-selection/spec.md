@@ -1,7 +1,7 @@
 # Spec 005: Language Selection (Learning & Native Language)
 
-**Status**: Implemented · not done: device checklist unrun, SC-001 and SC-005 unmeasured
-(see Status column and `quickstart.md`).
+**Status**: Implemented · not done: the Phone checks D3–D8 in `quickstart.md` are unrun, SC-001 and SC-005
+unmeasured.
 
 The user chooses the language they are learning and the language translations are shown in. The
 app supports several learning languages behind one language layer, though only Simplified Chinese
@@ -33,7 +33,8 @@ is offered today. Neither language is inferred from the phone's system language.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test or device check; **Built** = implemented, device check still open (`quickstart.md`).
+Status: **Met** = verified by a passed test, simulator check (Sim) or device check; **Built** = implemented, its
+Phone check still open (`quickstart.md`).
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -47,7 +48,7 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 | FR-007a | Each (learning, native) pair has its own list; list, search, collection and de-duplication use only the current pair's; others are kept and return when chosen again. | Met |
 | FR-008 | Missing translation data for the current pair is offered for download from settings and setup, naming both languages. | Built (D4) |
 | FR-009 | UI text that names a language uses the current names. | Built (D4) |
-| FR-010 | The app's UI stays English whatever the system language. | Built (D2) |
+| FR-010 | The app's UI stays English whatever the system language. | Met (D2) |
 | FR-011 | Every saved word records its pair and is unique per pair. | Met |
 | FR-012 | All processing stays on-device; choosing a language may only trigger the system's translation-data download. | Built (D6) |
 

@@ -271,18 +271,24 @@ spec template's wording and over the generic guidance below.
   live once, in `001-screenshot-translate-and-capture`. A channel spec says only what it captures
   and what its sighting stores, and names that spec once, in its Status line.
 - **Status.** Keep the Status line current: Draft → Approved → Implemented; device checklist
-  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test or device check),
+  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test, simulator check or device check),
   **Built** (implemented, device check open, naming the check), **Not met** or **Unmeasured**
   (with the measured number or the reason). The owner approves the spec before any code is
   written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
-  `data-model.md`, `quickstart.md` (device checklist with a Result column), `tasks.md`. No
+  `data-model.md`, `quickstart.md` (checklist with a Where and a Result column; see below), `tasks.md`. No
   `checklists/` folder, no `contracts/` that copy signatures the code already holds (put
   responsibilities in `plan.md`), no prefixed second set of files. `plan.md` is an approach, a
   Constitution Check and a layout, without empty template fields, and never restates the spec.
   `research.md` keeps decisions still in force and measurements, not the story of how they were
   found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
   keeps only the open ones.
+- **Checks run where they can.** Each `quickstart.md` check says where it runs: **Sim** (the
+  simulator, set to Chinese, driven by `tools/simulator_checks.sh` with real screenshots of the
+  system's own screens) or **Phone** (needs the Action button or another trigger, translation packs,
+  airplane mode, real-device timing, background behaviour or long use). Prefer writing a check as
+  Sim; a Sim check is run by the agent and needs no manual pass, but note what it doesn't cover.
+  Result is Open, Sim ✓ or Phone ✓.
 - **Revisiting.** Every FR and SC must be checked by a unit test, a device check in `quickstart.md`
   (which names the IDs it covers) or a task in `tasks.md`. `tools/spec_coverage.py` lists any that
   are not. When a spec changes, update the code with `/speckit-converge`; when the app changes,

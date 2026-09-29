@@ -1,7 +1,7 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Implemented · not done: device checklist unrun, SC-001 not met, SC-002/SC-004 unmeasured
-(see Status column and `quickstart.md`). **Depends on**: 005-language-selection.
+**Status**: Implemented · not done: the Phone checks in `quickstart.md` (D1b, D2b, D3b, D4, D5, D11b,
+D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -41,7 +41,8 @@ Each story's checks are its requirements below.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test or device check; **Built** = implemented, device check still open (`quickstart.md`);
+Status: **Met** = verified by a passed test, simulator check (Sim) or device check; **Built** =
+implemented, its Phone check still open (`quickstart.md`);
 **Not met** / **Unmeasured** say why.
 
 **Capture & display**
@@ -53,21 +54,21 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 | FR-003 | Translate each passage into the native language and draw it over its position. | Built (D2) |
 | FR-004 | Toggle between translated and original. | Built (D3) |
 | FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Built (D4) |
-| FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (pipeline); prompt Built (D11) |
+| FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (D11) |
 
 **Privacy**
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-006 | Never persist the full screenshot or its rendering, nor save to the photo library; discard on close or replace. | Built (D12) |
+| FR-006 | Never persist the full screenshot or its rendering, nor save to the photo library; discard on close or replace. | Met (D12) |
 | FR-007 | Never send a captured screenshot off the device; recognized text and translations may be sent, and reports may include a screenshot the user attaches. | Built, untested |
 
 **Words**
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-008 | Tapping a passage shows it, its translation, and its words with reading aids and bundled-dictionary definitions. | Built (D7) |
-| FR-009 | Merge adjacent words / split a word into its smallest units, lookups refreshed. | Met; sheet Built (D7) |
+| FR-008 | Tapping a passage shows it, its translation, and its words with reading aids and bundled-dictionary definitions. | Met (D7) |
+| FR-009 | Merge adjacent words / split a word into its smallest units, lookups refreshed. | Met (D7) |
 | FR-011 | A word stores its readings and definitions and its sightings; a sighting stores passage text, crop (if any), origin, date. No per-word limit. | Met |
 | FR-012 | A word is stored at most once per list. | Met |
 
@@ -83,21 +84,21 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-019 | First-run setup covers the capture trigger and translation data, with completion state; reachable later from settings. | Built (D1) |
-| FR-020 | Show the dictionary's attribution as its licence requires. | Built (D1) |
+| FR-019 | First-run setup covers the capture trigger and translation data, with completion state; reachable later from settings. | Built (D1b) |
+| FR-020 | Show the dictionary's attribution as its licence requires. | Met (D1) |
 
 **Collection (every capture channel)**
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-021 | When a capture yields passages, add every learnable dictionary word in every passage without user action. | Met; Built (D2) |
+| FR-021 | When a capture yields passages, add every learnable dictionary word in every passage without user action. | Met (D2) |
 | FR-022 | Collection neither waits for translation nor delays the view. | Met; timing open (D5) |
 | FR-023 | A new word becomes an entry: readings, definitions, familiarity 1, learning status "new", one sighting. | Met |
 | FR-024 | A known word gains one sighting per new passage; familiarity unchanged. | Met |
 | FR-025 | A sighting records the passage's reading (one group per word as segmented, other text as is), updated on merge/split; none for a language without a reading aid. | Met |
 | FR-026 | A sighting records the passage's translation once available; it is optional. | Met |
-| FR-027 | The view shows, unobtrusively, words collected and how many are new. | Built (D2) |
-| FR-028 | The word sheet has no selection, Save or Add-all controls; rows show "new" or "seen N times". | Built (D7) |
+| FR-027 | The view shows, unobtrusively, words collected and how many are new. | Met (D2) |
+| FR-028 | The word sheet has no selection, Save or Add-all controls; rows show "new" or "seen N times". | Met (D7) |
 | FR-029 | Merge/split moves this passage's sightings to the resulting words. | Met |
 | FR-030 | An entry with no sightings is removed. | Met |
 
@@ -106,19 +107,19 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 | ID | Requirement | Status |
 |---|---|---|
 | FR-031 | Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar; new entries start at 1. | Met |
-| FR-032 | Set it from the list row and from the detail. | Built (D8) |
-| FR-033 | Filter the list by familiarity. | Met; Built (D9) |
+| FR-032 | Set it from the list row and from the detail. | Met (D8) |
+| FR-033 | Filter the list by familiarity. | Met (D9) |
 | FR-035 | Familiarity changes only when the user changes it. | Met |
 
 **Frequency & removal**
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-036 | Rows show sighting count. | Built (D9) |
+| FR-036 | Rows show sighting count. | Met (D9) |
 | FR-037 | Sort by "Newest" (first sighting, default) or "Most seen". | Met |
 | FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Built (D10) |
-| FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met; Built (D10) |
-| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. | Met; Built (D6) |
+| FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met (D10) |
+| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. | Met (D6) |
 
 ### Key Entities
 
@@ -135,14 +136,14 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 | SC-001 | Translated view fully shown < 3 s for ≤ 20 passages. | **Not met**: 12 lines, first translation 1.1–1.5 s, all 4.4–4.7 s (translation engine ~290 ms/line, serial) |
 | SC-002 | ≥ 90% of visible passages recognized on a 20-screenshot reference set. | Unmeasured: no reference set yet |
 | SC-004 | ≥ 85% of reference-set words split correctly without correction. | Unmeasured: same |
-| SC-005 | App storage holds zero full screenshots after use. | Open (D12) |
+| SC-005 | App storage holds zero full screenshots after use. | Met (D12) |
 | SC-006 | The whole flow works in airplane mode after setup. | Open (D4) |
 | SC-007 | A week of real use collects ≥ 30 words with no blocking failure. | Open (D13) |
-| SC-008 | 100% of a screen's dictionary words are collected with zero taps. | Met (unit); Open (D2) |
+| SC-008 | 100% of a screen's dictionary words are collected with zero taps. | Met (D2) |
 | SC-009 | The view appears within 0.1 s of its time without collection, same screen. | Open (D5) |
 | SC-010 | Collection for ≤ 20 passages finishes within 2 s of the view appearing. | Open (D5) |
 | SC-011 | A word seen N times shows exactly N sightings. | Met |
-| SC-012 | Setting familiarity takes ≤ 2 taps from the list. | Built (D8) |
+| SC-012 | Setting familiarity takes ≤ 2 taps from the list. | Met (D8) |
 | SC-013 | A week of normal use stores < 200 MB of sightings. | Open (D13) |
 
 ## Assumptions

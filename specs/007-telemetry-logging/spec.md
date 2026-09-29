@@ -65,7 +65,7 @@ a temporary gap to ride out, not a mode to design for.
 | SC-002 | A reported problem can be diagnosed from the pull alone in < 5 minutes. | Open |
 | SC-003 | No measurable latency added to a capture. | Open (D5) |
 | SC-004 | Storage never exceeds its cap. | Met |
-| SC-005 | No event or entry contains an image or full sentence of captured text. | Met; Open (D6) |
+| SC-005 | No event or entry contains an image or full sentence of captured text. | Met (D6) |
 | SC-008 | Online, telemetry reaches the server within 1 minute of recording. | Not built |
 | SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit (within the FR-007 cap). | Not built |
 | SC-011 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
