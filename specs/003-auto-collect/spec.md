@@ -1,251 +1,153 @@
 # Feature Specification: Auto-collect Words, Sightings & Familiarity
 
-**Feature Branch**: `003-auto-collect`
+**Feature Branch**: `003-auto-collect` · **Created**: 2026-09-28
 
-**Created**: 2026-09-28
+**Status**: Implemented; device checklist open. Amends 001; lists are per language pair (005).
 
-**Status**: Draft
+**Input**: "For the screenshot translates, we should auto-add everything to the to learn list.
+Don't give them the option to select what to learn and what not to learn. When words are appearing
+multiple times, add it to each saved word's 'frequency' list, and for each saved word add a scale
+of familiarity, so a simple phrase like 'yi ge (one)' is fully familiar and very common, which
+means we shouldn't learn it as frequently. I am not designing the learning part yet, just still
+accumulating the list of words to learn."
 
-**Input**: User description: "For the screenshot translates, we should auto-add everything to the
-to learn list. Don't give them the option to select what to learn and what not to learn. When
-words are appearing multiple times, add it to each saved word's 'frequency' list, and for each
-saved word add a scale of familiarity, so a simple phrase like 'yi ge (one)' is fully familiar
-and very common, which means we shouldn't learn it as frequently. I am not designing the
-learning part yet, just still accumulating the list of words to learn."
+Owner decisions (2026-09-28): every sighting keeps passage text and crop; familiarity is manual
+until the learning phase; familiarity replaces 001's tiers; the keyboard (004) builds on this.
 
-Decisions confirmed with the owner on 2026-09-28: every sighting keeps full context (passage
-text and cropped image); familiarity is set by hand for now (automatic assessment comes with the
-learning phase's tests); familiarity replaces the Now / Later / Rarely tiers from 001; the
-keyboard becomes spec 004 and builds on this.
+## User Scenarios & Testing
 
-This spec amends 001 (screenshot translate) and requires amending constitution principle I,
-which today persists only what the user explicitly saves.
+### US1 - Every word on a translated screen is collected (P1)
 
-## User Scenarios & Testing *(mandatory)*
+As the translated view appears, every dictionary word on it is added to To Learn with no tap: new
+words become entries, known words gain a sighting.
 
-### User Story 1 - Every word on a translated screen is collected automatically (Priority: P1)
+**Independent Test**: From an empty list, translate a screen with 一个 in two passages and 火车站
+once; 一个 has 2 sightings, 火车站 1, each with passage and crop.
 
-The user presses the trigger on a Chinese screen. As the translated view appears, every Chinese
-word on it is added to the To Learn list without any tap. New words become new entries; words
-already in the list get one more sighting. The user just reads; the list grows by itself.
+1. **When** passages are recognized, **Then** every learnable word with a dictionary entry is
+   added, with no user action.
+2. **Given** a new word, **Then** its entry has readings, definitions, familiarity 1, one sighting.
+3. **Given** a known word, **Then** it gains a sighting; familiarity is unchanged.
+4. **Given** a word twice in one passage, **Then** one sighting; in two passages, two.
+5. **When** collection finishes, **Then** the view shows "12 words · 3 new" without blocking.
+6. **Given** the word sheet, **Then** each word shows "new" or "seen N times"; no selection or save
+   controls.
 
-**Why this priority**: The owner's goal right now is accumulating the list. Removing selection
-removes the only effort the screenshot channel still asked for.
+### US2 - Correct a wrong word split (P2)
 
-**Independent Test**: With an empty list, translate a screen containing 一个 twice in different
-passages plus 火车站 once; confirm both words are in the list without any tap, 一个 with 2
-sightings and 火车站 with 1, each sighting showing its passage and crop.
+Merging 一 + 个 into 一个 in the word sheet moves this passage's sighting to 一个; splitting does the
+reverse. With automatic collection, correction is the only way to keep the list accurate.
 
-**Acceptance Scenarios**:
+**Independent Test**: Merge a wrong split; the merged word has this sighting, the parts don't.
 
-1. **Given** a translated view opens, **When** its passages are recognized, **Then** every
-   Chinese word with a dictionary entry in every passage is added to To Learn, with no action by
-   the user.
-2. **Given** a word not yet in To Learn, **When** it is collected, **Then** a new entry is created
-   with its pinyin, definitions, familiarity "Unfamiliar", and one sighting.
-3. **Given** a word already in To Learn, **When** it is collected again, **Then** a new sighting
-   is added to its entry; its familiarity is unchanged.
-4. **Given** a word appears twice in the same passage, **When** collected, **Then** it gets one
-   sighting for that passage; in two passages, two sightings.
-5. **Given** the translated view, **When** collection finishes, **Then** the view shows a short
-   summary ("12 words · 3 new") without blocking reading.
-6. **Given** the word sheet for a passage, **When** it opens, **Then** it shows the passage, its
-   translation and its words with pinyin and definition, each marked new or "seen N times";
-   there are no selection checkboxes, "Save", "Add all" or "Add all on screen" controls.
+1. **When** two words are merged, **Then** the result gains this passage's sighting and the parts
+   lose theirs.
+2. **When** a word is split into characters, **Then** each character gains it and the word loses
+   it.
+3. **Given** an entry left with no sightings, **Then** it is removed.
 
----
+### US3 - Rate familiarity (P3)
 
-### User Story 2 - Correct a wrong word split (Priority: P2)
+The user marks 一个 "Fully familiar"; the learning phase will show familiar words rarely.
 
-The segmenter split 一个 into 一 and 个. In the word sheet the user merges them; 一个 gains the
-sighting for this passage, and 一 and 个 lose theirs. The reverse works for splitting.
+**Independent Test**: Set three levels, filter by level, relaunch; levels persist.
 
-**Why this priority**: With automatic collection, a wrong split adds wrong words with no chance
-to deselect them; correction is now the only way to keep the list accurate.
+1. **When** familiarity is set (list row or detail), **Then** it shows and persists.
+2. **When** the list is filtered by level, **Then** only that level is shown.
+3. **Given** a "Fully familiar" word collected again, **Then** it gains a sighting and keeps its
+   level.
 
-**Independent Test**: Translate a passage where a word is split wrongly, merge it in the word
-sheet, and confirm the list holds the merged word with this sighting and the parts no longer
-count this passage.
+### US4 - See how often words turn up (P4)
 
-**Acceptance Scenarios**:
+Sorting by "Most seen" puts frequent words first; an entry lists every sighting as an example.
 
-1. **Given** the word sheet, **When** the user merges two adjacent words, **Then** the merged word
-   gains a sighting for this passage and each part loses its sighting for this passage.
-2. **Given** the word sheet, **When** the user splits a word into single characters, **Then**
-   each character gains a sighting for this passage and the original loses its sighting.
-3. **Given** a correction leaves an entry with no sightings, **When** the correction is applied,
-   **Then** that entry is removed from To Learn.
+**Independent Test**: Words seen 1, 3, 7 times sort 7, 3, 1; the top one lists 7 sightings.
 
----
-
-### User Story 3 - Rate familiarity (Priority: P3)
-
-In the To Learn list the user marks 一个 as "Fully familiar" and leaves 便宜 at "Unfamiliar".
-The learning phase (a later spec) will use this to show familiar words rarely.
-
-**Why this priority**: Separates words the user already knows from words to learn, now that the
-list takes in everything. Useful once Story 1 is filling the list.
-
-**Independent Test**: Set three words to different familiarity levels, filter the list by level,
-relaunch, and confirm the levels persist.
-
-**Acceptance Scenarios**:
-
-1. **Given** an entry, **When** the user sets its familiarity (from the list row or the entry
-   detail), **Then** it shows the new level, and the level persists.
-2. **Given** the list, **When** the user filters by familiarity level, **Then** only entries at
-   that level are shown.
-3. **Given** a word marked "Fully familiar", **When** it is collected again, **Then** it gains a
-   sighting and stays "Fully familiar".
-
----
-
-### User Story 4 - See how often words turn up (Priority: P4)
-
-The user opens the To Learn list and sorts by "Most seen". Words they meet all the time are at
-the top, each showing a sighting count. Opening one lists every sighting, newest first, with its
-passage, crop, origin and date.
-
-**Why this priority**: Makes the collected frequency visible and useful before the learning phase
-exists; the data is already recorded by Story 1.
-
-**Independent Test**: With words seen 1, 3 and 7 times, sort by "Most seen" and confirm the order
-7, 3, 1 and the counts; open the top one and see all 7 sightings.
-
-**Acceptance Scenarios**:
-
-1. **Given** the list, **When** the user chooses "Most seen", **Then** entries are ordered by
-   sighting count, highest first; "Newest" (by first sighting) remains available and default.
-2. **Given** any entry, **When** shown in the list, **Then** it shows its sighting count and
-   familiarity.
-3. **Given** an entry, **When** opened, **Then** all its sightings are listed newest first, each
-   as an example: passage text, its pinyin, its English translation, cropped image, origin and
-   date.
-4. **Given** the translation language data is missing, or the view was closed before a passage
-   was translated, **When** its sighting is shown, **Then** it has no English line; everything
-   else is shown.
-
----
+1. **When** "Most seen" is chosen, **Then** entries sort by sighting count; "Newest" stays default.
+2. **Then** each row shows sighting count and familiarity.
+3. **When** an entry is opened, **Then** sightings are listed newest first: passage, its pinyin,
+   its translation, crop, origin, date.
+4. **Given** a sighting whose translation never arrived, **Then** it has no translation line.
 
 ### Edge Cases
 
-- **Same screen translated twice**: each translation is a separate occasion; sightings are added
-  again. De-duplicating repeat screenshots is out of scope.
-- **Words without a dictionary entry** (OCR errors, most names): not collected; still shown in
-  the word sheet as "no definition".
-- **Punctuation, numbers, Latin text**: never collected (as 001).
-- **Translation data missing**: collection does not depend on translation; words are still
-  collected.
-- **Screen with no Chinese**: nothing collected; the view says so (as 001).
-- **Translated view closed before collection finishes**: whatever was collected stays; nothing
-  is half-written.
-- **Screen containing private messages**: its passages and crops are stored as sightings; this is
-  the owner's accepted trade-off (see Assumptions and the constitution amendment).
-- **Removing an unwanted entry** (e.g., a word from a misread): the user can delete an entry and
-  all its sightings from the entry detail, after confirming.
+- Same screen translated twice → sightings added again (no de-duplication).
+- Words without a dictionary entry → not collected; shown as "no definition".
+- Punctuation, numbers, Latin text → never collected.
+- Translation data missing → collection still happens.
+- View closed mid-collection → what was collected stays; nothing half-written.
+- Private messages on screen → their passages and crops are stored (owner's accepted trade-off,
+  constitution I).
+- Unwanted entry → delete it with its sightings from the detail, after confirming.
 
-## Requirements *(mandatory)*
+## Requirements
 
-### Functional Requirements
+**Collection** (amends 001 FR-010–FR-013b)
 
-**Automatic collection (amends 001 FR-010 – FR-013b)**
-
-- **FR-001**: When a translated view's passages are recognized, the system MUST add every Chinese
-  word that has a dictionary entry, in every passage, to To Learn without user action.
-- **FR-002**: Collection MUST NOT wait for translation and MUST NOT delay showing the translated
-  view.
-- **FR-003**: A word not yet in To Learn MUST become a new entry with pinyin, definitions,
-  familiarity "Unfamiliar", learning status "new", and one sighting.
-- **FR-004**: A word already in To Learn MUST gain one sighting per passage it appears in; its
-  familiarity MUST NOT change.
-- **FR-005**: Each sighting MUST record the passage text, a cropped image of the passage area, the
-  capture origin (screenshot), and the date. Every sighting is kept as an example; there is no
-  limit per word.
-- **FR-005a**: Each sighting MUST record the passage's pinyin (tone marks, one group per word, as
-  segmented; non-Chinese text kept as is), updated when the user merges or splits words in it.
-- **FR-005b**: Each sighting MUST record the passage's English translation once it is available
-  (the same on-device translation shown on screen); a sighting without one is still valid.
-- **FR-006**: The translated view MUST show, unobtrusively, how many words were collected and how
-  many were new.
-- **FR-007**: The word sheet MUST NOT offer word selection, Save, "Add all" or "Add all on
-  screen"; each word row MUST show "new" or its sighting count.
+- **FR-001**: When passages are recognized, add every learnable dictionary word in every passage
+  without user action.
+- **FR-002**: Collection neither waits for translation nor delays the view.
+- **FR-003**: A new word becomes an entry: readings, definitions, familiarity 1, learning status
+  "new", one sighting.
+- **FR-004**: A known word gains one sighting per passage; familiarity unchanged.
+- **FR-005**: A sighting records passage text, passage crop, origin, date. No per-word limit.
+- **FR-005a**: A sighting records the passage's reading (one group per word as segmented; other
+  text as is), updated on merge/split.
+- **FR-005b**: A sighting records the passage's translation once available; it is optional.
+- **FR-006**: The view shows, unobtrusively, words collected and how many are new.
+- **FR-007**: The word sheet has no selection, Save or Add-all controls; rows show "new" or a
+  count.
 
 **Correction**
 
-- **FR-008**: Merging or splitting words in the word sheet MUST move this passage's sightings to
-  the resulting words and remove them from the original words.
-- **FR-009**: An entry left with no sightings MUST be removed.
+- **FR-008**: Merge/split moves this passage's sightings to the resulting words.
+- **FR-009**: An entry with no sightings is removed.
 
-**Familiarity (replaces 001 tiers, FR-016, FR-016a, FR-018)**
+**Familiarity** (replaces 001 FR-016, FR-016a, FR-018)
 
-- **FR-010**: Each entry MUST have a familiarity level on a 5-point scale: 1 Unfamiliar,
-  2 Recognize, 3 Know, 4 Confident, 5 Fully familiar. New entries start at 1.
-- **FR-011**: Users MUST be able to set an entry's familiarity from the list row and from the
-  entry detail.
-- **FR-012**: Users MUST be able to filter the list by familiarity level.
-- **FR-013**: The priority tier (Now / Later / Rarely) and its push-back / bring-forward controls
-  MUST be removed.
-- **FR-014**: Familiarity MUST only change when the user changes it in this feature.
+- **FR-010**: Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident ·
+  5 Fully familiar; new entries start at 1.
+- **FR-011**: Set it from the list row and from the detail.
+- **FR-012**: Filter the list by familiarity.
+- **FR-013**: 001's tiers and their controls are removed.
+- **FR-014**: Familiarity changes only when the user changes it.
 
 **Frequency**
 
-- **FR-015**: Each entry MUST show its sighting count in the list.
-- **FR-016**: Users MUST be able to sort the list by "Newest" (first sighting, default) or "Most
-  seen" (sighting count).
-- **FR-017**: Entry detail MUST list all sightings newest first with passage text, pinyin, English
-  translation (when recorded), crop, origin and date. Sightings imported from 001 have no stored
-  pinyin; it is derived from the passage text when shown.
+- **FR-015**: Rows show sighting count.
+- **FR-016**: Sort by "Newest" (first sighting, default) or "Most seen".
+- **FR-017**: Detail lists sightings newest first with passage, reading, translation (if any),
+  crop, origin, date. Sightings imported from 001 derive their reading when shown.
 
-**Removal**
+**Removal & existing data**
 
-- **FR-018**: Users MUST be able to delete an entry and all its sightings from the entry detail,
-  after a confirmation. (Amends 001 FR-016, which offered no deletion.)
+- **FR-018**: Delete an entry and its sightings from the detail, after confirmation.
+- **FR-019**: Keep existing entries; each 001 source becomes a sighting; tiers map Now → 1,
+  Later → 3, Rarely → 5.
 
-**Existing data**
+**Privacy**
 
-- **FR-019**: Existing entries MUST be kept. Each existing source becomes a sighting. Existing
-  tiers map to familiarity: Now → 1 Unfamiliar, Later → 3 Know, Rarely → 5 Fully familiar.
-
-**Privacy (unchanged from 001)**
-
-- **FR-020**: The full screenshot and its translated rendering MUST still never be persisted, and
-  nothing collected may leave the device.
+- **FR-020**: Full screenshots are still never persisted; nothing leaves the device.
 
 ### Key Entities
 
-- **To Learn Entry**: one word. Characters (unique), pinyin, definitions, familiarity (1–5),
-  learning status (reserved for the learning phase), date first seen, and one or more
-  Sightings. Replaces the tier with familiarity.
-- **Sighting** (was Source in 001): one occasion the word was met, kept as an example. Passage
-  text, its pinyin, its English translation (optional), cropped image of the passage area,
-  capture origin (screenshot; keyboard in 004), date. Shared by every word in the passage.
-- **Passage** (transient): unchanged from 001.
+- **To Learn Entry**: one word in one pair's list: characters, readings, definitions, familiarity,
+  learning status (reserved), first-seen date, sightings.
+- **Sighting**: one occasion the word was met, kept as an example: passage text, reading,
+  translation?, crop?, origin, date. Shared by every word in the passage.
 
-## Success Criteria *(mandatory)*
+## Success Criteria
 
-### Measurable Outcomes
-
-- **SC-001**: After a screen is translated, 100% of its dictionary words are in the To Learn list
-  with zero taps.
-- **SC-002**: Showing the translated view is no slower than before this feature (within 0.1 s of
-  the 001 measurement on the same screen).
-- **SC-003**: Collection for a typical screen (≤ 20 passages) completes within 2 seconds of the
-  translated view appearing.
-- **SC-004**: For a word seen N times across screens, its entry shows exactly N sightings.
-- **SC-005**: Setting a word's familiarity takes at most 2 taps from the list.
-- **SC-006**: After one week of normal use, storage for collected sightings stays under 200 MB.
-- **SC-007**: After migration, every pre-existing word and source is present, with familiarity
-  mapped as FR-019.
+- **SC-001**: 100% of a screen's dictionary words are collected with zero taps.
+- **SC-002**: The view appears within 0.1 s of 001's time on the same screen.
+- **SC-003**: Collection for ≤ 20 passages finishes within 2 s of the view appearing.
+- **SC-004**: A word seen N times shows exactly N sightings.
+- **SC-005**: Setting familiarity takes ≤ 2 taps from the list.
+- **SC-006**: A week of normal use stores < 200 MB of sightings.
+- **SC-007**: After migration, every earlier word and source is present, mapped per FR-019.
 
 ## Assumptions
 
-- Same user, device and language pair as 001.
-- The owner accepts that the text and cropped images of every translated screen are stored on
-  the device, including private messages. Constitution principle I is amended to allow this
-  before planning; the full screenshot is still never kept and nothing leaves the device.
-- Storage grows with use; crops are small (one passage area) and words in the same passage can
-  share one crop. No cleanup policy in this feature beyond manual entry deletion.
-- Familiarity is manual until the learning phase introduces tests that assess it. Word
-  commonness (corpus frequency) is not used in this feature.
-- The learning phase (how familiarity and sighting counts drive practice) is a later spec.
-- The keyboard (spec 004) collects into the same list using sightings and familiarity.
+- Storage grows with use; words in one passage share one crop; no cleanup beyond deletion.
+- Word commonness (corpus frequency) is not used here.
+- How familiarity and counts drive practice is the learning phase's spec.
