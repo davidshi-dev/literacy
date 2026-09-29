@@ -22,17 +22,28 @@ public enum Crop {
         guard !region.isNull, region.width >= 1, region.height >= 1,
               let cropped = image.cropping(to: region) else { throw Error.emptyRegion }
 
-        let output = try scaled(cropped)
+        return try encode(scaled(cropped, maxLongSide: maxLongSide))
+    }
+
+    /// `jpeg`, made smaller for a view that shows many at once (≤ `maxLongSide` px), or nil if
+    /// it can't be decoded.
+    public static func thumbnail(_ jpeg: Data, maxLongSide: Int) -> Data? {
+        guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return try? encode(scaled(image, maxLongSide: maxLongSide))
+    }
+
+    private static func encode(_ image: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw Error.encodingFailed
         }
-        CGImageDestinationAddImage(destination, output, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw Error.encodingFailed }
         return data as Data
     }
 
-    private static func scaled(_ image: CGImage) throws -> CGImage {
+    private static func scaled(_ image: CGImage, maxLongSide: Int) throws -> CGImage {
         let longSide = max(image.width, image.height)
         guard longSide > maxLongSide else { return image }
         let scale = Double(maxLongSide) / Double(longSide)

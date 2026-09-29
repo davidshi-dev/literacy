@@ -52,9 +52,16 @@ struct CaptureCardSnippetIntent: SnippetIntent {
 final class CaptureCard {
     static let shared = CaptureCard()
 
+    /// The card is archived and sent to the system on every redraw, and a busy screen has 70+
+    /// passages: keep its crops small and its redraws few.
+    private static let cropLongSide = 450
+    private static let redrawInterval = Duration.milliseconds(500)
+
     private var session: CaptureSession?
     private var unreadable: String?
     private var finished = false
+    private var thumbnails: [UUID: Data] = [:]
+    private var redrawPending = false
 
     func show(unreadable message: String) {
         session = nil
@@ -67,6 +74,7 @@ final class CaptureCard {
         self.session = session
         unreadable = nil
         finished = false
+        thumbnails = [:]
         session.telemetry.started(mode: "card", after: .now - receivedAt)
         await withCheckedContinuation { (shown: CheckedContinuation<Void, Never>) in
             var resumed = false
@@ -79,7 +87,7 @@ final class CaptureCard {
             session.onUpdate = { [weak self, weak session] in
                 guard let session else { return }
                 if Self.canShow(session) { resumeOnce() }
-                if self?.session === session { CaptureCardSnippetIntent.reload() }
+                if self?.session === session { self?.redrawSoon() }
             }
             Task {
                 await session.run()
@@ -91,6 +99,24 @@ final class CaptureCard {
                 resumeOnce()
             }
         }
+    }
+
+    /// Coalesces a burst of updates (one per translation) into one redraw per interval.
+    private func redrawSoon() {
+        guard !redrawPending else { return }
+        redrawPending = true
+        Task {
+            try? await Task.sleep(for: Self.redrawInterval)
+            redrawPending = false
+            CaptureCardSnippetIntent.reload()
+        }
+    }
+
+    private func thumbnail(_ id: UUID, from crop: Data?) -> Data? {
+        if let cached = thumbnails[id] { return cached }
+        guard let crop, let thumbnail = Crop.thumbnail(crop, maxLongSide: Self.cropLongSide) else { return nil }
+        thumbnails[id] = thumbnail
+        return thumbnail
     }
 
     /// Passages with their crops and pinyin, or a screen that has nothing to prepare.
@@ -114,7 +140,8 @@ final class CaptureCard {
             return CaptureCardView(result: .failed(message), stats: stats)
         case .ready(let passages, let availability):
             let rows = passages.map { passage in
-                CaptureCardView.Row(id: passage.id, crop: session.prepared[passage.id]?.cropJPEG, text: passage.text,
+                CaptureCardView.Row(id: passage.id, crop: thumbnail(passage.id, from: session.prepared[passage.id]?.cropJPEG),
+                                    text: passage.text,
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
             return CaptureCardView(result: .ready(availability), rows: rows, stats: stats)
