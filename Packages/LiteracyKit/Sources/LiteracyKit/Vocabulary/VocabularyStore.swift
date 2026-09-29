@@ -35,13 +35,13 @@ public final class VocabularyStore {
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at
     /// Familiarity 1 for new words (001 FR-021–FR-024). A word repeated in one occasion is one
-    /// sighting; occasions already stored are skipped. One save, so collection is all-or-nothing.
+    /// sighting; a passage whose id or text is already stored in this list is skipped (FR-040). One save, so collection is all-or-nothing.
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
                         native: String) throws -> CollectionSummary {
         var touched = Set<String>()
         var created = 0
-        for new in occasions where try occasion(new.id) == nil {
+        for new in occasions where try occasion(new.id) == nil && !storedText(new.text, language: language.id, native: native) {
             let words = new.words.filter(language.isLearnable)
             guard !words.isEmpty else { continue }
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, cropJPEG: new.cropJPEG,
@@ -156,6 +156,14 @@ public final class VocabularyStore {
             $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
         })
         return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.sightingCount) })
+    }
+
+    /// Whether this list already holds a passage with exactly this text.
+    func storedText(_ text: String, language: String, native: String) throws -> Bool {
+        let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { $0.text == text })
+        return try context.fetch(descriptor).contains { occasion in
+            occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
+        }
     }
 
     func occasion(_ id: UUID) throws -> Occasion? {

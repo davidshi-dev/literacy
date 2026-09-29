@@ -15,9 +15,10 @@ enum Words {
         WordToken(text: text, readings: [Reading(pinyin: pinyin, pinyinPlain: plain, definitions: defs)])
     }
 
-    static func occasion(_ words: [WordToken], text: String = "今天天气很好", id: UUID = UUID(),
+    /// Without `text` each call is a different passage; pass the same `text` for a repeat capture (FR-040).
+    static func occasion(_ words: [WordToken], text: String? = nil, id: UUID = UUID(),
                          at t: TimeInterval = 1_000, reading: String? = nil) -> NewOccasion {
-        NewOccasion(id: id, text: text, reading: reading, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
+        NewOccasion(id: id, text: text ?? "passage \(id)", reading: reading, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
                     capturedAt: Date(timeIntervalSince1970: t), words: words)
     }
 }
@@ -31,7 +32,7 @@ struct CollectTests {
     }
 
     @Test func createsEntriesWithDefaultsAndOneSighting() throws {
-        let occasion = Words.occasion([Words.weather, Words.today])
+        let occasion = Words.occasion([Words.weather, Words.today], text: "今天天气很好")
         let summary = try store.collect([occasion])
         #expect(summary == CollectionSummary(words: 2, new: 2))
         let entry = try #require(try store.entry(for: "天气"))
@@ -97,6 +98,29 @@ struct CollectTests {
         let summary = try store.collect([occasion])
         #expect(summary == CollectionSummary(words: 0, new: 0))
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
+    }
+
+    @Test func passageWithStoredTextIsNotCollectedAgain() throws {
+        let same = "今天天气很好"
+        try store.collect([Words.occasion([Words.weather], text: same)])
+        let summary = try store.collect([Words.occasion([Words.weather], text: same, at: 2_000)])   // new capture, same text
+        #expect(summary == CollectionSummary(words: 0, new: 0))
+        #expect(try store.occasionCount() == 1)
+        #expect(try store.entry(for: "天气")?.sightingCount == 1)
+    }
+
+    @Test func sameTextTwiceInOneCaptureIsCollectedOnce() throws {
+        let same = "今天天气很好"
+        try store.collect([Words.occasion([Words.weather], text: same), Words.occasion([Words.weather], text: same)])
+        #expect(try store.occasionCount() == 1)
+        #expect(try store.entry(for: "天气")?.sightingCount == 1)
+    }
+
+    @Test func sameTextIsCollectedAgainInAnotherNativeList() throws {
+        let same = "今天天气很好"
+        try store.collect([Words.occasion([Words.weather], text: same)])
+        try store.collect([Words.occasion([Words.weather], text: same, at: 2_000)], language: Words.chinese, native: "fr")
+        #expect(try store.occasionCount() == 2)
     }
 
     @Test func eachNativeLanguageHasItsOwnList() throws {
