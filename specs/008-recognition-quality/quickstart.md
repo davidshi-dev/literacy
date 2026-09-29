@@ -44,5 +44,7 @@ rejected per screenshot).
 - D14 Keyboard sighting: only Pinyin/meaning is offered.
 - D15 `tools/pull_feedback.sh`, then `swift test --filter Backtest` on the Mac: every word report
   appears as a case with pass/fail/open/crop only (SC-007); `docs/backlog.md` gained no word reports.
+  From a worktree, point it at the main checkout's inbox:
+  `BACKTEST_INBOX=/path/to/literacy/backlog/inbox swift test --filter runsEveryPulledReport`.
 - D16 Revert a fix that made a case pass, rerun: the run fails and names the case (SC-009).
 - D17 General Report while a capture is showing: "Attach this screen" is on by default (007 FR-018).

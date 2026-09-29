@@ -183,14 +183,14 @@ Reports lists a word report with the crop (spec US3).
 **Independent Test**: synthetic cases pass/fail as R7 says; flipping a passed case to failing
 fails the run (spec US4).
 
-- [ ] T035 [US4] Failing tests in `Tests/LiteracyKitTests/BacktestTests.swift` on synthetic cases
+- [x] T035 [US4] Failing tests in `Tests/LiteracyKitTests/BacktestTests.swift` on synthetic cases
   written to a temp folder (images from `TextImage.render`): not text with a rendered logo → pass;
   misread whose corrected text is rendered → pass, whose captured text is rendered instead → fail;
   split → pass/fail against the segmenter; not text with only a crop → `cropOnly`; meaning →
   `open`; a case marked `pass` in the results file that now fails → regression.
-- [ ] T036 [US4] Implement `Backtest` (`cases(in:)`, `run(_:)`, results file read/write, R7 rules)
+- [x] T036 [US4] Implement `Backtest` (`cases(in:)`, `run(_:)`, results file read/write, R7 rules)
   in `Tests/LiteracyKitTests/Support/Backtest.swift` until T035 passes.
-- [ ] T037 [US4] `BacktestTests.runsEveryPulledReport`: enabled only when `backlog/inbox/` (found
+- [x] T037 [US4] `BacktestTests.runsEveryPulledReport`: enabled only when `backlog/inbox/` (found
   from `#filePath`) holds word reports; prints results grouped by kind, writes
   `backlog/inbox/backtest-results.json`, and fails on any regression (FR-021). Time it on the pulled
   set and note it against SC-008.
