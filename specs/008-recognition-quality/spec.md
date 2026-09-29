@@ -1,7 +1,7 @@
 # Spec 008: Recognition Quality — Picture Filter, Word Reports & Backtest
 
-**Status**: US1–US2 (FR-001–FR-008, SC-001–SC-004): Approved (owner, 2026-09-29); code done,
-device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): Draft, awaiting approval.
+**Status**: Approved (owner, 2026-09-29). US1–US2 (FR-001–FR-008, SC-001–SC-004): code done,
+device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): not yet planned.
 **Depends on**: 001 (recognition, collection), 007 (telemetry, reports, debug mode), 009
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
@@ -16,7 +16,8 @@ recognition changes are checked against all past mistakes so none comes back.
 thresholds are balanced against SC-001 and SC-002 (FR-005). Vertical text is out of scope: it
 reads correctly on retest. Word reports cover all four mistake kinds (FR-010), can be filed from a
 capture and from To Learn (FR-009), and fix To Learn at once (FR-014–FR-017). Word reports and the
-backtest are part of this spec, not a separate one.
+backtest are part of this spec, not a separate one. A word report from a capture carries its screen
+automatically (007 FR-018; constitution 4.1.0).
 
 ## User Stories
 
