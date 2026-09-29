@@ -1,15 +1,14 @@
 import AppIntents
 import CoreGraphics
-import Darwin
 import ImageIO
 import LiteracyKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// SPIKE (backlog `return-to-source`): the same capture as the overlay (`CaptureSession`), shown
-/// as a card over the app the screenshot came from instead of bringing literacy to the front. The
-/// card appears once the passages are prepared (crops, Chinese, pinyin) and fills in translations
-/// as they arrive via `CaptureCardSnippetIntent.reload()`.
+/// Spec 008: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
+/// screenshot came from instead of bringing literacy to the front. The card appears once the
+/// passages are prepared (crops, text, reading) and fills in translations as they arrive via
+/// `CaptureCardSnippetIntent.reload()`.
 struct TranslateScreenshotCardIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Screenshot (Card)"
     static let description = IntentDescription("Shows the translation as a card over the current app, without opening literacy.")
@@ -192,7 +191,8 @@ final class CaptureCard {
     var view: CaptureCardView {
         if expired { return CaptureCardView(result: .failed("This capture has expired. Capture the screen again.")) }
         guard let session else { return CaptureCardView(result: .failed(unreadable ?? "No capture")) }
-        let stats = finished ? "\(session.timings) · \(Memory.footprintMB) MB used" : nil
+        // Debug mode's timing line, as on the overlay (spec 007).
+        let stats = finished && UserDefaults.standard.bool(forKey: DebugMode.key) ? session.timings : nil
         switch session.state {
         case .loading:
             return CaptureCardView(result: .translating)
@@ -211,20 +211,6 @@ final class CaptureCard {
             return CaptureCardView(result: .ready(availability), rows: Array(rows), stats: stats,
                                    page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
         }
-    }
-}
-
-/// The process's memory, for the spike's stats line.
-private enum Memory {
-    static var footprintMB: Int {
-        var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-            }
-        }
-        return result == KERN_SUCCESS ? Int(info.phys_footprint / 1_048_576) : -1
     }
 }
 

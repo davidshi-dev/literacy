@@ -2,9 +2,13 @@
 
 **Feature Branch**: `008-capture-card` (developed on `return-to-source`) · **Created**: 2026-09-29
 
-**Status**: Draft (2026-09-29), clarified 2026-09-29. Adds a second presentation beside 001's
-overlay; amends 001 FR-006 for card mode only. Relies on constitution v3.0.0 (principle I amended
-2026-09-29).
+**Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open.
+Adds a second presentation beside 001's overlay; amends 001 FR-006 for card mode only. Relies on
+constitution v3.0.0 (principle I amended 2026-09-29). Built spike-first, so there is no plan.md or
+tasks.md. Device checks done 2026-09-29 (owner, iPhone 15 Pro Max): card over the source app and
+dismiss returns to it (US1), paging (FR-007), Open closes the card and shows the overlay (FR-014);
+SC-001 met (card at 311 ms for 19 passages); SC-006 met (every pulled event since has a mode).
+Open: SC-002 (10/10 runs), SC-003–SC-005, SC-007–SC-009.
 
 **Input**: backlog `return-to-source`: "When I exit the translated screenshot, I want to land back
 where I took the screenshot (e.g. Taobao), not on literacy's own page." Owner, 2026-09-29: the card

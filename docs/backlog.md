@@ -8,7 +8,7 @@ Edit **Status** (new → planned → done) and **Spec** by hand when triaging.
 | `share-sheet` | 💡 feature | Capture from the Share Sheet (text / images from any app) | blocked | | 2026-09-28 |
 | `08682b41` | 💡 feature | Take screenshot before back tap detected appears | new | | 2026-09-28 |
 | `cad80bb9` | 🐞 bug | Some images are being picked up as text. Can the text filter be a bit stronger … | new | | 2026-09-28 |
-| `return-to-source` | 💡 feature | Closing the translated screen returns to the app the screenshot was taken in | new | | 2026-09-28 |
+| `return-to-source` | 💡 feature | Closing the translated screen returns to the app the screenshot was taken in | done | 008 | 2026-09-28 |
 
 ## Details
 
@@ -75,3 +75,6 @@ breadcrumb in option (2) after an Action-button run.
 shows no "◀" back breadcrumb in the top-left, so option (2) is out. Next: options (1)/(3) — first a
 spike to confirm the intent can recognize and translate without foregrounding, within the snippet
 memory limit.
+
+**Done (2026-09-29):** spec 008 capture card: a second Shortcut shows the result as a card over the
+source app (paged, fills in as translations arrive, with Open for the overlay).
