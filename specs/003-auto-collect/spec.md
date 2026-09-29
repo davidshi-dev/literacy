@@ -82,7 +82,7 @@ Sorting by "Most seen" puts frequent words first; an entry lists every sighting 
 
 ## Requirements
 
-**Collection** (amends 001 FR-010–FR-013b)
+**Collection**
 
 - **FR-001**: When passages are recognized, add every learnable dictionary word in every passage
   without user action.
@@ -103,7 +103,7 @@ Sorting by "Most seen" puts frequent words first; an entry lists every sighting 
 - **FR-008**: Merge/split moves this passage's sightings to the resulting words.
 - **FR-009**: An entry with no sightings is removed.
 
-**Familiarity** (replaces 001 FR-016, FR-016a, FR-018)
+**Familiarity**
 
 - **FR-010**: Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident ·
   5 Fully familiar; new entries start at 1.

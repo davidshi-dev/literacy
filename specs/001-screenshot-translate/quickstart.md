@@ -4,7 +4,7 @@
 
 - Xcode 27, XcodeGen, Python 3.11+ (only to rebuild the dictionary).
 - Paid Apple Developer account signed into Xcode; App Group `group.<bundle-prefix>.literacy`.
-- iPhone on iOS 26+ with an Action button or Back Tap.
+- iPhone on iOS 26+ with an Action button.
 
 ## Build & unit tests (no device)
 
@@ -30,12 +30,12 @@ python3 tools/build_dict.py --download   # writes Packages/LiteracyKit/Sources/L
 | D2 | Open a WeChat/Weibo/web screen with Chinese, press trigger | Translated view in < 3 s, English over each passage | US1, SC-001 |
 | D3 | Press-and-hold / toggle | Original shown, then English again | FR-004 |
 | D4 | Airplane mode, repeat D2 | Still works | FR-005, SC-006 |
-| D5 | Tap a passage, select 2 words, save | ≤ 3 taps; both in To Learn with pinyin, definition, sentence, crop | US2, SC-003 |
+| D5 | Tap a passage, select 2 words, save | ≤ 3 taps; both in To Learn with pinyin, definition, sentence, crop | US2 |
 | D6 | Save one of those words again from another screen | Single entry, 2 sources | FR-012 |
 | D7 | Merge two words; split a word | Rows refresh with lookups | FR-009 |
 | D8 | Push a word back twice, then bring forward | now → later → rarely → now | US3 |
 | D9 | Search by 汉字, by "tianqi", by "weather" | Matching entries shown | FR-015 |
-| D10 | Screen with no Chinese | "No Chinese text found" | Edge case |
+| D10 | Screen with no Chinese | "Chinese not detected" prompt | Edge case |
 | D11 | Remove Chinese language pack, capture | Original shown + download banner; word sheet works | Edge case |
 | D12 | Inspect app container (Xcode → Devices → Download Container) | No full screenshots; only crops | SC-005 |
 

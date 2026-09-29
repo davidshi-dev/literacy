@@ -126,7 +126,7 @@ struct TranslatedScreenView: View {
         case .loading:
             ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
         case .noLearnableText:
-            Text("No \(services.languages.learningName) text found").padding().background(.regularMaterial, in: .capsule).padding()
+            Text("\(services.languages.learningName) not detected").padding().background(.regularMaterial, in: .capsule).padding()
         case .ready(_, .installed) where model.translating:
             ProgressView("Translating…").font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
