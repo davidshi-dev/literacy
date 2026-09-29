@@ -11,7 +11,7 @@ LiteracyKit: one small JSON file per capture event (stage durations, language pa
 outcome) and per error entry, written in RELEASE too, capped by count with oldest-first eviction.
 `CapturePipeline` gains an error-reporting hook alongside its existing stage `report` callback so
 handled failures are recorded the same way successes are. `TelemetryStore.recent(_:)` gives spec
-010 a snapshot to attach to reports. A new
+006 a snapshot to attach to reports. A new
 `tools/pull_telemetry.sh` (same `devicectl` pull pattern as `pull_feedback.sh` /
 `pull_diagnostics.sh`) copies the on-device folder to the Mac. No network code is added.
 
@@ -23,7 +23,7 @@ handled failures are recorded the same way successes are. `TelemetryStore.recent
 (kept alongside, unchanged). No third-party dependency.
 
 **Storage**: Flat files under `Documents/Telemetry` in the app container (events + errors as
-`<id>.json`), mirroring `Documents/Feedback` (spec 010). Not SwiftData: telemetry is
+`<id>.json`), mirroring `Documents/Feedback` (spec 006). Not SwiftData: telemetry is
 write-once/append, pulled and deleted like feedback, not queried in-app.
 
 **Testing**: Swift Testing in LiteracyKit (`swift test`, macOS host) for `TelemetryStore`

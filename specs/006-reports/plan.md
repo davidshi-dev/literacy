@@ -23,7 +23,7 @@ exists.
 ## Structure
 
 ```text
-specs/010-reports/  plan.md, data-model.md, research.md, quickstart.md, contracts/, tasks.md
+specs/006-reports/  plan.md, data-model.md, research.md, quickstart.md, contracts/, tasks.md
 Packages/LiteracyKit/Sources/LiteracyKit/Feedback/FeedbackStore.swift
 App/Feedback/ReportButton.swift, ReportsListView.swift
 tools/pull_feedback.sh, tools/backlog.py

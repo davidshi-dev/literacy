@@ -1,4 +1,4 @@
-# Spec 010: Reports
+# Spec 006: Reports
 
 **Status**: Draft. Filing, listing and the wired pull tool (US1, US2, FR-001–FR-004, FR-006,
 FR-007) are built and their device check has passed. Attaching the translated view (FR-005), the

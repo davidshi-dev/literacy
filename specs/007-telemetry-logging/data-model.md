@@ -33,7 +33,7 @@ file per instance (`<uuid>.json`), read/written by `TelemetryStore` (see contrac
 - **Cap**: `TelemetryStore` keeps at most 500 `TelemetryEvent` and 200 `TelemetryErrorEntry` files;
   `add` evicts the oldest of that kind first once over cap (R2, FR-007).
 
-## TelemetrySnapshotEntry (read API for spec 010's report attachment)
+## TelemetrySnapshotEntry (read API for spec 006's report attachment)
 
 A small Codable projection returned by `TelemetryStore.recent(_:)`; not a separate file:
 

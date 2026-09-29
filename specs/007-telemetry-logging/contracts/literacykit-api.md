@@ -30,7 +30,7 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
 }
 
 /// Files under Documents/Telemetry: `<id>.event.json` / `<id>.error.json`. Caps and evicts oldest
-/// on add (500 events, 200 errors). Mirrors FeedbackStore's file-per-entry shape (spec 010).
+/// on add (500 events, 200 errors). Mirrors FeedbackStore's file-per-entry shape (spec 006).
 public struct TelemetryStore: Sendable {
     public static var app: TelemetryStore { get }   // Documents/Telemetry in the app container
     public init(folder: URL)
@@ -42,7 +42,7 @@ public struct TelemetryStore: Sendable {
     public func events() throws -> [TelemetryEvent]
     /// All errors, newest first.
     public func errors() throws -> [TelemetryErrorEntry]
-    /// Newest `limit` events and errors combined, newest first — for spec 010's report attachment.
+    /// Newest `limit` events and errors combined, newest first — for spec 006's report attachment.
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry]
 }
 

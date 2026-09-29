@@ -4,7 +4,7 @@
 
 **Decision**: reuse the `FeedbackStore` shape exactly — one small JSON file per event/error under
 `Documents/Telemetry/`, named `<uuid>.json`, no attachments. `TelemetryStore.all()` lists and
-decodes them; `TelemetryStore.recent(_:)` returns the newest N for spec 010 to attach to a report.
+decodes them; `TelemetryStore.recent(_:)` returns the newest N for spec 006 to attach to a report.
 
 **Rationale**: `FeedbackStore` already solves "durable, crash-safe, pullable via `devicectl`,
 readable off-device" (US4). A per-file write is a single atomic `Data.write(options:.atomic)`

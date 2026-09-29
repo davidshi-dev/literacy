@@ -7,7 +7,7 @@ the server spec.
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is held on the phone only until it reaches
 the owner: automatically when the phone is online, staged on the phone until then. A wired pull
-tool is the interim route. Filing bug reports and feature ideas is spec 010, which attaches recent
+tool is the interim route. Filing bug reports and feature ideas is spec 006, which attaches recent
 telemetry.
 
 **Decision** (owner, 2026-09-29): a network connection is the normal case when sending, and being
@@ -97,7 +97,7 @@ connection it stays on the phone and goes when the connection returns.
 - **Telemetry Event**: one capture: timestamp, pair, per-step results, passage count, outcome.
 - **Telemetry Error Entry**: timestamp, operation/stage, short message.
 - **Telemetry snapshot**: the most recent events and errors as one-line summaries, for other
-  specs to attach (010).
+  specs to attach (006).
 
 ## Success Criteria
 
@@ -117,7 +117,7 @@ connection it stays on the phone and goes when the connection returns.
 - The server, its API, its retention and its authentication are specified separately; that spec
   amends constitution principle I where needed. Until it exists, FR-006's wired pull is the only
   route.
-- Telemetry is a separate store from reports (010) because it is written automatically.
+- Telemetry is a separate store from reports (006) because it is written automatically.
 
 ## Platform Notes (iOS)
 

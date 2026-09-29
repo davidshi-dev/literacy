@@ -61,13 +61,13 @@ and pullable.
 
 ## Phase 3: Recent-entries read API (P2)
 
-**Goal**: `TelemetryStore.recent(_:)` gives spec 010 a copyable snapshot of the newest entries.
+**Goal**: `TelemetryStore.recent(_:)` gives spec 006 a copyable snapshot of the newest entries.
 
 - [x] T011 [US2] Add `TelemetrySnapshotEntry` (`createdAt`, one-line `summary`) and
   `TelemetryStore.recent(_ limit: Int) throws -> [TelemetrySnapshotEntry]` (events + errors
   interleaved, newest first) in `Telemetry/TelemetryStore.swift`; test in `TelemetryStoreTests.swift`
 
-**Checkpoint**: 010's report attachment can read recent telemetry.
+**Checkpoint**: 006's report attachment can read recent telemetry.
 
 ---
 
@@ -160,7 +160,7 @@ All code tasks (T001–T009, T011, T016–T017) are implemented: `TelemetryEvent
 in `Packages/LiteracyKit/Sources/LiteracyKit/Telemetry/`; `CapturePipeline`'s `onError` hook;
 `CaptureViewModel` recording events/errors in place of `Diagnostics.append` (DEBUG and RELEASE);
 `App/Diagnostics.swift` and the now-dead `tools/pull_diagnostics.sh` removed; new
-`tools/pull_telemetry.sh`; `TelemetryStore.recent(_:)` for 010.
+`tools/pull_telemetry.sh`; `TelemetryStore.recent(_:)` for 006.
 
 **This session's environment has no Swift toolchain** (Linux container, iOS-only project), so
 T019's `swift test` / `xcodebuild` could not be run here — the code was reviewed by hand instead
