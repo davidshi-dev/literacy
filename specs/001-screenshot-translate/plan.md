@@ -113,7 +113,7 @@ docs/LICENSES.md
 ```
 
 **Structure Decision**: one iOS app target plus the local `LiteracyKit` package. The keyboard
-extension (spec 002) will be a second target linking the same package; nothing in this layout
+extension (spec 004) will be a second target linking the same package; nothing in this layout
 changes for it.
 
 ## Build Order (feeds /speckit-tasks)

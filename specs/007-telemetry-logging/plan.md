@@ -10,7 +10,7 @@ Replace the DEBUG-only `Diagnostics.append` timing line with a structured `Telem
 LiteracyKit: one small JSON file per capture event (stage durations, language pair, passage count,
 outcome) and per error entry, written in RELEASE too, capped by count with oldest-first eviction.
 `CapturePipeline` gains an error-reporting hook alongside its existing stage `report` callback so
-handled failures are recorded the same way successes are. Filing a Feedback report (spec 002)
+handled failures are recorded the same way successes are. Filing a Feedback report (US4)
 attaches the store's recent events instead of the free-text `timings` string. A new
 `tools/pull_telemetry.sh` (same `devicectl` pull pattern as `pull_feedback.sh` /
 `pull_diagnostics.sh`) copies the on-device folder to the Mac. No network code is added.
@@ -23,7 +23,7 @@ attaches the store's recent events instead of the free-text `timings` string. A 
 (kept alongside, unchanged). No third-party dependency.
 
 **Storage**: Flat files under `Documents/Telemetry` in the app container (events + errors as
-`<id>.json`), mirroring `Documents/Feedback` from spec 002. Not SwiftData: telemetry is
+`<id>.json`), mirroring `Documents/Feedback` from US4. Not SwiftData: telemetry is
 write-once/append, pulled and deleted like feedback, not queried in-app.
 
 **Testing**: Swift Testing in LiteracyKit (`swift test`, macOS host) for `TelemetryStore`
