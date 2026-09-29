@@ -31,9 +31,6 @@ never take a `Passage` or `CGImage`.
 - D3 Force a failure (e.g. airplane mode mid-translation, or a known bad state) → an error entry is
   written before the UI shows its failure state; `tools/pull_telemetry.sh` shows it after relaunch
   even if the app was force-quit right after (FR-003).
-- D4 File a bug report (More → Report) right after a capture → the saved report's telemetry field
-  shows that capture's event without typing anything technical (SC-006); confirm via
-  `tools/pull_feedback.sh`.
 - D5 Trigger well over 500 captures worth of activity (or lower the cap temporarily for the test),
   then leave the app open on To Learn for a moment → `tools/pull_telemetry.sh` shows exactly the
   cap's worth of events, newest kept, oldest gone (SC-004, FR-007).

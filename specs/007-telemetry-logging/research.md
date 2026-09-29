@@ -1,10 +1,10 @@
-# Research: On-Device Telemetry & Diagnostic Logging
+# Research: Telemetry
 
 ## R1 — Store shape: one JSON file per entry vs. an append-only log
 
 **Decision**: reuse the `FeedbackStore` shape exactly — one small JSON file per event/error under
 `Documents/Telemetry/`, named `<uuid>.json`, no attachments. `TelemetryStore.all()` lists and
-decodes them; `TelemetryStore.recent(_:)` returns the newest N for attaching to a Feedback report.
+decodes them; `TelemetryStore.recent(_:)` returns the newest N for spec 010 to attach to a report.
 
 **Rationale**: `FeedbackStore` already solves "durable, crash-safe, pullable via `devicectl`,
 readable off-device" (US4). A per-file write is a single atomic `Data.write(options:.atomic)`
@@ -94,29 +94,11 @@ type the spec never asked for.
 **Alternatives**: keep `Diagnostics.swift` running in parallel — rejected, directly contradicts the
 Assumptions section and would leave two pull tools reporting overlapping capture timings.
 
-## R6 — Feedback report attachment (FR-008, User Story 2)
-
-**Decision**: `FeedbackReport.timings: String?` becomes `FeedbackReport.telemetry:
-[TelemetrySnapshotEntry]?`, a small Codable projection of `TelemetryEvent`/`TelemetryErrorEntry`
-(enough fields to be useful, not the full types, so the report stays self-contained if the
-telemetry store's schema changes later). `ReportButton` fills it from
-`TelemetryStore.app.recent(10)` (events + errors interleaved, newest first) at the moment "Report"
-is tapped, same moment `screen`/`appVersion` are captured today.
-
-**Rationale**: FR-008 says "replace the manually-typed timings string"; a snapshot copy (not a
-live reference into the telemetry store) keeps a filed report immutable and independent of the
-telemetry store's own cap/eviction — a report pulled weeks later still shows what was recent *at
-filing time*, not whatever the cap has since evicted.
-
-**Alternatives**: store only a reference (report ID list into telemetry) — rejected, breaks once
-the telemetry store evicts those entries before the report is pulled.
-
-## R7 — Pull mechanism (FR-006)
+## R6 — Pull mechanism (FR-006)
 
 **Decision**: `tools/pull_telemetry.sh`, a near-copy of `tools/pull_diagnostics.sh`'s `devicectl
 device copy from` invocation, pointed at `Documents/Telemetry` (a directory, not a single file) and
-copying the whole folder to a local temp dir before printing/summarizing it. `tools/pull_feedback.sh`
-needs no change — attached telemetry now travels inside each report's own JSON automatically (R6).
+copying the whole folder to a local temp dir before printing/summarizing it. 
 
 **Rationale**: matches the existing owner workflow exactly (spec Assumptions) and constitution's
 "iOS native... system frameworks" doesn't apply to the Mac-side tool, so mirroring the two existing
