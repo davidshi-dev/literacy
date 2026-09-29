@@ -280,6 +280,50 @@ Report completion to the user with:
 
 **NOTE:** Branch creation is handled by the `before_specify` hook (git extension). Spec directory and file creation are always handled by this core command.
 
+## Project Spec Style (literacy)
+
+These rules apply to every spec in this repo, whenever it is written or edited, and win over the
+spec template's wording and over the generic guidance below.
+
+- **What and why, not how.** Describe what the user does and sees. Types, file paths, APIs and
+  framework names belong in `plan.md`, `research.md` or `data-model.md`.
+- **Platform-neutral.** Use generic terms such as "capture trigger", "system translation data",
+  "sharing permission" or "the phone". A platform mechanism (Shortcuts, Action button, App Groups,
+  Full Access, `devicectl`) goes in `## Platform Notes (iOS)` at the end; an Android port adds its
+  own notes section and rewrites nothing.
+- **Language-agnostic.** Say "learning language", "native language", "reading aid" (pinyin for
+  Chinese, phonetics or another aid elsewhere) and "word". Chinese and English appear only as
+  examples and in the stated v1 scope (English native, Simplified Chinese learning).
+- **Concise.** Each requirement is one testable sentence. No quoted requests, no story-telling,
+  no "Independent Test" lines. Every success criterion has a number or a yes/no check.
+- **Rebuildable.** The spec is enough to rebuild the feature on another platform without reading
+  the code.
+- **Written as if for the first time.** Describe current behaviour only. No history: no "amended
+  by", "revised", "formerly", "replaces the earlier…", "merged from…", no superseded stubs. When a
+  decision changes a requirement, edit it in place; delete removed requirements, stories and
+  success criteria outright. Cite another spec (`001 FR-024`) only for a real dependency, never to
+  restate it.
+- **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
+  `tasks.md`, `quickstart.md`, contracts, code comments and tests in the same change. Don't
+  renumber an FR/SC/story that something else cites; fill a gap by splitting a requirement.
+- **Layout.** Title `# Spec NNN: Name`; a Status line (status, depends on); 2-4 sentences of what
+  and why; dated **Decisions** (owner decisions only, no change history); `## User Stories` (one
+  line of intent, then numbered Given/When/Then checks); `## Edge Cases`; `## Requirements` (FR-,
+  grouped); `## Success Criteria` (SC-); `## Assumptions`; `## Platform Notes (iOS)`. Background,
+  spike findings and measurements go in `research.md`.
+- **Capture channels.** Each way of collecting words (reading, viewing, listening, writing) is its
+  own spec, named `NNN-<channel>-capture` (001 and 004 are `…-translate-and-capture`). The rules
+  every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
+  live once, in 001. A channel spec says only what it captures and what its sighting stores, then
+  points at 001.
+- **Status.** Keep it current: Draft → Approved → Implemented; device checklist open → Done.
+  Record decisions the owner confirms, with their date. The owner approves the spec before any
+  code is written.
+- **Revisiting.** Every FR and SC must be checked by a unit test, a device check in `quickstart.md`
+  (which names the IDs it covers) or a task in `tasks.md`. `tools/spec_coverage.py` lists any that
+  are not. When a spec changes, update the code with `/speckit-converge`; when the app changes,
+  re-run the device checklist and either fix the code or change the spec.
+
 ## Quick Guidelines
 
 - Focus on **WHAT** users need and **WHY**.

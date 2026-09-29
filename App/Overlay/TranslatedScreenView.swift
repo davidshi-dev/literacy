@@ -74,7 +74,7 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// "12 words · 3 new" for a few seconds once collection finishes (spec FR-006); never blocks taps.
+    /// "12 words · 3 new" for a few seconds once collection finishes (001 FR-027); never blocks taps.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
@@ -129,7 +129,7 @@ struct TranslatedScreenView: View {
         case .loading:
             ProgressView("Translating…").padding().background(.regularMaterial, in: .capsule).padding()
         case .noLearnableText:
-            Text("No \(services.languages.learningName) text found").padding().background(.regularMaterial, in: .capsule).padding()
+            Text("\(services.languages.learningName) not detected").padding().background(.regularMaterial, in: .capsule).padding()
         case .ready(let passages, _) where !passages.contains(where: \.isKept):
             Text("Nothing translated: the \(services.languages.learningName) here looks like pictures. Tap an outline to translate it.")
                 .font(.footnote).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()

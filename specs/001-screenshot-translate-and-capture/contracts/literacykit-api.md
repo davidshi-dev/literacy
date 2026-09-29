@@ -76,7 +76,7 @@ public struct NewSource: Sendable {
     public static func inMemory() throws -> VocabularyStore            // tests
     /// Inserts new entries or appends a source to existing ones (FR-012). One transaction.
     public func save(_ words: [WordToken], source: NewSource) throws
-    public func savedSet(among simplified: [String]) throws -> Set<String>   // FR-013
+    public func savedSet(among simplified: [String]) throws -> Set<String>
     public func entries(tier: PriorityTier?, matching query: String?) throws -> [VocabEntry]
     public func pushBack(_ entry: VocabEntry) throws                    // now→later→rarely→rarely
     public func bringForward(_ entry: VocabEntry) throws                // → now

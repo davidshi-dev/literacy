@@ -1,6 +1,8 @@
 # Implementation Plan: Auto-collect Words, Sightings & Familiarity
 
-**Branch**: `003-auto-collect` | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md)
+> Formerly spec 003 (auto-collect), merged into 001 (2026-09-29). Requirement IDs below are 001's (see `collection-id-map.md`); "US1–US4" of the old spec are 001 US5–US8. Other text is kept as written.
+
+**Branch**: `003-auto-collect` (merged) | **Date**: 2026-09-28 | **Spec**: [spec.md](spec.md) FR-021–FR-040
 
 **Input**: Feature specification from `/specs/003-auto-collect/spec.md`
 
@@ -31,8 +33,8 @@ D0–D12 in quickstart.md
 
 **Project Type**: mobile app + local Swift package
 
-**Performance Goals**: translated view no slower than 001 (SC-002); collection done ≤ 2 s after
-the view appears for ≤ 20 passages (SC-003)
+**Performance Goals**: translated view no slower than 001 (SC-009); collection done ≤ 2 s after
+the view appears for ≤ 20 passages (SC-010)
 
 **Constraints**: offline; full screenshot never persisted; one save per collection
 (all-or-nothing); import must never lose 001 data
@@ -105,16 +107,16 @@ App/
 1. **Foundation (blocks all)**: SchemaV2 models + `Familiarity`, tiers removed, `languageRaw` +
    `simplified` → `text` with compound unique (R8); store factories on
    `Vocabulary.store`; frozen `LegacySchemaV1`. Existing tests updated to compile.
-2. **US1 (P1)**: `collect` (new / existing / repeat in one passage / multi-passage / no readings
+2. **US5 (P1)**: `collect` (new / existing / repeat in one passage / multi-passage / no readings
    skipped / occasion id idempotent) → `Collector` → `sightingCounts` → capture view model
    collects on first `.ready` + timing lap → summary chip → word sheet without selection.
-3. **Import (with US1, before any device install)**: `importLegacy` (dedupe by sentence + date,
+3. **Import (with US5, before any device install)**: `importLegacy` (dedupe by sentence + date,
    tier mapping, language `"zh-Hans"`, count verification, V1 untouched on failure) → AppServices runs it once and
    deletes V1 files on success.
-4. **US2 (P2)**: `correct` (merge, split, orphan entry deletion, counts) → word sheet uses it;
+4. **US6 (P2)**: `correct` (merge, split, orphan entry deletion, counts) → word sheet uses it;
    view model keeps corrected tokens per passage.
-5. **US3 (P3)**: `setFamiliarity`, familiarity filter → row menu, detail picker, filter UI.
-6. **US4 (P4)**: `entries(sort: .mostSeen)` → sort picker, counts in rows, sightings in detail.
+5. **US7 (P3)**: `setFamiliarity`, familiarity filter → row menu, detail picker, filter UI.
+6. **US8 (P4)**: `entries(sort: .mostSeen)` → sort picker, counts in rows, sightings in detail.
 7. **Deletion**: `delete` with orphan-occasion cleanup → detail button + confirmation.
 8. **Polish**: device checklist D0–D12 (D0 before the first install), update 001 docs that
    describe selection/tiers as superseded.
@@ -126,7 +128,7 @@ App/
 | Import loses or garbles the owner's 001 words | Tested against a real V1 file; count verification before deleting V1; D0 backup before install |
 | Main-actor inserts stutter the view while translations stream | Crops and segmentation off-main; measure (D5); fall back to a `@ModelActor` writer (R5) |
 | SwiftData many-to-many quirks (inverse, cascade) | Explicit tests for link/unlink/delete; orphan cleanup in code, not delete rules |
-| Collected list fills with junk from bad segmentation | Merge/split correction (US2) and deletion; measure via 001's SC-004 reference set |
+| Collected list fills with junk from bad segmentation | Merge/split correction (US6) and deletion; measure via 001's SC-011 reference set |
 | Storage growth beyond estimate | Shared crop per occasion (R1); check at D12 |
 
 ## Complexity Tracking

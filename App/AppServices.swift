@@ -68,7 +68,7 @@ final class AppServices {
         }
     }
 
-    /// One-time move of feature 001's store (003 research R3). Its files are deleted only after
+    /// One-time move of feature 001's store (collection research R3). Its files are deleted only after
     /// a verified import; on failure they stay for the next launch or a manual rescue.
     private static func importLegacy(from url: URL, into store: VocabularyStore) {
         guard FileManager.default.fileExists(atPath: url.path) else { return }

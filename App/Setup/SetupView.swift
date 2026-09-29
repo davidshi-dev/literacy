@@ -27,7 +27,7 @@ struct SetupView: View {
                         Toggle("I've created it", isOn: $shortcutCreated)
                     }
                     step(done: triggerAssigned, title: "2. Put it on a button") {
-                        Text("**Action button**: Settings → Action Button → Shortcut → Translate Screen.\n**Or Back Tap**: Settings → Accessibility → Touch → Back Tap → Double Tap → Translate Screen.")
+                        Text("**Action button**: Settings → Action Button → Shortcut → Translate Screen.")
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                         Toggle("I've assigned it", isOn: $triggerAssigned)
                     }

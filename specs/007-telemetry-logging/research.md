@@ -7,7 +7,7 @@
 decodes them; `TelemetryStore.recent(_:)` returns the newest N for attaching to a Feedback report.
 
 **Rationale**: `FeedbackStore` already solves "durable, crash-safe, pullable via `devicectl`,
-readable off-device" (spec 002). A per-file write is a single atomic `Data.write(options:.atomic)`
+readable off-device" (US4). A per-file write is a single atomic `Data.write(options:.atomic)`
 — no partial-write risk from a shared log file being appended to mid-capture, which matters because
 FR-003 requires surviving a crash right after the event and the edge case requires the pull tool to
 see a consistent snapshot even mid-write. `Diagnostics.append`'s single growing `diagnostics.log`
@@ -16,7 +16,7 @@ file does not give atomicity per entry and has no cap (edge case: unbounded grow
 **Alternatives**: a single append-only `.log` file (rejected: no atomic per-entry write, harder to
 cap by evicting the oldest *entries* rather than truncating bytes); SQLite/SwiftData (rejected:
 constitution III keeps LiteracyKit's storage simple/file-based where SwiftData isn't already
-justified — spec 002's precedent is files, and telemetry has no need for queries beyond "recent N"
+justified — the reports' precedent (US4) is files, and telemetry has no need for queries beyond "recent N"
 and "all").
 
 ## R2 — Bounding storage (FR-007)

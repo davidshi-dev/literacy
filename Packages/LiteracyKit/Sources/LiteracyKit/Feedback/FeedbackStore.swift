@@ -1,6 +1,6 @@
 import Foundation
 
-/// A bug or feature idea filed from inside the app (spec 002).
+/// A bug or feature idea filed from inside the app (spec 007 US4).
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature }
 

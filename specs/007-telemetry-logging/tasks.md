@@ -61,7 +61,7 @@ and pullable.
 
 ## Phase 3: User Story 2 — bug report with technical context attached (P2)
 
-**Goal**: filing a Feedback report (spec 002) attaches recent telemetry automatically instead of a
+**Goal**: filing a Feedback report (US4) attaches recent telemetry automatically instead of a
 typed-in timings string.
 
 **Independent Test**: trigger a few captures (one failing), file a report, confirm the saved report
@@ -190,3 +190,15 @@ trusting this as done.**
 Remaining, all require the owner's iPhone and cannot be done from here: T010, T015, T018, T021
 (device checklist quickstart.md D1–D7) and T020 (spec.md Success Criteria status, which needs real
 device measurements — left unfilled rather than guessed).
+
+## Reports (US4)
+
+- [x] F001 Test + implement `FeedbackReport` and file-backed `FeedbackStore` (add, list newest first, update, delete, apply pulled manifest) in `Packages/LiteracyKit/Sources/LiteracyKit/Feedback/`
+- [x] F002 [US1] `ReportView` form + ladybug button on translated view and To Learn list; window snapshot for "Attach this screen"
+- [x] F003 [US1] `ReportsListView` (read, edit, delete, pulled badge) under More → Reports
+- [x] F004 [US2] `tools/pull_feedback.sh` + `tools/backlog.py`: pull, dedupe into `docs/backlog.md`, push `pulled.json`
+- [x] F005 [US2] App applies `pulled.json` on launch
+- [x] F006 Device check: file two reports, pull, confirm backlog rows and image deletion
+
+Not yet tasked (needs owner approval of US5 and the server spec): automatic delivery, FR-018's second
+image (translated view), FR-019's sent state.

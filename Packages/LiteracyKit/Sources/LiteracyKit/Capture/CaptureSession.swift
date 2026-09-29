@@ -5,8 +5,8 @@ import os
 
 /// One screenshot from capture to To Learn, shared by every way of showing it (the full-screen
 /// overlay and the card over the source app): recognize and translate (streamed), prepare each
-/// passage (crop, reading, words), collect every word into To Learn (spec 003 FR-001), save the
-/// translations with their sightings (003 FR-005b), and record telemetry (spec 007).
+/// passage (crop, reading, words), collect every word into To Learn (001 FR-021), save the
+/// translations with their sightings (001 FR-026), and record telemetry (spec 007).
 @MainActor @Observable
 public final class CaptureSession {
     public enum State: Equatable {
@@ -29,7 +29,7 @@ public final class CaptureSession {
     public private(set) var summary: CollectionSummary?
     public private(set) var collectError: String?
     public private(set) var prepared: [Passage.ID: Prepared] = [:]
-    /// Each passage's words as collected, then as corrected in the word sheet (003 research R4).
+    /// Each passage's words as collected, then as corrected in the word sheet (collection research R4).
     public var tokens: [Passage.ID: [WordToken]] = [:]
     /// Debug mode's timing line: startup, each step, and the total so far.
     public private(set) var timings = ""
@@ -194,7 +194,7 @@ public final class CaptureSession {
     }
 
     /// Prepares every passage and adds its words to To Learn. Starts as soon as passages are
-    /// recognized; segmentation and crops run off the main actor, then one store save (003
+    /// recognized; segmentation and crops run off the main actor, then one store save (collection
     /// research R5). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
         let (image, language, telemetry) = (image, language, telemetry)
@@ -243,7 +243,7 @@ public final class CaptureSession {
         Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
     }
 
-    /// Saves the translation of every translated passage with its sighting (003 FR-005b). Called
+    /// Saves the translation of every translated passage with its sighting (001 FR-026). Called
     /// after collection and again when translation ends, whichever order they finish in.
     private func recordTranslations() {
         guard summary != nil, case .ready(let passages, _) = state else { return }

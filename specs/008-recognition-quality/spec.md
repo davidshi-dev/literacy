@@ -2,7 +2,7 @@
 
 **Status**: US1–US2 (FR-001–FR-008, SC-001–SC-004): Approved (owner, 2026-09-29); code done,
 device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): Draft, awaiting approval.
-**Depends on**: 001 (recognition), 003 (collection), 007 (telemetry, reports, debug mode), 009
+**Depends on**: 001 (recognition, collection), 007 (telemetry, reports, debug mode), 009
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
 Logos, icons and illustrations whose shapes look like characters were recognized as text and
@@ -44,11 +44,11 @@ On a capture's word sheet or a word in To Learn, the user reports what kind of m
 where they can, what it should be. To Learn is fixed at once.
 
 1. **Given** a word from a picture, **When** reported as not text, **Then** that passage's sighting
-   leaves every word it produced, and a word left with no sightings is removed (003 FR-009).
+   leaves every word it produced, and a word left with no sightings is removed (001 FR-030).
 2. **Given** misread characters, **When** the user types the correct characters, **Then** the
    passage text is corrected and its words are collected again from it.
 3. **Given** a wrong split, **When** the user merges or splits it (001 FR-009) in the report,
-   **Then** the sightings move as 003 FR-008 says.
+   **Then** the sightings move as 001 FR-029 says.
 4. **Given** wrong pinyin or meaning, **When** reported with a note, **Then** the report is saved
    and the word is unchanged.
 
@@ -105,10 +105,10 @@ runs the backtest; it replays every reported mistake and names each one that has
 - **FR-013**: Word reports are saved, listed and delivered like other reports (007 FR-016–FR-025),
   with kind "word".
 - **FR-014**: Not text removes that sighting from every word it produced; words left without
-  sightings are removed (003 FR-009).
+  sightings are removed (001 FR-030).
 - **FR-015**: Misread characters replaces the passage text with the correction and collects its
-  words again (003 FR-001).
-- **FR-016**: Wrong split applies the merge/split to To Learn (003 FR-008).
+  words again (001 FR-021).
+- **FR-016**: Wrong split applies the merge/split to To Learn (001 FR-029).
 - **FR-017**: Wrong pinyin/meaning changes nothing in To Learn.
 - **FR-018**: Nothing leaves the phone beyond FR-012, and only through report delivery.
 
