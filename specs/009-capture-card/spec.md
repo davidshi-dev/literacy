@@ -3,7 +3,7 @@
 **Feature Branch**: `009-capture-card` (developed on `return-to-source`; numbered 008 until
 `008-recognition-quality` landed first) · **Created**: 2026-09-29
 
-**Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open.
+**Status**: Approved (owner, 2026-09-29) · Implemented (2026-09-29) · device checklist open. Amended by 008 FR-008.
 Adds a second presentation beside 001's overlay; amends 001 FR-006 for card mode only. Relies on
 constitution v3.0.0 (principle I amended 2026-09-29). Built spike-first, so there is no plan.md or
 tasks.md. Device checks done 2026-09-29 (owner, iPhone 15 Pro Max): card over the source app and

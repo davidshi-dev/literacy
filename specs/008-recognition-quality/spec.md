@@ -2,7 +2,7 @@
 
 **Feature Branch**: `008-recognition-quality` · **Created**: 2026-09-29
 
-**Status**: Draft
+**Status**: Approved (owner, 2026-09-29, including FR-008).
 
 **Input**: "It's picking up images as text. Is there a way to train it so that it filters out
 images?" Backlog `cad80bb9`: glyphs in the Taobao, Translate and Facebook icons were read as
@@ -55,6 +55,9 @@ and the pulled event lists every passage's numbers.
 - **FR-006**: In debug mode, rejected passages are labelled with reason and confidence.
 - **FR-007**: The capture event (007 FR-001) records per passage: confidence, size relative to the
   typical text, character count, kept/rejected and reason. No passage text (007 FR-005).
+- **FR-008**: In card mode (009), rejected passages are not listed; the card says how many were
+  hidden, and Open shows them as outlines in the overlay. Amends 009 FR-006/FR-007 for rejected
+  passages only.
 
 ## Success Criteria
 
