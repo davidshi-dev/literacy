@@ -39,7 +39,7 @@ specs/008-recognition-quality/  plan.md research.md data-model.md quickstart.md 
 Packages/LiteracyKit/Sources/LiteracyKit/
   Recognition/Passage.swift             + confidence, relativeHeight, rejection
   Recognition/PictureFilter.swift       new, pure (FR-002, FR-003)
-  Recognition/VisionTextRecognizer.swift  confidence + all line heights → PictureFilter
+  Recognition/VisionTextRecognizer.swift  confidence + all line boxes → PictureFilter
   Recognition/CapturePipeline.swift     translate kept only
   Languages/LearningLanguage.swift, SimplifiedChinese.swift   + minimumRecognitionConfidence
   Capture/CaptureSession.swift          collect kept only; accept(_:); hiddenCount

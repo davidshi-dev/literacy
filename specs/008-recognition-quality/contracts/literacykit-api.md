@@ -19,8 +19,9 @@ public protocol LearningLanguage {
 /// Pure: decides which passages look like pictures (FR-002, FR-003). Tested without Vision.
 public struct PictureFilter: Sendable {
     public init(minimumConfidence: Float)
-    /// `lineHeights`: every recognized line on the screen, any language (R2).
-    public func apply(to passages: [Passage], lineHeights: [Double]) -> [Passage]
+    /// `lines`: the box of every recognized line on the screen, any language (R2), normalized
+    /// top-left like `Passage.boundingBox`. Median height sets the scale; positions decide isolation.
+    public func apply(to passages: [Passage], lines: [CGRect]) -> [Passage]
 }
 
 public struct PassageRecord: Codable, Sendable, Equatable { … }   // data-model.md
