@@ -88,3 +88,25 @@ sheet and To Learn only collect the owner's choices (repo CLAUDE.md "one impleme
 behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029). Found while planning:
 the general Report form defaults "Attach this screen" to off, which contradicts 006 FR-005 and
 constitution 4.1.0; the fix is a one-line default (T033).
+
+## R10 — Why a selective re-read
+
+- The `0CED819E` crop (318×92) reads `蜜雪冰城 | 汪氏皮影` on every run: recognition is
+  deterministic for a given image. The phone's misread came from a different input, the whole screen.
+- Confidence is only 0.3, 0.5 or 1.0 (R1); on three Mac screens 70–85% of passages were below 1.0,
+  so a confidence gate alone re-reads almost everything. Gating on learning-language text
+  (FR-023) should cut the re-reads to the passages the app collects.
+- Mac measurements, 1290×2796 English-heavy screens (not the target language):
+
+| Read | Time |
+|---|---|
+| Whole screen, accurate | 192–415 ms |
+| Every passage re-read from a padded crop, parallel | 1108–1521 ms (46–60 crops) |
+| Only passages below 1.0 re-read | 359–1396 ms (15–51 crops) |
+| 3 horizontal bands, parallel | 275–494 ms; found more lines but duplicated and cut some |
+
+- About half the re-read passages read differently. Crops fixed `Lakoaway`→`takeaway`,
+  `ed emelope-`→`Red envelope..`, `Zhangiiajie`→`Zhangjiajie`, and broke some: neighbour leakage
+  gave `volvcllclcc Ol the supermarket`. FR-025 keeps the first text in that case.
+- Not yet measured: Chinese screens on the iPhone.
+

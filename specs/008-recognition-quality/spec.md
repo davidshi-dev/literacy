@@ -1,7 +1,8 @@
-# Spec 008: Recognition Quality — Picture Filter, Word Reports & Backtest
+# Spec 008: Recognition Quality — Picture Filter, Word Reports, Backtest & Re-read
 
 **Status**: Approved (owner, 2026-09-29). US1–US2 (FR-001–FR-008, SC-001–SC-004): code done,
-device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): not yet planned.
+device checklist open. US3–US4 (FR-009–FR-022, SC-005–SC-010): built. US5 (FR-023–FR-027,
+SC-011–SC-014): Draft, awaiting owner approval.
 **Depends on**: 001 (recognition, collection), 006 (reports), 007 (telemetry, debug mode), 009
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
@@ -10,14 +11,18 @@ translated (backlog `cad80bb9`: the Taobao, Translate and Facebook icons came ou
 gravel, sand…", "Ch a…", "Thousand"). Passages that look like pictures are now rejected: not
 translated or collected, and shown as faint outlines the user can still tap. The system recognizer
 can't be trained, so every mistake the user reports while reviewing words becomes a backtest case:
-recognition changes are checked against all past mistakes so none comes back.
+recognition changes are checked against all past mistakes so none comes back. Reading a whole
+screen in one pass can also misread text a closer look reads correctly (a shop banner read as
+`鹤蜜雪冰城！三氏杰装` on the screen but `蜜雪冰城 | 汪氏皮影` from a crop), so uncertain passages are read
+again from a crop of their own box.
 
 **Decisions** (owner, 2026-09-29): rejected passages stay tappable as faint outlines (FR-004);
 thresholds are balanced against SC-001 and SC-002 (FR-005). Vertical text is out of scope: it
 reads correctly on retest. Word reports cover all four mistake kinds (FR-010), can be filed from a
 capture and from To Learn (FR-009), and fix To Learn at once (FR-014–FR-017). Word reports and the
 backtest are part of this spec, not a separate one. A word report from a capture carries its screen
-automatically (006 FR-005; constitution 4.1.0).
+automatically (006 FR-005; constitution 4.1.0). Uncertain passages get a selective re-read, not a
+re-read of every passage.
 
 ## User Stories
 
@@ -63,6 +68,11 @@ runs the backtest; it replays every reported mistake and names each one that has
 2. **Given** a case that once passed, **When** it fails again, **Then** it is a regression and the
    run fails.
 
+### US5 - Uncertain text is read from a closer look (P1)
+
+After the first read, passages that could be wrong are read again from a crop of their own box;
+display and positions stay those of the full screen. FR-023–FR-027, SC-011–SC-014.
+
 ### Edge Cases
 
 - A real large one-character label (a heading, a price) → kept when confidence is high; size and
@@ -75,6 +85,9 @@ runs the backtest; it replays every reported mistake and names each one that has
 - A correction with no learnable text → treated as not text.
 - A report deleted before it is sent → the To Learn fix stays; no case is made.
 - The same mistake reported twice → two cases; both count.
+- A re-read that reads nothing, has no learnable text or is less confident → the first text stays
+  (FR-025).
+- A passage the picture filter rejected → not re-read (FR-023).
 
 ## Requirements
 
@@ -113,6 +126,20 @@ runs the backtest; it replays every reported mistake and names each one that has
 - **FR-017**: Wrong pinyin/meaning changes nothing in To Learn.
 - **FR-018**: Nothing leaves the phone beyond FR-012, and only through report delivery.
 
+**Re-read**
+
+- **FR-023**: After the whole-screen read and picture filter, each kept passage that has
+  learning-language text and is not fully confident is read again from its box plus a margin;
+  other passages are never re-read.
+- **FR-024**: A re-read never changes a passage's position, size or order.
+- **FR-025**: A passage takes the re-read text only if it has learning-language text and
+  confidence at least the first read's; otherwise the first text stays.
+- **FR-026**: Translation, collection and display use the final text; the picture filter's
+  decision is not revisited.
+- **FR-027**: The re-reads run alongside each other and the capture waits for them; the capture
+  event (007-telemetry-logging FR-001) records how many
+  passages were re-read and changed and the time spent, never their text.
+
 **Backtest**
 
 - **FR-019**: Every received word report becomes one backtest case: its image, input and expected
@@ -139,6 +166,11 @@ runs the backtest; it replays every reported mistake and names each one that has
 - **SC-008**: A run over 500 cases finishes in < 5 minutes.
 - **SC-009**: Re-introducing a fixed mistake fails the run and names the case (yes/no).
 - **SC-010**: No report carries a full screen unless it came from a capture (yes/no).
+- **SC-011**: Adding the re-read causes 0 backtest regressions (FR-021).
+- **SC-012**: Of misread cases that have a full screen, ≥ 1 more passes than without the re-read.
+- **SC-013**: The re-read adds ≤ 300 ms to a typical capture on the phone (median over a day's
+  captures, from FR-027). If the gate can't meet it, tighten the gate, not the target.
+- **SC-014**: 0 passages differ in position or size from the first read (yes/no).
 
 ## Assumptions
 
@@ -148,8 +180,14 @@ runs the backtest; it replays every reported mistake and names each one that has
 - Backtest cases are the reference set for SC-001/SC-002 as they accumulate; hand-added
   screenshots are a quick start.
 - The backtest is a developer tool, not shown in the app.
+- A To Learn sighting keeps only a crop, never the full screen
+  (001-screenshot-translate-and-capture FR-006), so misreads reported from To Learn can't measure
+  the re-read; reports from a capture and bug reports with the screen attached can.
+- The re-read's margin and the "at least" rule in FR-025 are tuned on the backtest and recorded here.
 
 ## Platform Notes (iOS)
 
 - The recognizer is Vision's text recognition; its per-observation confidence is the FR-001 value.
 - The backtest runs with the kit's command-line tests on the Mac; images come from pulled reports.
+- Each re-read is one Vision text request on the cropped image, with the same languages and level
+  as the first.
