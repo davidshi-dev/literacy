@@ -47,6 +47,26 @@ struct CaptureCardSnippetIntent: SnippetIntent {
     }
 }
 
+/// The card's ◀ ▶ buttons. Turning the page redraws the card.
+struct CaptureCardPageIntent: AppIntent {
+    static let title: LocalizedStringResource = "Turn Card Page"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Forward") var forward: Bool
+
+    init() {}
+
+    init(forward: Bool) {
+        self.forward = forward
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        CaptureCard.shared.turnPage(forward: forward)
+        return .result()
+    }
+}
+
 /// The capture the card shows. One at a time: a new screenshot replaces the previous one.
 @MainActor
 final class CaptureCard {
@@ -55,6 +75,8 @@ final class CaptureCard {
     /// The card is archived and sent to the system on every redraw, and a busy screen has 70+
     /// passages: keep its crops small and its redraws few.
     private static let cropLongSide = 450
+    /// Cards holding 30+ passages came back empty on device; ~20 always showed.
+    private static let pageSize = 10
     private static let redrawInterval = Duration.milliseconds(500)
 
     private var session: CaptureSession?
@@ -62,6 +84,7 @@ final class CaptureCard {
     private var finished = false
     private var thumbnails: [UUID: Data] = [:]
     private var redrawPending = false
+    private var page = 0
 
     func show(unreadable message: String) {
         session = nil
@@ -75,6 +98,7 @@ final class CaptureCard {
         unreadable = nil
         finished = false
         thumbnails = [:]
+        page = 0
         session.telemetry.started(mode: "card", after: .now - receivedAt)
         await withCheckedContinuation { (shown: CheckedContinuation<Void, Never>) in
             var resumed = false
@@ -99,6 +123,12 @@ final class CaptureCard {
                 resumeOnce()
             }
         }
+    }
+
+    func turnPage(forward: Bool) {
+        guard case .ready(let passages, _) = session?.state else { return }
+        let last = max(0, (passages.count - 1) / Self.pageSize)
+        page = min(max(page + (forward ? 1 : -1), 0), last)
     }
 
     /// Coalesces a burst of updates (one per translation) into one redraw per interval.
@@ -139,12 +169,15 @@ final class CaptureCard {
         case .failed(let message):
             return CaptureCardView(result: .failed(message), stats: stats)
         case .ready(let passages, let availability):
-            let rows = passages.map { passage in
+            let pages = max(1, (passages.count + Self.pageSize - 1) / Self.pageSize)
+            let shown = passages.dropFirst(page * Self.pageSize).prefix(Self.pageSize)
+            let rows = shown.map { passage in
                 CaptureCardView.Row(id: passage.id, crop: thumbnail(passage.id, from: session.prepared[passage.id]?.cropJPEG),
                                     text: passage.text,
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
-            return CaptureCardView(result: .ready(availability), rows: rows, stats: stats)
+            return CaptureCardView(result: .ready(availability), rows: Array(rows), stats: stats,
+                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
         }
     }
 }
@@ -180,9 +213,15 @@ struct CaptureCardView: View {
         let translation: String?
     }
 
+    struct Page {
+        let number: Int
+        let of: Int
+    }
+
     let result: Outcome
     var rows: [Row] = []
     var stats: String?
+    var page: Page?
 
     var body: some View {
         // No ScrollView: snippets are archived like widgets, which draw a ScrollView as a yellow
@@ -192,6 +231,7 @@ struct CaptureCardView: View {
             case .translating:
                 ProgressView("Reading the screen…")
             case .ready(let availability):
+                if let page { pageControls(page) }
                 if availability == .downloadable {
                     Text("Language pack not downloaded — open literacy to download it.")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -215,6 +255,7 @@ struct CaptureCardView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                if let page { pageControls(page) }
             case .noLearnableText:
                 Text("No text to learn on this screen").font(.headline)
             case .failed(let message):
@@ -226,5 +267,18 @@ struct CaptureCardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
+    }
+
+    private func pageControls(_ page: Page) -> some View {
+        HStack {
+            Button(intent: CaptureCardPageIntent(forward: false)) { Image(systemName: "chevron.left") }
+                .disabled(page.number == 1)
+            Spacer()
+            Text("Page \(page.number) of \(page.of)").font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+            Button(intent: CaptureCardPageIntent(forward: true)) { Image(systemName: "chevron.right") }
+                .disabled(page.number == page.of)
+        }
+        .buttonStyle(.bordered)
     }
 }
