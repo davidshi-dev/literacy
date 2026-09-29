@@ -39,9 +39,9 @@ arrived; full translation took ~6–7 s for ~20 passages in both modes.
 
 - Q: How does the owner choose between overlay and card? → A: A separate capture trigger for each
   mode; no in-app setting.
-- Q: Should the card offer "Open in literacy" to show the capture in the overlay? → A: No. The
-  overlay is always the better translation view; the card is only an alternative for owners who
-  don't want to open the app and switch apps constantly, so it has no link into literacy.
+- Q: Should the card offer "Open in literacy" to show the capture in the overlay? → A: Yes
+  (owner, 2026-09-29, after first answering no): the overlay is the better translation view, so the
+  card offers a way into it for this capture.
 - Q: How long may the card's full screenshot be kept? → A: Until the next capture replaces it or
   5 minutes after capture, whichever comes first.
 - Q: What if a screen has more passages than one card can hold? → A: Cards holding 30+ passages
@@ -67,6 +67,8 @@ the card, dismiss it; the other app is in front on the same screen, no extra ges
    controls and its page position; nothing is summarized, cut or truncated.
 4. **When** the card is dismissed, **Then** the source app is in front on the screen it showed.
 5. **When** the overlay trigger is pressed, **Then** 001 behaviour is unchanged.
+6. **When** "Open in literacy" is tapped on the card, **Then** literacy comes to the front showing
+   the same capture in the overlay, with translations that arrived so far and the rest filling in.
 
 ### US2 - See the card at once, translations fill in (P1)
 
@@ -147,8 +149,9 @@ overlay trigger (overlay appears).
 - **FR-012**: With the pack missing, the card says which pack is missing and that it is downloaded
   from literacy; the card does not run the download.
 - **FR-013**: A new capture replaces a card still shown.
-- **FR-014**: The card has no action that opens literacy; the owner uses the overlay trigger for
-  the full view and word sheet (001 US2).
+- **FR-014**: The card has an "Open in literacy" action that brings literacy to the front showing
+  this same capture in the overlay (001), with its word sheet (001 US2), without reading or
+  translating the screen again or collecting its words twice.
 
 **Collection & telemetry**
 
@@ -192,12 +195,17 @@ bound, as constitution v3.0.0 principle I allows (amended 2026-09-29 to the owne
   FR-018 bound (yes/no).
 - **SC-008**: With overlay mode selected, 001 and 003 device checks give the same results as
   before this feature (yes/no).
+- **SC-009**: After "Open in literacy", the overlay shows the capture within 1 s and the
+  capture's telemetry has one recognize step and one collect step (yes/no).
 
 ## Assumptions
 
 - Owner preference, not a replacement: the overlay is the primary experience and stays for
-  toggling, the word sheet and merge/split (001 US2, 003 US2); the card has none of these.
-- The card is read-only apart from paging, scrolling and dismissing.
+  toggling, the word sheet and merge/split (001 US2, 003 US2); the card reaches them only through
+  "Open in literacy" (FR-014).
+- The card is read-only apart from paging, scrolling, "Open in literacy" and dismissing.
+- "Open in literacy" works while the card's screenshot is still kept (FR-018); after that the card
+  says the capture has expired.
 - The card's crops are the same passage crops stored in sightings (003 FR-005); no new kind of data
   is persisted.
 - Passage order is the same reading order 001 recognizes.

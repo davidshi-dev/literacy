@@ -30,7 +30,7 @@ struct CaptureSessionTests {
     @Test func translatesPreparesAndCollectsEveryPassage() async throws {
         let capture = session([weather, good])
 
-        await capture.run()
+        await capture.run(mode: "overlay", startup: .zero)
         await capture.collection()
 
         guard case .ready(let passages, .installed) = capture.state else {
@@ -47,7 +47,7 @@ struct CaptureSessionTests {
     @Test func savesTranslationsWithTheSightings() async throws {
         let capture = session([weather])
 
-        await capture.run()
+        await capture.run(mode: "overlay", startup: .zero)
         await capture.collection()
 
         let counts = try store.sightingCounts(for: ["天气"], language: chinese.id, native: "en")
@@ -64,7 +64,7 @@ struct CaptureSessionTests {
             if !capture.prepared.isEmpty && capture.translating { preparedWhileTranslating = true }
         }
 
-        let run = Task { await capture.run() }
+        let run = Task { await capture.run(mode: "overlay", startup: .zero) }
         let deadline = ContinuousClock.now + .seconds(5)
         while capture.prepared.isEmpty && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
@@ -75,10 +75,24 @@ struct CaptureSessionTests {
         #expect(preparedWhileTranslating)
     }
 
+    @Test func secondRunIsANoOpSoOpeningTheCardInTheOverlayDoesntRedoIt() async throws {
+        let capture = session([weather])
+        await capture.run(mode: "card", startup: .milliseconds(5))
+        await capture.collection()
+
+        await capture.run(mode: "overlay", startup: .milliseconds(900))
+
+        let event = capture.telemetry.event
+        #expect(event.mode == "card")
+        #expect(event.startupMs == 5)
+        #expect(event.steps.filter { $0.name == .recognize }.count == 1)
+        #expect(event.steps.filter { $0.name == .collect }.count == 1)
+    }
+
     @Test func screenWithoutTextIsNoLearnableText() async {
         let capture = session([])
 
-        await capture.run()
+        await capture.run(mode: "overlay", startup: .zero)
 
         #expect(capture.state == .noLearnableText)
         #expect(capture.prepared.isEmpty)
@@ -87,16 +101,15 @@ struct CaptureSessionTests {
     @Test func recognitionFailureIsFailed() async {
         let capture = session([], recognizer: FailingRecognizer())
 
-        await capture.run()
+        await capture.run(mode: "overlay", startup: .zero)
 
         guard case .failed = capture.state else { Issue.record("state \(capture.state)"); return }
     }
 
     @Test func recordsModeStartupAndSteps() async throws {
         let capture = session([weather])
-        capture.telemetry.started(mode: "card", after: .milliseconds(42))
 
-        await capture.run()
+        await capture.run(mode: "card", startup: .milliseconds(42))
         await capture.collection()
 
         let event = capture.telemetry.event
@@ -108,11 +121,11 @@ struct CaptureSessionTests {
 
     @Test func missingPackIsDownloadableAndRetranslateTranslatesAgain() async throws {
         let missing = session([weather], translator: FakeTranslator(status: .downloadable, installed: false))
-        await missing.run()
+        await missing.run(mode: "overlay", startup: .zero)
         guard case .ready(_, .downloadable) = missing.state else { Issue.record("state \(missing.state)"); return }
 
         let capture = session([weather])
-        await capture.run()
+        await capture.run(mode: "overlay", startup: .zero)
         await capture.retranslate()
 
         guard case .ready(let passages, .installed) = capture.state else {

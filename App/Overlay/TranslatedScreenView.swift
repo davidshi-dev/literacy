@@ -55,8 +55,7 @@ struct TranslatedScreenView: View {
                 }
         }
         .task {
-            model.telemetry.started(mode: "overlay", after: .now - receivedAt)
-            await model.run()
+            await model.run(mode: "overlay", startup: .now - receivedAt)
         }
         // The system download prompt, from the banner's Download button; translates on success.
         .translationTask(downloadConfig) { session in

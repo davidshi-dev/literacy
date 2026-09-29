@@ -67,6 +67,21 @@ struct CaptureCardPageIntent: AppIntent {
     }
 }
 
+/// The card's "Open in literacy": the same capture in the full-screen overlay (spec 008 FR-014).
+struct OpenCaptureCardIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open Card in literacy"
+    static let isDiscoverable = false
+    static let supportedModes: IntentModes = .foreground
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        if let session = CaptureCard.shared.openable {
+            CaptureRouter.shared.show(session)
+        }
+        return .result()
+    }
+}
+
 /// The capture the card shows. One at a time: a new screenshot replaces the previous one.
 @MainActor
 final class CaptureCard {
@@ -77,6 +92,8 @@ final class CaptureCard {
     private static let cropLongSide = 450
     /// Cards holding 30+ passages came back empty on device; ~20 always showed.
     private static let pageSize = 10
+    /// The card's screenshot is dropped after this, or when the next capture replaces it (FR-018).
+    private static let keepFor = Duration.seconds(300)
     private static let redrawInterval = Duration.milliseconds(500)
 
     private var session: CaptureSession?
@@ -85,10 +102,15 @@ final class CaptureCard {
     private var thumbnails: [UUID: Data] = [:]
     private var redrawPending = false
     private var page = 0
+    private var expired = false
+
+    /// The capture "Open in literacy" shows, while it is still kept.
+    var openable: CaptureSession? { session }
 
     func show(unreadable message: String) {
         session = nil
         unreadable = message
+        expired = false
     }
 
     /// Starts `session` and returns once the card has something to show; translation and
@@ -99,7 +121,17 @@ final class CaptureCard {
         finished = false
         thumbnails = [:]
         page = 0
-        session.telemetry.started(mode: "card", after: .now - receivedAt)
+        expired = false
+        let startup = ContinuousClock.now - receivedAt
+        // Weak, so a capture replaced before the timer fires is released at once.
+        Task { [weak session] in
+            try? await Task.sleep(for: Self.keepFor)
+            guard let session, self.session === session else { return }
+            self.session = nil
+            thumbnails = [:]
+            expired = true
+            CaptureCardSnippetIntent.reload()
+        }
         await withCheckedContinuation { (shown: CheckedContinuation<Void, Never>) in
             var resumed = false
             func resumeOnce() {
@@ -114,7 +146,7 @@ final class CaptureCard {
                 if self?.session === session { self?.redrawSoon() }
             }
             Task {
-                await session.run()
+                await session.run(mode: "card", startup: startup)
                 await session.collection()
                 if self.session === session {
                     finished = true
@@ -159,6 +191,7 @@ final class CaptureCard {
     }
 
     var view: CaptureCardView {
+        if expired { return CaptureCardView(result: .failed("This capture has expired. Capture the screen again.")) }
         guard let session else { return CaptureCardView(result: .failed(unreadable ?? "No capture")) }
         let stats = finished ? "\(session.timings) · \(Memory.footprintMB) MB used" : nil
         switch session.state {
@@ -177,7 +210,7 @@ final class CaptureCard {
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
             return CaptureCardView(result: .ready(availability), rows: Array(rows), stats: stats,
-                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
+                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil, canOpen: true)
         }
     }
 }
@@ -222,6 +255,7 @@ struct CaptureCardView: View {
     var rows: [Row] = []
     var stats: String?
     var page: Page?
+    var canOpen = false
 
     var body: some View {
         // No ScrollView: snippets are archived like widgets, which draw a ScrollView as a yellow
@@ -231,6 +265,13 @@ struct CaptureCardView: View {
             case .translating:
                 ProgressView("Reading the screen…")
             case .ready(let availability):
+                if canOpen {
+                    Button(intent: OpenCaptureCardIntent()) {
+                        Label("Open in literacy", systemImage: "arrow.up.forward.app")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
                 if let page { pageControls(page) }
                 if availability == .downloadable {
                     Text("Language pack not downloaded — open literacy to download it.")

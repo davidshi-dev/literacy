@@ -38,6 +38,11 @@ final class CaptureRouter {
                                  receivedAt: received))
     }
 
+    /// Shows a capture that is already running or done, e.g. from the card's "Open in literacy".
+    func show(_ session: CaptureSession) {
+        state = .showing(Capture(image: session.image, session: session, receivedAt: .now))
+    }
+
     func close() {
         state = .none
     }

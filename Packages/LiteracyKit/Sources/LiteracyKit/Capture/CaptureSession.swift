@@ -47,6 +47,7 @@ public final class CaptureSession {
     private let store: VocabularyStore
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
+    @ObservationIgnored private var started = false
 
     public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
                 store: VocabularyStore, telemetry: CaptureTelemetry) {
@@ -58,10 +59,15 @@ public final class CaptureSession {
         self.telemetry = telemetry
     }
 
-    /// Reads and translates the screen. Cancelling stops translation (recorded as cancelled);
-    /// collection, once started, always completes.
-    public func run() async {
+    /// Reads and translates the screen, recording how it is shown (`mode`, e.g. "overlay" or
+    /// "card") and the time from the screenshot arriving to this call. Runs once: a later call,
+    /// e.g. the overlay opening a capture the card started, does nothing. Cancelling stops
+    /// translation (recorded as cancelled); collection, once started, always completes.
+    public func run(mode: String, startup: Duration) async {
+        guard !started else { return }
+        started = true
         let telemetry = telemetry
+        telemetry.started(mode: mode, after: startup)
         defer { recordTranslations() }
         defer {
             telemetry.pipelineFinished()
