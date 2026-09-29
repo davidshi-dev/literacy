@@ -8,6 +8,8 @@ metadata:
   source: "templates/commands/implement.md"
 user-invocable: true
 disable-model-invocation: false
+model: claude-sonnet-5-5
+effort: medium
 ---
 
 
