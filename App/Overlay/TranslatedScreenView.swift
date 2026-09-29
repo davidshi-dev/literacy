@@ -74,7 +74,7 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// "12 words · 3 new" for a few seconds once collection finishes (001 FR-027); never blocks taps.
+    /// "12 words · 3 new" for a few seconds once collection finishes (001-screenshot-translate-and-capture FR-027); never blocks taps.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
@@ -106,7 +106,7 @@ struct TranslatedScreenView: View {
                                     .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
                                               y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
                                     .onTapGesture {
-                                        // A picture-like outline is kept on tap (spec 008 FR-004).
+                                        // A picture-like outline is kept on tap (008-recognition-quality FR-004).
                                         if passage.isKept { selected = passage } else { Task { await model.accept(passage.id) } }
                                     }
                             }
@@ -156,13 +156,13 @@ struct TranslatedScreenView: View {
 
 private struct PassageOverlay: View {
     let passage: Passage
-    /// Debug mode: label a rejected outline with why (spec 008 FR-006).
+    /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
     let debug: Bool
 
     var body: some View {
         Group {
             if !passage.isKept {
-                // Looks like a picture (spec 008 FR-004): outlined, untranslated, tap to keep.
+                // Looks like a picture (008-recognition-quality FR-004): outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .overlay(alignment: .topLeading) {

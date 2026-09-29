@@ -15,8 +15,7 @@ public enum CaptureOrigin: String, Codable, Sendable {
     case screenshot, keyboard
 }
 
-/// The persisted class is `WordEntry`: its entity name must differ from 001's `VocabEntry`, or
-/// SwiftData confuses the two classes while both are loaded during the import (research R3).
+/// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
 public typealias VocabEntry = SchemaV2.WordEntry
 public typealias Occasion = SchemaV2.Occasion
 
@@ -31,7 +30,7 @@ public enum SchemaV2: VersionedSchema {
 
         /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
-        /// BCP-47 native-language id: each (learning, native) pair is its own list (spec 005 FR-007a).
+        /// BCP-47 native-language id: each (learning, native) pair is its own list (005-language-selection FR-007a).
         public private(set) var nativeRaw: String
         public private(set) var text: String
         public private(set) var readings: [Reading]
@@ -39,7 +38,7 @@ public enum SchemaV2: VersionedSchema {
         public private(set) var createdAt: Date
         private(set) var familiarityRaw: Int
         private var learningStatusRaw: String
-        /// Always `occasions.count`; stored so the list can sort by it (research R2).
+        /// Always `occasions.count`; stored so the list can sort by it.
         public internal(set) var sightingCount: Int
         @Relationship(inverse: \Occasion.entries)
         public internal(set) var occasions: [Occasion] = []
@@ -74,12 +73,12 @@ public enum SchemaV2: VersionedSchema {
     public final class Occasion {
         @Attribute(.unique) public private(set) var id: UUID
         public internal(set) var text: String
-        /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for 001
-        /// imports and for languages without a separate reading.
+        /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for older sightings
+        /// and for languages without a separate reading.
         public internal(set) var reading: String?
         /// The passage in the list's native language, recorded once translation finishes.
         public internal(set) var translation: String?
-        /// Small crop of the passage area; nil for keyboard occasions (spec 004).
+        /// Small crop of the passage area; nil for keyboard occasions (004-keyboard-translate-and-capture).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
         private var originRaw: String
         public private(set) var capturedAt: Date

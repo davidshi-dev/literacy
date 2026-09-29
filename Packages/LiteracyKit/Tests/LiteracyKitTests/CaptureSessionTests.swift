@@ -134,7 +134,7 @@ struct CaptureSessionTests {
         #expect(passages.first?.translation == "EN:天气很好")
     }
 
-    // Spec 008 FR-004: a passage rejected as a picture isn't collected until the owner taps it.
+    // 008-recognition-quality FR-004: a passage rejected as a picture isn't collected until the owner taps it.
     let logo = Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.7, width: 0.2, height: 0.1),
                        confidence: 0.5, relativeHeight: 4, rejection: .pictureLike)
 
@@ -224,7 +224,7 @@ struct CaptureSessionTests {
         #expect(capture.summary?.words == 4)
     }
 
-    // Spec 008 FR-007.
+    // 008-recognition-quality FR-007.
     @Test func recordsEachPassagesNumbersAndTaps() async throws {
         let capture = session([weather, logo])
         await capture.run(mode: "overlay", startup: .zero)

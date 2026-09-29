@@ -23,7 +23,7 @@ enum TextImage {
             ctx.textPosition = CGPoint(x: topLeft.x, y: size.height - topLeft.y - fontSize)
             CTLineDraw(line, ctx)
         }
-        // Logo: a white glyph, tilted, on an orange square (spec 008 research R2).
+        // Logo: a white glyph, tilted, on an orange square (008-recognition-quality research R2).
         for (glyph, rect) in logos {
             let flipped = CGRect(x: rect.minX, y: size.height - rect.maxY, width: rect.width, height: rect.height)
             ctx.setFillColor(CGColor(red: 1, green: 0.4, blue: 0, alpha: 1))

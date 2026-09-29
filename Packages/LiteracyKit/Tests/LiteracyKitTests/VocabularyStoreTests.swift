@@ -172,7 +172,7 @@ struct VocabularyStoreDiskTests {
     }
 }
 
-/// Spec 008 US3: word reports fix To Learn (FR-014, FR-015).
+/// 008-recognition-quality US3: word reports fix To Learn (FR-014, FR-015).
 @MainActor
 struct ReportFixTests {
     let store: VocabularyStore

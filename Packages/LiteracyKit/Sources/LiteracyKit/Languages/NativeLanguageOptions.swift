@@ -42,7 +42,7 @@ public enum NativeLanguageOptions {
 public enum LanguageNames {
     private static let english = Locale(identifier: "en")
 
-    /// The language's name in English, not the phone's language (spec 005 FR-010).
+    /// The language's name in English, not the phone's language (005-language-selection FR-010).
     public static func english(_ language: Locale.Language) -> String {
         english.localizedString(forIdentifier: language.minimalIdentifier) ?? language.minimalIdentifier
     }

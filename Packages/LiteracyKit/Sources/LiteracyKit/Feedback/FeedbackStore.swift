@@ -1,8 +1,8 @@
 import Foundation
 
-/// A bug or feature idea filed from inside the app (spec 007 US4).
+/// A bug or feature idea filed from inside the app (007-telemetry-logging US4).
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
-    /// `word`: a wrongly read or split word, filed from the word sheet or To Learn (spec 008 US3).
+    /// `word`: a wrongly read or split word, filed from the word sheet or To Learn (008-recognition-quality US3).
     public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature, word }
 
     public let id: UUID
@@ -11,11 +11,11 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public var expected: String?
     public let screen: String
     public let appVersion: String
-    /// Recent telemetry at the moment the report was filed (spec 007 FR-008), replacing the
+    /// Recent telemetry at the moment the report was filed (007-telemetry-logging FR-008), replacing the
     /// free-text timings line this field used to be.
     public let telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
-    /// Set for kind `word` (spec 008 FR-012); absent in older reports.
+    /// Set for kind `word` (008-recognition-quality FR-012); absent in older reports.
     public var word: WordReport?
     public internal(set) var hasAttachment = false
     public internal(set) var pulled = false

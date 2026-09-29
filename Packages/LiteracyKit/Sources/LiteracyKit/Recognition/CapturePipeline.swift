@@ -31,7 +31,7 @@ public struct CapturePipeline: Sendable {
     }
 
     /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
-    /// per translation received. `onStep` receives each step as it ends (spec 007 FR-001);
+    /// per translation received. `onStep` receives each step as it ends (007-telemetry-logging FR-001);
     /// `onError` receives the stage and error of an unexpected failure, once, right before it is
     /// re-thrown (FR-002). Closing the view cancels the stream: that is reported as a cancelled
     /// step, never as an error.
@@ -118,7 +118,7 @@ public struct CapturePipeline: Sendable {
         }
     }
 
-    /// Translates the kept passages; ones rejected as pictures are shown untranslated (spec 008
+    /// Translates the kept passages; ones rejected as pictures are shown untranslated (008-recognition-quality
     /// FR-004).
     private func translate(_ passages: [Passage], _ run: Run) async {
         let continuation = run.continuation

@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// One capture's telemetry event (spec 007), built step by step and saved after each step so a
+/// One capture's telemetry event (007-telemetry-logging), built step by step and saved after each step so a
 /// crash mid-capture still leaves its trail (FR-003). Its overall outcome is set once both the
 /// pipeline and auto-collect have ended. Steps arrive from the pipeline's task and the main
 /// actor; the lock keeps them, and the order they're saved in, consistent.
@@ -51,12 +51,12 @@ public final class CaptureTelemetry: Sendable {
         update { $0.firstTranslationMs = time.milliseconds }
     }
 
-    /// Each recognized passage's numbers (spec 008 FR-007), in screen order.
+    /// Each recognized passage's numbers (008-recognition-quality FR-007), in screen order.
     public func recognized(_ passages: [Passage]) {
         update { $0.passages = passages.map(PassageRecord.init) }
     }
 
-    /// The owner kept the passage at `index` of `recognized` (spec 008 FR-004).
+    /// The owner kept the passage at `index` of `recognized` (008-recognition-quality FR-004).
     public func accepted(at index: Int) {
         update { event in
             guard let passages = event.passages, passages.indices.contains(index) else { return }

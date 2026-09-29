@@ -22,7 +22,7 @@ public struct VisionTextRecognizer: TextRecognizing {
         request.usesLanguageCorrection = true
 
         let observations = try await request.perform(on: image)
-        // Every line, learnable or not, sets the screen's scale for the picture filter (spec 008).
+        // Every line, learnable or not, sets the screen's scale for the picture filter (008-recognition-quality).
         let lines = observations.map { observation in
             let box = observation.boundingBox
             return Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height))

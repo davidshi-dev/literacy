@@ -24,7 +24,7 @@ final class LanguageSettings {
     var learningName: String { language.displayName }
     var nativeName: String { LanguageNames.english(pair.native) }
     var nativeShortName: String { LanguageNames.englishShort(pair.native) }
-    /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (spec 007), never shown to the owner.
+    /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (007-telemetry-logging), never shown to the owner.
     var pairID: String { "\(pair.learning)>\(pair.native.minimalIdentifier)" }
     /// "Chinese (Simplified) → French": the translation direction, for language downloads.
     var pairName: String { "\(learningName) → \(nativeName)" }
@@ -42,7 +42,7 @@ final class LanguageSettings {
         store.pair = pair
     }
 
-    /// Resets to English if translation no longer supports the chosen language (research R8).
+    /// Resets to English if translation no longer supports the chosen language (005-language-selection research R8).
     /// Nothing to do when already on the fallback: telling the owner "set back to English" would
     /// be false (the simulator reports every pair unsupported).
     func resetNativeIfUnsupported(catalog: some TranslationCatalog) async {

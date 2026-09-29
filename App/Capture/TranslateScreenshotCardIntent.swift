@@ -5,7 +5,7 @@ import LiteracyKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Spec 009: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
+/// 009-capture-card: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
 /// screenshot came from instead of bringing literacy to the front. The card appears once the
 /// passages are prepared (crops, text, reading) and fills in translations as they arrive via
 /// `CaptureCardSnippetIntent.reload()`.
@@ -24,7 +24,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
     }
 
     /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
-    /// button (spec 009 FR-014). Open closes the card and shows the capture in the overlay;
+    /// button (009-capture-card FR-014). Open closes the card and shows the capture in the overlay;
     /// dismissing ends here. Waiting for the owner also keeps literacy running while the card
     /// fills in.
     @MainActor
@@ -183,7 +183,7 @@ final class CaptureCard {
     private static func canShow(_ session: CaptureSession) -> Bool {
         switch session.state {
         case .loading: false
-        // Everything rejected as pictures: nothing to prepare, the card just says so (spec 008).
+        // Everything rejected as pictures: nothing to prepare, the card just says so (008-recognition-quality).
         case .ready(let passages, _): !session.prepared.isEmpty || !passages.contains(where: \.isKept)
         case .noLearnableText, .failed: true
         }
@@ -192,7 +192,7 @@ final class CaptureCard {
     var view: CaptureCardView {
         if expired { return CaptureCardView(result: .failed("This capture has expired. Capture the screen again.")) }
         guard let session else { return CaptureCardView(result: .failed(unreadable ?? "No capture")) }
-        // Debug mode's timing line, as on the overlay (spec 007).
+        // Debug mode's timing line, as on the overlay (007-telemetry-logging).
         let stats = finished && UserDefaults.standard.bool(forKey: DebugMode.key) ? session.timings : nil
         switch session.state {
         case .loading:
@@ -202,7 +202,7 @@ final class CaptureCard {
         case .failed(let message):
             return CaptureCardView(result: .failed(message), stats: stats)
         case .ready(let all, let availability):
-            // Passages rejected as pictures aren't listed, only counted (spec 008 FR-008).
+            // Passages rejected as pictures aren't listed, only counted (008-recognition-quality FR-008).
             let passages = all.filter(\.isKept)
             let pages = max(1, (passages.count + Self.pageSize - 1) / Self.pageSize)
             let shown = passages.dropFirst(page * Self.pageSize).prefix(Self.pageSize)
@@ -241,7 +241,7 @@ struct CaptureCardView: View {
 
     let result: Outcome
     var rows: [Row] = []
-    /// Passages rejected as pictures, shown in the overlay after Open (spec 008 FR-008).
+    /// Passages rejected as pictures, shown in the overlay after Open (008-recognition-quality FR-008).
     var hidden = 0
     var stats: String?
     var page: Page?

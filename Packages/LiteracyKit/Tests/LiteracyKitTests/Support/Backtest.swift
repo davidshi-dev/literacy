@@ -4,7 +4,7 @@ import ImageIO
 @testable import LiteracyKit
 
 /// Replays pulled word reports against the current recognition, picture filter and word splitting
-/// (spec 008 US4, research R7). Mac only: it lives in the test target, never in the app.
+/// (008-recognition-quality US4, research R7). Mac only: it lives in the test target, never in the app.
 struct Backtest {
     enum Status: String, Codable, Sendable {
         /// The mistake no longer happens.

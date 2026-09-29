@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// Prepares a capture's passages for `VocabularyStore.collect`: segmentation, the passage's
-/// reading, and one crop per passage. Pure, so it runs off the main actor (research R5). A passage whose area cannot be
+/// reading, and one crop per passage. Pure, so it runs off the main actor (001-screenshot-translate-and-capture research R3). A passage whose area cannot be
 /// cropped keeps its words without an image, rather than failing the whole screen.
 public enum Collector {
     public static func occasions(for passages: [Passage], in image: CGImage, language: any LearningLanguage,

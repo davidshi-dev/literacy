@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import LiteracyKit
 
-/// Spec 008 FR-002, FR-003 on made-up boxes (research R2): body lines 0.02 tall, logos 0.1.
+/// 008-recognition-quality FR-002, FR-003 on made-up boxes (research R2): body lines 0.02 tall, logos 0.1.
 struct PictureFilterTests {
     let filter = PictureFilter(minimumConfidence: 0.3)
 

@@ -33,7 +33,7 @@ public enum Crop {
         return try? encode(scaled(image, maxLongSide: maxLongSide))
     }
 
-    /// Lossless PNG of `image`, for a word report's image (spec 008 research R6): the backtest
+    /// Lossless PNG of `image`, for a word report's image (008-recognition-quality research R6): the backtest
     /// replays exactly what the recognizer saw.
     public static func png(_ image: CGImage) -> Data? {
         let data = NSMutableData()

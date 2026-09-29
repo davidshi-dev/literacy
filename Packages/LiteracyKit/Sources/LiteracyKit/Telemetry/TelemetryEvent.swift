@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a capture ended overall (spec 007), derived from its steps by `TelemetryEvent.overall`.
+/// How a capture ended overall (007-telemetry-logging), derived from its steps by `TelemetryEvent.overall`.
 public enum TelemetryOutcome: String, Codable, Sendable {
     /// Still running; written so a crash mid-capture leaves a trail (FR-003).
     case inProgress
@@ -18,7 +18,7 @@ public enum TelemetryOutcome: String, Codable, Sendable {
     case interrupted
 }
 
-/// One step of a capture (spec 007 FR-001): recognize, availability, translate, crop, collect.
+/// One step of a capture (007-telemetry-logging FR-001): recognize, availability, translate, crop, collect.
 public struct TelemetryStep: Codable, Sendable, Equatable {
     public enum Name: String, Codable, Sendable { case recognize, availability, translate, crop, collect }
 
@@ -55,7 +55,7 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
     }
 }
 
-/// One capture attempt (spec 007 FR-001): each step's result and timing, the overall outcome,
+/// One capture attempt (007-telemetry-logging FR-001): each step's result and timing, the overall outcome,
 /// language pair, passage count and what auto-collect saved. Its initializer never takes
 /// recognized text or a screenshot, so it structurally cannot carry either (FR-005).
 public struct TelemetryEvent: Codable, Identifiable, Sendable {
@@ -72,11 +72,11 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     public var passageCount: Int
     /// Milliseconds from the start of recognition to the first translation shown.
     public var firstTranslationMs: Int?
-    /// Collection (spec 001): distinct words added to To Learn, and how many were new.
+    /// Collection (001-screenshot-translate-and-capture): distinct words added to To Learn, and how many were new.
     public var wordsCollected: Int?
     public var wordsNew: Int?
-    /// Each recognized passage's numbers, for tuning the picture filter (spec 008 FR-007).
-    /// Missing in events written before 008.
+    /// Each recognized passage's numbers, for tuning the picture filter (008-recognition-quality FR-007).
+    /// Missing in events written before 008-recognition-quality.
     public var passages: [PassageRecord]?
     /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
     /// snippet over the source app, backlog `return-to-source`). Absent in events before it.
@@ -121,7 +121,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     }
 }
 
-/// One recognized passage, as numbers only (spec 008 FR-007, 007 FR-005): built from a `Passage`
+/// One recognized passage, as numbers only (008-recognition-quality FR-007, 007-telemetry-logging FR-005): built from a `Passage`
 /// without keeping any of its text.
 public struct PassageRecord: Codable, Sendable, Hashable {
     public let confidence: Float
@@ -153,7 +153,7 @@ public struct PassageRecord: Codable, Sendable, Hashable {
     }
 }
 
-/// One handled error or unexpected condition (spec 007 FR-002). `message` is built from the
+/// One handled error or unexpected condition (007-telemetry-logging FR-002). `message` is built from the
 /// error's own description, never from recognized/translated text, and is capped so a runaway
 /// error description can't grow the store.
 public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
@@ -176,7 +176,7 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     }
 }
 
-/// A translation benchmark run from Debug mode (spec 007), kept so it can be pulled like the
+/// A translation benchmark run from Debug mode (007-telemetry-logging), kept so it can be pulled like the
 /// rest of telemetry. Its text is the benchmark's own fixed sentences, never on-screen text.
 public struct TelemetryBenchmark: Codable, Identifiable, Sendable {
     public let id: UUID
@@ -199,7 +199,7 @@ extension Duration {
     }
 }
 
-/// A recent event or error copied into a `FeedbackReport` at filing time (spec 007 FR-008), so
+/// A recent event or error copied into a `FeedbackReport` at filing time (007-telemetry-logging FR-008), so
 /// the report stays meaningful after the telemetry store later evicts the originals (R6).
 public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
     public let createdAt: Date

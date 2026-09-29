@@ -15,12 +15,12 @@ public protocol WordSegmenting: Sendable {
 extension Segmenter: WordSegmenting {}
 
 /// Everything that differs between languages the app can teach. Code outside a conformer
-/// must not make language-specific decisions (spec 005 FR-005, SC-003).
+/// must not make language-specific decisions (005-language-selection FR-005, SC-003).
 public protocol LearningLanguage: Sendable {
     /// BCP-47 id, stored with each saved word.
     var id: String { get }
     var locale: Locale.Language { get }
-    /// English, whatever the phone's language (spec 005 FR-010).
+    /// English, whatever the phone's language (005-language-selection FR-010).
     var displayName: String { get }
     /// Passed to Vision, before the native language.
     var recognitionLanguages: [Locale.Language] { get }
@@ -33,7 +33,7 @@ public protocol LearningLanguage: Sendable {
     /// A short phrase to translate when warming up the model.
     var sampleText: String { get }
     var segmenter: any WordSegmenting { get }
-    /// Passages the recognizer is less sure of than this are rejected (spec 008 FR-002).
+    /// Passages the recognizer is less sure of than this are rejected (008-recognition-quality FR-002).
     var minimumRecognitionConfidence: Float { get }
     /// Whether a recognized line is worth showing as a passage.
     func containsLearnableText(_ text: String) -> Bool

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// Spec 008 US4: replay word reports and catch mistakes that come back (FR-019–FR-021, R7).
+/// 008-recognition-quality US4: replay word reports and catch mistakes that come back (FR-019–FR-021, R7).
 struct BacktestTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "backtest-\(UUID().uuidString)")
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["一个", "一", "个", "今天", "天气", "很", "好"]))

@@ -61,7 +61,7 @@ struct FeedbackStoreTests {
         try store.applyPulledManifest()
     }
 
-    // Spec 008 US3: word reports.
+    // 008-recognition-quality US3: word reports.
     @Test func storesAWordReportWithItsImage() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let word = WordReport(mistake: .misread, word: "大气", passageText: "今天大气很好", split: ["今天", "大气", "很", "好"],
