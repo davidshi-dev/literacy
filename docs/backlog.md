@@ -9,6 +9,7 @@ Edit **Status** (new → planned → done) and **Spec** by hand when triaging.
 | `08682b41` | 💡 feature | Take screenshot before back tap detected appears | new | | 2026-09-28 |
 | `cad80bb9` | 🐞 bug | Some images are being picked up as text. Can the text filter be a bit stronger … | new | | 2026-09-28 |
 | `return-to-source` | 💡 feature | Closing the translated screen returns to the app the screenshot was taken in | done | 009 | 2026-09-28 |
+| `e034174b` | 🐞 bug | The 9:30 at the top right corner incorrectly detected a “Ri” | new | | 2026-09-28 |
 
 ## Details
 
@@ -78,3 +79,16 @@ memory limit.
 
 **Done (2026-09-29):** spec 009 capture card: a second Shortcut shows the result as a card over the
 source app (paged, fills in as translations arrive, with Open for the overlay).
+
+### `e034174b` — The 9:30 at the top right corner incorrectly detected a “Ri”
+
+The 9:30 at the top right corner incorrectly detected a “Ri”
+
+- Screen: Translated screen
+- Version: 0.1.0 (1)
+- Filed: 2026-09-28T23:31:04Z
+- Telemetry at filing time:
+  - `capture succeeded · recognize ok @487ms 59 · availability ok @487ms (installed) · crop ok @573ms 59/59 · collect ok @685ms 131 · translate ok @1.5s 59/59 · 59 passages · 131 words, 105 new`
+  - `capture succeeded · recognize ok @622ms 11 · availability ok @622ms (downloadable) · crop ok @636ms 11/11 · collect ok @643ms 11 · translate ok @1.1s 11/11 · 11 passages · 11 words, 9 new`
+  - `capture succeeded · recognize ok @480ms 17 · availability ok @480ms (installed) · crop ok @505ms 17/17 · collect ok @562ms 25 · translate ok @1.5s 17/17 · 17 passages · 25 words, 0 new`
+- Screen image (local only, gitignored): `backlog/inbox/E034174B-37B4-4412-82D5-615A330C5600.png`
