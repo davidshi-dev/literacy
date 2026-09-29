@@ -1,4 +1,4 @@
-# Tasks: Recognition Quality — Pictures Are Not Text
+# Tasks: Recognition Quality — Picture Filter, Word Reports & Backtest
 
 **Input**: plan.md, research.md, data-model.md, contracts/literacykit-api.md, quickstart.md
 
@@ -127,15 +127,98 @@ pulled event lists every passage's numbers with no text.
 
 ---
 
+## Phase 5: User Story 3 — report a wrong word while reviewing (P1)
+
+**Goal**: a word report from the word sheet or a To Learn sighting fixes To Learn at once and is
+saved as a report of kind "word" (FR-009–FR-018).
+
+**Independent Test**: In To Learn, report a word from a logo as not text; its sighting is gone and
+Reports lists a word report with the crop (spec US3).
+
+- [ ] T022 [US3] Failing tests in `Tests/LiteracyKitTests/FeedbackStoreTests.swift`: a report of
+  kind `.word` with a `WordReport` (fields per data-model.md) round-trips with its attachment; a
+  report JSON without `word` still decodes.
+- [ ] T023 [US3] Implement `WordReport` in `Sources/LiteracyKit/Feedback/WordReport.swift` and
+  `FeedbackReport.Kind.word` + `word: WordReport?` in `Sources/LiteracyKit/Feedback/FeedbackStore.swift`.
+- [ ] T024 [US3] Failing tests in `Tests/LiteracyKitTests/VocabularyStoreTests.swift`:
+  `removeOccasion` unlinks the occasion from every entry, removes entries left with no sightings,
+  keeps entries with other sightings, deletes the occasion; `replaceText` sets text and reading and
+  moves sightings from old to new words, removing emptied entries; unknown id is a no-op.
+- [ ] T025 [US3] Implement both in `Sources/LiteracyKit/Vocabulary/VocabularyStore.swift` (reuse the
+  link/unlink/orphan logic of `correct`; no copy).
+- [ ] T026 [US3] Failing tests in `Tests/LiteracyKitTests/WordReporterTests.swift` (in-memory store,
+  temp `FeedbackStore`): not text → sighting removed + report saved with image; misread → text
+  replaced + report; misread with no learnable text → saved as not text; split → sightings follow
+  `correctedSplit`; a split that doesn't join to the same characters throws and changes nothing;
+  meaning → store unchanged + report; `occasion: nil` (keyboard) allows only meaning.
+- [ ] T027 [US3] Implement `WordReporter` in `Sources/LiteracyKit/Feedback/WordReporter.swift`; a
+  JPEG crop is stored as PNG (helper in `Sources/LiteracyKit/Imaging/Crop.swift`, with a test in
+  `CropTests.swift`).
+- [ ] T028 [US3] `App/WordSheet/WordReportView.swift`: kind picker (keyboard sightings: meaning
+  only), corrected characters prefilled with the passage text (misread), corrected split prefilled
+  with the words separated by spaces (split), note, image preview with a remove toggle on by
+  default; Save calls `WordReporter.file`. "Not text" saves in ≤ 3 taps from the word (SC-005).
+- [ ] T029 [US3] Word sheet entry point in `App/WordSheet/WordSheetView.swift` /
+  `WordSheetModel.swift`: Report word on each word; attaches the capture's original image as PNG and
+  the passage's `PassageRecord` from `capture.telemetry.event.passages`; after saving, refresh the
+  sheet's tokens and counts (not text → empty; misread/split → new words).
+- [ ] T030 [US3] To Learn entry point in `App/ToLearn/EntryDetailView.swift`: Report on each
+  sighting, attaching its crop; the list reflects the fix without relaunching (SC-006).
+- [ ] T031 [US3] `App/Feedback/ReportsListView.swift` shows kind "word" (and the word) where it
+  shows bug/feature.
+- [ ] T032 [US3] `tools/backlog.py` skips reports whose kind is "word" (R8); check by running it on
+  a folder holding one word report and one bug report.
+- [ ] T033 [US3] `App/Feedback/ReportButton.swift`: "Attach this screen" defaults to on (007
+  FR-018, constitution 4.1.0).
+- [ ] T034 [US3] `xcodegen generate` and the device build succeed.
+
+**Checkpoint**: `swift test` green; word reports fix To Learn and appear in Reports.
+
+---
+
+## Phase 6: User Story 4 — backtest against every past mistake (P1)
+
+**Goal**: replay every pulled word report and fail on a regression (FR-019–FR-022).
+
+**Independent Test**: synthetic cases pass/fail as R7 says; flipping a passed case to failing
+fails the run (spec US4).
+
+- [ ] T035 [US4] Failing tests in `Tests/LiteracyKitTests/BacktestTests.swift` on synthetic cases
+  written to a temp folder (images from `TextImage.render`): not text with a rendered logo → pass;
+  misread whose corrected text is rendered → pass, whose captured text is rendered instead → fail;
+  split → pass/fail against the segmenter; not text with only a crop → `cropOnly`; meaning →
+  `open`; a case marked `pass` in the results file that now fails → regression.
+- [ ] T036 [US4] Implement `Backtest` (`cases(in:)`, `run(_:)`, results file read/write, R7 rules)
+  in `Tests/LiteracyKitTests/Support/Backtest.swift` until T035 passes.
+- [ ] T037 [US4] `BacktestTests.runsEveryPulledReport`: enabled only when `backlog/inbox/` (found
+  from `#filePath`) holds word reports; prints results grouped by kind, writes
+  `backlog/inbox/backtest-results.json`, and fails on any regression (FR-021). Time it on the pulled
+  set and note it against SC-008.
+
+**Checkpoint**: `swift test` green; the run skips cleanly with no pulled reports.
+
+---
+
+## Phase 7: Word report device checks
+
+- [ ] T038 Device checklist D10–D17 in quickstart.md; record each result there. Never mark one
+  passed without running it.
+
+---
+
 ## Dependencies
 
 - Phase 1 blocks everything. US1 (Phase 2) before US2 (Phase 3): T016/T017 need `accept` and the
   outline from T010/T011. Phase 4 needs both.
 - Within US1: T005→T006, T007→T008, T009→T010, then T011–T013. T007 can start once T001 is done.
 
+- US3: T022→T023, T024→T025, then T026→T027 (needs both), then T028–T030; T031–T033 any time.
+- US4: T035 needs T023 (report format); T036→T037.
+
 ## Parallel opportunities
 
 - T002 ∥ T003 (different files). T005 ∥ T007 (recognizer vs pipeline tests). T014 ∥ T009–T013.
+- T022 ∥ T024; T031 ∥ T032 ∥ T033; T035 ∥ T028–T030.
 
 ## Strategy
 

@@ -39,3 +39,27 @@ public struct TelemetryEvent { public var passages: [PassageRecord]? }
   passage, collects its words (summary counts add up), marks the record `accepted`. No-op for a
   kept or unknown id.
 - `CaptureSession.hiddenCount: Int` (new): rejected passages not yet accepted, for the card.
+
+## Word reports and backtest (US3–US4)
+
+```swift
+public struct WordReport: Codable, Sendable, Equatable { … }        // data-model.md
+public struct FeedbackReport { public var word: WordReport? }       // Kind gains .word
+
+extension VocabularyStore {
+    public func removeOccasion(_ id: UUID) throws                    // FR-014
+    public func replaceText(occasion id: UUID, with text: String, words: [WordToken],
+                            reading: String?, language: String, native: String) throws   // FR-015
+}
+
+/// Applies the To Learn fix for a word report, then saves the report (FR-012–FR-017).
+public struct WordReporter {
+    public init(store: VocabularyStore, feedback: FeedbackStore, language: any LearningLanguage, native: String)
+    /// `image`: the capture's original screen (PNG) or the sighting's crop (JPEG, stored as PNG).
+    public func file(_ report: WordReport, occasion: UUID?, image: Data?, appVersion: String,
+                     telemetry: [TelemetrySnapshotEntry]?) throws
+}
+```
+
+Backtest (test target, Mac only): `Backtest.cases(in: URL)`, `Backtest.run(_:) -> [CaseResult]`,
+`CaseResult` = case id, mistake, status (`pass` · `fail` · `open` · `cropOnly`), expected, actual.

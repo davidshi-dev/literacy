@@ -56,3 +56,35 @@ so the overlay can outline them and telemetry can record them. The pipeline tran
 passages; `CaptureSession` collects only kept passages and owns accepting one on tap (both screens
 share it, repo CLAUDE.md "one implementation per behaviour"). The card (009) lists only kept
 passages plus a count of hidden ones (008 FR-008).
+
+## R6 — Backtests need the original screenshot, not the overlay
+
+**Decision**: a word report from a capture attaches the capture's original image (what the
+recognizer saw), not a snapshot of the window, which shows translations drawn over it. From To
+Learn it attaches the sighting's crop (re-encoded as PNG so every report image is one format).
+
+## R7 — What each kind can replay
+
+| Kind | Needs | Replay | Passes when |
+|---|---|---|---|
+| Not text, full screen | screen | recognize + filter | no kept passage contains the captured passage text |
+| Not text, crop only | crop | — | never judged: a crop on its own has no screen to compare size with; kept as training data, shown as "crop only" |
+| Misread | screen or crop | recognize | a kept passage contains the corrected text |
+| Wrong split | passage text | segment | learnable words equal the corrected split |
+| Pinyin/meaning | — | — | open: no expected answer is recorded yet |
+
+## R8 — Where cases and results live
+
+**Decision**: the backtest reads pulled reports straight from `backlog/inbox/` (gitignored; where
+`tools/pull_feedback.sh` already puts them), located from the test file's path. Results per case
+(`pass`/`fail`, never text) go to `backlog/inbox/backtest-results.json`, so a later run can tell a
+regression (passed before, fails now) from a mistake never fixed. `tools/backlog.py` skips kind
+"word": those reports hold private passage text and must not reach the committed backlog.
+
+## R9 — One place applies a report
+
+**Decision**: a kit type `WordReporter` applies the To Learn fix and saves the report; the word
+sheet and To Learn only collect the owner's choices (repo CLAUDE.md "one implementation per
+behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029). Found while planning:
+the general Report form defaults "Attach this screen" to off, which contradicts 007 FR-018 and
+constitution 4.1.0; the fix is a one-line default (T033).

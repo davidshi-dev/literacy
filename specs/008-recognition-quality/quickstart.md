@@ -30,3 +30,19 @@ rejected per screenshot).
   characters, kept, reason; no passage text (SC-004).
 - D8 Capture timing on D4's screen within 50 ms of before (SC-003), from the debug timing line.
 - D9 After a few days' use, pull telemetry and set thresholds (FR-005); record them in spec.md.
+
+## Word reports and backtest (US3–US4)
+
+- D10 Capture a screen with a logo that is still kept as text; on the word sheet, Report word →
+  Not text → Save (≤ 3 taps, SC-005). The word's sighting is gone from To Learn at once (SC-006);
+  Reports shows a "word" report with the original screen attached.
+- D11 In To Learn, open a word from a misread passage → Report on that sighting → Misread, type the
+  right characters. The sighting shows the corrected text; the right word gains it, the wrong one
+  loses it (and is removed if it had no other sighting).
+- D12 Report a wrong split from the word sheet; the words in To Learn match the corrected split.
+- D13 Report pinyin/meaning with a note; To Learn is unchanged.
+- D14 Keyboard sighting: only Pinyin/meaning is offered.
+- D15 `tools/pull_feedback.sh`, then `swift test --filter Backtest` on the Mac: every word report
+  appears as a case with pass/fail/open/crop only (SC-007); `docs/backlog.md` gained no word reports.
+- D16 Revert a fix that made a case pass, rerun: the run fails and names the case (SC-009).
+- D17 General Report while a capture is showing: "Attach this screen" is on by default (007 FR-018).
