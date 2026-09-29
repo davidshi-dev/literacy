@@ -168,8 +168,8 @@ Reports lists a word report with the crop (spec US3).
   shows bug/feature.
 - [x] T032 [US3] `tools/backlog.py` skips reports whose kind is "word" (R8); check by running it on
   a folder holding one word report and one bug report.
-- [x] T033 [US3] `App/Feedback/ReportButton.swift`: "Attach this screen" defaults to on (007
-  FR-018, constitution 4.1.0).
+- [x] T033 [US3] `App/Feedback/ReportButton.swift` attaches the capture's content and lists it
+  (006-error-and-feature-reports FR-005).
 - [x] T034 [US3] `xcodegen generate` and the device build succeed.
 
 **Checkpoint**: `swift test` green; word reports fix To Learn and appear in Reports.

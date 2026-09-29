@@ -36,11 +36,11 @@ set for SC-001/SC-002 · **Project**: LiteracyKit + thin `App/`
 add ≤ 300 ms (SC-013), measured from its telemetry step
 **Constraints**: no passage text in telemetry (007 FR-005); language rules behind `LearningLanguage`
 
-## Constitution Check (4.1.0)
+## Constitution Check (4.2.0)
 
 | Principle | Status |
 |---|---|
-| I On-device & private | ✅ Capture processing on-device (the re-read crops live only in memory); telemetry is numbers only. Sent, via report delivery only (spec FR-012, FR-018): word, passage text and split, correction, note, filter numbers, language pair, and the capture's screen (automatic, removable — 4.1.0) or the sighting's crop. Pulled reports stay in gitignored `backlog/inbox/`; `backlog.py` keeps word reports out of the committed backlog (R8). |
+| I On-device & private | ✅ Capture processing on-device (the re-read crops live only in memory); telemetry is numbers only. Sent, via report delivery only (spec FR-012, FR-018): word, passage text and split, correction, note, filter numbers, language pair, and the capture's screen (always attached — 4.2.0) or the sighting's crop. Pulled reports stay in gitignored `backlog/inbox/`; `backlog.py` keeps word reports out of the committed backlog (R8). |
 | II Apple frameworks first | ✅ Vision only. Custom classifier rejected (R4). |
 | III LiteracyKit | ✅ Filter, pipeline, session, telemetry, `WordReporter` and store changes in the kit; `App/` only draws outlines, forms and forwards taps. |
 | IV Test-first | ✅ `PictureFilter` and pipeline/session behaviour test-first; device checks in quickstart.md. |
@@ -84,7 +84,7 @@ Packages/LiteracyKit/Tests/LiteracyKitTests/
   Support/Backtest.swift + BacktestTests.swift (new; reads backlog/inbox/)
 App/WordSheet/WordReportView.swift      new form, used by the word sheet and To Learn
 App/WordSheet/WordSheetView.swift, App/ToLearn/EntryDetailView.swift   Report word entry points
-App/Feedback/ReportButton.swift         "Attach this screen" on by default (006 FR-005)
+App/Feedback/ReportButton.swift         lists the attached capture content (006-error-and-feature-reports FR-005)
 tools/backlog.py                        skip kind "word"
 ```
 

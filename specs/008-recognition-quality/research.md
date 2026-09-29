@@ -85,9 +85,7 @@ regression (passed before, fails now) from a mistake never fixed. `tools/backlog
 
 **Decision**: a kit type `WordReporter` applies the To Learn fix and saves the report; the word
 sheet and To Learn only collect the owner's choices (repo CLAUDE.md "one implementation per
-behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029). Found while planning:
-the general Report form defaults "Attach this screen" to off, which contradicts 006 FR-005 and
-constitution 4.1.0; the fix is a one-line default (T033).
+behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
 
 ## R10 — Why a selective re-read
 

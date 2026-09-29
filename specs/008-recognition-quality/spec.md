@@ -20,8 +20,8 @@ again from a crop of their own box.
 thresholds are balanced against SC-001 and SC-002 (FR-005). Vertical text is out of scope: it
 reads correctly on retest. Word reports cover all four mistake kinds (FR-010), can be filed from a
 capture and from To Learn (FR-009), and fix To Learn at once (FR-014–FR-017). Word reports and the
-backtest are part of this spec, not a separate one. A word report from a capture carries its screen
-automatically (006 FR-005; constitution 4.1.0). Uncertain passages get a selective re-read, not a
+backtest are part of this spec, not a separate one. A word report from a capture carries what every
+report from a capture carries (006-error-and-feature-reports FR-005). Uncertain passages get a selective re-read, not a
 re-read of every passage.
 
 ## User Stories
@@ -115,7 +115,7 @@ display and positions stay those of the full screen. FR-023–FR-027, SC-011–S
   corrected split.
 - **FR-012**: A report keeps: kind, word, passage text and split as captured, the correction, the
   note, the passage's FR-007 numbers when known, the language pair, and an image — the full screen
-  from a capture (006 FR-005), else the sighting's crop.
+  from a capture (006-error-and-feature-reports FR-005), else the sighting's crop.
 - **FR-013**: Word reports are saved, listed and delivered like other reports (006 FR-002–FR-013),
   with kind "word".
 - **FR-014**: Not text removes that sighting from every word it produced; words left without
