@@ -151,7 +151,8 @@ overlay trigger (overlay appears).
 - **FR-013**: A new capture replaces a card still shown.
 - **FR-014**: The card has an "Open in literacy" action that brings literacy to the front showing
   this same capture in the overlay (001), with its word sheet (001 US2), without reading or
-  translating the screen again or collecting its words twice.
+  translating the screen again or collecting its words twice. The action stays visible while the
+  card is scrolled or paged, and using it dismisses the card (owner, 2026-09-29).
 
 **Collection & telemetry**
 
@@ -214,6 +215,11 @@ bound, as constitution v3.0.0 principle I allows (amended 2026-09-29 to the owne
 
 ## Platform Notes (iOS)
 
+- "Open in literacy" is the system's pinned confirmation button: the card intent calls
+  `requestConfirmation(actionName: .open, snippetIntent:)`, so the label is the system's "Open" and
+  it sits beside the dismiss button; on confirm it calls `continueInForeground` (intent modes
+  background + foreground dynamic). Waiting on the confirmation also keeps the app running while
+  translations fill in.
 - Capture triggers: two Shortcuts, each "Take Screenshot → an App Intent": "Translate Screenshot"
   (overlay, foreground, 001) and "Translate Screenshot (Card)" (background mode, returns an
   interactive snippet via SnippetIntent, reloaded as translations arrive). The Action button runs

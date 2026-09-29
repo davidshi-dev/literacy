@@ -13,7 +13,8 @@ import UniformTypeIdentifiers
 struct TranslateScreenshotCardIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Screenshot (Card)"
     static let description = IntentDescription("Shows the translation as a card over the current app, without opening literacy.")
-    static let supportedModes: IntentModes = .background
+    /// Starts in the background; continues in the foreground only when the owner taps Open.
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @Parameter(title: "Screenshot", supportedContentTypes: [.image],
                inputConnectionBehavior: .connectToPreviousIntentResult)
@@ -23,16 +24,29 @@ struct TranslateScreenshotCardIntent: AppIntent {
         Summary("Translate \(\.$screenshot) as a card")
     }
 
+    /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
+    /// button (spec 008 FR-014). Open closes the card and shows the capture in the overlay;
+    /// dismissing ends here. Waiting for the owner also keeps literacy running while the card
+    /// fills in.
     @MainActor
-    func perform() async throws -> some IntentResult & ShowsSnippetIntent {
+    func perform() async throws -> some IntentResult {
         let received = ContinuousClock.now
         guard let source = CGImageSourceCreateWithData(screenshot.data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             CaptureCard.shared.show(unreadable: "Couldn't read that screenshot")
-            return .result(snippetIntent: CaptureCardSnippetIntent())
+            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent())
+            return .result()
         }
         await CaptureCard.shared.show(AppServices.shared.captureSession(for: image), receivedAt: received)
-        return .result(snippetIntent: CaptureCardSnippetIntent())
+        do {
+            try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent())
+        } catch {
+            return .result()   // dismissed
+        }
+        guard let session = CaptureCard.shared.openable else { return .result() }
+        try await continueInForeground(nil, alwaysConfirm: false)
+        CaptureRouter.shared.show(session)
+        return .result()
     }
 }
 
@@ -67,21 +81,6 @@ struct CaptureCardPageIntent: AppIntent {
     }
 }
 
-/// The card's "Open in literacy": the same capture in the full-screen overlay (spec 008 FR-014).
-struct OpenCaptureCardIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open Card in literacy"
-    static let isDiscoverable = false
-    static let supportedModes: IntentModes = .foreground
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        if let session = CaptureCard.shared.openable {
-            CaptureRouter.shared.show(session)
-        }
-        return .result()
-    }
-}
-
 /// The capture the card shows. One at a time: a new screenshot replaces the previous one.
 @MainActor
 final class CaptureCard {
@@ -104,7 +103,7 @@ final class CaptureCard {
     private var page = 0
     private var expired = false
 
-    /// The capture "Open in literacy" shows, while it is still kept.
+    /// The capture the card's Open button shows, while it is still kept.
     var openable: CaptureSession? { session }
 
     func show(unreadable message: String) {
@@ -210,7 +209,7 @@ final class CaptureCard {
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
             return CaptureCardView(result: .ready(availability), rows: Array(rows), stats: stats,
-                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil, canOpen: true)
+                                   page: pages > 1 ? .init(number: page + 1, of: pages) : nil)
         }
     }
 }
@@ -255,7 +254,6 @@ struct CaptureCardView: View {
     var rows: [Row] = []
     var stats: String?
     var page: Page?
-    var canOpen = false
 
     var body: some View {
         // No ScrollView: snippets are archived like widgets, which draw a ScrollView as a yellow
@@ -265,13 +263,6 @@ struct CaptureCardView: View {
             case .translating:
                 ProgressView("Reading the screen…")
             case .ready(let availability):
-                if canOpen {
-                    Button(intent: OpenCaptureCardIntent()) {
-                        Label("Open in literacy", systemImage: "arrow.up.forward.app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
                 if let page { pageControls(page) }
                 if availability == .downloadable {
                     Text("Language pack not downloaded — open literacy to download it.")
