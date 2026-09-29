@@ -5,7 +5,7 @@ import os
 
 @main
 struct LiteracyApp: App {
-    @State private var services = AppServices()
+    @State private var services = AppServices.shared
     @State private var router = CaptureRouter.shared
 
     init() {

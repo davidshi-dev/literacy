@@ -10,7 +10,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
   `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (device checklist).
 - `Packages/LiteracyKit/`: all domain logic (recognition pipeline, segmentation, dictionary,
   vocabulary, telemetry). No UI code. Tested from the command line.
-- `App/`: SwiftUI app target. Kept thin; it calls LiteracyKit.
+- `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: dictionary build (`build_dict.py`), device pulls (`pull_feedback.sh`,
   `pull_telemetry.sh`), `backlog.py`.
@@ -78,6 +78,22 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 4. **Goal-driven execution.** Turn each task into a check you can run (a failing test first, then
    make it pass) and keep going until it passes. Report results as they are: failing tests,
    skipped steps and unrun device checks included.
+
+## Modular, reusable code
+
+- **One implementation per behaviour.** When a second caller needs something that already exists
+  (a second way to show a capture, a second trigger, a second language), reuse or extract it.
+  Never copy it. Example: the full-screen overlay and the card over the source app both drive
+  `CaptureSession`. Neither runs the pipeline, collection or telemetry itself.
+- **Logic lives in LiteracyKit behind a small public API. Screens and intents are adapters.** They
+  create a kit object, start it, and render its state. If an `App/` type is more than wiring and
+  layout, move the logic into the kit and test it there.
+- **Each type has one job**, and gets its collaborators (store, pipeline, telemetry writer) through
+  its initializer, not by reaching for singletons. That keeps it testable with the fakes in
+  `Tests/LiteracyKitTests`. Singletons such as `AppServices.shared` are only for the app's wiring.
+- **Extract when the second use arrives, not before.** This works with "Simplicity first": no
+  abstractions for callers that don't exist. But once a second one exists, duplication isn't an
+  option. Making the shared piece is part of that task, not an unrelated refactor.
 
 ## Conventions
 

@@ -8,7 +8,8 @@ import Translation
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
-    @State private var model: CaptureViewModel
+    private let model: CaptureSession
+    private let receivedAt: ContinuousClock.Instant
     @State private var showOriginal = false
     @State private var holding = false
     @State private var selected: Passage?
@@ -19,7 +20,8 @@ struct TranslatedScreenView: View {
     init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
         self.onClose = onClose
-        _model = State(initialValue: CaptureViewModel(capture: capture, services: services))
+        model = capture.session
+        receivedAt = capture.receivedAt
     }
 
     private var originalVisible: Bool { showOriginal || holding }
@@ -52,7 +54,10 @@ struct TranslatedScreenView: View {
                     }
                 }
         }
-        .task { await model.load() }
+        .task {
+            model.telemetry.started(mode: "overlay", after: .now - receivedAt)
+            await model.run()
+        }
         // The system download prompt, from the banner's Download button; translates on success.
         .translationTask(downloadConfig) { session in
             await LanguagePackRow.prepare(session)

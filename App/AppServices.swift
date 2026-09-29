@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import LiteracyKit
 import os
@@ -5,6 +6,8 @@ import os
 /// Long-lived services shared by the screens.
 @MainActor
 final class AppServices {
+    /// One per process: the app's screens and the background card intent share it.
+    static let shared = AppServices()
     static let appGroupID = "group.com.davidshi.literacy"
 
     let store: VocabularyStore
@@ -16,6 +19,13 @@ final class AppServices {
     }
 
     var segmenter: any WordSegmenting { languages.language.segmenter }
+
+    /// A capture of `image` in the current languages, however it will be shown.
+    func captureSession(for image: CGImage) -> CaptureSession {
+        CaptureSession(image: image, pipeline: pipeline, language: languages.language,
+                       native: languages.native.minimalIdentifier, store: store,
+                       telemetry: CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current))
+    }
 
     init() {
         store = Self.makeStore()

@@ -8,7 +8,7 @@ struct WordSheetView: View {
     private let languages: LanguageSettings
     @Environment(\.dismiss) private var dismiss
 
-    init(passage: Passage, capture: CaptureViewModel, services: AppServices) {
+    init(passage: Passage, capture: CaptureSession, services: AppServices) {
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services))
         languages = services.languages
     }

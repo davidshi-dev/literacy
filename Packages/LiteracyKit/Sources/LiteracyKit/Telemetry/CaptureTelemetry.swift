@@ -1,37 +1,38 @@
 import Foundation
-import LiteracyKit
 import os
 
 /// One capture's telemetry event (spec 007), built step by step and saved after each step so a
 /// crash mid-capture still leaves its trail (FR-003). Its overall outcome is set once both the
 /// pipeline and auto-collect have ended. Steps arrive from the pipeline's task and the main
 /// actor; the lock keeps them, and the order they're saved in, consistent.
-final class CaptureTelemetry: Sendable {
+public final class CaptureTelemetry: Sendable {
     private struct State {
         var event: TelemetryEvent
         var pipelineDone = false
         var collecting = false
     }
 
-    let languagePairID: String
+    public let languagePairID: String
+    private let appVersion: String
     private let writer: TelemetryWriter
     private let start = ContinuousClock.now
     private let state: OSAllocatedUnfairLock<State>
 
-    init(languagePairID: String, writer: TelemetryWriter = .app) {
+    public init(languagePairID: String, appVersion: String, writer: TelemetryWriter = .app) {
         self.languagePairID = languagePairID
+        self.appVersion = appVersion
         self.writer = writer
         state = OSAllocatedUnfairLock(initialState: State(event: TelemetryEvent(
-            languagePairID: languagePairID, appVersion: AppVersion.current, session: writer.session)))
+            languagePairID: languagePairID, appVersion: appVersion, session: writer.session)))
         save()
     }
 
-    var event: TelemetryEvent { state.withLock { $0.event } }
+    public var event: TelemetryEvent { state.withLock { $0.event } }
 
     /// Since this capture's recognition started, for steps timed outside the pipeline.
-    var elapsed: Duration { .now - start }
+    public var elapsed: Duration { .now - start }
 
-    func add(_ step: TelemetryStep) {
+    public func add(_ step: TelemetryStep) {
         update { event in
             event.steps.append(step)
             if step.name == .recognize, let done = step.done { event.passageCount = done }
@@ -39,31 +40,31 @@ final class CaptureTelemetry: Sendable {
     }
 
     /// Which path showed this capture, and how long before recognition started.
-    func started(mode: String, after startup: Duration) {
+    public func started(mode: String, after startup: Duration) {
         update {
             $0.mode = mode
             $0.startupMs = startup.milliseconds
         }
     }
 
-    func firstTranslation(at time: Duration) {
+    public func firstTranslation(at time: Duration) {
         update { $0.firstTranslationMs = time.milliseconds }
     }
 
-    func collected(_ summary: CollectionSummary) {
+    public func collected(_ summary: CollectionSummary) {
         update {
             $0.wordsCollected = summary.words
             $0.wordsNew = summary.new
         }
     }
 
-    func collectStarted() { state.withLock { $0.collecting = true } }
-    func collectFinished() { update(collectFinished: true) { _ in } }
-    func pipelineFinished() { update(pipelineFinished: true) { _ in } }
+    public func collectStarted() { state.withLock { $0.collecting = true } }
+    public func collectFinished() { update(collectFinished: true) { _ in } }
+    public func pipelineFinished() { update(pipelineFinished: true) { _ in } }
 
-    func record(_ error: Error, stage: String) {
+    public func record(_ error: Error, stage: String) {
         writer.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: languagePairID,
-                                          appVersion: AppVersion.current))
+                                          appVersion: appVersion))
     }
 
     private func update(pipelineFinished: Bool = false, collectFinished: Bool = false,

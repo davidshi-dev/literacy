@@ -9,10 +9,10 @@ final class WordSheetModel {
     private(set) var counts: [String: Int] = [:]
     private(set) var error: String?
 
-    private let capture: CaptureViewModel
+    private let capture: CaptureSession
     private let services: AppServices
 
-    init(passage: Passage, capture: CaptureViewModel, services: AppServices) {
+    init(passage: Passage, capture: CaptureSession, services: AppServices) {
         self.passage = passage
         self.capture = capture
         self.services = services

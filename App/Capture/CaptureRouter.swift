@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import LiteracyKit
 import Observation
 
 /// The screenshot currently being shown. Held in memory only and never written to disk
@@ -12,9 +13,10 @@ final class CaptureRouter {
     struct Capture: Identifiable {
         let id = UUID()
         let image: CGImage
+        /// Made once here, not in the view, so re-creating the view can't start a second run.
+        let session: CaptureSession
         /// When the intent handed us the screenshot; the Shortcut's own time is before this.
         let receivedAt: ContinuousClock.Instant
-        let decodeTime: Duration
     }
 
     enum State {
@@ -32,7 +34,8 @@ final class CaptureRouter {
             state = .unreadable
             return
         }
-        state = .showing(Capture(image: image, receivedAt: received, decodeTime: .now - received))
+        state = .showing(Capture(image: image, session: AppServices.shared.captureSession(for: image),
+                                 receivedAt: received))
     }
 
     func close() {
