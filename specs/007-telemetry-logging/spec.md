@@ -1,9 +1,8 @@
 # Spec 007: Reports & Telemetry
 
-**Status**: On-device telemetry and reports (US1–US4, FR-001–FR-009, FR-011–FR-019): Implemented;
+**Status**: On-device telemetry and reports (US1–US4, FR-001–FR-019): Implemented;
 device checklist open. Automatic delivery (US5, FR-020–FR-025, SC-008–SC-011): Draft, awaiting
-owner approval and the server spec. **Merges** the former spec 002 (in-app feedback), which is
-removed. **Amended by**: 009 (card captures also record telemetry).
+owner approval and the server spec.
 
 The app records what it did on every capture (timings, outcomes, errors) and lets the user file
 bug reports and feature ideas from any screen, so problems can be diagnosed after the fact.
@@ -92,7 +91,7 @@ With no connection it stays on the phone and goes when the connection returns.
   result per step (recognize, availability with the status the system reported, translate, crop,
   collect), each with outcome (succeeded / partial / failed / skipped / cancelled), end time and
   units done out of total. The overall outcome (succeeded / partial / noLearnableText / failed /
-  cancelled / interrupted) is derived from the steps. *(Revised 2026-09-29.)*
+  cancelled / interrupted) is derived from the steps.
 - **FR-002**: Record an error entry for every handled error or unexpected condition in the
   pipeline: operation/stage and a short message.
 - **FR-003**: Telemetry is durable; a crash right after an event keeps it.
@@ -106,12 +105,13 @@ With no connection it stays on the phone and goes when the connection returns.
   deletes their images and marks them sent.
 - **FR-007**: Storage is capped by count per kind, oldest evicted first. Eviction runs while the
   app is open and idle (on open, periodically, after a capture closes), never while recording.
-  *(Revised 2026-09-29.)*
+ 
 - **FR-008**: Filing a report attaches recent telemetry.
 - **FR-009**: Pulled output is structured: filterable by stage, outcome and time.
+- **FR-010**: The event includes collection (001 FR-021–FR-040): crop and collect results, words
+  collected and new.
 - **FR-011**: Every event carries the active language pair.
-- **FR-012**: The event includes auto-collect (001 FR-021–FR-040): crop and collect results, words collected and
-  new. Failing to save words or translations is an error entry.
+- **FR-012**: Failing to save words or translations is an error entry.
 - **FR-013**: A capture is saved as in progress at start and after each step; one left in progress
   is marked `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an
   error.
@@ -171,10 +171,9 @@ With no connection it stays on the phone and goes when the connection returns.
 - The server, its API, its retention and its authentication are specified separately; that spec
   amends constitution principle I where needed. Until it exists, FR-006's wired pull is the only
   route.
-- Replaces the earlier debug-only timing log and records at least what it did.
 - Telemetry is a separate store from reports because it is written automatically.
 - A connection is normally available when a report is filed; offline staging covers gaps.
-- The report list is available in every build (002 said it might be hidden in release builds).
+- The report list is available in every build.
 
 ## Platform Notes (iOS)
 
