@@ -32,9 +32,9 @@ struct TranslateScreenshotCardIntent: AppIntent {
         let received = ContinuousClock.now
         guard AppServices.shared.storeError == nil else {
             // The To Learn list can't be opened: don't collect words into a stand-in (001 FR-056).
-            CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
-            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent())
-            return .result()
+            let id = CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
+            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
+            return .result(dialog: "")
         }
         guard let source = CGImageSourceCreateWithData(screenshot.data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
