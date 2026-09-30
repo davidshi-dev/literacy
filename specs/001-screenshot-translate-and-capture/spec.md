@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Draft · FR-041–FR-044 not built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
+**Status**: Approved · FR-041–FR-044 not built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
