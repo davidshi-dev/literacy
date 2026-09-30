@@ -69,7 +69,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | ID | Requirement | Status |
 |---|---|---|
 | FR-006 | Never persist the full screenshot or its rendering, nor save to the photo library; discard on close or replace. | Met (D12) |
-| FR-007 | Never send a captured screenshot off the device; recognized text and translations may be sent, and reports may include a screenshot the user attaches. | Built, untested |
+| FR-007 | Never send a captured screenshot off the device; recognized text and translations may be sent, and reports may include a screenshot the user attaches. | Met (`NoNetworkTests`: no source opens a connection or shares an image) |
 
 **Words**
 

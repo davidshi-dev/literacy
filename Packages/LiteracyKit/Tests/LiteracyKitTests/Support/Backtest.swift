@@ -11,7 +11,7 @@ struct Backtest {
         case pass
         /// It still happens.
         case fail
-        /// No expected answer is recorded (pinyin/meaning).
+        /// No expected answer is recorded (reading/meaning).
         case open
         /// Not text with only a crop: there's no screen to judge the size rule against.
         case cropOnly

@@ -29,7 +29,7 @@ extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
-            Task { _ = await TranslationBenchmark.runAndRecord() }
+            Task { _ = await TranslationBenchmark.runAndRecord(languages: services.languages) }
         }
         guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
         if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device

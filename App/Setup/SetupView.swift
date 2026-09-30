@@ -40,7 +40,7 @@ struct SetupView: View {
                 Section("Debug") {
                     Button("Run translation benchmark") {
                         benchmark = "Running…"
-                        Task { benchmark = await TranslationBenchmark.runAndRecord() }
+                        Task { benchmark = await TranslationBenchmark.runAndRecord(languages: languages) }
                     }
                     if !benchmark.isEmpty {
                         Text(benchmark).font(.footnote.monospaced()).textSelection(.enabled)

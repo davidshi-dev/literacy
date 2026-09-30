@@ -71,7 +71,7 @@ Learn it attaches the sighting's crop (re-encoded as PNG so every report image i
 | Not text, crop only | crop | — | never judged: a crop on its own has no screen to compare size with; kept as training data, shown as "crop only" |
 | Misread | screen or crop | recognize | a kept passage contains the corrected text |
 | Wrong split | passage text | segment | learnable words equal the corrected split |
-| Pinyin/meaning | — | — | open: no expected answer is recorded yet |
+| Reading/meaning | — | — | open: no expected answer is recorded yet |
 
 ## R8 — Where cases and results live
 

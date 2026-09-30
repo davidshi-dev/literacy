@@ -179,7 +179,7 @@ final class CaptureCard {
         return thumbnail
     }
 
-    /// Passages with their crops and pinyin, or a screen that has nothing to prepare.
+    /// Passages with their crops and readings, or a screen that has nothing to prepare.
     private static func canShow(_ session: CaptureSession) -> Bool {
         switch session.state {
         case .loading: false
@@ -225,7 +225,7 @@ struct CaptureCardView: View {
         case failed(String)
     }
 
-    /// One passage: where it was on screen, the text, its pinyin and its translation.
+    /// One passage: where it was on screen, the text, its reading and its translation.
     struct Row: Identifiable {
         let id: UUID
         let crop: Data?

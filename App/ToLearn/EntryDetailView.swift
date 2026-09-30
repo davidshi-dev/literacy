@@ -109,7 +109,7 @@ struct EntryDetailView: View {
     }
 
     /// The sighting as captured: its words in the order they appear in the passage. A keyboard
-    /// sighting has no image, so only pinyin/meaning can be reported.
+    /// sighting has no image, so only reading/meaning can be reported.
     private func draft(for occasion: Occasion) -> WordReportDraft {
         let text = occasion.text
         let split = occasion.entries.map(\.text).sorted {
@@ -121,7 +121,7 @@ struct EntryDetailView: View {
                                languagePairID: "\(entry.language)>\(entry.native)")
     }
 
-    /// Pinyin/meaning changes nothing, so it files in place. Any other fix may delete this word, so
+    /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so
     /// leave the screen first, as Delete does.
     private func file(_ checked: WordReport, draft: WordReportDraft, image: Data?, with reporter: WordReporter) {
         let file = {

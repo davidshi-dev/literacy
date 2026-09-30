@@ -10,7 +10,7 @@ public struct WordReporter {
         case missingCorrection
         /// A corrected split must use exactly the characters that were split.
         case splitChangesCharacters
-        /// Only pinyin/meaning can be reported without a screen sighting (e.g. a keyboard one).
+        /// Only reading/meaning can be reported without a screen sighting (e.g. a keyboard one).
         case needsScreenSighting
     }
 
@@ -100,7 +100,7 @@ public struct WordReporter {
         case .notText: "Not text: \(report.word)"
         case .misread: "Misread: \(report.passageText) → \(report.correctedText ?? "")"
         case .split: "Wrong split: \(report.split.joined(separator: " ")) → \((report.correctedSplit ?? []).joined(separator: " "))"
-        case .meaning: "Pinyin/meaning: \(report.word)" + (report.note.map { " — \($0)" } ?? "")
+        case .meaning: "Reading/meaning: \(report.word)" + (report.note.map { " — \($0)" } ?? "")
         }
     }
 }
