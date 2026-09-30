@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import SQLite3
 
 /// Read-only lookup over the bundled CC-CEDICT database (see tools/build_dict.py).
@@ -56,6 +57,76 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         defer { sqlite3_finalize(statement) }
         sqlite3_bind_text(statement, 1, simplified, -1, SQLITE_TRANSIENT)
         return sqlite3_step(statement) == SQLITE_ROW
+    }
+
+    public func words(meaning: String, limit: Int) -> [WordToken] {
+        guard limit > 0, let query = Self.normalized(meaning) else { return [] }
+        var forms = [query]
+        if let lemma = Self.lemma(of: query), lemma != query { forms.append(lemma) }
+
+        var found: [String] = []
+        func add(_ words: [String]) {
+            for word in words where !found.contains(word) && found.count < limit { found.append(word) }
+        }
+        // Whole-definition matches first, then every other match; each group for every form of the
+        // query before the next, so "eating" ranks the whole-definition match "eat" first.
+        for form in forms { add(wholeDefinition(form, limit)) }
+        for form in forms { add(otherMatches(form, limit)) }
+        return found.map { WordToken(text: $0, readings: readings(for: $0)) }
+    }
+
+    /// Lowercase, single-spaced, without a leading "to ", "a ", "an " or "the " (as `senses` in
+    /// tools/build_dict.py stores them); nil when nothing is left.
+    static func normalized(_ meaning: String) -> String? {
+        let query = meaning.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let bare = ["to ", "a ", "an ", "the "].first(where: query.hasPrefix).map { String(query.dropFirst($0.count)) }
+        let result = bare ?? query
+        return result.isEmpty ? nil : result
+    }
+
+    /// The base form of a single English word ("eating" → "eat"); nil for phrases.
+    static func lemma(of query: String) -> String? {
+        guard !query.contains(" ") else { return nil }
+        let tagger = NLTagger(tagSchemes: [.lemma])
+        tagger.string = query
+        tagger.setLanguage(.english, range: query.startIndex..<query.endIndex)
+        return tagger.tag(at: query.startIndex, unit: .word, scheme: .lemma).0?.rawValue.lowercased()
+    }
+
+    /// Words with a sense equal to `query`, common first.
+    private func wholeDefinition(_ query: String, _ limit: Int) -> [String] {
+        rows(Self.select("WHERE senses.sense = ?1"), query, limit)
+    }
+
+    /// Words with a sense that starts with `query`, or contains its words in order after stemming,
+    /// common first.
+    private func otherMatches(_ query: String, _ limit: Int) -> [String] {
+        let phrase = "\"" + query.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        return rows(Self.select("""
+            WHERE senses.rowid IN (
+                SELECT rowid FROM senses WHERE sense >= ?1 AND sense < ?1 || char(1114111)
+                UNION SELECT rowid FROM sense_fts WHERE sense_fts MATCH ?3)
+            """), query, limit, match: phrase)
+    }
+
+    private static func select(_ condition: String) -> String {
+        """
+        SELECT entries.simplified FROM senses JOIN entries ON entries.id = senses.entry_id
+        \(condition) GROUP BY entries.simplified
+        ORDER BY MAX(entries.frequency) DESC, length(entries.simplified), MIN(entries.id) LIMIT ?2
+        """
+    }
+
+    private func rows(_ sql: String, _ text: String, _ limit: Int, match: String? = nil) -> [String] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, text, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_int(statement, 2, Int32(limit))
+        if let match { sqlite3_bind_text(statement, 3, match, -1, SQLITE_TRANSIENT) }
+        var result: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW { result.append(String(cString: sqlite3_column_text(statement, 0))) }
+        return result
     }
 
     /// CC-CEDICT has no frequency data, so file order often puts a rare reading first

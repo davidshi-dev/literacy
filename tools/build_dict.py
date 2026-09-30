@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build LiteracyKit's bundled dictionary from CC-CEDICT.
 
-    python3 tools/build_dict.py --download          # fetch latest CC-CEDICT, build
+    python3 tools/build_dict.py --download          # fetch latest CC-CEDICT and word frequencies, build
     python3 tools/build_dict.py --input cedict.txt  # build from a local file
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
-CC-CEDICT is CC BY-SA 4.0 — see docs/LICENSES.md.
+CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT). See docs/LICENSES.md.
 """
 import argparse
 import datetime
@@ -22,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "Packages/LiteracyKit/Sources/LiteracyKit/Resources/cedict.sqlite"
 CACHE = ROOT / "tools/.cache/cedict_1_0_ts_utf-8_mdbg.txt"
+FREQ_CACHE = ROOT / "tools/.cache/jieba_dict.txt"
+FREQ_URL = "https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt"
 CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
 
 LINE = re.compile(r"^(\S+) (\S+) \[([^\]]*)\] /(.*)/\s*$")
@@ -86,7 +88,41 @@ def parse(lines):
         yield release, (simp, trad, marked, plain(marked), json.dumps(definitions, ensure_ascii=False))
 
 
-def build(lines, out: Path):
+# Senses that only point at another entry say nothing about meaning.
+CROSS_REFERENCE = ("variant of", "old variant of", "see ", "see also", "used in", "cl:", "abbr. for",
+                   "also written", "erhua variant", "japanese variant", "taiwan pr.", "also pr.")
+
+
+def senses(definitions):
+    """Lowercase search forms of a word's senses: each ';'-separated meaning on its own, without
+    bracketed notes, a leading "to "/"a "/"an "/"the ", or cross-references.
+    'to eat; to consume (food)' -> 'eat', 'consume'."""
+    seen = []
+    for definition in definitions:
+        if definition.strip().lower().startswith(CROSS_REFERENCE):
+            continue
+        for part in definition.split(";"):
+            sense = re.sub(r"\[[^\]]*\]", "", part.strip().lower())  # pinyin notes: 只[zhi1]
+            sense = re.sub(r"\([^)]*\)", " ", sense)  # bracketed notes
+            sense = " ".join(sense.split())
+            sense = re.sub(r"^(to|a|an|the) ", "", sense).strip()
+            if sense and sense not in seen:
+                seen.append(sense)
+    return seen
+
+
+def load_frequencies(path: Path):
+    """jieba dict.txt lines are 'word count tag'; the count is the word's frequency."""
+    freq = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                freq[parts[0]] = int(parts[1])
+    return freq
+
+
+def build(lines, out: Path, frequencies=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
@@ -98,23 +134,35 @@ def build(lines, out: Path):
             traditional TEXT NOT NULL,
             pinyin TEXT NOT NULL,
             pinyin_plain TEXT NOT NULL,
-            definitions TEXT NOT NULL
+            definitions TEXT NOT NULL,
+            frequency INTEGER NOT NULL DEFAULT 0
         );
+        CREATE TABLE senses(entry_id INTEGER NOT NULL, sense TEXT NOT NULL);
         CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
     """)
     release, rows = None, []
     for rel, row in parse(lines):
         release = release or rel
         rows.append(row)
-    db.executemany(
-        "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions) VALUES (?,?,?,?,?)",
-        rows,
-    )
+    frequencies = frequencies or {}
+    for row in rows:
+        cursor = db.execute(
+            "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions, frequency) VALUES (?,?,?,?,?,?)",
+            row + (frequencies.get(row[0], 0),),
+        )
+        db.executemany("INSERT INTO senses(entry_id, sense) VALUES (?,?)",
+                       [(cursor.lastrowid, sense) for sense in senses(json.loads(row[4]))])
     db.execute("CREATE INDEX entries_simplified ON entries(simplified)")
+    db.execute("CREATE INDEX senses_sense ON senses(sense)")
+    # Whole-word and stemmed search ("eating" finds "eat"); exact and prefix use the index above.
+    db.execute("CREATE VIRTUAL TABLE sense_fts USING fts5(sense, content='senses', content_rowid='rowid', "
+               "tokenize='porter unicode61')")
+    db.execute("INSERT INTO sense_fts(rowid, sense) SELECT rowid, sense FROM senses")
     db.executemany("INSERT INTO meta VALUES (?,?)", [
         ("cedict_release", release or "unknown"),
         ("build_date", datetime.date.today().isoformat()),
         ("entry_count", str(len(rows))),
+        ("frequency_source", "jieba dict.txt" if frequencies else "none"),
     ])
     db.commit()
     db.execute("VACUUM")
@@ -127,6 +175,13 @@ def download() -> Path:
     with urllib.request.urlopen(CEDICT_URL) as r:
         CACHE.write_bytes(gzip.decompress(r.read()))
     return CACHE
+
+
+def download_frequencies() -> Path:
+    FREQ_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(FREQ_URL) as r:
+        FREQ_CACHE.write_bytes(r.read())
+    return FREQ_CACHE
 
 
 def query(word: str):
@@ -147,8 +202,10 @@ def main():
     src = download() if args.download else (args.input or CACHE)
     if not src.exists():
         sys.exit(f"no input: {src} (use --download)")
+    if args.download or not FREQ_CACHE.exists():
+        download_frequencies()
     with open(src, encoding="utf-8") as f:
-        n, release = build(f, args.output)
+        n, release = build(f, args.output, load_frequencies(FREQ_CACHE))
     size = args.output.stat().st_size / 1024 / 1024
     print(f"wrote {args.output} — {n} entries, release {release}, {size:.1f} MiB")
 

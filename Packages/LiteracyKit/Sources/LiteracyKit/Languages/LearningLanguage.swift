@@ -46,6 +46,9 @@ public protocol LearningLanguage: Sendable {
     /// A short translation of `text` from the dictionary, when it is exactly one dictionary word and
     /// the definitions are written in `native` (001-screenshot-translate-and-capture FR-042); else nil.
     func gloss(for text: String, native: Locale.Language) -> String?
+    /// Words of this language whose definitions match `meaning` (written in `definitionLanguage`),
+    /// best first, at most `limit` (004-keyboard-translate-and-capture FR-006, FR-007).
+    func words(meaning: String, limit: Int) -> [WordToken]
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?

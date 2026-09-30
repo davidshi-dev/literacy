@@ -6,15 +6,15 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 ## Phase 1: Setup
 
-- [ ] T001 Fetch jieba `dict.txt` (MIT) into `tools/.cache/`; record its licence and the frequency use in `docs/LICENSES.md`
-- [ ] T002 Extend `tools/build_dict.py`: `entries.frequency INTEGER NOT NULL DEFAULT 0`, `senses(entry_id, sense)` indexed, `sense_fts` FTS5 `tokenize='porter unicode61'`, `meta` frequency source; rebuild `Kit/Resources/cedict.sqlite`; update its docstring and `specs/001-screenshot-translate-and-capture/data-model.md` if it lists the schema
+- [x] T001 Fetch jieba `dict.txt` (MIT) into `tools/.cache/`; record its licence and the frequency use in `docs/LICENSES.md`
+- [x] T002 Extend `tools/build_dict.py`: `entries.frequency INTEGER NOT NULL DEFAULT 0`, `senses(entry_id, sense)` indexed, `sense_fts` FTS5 `tokenize='porter unicode61'`, `meta` frequency source; rebuild `Kit/Resources/cedict.sqlite`; update its docstring and `specs/001-screenshot-translate-and-capture/data-model.md` if it lists the schema
 
 ## Phase 2: Foundational (blocks every story)
 
 - [ ] T003 [P] `KitTests/StoreMigrationTests.swift` (nothing to move; moves store + `-wal` + `-shm` + `.Vocabulary_SUPPORT`; counts differ keeps legacy; group already has a store) then `Kit/Vocabulary/StoreMigration.swift` (FR-020, SC-008)
 - [ ] T004 [P] `KitTests/LanguageSettingsStoreTests.swift`: values copied once from the old defaults into the group's; then `LanguageSettingsStore.migrate(from:to:)`
 - [ ] T005 Wire the App Group: `AppServices.makeStore()` opens the group store after `StoreMigration`; `LanguageSettings` uses the group's defaults; delete the Personal-Team fallback and `VocabularyStore.local` if nothing else calls it (grep)
-- [ ] T006 [P] `KitTests/CEDICTMeaningTests.swift` (exact sense, "to " verbs, prefix, whole word, stemmed "eating", frequency order, SC-002 sample of 100 in a fixture, SC-004: a query over the full dictionary returns in < 0.2 s) then `CEDICTDictionary.words(meaning:limit:)`, `DictionaryLookup.words(meaning:limit:)` (update `FakeDictionary`), `LearningLanguage.words(meaning:limit:)` in `SimplifiedChinese` (FR-006, FR-007, FR-010)
+- [x] T006 [P] `KitTests/CEDICTMeaningTests.swift` (exact sense, "to " verbs, prefix, whole word, stemmed "eating", frequency order, SC-002 sample of 100 in a fixture, SC-004: a query over the full dictionary returns in < 0.2 s) then `CEDICTDictionary.words(meaning:limit:)`, `DictionaryLookup.words(meaning:limit:)` (update `FakeDictionary`), `LearningLanguage.words(meaning:limit:)` in `SimplifiedChinese` (FR-006, FR-007, FR-010)
 - [ ] T007 [P] `KitTests/TranslationTests.swift`: `TextTranslating` with a fake; then `Kit/Translation/TextTranslating.swift` and `AppleTranslator` conforming, reversed pair (source = native, target = learning)
 - [ ] T008 `KitTests/VocabularyStoreTests.swift`: a `.keyboard` occasion with text already in the list still adds a sighting; `NewOccasion.translation` stored; `familiarities(for:)`; then `VocabularyStore.collect` (skip duplicate text only for `.screenshot`), `NewOccasion.translation`, `familiarities(for:)` (FR-015, FR-016, FR-017)
 
