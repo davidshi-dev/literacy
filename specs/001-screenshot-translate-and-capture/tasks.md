@@ -17,4 +17,3 @@ The earlier implementation is done and tested. What remains is verification, one
 - [ ] T011 FR-043: `CapturePipeline.updates` starts `translator.warmUp()` beside the availability check, and `AppleTranslator` uses one session for both. Add an `engine` telemetry step (ready time) in `Telemetry/TelemetryEvent.swift`; `AppServices.pipeline` must not build a new translator per read.
 - [ ] T012 Delete what this leaves unused (a warm-up nobody reaches, a duplicate session) and run `swift test`.
 - [ ] T013 ⚑ Device check D5b on a release build (`quickstart.md`); record the times in `research.md` R4b. If SC-001 or SC-014 fails, report the numbers and decide with the owner.
-- [ ] T004 FR-007 has no test: add one that asserts no capture path sends the image
