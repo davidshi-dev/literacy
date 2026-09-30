@@ -1,7 +1,8 @@
 # Spec 002: Viewing Capture (Photos)
 
 **Status**: Draft. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
-collection rules), 005-language-selection.
+collection rules), 005-language-selection; sharing (US2) also needs the list in shared storage
+(004-keyboard-translate-and-capture FR-020).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -16,8 +17,7 @@ sharing from Photos or any other app; the app never browses the photo library it
 ## User Stories
 
 - **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-015.
-  Needs no shared storage, so it is not blocked.
-- **US2 (P2) Share a photo into the app**: FR-006–FR-008. Blocked on shared storage (Dependencies).
+- **US2 (P2) Share a photo into the app**: FR-006–FR-008.
 
 ## Edge Cases
 
@@ -69,6 +69,7 @@ sharing from Photos or any other app; the app never browses the photo library it
 
 ## Platform Notes (iOS)
 
-- Share sheet: a share extension (paid Apple Developer membership + App Group); memory ceiling
+- Share sheet: a share extension (needs the paid Apple Developer membership and an App Group, so the extension can reach the
+  To Learn list, dictionary and translation data); memory ceiling
   ~120 MB with the dictionary and translation model loaded.
 - In-app camera: needs camera permission and a usage description.

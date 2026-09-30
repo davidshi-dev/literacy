@@ -1,6 +1,6 @@
 # Spec 004: Keyboard Translate & Capture
 
-**Status**: Draft. Blocked until FR-020 (shared storage) can be met on the platform.
+**Status**: Draft.
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection.
 
 A second capture channel: a keyboard that finds a word in the language being learned from its
@@ -125,5 +125,4 @@ write to storage shared with its app.
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is the
   globe key.
 - Shared storage is an App Group, which needs the paid Apple Developer membership (see
-  `project.yml`). Without it the list sits in the app's own container, out of the extension's
-  reach.
+  `project.yml`); the list must live there for the extension to reach it.

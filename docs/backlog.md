@@ -34,12 +34,12 @@ Re-check whether the Action button shows a banner before doing anything here.
 
 ### `share-sheet` — Capture from the Share Sheet
 
-Share selected text or an image from any app (WeChat, Safari, Photos, Live Text) into the translate
-→ collect flow. **Blocked on the paid Developer Program membership**: a native Share extension
-needs the App Group to reach the To Learn store. Chosen design once unblocked: a native Share
-extension with its UI in the sheet (watch the ~120 MB extension memory limit with CC-CEDICT and a
-translation model loaded). Rejected: extension that opens the main app (unsupported hand-off);
-interim Shortcut in the share sheet (owner chose to wait). Filed 2026-09-28.
+Share an image from any app (WeChat, Safari, Photos) into the translate → collect flow. Now
+specified in `002-viewing-capture` (FR-006–FR-008); the paid Developer Program membership is in
+place, and the To Learn store must move to the App Group first (`004-keyboard-translate-and-capture`
+FR-020). Chosen design: a native Share extension with its UI in the sheet (watch the ~120 MB
+extension memory limit). Rejected: extension that opens the main app (unsupported hand-off); interim
+Shortcut in the share sheet. Filed 2026-09-28.
 
 ### `cad80bb9` — Some images are being picked up as text. Can the text filte…
 
