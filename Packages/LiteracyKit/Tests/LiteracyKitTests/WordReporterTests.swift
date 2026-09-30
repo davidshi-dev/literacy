@@ -11,7 +11,7 @@ struct WordReporterTests {
     let store: VocabularyStore
     let feedback = FeedbackStore(folder: FileManager.default.temporaryDirectory.appending(path: "reports-\(UUID().uuidString)"))
     var reporter: WordReporter { WordReporter(store: store, feedback: feedback, language: chinese, native: "en") }
-    let png = Crop.png(TextImage.render([("好", CGPoint(x: 10, y: 10))], size: CGSize(width: 100, height: 100)))!
+    let pixels = TextImage.render([("好", CGPoint(x: 10, y: 10))], size: CGSize(width: 100, height: 100))
 
     init() throws {
         store = try VocabularyStore.inMemory()
@@ -36,9 +36,9 @@ struct WordReporterTests {
 
     func saved() throws -> FeedbackReport { try #require(try feedback.all().first) }
 
-    @Test func notTextRemovesTheSightingAndSavesTheReportWithItsImage() throws {
+    @Test func notTextRemovesTheSightingAndSavesTheReportWithItsImage() async throws {
         let id = try sighting("咖啡")
-        try reporter.file(report(.notText, "咖啡"), occasion: id, image: png, appVersion: "t", telemetry: nil)
+        try await reporter.file(report(.notText, "咖啡"), occasion: id, image: .pixels(pixels), appVersion: "t", telemetry: nil)
 
         #expect(try store.entry(for: "咖啡", language: chinese.id) == nil)
         let r = try saved()
@@ -48,20 +48,20 @@ struct WordReporterTests {
     }
 
     /// 006-error-and-feature-reports FR-005: a word report from a capture carries the whole capture.
-    @Test func aWordReportFromACaptureAlsoCarriesTheTranslatedViewAndPassages() throws {
+    @Test func aWordReportFromACaptureAlsoCarriesTheTranslatedViewAndPassages() async throws {
         let id = try sighting("咖啡")
         let passage = CapturedPassage(text: "咖啡", translation: "coffee", rejection: nil, words: nil)
-        try reporter.file(report(.notText, "咖啡"), occasion: id, image: png, appVersion: "t", telemetry: nil,
-                          passages: [passage], translatedView: Data([7]))
+        try await reporter.file(report(.notText, "咖啡"), occasion: id, image: .pixels(pixels), appVersion: "t", telemetry: nil,
+                          passages: [passage], translatedView: .pixels(pixels))
 
         let r = try saved()
         #expect(r.passages == [passage] && r.hasTranslatedView && r.hasAttachment)
-        #expect(feedback.translatedView(for: r) == Data([7]))
+        #expect(feedback.translatedView(for: r) == Crop.png(pixels))
     }
 
-    @Test func misreadReplacesTheTextAndItsWords() throws {
+    @Test func misreadReplacesTheTextAndItsWords() async throws {
         let id = try sighting("今天咖啡")
-        try reporter.file(report(.misread, "今天咖啡", correctedText: "今天天气"), occasion: id, image: nil,
+        try await reporter.file(report(.misread, "今天咖啡", correctedText: "今天天气"), occasion: id, image: nil,
                           appVersion: "t", telemetry: nil)
 
         #expect(try store.entry(for: "咖啡", language: chinese.id) == nil)
@@ -69,18 +69,18 @@ struct WordReporterTests {
         #expect(try saved().word?.correctedText == "今天天气")
     }
 
-    @Test func aCorrectionWithNoLearnableTextIsSavedAsNotText() throws {
+    @Test func aCorrectionWithNoLearnableTextIsSavedAsNotText() async throws {
         let id = try sighting("咖啡")
-        try reporter.file(report(.misread, "咖啡", correctedText: "OK"), occasion: id, image: nil, appVersion: "t", telemetry: nil)
+        try await reporter.file(report(.misread, "咖啡", correctedText: "OK"), occasion: id, image: nil, appVersion: "t", telemetry: nil)
 
         #expect(try store.entry(for: "咖啡", language: chinese.id) == nil)
         #expect(try saved().word?.mistake == .notText)
     }
 
-    @Test func splitMovesSightingsToTheCorrectedWords() throws {
+    @Test func splitMovesSightingsToTheCorrectedWords() async throws {
         let id = try sighting("一个", words: ["一个"])
         #expect(try store.entry(for: "一个", language: chinese.id)?.sightingCount == 1)
-        try reporter.file(report(.split, "一个", split: ["一个"], correctedSplit: ["一", "个"]), occasion: id, image: nil,
+        try await reporter.file(report(.split, "一个", split: ["一个"], correctedSplit: ["一", "个"]), occasion: id, image: nil,
                           appVersion: "t", telemetry: nil)
 
         #expect(try store.entry(for: "一个", language: chinese.id) == nil)
@@ -88,31 +88,31 @@ struct WordReporterTests {
         #expect(try store.entry(for: "个", language: chinese.id)?.sightingCount == 1)
     }
 
-    @Test func aSplitThatChangesTheCharactersIsRefused() throws {
+    @Test func aSplitThatChangesTheCharactersIsRefused() async throws {
         let id = try sighting("一个", words: ["一个"])
-        #expect(throws: WordReporter.Error.splitChangesCharacters) {
-            try reporter.file(report(.split, "一个", split: ["一个"], correctedSplit: ["一", "天"]), occasion: id, image: nil,
+        await #expect(throws: WordReporter.Error.splitChangesCharacters) {
+            try await reporter.file(report(.split, "一个", split: ["一个"], correctedSplit: ["一", "天"]), occasion: id, image: nil,
                               appVersion: "t", telemetry: nil)
         }
         #expect(try store.entry(for: "一个", language: chinese.id)?.sightingCount == 1)
         #expect(try feedback.all().isEmpty)
     }
 
-    @Test func meaningChangesNothingInToLearn() throws {
+    @Test func meaningChangesNothingInToLearn() async throws {
         let id = try sighting("天气很好")
         var meaning = report(.meaning, "天气很好")
         meaning.note = "tiānqì, not tiānqi"
-        try reporter.file(meaning, occasion: id, image: nil, appVersion: "t", telemetry: nil)
+        try await reporter.file(meaning, occasion: id, image: nil, appVersion: "t", telemetry: nil)
 
         #expect(try store.entry(for: "天气", language: chinese.id)?.sightingCount == 1)
         #expect(try saved().word?.note == "tiānqì, not tiānqi")
     }
 
-    @Test func aKeyboardSightingAllowsOnlyMeaning() throws {
-        #expect(throws: WordReporter.Error.needsScreenSighting) {
-            try reporter.file(report(.notText, "咖啡"), occasion: nil, image: nil, appVersion: "t", telemetry: nil)
+    @Test func aKeyboardSightingAllowsOnlyMeaning() async throws {
+        await #expect(throws: WordReporter.Error.needsScreenSighting) {
+            try await reporter.file(report(.notText, "咖啡"), occasion: nil, image: nil, appVersion: "t", telemetry: nil)
         }
-        try reporter.file(report(.meaning, "咖啡"), occasion: nil, image: nil, appVersion: "t", telemetry: nil)
+        try await reporter.file(report(.meaning, "咖啡"), occasion: nil, image: nil, appVersion: "t", telemetry: nil)
         #expect(try feedback.all().count == 1)
     }
 }

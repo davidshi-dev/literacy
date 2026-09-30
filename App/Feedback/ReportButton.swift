@@ -12,41 +12,51 @@ struct ReportButton: View {
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
-            TelemetryWriter.app.flush()   // include the capture that just finished
-            let telemetry = try? TelemetryStore.app.recent(10)
-            draft = ReportDraft(screen: screen, telemetry: telemetry,
-                                translatedView: capture == nil ? nil : Self.snapshot(), content: capture?.reportContent())
+            // The form opens at once: the view and original are kept as they are now and encoded when
+            // the report is saved; telemetry is read off the main thread (006 FR-015).
+            draft = ReportDraft(screen: screen, translatedView: capture == nil ? nil : Self.snapshot(),
+                                content: capture?.reportContent())
         }
         .sheet(item: $draft) { draft in
             ReportView(draft: draft)
         }
     }
 
-    /// PNG of the key window, taken before the sheet covers it.
-    @MainActor static func snapshot() -> Data? {
+    /// The key window's pixels, taken before the sheet covers it. Not encoded: `ReportImage` does that later.
+    @MainActor static func snapshot() -> ReportImage? {
         guard let window = UIApplication.shared.connectedScenes
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
-        return renderer.pngData { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+        let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+        return image.cgImage.map(ReportImage.pixels)
     }
 }
 
 struct ReportDraft: Identifiable {
     let id = UUID()
     let screen: String
-    let telemetry: [TelemetrySnapshotEntry]?
-    let translatedView: Data?
+    let translatedView: ReportImage?
     /// Nil when no capture is showing: the report then has no images or text.
     let content: ReportCapture?
+    /// What the description starts as (the recovery screen's error text).
+    var description = ""
 }
 
 struct ReportView: View {
     let draft: ReportDraft
     @Environment(\.dismiss) private var dismiss
     @State private var kind: FeedbackReport.Kind = .bug
-    @State private var description = ""
+    @State private var description: String
     @State private var expected = ""
     @State private var error: String?
+    @State private var saving = false
+    /// Read off the main thread once the form is open, so opening never waits for it.
+    @State private var telemetry: [TelemetrySnapshotEntry]?
+
+    init(draft: ReportDraft) {
+        self.draft = draft
+        _description = State(initialValue: draft.description)
+    }
 
     var body: some View {
         NavigationStack {
@@ -78,31 +88,35 @@ struct ReportView: View {
                 }
                 Section {
                     LabeledContent("Screen", value: draft.screen)
-                    ForEach(draft.telemetry ?? [], id: \.self) { entry in
+                    ForEach(telemetry ?? [], id: \.self) { entry in
                         Text(entry.summary).font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
+            .task { telemetry = await TelemetryWriter.app.recent(10) }
             .navigationTitle("Report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .disabled(description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Save") { Task { await save() } }
+                        .disabled(saving || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
     }
 
-    private func save() {
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        let telemetry = if let telemetry { telemetry } else { await TelemetryWriter.app.recent(10) }
         var report = FeedbackReport(kind: kind, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
                                     expected: kind == .bug && !expected.isEmpty ? expected : nil,
-                                    screen: draft.screen, appVersion: AppVersion.current, telemetry: draft.telemetry)
+                                    screen: draft.screen, appVersion: AppVersion.current, telemetry: telemetry)
         report.passages = draft.content?.passages
         do {
-            try FeedbackStore.app.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
+            try await FeedbackStore.app.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
             dismiss()
         } catch {
             self.error = "Couldn't save: \(error.localizedDescription)"

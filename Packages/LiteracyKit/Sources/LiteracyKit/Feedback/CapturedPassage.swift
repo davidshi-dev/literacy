@@ -31,9 +31,9 @@ public struct CapturedWord: Codable, Hashable, Sendable {
 /// The capture-derived part of a report (006-error-and-feature-reports FR-005): the passages and the original screenshot.
 public struct ReportCapture: Sendable {
     public let passages: [CapturedPassage]
-    public let original: Data?
+    public let original: ReportImage?
 
-    public init(passages: [CapturedPassage], original: Data?) {
+    public init(passages: [CapturedPassage], original: ReportImage?) {
         self.passages = passages
         self.original = original
     }
