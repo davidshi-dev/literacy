@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Draft. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
+**Status**: Approved. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
 collection rules), 005-language-selection; sharing (US2) also needs the list in shared storage
 (004-keyboard-translate-and-capture FR-020).
 
