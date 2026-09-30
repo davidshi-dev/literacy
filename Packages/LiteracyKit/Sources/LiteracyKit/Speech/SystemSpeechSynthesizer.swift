@@ -4,11 +4,19 @@ import AVFoundation
 /// user asked to hear it (010-speak-words FR-005), and works offline (FR-011).
 @MainActor
 public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpeechSynthesizerDelegate {
-    private let synthesizer = AVSpeechSynthesizer()
+    private var synthesizer = AVSpeechSynthesizer()
     private var finishers: [ObjectIdentifier: @MainActor () -> Void] = [:]
 
     public override init() {
         super.init()
+        synthesizer.delegate = self
+    }
+
+    /// A stopped synthesizer can drop the utterance queued right after the stop, so each speech gets
+    /// a fresh one.
+    private func freshSynthesizer() {
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
         synthesizer.delegate = self
     }
 
@@ -17,6 +25,7 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
     }
 
     public func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+        freshSynthesizer()
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
@@ -35,7 +44,8 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
     private func finished(_ utterance: ObjectIdentifier) {
         finishers.removeValue(forKey: utterance)?()
         #if os(iOS)
-        if !synthesizer.isSpeaking {
+        // The previous speech ends after the next has begun; only the last one releases the session.
+        if finishers.isEmpty {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         #endif
