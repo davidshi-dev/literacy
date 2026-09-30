@@ -68,11 +68,29 @@ struct KeyboardSessionTests {
         let session = session()
         type("train", into: session)
         #expect(session.composition == "train")
-        session.delete()
+        #expect(session.backspace() == nil)
         #expect(session.composition == "trai")
-        session.delete(); session.delete(); session.delete(); session.delete(); session.delete()
+        for _ in 0..<4 { _ = session.backspace() }
         #expect(session.composition.isEmpty)
         #expect(session.suggestions.isEmpty)
+    }
+
+    // MARK: Keys with nothing composed act on the host field
+
+    @Test func withNothingComposedSpaceBackspaceAndReturnEditTheHostField() {
+        let session = session()
+        #expect(session.space() == .insert(" "))
+        #expect(session.backspace() == .deleteBackward)
+        #expect(session.returnKey() == .insert("\n"))
+        #expect(session.composition.isEmpty)
+    }
+
+    @Test func symbolsAreInsertedDirectlyAfterAnyTypedText() {
+        let session = session()
+        #expect(session.symbol("7") == [.insert("7")])
+        type("hi", into: session)
+        #expect(session.symbol("!") == [.insert("hi"), .insert("!")])
+        #expect(session.composition.isEmpty)
     }
 
     @Test func wordSuggestionsFollowEveryKeystroke() {
@@ -89,7 +107,7 @@ struct KeyboardSessionTests {
     @Test func spaceExtendsTheCompositionSoMultiWordMeaningsCanBeTyped() {
         let session = session()
         type("train", into: session)
-        session.type(" ")
+        #expect(session.space() == nil)
         type("station", into: session)
         #expect(session.composition == "train station")
         #expect(session.suggestions.first?.text == "火车站")
@@ -98,7 +116,7 @@ struct KeyboardSessionTests {
     @Test func returnInsertsTheTypedTextAndClearsTheBar() {
         let session = session()
         type("train st", into: session)
-        #expect(session.commitTyped() == "train st")
+        #expect(session.returnKey() == .insert("train st"))
         #expect(session.composition.isEmpty)
         #expect(session.suggestions.isEmpty)
         #expect(collector.collected.isEmpty, "typed text is not collected")
@@ -109,7 +127,7 @@ struct KeyboardSessionTests {
         type("qzxvkj", into: session)
         #expect(session.suggestions.isEmpty)
         #expect(session.status == .noMatch)
-        #expect(session.commitTyped() == "qzxvkj")
+        #expect(session.returnKey() == .insert("qzxvkj"))
     }
 
     @Test func directionLabelNamesTheDefinitionLanguageOnlyWhenItDiffersFromTheNativeOne() {

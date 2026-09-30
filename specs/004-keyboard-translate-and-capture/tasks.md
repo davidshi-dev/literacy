@@ -22,23 +22,23 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 - [x] T009 [US1] `KitTests/KeyboardSessionTests.swift`: composition and delete; space extends, return returns typed text (FR-009); word suggestions per keystroke (FR-006); phrase gets a translation after the pause and a late one never replaces newer suggestions; missing pack gives `.translationUnavailable`; no match gives `.noMatch`; `directionLabel` (FR-010); `definitions(of:)` (FR-008)
 - [x] T010 [US1] `Kit/Keyboard/KeyboardSession.swift`, `Suggestion.swift` per `contracts/keyboard-session.md`
-- [ ] T011 [US1] Add target `LiteracyKeyboard` to `project.yml` (extension, `RequestsOpenAccess: true`, App Group entitlement, `Keyboard/` sources, embedded in `Literacy`); `xcodegen generate`; build signed
+- [x] T011 [US1] Add target `LiteracyKeyboard` to `project.yml` (extension, `RequestsOpenAccess: true`, App Group entitlement, `Keyboard/` sources, embedded in `Literacy`); `xcodegen generate`; build signed
 - [ ] T015 [US1] Device spike right after T011 builds: a bare keyboard with one button that translates a fixed phrase, for D1 and the memory half of D2; if D1 fails, stop and tell the owner before T012
-- [ ] T012 [US1] `Keyboard/KeyboardViewController.swift`: hosts the SwiftUI view, inserts `choose`/`commitTyped` text through `textDocumentProxy`, globe key via `handleInputModeList`, reads `hasFullAccess` (FR-001, FR-018)
-- [ ] T013 [US1] `Keyboard/KeyboardView.swift`: QWERTY, shift, delete repeating on hold, space, return, numbers/symbols layer, composition bar, suggestion strip with long-press (FR-003, FR-004, FR-008)
-- [ ] T014 [US1] Pair follows settings each time the keyboard appears (FR-005); extend `NoNetworkTests` to scan `Keyboard/` (FR-023)
+- [x] T012 [US1] `Keyboard/KeyboardViewController.swift`: hosts the SwiftUI view, inserts `choose`/`commitTyped` text through `textDocumentProxy`, globe key via `handleInputModeList`, reads `hasFullAccess` (FR-001, FR-018)
+- [x] T013 [US1] `Keyboard/KeyboardView.swift`: QWERTY, shift, delete repeating on hold, space, return, numbers/symbols layer, composition bar, suggestion strip with long-press (FR-003, FR-004, FR-008)
+- [x] T014 [US1] Pair follows settings each time the keyboard appears (FR-005); extend `NoNetworkTests` to scan `Keyboard/` (FR-023)
 
 ## Phase 4: US2 (P2) Inserted words are collected into To Learn
 
 - [x] T016 [US2] `KitTests/CollectorTests.swift`: keyboard occasion has the inserted text, reading, typed text as translation, no crop, one entry per learnable word, unlearnable words skipped; then `Collector.occasion(inserting:typed:language:at:)` (FR-015, FR-016)
 - [x] T017 [US2] `KitTests/KeyboardSessionTests.swift`: `choose` collects; collector nil or throwing still returns the text and sets `.notSaving` once per session; familiarity shown on word suggestions; nothing else stored (FR-017, FR-018, FR-019, FR-024)
 - [x] T018 [US2] Collect in `KeyboardSession.choose` through `KeyboardCollecting`; `VocabularyStore` conforms via a small adapter in `Kit/Keyboard/`
-- [ ] T019 [US2] Keyboard marks a newly collected word briefly (FR-017) in `Keyboard/KeyboardView.swift`
-- [ ] T020 [US2] `App/ToLearn/EntryDetailView.swift` and the To Learn list: keyboard examples show inserted text, reading, typed text, keyboard marker, date, no image; list refetches when the app becomes active (FR-021, FR-022)
+- [x] T019 [US2] Keyboard marks a newly collected word briefly (FR-017) in `Keyboard/KeyboardView.swift`
+- [x] T020 [US2] `App/ToLearn/EntryDetailView.swift` and the To Learn list: keyboard examples show inserted text, reading, typed text, keyboard marker, date, no image; list refetches when the app becomes active (FR-021, FR-022)
 
 ## Phase 5: US4 (P4) Keyboard setup
 
-- [ ] T021 [US4] `App/Setup/SetupView.swift`: keyboard step (how to enable, why Full Access, nothing leaves the phone, link to Settings, complete when the keyboard is among the active input modes, reachable after setup) (FR-026)
+- [x] T021 [US4] `App/Setup/SetupView.swift`: keyboard step (how to enable, why Full Access, nothing leaves the phone, link to Settings, complete when the keyboard is among the active input modes, reachable after setup) (FR-026)
 
 ## Phase 6: Polish
 

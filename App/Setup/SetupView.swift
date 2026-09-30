@@ -10,6 +10,8 @@ struct SetupView: View {
     @AppStorage("setup.shortcutCreated") private var shortcutCreated = false
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
+    @State private var keyboardEnabled = KeyboardStatus.isEnabled
+    @Environment(\.scenePhase) private var scenePhase
     @State private var benchmark = ""
     @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.openURL) private var openURL
@@ -35,6 +37,12 @@ struct SetupView: View {
                         Text("Translation runs on your iPhone, so it needs this language pack. Without it you'll see the original text only.")
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
+                    step(done: keyboardEnabled, title: "4. Add the literacy keyboard") {
+                        Text("Type a word or sentence in \(languages.nativeName) and tap the \(languages.learningName) suggestion. Settings → General → Keyboard → Keyboards → Add New Keyboard → literacy, then open it and turn on **Allow Full Access**.")
+                        Text("Full Access lets the keyboard save the words you insert into your To Learn list. Nothing you type leaves your iPhone. Without it the keyboard still suggests words, but saves none.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+                    }
                 }
                 if debugMode {
                 Section("Debug") {
@@ -47,6 +55,9 @@ struct SetupView: View {
                     }
                 }
                 }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { keyboardEnabled = KeyboardStatus.isEnabled }
             }
             .navigationTitle("Set up literacy")
             .toolbar {

@@ -17,10 +17,13 @@ public final class KeyboardSession {
     public private(set) var lastCollection: CollectionSummary? // for the brief "new word" marker (FR-017)
     public var directionLabel: String?                         // "English → Chinese" (FR-010)
 
-    public func type(_ text: String)                           // letter or space (FR-009)
-    public func delete()
-    /// Return: the typed text to write, clearing the bar (FR-009).
-    public func commitTyped() -> String
+    public enum HostEdit: Equatable { case insert(String), deleteBackward }
+
+    public func type(_ text: String)                           // a letter joins the composition
+    public func space() -> HostEdit?                           // extends the composition (FR-009)
+    public func backspace() -> HostEdit?                       // composition first, then the host field
+    public func returnKey() -> HostEdit                        // inserts the typed text as it is (FR-009)
+    public func symbol(_ text: String) -> [HostEdit]           // numbers and symbols insert directly
     /// Tap: the text to write; collects its words (FR-015, FR-016). Clears the bar.
     public func choose(_ suggestion: Suggestion) -> String
 }

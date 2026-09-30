@@ -31,6 +31,7 @@ targets:
       - App
     dependencies:
       - package: LiteracyKit
+      - target: LiteracyKeyboard
     entitlements:
       path: App/Resources/Literacy.entitlements
       properties:
@@ -50,6 +51,37 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+
+  LiteracyKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: Keyboard/LiteracyKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.keyboard
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: true
 
   LiteracyUITests:
     type: bundle.ui-testing

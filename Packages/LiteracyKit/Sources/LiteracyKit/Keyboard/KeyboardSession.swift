@@ -51,20 +51,45 @@ public final class KeyboardSession {
         self.debounce = debounce
     }
 
-    /// A letter or a space; a space extends the composition (FR-009).
+    /// A change the host field must make.
+    public enum HostEdit: Equatable, Sendable {
+        case insert(String)
+        case deleteBackward
+    }
+
+    /// A letter: it joins the composition.
     public func type(_ text: String) {
         composition += text
         refresh()
     }
 
-    public func delete() {
-        guard !composition.isEmpty else { return }
-        composition.removeLast()
-        refresh()
+    /// Space extends the composition so multi-word meanings can be typed (FR-009); with nothing
+    /// composed it is an ordinary space.
+    public func space() -> HostEdit? {
+        guard !composition.isEmpty else { return .insert(" ") }
+        type(" ")
+        return nil
     }
 
-    /// Return: the typed text, to be inserted as it is. Nothing is collected.
-    public func commitTyped() -> String {
+    /// Deletes from the composition, or from the host field when nothing is composed.
+    public func backspace() -> HostEdit? {
+        guard !composition.isEmpty else { return .deleteBackward }
+        composition.removeLast()
+        refresh()
+        return nil
+    }
+
+    /// Return inserts the typed text as it is, and collects nothing (FR-009).
+    public func returnKey() -> HostEdit {
+        .insert(composition.isEmpty ? "\n" : commitTyped())
+    }
+
+    /// Numbers and symbols go straight to the host field, after any typed text.
+    public func symbol(_ text: String) -> [HostEdit] {
+        (composition.isEmpty ? [] : [.insert(commitTyped())]) + [.insert(text)]
+    }
+
+    private func commitTyped() -> String {
         let text = composition
         clear()
         return text

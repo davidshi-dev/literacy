@@ -12,6 +12,7 @@ struct ToLearnListView: View {
     @State private var showSetup = false
     @State private var showAbout = false
     @AppStorage(DebugMode.key) private var debugMode = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showReports = false
     @State private var showLanguages = false
 
@@ -74,6 +75,8 @@ struct ToLearnListView: View {
         .onChange(of: query) { reload() }
         .onChange(of: familiarity) { reload() }
         .onChange(of: sort) { reload() }
+        // The keyboard adds words while the app is in the background (004-keyboard-translate-and-capture FR-022).
+        .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
         .onChange(of: services.languages.pair) { reload() }
     }
