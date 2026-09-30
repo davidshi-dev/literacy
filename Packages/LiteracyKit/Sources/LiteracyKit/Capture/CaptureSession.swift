@@ -3,6 +3,21 @@ import Foundation
 import Observation
 import os
 
+/// One passage as the overlay draws it (001-screenshot-translate-and-capture FR-048): its own observable value, so a
+/// translation or a correction redraws this passage only. Its box never changes (008-recognition-quality FR-024).
+@MainActor @Observable
+public final class PassageModel: Identifiable {
+    public nonisolated let id: Passage.ID
+    public nonisolated let boundingBox: CGRect
+    public internal(set) var passage: Passage
+
+    init(_ passage: Passage) {
+        id = passage.id
+        boundingBox = passage.boundingBox
+        self.passage = passage
+    }
+}
+
 /// One screenshot from capture to To Learn, shared by every way of showing it (the full-screen
 /// overlay and the card over the source app): recognize and translate (streamed), prepare each
 /// passage (crop, reading, words), collect every word into To Learn (001-screenshot-translate-and-capture FR-021), save the
@@ -23,11 +38,25 @@ public final class CaptureSession {
     }
 
     public private(set) var state: State = .loading
+    /// One model per recognized passage, made when they are first shown; a change redraws only its
+    /// passage, at most every 100 ms (001-screenshot-translate-and-capture FR-048). `state` holds the same passages.
+    public private(set) var passageModels: [PassageModel] = []
     /// True while translations are still streaming in.
     public private(set) var translating = false
     /// Set once every word on the screen has been collected into To Learn.
     public private(set) var summary: CollectionSummary?
     public private(set) var collectError: String?
+    /// Translation stopped with an error after passages were shown (FR-053): they stay on screen.
+    /// `retranslate()` is the retry. Cleared when a retry starts.
+    public private(set) var error: String?
+    /// Passages the owner tapped to keep whose translation failed (FR-054); `accept(_:)` retries.
+    public private(set) var failedAccepts: Set<Passage.ID> = []
+    /// Kept passages translated out of all kept passages, for "12 of 15 translated" (FR-054).
+    public var translationProgress: (done: Int, total: Int) {
+        guard case .ready(let passages, _) = state else { return (0, 0) }
+        let kept = passages.filter(\.isKept)
+        return (kept.count { $0.translation != nil }, kept.count)
+    }
     public private(set) var prepared: [Passage.ID: Prepared] = [:]
     /// Each passage's words as collected, then as corrected in the word sheet (001-screenshot-translate-and-capture research R3).
     public var tokens: [Passage.ID: [WordToken]] = [:]
@@ -55,6 +84,13 @@ public final class CaptureSession {
     @ObservationIgnored private var started = false
     /// Passages the owner tapped to keep (008-recognition-quality FR-004), re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
+    @ObservationIgnored private var models: [Passage.ID: PassageModel] = [:]
+    @ObservationIgnored private var staged: [Passage.ID: Passage] = [:]
+    @ObservationIgnored private var lastRedraw = ContinuousClock.now - .seconds(1)
+    @ObservationIgnored private var redraw: Task<Void, Never>?
+    /// Times the models were updated, for tests of the coalescing.
+    @ObservationIgnored private(set) var redraws = 0
+    static let redrawInterval = Duration.milliseconds(100)
 
     public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
                 store: VocabularyStore, telemetry: CaptureTelemetry) {
@@ -83,11 +119,13 @@ public final class CaptureSession {
         translating = true
         defer {
             translating = false
+            redrawNow()
             onUpdate?()
         }
         do {
             for try await update in pipeline.updates(
-                on: image, onStep: telemetry.add, onFirstTranslation: telemetry.firstTranslation,
+                on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
+                onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
                 onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
             ) {
                 switch update {
@@ -97,72 +135,92 @@ public final class CaptureSession {
                         telemetry.recognized(passages)
                         collect(passages.filter(\.isKept))
                     }
-                    state = .ready(merged(passages), translationAvailability: availability)
+                    show(merged(passages), availability)
                 }
                 onUpdate?()
             }
         } catch {
-            state = .failed(error.localizedDescription)
+            fail(error)
         }
     }
 
-    /// Translates the passages again, after the language pack has been downloaded. Recorded as
-    /// another translate step of the same capture.
+    /// Translates the kept passages that have no translation: after the language pack has been
+    /// downloaded, or as the retry of a translation that stopped or left some out (FR-053, FR-054).
+    /// Recorded as another translate step of the same capture.
     public func retranslate() async {
         guard case .ready(let passages, _) = state else { return }
         let telemetry = telemetry
+        error = nil
         defer { recordTranslations() }
         defer { refreshTimings() }
         translating = true
         defer {
             translating = false
+            redrawNow()
             onUpdate?()
         }
         do {
             for try await update in pipeline.retranslate(
-                passages, onStep: telemetry.add,
+                passages.filter { $0.isKept && $0.translation == nil }, onStep: telemetry.add,
                 onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
             ) {
-                if case .ready(let passages, let availability) = update {
-                    state = .ready(merged(passages), translationAvailability: availability)
+                if case .ready(let translated, let availability) = update {
+                    showTranslations(of: translated, availability)
                     onUpdate?()
                 }
             }
         } catch {
-            state = .failed(error.localizedDescription)
+            fail(error)
         }
     }
 
     /// Keeps a passage that was rejected as a picture (008-recognition-quality FR-004): translates it and adds its
-    /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage.
+    /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage, except
+    /// to translate again one whose translation failed (FR-054).
     public func accept(_ id: Passage.ID) async {
         guard case .ready(let passages, let availability) = state,
-              let index = passages.firstIndex(where: { $0.id == id }), !passages[index].isKept else { return }
-        let passage = passages[index]
-        accepted.insert(id)
-        telemetry.accepted(at: index)
-        state = .ready(merged(passages), translationAvailability: availability)
-        onUpdate?()
-        var kept = passage
+              let index = passages.firstIndex(where: { $0.id == id }) else { return }
+        let retry = failedAccepts.contains(id)
+        guard !passages[index].isKept || retry else { return }
+        failedAccepts.remove(id)
+        var kept = passages[index]
         kept.rejection = nil
-        collect([kept])
+        if !retry {
+            accepted.insert(id)
+            telemetry.accepted(at: index)
+            show(merged(passages), availability)
+            redrawNow()
+            onUpdate?()
+            collect([kept])
+        }
         let telemetry = telemetry
         do {
             for try await update in pipeline.retranslate(
                 [kept], onStep: telemetry.add,
                 onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
             ) {
-                guard case .ready(let translated, let availability) = update,
-                      case .ready(let current, _) = state else { continue }
-                let translation = translated.first?.translation
-                state = .ready(current.map { $0.id == id ? Self.with(translation, $0) : $0 },
-                               translationAvailability: availability)
+                guard case .ready(let translated, let availability) = update else { continue }
+                showTranslations(of: translated, availability)
+                redrawNow()
                 onUpdate?()
             }
         } catch {
-            // Recorded by the pipeline; the passage stays untranslated.
+            // Recorded by the pipeline. The passage stays kept and untranslated, with a retry.
+            if !Task.isCancelled && !(error is CancellationError) { failedAccepts.insert(id) }
+            onUpdate?()
         }
         recordTranslations()
+    }
+
+    /// Translation stopped with `error`: what is on screen stays, with a banner (FR-053); before
+    /// anything was shown, the capture has failed.
+    private func fail(_ error: Error) {
+        guard !Task.isCancelled, !(error is CancellationError) else { return }
+        if case .ready = state {
+            self.error = error.localizedDescription
+        } else {
+            state = .failed(error.localizedDescription)
+        }
     }
 
     /// `incoming` with the owner's taps applied: an accepted passage stays kept and keeps the
@@ -182,10 +240,83 @@ public final class CaptureSession {
         }
     }
 
-    private static func with(_ translation: String?, _ passage: Passage) -> Passage {
-        var passage = passage
-        passage.translation = translation ?? passage.translation
-        return passage
+    /// The translations in `translated`, put on the passages already shown; nothing else changes.
+    private func showTranslations(of translated: [Passage], _ availability: TranslationAvailability) {
+        guard case .ready(let current, _) = state else { return }
+        let translations = Dictionary(uniqueKeysWithValues: translated.map { ($0.id, $0.translation) })
+        show(current.map { passage in
+            var passage = passage
+            passage.translation = translations[passage.id].flatMap { $0 } ?? passage.translation
+            return passage
+        }, availability)
+    }
+
+    /// Makes `passages` the state. Only passages that differ are handed to their models, at most every
+    /// 100 ms (FR-048); one whose text differs is a re-read's correction and is applied to To Learn
+    /// once collection has finished (008-recognition-quality FR-026, FR-028).
+    private func show(_ passages: [Passage], _ availability: TranslationAvailability) {
+        let previous: [Passage.ID: Passage]
+        if case .ready(let current, _) = state {
+            previous = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
+        } else {
+            previous = [:]
+        }
+        state = .ready(passages, translationAvailability: availability)
+        guard !models.isEmpty else {
+            passageModels = passages.map(PassageModel.init)
+            models = Dictionary(uniqueKeysWithValues: passageModels.map { ($0.id, $0) })
+            return
+        }
+        for passage in passages where previous[passage.id] != passage {
+            staged[passage.id] = passage
+            if let old = previous[passage.id], old.text != passage.text { applyCorrection(passage) }
+        }
+        scheduleRedraw()
+    }
+
+    private func scheduleRedraw() {
+        guard !staged.isEmpty, redraw == nil else { return }
+        let wait = Self.redrawInterval - (ContinuousClock.now - lastRedraw)
+        guard wait > .zero else { return redrawNow() }
+        redraw = Task {
+            try? await Task.sleep(for: wait)
+            redrawNow()
+        }
+    }
+
+    /// Hands every staged passage to its model now.
+    private func redrawNow() {
+        redraw?.cancel()
+        redraw = nil
+        guard !staged.isEmpty else { return }
+        for (id, passage) in staged { models[id]?.passage = passage }
+        staged = [:]
+        lastRedraw = .now
+        redraws += 1
+    }
+
+    /// A re-read changed this passage's text: its sighting gets the new text, words, reading and
+    /// translation, after collection has finished so the sighting exists (008-recognition-quality FR-028), whatever
+    /// the owner has done with the passage since (FR-029).
+    private func applyCorrection(_ passage: Passage) {
+        let (language, native, store, telemetry) = (language, native, store, telemetry)
+        let previous = collecting
+        collecting = Task {
+            await previous?.value
+            let prepared = await Task.detached(priority: .userInitiated) {
+                Collector.prepare(passage.text, language: language)
+            }.value
+            do {
+                try store.replaceText(occasion: passage.id, with: passage.text, words: prepared.words,
+                                      reading: prepared.reading, language: language.id, native: native)
+            } catch {
+                telemetry.record(error, stage: "replaceText")
+            }
+            tokens[passage.id] = prepared.words
+            self.prepared[passage.id] = Prepared(cropJPEG: self.prepared[passage.id]?.cropJPEG, reading: prepared.reading)
+            recordTranslations()
+            onUpdate?()
+        }
     }
 
     /// A passage's picture-filter numbers as recorded (008-recognition-quality FR-007), for a word report.
@@ -219,17 +350,20 @@ public final class CaptureSession {
         let previous = collecting
         collecting = Task {
             await previous?.value
+            let preparing = telemetry.elapsed
             let occasions = await Task.detached(priority: .userInitiated) {
                 await Collector.occasions(for: passages, in: image, language: language)
             }.value
             let crops = occasions.count { $0.cropJPEG != nil }
             telemetry.add(TelemetryStep(.crop, crops == occasions.count ? .succeeded : .partial,
-                                        at: telemetry.elapsed, done: crops, total: occasions.count))
+                                        at: telemetry.elapsed, took: telemetry.elapsed - preparing,
+                                        done: crops, total: occasions.count))
             for occasion in occasions {
                 prepared[occasion.id] = Prepared(cropJPEG: occasion.cropJPEG, reading: occasion.reading)
                 tokens[occasion.id] = occasion.words
             }
             onUpdate?()
+            let saving = telemetry.elapsed
             do {
                 var summary = try store.collect(occasions, language: language, native: native)
                 if let earlier = self.summary {
@@ -237,11 +371,12 @@ public final class CaptureSession {
                 }
                 self.summary = summary
                 telemetry.collected(summary)
-                telemetry.add(TelemetryStep(.collect, .succeeded, at: telemetry.elapsed, done: summary.words))
+                telemetry.add(TelemetryStep(.collect, .succeeded, at: telemetry.elapsed, took: telemetry.elapsed - saving,
+                                            done: summary.words))
                 recordTranslations()
             } catch {
                 collectError = "Couldn't add words: \(error.localizedDescription)"
-                telemetry.add(TelemetryStep(.collect, .failed, at: telemetry.elapsed,
+                telemetry.add(TelemetryStep(.collect, .failed, at: telemetry.elapsed, took: telemetry.elapsed - saving,
                                             note: String(describing: type(of: error))))
                 telemetry.record(error, stage: "collect")
             }

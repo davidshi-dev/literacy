@@ -21,7 +21,7 @@ struct RereadingRecognizer: TextRecognizing {
     let corrected: String
     var delay: Duration = .zero
     var hang = false
-    var cancelled = Flag()
+    let cancelled = Flag()
     func passages(in image: CGImage) async throws -> [Passage] { result }
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         do {
@@ -44,6 +44,22 @@ struct RereadingRecognizer: TextRecognizing {
     }
 }
 
+struct TranslatorFailure: Error {}
+
+/// How many more times a fake may fail.
+final class Budget: Sendable {
+    private let lock: OSAllocatedUnfairLock<Int>
+    init(_ count: Int) { lock = OSAllocatedUnfairLock(initialState: count) }
+    func arm(_ count: Int) { lock.withLock { $0 = count } }
+    func take() -> Bool {
+        lock.withLock { count in
+            guard count > 0 else { return false }
+            count -= 1
+            return true
+        }
+    }
+}
+
 final class Flag: Sendable {
     private let lock = OSAllocatedUnfairLock(initialState: false)
     var isSet: Bool { lock.withLock { $0 } }
@@ -59,12 +75,17 @@ struct FakeTranslator: PassageTranslating {
     var hangAfter: Int?
     /// Wait this long before each translation.
     var delay: Duration?
+    /// Throw `TranslatorFailure` after this many translations, in as many calls as `failures` allows.
+    var failAfter: Int?
+    var failures = Budget(0)
     /// Never answer the availability check, or the stored-translation lookup.
     var hangAvailability = false
     var hangLookup = false
 
     init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil,
-         hangAvailability: Bool = false, hangLookup: Bool = false) {
+         hangAvailability: Bool = false, hangLookup: Bool = false, failAfter: Int? = nil, failures: Int = 0) {
+        self.failAfter = failAfter
+        self.failures = Budget(failures)
         self.hangAvailability = hangAvailability
         self.hangLookup = hangLookup
         self.status = status
@@ -89,6 +110,9 @@ struct FakeTranslator: PassageTranslating {
                     if let hangAfter, i >= hangAfter {
                         try? await Task.sleep(for: .seconds(60))
                         return continuation.finish(throwing: CancellationError())
+                    }
+                    if let failAfter, i >= failAfter, failures.take() {
+                        return continuation.finish(throwing: TranslatorFailure())
                     }
                     if let delay { try? await Task.sleep(for: delay) }
                     continuation.yield((p.id, "EN:" + p.text))

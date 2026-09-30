@@ -11,11 +11,17 @@ public enum Collector {
     public static func occasions(for passages: [Passage], in image: CGImage, language: any LearningLanguage,
                                  at date: Date = .now) async -> [NewOccasion] {
         await BoundedConcurrency.map(passages, limit: maxConcurrent) { passage in
-            let words = language.segmenter.words(in: passage.text)
+            let (words, reading) = prepare(passage.text, language: language)
             return NewOccasion(id: passage.id, text: passage.text,
-                               reading: language.sentenceReading(of: passage.text, words: words),
+                               reading: reading,
                                cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
                                origin: .screenshot, capturedAt: date, words: words)
         }
+    }
+
+    /// A passage's words and sentence reading: what collection stores, and what a corrected passage is given.
+    public static func prepare(_ text: String, language: any LearningLanguage) -> (words: [WordToken], reading: String?) {
+        let words = language.segmenter.words(in: text)
+        return (words, language.sentenceReading(of: text, words: words))
     }
 }
