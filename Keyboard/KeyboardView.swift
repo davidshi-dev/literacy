@@ -6,8 +6,8 @@ import SwiftUI
 /// nothing. Only the bar reads the session, so a keystroke redraws it and not the keys (SC-004).
 struct KeyboardView: View {
     static let space = "keyboard"
-    /// Bar 44 + top 10 + four rows of 46 + three gaps of 11 + bottom 6.
-    static let height: CGFloat = 277
+    /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
+    static let height: CGFloat = 249
 
     let session: KeyboardSession
     let feedback: KeyFeedback
@@ -21,7 +21,7 @@ struct KeyboardView: View {
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     SuggestionBar(session: session, feedback: feedback, apply: apply)
-                        .frame(height: 44)
+                        .frame(height: 36)
                     KeyGrid(session: session, feedback: feedback, apply: apply, nextKeyboard: nextKeyboard,
                             pressed: $pressed)
                 }
@@ -37,10 +37,10 @@ struct KeyboardView: View {
 /// The system keyboard's colours, light and dark.
 private enum KeyColor {
     static let letter = dynamic(light: .white, dark: UIColor(white: 1, alpha: 0.3))
-    static let special = dynamic(light: UIColor(red: 172 / 255, green: 177 / 255, blue: 186 / 255, alpha: 1),
-                                 dark: UIColor(white: 1, alpha: 0.15))
+    /// White like the letters in light appearance, as the system's are.
+    static let special = dynamic(light: .white, dark: UIColor(white: 1, alpha: 0.15))
     static let popup = dynamic(light: .white, dark: UIColor(white: 0.42, alpha: 1))
-    static let shadow = Color.black.opacity(0.3)
+    static let shadow = Color.black.opacity(0.15)
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
@@ -92,7 +92,7 @@ private struct SuggestionBar: View {
 
     /// Tapping it inserts what was typed, as the system's first slot does.
     private var typed: some View {
-        Text("\u{201C}\(session.composition)\u{201D}")
+        Text(session.composition)
             .font(.system(size: 17)).lineLimit(1)
             .padding(.horizontal, 14).frame(minWidth: 90, maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -179,15 +179,15 @@ private struct KeyGrid: View {
             if layer == .letters { letterRows } else { numberRows }
             bottomRow
         }
-        .padding(.horizontal, 3)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 6)
+        .padding(.top, 5)
+        .padding(.bottom, 3)
     }
 
     private var letterRows: some View {
         VStack(spacing: 11) {
             row("qwertyuiop")
-            row("asdfghjkl").padding(.horizontal, 17)
+            row("asdfghjkl").padding(.horizontal, 20)
             HStack(spacing: 14) {
                 shift
                 row("zxcvbnm")
@@ -201,7 +201,7 @@ private struct KeyGrid: View {
             symbols("1234567890")
             symbols("-/:;()$&@\"")
             HStack(spacing: 14) {
-                Spacer().frame(width: 46)
+                Spacer().frame(width: 45)
                 symbols(".,?!'")
                 delete
             }
@@ -210,16 +210,16 @@ private struct KeyGrid: View {
 
     private var bottomRow: some View {
         HStack(spacing: 6) {
-            special(layer == .letters ? "123" : "ABC") { layer = layer == .letters ? .numbers : .letters }
-                .frame(width: 44)
-            if let nextKeyboard { special("globe", action: nextKeyboard).frame(width: 44) }
+            special(text: layer == .letters ? "123" : "ABC") { layer = layer == .letters ? .numbers : .letters }
+                .frame(width: 93)
+            if let nextKeyboard { special(symbol: "globe", action: nextKeyboard).frame(width: 44) }
             KeyTouch(kind: .letter, pressedKind: .special, feedback: feedback, pressed: $pressed,
                      action: { if let edit = session.space() { apply(edit) } }) {
-                Text("space").font(.system(size: 16))
+                Color.clear
             }
-            special("return") { apply(session.returnKey()) }.frame(width: 92)
+            special(text: "return") { apply(session.returnKey()) }.frame(width: 93)
         }
-        .frame(height: 46)
+        .frame(height: 43)
     }
 
     private var shift: some View {
@@ -227,12 +227,12 @@ private struct KeyGrid: View {
                  pressed: $pressed, action: { shifted.toggle() }) {
             Image(systemName: shifted ? "shift.fill" : "shift").font(.system(size: 17))
         }
-        .frame(width: 46)
+        .frame(width: 45)
     }
 
     private var delete: some View {
         DeleteKey(feedback: feedback) { if let edit = session.backspace() { apply(edit) } }
-            .frame(width: 46)
+            .frame(width: 45)
     }
 
     private func row(_ letters: String) -> some View {
@@ -248,7 +248,7 @@ private struct KeyGrid: View {
                 }
             }
         }
-        .frame(height: 46)
+        .frame(height: 43)
     }
 
     private func symbols(_ characters: String) -> some View {
@@ -262,17 +262,18 @@ private struct KeyGrid: View {
                 }
             }
         }
-        .frame(height: 46)
+        .frame(height: 43)
     }
 
-    /// A gray key, drawn with a symbol when `label` is an SF Symbol name, else as text.
-    private func special(_ label: String, action: @escaping () -> Void) -> some View {
+    private func special(symbol: String, action: @escaping () -> Void) -> some View {
         KeyTouch(kind: .special, pressedKind: .letter, feedback: feedback, pressed: $pressed, action: action) {
-            if UIImage(systemName: label) != nil {
-                Image(systemName: label).font(.system(size: 18))
-            } else {
-                Text(label).font(.system(size: 16))
-            }
+            Image(systemName: symbol).font(.system(size: 18))
+        }
+    }
+
+    private func special(text: String, action: @escaping () -> Void) -> some View {
+        KeyTouch(kind: .special, pressedKind: .letter, feedback: feedback, pressed: $pressed, action: action) {
+            Text(text).font(.system(size: 17))
         }
     }
 }
@@ -297,7 +298,7 @@ private struct KeyTouch<Label: View>: View {
         label()
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(color(down ? pressedKind : kind), in: RoundedRectangle(cornerRadius: 5))
+            .background(color(down ? pressedKind : kind), in: RoundedRectangle(cornerRadius: 9))
             .shadow(color: KeyColor.shadow, radius: 0, x: 0, y: 1)
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeyboardView.space)) } action: { frame = $0 }
@@ -329,7 +330,7 @@ private struct DeleteKey: View {
         Image(systemName: "delete.left").font(.system(size: 18))
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(down ? KeyColor.letter : KeyColor.special, in: RoundedRectangle(cornerRadius: 5))
+            .background(down ? KeyColor.letter : KeyColor.special, in: RoundedRectangle(cornerRadius: 9))
             .shadow(color: KeyColor.shadow, radius: 0, x: 0, y: 1)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
@@ -393,7 +394,7 @@ private struct PopupShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         let r: CGFloat = 10
-        let k: CGFloat = 5
+        let k: CGFloat = 9
         let joinY = bubble.maxY
         let footY = joinY + neck
         var path = Path()
