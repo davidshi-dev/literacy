@@ -52,6 +52,40 @@ public struct CapturePipeline: Sendable {
                         onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
+        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
+            var passages: [Passage]
+            do {
+                passages = try await recognizer.passages(in: image)
+            } catch {
+                run.fail(.recognize, .recognize, error)
+                return nil
+            }
+            onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, done: passages.count))
+            let reread = await recognizer.reread(passages, in: image)
+            if reread.attempted > 0 {
+                onStep(TelemetryStep(.reread, .succeeded, at: run.elapsed, done: reread.changed, total: reread.attempted))
+            }
+            return reread.passages
+        }
+    }
+
+    /// The same stream for passages that need no recognition, such as shared text
+    /// (002-viewing-capture FR-017): they are translated exactly like recognized ones.
+    public func updates(for passages: [Passage],
+                        onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
+                        onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
+                        onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+        -> AsyncThrowingStream<Result, Error> {
+        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { _ in passages }
+    }
+
+    /// The availability check and engine warm-up run alongside `find`, which produces the passages
+    /// (nil once it has failed the stream) (FR-043).
+    private func stream(onStep: @escaping @Sendable (TelemetryStep) -> Void,
+                        onFirstTranslation: @escaping @Sendable (Duration) -> Void,
+                        onError: @escaping @Sendable (Stage?, Error) -> Void,
+                        find: @escaping @Sendable (Run) async -> [Passage]?)
+        -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 let run = Run(continuation: continuation, onStep: onStep,
@@ -64,18 +98,7 @@ public struct CapturePipeline: Sendable {
                     onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed))
                 }
                 defer { warm.cancel() }
-                var passages: [Passage]
-                do {
-                    passages = try await recognizer.passages(in: image)
-                } catch {
-                    return run.fail(.recognize, .recognize, error)
-                }
-                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, done: passages.count))
-                let reread = await recognizer.reread(passages, in: image)
-                if reread.attempted > 0 {
-                    onStep(TelemetryStep(.reread, .succeeded, at: run.elapsed, done: reread.changed, total: reread.attempted))
-                }
-                passages = reread.passages
+                guard let passages = await find(run) else { return }
                 let reported = await availabilityCheck
                 onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, note: reported.rawValue))
                 guard !passages.isEmpty else {

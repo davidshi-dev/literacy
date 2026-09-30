@@ -64,7 +64,7 @@ final class WordSheetModel {
     /// is no stored sighting yet, so only reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),
-                        occasion: canCorrect ? passage.id : nil, image: Crop.png(capture.image),
+                        occasion: canCorrect ? passage.id : nil, image: capture.image.flatMap(Crop.png),
                         numbers: capture.record(for: passage.id), source: .capture,
                         languagePairID: capture.telemetry.languagePairID)
     }

@@ -11,7 +11,6 @@ final class CaptureRouter {
 
     struct Capture: Identifiable {
         let id = UUID()
-        let image: CGImage
         /// Made once here, not in the view, so re-creating the view can't start a second run.
         let session: CaptureSession
         /// When the intent handed us the screenshot; the Shortcut's own time is before this.
@@ -40,13 +39,13 @@ final class CaptureRouter {
             state = .unreadable
             return
         }
-        state = .showing(Capture(image: image, session: AppServices.shared.captureSession(for: image, origin: origin),
+        state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
                                  receivedAt: received, mode: mode))
     }
 
     /// Shows a capture that is already running or done, e.g. from the card's "Open in literacy".
     func show(_ session: CaptureSession) {
-        state = .showing(Capture(image: session.image, session: session, receivedAt: .now, mode: "overlay"))
+        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
     }
 
     func close() {
