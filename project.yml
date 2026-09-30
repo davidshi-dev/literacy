@@ -59,6 +59,8 @@ targets:
       - Keyboard
     dependencies:
       - package: LiteracyKit
+      - package: LiteracyKit
+        product: LiteracyDictionary
     entitlements:
       path: Keyboard/LiteracyKeyboard.entitlements
       properties:

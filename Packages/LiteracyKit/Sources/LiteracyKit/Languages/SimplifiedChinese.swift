@@ -23,8 +23,8 @@ public struct SimplifiedChinese: LearningLanguage {
         segmenter = Segmenter(dictionary: dictionary)
     }
 
-    public static func bundled() throws -> SimplifiedChinese {
-        SimplifiedChinese(dictionary: try CEDICTDictionary.bundled())
+    public init(dictionaryAt url: URL) throws {
+        self.init(dictionary: try CEDICTDictionary(url: url))
     }
 
     public func containsLearnableText(_ text: String) -> Bool {

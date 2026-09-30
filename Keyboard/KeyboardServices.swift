@@ -1,4 +1,5 @@
 import Foundation
+import LiteracyDictionary
 import LiteracyKit
 
 /// Builds the `KeyboardSession` each time the keyboard appears, so a changed language pair or a
@@ -20,7 +21,7 @@ enum KeyboardServices {
     private static func language(_ id: String) -> any LearningLanguage {
         if let loaded = languages[id] { return loaded }
         do {
-            let loaded = try LearningLanguages.load(id)
+            let loaded = try LearningLanguages.load(id, dictionary: BundledDictionary.url!)
             languages[id] = loaded
             return loaded
         } catch {

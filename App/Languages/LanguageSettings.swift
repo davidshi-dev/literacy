@@ -17,7 +17,11 @@ final class LanguageSettings {
     init() throws {
         store.adopt(from: .standard)
         pair = store.pair
-        language = try LearningLanguages.load(store.pair.learning)
+        // The app carries no dictionary of its own: it opens the keyboard extension's copy.
+        guard let dictionary = DictionaryFile.url(inPlugIns: Bundle.main.builtInPlugInsURL) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary)
         fellBack = store.fellBack
     }
 

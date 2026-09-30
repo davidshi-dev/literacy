@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "Packages/LiteracyKit/Sources/LiteracyKit/Resources/cedict.sqlite"
+OUT = ROOT / "Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/cedict.sqlite"
 CACHE = ROOT / "tools/.cache/cedict_1_0_ts_utf-8_mdbg.txt"
 FREQ_CACHE = ROOT / "tools/.cache/jieba_dict.txt"
 FREQ_URL = "https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt"

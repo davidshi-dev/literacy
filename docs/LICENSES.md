@@ -5,7 +5,7 @@ literacy ships no third-party code. Bundled data:
 ## CC-CEDICT
 
 - **What**: Chinese–English dictionary, compiled by `tools/build_dict.py` into
-  `Packages/LiteracyKit/Sources/LiteracyKit/Resources/cedict.sqlite` (release recorded in the
+  `Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/cedict.sqlite` (release recorded in the
   database's `meta` table).
 - **Source**: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
 - **Licence**: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).

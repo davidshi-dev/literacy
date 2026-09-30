@@ -7,16 +7,9 @@ import SQLite3
 /// `@unchecked Sendable`: the connection is opened with SQLITE_OPEN_FULLMUTEX (serialized
 /// mode), so SQLite itself serializes access, and statements are prepared per call.
 public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
-    public enum Error: Swift.Error { case missingResource, open(String) }
+    public enum Error: Swift.Error { case open(String) }
 
     private let db: OpaquePointer
-
-    public static func bundled() throws -> CEDICTDictionary {
-        guard let url = Bundle.module.url(forResource: "cedict", withExtension: "sqlite") else {
-            throw Error.missingResource
-        }
-        return try CEDICTDictionary(url: url)
-    }
 
     public init(url: URL) throws {
         var handle: OpaquePointer?

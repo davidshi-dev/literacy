@@ -61,9 +61,10 @@ public enum LearningLanguages {
     public static let supported = ["zh-Hans"]
     public static let defaultID = "zh-Hans"
 
-    public static func load(_ id: String) throws -> any LearningLanguage {
+    /// `dictionary` is the bundled database file (`DictionaryFile`, `BundledDictionary`).
+    public static func load(_ id: String, dictionary: URL) throws -> any LearningLanguage {
         switch id {
-        case "zh-Hans": try SimplifiedChinese.bundled()
+        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary)
         default: throw Error.unsupported(id)
         }
     }
