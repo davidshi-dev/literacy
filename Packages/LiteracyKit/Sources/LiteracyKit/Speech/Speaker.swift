@@ -19,13 +19,45 @@ public final class Speaker {
     public private(set) var speakingID: String?
     @ObservationIgnored private let synthesizer: any SpeechSynthesizing
     @ObservationIgnored private var generation = 0
+    /// Voice availability per speech language (010-speak-words FR-013). Not observed: filling it while a
+    /// view draws must not invalidate that view. `voicesEpoch` is what views observe.
+    @ObservationIgnored private var voices: [String: Bool] = [:]
+    @ObservationIgnored private let notifications: NotificationCenter
+    @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    private var voicesEpoch = 0
 
-    public init(synthesizer: any SpeechSynthesizing) {
+    /// Posted when the installed voices change (`AVSpeechSynthesizer.availableVoicesDidChangeNotification`).
+    public static let voicesChanged = Notification.Name("AVSpeechSynthesisAvailableVoicesDidChangeNotification")
+    /// Posted when the app comes to the foreground, e.g. after installing a voice in Settings.
+    public static let appBecameActive = Notification.Name("UIApplicationDidBecomeActiveNotification")
+
+    public init(synthesizer: any SpeechSynthesizing, notifications: NotificationCenter = .default) {
         self.synthesizer = synthesizer
+        self.notifications = notifications
+        observers = [Self.voicesChanged, Self.appBecameActive].map { name in
+            notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.invalidateVoices() }
+            }
+        }
     }
 
+    isolated deinit {
+        observers.forEach(notifications.removeObserver)
+    }
+
+    /// Whether a voice is installed for the language; looked up once until voices may have changed.
     public func canSpeak(_ language: any LearningLanguage) -> Bool {
-        synthesizer.hasVoice(for: language.speechLanguage)
+        _ = voicesEpoch
+        let speech = language.speechLanguage
+        if let known = voices[speech] { return known }
+        let found = synthesizer.hasVoice(for: speech)
+        voices[speech] = found
+        return found
+    }
+
+    private func invalidateVoices() {
+        voices = [:]
+        voicesEpoch += 1
     }
 
     /// Starts speaking `text`, replacing anything speaking; stops instead when `id` is already speaking.

@@ -8,6 +8,9 @@ struct EntryDetailView: View {
     let onChange: () -> Void
     @State private var confirmDelete = false
     @State private var report: WordReportDraft?
+    /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing
+    /// (FR-065). It needs no delay and holds only what it snapshotted.
+    @State private var afterLeaving: (@MainActor () -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -20,7 +23,8 @@ struct EntryDetailView: View {
                     FamiliarityBadge(level: entry.familiarity)
                 }
                 Picker("Familiarity", selection: Binding(get: { entry.familiarity }, set: { level in
-                    try? services.store.setFamiliarity(level, for: entry); onChange()
+                    // The list shows the change when it is next applied (FR-064).
+                    try? services.store.setFamiliarity(level, for: entry)
                 })) {
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag($0) }
                 }
@@ -54,7 +58,7 @@ struct EntryDetailView: View {
                             Spacer()
                             SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)")
                         }
-                        if let reading = occasion.reading ?? derivedReading(occasion.text) {
+                        if let reading = occasion.reading {
                             Text(reading).font(.subheadline).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -84,7 +88,13 @@ struct EntryDetailView: View {
                 Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
-        .onDisappear { services.speaker.stop() }
+        .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }
+        .onDisappear {
+            services.speaker.stop()
+            let run = afterLeaving
+            afterLeaving = nil
+            run?()
+        }
         .navigationTitle(entry.text)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $report) { draft in
@@ -99,12 +109,12 @@ struct EntryDetailView: View {
             Button("Delete", role: .destructive) {
                 // Leave the screen first: reading a deleted model while this view is still
                 // rendering traps in SwiftData.
-                dismiss()
-                Task {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    try? services.store.delete(entry)
+                let store = services.store, entry = entry, onChange = onChange
+                afterLeaving = {
+                    try? store.delete(entry)
                     onChange()
                 }
+                dismiss()
             }
         }
     }
@@ -132,7 +142,7 @@ struct EntryDetailView: View {
     /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so
     /// leave the screen first, as Delete does.
     private func file(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?, with reporter: WordReporter) {
-        let file: () async -> Void = {
+        let file: @MainActor () async -> Void = {
             do {
                 try await reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
                                         telemetry: await TelemetryWriter.app.recent(10))
@@ -147,18 +157,7 @@ struct EntryDetailView: View {
             Task { await file() }
             return
         }
+        afterLeaving = { Task { await file() } }
         dismiss()
-        Task {
-            try? await Task.sleep(for: .milliseconds(400))
-            await file()
-        }
-    }
-
-    /// Older sightings have no stored reading; derive it when the word is in the
-    /// current learning language.
-    private func derivedReading(_ text: String) -> String? {
-        let language = services.languages.language
-        guard language.id == entry.language else { return nil }
-        return language.sentenceReading(of: text, words: language.segmenter.words(in: text))
     }
 }
