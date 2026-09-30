@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Implemented · not done: the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
+**Status**: Draft · FR-041–FR-044 not built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -16,7 +16,7 @@ and crop; familiarity is set by hand until the learning phase.
 
 Each story's checks are its requirements below.
 
-- **US1 (P1) Read any screen in your native language with one press**: FR-001–FR-005a.
+- **US1 (P1) Read any screen in your native language with one press**: FR-001–FR-005a, FR-041–FR-044.
 - **US5 (P1) Every word from any capture is collected**: FR-011, FR-012, FR-021–FR-027, FR-040.
 - **US2 (P2) Word breakdown for a passage**: FR-008, FR-009, FR-028.
 - **US6 (P2) Correct a wrong word split**: FR-029, FR-030.
@@ -54,6 +54,15 @@ implemented, its Phone check still open (`quickstart.md`);
 | FR-004 | Toggle between translated and original. | Built (D2b) |
 | FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Built (D4) |
 | FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (D11) |
+
+**Translation speed**
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Not built (D5b) |
+| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Not built (D5b) |
+| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Not built (D5b) |
+| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Not built (D5b) |
 
 **Privacy**
 
@@ -132,7 +141,7 @@ implemented, its Phone check still open (`quickstart.md`);
 
 | ID | Criterion | Status |
 |---|---|---|
-| SC-001 | Translated view fully shown < 3 s for ≤ 20 passages. | **Not met**: 12 lines, first translation 1.1–1.5 s, all 4.4–4.7 s (translation engine ~290 ms/line, serial) |
+| SC-001 | Every passage of a screen of ≤ 20 passages is translated and shown < 3 s after the screenshot is received. | **Not met** (D5b): 12 lines, first translation 1.1–1.5 s, all 4.4–4.7 s (translation engine ~290 ms/line, serial) |
 | SC-002 | ≥ 90% of visible passages recognized on a 20-screenshot reference set. | Unmeasured: no reference set yet |
 | SC-004 | ≥ 85% of reference-set words split correctly without correction. | Unmeasured: same |
 | SC-005 | App storage holds zero full screenshots after use. | Met (D12) |
