@@ -32,6 +32,7 @@ return inserts it.
 - Inflected queries ("eating") match the base word where the dictionary lists it (SC-002).
 - Numbers and symbols come from a layer that inserts them directly.
 - App and keyboard save at once → both succeed; the word is stored once.
+- Translation data for the pair not installed → word suggestions only, and the bar says so.
 
 ## Requirements
 
