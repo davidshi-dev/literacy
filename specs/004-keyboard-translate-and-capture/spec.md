@@ -1,24 +1,24 @@
 # Spec 004: Keyboard Translate & Capture
 
 **Status**: Draft.
-**Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection.
+**Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
+(language pair).
 
-A second capture channel: a keyboard that finds a word in the language being learned from its
-meaning in the user's language, or from its reading, and inserts it into whatever the user is
-typing. Every inserted word is collected into To Learn like a screenshot word. Words only; no
-sentence translation.
+A capture channel for writing: a keyboard that finds a word in the learning language from its
+meaning in the native language, or from its reading aid, and inserts it into whatever the user is
+typing. Every inserted word is collected into To Learn. Words only; no sentence translation.
 
-Terms: "learning language" and "my language" are the chosen pair. Examples use Chinese, its pinyin
-reading and English. **Sharing permission** is whatever the platform requires before a keyboard may
-write to storage shared with its app.
+The **native language** and **learning language** are the pair chosen in settings. Examples use
+Chinese, its reading aid (pinyin) and English. **Sharing permission** is whatever the platform
+requires before a keyboard may write to storage shared with its app.
 
-**Decisions** (owner): two modes, lookup and reading; words only; automatic collection.
-Space extends the composition and return inserts it (2026-09-30).
+**Decisions** (owner): two modes, lookup and reading; words only; automatic collection; space
+extends the composition and return inserts it.
 
 ## User Stories
 
-- **US1 (P1) Type in my language, insert the learning-language word** ("train station" → tap 火车站):
-  FR-001–FR-010.
+- **US1 (P1) Type in my native language, insert the learning-language word** ("train station" →
+  tap 火车站): FR-001–FR-010.
 - **US2 (P2) Inserted words are collected into To Learn**: FR-015–FR-022.
 - **US3 (P3) Reading mode: type "pengyou", pick 朋友, with each candidate's definition shown**:
   FR-011–FR-014.
@@ -27,39 +27,40 @@ Space extends the composition and return inserts it (2026-09-30).
 ## Edge Cases
 
 - Secure fields and apps that block custom keyboards → the system keyboard is used.
-- Composition abandoned → uncommitted text discarded; words already inserted still collected.
-- Input > 40 characters → looked up as typed. Typos → no fuzzy matching.
+- Composition abandoned → uncommitted text discarded; words already inserted stay collected.
+- Input > 40 characters is looked up as typed. No fuzzy matching.
 - Inflected queries ("eating") match the base word where the dictionary lists it (SC-002).
 - Numbers and symbols come from a layer that inserts them directly.
 - App and keyboard save at once → both succeed; the word is stored once.
-- Learning language with no reading system → no reading mode.
+- Learning language with no reading aid → no reading mode.
 
 ## Requirements
 
 **Basics**
 
 - **FR-001**: A custom keyboard usable wherever the system allows third-party keyboards.
-- **FR-002**: Lookup mode and, where the language has a reading system, reading mode; one tap to
-  switch; reopens in the last mode.
+- **FR-002**: Lookup mode and, where the learning language has a reading aid, reading mode; one tap
+  to switch; reopens in the last mode.
 - **FR-003**: QWERTY letters, shift, delete (repeats on hold), space, return, numbers/symbols,
   next-keyboard key.
-- **FR-004**: Typed letters stay in a composition bar until a candidate or the text is committed.
-- **FR-005**: Uses the chosen language pair; follows a change the next time it appears.
+- **FR-004**: Typed letters stay in a composition bar until a candidate or the text is inserted.
+- **FR-005**: Uses the current native and learning language; follows a change the next time the
+  keyboard appears.
 
 **Lookup mode**
 
-- **FR-006**: Show learning-language words whose definitions match, with reading and short
+- **FR-006**: Show learning-language words whose definitions match, each with reading and short
   definition; with no match the bar says "No match" and the text can still be inserted.
-- **FR-007**: Rank whole-phrase/whole-definition matches first, then common before rare.
+- **FR-007**: Rank whole-phrase or whole-definition matches first, then common before rare.
 - **FR-008**: Long-press shows all definitions without inserting.
 - **FR-009**: Space adds a space to the composition, so multi-word meanings can be typed; return
   inserts the typed text; tapping a candidate inserts it and clears the bar.
 - **FR-010**: Search the dictionary's definition language; label the mode with it when it differs
-  from my language ("English → Chinese").
+  from the native language ("English → Chinese").
 
 **Reading mode**
 
-- **FR-011**: Toneless reading → candidates with tone-marked reading and short definition, common
+- **FR-011**: A toneless reading → candidates with tone-marked reading and short definition, common
   first.
 - **FR-012**: A candidate covering part of the input is inserted; the rest gets candidates.
 - **FR-013**: Space inserts the first candidate; return inserts the letters.
@@ -68,12 +69,11 @@ Space extends the composition and return inserts it (2026-09-30).
 **Collecting**
 
 - **FR-015**: Every inserted candidate, and only the candidate (not the words inside it), is
-  collected into the current pair's list (new → familiarity 1, status "new"; known → new sighting,
-  familiarity kept).
-- **FR-016**: Each composition that inserts a word records one example shared by its words:
-  phrase, reading, typed meaning (lookup only), origin "keyboard", date; no image.
-- **FR-017**: Candidates in the list show familiarity; a new word is marked briefly without
-  interrupting typing.
+  collected into the current pair's list.
+- **FR-016**: Each composition that inserts a word records one example shared by its words: phrase,
+  reading, typed meaning (lookup only), origin "keyboard", date; no image.
+- **FR-017**: Candidates show familiarity; a new word is marked briefly without interrupting
+  typing.
 - **FR-018**: Without sharing permission, or when a word can't be saved: look up and insert, don't
   collect, say so once per session. Nothing is queued for later.
 - **FR-019**: The keyboard never changes familiarity.
@@ -89,9 +89,8 @@ Space extends the composition and return inserts it (2026-09-30).
 
 **Privacy**
 
-- **FR-023**: No network.
+- **FR-023**: Works offline from the bundled dictionary and makes no network requests.
 - **FR-024**: Store nothing typed beyond FR-016; never read the host field's text.
-- **FR-025**: Lookup works offline from the bundled dictionary.
 
 **Setup**
 
@@ -107,18 +106,17 @@ Space extends the composition and return inserts it (2026-09-30).
 - **SC-004**: Candidates update < 0.2 s after each keystroke.
 - **SC-005**: The keyboard appears < 1 s after selection and is never killed by the system in a
   week of daily use.
-- **SC-006**: Works in airplane mode; makes no network requests.
-- **SC-007**: App storage holds no typed text beyond FR-016 examples.
+- **SC-006**: Works in airplane mode.
 - **SC-008**: After the list moves to shared storage, every earlier word and example is present.
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
 
 ## Assumptions
 
 - Other learning languages get the keyboard through the same language layer.
-- CC-CEDICT (English) supplies meaning and pinyin lookup. Word frequency comes from a source whose
+- CC-CEDICT (English) supplies meaning and reading lookup. Word frequency comes from a source whose
   licence allows commercial release, recorded in `docs/LICENSES.md`.
-- When my language isn't English, lookup still searches English, and the example's meaning line is
-  in the language typed.
+- When the native language isn't English, lookup still searches English, and the example's meaning
+  line is in the language typed.
 - Out of scope: sentence translation, fuzzy matching, autocorrect/prediction, learning from typing
   history, handwriting, voice, swipe, Traditional characters, tablet layouts.
 
@@ -126,5 +124,5 @@ Space extends the composition and return inserts it (2026-09-30).
 
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is the
   globe key.
-- Shared storage is an App Group, which needs the paid Apple Developer membership (see
-  `project.yml`); the list must live there for the extension to reach it.
+- Shared storage is an App Group (paid Developer Program team, `project.yml`); the list must live
+  there for the extension to reach it.
