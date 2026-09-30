@@ -8,15 +8,13 @@ app's own camera, or shares an existing photo to the app, and sees it translated
 screenshot. Every word is collected with origin "viewing".
 
 **Decisions** (owner): photos come in two ways, the app's own camera and sharing a photo to the
-app.
-
-**Open questions**: where the in-app camera opens from (a button on the To Learn list, a
-home-screen shortcut, or both); whether photos can also be picked from the photo library inside
-the app.
+app. The camera opens from a photo button at the bottom center of the main screen's bottom bar,
+the bar's primary button; buttons for later features join the bar around it. The button opens
+the camera only; existing photos come in by sharing, not by a library picker.
 
 ## User Stories
 
-- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-011.
+- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-013.
   Needs no shared storage, so it is not blocked.
 - **US2 (P2) Share a photo into the app**: FR-006–FR-008. Blocked on shared storage (Dependencies).
 
@@ -32,6 +30,10 @@ the app.
 - **FR-001**: Viewing is a capture origin; its sightings show as "Viewing".
 - **FR-002**: Photos are collected under the capture rules and follow the chosen language pair.
 - **FR-003**: The app has a camera capture that takes a photo and opens its translated view.
+- **FR-012**: The main screen has a bottom bar; its center button is the photo button, drawn as
+  the primary control, and it stays centered as other buttons are added to the bar.
+- **FR-013**: The photo button opens the camera in one tap; the bar is hidden in the camera and in
+  the translated view.
 - **FR-004**: Setup explains the camera and, once it exists, sharing.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet for images and shows the translated view there.
@@ -48,14 +50,17 @@ the app.
 
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's recognized dictionary words are collected with no further taps.
-- **SC-003**: Capturing a sign takes ≤ 2 actions: open the camera, press the shutter.
+- **SC-003**: From the main screen, capturing a sign takes ≤ 2 taps: the photo button, the shutter.
 - **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
   learning language.
 - **SC-005**: Storage holds no full photo after any Viewing capture.
 
 ## Assumptions
 
-- Out of scope: sharing text or video, live camera overlay, filtering by channel.
+- Out of scope: sharing text or video, live camera overlay, picking photos from the library in the
+  app, filtering by channel.
+- The bottom bar's other buttons, and whether the To Learn list is one of them, belong to the
+  specs that add them.
 - Constitution principle I must list Viewing sightings as persistable, and principle V the channel.
 
 ## Platform Notes (iOS)
