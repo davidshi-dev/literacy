@@ -32,7 +32,7 @@ final class KeyboardViewController: UIInputViewController {
             controller.view.topAnchor.constraint(equalTo: self.view.topAnchor),
             controller.view.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
         ])
-        let height = self.view.heightAnchor.constraint(equalToConstant: 290)
+        let height = self.view.heightAnchor.constraint(equalToConstant: KeyboardView.height)
         height.priority = .defaultHigh
         height.isActive = true
         controller.didMove(toParent: self)

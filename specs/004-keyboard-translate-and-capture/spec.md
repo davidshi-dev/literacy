@@ -22,7 +22,7 @@ dictionary matches; automatic collection; space extends the composition and retu
 ## User Stories
 
 - **US1 (P1) Type in my native language, insert the learning language** ("train station" or "where
-  is the station?" → tap a suggestion): FR-001–FR-010, FR-027.
+  is the station?" → tap a suggestion): FR-001–FR-010, FR-027, FR-028.
 - **US2 (P2) The words I insert are collected into To Learn**: FR-015–FR-022.
 - **US4 (P4) Keyboard setup**: FR-026.
 
@@ -48,6 +48,10 @@ dictionary matches; automatic collection; space extends the composition and retu
   keyboard appears.
 - **FR-027**: Each key tap gives tactile feedback, and the keyboard click sound where the system's
   keyboard clicks are on; a setting in the app turns the tactile feedback off.
+
+- **FR-028**: The keyboard looks like the system keyboard: the same key shapes, spacing, colours in
+  light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys where
+  the typed text and the suggestions sit side by side, divided by thin lines.
 
 **Suggestions**
 

@@ -46,6 +46,9 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 - [x] T029 [US1] `KitTests/KeyboardSettingsStoreTests.swift` (haptics default on, persists) then `KeyboardSettingsStore` in the group defaults (FR-027)
 - [x] T030 [US1] Haptic tap and click sound on every key and suggestion tap in `Keyboard/`; a haptics toggle in `App/Setup/SetupView.swift`'s keyboard step (FR-027)
 
+- [x] T032 [US1] Restyle `Keyboard/KeyboardView.swift` to match the system keyboard (FR-028): key colours and shadow for light and dark, 5 pt corners, 6 pt key gaps and 11 pt row gaps, the second row inset, preview bubble on letters, pressed colours, the suggestion bar with the typed text first and dividers
+- [ ] T033 Run device check D15 against the system keyboard
+
 ## Phase 6: Polish
 
 - [x] T022 Dead code: grep for what the change orphaned (`VocabularyStore.local`, the fallback comment in `AppServices`, unused parameters) and delete it
