@@ -42,9 +42,9 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 ## Phase 6: Polish
 
-- [ ] T022 Dead code: grep for what the change orphaned (`VocabularyStore.local`, the fallback comment in `AppServices`, unused parameters) and delete it
-- [ ] T023 `tools/spec_coverage.py`; `swift test`; build the app and the extension from the worktree
-- [ ] T024 Update `docs/backlog.md` (share-sheet entry no longer blocked) and `docs/vision.md` if they mention the block
+- [x] T022 Dead code: grep for what the change orphaned (`VocabularyStore.local`, the fallback comment in `AppServices`, unused parameters) and delete it
+- [x] T023 `tools/spec_coverage.py`; `swift test`; build the app and the extension from the worktree
+- [x] T024 Update `docs/backlog.md` (share-sheet entry no longer blocked) and `docs/vision.md` if they mention the block
 - [ ] T026 Owner decision before merge: constitution principle I says a keyboard sighting "keeps only the text typed to produce the word", but FR-016 also keeps the inserted text; amend the principle (Sync Impact Report, owner approval) or change FR-016
 - [ ] T025 Run the device checks D0–D13 in `quickstart.md` on the phone (open until run)
 
