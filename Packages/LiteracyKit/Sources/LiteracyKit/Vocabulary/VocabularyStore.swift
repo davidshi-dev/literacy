@@ -9,7 +9,7 @@ public final class VocabularyStore {
     public static let defaultLanguage = LanguagePair.initial.learning
     public static let defaultNative = LanguagePair.initial.native.minimalIdentifier
     /// Store file name (`Vocabulary.store`).
-    static let storeName = "Vocabulary"
+    nonisolated static let storeName = "Vocabulary"
 
     public let container: ModelContainer
     var context: ModelContext { container.mainContext }
@@ -18,7 +18,13 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, groupContainer: .identifier(appGroupID)))
     }
 
-    /// App-private store, for builds without the App Group (Personal Team signing).
+    /// Where `shared(appGroupID:)` keeps the store file.
+    public static func sharedURL(appGroupID: String) -> URL {
+        ModelConfiguration(storeName, schema: schema, groupContainer: .identifier(appGroupID)).url
+    }
+
+    /// The app's private store, where it lived before the App Group; only opened when moving it into
+    /// the group failed (`StoreLocation`).
     public static func local(at url: URL) throws -> VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, url: url))
     }
