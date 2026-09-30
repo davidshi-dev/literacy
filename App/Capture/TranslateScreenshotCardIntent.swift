@@ -1,6 +1,5 @@
 import AppIntents
 import CoreGraphics
-import ImageIO
 import LiteracyKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -30,8 +29,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let received = ContinuousClock.now
-        guard let source = CGImageSourceCreateWithData(screenshot.data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        guard let image = UprightImage.make(from: screenshot.data) else {
             CaptureCard.shared.show(unreadable: "Couldn't read that screenshot")
             try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent())
             return .result()

@@ -17,9 +17,9 @@ struct CaptureSessionTests {
     }
 
     func session(_ passages: [Passage], translator: FakeTranslator = FakeTranslator(status: .installed),
-                 recognizer: TextRecognizing? = nil) -> CaptureSession {
+                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         let pipeline = CapturePipeline(recognizer: recognizer ?? FakeRecognizer(result: passages), translator: translator)
-        return CaptureSession(image: image, pipeline: pipeline, language: chinese, native: "en", store: store,
+        return CaptureSession(image: image, origin: origin, pipeline: pipeline, language: chinese, native: "en", store: store,
                               telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
                                                           writer: TelemetryWriter(store: telemetry)))
     }
@@ -42,6 +42,16 @@ struct CaptureSessionTests {
         #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "很", "好"])
         #expect(capture.summary?.words == 3)
         #expect(capture.translating == false)
+    }
+
+    @Test func aViewingCaptureStoresViewingSightings() async throws {
+        let capture = session([weather], origin: .viewing)
+
+        await capture.run(mode: "camera", startup: .zero)
+        await capture.collection()
+
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.origin == .viewing)
     }
 
     @Test func savesTranslationsWithTheSightings() async throws {

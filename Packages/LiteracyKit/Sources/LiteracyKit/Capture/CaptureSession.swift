@@ -42,6 +42,8 @@ public final class CaptureSession {
     @ObservationIgnored public var onUpdate: (@MainActor () -> Void)?
 
     public let image: CGImage
+    /// How the words are recorded: a screenshot is Reading, a photo is Viewing.
+    public let origin: CaptureOrigin
     /// Fixed at capture time, so a language change mid-capture can't mix languages (005-language-selection FR-007).
     public let language: any LearningLanguage
     /// BCP-47 id of the native language: with `language`, picks the To Learn list.
@@ -56,9 +58,10 @@ public final class CaptureSession {
     /// Passages the owner tapped to keep (008-recognition-quality FR-004), re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
 
-    public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
+    public init(image: CGImage, origin: CaptureOrigin = .screenshot, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
                 store: VocabularyStore, telemetry: CaptureTelemetry) {
         self.image = image
+        self.origin = origin
         self.pipeline = pipeline
         self.language = language
         self.native = native
@@ -214,13 +217,13 @@ public final class CaptureSession {
     /// recognized; segmentation and crops run off the main actor, then one store save (001-screenshot-translate-and-capture
     /// research R3). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
-        let (image, language, telemetry) = (image, language, telemetry)
+        let (image, language, origin, telemetry) = (image, language, origin, telemetry)
         telemetry.collectStarted()
         let previous = collecting
         collecting = Task {
             await previous?.value
             let occasions = await Task.detached(priority: .userInitiated) {
-                Collector.occasions(for: passages, in: image, language: language)
+                Collector.occasions(for: passages, in: image, language: language, origin: origin)
             }.value
             let crops = occasions.count { $0.cropJPEG != nil }
             telemetry.add(TelemetryStep(.crop, crops == occasions.count ? .succeeded : .partial,

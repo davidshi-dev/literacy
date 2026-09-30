@@ -5,17 +5,17 @@ Device checks D1–D20 are in `quickstart.md`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Make the worktree: `git worktree add .worktrees/002-viewing-capture -b 002-viewing-capture`; symlink the gitignored build files from the main checkout (`git status --ignored`); run `swift test`, `xcodegen generate` and the `xcodebuild` build there before changing anything
-- [ ] T002 Enable the App Group entitlement in `project.yml`: cherry-pick `a0e7bbc` from `004-keyboard-translate-and-capture` (the same change), and delete the Personal Team comments it leaves behind
+- [x] T001 Make the worktree: `git worktree add .worktrees/002-viewing-capture -b 002-viewing-capture`; symlink the gitignored build files from the main checkout (`git status --ignored`); run `swift test`, `xcodegen generate` and the `xcodebuild` build there before changing anything
+- [x] T002 Enable the App Group entitlement in `project.yml`: cherry-pick `a0e7bbc` from `004-keyboard-translate-and-capture` (the same change), and delete the Personal Team comments it leaves behind
 - [ ] T003 Amend `.specify/memory/constitution.md` (owner approves; Sync Impact Report, 4.2.0 → 4.3.0): principle I keeps passages and crops from photos and shared content, not only screens, and full photos and PDF pages live in memory only like screenshots; principle V lists Viewing as a channel
 
 ## Phase 2: Foundation (blocks both stories)
 
-- [ ] T004 `StoreLocationTests` (only a private store exists → its store, `-wal` and `-shm` files are moved into the group and the private ones are gone; a group store exists → it is opened and the private files are untouched; a failed move leaves the private files and opens them) and the extension case (no group store and a private store exists → `StoreLocation.openExisting` returns nil and creates nothing) then `Packages/LiteracyKit/Sources/LiteracyKit/Storage/StoreLocation.swift`
-- [ ] T005 Use `StoreLocation` in `App/AppServices.swift` `makeStore`, before the container opens; delete the Personal Team fallback path it replaces
-- [ ] T006 [P] `CaptureOriginTests` (titles Reading / Writing / Viewing; `screenshot` and `keyboard` raw values unchanged) then `CaptureOrigin.viewing`, `title`, `symbol` in `Vocabulary/VocabModels.swift`; use them in `App/ToLearn/EntryDetailView.swift` in place of the keyboard ternaries
-- [ ] T007 [P] `UprightImageTests` (orientations 3 and 6 come out upright; long side capped at 3072 px; smaller images untouched; unreadable data → nil) then `Imaging/UprightImage.swift`; use it in `CaptureRouter.present(imageData:)` and in `TranslateScreenshotCardIntent.swift` (which decodes images itself) for screenshots too
-- [ ] T008 Origin and mode through capture: `CollectorTests` and `CaptureSessionTests` (a session made with `.viewing` stores `.viewing` sightings) then `origin` on `Collector.occasions` and `CaptureSession`; `AppServices.captureSession(for:origin:)`
+- [x] T004 `StoreLocationTests` (only a private store exists → its store, `-wal` and `-shm` files are moved into the group and the private ones are gone; a group store exists → it is opened and the private files are untouched; a failed move leaves the private files and opens them) and the extension case (no group store and a private store exists → `StoreLocation.openExisting` returns nil and creates nothing) then `Packages/LiteracyKit/Sources/LiteracyKit/Storage/StoreLocation.swift`
+- [x] T005 Use `StoreLocation` in `App/AppServices.swift` `makeStore`, before the container opens; delete the Personal Team fallback path it replaces
+- [x] T006 [P] `CaptureOriginTests` (titles Reading / Writing / Viewing; `screenshot` and `keyboard` raw values unchanged) then `CaptureOrigin.viewing`, `title`, `symbol` in `Vocabulary/VocabModels.swift`; use them in `App/ToLearn/EntryDetailView.swift` in place of the keyboard ternaries
+- [x] T007 [P] `UprightImageTests` (orientations 3 and 6 come out upright; long side capped at 3072 px; smaller images untouched; unreadable data → nil) then `Imaging/UprightImage.swift`; use it in `CaptureRouter.present(imageData:)` and in `TranslateScreenshotCardIntent.swift` (which decodes images itself) for screenshots too
+- [x] T008 Origin and mode through capture: `CollectorTests` and `CaptureSessionTests` (a session made with `.viewing` stores `.viewing` sightings) then `origin` on `Collector.occasions` and `CaptureSession`; `AppServices.captureSession(for:origin:)`
 - [ ] T009 Install on the phone and run D1 (your words survive the move) before any UI work
 
 ## Phase 3: US1 Photograph text in the app (P1)

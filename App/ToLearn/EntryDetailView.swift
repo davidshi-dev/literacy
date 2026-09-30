@@ -68,8 +68,7 @@ struct EntryDetailView: View {
                             .font(.subheadline).buttonStyle(.borderless)
                         }
                         HStack {
-                            Label(occasion.origin == .keyboard ? "Keyboard" : "Screenshot",
-                                  systemImage: occasion.origin == .keyboard ? "keyboard" : "camera.viewfinder")
+                            Label(occasion.origin.title, systemImage: occasion.origin.symbol)
                             Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
                             if occasion.translation != nil {
                                 // A list's sentences are all translated into its native language.

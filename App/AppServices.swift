@@ -27,8 +27,8 @@ final class AppServices {
     var segmenter: any WordSegmenting { languages.language.segmenter }
 
     /// A capture of `image` in the current languages, however it will be shown.
-    func captureSession(for image: CGImage) -> CaptureSession {
-        CaptureSession(image: image, pipeline: pipeline, language: languages.language,
+    func captureSession(for image: CGImage, origin: CaptureOrigin = .screenshot) -> CaptureSession {
+        CaptureSession(image: image, origin: origin, pipeline: pipeline, language: languages.language,
                        native: languages.native.minimalIdentifier, store: store,
                        telemetry: CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current))
     }

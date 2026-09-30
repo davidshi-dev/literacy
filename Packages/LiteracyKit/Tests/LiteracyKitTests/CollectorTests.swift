@@ -26,6 +26,12 @@ struct CollectorTests {
         #expect(decoded.width == 200 + 2 * Crop.padding)
     }
 
+    @Test func occasionsCarryTheGivenOrigin() {
+        let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
+        let occasions = Collector.occasions(for: [passage], in: image, language: chinese, origin: .viewing)
+        #expect(occasions.allSatisfy { $0.origin == .viewing })
+    }
+
     @Test func passageThatCannotBeCroppedKeepsItsWords() throws {
         let outside = Passage(text: "天气", boundingBox: CGRect(x: 2, y: 2, width: 0.1, height: 0.1))
         let occasions = Collector.occasions(for: [outside], in: image, language: chinese)

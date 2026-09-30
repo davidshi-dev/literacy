@@ -6,13 +6,13 @@ import Foundation
 /// cropped keeps its words without an image, rather than failing the whole screen.
 public enum Collector {
     public static func occasions(for passages: [Passage], in image: CGImage, language: any LearningLanguage,
-                                 at date: Date = .now) -> [NewOccasion] {
+                                 origin: CaptureOrigin = .screenshot, at date: Date = .now) -> [NewOccasion] {
         passages.map { passage in
             let words = language.segmenter.words(in: passage.text)
             return NewOccasion(id: passage.id, text: passage.text,
                                reading: language.sentenceReading(of: passage.text, words: words),
                                cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
-                               origin: .screenshot, capturedAt: date, words: words)
+                               origin: origin, capturedAt: date, words: words)
         }
     }
 }

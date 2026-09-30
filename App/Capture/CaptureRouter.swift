@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import ImageIO
 import LiteracyKit
 import Observation
 
@@ -29,8 +28,7 @@ final class CaptureRouter {
 
     func present(imageData: Data) {
         let received = ContinuousClock.now
-        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        guard let image = UprightImage.make(from: imageData) else {
             state = .unreadable
             return
         }
