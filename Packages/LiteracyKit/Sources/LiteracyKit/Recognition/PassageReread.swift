@@ -1,11 +1,13 @@
 import CoreGraphics
 import Foundation
 
-/// The passages after a re-read, and how many were re-read and changed (for telemetry, FR-027).
-public struct RereadOutcome: Sendable, Equatable {
-    public let passages: [Passage]
-    public let attempted: Int
-    public let changed: Int
+/// What the re-read did with one passage (008-recognition-quality FR-025, 007-telemetry-logging FR-025): the numbers for
+/// telemetry, and the passage with its new text when it took the re-read.
+public struct RereadResult: Sendable, Equatable {
+    public let id: Passage.ID
+    public let record: RereadRecord
+    /// The passage as it now reads; nil unless its text changed.
+    public let changed: Passage?
 }
 
 /// Decides which passages to read again from a crop of their own box and whether the new reading
@@ -41,9 +43,13 @@ struct PassageReread: Sendable {
 
     private static func length(_ text: String) -> Int { text.count { !$0.isWhitespace } }
 
-    /// FR-023: kept, learnable and not fully confident.
-    func wantsReread(_ passage: Passage) -> Bool {
-        passage.isKept && passage.confidence < trustedConfidence && language.containsLearnableText(passage.text)
+    /// FR-023: why a passage is not read again (kept, learnable and not fully confident are read),
+    /// as the `RereadRecord` reason; nil when it is.
+    func skipReason(_ passage: Passage) -> String? {
+        if !passage.isKept { return "rejected" }
+        if !language.containsLearnableText(passage.text) { return "noLearnableText" }
+        if passage.confidence >= trustedConfidence { return "confident" }
+        return nil
     }
 
     /// FR-024, FR-025: the passage with the re-read's text and confidence when it has learnable text,
@@ -58,20 +64,36 @@ struct PassageReread: Sendable {
                        relativeHeight: passage.relativeHeight, rejection: passage.rejection)
     }
 
-    /// Reads every passage `wantsReread` at once with `read`. A read that throws keeps its first text.
-    func apply(to passages: [Passage],
-               read: @escaping @Sendable (Passage) async throws -> Reading?) async -> RereadOutcome {
-        let wanted = passages.filter(wantsReread)
-        let readings = await withTaskGroup(of: (Passage.ID, Reading?).self) { group in
-            for passage in wanted {
-                group.addTask { (passage.id, try? await read(passage)) }
+    /// What the re-read did with `passage`, given the `reading` of its crop (nil: nothing read).
+    func result(for passage: Passage, reading: Reading?) -> RereadResult {
+        let chosen = choose(passage, reading: reading)
+        let outcome: RereadRecord.Outcome = chosen.text != passage.text ? .changed
+            : reading == nil || reading?.text == passage.text ? .unchanged : .keptFirst
+        let record = RereadRecord(outcome: outcome, reason: nil, confidenceBefore: passage.confidence,
+                                  charactersBefore: Self.length(passage.text),
+                                  confidenceAfter: reading?.confidence,
+                                  charactersAfter: reading.map { Self.length($0.text) })
+        return RereadResult(id: passage.id, record: record, changed: outcome == .changed ? chosen : nil)
+    }
+
+    /// Hands `each` a result for every passage: at once for those not read again, then one per read as
+    /// it finishes, with at most `limit` reads running at a time (FR-027). A read that throws keeps
+    /// its first text.
+    func run(_ passages: [Passage], limit: Int = 4,
+             read: @escaping @Sendable (Passage) async throws -> Reading?,
+             each: (RereadResult) async -> Void) async {
+        var wanted: [Passage] = []
+        for passage in passages {
+            if let reason = skipReason(passage) {
+                await each(RereadResult(id: passage.id, record: .notAttempted(
+                    reason: reason, confidence: passage.confidence, characters: Self.length(passage.text)), changed: nil))
+            } else {
+                wanted.append(passage)
             }
-            var result: [Passage.ID: Reading] = [:]
-            for await (id, reading) in group { result[id] = reading }
-            return result
         }
-        let result = passages.map { passage in readings[passage.id].map { choose(passage, reading: $0) } ?? passage }
-        return RereadOutcome(passages: result, attempted: wanted.count,
-                       changed: zip(passages, result).count { $0.text != $1.text })
+        let reread = self
+        await BoundedConcurrency.run(wanted, limit: limit, { passage in
+            reread.result(for: passage, reading: try? await read(passage))
+        }, each: each)
     }
 }

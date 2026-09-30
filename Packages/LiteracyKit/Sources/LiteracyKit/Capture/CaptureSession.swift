@@ -220,7 +220,7 @@ public final class CaptureSession {
         collecting = Task {
             await previous?.value
             let occasions = await Task.detached(priority: .userInitiated) {
-                Collector.occasions(for: passages, in: image, language: language)
+                await Collector.occasions(for: passages, in: image, language: language)
             }.value
             let crops = occasions.count { $0.cropJPEG != nil }
             telemetry.add(TelemetryStep(.crop, crops == occasions.count ? .succeeded : .partial,

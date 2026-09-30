@@ -42,15 +42,14 @@ public protocol TextRecognizing: Sendable {
     /// (008-recognition-quality), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
 
-    /// The same passages, each one that might be misread read again from a crop of its own box
-    /// (008-recognition-quality FR-023–FR-025). Positions never change.
-    func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome
+    /// Reads each passage that might be misread again from a crop of its own box, at most 4 at a
+    /// time, handing `each` a result per passage as it is known: at once for ones not read again,
+    /// then each read as it finishes (008-recognition-quality FR-023–FR-027). Positions never change. Returns when all are done.
+    func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async
 }
 
 extension TextRecognizing {
-    public func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
-        RereadOutcome(passages: passages, attempted: 0, changed: 0)
-    }
+    public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {}
 }
 
 enum Han {

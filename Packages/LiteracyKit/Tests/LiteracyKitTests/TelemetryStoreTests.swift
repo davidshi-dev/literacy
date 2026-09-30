@@ -53,6 +53,39 @@ struct TelemetryStoreTests {
         #expect(events[0].steps.map(\.name) == [.recognize, .translate])
     }
 
+    /// 007-telemetry-logging FR-024: a step's duration and the first-shown time are kept; events written before them still decode.
+    @Test func keepsStepDurationsAndTheFirstShownTimeAndDecodesOlderEvents() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event()
+        e.steps = [TelemetryStep(.reread, .succeeded, at: .milliseconds(900), took: .milliseconds(540), done: 1, total: 4)]
+        e.firstShownMs = 310
+        try store.record(e)
+        let back = try #require(try store.events().first)
+        #expect(back.steps.first?.durationMs == 540 && back.firstShownMs == 310)
+
+        let old = #"{"name":"recognize","outcome":"succeeded","atMs":200,"done":3}"#
+        let step = try JSONDecoder().decode(TelemetryStep.self, from: Data(old.utf8))
+        #expect(step.durationMs == nil && step.atMs == 200)
+    }
+
+    /// 007-telemetry-logging FR-025: one record per passage, numbers only, and an event without them still decodes.
+    @Test func keepsRereadRecordsAsNumbersOnly() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event()
+        e.rereads = [
+            .notAttempted(reason: "rejected", confidence: 0.3, characters: 4),
+            RereadRecord(outcome: .changed, reason: nil, confidenceBefore: 0.5, charactersBefore: 6,
+                         confidenceAfter: 1, charactersAfter: 5),
+        ]
+        try store.record(e)
+        let back = try #require(try store.events().first)
+        #expect(back.rereads == e.rereads)
+        let json = try String(contentsOf: #require(FileManager.default
+            .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first))
+        #expect(json.contains("\"charactersBefore\":6") && json.contains("\"reason\":\"rejected\""))
+        #expect(!json.contains("text"))
+    }
+
     @Test func recordsAndListsErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(errorEntry(at: 1, message: "old"))

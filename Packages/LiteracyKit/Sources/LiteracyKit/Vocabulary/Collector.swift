@@ -2,12 +2,15 @@ import CoreGraphics
 import Foundation
 
 /// Prepares a capture's passages for `VocabularyStore.collect`: segmentation, the passage's
-/// reading, and one crop per passage. Pure, so it runs off the main actor (001-screenshot-translate-and-capture research R3). A passage whose area cannot be
+/// reading, and one crop per passage, made at most `maxConcurrent` at a time (001-screenshot-translate-and-capture
+/// FR-051). Runs off the main actor (research R3). A passage whose area cannot be
 /// cropped keeps its words without an image, rather than failing the whole screen.
 public enum Collector {
+    public static let maxConcurrent = 4
+
     public static func occasions(for passages: [Passage], in image: CGImage, language: any LearningLanguage,
-                                 at date: Date = .now) -> [NewOccasion] {
-        passages.map { passage in
+                                 at date: Date = .now) async -> [NewOccasion] {
+        await BoundedConcurrency.map(passages, limit: maxConcurrent) { passage in
             let words = language.segmenter.words(in: passage.text)
             return NewOccasion(id: passage.id, text: passage.text,
                                reading: language.sentenceReading(of: passage.text, words: words),

@@ -38,18 +38,23 @@ public struct CapturePipeline: Sendable {
         await translator.warmUp()
     }
 
-    /// Yields `.noLearnableText`, or `.ready` with untranslated passages followed by one `.ready`
-    /// per translation received. `onStep` receives each step as it ends (007-telemetry-logging FR-001);
+    /// Yields `.noLearnableText`, or `.ready` with the recognized passages the moment recognition and
+    /// the picture filter finish, then one `.ready` per change: a translation received, or a passage
+    /// whose text the re-read corrected (its old translation cleared, the new text translated).
+    /// Nothing else gates the first `.ready` (001-screenshot-translate-and-capture FR-045).
+    /// `onStep` receives each step as it ends (007-telemetry-logging FR-001, FR-024);
     /// `onError` receives the stage and error of an unexpected failure, once, right before it is
-    /// re-thrown (FR-002). Closing the view cancels the stream: that is reported as a cancelled
-    /// step, never as an error.
+    /// re-thrown (FR-002). Closing the view cancels the stream, and with it the re-read and
+    /// translation: that is reported as a cancelled step, never as an error.
     ///
     /// Translation is attempted even when the availability check says the pack is downloadable:
     /// on device that check sometimes reports an installed pack as missing. Only a translator
     /// that throws `TranslationNotInstalled` makes the result `.downloadable`.
     public func updates(on image: CGImage,
                         onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
+                        onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
                         onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
+                        onReread: @escaping @Sendable ([RereadRecord]) -> Void = { _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
@@ -57,40 +62,45 @@ public struct CapturePipeline: Sendable {
                 let run = Run(continuation: continuation, onStep: onStep,
                               onFirstTranslation: onFirstTranslation, onError: onError)
                 // The availability check (~200 ms on device) and the engine warm-up (~1 s) run
-                // alongside recognition (FR-043).
-                async let availabilityCheck = translator.availability()
+                // alongside recognition (FR-043); both return at once when already known (FR-047).
+                let check = Task {
+                    let reported = await translator.availability()
+                    return (reported, run.elapsed)
+                }
                 let warm = Task {
                     await translator.warmUp()
-                    onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed))
+                    onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed, took: run.elapsed))
                 }
-                defer { warm.cancel() }
-                var passages: [Passage]
+                defer { check.cancel(); warm.cancel() }
+                let passages: [Passage]
                 do {
                     passages = try await recognizer.passages(in: image)
                 } catch {
                     return run.fail(.recognize, .recognize, error)
                 }
-                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, done: passages.count))
-                let reread = await recognizer.reread(passages, in: image)
-                if reread.attempted > 0 {
-                    onStep(TelemetryStep(.reread, .succeeded, at: run.elapsed, done: reread.changed, total: reread.attempted))
-                }
-                passages = reread.passages
-                let reported = await availabilityCheck
-                onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, note: reported.rawValue))
+                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
                 guard !passages.isEmpty else {
+                    onFirstShown(run.elapsed)
                     onStep(TelemetryStep(.translate, .skipped))
                     continuation.yield(.noLearnableText)
                     continuation.finish()
                     return
                 }
-                guard reported != .unsupported else {
-                    onStep(TelemetryStep(.translate, .failed, done: 0, total: passages.count { $0.isKept }, note: "unsupported"))
-                    continuation.yield(.ready(passages, translationAvailability: .unsupported))
-                    continuation.finish()
-                    return
+                onFirstShown(run.elapsed)
+                continuation.yield(.ready(passages, translationAvailability: .installed))
+
+                let screen = Screen(passages, run: run)
+                let (changes, changed) = AsyncStream<Passage>.makeStream()
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask {
+                        await reread(passages, in: image, screen, run, changed: changed, onReread: onReread)
+                    }
+                    group.addTask {
+                        for await passage in changes { await translate([passage], screen, run, warm: warm) }
+                    }
+                    group.addTask { await translateKept(screen, run, warm: warm, check: check) }
                 }
-                await translate(passages, run, warm: warm)
+                await finish(screen, run)
             }
             continuation.onTermination = { _ in task.cancel() }
         }
@@ -105,16 +115,19 @@ public struct CapturePipeline: Sendable {
         -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                await translate(passages.map { var passage = $0; passage.translation = nil; return passage },
-                                Run(continuation: continuation, onStep: onStep,
-                                    onFirstTranslation: onFirstTranslation, onError: onError))
+                let run = Run(continuation: continuation, onStep: onStep,
+                              onFirstTranslation: onFirstTranslation, onError: onError)
+                let screen = Screen(passages.map { var passage = $0; passage.translation = nil; return passage }, run: run)
+                await screen.publish()
+                await translateKept(screen, run, warm: nil, check: nil)
+                await finish(screen, run)
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
     /// One stream's callbacks and clock.
-    private struct Run {
+    private struct Run: Sendable {
         let continuation: AsyncThrowingStream<Result, Error>.Continuation
         let onStep: @Sendable (TelemetryStep) -> Void
         let onFirstTranslation: @Sendable (Duration) -> Void
@@ -137,48 +150,164 @@ public struct CapturePipeline: Sendable {
         }
     }
 
+    /// The passages as they are on screen, changed by the re-read and by translation at once; each
+    /// change is published as one `.ready`.
+    private actor Screen {
+        enum End { case running, skipped, unsupported, notInstalled, failed(Error) }
+
+        private(set) var passages: [Passage]
+        private(set) var end = End.running
+        private var availability = TranslationAvailability.installed
+        private var index: [Passage.ID: Int]
+        /// The text each passage was last sent to be translated, so a correction is translated once.
+        private var asked: [Passage.ID: String] = [:]
+        private var translatedFirst = false
+        private let run: Run
+        /// When translation could start, for the translate step's duration.
+        let began: Duration
+
+        init(_ passages: [Passage], run: Run) {
+            self.passages = passages
+            self.run = run
+            began = run.elapsed
+            index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
+        }
+
+        var kept: [Passage] { passages.filter(\.isKept) }
+        var translatedCount: Int { passages.count { $0.isKept && $0.translation != nil } }
+        var accepting: Bool { if case .running = end { true } else { false } }
+
+        func publish() {
+            run.continuation.yield(.ready(passages, translationAvailability: availability))
+        }
+
+        /// `batch` as it reads now, minus passages whose current text is already being translated:
+        /// a correction that lands before the engine is asked is translated once, not twice.
+        func claim(_ batch: [Passage]) -> [Passage] {
+            batch.compactMap { passage in
+                guard let i = index[passage.id], passages[i].isKept, asked[passage.id] != passages[i].text else { return nil }
+                asked[passage.id] = passages[i].text
+                return passages[i]
+            }
+        }
+
+        /// Stores translations found without the engine, one update for all of them. Each is of
+        /// `texts[id]`; one whose passage has since been corrected is dropped.
+        func apply(_ local: [Passage.ID: String], of texts: [Passage.ID: String]) {
+            var changed = false
+            for (id, translation) in local {
+                guard let i = index[id], texts[id] == passages[i].text else { continue }
+                passages[i].translation = translation
+                changed = true
+            }
+            guard changed else { return }
+            noteTranslation()
+            publish()
+        }
+
+        /// The re-read's corrected passage: its text replaces the old, its translation is cleared.
+        func replace(_ changed: Passage) {
+            guard let i = index[changed.id] else { return }
+            var passage = changed
+            passage.translation = nil
+            passages[i] = passage
+            publish()
+        }
+
+        func finish(_ new: End, availability: TranslationAvailability? = nil) {
+            guard accepting else { return }
+            end = new
+            if let availability {
+                self.availability = availability
+                publish()
+            }
+        }
+
+        private func noteTranslation() {
+            guard !translatedFirst else { return }
+            translatedFirst = true
+            run.onFirstTranslation(run.elapsed)
+        }
+    }
+
+    /// The re-read (008-recognition-quality FR-023–FR-029): runs beside translation, sends each corrected
+    /// passage to `changed` to be translated again, and reports what it did with every passage.
+    private func reread(_ passages: [Passage], in image: CGImage, _ screen: Screen, _ run: Run,
+                        changed: AsyncStream<Passage>.Continuation,
+                        onReread: @Sendable ([RereadRecord]) -> Void) async {
+        defer { changed.finish() }
+        let started = run.elapsed
+        var records: [Passage.ID: RereadRecord] = [:]
+        await recognizer.reread(passages, in: image) { result in
+            records[result.id] = result.record
+            guard let passage = result.changed else { return }
+            await screen.replace(passage)
+            changed.yield(passage)
+        }
+        guard !records.isEmpty else { return }
+        onReread(passages.compactMap { records[$0.id] })
+        let attempted = records.values.count { $0.outcome != .notAttempted }
+        guard attempted > 0 else { return }
+        run.onStep(TelemetryStep(.reread, Task.isCancelled ? .cancelled : .succeeded, at: run.elapsed,
+                                 took: run.elapsed - started, done: records.values.count { $0.outcome == .changed },
+                                 total: attempted))
+    }
+
     /// Translates the kept passages; ones rejected as pictures are shown untranslated (008-recognition-quality
-    /// FR-004). Translations found without the engine are in the first `.ready`; the engine gets
-    /// only the other passages, in recognition order (FR-044), once `warm` has finished.
-    private func translate(_ passages: [Passage], _ run: Run, warm: Task<Void, Never>? = nil) async {
-        let continuation = run.continuation
-        let kept = passages.filter(\.isKept)
-        let local = await translator.localTranslations(for: kept)
-        var translated = passages
-        let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
-        for (id, translation) in local { translated[index[id]!].translation = translation }
-        var done = local.count
-        continuation.yield(.ready(translated, translationAvailability: .installed))
-        guard !kept.isEmpty else {
-            run.onStep(TelemetryStep(.translate, .skipped))
-            return continuation.finish()
+    /// FR-004). Translations found without the engine come first; the engine gets only the other
+    /// passages, in recognition order (FR-044), once `warm` has finished.
+    private func translateKept(_ screen: Screen, _ run: Run, warm: Task<Void, Never>?,
+                               check: Task<(TranslationAvailability, Duration), Never>?) async {
+        let kept = await screen.kept
+        if let check {
+            let (reported, took) = await check.value
+            run.onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, took: took, note: reported.rawValue))
+            if reported == .unsupported, !kept.isEmpty {
+                return await screen.finish(.unsupported, availability: .unsupported)
+            }
         }
-        if done > 0 { run.onFirstTranslation(run.elapsed) }
-        let rest = kept.filter { local[$0.id] == nil }
-        guard !rest.isEmpty else {
-            run.onStep(TelemetryStep(.translate, .succeeded, at: run.elapsed, done: done, total: kept.count))
-            return continuation.finish()
-        }
+        guard !kept.isEmpty else { return await screen.finish(.skipped) }
+        await translate(kept, screen, run, warm: warm)
+    }
+
+    /// Translation of `batch`: stored and dictionary translations at once, the engine for the rest.
+    private func translate(_ batch: [Passage], _ screen: Screen, _ run: Run, warm: Task<Void, Never>?) async {
+        guard await screen.accepting else { return }
+        let batch = await screen.claim(batch)
+        let texts = Dictionary(uniqueKeysWithValues: batch.map { ($0.id, $0.text) })
+        let local = await translator.localTranslations(for: batch)
+        await screen.apply(local, of: texts)
+        let rest = batch.filter { local[$0.id] == nil }
+        guard !rest.isEmpty, await screen.accepting else { return }
         await warm?.value
         do {
             for try await (id, translation) in translator.translations(for: rest) {
-                guard let i = index[id] else { continue }
-                if translated[i].translation == nil { done += 1 }
-                translated[i].translation = translation
-                if done == 1 { run.onFirstTranslation(run.elapsed) }
-                continuation.yield(.ready(translated, translationAvailability: .installed))
+                await screen.apply([id: translation], of: texts)
             }
-            let outcome: TelemetryStep.Outcome =
-                Task.isCancelled ? .cancelled : done == kept.count ? .succeeded : .partial
-            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, done: done, total: kept.count))
-            continuation.finish()
         } catch is TranslationNotInstalled {
-            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, done: done, total: kept.count,
-                                     note: "notInstalled"))
-            continuation.yield(.ready(translated, translationAvailability: .downloadable))
-            continuation.finish()
+            await screen.finish(.notInstalled, availability: .downloadable)
         } catch {
-            run.fail(.translate, .translate, error, done: done, total: kept.count)
+            await screen.finish(.failed(error))
         }
+    }
+
+    /// Ends the stream once the re-read and every translation have ended, with the translate step.
+    private func finish(_ screen: Screen, _ run: Run) async {
+        let (done, total, took) = (await screen.translatedCount, await screen.kept.count, run.elapsed - screen.began)
+        switch await screen.end {
+        case .skipped:
+            run.onStep(TelemetryStep(.translate, .skipped))
+        case .unsupported:
+            run.onStep(TelemetryStep(.translate, .failed, done: 0, total: total, note: "unsupported"))
+        case .notInstalled:
+            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, took: took, done: done, total: total,
+                                     note: "notInstalled"))
+        case .failed(let error):
+            return run.fail(.translate, .translate, error, done: done, total: total)
+        case .running:
+            let outcome: TelemetryStep.Outcome = Task.isCancelled ? .cancelled : done == total ? .succeeded : .partial
+            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, took: took, done: done, total: total))
+        }
+        run.continuation.finish()
     }
 }

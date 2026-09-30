@@ -14,16 +14,40 @@ struct FakeRecognizer: TextRecognizing {
     func passages(in image: CGImage) async throws -> [Passage] { result }
 }
 
-/// A recognizer whose re-read corrects one passage's text.
+/// A recognizer whose re-read corrects the first passage's text, after `delay`, and never finishes
+/// when `hang` is set. `cancelled` is set when the re-read is cancelled.
 struct RereadingRecognizer: TextRecognizing {
     let result: [Passage]
     let corrected: String
+    var delay: Duration = .zero
+    var hang = false
+    var cancelled = Flag()
     func passages(in image: CGImage) async throws -> [Passage] { result }
-    func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
-        var fixed = passages
-        fixed[0] = Passage(id: fixed[0].id, text: corrected, boundingBox: fixed[0].boundingBox)
-        return RereadOutcome(passages: fixed, attempted: passages.count, changed: 1)
+    func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
+        do {
+            if hang { try await Task.sleep(for: .seconds(60)) }
+            try await Task.sleep(for: delay)
+        } catch {
+            cancelled.set()
+            return
+        }
+        for (i, passage) in passages.enumerated() {
+            if i == 0 {
+                let fixed = Passage(id: passage.id, text: corrected, boundingBox: passage.boundingBox)
+                await each(RereadResult(id: passage.id, record: RereadRecord(
+                    outcome: .changed, reason: nil, confidenceBefore: 1, charactersBefore: 2,
+                    confidenceAfter: 1, charactersAfter: 2), changed: fixed))
+            } else {
+                await each(RereadResult(id: passage.id, record: .notAttempted(reason: "confident", confidence: 1, characters: 2), changed: nil))
+            }
+        }
     }
+}
+
+final class Flag: Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: false)
+    var isSet: Bool { lock.withLock { $0 } }
+    func set() { lock.withLock { $0 = true } }
 }
 
 struct FakeTranslator: PassageTranslating {
@@ -35,15 +59,28 @@ struct FakeTranslator: PassageTranslating {
     var hangAfter: Int?
     /// Wait this long before each translation.
     var delay: Duration?
+    /// Never answer the availability check, or the stored-translation lookup.
+    var hangAvailability = false
+    var hangLookup = false
 
-    init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil) {
+    init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil,
+         hangAvailability: Bool = false, hangLookup: Bool = false) {
+        self.hangAvailability = hangAvailability
+        self.hangLookup = hangLookup
         self.status = status
         self.installed = installed ?? (status == .installed)
         self.hangAfter = hangAfter
         self.delay = delay
     }
 
-    func availability() async -> TranslationAvailability { status }
+    func availability() async -> TranslationAvailability {
+        if hangAvailability { try? await Task.sleep(for: .seconds(60)) }
+        return status
+    }
+    func localTranslations(for passages: [Passage]) async -> [UUID: String] {
+        if hangLookup { try? await Task.sleep(for: .seconds(60)) }
+        return [:]
+    }
     func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -77,6 +114,21 @@ final class Recorder: Sendable {
     }
 }
 
+/// Runs `body`, failing the test if it takes longer than `limit` (a hung stream).
+func withTimeout<T: Sendable>(_ limit: Duration, _ body: @escaping @Sendable () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await body() }
+        group.addTask {
+            try await Task.sleep(for: limit)
+            throw TimeoutError()
+        }
+        defer { group.cancelAll() }
+        return try await group.next()!
+    }
+}
+
+struct TimeoutError: Error {}
+
 struct CapturePipelineTests {
     let image = TextImage.render([], size: CGSize(width: 10, height: 10))
     let a = Passage(text: "你好", boundingBox: .zero)
@@ -107,17 +159,96 @@ struct CapturePipelineTests {
 
     /// 008-recognition-quality FR-026, FR-027: the corrected text is what gets translated, and the step is recorded.
     @Test func translatesTheRereadTextAndRecordsTheRereadStep() async throws {
-        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
-                                       translator: FakeTranslator(status: .installed))
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", delay: .milliseconds(30)),
+                                       translator: FakeTranslator(status: .installed, delay: .milliseconds(20)))
         let recorder = Recorder()
         let states = try await collect(pipeline, recorder)
 
         let fixed = Passage(id: a.id, text: "改了", boundingBox: a.boundingBox)
         #expect(states.last == .ready([translated(fixed), translated(b)], translationAvailability: .installed))
         let reread = try #require(recorder.step(.reread))
-        #expect(reread.outcome == .succeeded && reread.done == 1 && reread.total == 2 && reread.atMs != nil)
-        let names = recorder.names
-        #expect(try #require(names.firstIndex(of: .recognize)) < #require(names.firstIndex(of: .reread)))
+        #expect(reread.outcome == .succeeded && reread.done == 1 && reread.total == 1 && reread.atMs != nil)
+        #expect(reread.durationMs != nil)
+    }
+
+    /// FR-026: a changed passage arrives as a later update, its old translation cleared, then translated again.
+    @Test func aChangedPassageIsClearedThenTranslatedAgain() async throws {
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", delay: .milliseconds(100)),
+                                       translator: FakeTranslator(status: .installed))
+        let states = try await collect(pipeline)
+        let texts = states.compactMap { state -> (String, String?)? in
+            guard case .ready(let passages, _) = state else { return nil }
+            return (passages[0].text, passages[0].translation)
+        }
+        #expect(texts.first?.0 == "你好")
+        #expect(texts.contains { $0.0 == "改了" && $0.1 == nil })
+        #expect(texts.last?.0 == "改了" && texts.last?.1 == "EN:改了")
+    }
+
+    /// FR-026: a translation started for the old text is discarded.
+    @Test func aTranslationOfTheOldTextIsDiscarded() async throws {
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
+                                       translator: FakeTranslator(status: .installed, delay: .milliseconds(150)))
+        let states = try await collect(pipeline)
+        let shown = states.compactMap { state -> String? in
+            guard case .ready(let passages, _) = state else { return nil }
+            return passages[0].translation
+        }
+        #expect(!shown.contains("EN:你好"))
+        #expect(shown.last == "EN:改了")
+    }
+
+    /// 001-screenshot-translate-and-capture FR-045, 008-recognition-quality FR-027: nothing gates the first render.
+    @Test func theFirstReadyWaitsForNoLaterStep() async throws {
+        let pipeline = CapturePipeline(
+            recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
+            translator: FakeTranslator(status: .installed, hangAvailability: true, hangLookup: true))
+        let recorder = Recorder()
+        let first: CapturePipeline.Result? = try await withTimeout(.seconds(3)) {
+            for try await state in pipeline.updates(on: image, onStep: recorder.add) { return state }
+            return nil
+        }
+        #expect(first == .ready([a, b], translationAvailability: .installed))
+        #expect(recorder.step(.recognize) != nil && recorder.step(.availability) == nil && recorder.step(.reread) == nil)
+    }
+
+    @Test func translationStartsWhileTheRereadIsStillRunning() async throws {
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
+                                       translator: FakeTranslator(status: .installed))
+        let state: CapturePipeline.Result? = try await withTimeout(.seconds(3)) {
+            for try await state in pipeline.updates(on: image) {
+                if case .ready(let passages, _) = state, passages.contains(where: { $0.translation != nil }) { return state }
+            }
+            return nil
+        }
+        #expect(state != nil)
+    }
+
+    @Test func closingTheStreamCancelsTheReread() async throws {
+        let recognizer = RereadingRecognizer(result: [a, b], corrected: "改了", hang: true)
+        let pipeline = CapturePipeline(recognizer: recognizer, translator: FakeTranslator(status: .installed))
+        for try await state in pipeline.updates(on: image) {
+            if case .ready(let passages, _) = state, passages.allSatisfy({ $0.translation != nil }) { break }
+        }
+        for _ in 0..<100 where !recognizer.cancelled.isSet { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(recognizer.cancelled.isSet)
+    }
+
+    /// 007-telemetry-logging FR-024, FR-025: durations, the first-shown time and one reread record per passage.
+    @Test func recordsDurationsFirstShownTimeAndRereadRecords() async throws {
+        let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
+                                       translator: FakeTranslator(status: .installed, delay: .milliseconds(10)))
+        let recorder = Recorder()
+        let shown = OSAllocatedUnfairLock<Duration?>(initialState: nil)
+        let records = OSAllocatedUnfairLock<[RereadRecord]>(initialState: [])
+        for try await _ in pipeline.updates(on: image, onStep: recorder.add,
+                                            onFirstShown: { t in shown.withLock { $0 = t } },
+                                            onReread: { r in records.withLock { $0 = r } }) {}
+        #expect(shown.withLock { $0 } != nil)
+        #expect(records.withLock { $0.map(\.outcome) } == [.changed, .notAttempted])
+        for name in [TelemetryStep.Name.recognize, .availability, .engine, .reread, .translate] {
+            #expect(recorder.step(name)?.durationMs != nil, "\(name)")
+        }
     }
 
     @Test func noRereadStepWhenNothingWasReread() async throws {
@@ -155,7 +286,10 @@ struct CapturePipelineTests {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a]),
                                        translator: FakeTranslator(status: .unsupported))
         let recorder = Recorder()
-        #expect(try await collect(pipeline, recorder) == [.ready([a], translationAvailability: .unsupported)])
+        #expect(try await collect(pipeline, recorder) == [
+            .ready([a], translationAvailability: .installed),
+            .ready([a], translationAvailability: .unsupported),
+        ])
         #expect(recorder.step(.translate)?.note == "unsupported")
     }
 
