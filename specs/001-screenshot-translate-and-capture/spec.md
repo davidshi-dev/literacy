@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · FR-041–FR-044 built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 and SC-014 open (D5b), SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
+**Status**: Approved · FR-041–FR-044 partly met; the Phone checks in `quickstart.md` (D5, D5b, D11b, D13) are open, SC-001 and SC-014 open (D5b), SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -48,21 +48,21 @@ implemented, its Phone check still open (`quickstart.md`);
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-001 | Accept a screenshot from the capture trigger and open straight to its translated view. | Built (D2) |
+| FR-001 | Accept a screenshot from the capture trigger and open straight to its translated view. | Met (D2, D2b) |
 | FR-002 | Recognize learning-language text as passages with on-screen positions. | Met |
-| FR-003 | Translate each passage into the native language and draw it over its position. | Built (D2) |
-| FR-004 | Toggle between translated and original. | Built (D2b) |
-| FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Built (D4) |
+| FR-003 | Translate each passage into the native language and draw it over its position. | Met (D2, D2b) |
+| FR-004 | Toggle between translated and original. | Met (D3, D2b) |
+| FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Met (D4) |
 | FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (D11) |
 
 **Translation speed**
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Built (D5b) |
-| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Built (D5b) |
-| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Built (D5b) |
-| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Built (D5b) |
+| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Partly met (D5b): works on the phone, could be faster |
+| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Partly met (D5b): works on the phone, could be faster |
+| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Partly met (D5b): works on the phone, could be faster |
+| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Partly met (D5b): works on the phone, could be faster |
 
 **Privacy**
 
@@ -92,7 +92,7 @@ implemented, its Phone check still open (`quickstart.md`);
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-019 | First-run setup covers the capture trigger and translation data, with completion state; reachable later from settings. | Built (D1b) |
+| FR-019 | First-run setup covers the capture trigger and translation data, with completion state; reachable later from settings. | Met (D1, D1b) |
 | FR-020 | Show the dictionary's attribution as its licence requires. | Met (D1) |
 
 **Collection (every capture channel)**
@@ -125,7 +125,7 @@ implemented, its Phone check still open (`quickstart.md`);
 |---|---|---|
 | FR-036 | Rows show sighting count. | Met (D9) |
 | FR-037 | Sort by "Newest" (first sighting, default) or "Most seen". | Met |
-| FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Built (D10) |
+| FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Met (D10) |
 | FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met (D10) |
 | FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. | Met (D6) |
 
@@ -145,7 +145,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | SC-002 | ≥ 90% of visible passages recognized on a 20-screenshot reference set. | Unmeasured: no reference set yet |
 | SC-004 | ≥ 85% of reference-set words split correctly without correction. | Unmeasured: same |
 | SC-005 | App storage holds zero full screenshots after use. | Met (D12) |
-| SC-006 | The whole flow works in airplane mode after setup. | Open (D4) |
+| SC-006 | The whole flow works in airplane mode after setup. | Met (D4) |
 | SC-007 | A week of real use collects ≥ 30 words with no blocking failure. | Open (D13) |
 | SC-008 | 100% of a screen's dictionary words are collected with zero taps. | Met (D2) |
 | SC-009 | The view appears within 0.1 s of its time without collection, same screen. | Open (D5) |
