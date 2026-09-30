@@ -11,7 +11,7 @@ public final class KeyboardSession {
                 debounce: Duration = .milliseconds(350))
 
     public private(set) var composition: String
-    public private(set) var suggestions: [Suggestion]          // words first, then the translation
+    public private(set) var suggestions: [Suggestion]          // the translation first, then words
     public private(set) var status: Status                     // .ready, .noMatch, .translating,
                                                                // .translationUnavailable, .notSaving
     public private(set) var lastCollection: CollectionSummary? // for the brief "new word" marker (FR-017)
@@ -47,6 +47,9 @@ public protocol KeyboardCollecting {
 ```
 
 Rules the tests pin down:
+
+- Word lookups run off the main thread; a newer keystroke discards a stale result. Any typed text is
+  sent for translation after the pause; a word suggestion equal to the translation is dropped.
 
 - `choose` returns the text even when `collect` throws or `collector` is nil; `status` becomes
   `.notSaving` once per session (FR-018).

@@ -41,6 +41,10 @@ struct CEDICTMeaningTests {
         #expect(dictionary.words(meaning: "\"*", limit: 5).isEmpty)
     }
 
+    @Test func aSingleLetterDoesNotExpandToEveryWordStartingWithIt() {
+        #expect(dictionary.words(meaning: "s", limit: 8).count < 8)
+    }
+
     @Test func eachWordAppearsOnceWithItsReadings() {
         let words = dictionary.words(meaning: "bank", limit: 10)
         #expect(Set(words.map(\.text)).count == words.count)

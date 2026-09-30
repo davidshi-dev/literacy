@@ -38,8 +38,12 @@ public final class KeyboardSession {
     private var saidNotSaving = false
     /// The wait-and-translate for the current composition; awaited by tests.
     private(set) var pendingTranslation: Task<Void, Never>?
+    /// The word lookup for the current composition; awaited by tests.
+    private(set) var pendingWords: Task<Void, Never>?
 
-    private static let wordLimit = 8
+    private nonisolated static let wordLimit = 8
+    /// Dictionary phrases are short; a longer text is only translated.
+    private static let maxLookupWords = 4
 
     /// `translator` nil: no phrase translation. `collector` nil: no sharing permission.
     public init(language: any LearningLanguage, native: Locale.Language, translator: (any TextTranslating)?,
@@ -112,33 +116,48 @@ public final class KeyboardSession {
 
     private func clear() {
         generation += 1
+        pendingWords?.cancel()
         pendingTranslation?.cancel()
         composition = ""
         suggestions = []
         status = .ready
     }
 
+    /// Looks the words up off the main thread, so typing never waits for the dictionary, and drops
+    /// the result if a newer keystroke has made it stale. A long text has no dictionary phrase, so
+    /// only its translation is asked for.
     private func refresh() {
         generation += 1
+        pendingWords?.cancel()
         pendingTranslation?.cancel()
         let typed = composition.trimmingCharacters(in: .whitespaces)
         guard !typed.isEmpty else { return clearSuggestions() }
 
-        let words = language.words(meaning: typed, limit: Self.wordLimit)
-        let known = collector?.familiarities(for: words.map(\.text)) ?? [:]
-        suggestions = words.map { word in
-            Suggestion(kind: .word, text: word.text, reading: word.readings.first?.pronunciation,
-                       gloss: word.readings.first?.definitions.first,
-                       definitions: word.readings.flatMap(\.definitions), familiarity: known[word.text])
-        }
-        let isPhrase = typed.contains(" ")
-        if isPhrase, translator != nil {
-            status = .translating
-            translate(typed)
-        } else {
-            status = isPhrase ? .translationUnavailable : (suggestions.isEmpty ? .noMatch : .ready)
+        let current = generation
+        let language = language
+        let wordCount = typed.split(separator: " ").count
+        pendingWords = Task {
+            let words: [WordToken] = wordCount > Self.maxLookupWords ? [] : await Task.detached {
+                language.words(meaning: typed, limit: Self.wordLimit)
+            }.value
+            guard current == generation else { return }
+            let known = collector?.familiarities(for: words.map(\.text)) ?? [:]
+            suggestions = words.map { word in
+                Suggestion(kind: .word, text: word.text, reading: word.readings.first?.pronunciation,
+                           gloss: word.readings.first?.definitions.first,
+                           definitions: word.readings.flatMap(\.definitions), familiarity: known[word.text])
+            }
+            if translator != nil {
+                status = .translating
+                translate(typed)
+            } else {
+                status = noTranslation
+            }
         }
     }
+
+    /// Without a translation the bar says so when there are words to show, else "No match".
+    private var noTranslation: Status { suggestions.isEmpty ? .noMatch : .translationUnavailable }
 
     private func clearSuggestions() {
         suggestions = []
@@ -157,12 +176,14 @@ public final class KeyboardSession {
             guard current == generation else { return }
             if let translation = result {
                 let words = language.segmenter.words(in: translation)
-                suggestions.append(Suggestion(kind: .translation, text: translation,
+                // The translation leads; a word suggestion that is the same text would only repeat it.
+                suggestions.removeAll { $0.text == translation }
+                suggestions.insert(Suggestion(kind: .translation, text: translation,
                                               reading: language.sentenceReading(of: translation, words: words),
-                                              gloss: nil, definitions: [], familiarity: nil))
+                                              gloss: nil, definitions: [], familiarity: nil), at: 0)
                 status = .ready
             } else {
-                status = .translationUnavailable
+                status = noTranslation
             }
         }
     }

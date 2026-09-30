@@ -64,7 +64,8 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         // Whole-definition matches first, then every other match; each group for every form of the
         // query before the next, so "eating" ranks the whole-definition match "eat" first.
         for form in forms { add(wholeDefinition(form, limit)) }
-        for form in forms { add(otherMatches(form, limit)) }
+        // One letter would match every sense that starts with it: too many rows, and no help.
+        for form in forms where form.count > 1 { add(otherMatches(form, limit)) }
         return found.map { WordToken(text: $0, readings: readings(for: $0)) }
     }
 

@@ -12,6 +12,10 @@ runs in a keyboard extension, and whether its memory counts against the extensio
 documented. Decision: build behind `TextTranslating`, run device check D1 before the UI work, and
 show word suggestions only, with a note, when it fails or the pack is missing.
 
+**R9 Suggestion quality.** Dictionary meaning lookup alone ranks poorly for polysemous characters
+("friend" → 故). Decision: translate every typed text, not only phrases, and lead with the
+translation; dictionary matches follow as alternatives, at most four words of input.
+
 **R3 Ranking (FR-007).** Tiers: a sense equal to the query (ignoring a leading "to "); a sense that
 starts with it; a sense containing it as whole words; stemmed matches. Within a tier, higher word
 frequency first, then fewer characters. Inflection: the query's lemma (NaturalLanguage) is tried as

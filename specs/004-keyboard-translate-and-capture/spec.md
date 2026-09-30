@@ -50,9 +50,9 @@ return inserts it.
 
 **Suggestions**
 
-- **FR-006**: Show suggestions for the typed text, each with its reading aid: learning-language
-  words whose definitions match (with a short definition) and, when the text is two or more words,
-  its translation, with a loading indicator while it is being translated. With no suggestion the bar
+- **FR-006**: Show suggestions for the typed text, each with its reading aid: its translation first,
+  with a loading indicator while it is being translated, then learning-language words whose
+  definitions match (with a short definition; none for a text longer than four words). With no suggestion the bar
   says "No match" and the text can still be inserted.
 - **FR-007**: Rank whole-phrase or whole-definition matches first, then common before rare.
 - **FR-008**: Long-press on a word suggestion shows all its definitions without inserting.
