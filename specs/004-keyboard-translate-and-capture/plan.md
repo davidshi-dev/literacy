@@ -10,12 +10,11 @@ screenshots.
   field. It collects through the same `VocabularyStore.collect` the screenshot path uses, with
   `origin: .keyboard`; the typed text goes in the occasion's existing `translation` field, so
   the store schema does not change.
-- **Word suggestions** come from the learning language (`LearningLanguage.words(meaning:limit:)`),
-  answered from the bundled dictionary. The dictionary gains one sense search table (FTS5, stemmed,
-  so "eating" finds "to eat") and a word-frequency column (`tools/build_dict.py`).
-- **Phrase and sentence translation** reuses `AppleTranslator` with the pair reversed
+- **Suggestions come from translation only** (owner decision): any typed word, phrase or sentence is
+  translated with `AppleTranslator` with the pair reversed
   (source = native, target = learning), behind a new `TextTranslating` protocol so tests use a fake.
-  It runs once typing has paused for 1 s, to save compute; word suggestions never wait for it.
+  It runs once typing has paused for 1 s, to save compute; a spinner shows meanwhile. The
+  dictionary is not searched by meaning; it only supplies readings and word splitting.
 - **Splitting an insertion into words** is the existing `language.segmenter` and `isLearnable`
   (`Collector` gains a keyboard entry point, `Collector.occasion(inserting:typed:...)`).
 - **Shared storage (FR-020)**: turn the App Group on (done in `project.yml`), open the store and the
@@ -32,8 +31,7 @@ screenshots.
 
 - I On-device: nothing leaves the phone. Persisted: the inserted text, its reading and the typed
   text (the "text typed to produce the word", allowed); nothing else. Sends nothing. Pass.
-- II Apple frameworks: SQLite FTS5, NaturalLanguage, Translation, UIKit/SwiftUI. New data: jieba
-  word frequencies (MIT), entered in `docs/LICENSES.md`. No code dependency. Pass.
+- II Apple frameworks: Translation, NaturalLanguage, UIKit/SwiftUI. No new data or dependency. Pass.
 - III Shared core: session, suggestions, collection and migration are in LiteracyKit; the store is
   in the App Group. Pass.
 - IV Test-first: kit code written after failing tests. Keyboard behaviour is a device checklist
@@ -43,14 +41,14 @@ screenshots.
 ## Layout
 
 - `Packages/LiteracyKit/Sources/LiteracyKit/Keyboard/`: `KeyboardSession`, `Suggestion`.
-- `Dictionary/`: `CEDICTDictionary.words(meaning:limit:)`; `DictionaryLookup` gains it.
+- `Dictionary/`: `DictionaryFile` finds the one bundled copy; the dictionary lives in the `LiteracyDictionary`
+  target, linked by the keyboard only, and the app opens it from the extension's bundle.
 - `Translation/`: `TextTranslating`; `AppleTranslator` conforms.
 - `Vocabulary/`: `StoreMigration`, `NewOccasion.translation`, keyboard sightings never skipped as
   duplicates, `familiarities(for:)`.
 - `Languages/`: `LanguageSettingsStore` reads the group's defaults (copied once from the old ones).
 - `Keyboard/` (repo root, next to `App/`): `KeyboardViewController`, key grid, suggestion bar.
 - `App/Setup/SetupView.swift`: keyboard section. `App/AppServices.swift`: group store, migration.
-- `tools/build_dict.py`: sense search table and frequency; `tools/` fetches jieba's `dict.txt`.
 
 ## Risks
 

@@ -33,5 +33,5 @@ left with no entries; `collect` skips occasion ids already stored.
 
 ## Bundled dictionary (`cedict.sqlite`, read-only, committed)
 
-`entries(id, simplified, traditional, pinyin, pinyin_plain, definitions JSON, frequency, sense_count)` indexed on
+`entries(id, simplified, traditional, pinyin, pinyin_plain, definitions JSON)` indexed on
 `simplified`; `meta(key, value)` holds the CC-CEDICT release, build date and entry count.

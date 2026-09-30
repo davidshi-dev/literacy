@@ -88,9 +88,8 @@ private struct SuggestionBar: View {
     private var note: String? {
         if let newWords { return "+\(newWords) new" }
         return switch session.status {
-        case .ready, .translating: session.directionLabel
-        case .noMatch: "No match"
-        case .translationUnavailable: "Words only: translation isn't installed"
+        case .ready, .translating: nil
+        case .translationUnavailable: "Translation isn't available"
         case .notSaving: "Not saving words: allow Full Access in Settings"
         }
     }

@@ -6,15 +6,12 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 ## Phase 1: Setup
 
-- [x] T001 Fetch jieba `dict.txt` (MIT) into `tools/.cache/`; record its licence and the frequency use in `docs/LICENSES.md`
-- [x] T002 Extend `tools/build_dict.py`: `entries.frequency INTEGER NOT NULL DEFAULT 0`, `senses(entry_id, sense)` indexed, `sense_fts` FTS5 `tokenize='porter unicode61'`, `meta` frequency source; rebuild `Kit/Resources/cedict.sqlite`; update its docstring and `specs/001-screenshot-translate-and-capture/data-model.md` if it lists the schema
 
 ## Phase 2: Foundational (blocks every story)
 
 - [x] T003 [P] `KitTests/StoreMigrationTests.swift` (nothing to move; moves store + `-wal` + `-shm` + `.Vocabulary_SUPPORT`; counts differ keeps legacy; group already has a store) then `Kit/Vocabulary/StoreMigration.swift` (FR-020, SC-008)
 - [x] T004 [P] `KitTests/LanguageSettingsStoreTests.swift`: values copied once from the old defaults into the group's; then `LanguageSettingsStore.migrate(from:to:)`
 - [x] T005 Wire the App Group: `AppServices.makeStore()` opens the group store after `StoreMigration`; `LanguageSettings` uses the group's defaults; delete the Personal-Team fallback and `VocabularyStore.local` if nothing else calls it (grep)
-- [x] T006 [P] `KitTests/CEDICTMeaningTests.swift` (exact sense, "to " verbs, prefix, whole word, stemmed "eating", frequency order, SC-002 sample of 100 in a fixture, SC-004: a query over the full dictionary returns in < 0.2 s) then `CEDICTDictionary.words(meaning:limit:)`, `DictionaryLookup.words(meaning:limit:)` (update `FakeDictionary`), `LearningLanguage.words(meaning:limit:)` in `SimplifiedChinese` (FR-006, FR-007, FR-010)
 - [x] T007 [P] `KitTests/TranslationTests.swift`: `TextTranslating` with a fake; then `Kit/Translation/TextTranslating.swift` and `AppleTranslator` conforming, reversed pair (source = native, target = learning)
 - [x] T008 `KitTests/VocabularyStoreTests.swift`: a `.keyboard` occasion with text already in the list still adds a sighting; `NewOccasion.translation` stored; `familiarities(for:)`; then `VocabularyStore.collect` (skip duplicate text only for `.screenshot`), `NewOccasion.translation`, `familiarities(for:)` (FR-015, FR-016, FR-017)
 
@@ -40,9 +37,11 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 - [x] T021 [US4] `App/Setup/SetupView.swift`: keyboard step (how to enable, why Full Access, nothing leaves the phone, link to Settings, complete when the keyboard is among the active input modes, reachable after setup) (FR-026)
 
+- [x] T031 Owner decision: suggestions come from translation only. Deleted meaning lookup (`words(meaning:)`, the FTS table, frequencies, jieba); the session translates every typed text after a 1 s pause with a spinner; one suggestion, enriched when it is a single dictionary word
+
 ## Phase 5b: Keyboard feels right (device feedback)
 
-- [x] T027 [US1] `KitTests/KeyboardSessionTests.swift`: word lookups run off the main thread and a newer keystroke discards a stale result; text over 4 words looks up no words; a one-letter query finds no prefix matches; then `KeyboardSession.refresh` and `CEDICTDictionary.words` (SC-004)
+- [x] T027 [US1] `KitTests/KeyboardSessionTests.swift`: a newer keystroke discards a stale translation and translation waits for the pause (SC-004, SC-010); then `KeyboardSession.refresh`
 - [x] T028 [US1] `Keyboard/KeyboardView.swift`: split the suggestion bar from the key grid so a keystroke redraws only the bar; keys fire on touch-down; a spinner instead of "Translating…" (FR-006)
 - [x] T029 [US1] `KitTests/KeyboardSettingsStoreTests.swift` (haptics default on, persists) then `KeyboardSettingsStore` in the group defaults (FR-027)
 - [x] T030 [US1] Haptic tap and click sound on every key and suggestion tap in `Keyboard/`; a haptics toggle in `App/Setup/SetupView.swift`'s keyboard step (FR-027)
@@ -57,12 +56,12 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 ## Dependencies
 
-T001 → T002 → T006. T003, T004 → T005. T006, T007, T008 → T009 → T010 → T012–T014. T008 → T016 →
+T003, T004 → T005. T007, T008 → T009 → T010 → T012–T014. T008 → T016 →
 T017 → T018. T011 needs T005. T015 needs T011. T020 needs T018. T021 needs T011.
 
 ## Parallel
 
-T003, T004, T006, T007 touch different files. T021 can run beside Phase 4.
+T003, T004, T007 touch different files. T021 can run beside Phase 4.
 
 ## Strategy
 

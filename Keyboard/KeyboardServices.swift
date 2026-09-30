@@ -14,7 +14,7 @@ enum KeyboardServices {
         let pair = LanguageSettingsStore(defaults: hasFullAccess ? AppGroup.defaults : .standard).pair
         let language = self.language(pair.learning)
         let translator = AppleTranslator(source: pair.native, target: language.locale, sampleText: "hello")
-        return KeyboardSession(language: language, native: pair.native, translator: translator,
+        return KeyboardSession(language: language, translator: translator,
                                collector: collector(hasFullAccess: hasFullAccess, language: language, native: pair.native))
     }
 

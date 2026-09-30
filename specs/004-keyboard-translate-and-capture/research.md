@@ -1,10 +1,10 @@
 # Research 004: Keyboard Translate & Capture
 
-**R1 Find a word by its meaning.** CC-CEDICT stores definitions as JSON per entry, with no index.
-Decision: `build_dict.py` also writes a single FTS5 table of senses with the `porter unicode61` tokenizer, holding each sense once. Exact
-matches use an anchored phrase (`^"q"`) filtered to equal the sense, prefix and whole-word matches a
-phrase with a trailing `*`. Rejected: `LIKE '%q%'` over the JSON (a full scan of ~120k
-entries per keystroke, too slow for SC-004); an in-memory index (memory limit).
+**R1 Suggestions from translation only.** Dictionary lookup by meaning ranked poorly for polysemous
+characters ("friend" → 故), and CC-CEDICT has no word frequencies. Decision (owner): every typed
+text is translated on the phone and the translation is the one suggestion. Cost: nothing appears
+until the 1 s pause, there are no alternatives, and it needs the pair's translation data. The
+dictionary stays for readings and word splitting only.
 
 **R2 Translating a phrase inside the keyboard.** `AppleTranslator` already takes source and target,
 so native → learning is the same type with the pair reversed. Whether `TranslationSession(installedSource:target:)`
@@ -12,23 +12,12 @@ runs in a keyboard extension, and whether its memory counts against the extensio
 documented. Decision: build behind `TextTranslating`, run device check D1 before the UI work, and
 show word suggestions only, with a note, when it fails or the pack is missing.
 
-**R9 Suggestion quality.** Dictionary meaning lookup alone ranks poorly for polysemous characters
-("friend" → 故). Decision: translate every typed text, not only phrases, and lead with the
-translation; dictionary matches follow as alternatives, at most four words of input.
 
-**R3 Ranking (FR-007).** Tiers: a sense equal to the query (ignoring a leading "to "); a sense that
-starts with it; a sense containing it as whole words; stemmed matches. Within a tier, higher word
-frequency first, then fewer characters. Inflection: the query's lemma (NaturalLanguage) is tried as
-well as the query.
 
 **R4 Sharing permission.** iOS gives a keyboard the group container only with Full Access; without
 it, reading the language pair from the group's defaults may also fail. Decision: the session takes
 its pair and its collector as inputs. Without Full Access the extension passes no collector and the
 default pair; D6 records what the pair really is in that case. Not verified.
-
-**R5 Frequency data.** CC-CEDICT has none. Decision: jieba `dict.txt` (MIT), counts per word, joined
-to entries by simplified form; unmatched words get 0. Rejected: SUBTLEX-CH (non-commercial terms);
-Wiktionary frequency lists (a few thousand words only).
 
 **R6 Moving the list into the group.** `.externalStorage` crops sit in a hidden support folder
 beside the store file, so a row copy by the app is heavier and riskier than moving files. Decision:
@@ -42,4 +31,4 @@ stores a word once when the app and keyboard save together. The app's list refet
 active, so it shows words collected meanwhile.
 
 **R8 Memory.** Keyboard extensions have a small limit. The dictionary is opened read-only and is
-memory-mapped; the segmenter runs only when a suggestion is inserted. D2 measures peak memory.
+memory-mapped; the segmenter runs on the translation, off the main thread. D2 measures peak memory.

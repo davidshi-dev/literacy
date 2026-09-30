@@ -1,17 +1,16 @@
 import Foundation
 import Observation
 
-/// What the keyboard does between key taps and the host field: the composition, the suggestions
-/// for it, and collecting what is inserted (004-keyboard-translate-and-capture). The extension
-/// forwards taps, shows the state and writes the returned text; it holds no logic.
+/// What the keyboard does between key taps and the host field: the composition, the translation
+/// suggested for it, and collecting what is inserted (004-keyboard-translate-and-capture). The
+/// extension forwards taps, shows the state and writes the returned text; it holds no logic.
 @MainActor @Observable
 public final class KeyboardSession {
     public enum Status: Equatable {
         case ready
-        /// Nothing matches; the typed text can still be inserted (FR-006).
-        case noMatch
+        /// From the first keystroke until the translation arrives (FR-006).
         case translating
-        /// No translation available: word suggestions only.
+        /// No translation: not installed, or it failed. The typed text can still be inserted.
         case translationUnavailable
         /// The last insertion wasn't saved; shown once per session (FR-018).
         case notSaving
@@ -23,14 +22,7 @@ public final class KeyboardSession {
     /// Set by the last insertion that collected words, for the brief "new word" marker (FR-017).
     public private(set) var lastCollection: CollectionSummary?
 
-    /// "English → Chinese" when the dictionary's definitions aren't in the native language (FR-010).
-    public var directionLabel: String? {
-        guard language.definitionLanguage.languageCode != native.languageCode else { return nil }
-        return "\(LanguageNames.englishShort(language.definitionLanguage)) → \(LanguageNames.englishShort(language.locale))"
-    }
-
     private let language: any LearningLanguage
-    private let native: Locale.Language
     private let translator: (any TextTranslating)?
     private let collector: (any KeyboardCollecting)?
     private let debounce: Duration
@@ -38,18 +30,11 @@ public final class KeyboardSession {
     private var saidNotSaving = false
     /// The wait-and-translate for the current composition; awaited by tests.
     private(set) var pendingTranslation: Task<Void, Never>?
-    /// The word lookup for the current composition; awaited by tests.
-    private(set) var pendingWords: Task<Void, Never>?
 
-    private nonisolated static let wordLimit = 8
-    /// Dictionary phrases are short; a longer text is only translated.
-    private static let maxLookupWords = 4
-
-    /// `translator` nil: no phrase translation. `collector` nil: no sharing permission.
-    public init(language: any LearningLanguage, native: Locale.Language, translator: (any TextTranslating)?,
+    /// `translator` nil: nothing can be suggested. `collector` nil: no sharing permission.
+    public init(language: any LearningLanguage, translator: (any TextTranslating)?,
                 collector: (any KeyboardCollecting)?, debounce: Duration = .seconds(1)) {
         self.language = language
-        self.native = native
         self.translator = translator
         self.collector = collector
         self.debounce = debounce
@@ -67,8 +52,8 @@ public final class KeyboardSession {
         refresh()
     }
 
-    /// Space extends the composition so multi-word meanings can be typed (FR-009); with nothing
-    /// composed it is an ordinary space.
+    /// Space extends the composition so phrases can be typed (FR-009); with nothing composed it is
+    /// an ordinary space.
     public func space() -> HostEdit? {
         guard !composition.isEmpty else { return .insert(" ") }
         type(" ")
@@ -93,12 +78,6 @@ public final class KeyboardSession {
         (composition.isEmpty ? [] : [.insert(commitTyped())]) + [.insert(text)]
     }
 
-    private func commitTyped() -> String {
-        let text = composition
-        clear()
-        return text
-    }
-
     /// A tap: the text to insert. Its words are collected with the typed text as the example
     /// (FR-015, FR-016); if that fails the text is inserted anyway (FR-018).
     public func choose(_ suggestion: Suggestion) -> String {
@@ -114,77 +93,64 @@ public final class KeyboardSession {
         return suggestion.text
     }
 
+    private func commitTyped() -> String {
+        let text = composition
+        clear()
+        return text
+    }
+
     private func clear() {
         generation += 1
-        pendingWords?.cancel()
         pendingTranslation?.cancel()
         composition = ""
         suggestions = []
         status = .ready
     }
 
-    /// Looks the words up off the main thread, so typing never waits for the dictionary, and drops
-    /// the result if a newer keystroke has made it stale. A long text has no dictionary phrase, so
-    /// only its translation is asked for.
+    /// Translates the text once typing has paused, unless a later keystroke has made it stale. The
+    /// old suggestion goes at once, so a stale one can't be tapped.
     private func refresh() {
         generation += 1
-        pendingWords?.cancel()
         pendingTranslation?.cancel()
+        suggestions = []
         let typed = composition.trimmingCharacters(in: .whitespaces)
-        guard !typed.isEmpty else { return clearSuggestions() }
+        guard !typed.isEmpty else { return status = .ready }
+        guard let translator else { return status = .translationUnavailable }
 
+        status = .translating
         let current = generation
         let language = language
-        let wordCount = typed.split(separator: " ").count
-        pendingWords = Task {
-            let words: [WordToken] = wordCount > Self.maxLookupWords ? [] : await Task.detached {
-                language.words(meaning: typed, limit: Self.wordLimit)
-            }.value
-            guard current == generation else { return }
-            let known = collector?.familiarities(for: words.map(\.text)) ?? [:]
-            suggestions = words.map { word in
-                Suggestion(kind: .word, text: word.text, reading: word.readings.first?.pronunciation,
-                           gloss: word.readings.first?.definitions.first,
-                           definitions: word.readings.flatMap(\.definitions), familiarity: known[word.text])
-            }
-            if translator != nil {
-                status = .translating
-                translate(typed)
-            } else {
-                status = noTranslation
-            }
-        }
-    }
-
-    /// Without a translation the bar says so when there are words to show, else "No match".
-    private var noTranslation: Status { suggestions.isEmpty ? .noMatch : .translationUnavailable }
-
-    private func clearSuggestions() {
-        suggestions = []
-        status = .ready
-    }
-
-    /// After the typing pause, unless a later keystroke has made the text stale.
-    private func translate(_ text: String) {
-        guard let translator else { return }
-        let current = generation
+        let debounce = debounce
         pendingTranslation = Task {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
-            let result: String?
-            do { result = try await translator.translate(text) } catch { result = nil }
-            guard current == generation else { return }
-            if let translation = result {
-                let words = language.segmenter.words(in: translation)
-                // The translation leads; a word suggestion that is the same text would only repeat it.
-                suggestions.removeAll { $0.text == translation }
-                suggestions.insert(Suggestion(kind: .translation, text: translation,
-                                              reading: language.sentenceReading(of: translation, words: words),
-                                              gloss: nil, definitions: [], familiarity: nil), at: 0)
-                status = .ready
-            } else {
-                status = noTranslation
+            let translation: String?
+            do { translation = try await translator.translate(typed) } catch { translation = nil }
+            guard let translation, !translation.isEmpty else {
+                if current == generation { status = .translationUnavailable }
+                return
             }
+            // Splitting the translation is CPU work: keep it off the main thread.
+            let detail = await Task.detached { Detail(of: translation, in: language) }.value
+            guard current == generation else { return }
+            let familiarity = collector?.familiarities(for: [translation])[translation]
+            suggestions = [Suggestion(text: translation, reading: detail.reading,
+                                      gloss: detail.word?.readings.first?.definitions.first,
+                                      definitions: detail.word?.readings.flatMap(\.definitions) ?? [],
+                                      familiarity: familiarity)]
+            status = .ready
+        }
+    }
+
+    /// The reading of a translation, and its word when it is exactly one.
+    private struct Detail: Sendable {
+        let reading: String?
+        let word: WordToken?
+
+        init(of text: String, in language: any LearningLanguage) {
+            let words = language.segmenter.words(in: text)
+            reading = language.sentenceReading(of: text, words: words)
+            word = words.count == 1 && words[0].text == text ? words[0] : nil
         }
     }
 }

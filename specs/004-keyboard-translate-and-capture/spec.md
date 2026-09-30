@@ -4,24 +4,24 @@
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
 (language pair).
 
-A capture channel for writing: a basic keyboard in the native language that suggests the
-learning-language words, or the translation of a phrase or sentence, for what the user is typing,
-each with its reading aid (pinyin), and inserts the chosen suggestion into whatever the user is
-typing. The words in every inserted suggestion are collected into To Learn. Typing the learning
-language directly is left to the system keyboard for that language.
+A capture channel for writing: a basic keyboard in the native language that translates what the
+user is typing into the learning language, shows the translation with its reading aid (pinyin), and
+inserts it into whatever the user is typing on a tap. The words in every inserted translation are
+collected into To Learn. Typing the learning language directly is left to the system keyboard for
+that language.
 
 The **native language** and **learning language** are the pair chosen in settings. Examples use
 Chinese, its reading aid (pinyin) and English. **Sharing permission** is whatever the platform
 requires before a keyboard may write to storage shared with its app.
 
 **Decisions** (owner): suggestions only (no typing in the learning language); a typed word, few
-words or sentence all work the same way; automatic collection; space extends the composition and
-return inserts it.
+words or sentence all work the same way; suggestions come from on-device translation only, not
+dictionary lookup; automatic collection; space extends the composition and return inserts it.
 
 ## User Stories
 
-- **US1 (P1) Type in my native language, insert the learning language** ("train station" → tap
-  火车站; "where is the station?" → tap the translation): FR-001–FR-010, FR-027.
+- **US1 (P1) Type in my native language, insert the learning language** ("train station" or "where
+  is the station?" → tap the translation): FR-001–FR-009, FR-027.
 - **US2 (P2) The words I insert are collected into To Learn**: FR-015–FR-022.
 - **US4 (P4) Keyboard setup**: FR-026.
 
@@ -29,10 +29,10 @@ return inserts it.
 
 - Secure fields and apps that block custom keyboards → the system keyboard is used.
 - Composition abandoned → uncommitted text discarded; words already inserted stay collected.
-- Inflected queries ("eating") match the base word where the dictionary lists it (SC-002).
 - Numbers and symbols come from a layer that inserts them directly.
 - App and keyboard save at once → both succeed; the word is stored once.
-- Translation data for the pair not installed → word suggestions only, and the bar says so.
+- Translation data for the pair not installed, or translation fails → the bar says so and the typed
+  text can still be inserted.
 
 ## Requirements
 
@@ -44,22 +44,18 @@ return inserts it.
 - **FR-004**: Typed letters stay in a composition bar until a suggestion or the text is inserted.
 - **FR-005**: Uses the current native and learning language; follows a change the next time the
   keyboard appears.
-
 - **FR-027**: Each key tap gives tactile feedback, and the keyboard click sound where the system's
   keyboard clicks are on; a setting in the app turns the tactile feedback off.
 
 **Suggestions**
 
-- **FR-006**: Show suggestions for the typed text, each with its reading aid: its translation first,
-  requested once typing has paused for 1 s and shown with a loading indicator meanwhile, then learning-language words whose
-  definitions match (with a short definition; none for a text longer than four words). With no suggestion the bar
-  says "No match" and the text can still be inserted.
-- **FR-007**: Rank whole-phrase or whole-definition matches first, then common before rare.
-- **FR-008**: Long-press on a word suggestion shows all its definitions without inserting.
-- **FR-009**: Space adds a space to the composition, so multi-word meanings can be typed; return
-  inserts the typed text; tapping a suggestion inserts it and clears the bar.
-- **FR-010**: Search the dictionary's definition language; label the suggestions with it when it
-  differs from the native language ("English → Chinese").
+- **FR-006**: The suggestion is the translation of the typed text, with its reading aid. It is
+  requested once typing has paused for 1 s, and a loading indicator shows from the first keystroke
+  until it arrives.
+- **FR-008**: Long-press on a suggestion that is one dictionary word shows all its definitions
+  without inserting.
+- **FR-009**: Space adds a space to the composition, so phrases and sentences can be typed; return
+  inserts the typed text; tapping the suggestion inserts it and clears the bar.
 
 **Collecting**
 
@@ -67,8 +63,8 @@ return inserts it.
   (001-screenshot-translate-and-capture), and each word is collected into the current pair's list.
 - **FR-016**: Each insertion records one example shared by its words: the inserted text, its
   reading aid, the typed native-language text, origin "keyboard", date; no image.
-- **FR-017**: Word suggestions show familiarity; newly collected words are marked briefly without
-  interrupting typing.
+- **FR-017**: A suggestion that is a word already in the list shows its familiarity; newly
+  collected words are marked briefly without interrupting typing.
 - **FR-018**: Without sharing permission, or when a word can't be saved: suggest and insert, don't
   collect, say so once per session. Nothing is queued for later.
 - **FR-019**: The keyboard never changes familiarity.
@@ -84,7 +80,7 @@ return inserts it.
 
 **Privacy**
 
-- **FR-023**: Works offline from the bundled dictionary and makes no network requests.
+- **FR-023**: Makes no network requests; translation and word splitting run on the phone.
 - **FR-024**: Store nothing typed beyond FR-016; never read the host field's text.
 
 **Setup**
@@ -95,27 +91,23 @@ return inserts it.
 
 ## Success Criteria
 
-- **SC-001**: Finding and inserting a known word by meaning takes < 10 s.
-- **SC-002**: For 100 common English words/phrases, the expected word is in the top 5 for ≥ 90%.
-- **SC-004**: Word suggestions update < 0.2 s after each keystroke, and typing a 10-word sentence never drops or delays a key tap.
+- **SC-001**: Typing a phrase and inserting its translation takes < 10 s.
+- **SC-004**: Typing a 10-word sentence never drops or delays a key tap.
 - **SC-005**: The keyboard appears < 1 s after selection and is never killed by the system in a
   week of daily use.
-- **SC-006**: Works in airplane mode.
-- **SC-010**: A translation appears < 2 s after typing pauses (the 1 s wait included).
+- **SC-006**: Works in airplane mode once the pair's translation data is installed.
 - **SC-008**: After the list moves to shared storage, every earlier word and example is present.
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
+- **SC-010**: A translation appears < 2 s after typing pauses (the 1 s wait included).
 
 ## Assumptions
 
 - Other learning languages get the keyboard through the same language layer.
-- CC-CEDICT (English) supplies meaning and reading-aid lookup. Word frequency comes from a source
-  whose licence allows commercial release, recorded in `docs/LICENSES.md`.
-- Translating a phrase or sentence uses the same on-device translation and installed translation
-  data as 001-screenshot-translate-and-capture.
-- When the native language isn't English, lookup still searches English, and the example's meaning
-  line is in the language typed.
-- Out of scope: fuzzy matching, autocorrect/prediction, learning from typing
-  history, handwriting, voice, swipe, Traditional characters, tablet layouts.
+- Translation uses the same on-device translation and installed translation data as
+  001-screenshot-translate-and-capture; CC-CEDICT supplies readings and word splitting.
+- Out of scope: dictionary lookup by meaning, alternative translations, fuzzy matching,
+  autocorrect/prediction, learning from typing history, handwriting, voice, swipe, Traditional
+  characters, tablet layouts.
 
 ## Platform Notes (iOS)
 
