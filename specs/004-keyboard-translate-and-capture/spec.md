@@ -1,6 +1,6 @@
 # Spec 004: Keyboard Translate & Capture
 
-**Status**: Draft.
+**Status**: Approved.
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
 (language pair).
 
