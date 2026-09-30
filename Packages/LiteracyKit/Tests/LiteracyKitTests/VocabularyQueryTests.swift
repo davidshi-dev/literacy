@@ -144,9 +144,9 @@ struct DeleteTests {
 struct ToLearnListStoreTests {
     let store: VocabularyStore
 
-    init() throws {
+    init() async throws {
         store = try VocabularyStore.inMemory()
-        try store.collect([
+        try await store.collect([
             Words.occasion([Words.weather, Words.today], at: 1),
             Words.occasion([Words.coffee], at: 2),
         ])
@@ -185,16 +185,16 @@ struct ToLearnListStoreTests {
         #expect(item.familiarity == .unfamiliar && item.sightingCount == 1)
     }
 
-    @Test func fiftyDeletesInARowLeaveTheRestIntact() throws {
+    @Test func fiftyDeletesInARowLeaveTheRestIntact() async throws {
         let many = (0..<50).map { Words.token(String(UnicodeScalar(0x4E00 + $0)!)) }
-        try store.collect(many.map { Words.occasion([$0], at: 10) })
+        try await store.collect(many.map { Words.occasion([$0], at: 10) })
         for word in many { try store.delete(try #require(try store.entry(for: word.text))) }
         #expect(try store.count() == 3)
     }
 
-    @Test func derivesMissingReadingsOnceAndStoresThem() throws {
+    @Test func derivesMissingReadingsOnceAndStoresThem() async throws {
         let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
-        try store.collect([Words.occasion([Words.token("茶")], text: "我喝茶")])
+        try await store.collect([Words.occasion([Words.token("茶")], text: "我喝茶")])
         let entry = try #require(try store.entry(for: "茶"))
         let occasion = try #require(entry.occasions.first)
         #expect(occasion.reading == nil)
