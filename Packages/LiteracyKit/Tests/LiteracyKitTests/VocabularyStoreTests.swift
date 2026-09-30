@@ -233,4 +233,17 @@ struct ReportFixTests {
                               language: Words.chinese.id, native: "en")
         #expect(try store.count() == 1)
     }
+
+    @Test func correctingTextToAStoredPassageDropsTheSighting() throws {
+        let stored = Words.occasion([Words.weather], text: "今天天气")
+        let misread = Words.occasion([Words.coffee], text: "今天咖啡")
+        try store.collect([stored, misread])
+
+        try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.weather], reading: nil,
+                              language: Words.chinese.id, native: "en")
+
+        #expect(try store.occasionCount() == 1)
+        #expect(try store.entry(for: "咖啡") == nil)
+        #expect(try store.entry(for: "天气")?.sightingCount == 1)
+    }
 }

@@ -127,7 +127,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | FR-037 | Sort by "Newest" (first sighting, default) or "Most seen". | Met |
 | FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Met (D10) |
 | FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met (D10) |
-| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. | Met (D6) |
+| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. Correcting a passage's text to one already stored in this list removes that sighting instead. | Met (D6) |
 
 ### Key Entities
 

@@ -96,9 +96,13 @@ public final class VocabularyStore {
 
     /// A word report corrects misread characters (008-recognition-quality FR-015): the passage text becomes `text`
     /// and its sightings move from the old words to `words`, as a merge/split does (001-screenshot-translate-and-capture FR-029).
+    /// A passage whose corrected text is already stored in this list is dropped instead (FR-040).
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
         guard let occasion = try occasion(id) else { return }
+        if text != occasion.text, try storedText(text, language: language, native: native) {
+            return try removeOccasion(id)
+        }
         occasion.text = text
         let new = Set(words.map(\.text))
         let old = occasion.entries.map(\.text)
