@@ -32,6 +32,14 @@ public struct SimplifiedChinese: LearningLanguage {
         Han.isAllHan(word.text) && !word.readings.isEmpty
     }
 
+    public func gloss(for text: String, native: Locale.Language) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard definitionLanguage.languageCode == native.languageCode else { return nil }
+        let words = segmenter.words(in: trimmed)
+        guard words.count == 1, words[0].text == trimmed else { return nil }
+        return words[0].readings.first?.definitions.first
+    }
+
     /// Characters, toneless pinyin, or a definition (case-insensitive).
     public func matches(query: String, text: String, readings: [Reading]) -> Bool {
         let plain = Pinyin.plain(query)

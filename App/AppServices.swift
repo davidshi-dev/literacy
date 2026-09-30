@@ -12,10 +12,15 @@ final class AppServices {
     let store: VocabularyStore
     let languages: LanguageSettings
 
-    /// Built per capture so a language change applies to the next screenshot (005-language-selection FR-007).
+    /// One pipeline, so the translation engine warmed at launch is the one captures use (001 FR-043).
+    /// Rebuilt when the language pair changes, so it applies to the next screenshot (005-language-selection FR-007).
     var pipeline: CapturePipeline {
-        CapturePipeline(language: languages.language, native: languages.native)
+        if let built, built.pair == languages.pair { return built.pipeline }
+        let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store)
+        built = (languages.pair, pipeline)
+        return pipeline
     }
+    private var built: (pair: LanguagePair, pipeline: CapturePipeline)?
 
     var segmenter: any WordSegmenting { languages.language.segmenter }
 

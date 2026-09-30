@@ -115,7 +115,7 @@ struct CaptureSessionTests {
         let event = capture.telemetry.event
         #expect(event.mode == "card")
         #expect(event.startupMs == 42)
-        #expect(Set(event.steps.map(\.name)) == [.recognize, .availability, .translate, .crop, .collect])
+        #expect(Set(event.steps.map(\.name)) == [.recognize, .availability, .engine, .translate, .crop, .collect])
         #expect(event.outcome == .succeeded)
     }
 

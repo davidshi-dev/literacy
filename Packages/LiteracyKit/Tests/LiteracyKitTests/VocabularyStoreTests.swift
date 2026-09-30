@@ -149,6 +149,25 @@ struct CollectTests {
     }
 }
 
+@MainActor
+struct StoredTranslationTests {
+    let store: VocabularyStore
+    init() throws { store = try VocabularyStore.inMemory() }
+
+    @Test func returnsTheStoredTranslationByPassageTextForThisListOnly() throws {
+        let english = Words.occasion([Words.weather], text: "今天天气很好")
+        let french = Words.occasion([Words.weather], text: "明天", id: UUID())
+        let bare = Words.occasion([Words.today], text: "没有翻译")
+        try store.collect([english, bare])
+        try store.collect([french], language: Words.chinese, native: "fr")
+        try store.setTranslations([english.id: "nice weather", french.id: "beau"])
+        let found = try store.translations(forPassages: ["今天天气很好", "明天", "没有翻译", "未知"],
+                                           language: "zh-Hans", native: "en")
+        #expect(found == ["今天天气很好": "nice weather"])
+        #expect(try store.translations(forPassages: ["明天"], language: "zh-Hans", native: "fr") == ["明天": "beau"])
+    }
+}
+
 extension VocabularyStore {
     /// Collects as Simplified Chinese.
     @discardableResult

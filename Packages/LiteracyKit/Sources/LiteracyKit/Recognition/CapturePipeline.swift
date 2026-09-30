@@ -20,10 +20,18 @@ public struct CapturePipeline: Sendable {
         self.translator = translator
     }
 
-    /// Vision + Apple Translation for a language pair.
-    public init(language: any LearningLanguage, native: Locale.Language) {
+    /// Vision + Apple Translation for a language pair, with translations already in `store`'s list
+    /// and single-word glosses shown without the engine (001-screenshot-translate-and-capture FR-041, FR-042).
+    public init(language: any LearningLanguage, native: Locale.Language, store: VocabularyStore) {
+        let nativeID = native.minimalIdentifier
+        let engine = AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText)
         self.init(recognizer: VisionTextRecognizer(language: language, native: native),
-                  translator: AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText))
+                  translator: LocalTranslations(
+                    engine: engine,
+                    stored: { texts in
+                        (try? await store.translations(forPassages: texts, language: language.id, native: nativeID)) ?? [:]
+                    },
+                    gloss: { language.gloss(for: $0, native: native) }))
     }
 
     public func warmUp() async {
@@ -48,8 +56,14 @@ public struct CapturePipeline: Sendable {
             let task = Task {
                 let run = Run(continuation: continuation, onStep: onStep,
                               onFirstTranslation: onFirstTranslation, onError: onError)
-                // The availability check (~200 ms on device) runs alongside recognition.
+                // The availability check (~200 ms on device) and the engine warm-up (~1 s) run
+                // alongside recognition (FR-043).
                 async let availabilityCheck = translator.availability()
+                let warm = Task {
+                    await translator.warmUp()
+                    onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed))
+                }
+                defer { warm.cancel() }
                 var passages: [Passage]
                 do {
                     passages = try await recognizer.passages(in: image)
@@ -76,7 +90,7 @@ public struct CapturePipeline: Sendable {
                     continuation.finish()
                     return
                 }
-                await translate(passages, run)
+                await translate(passages, run, warm: warm)
             }
             continuation.onTermination = { _ in task.cancel() }
         }
@@ -124,20 +138,30 @@ public struct CapturePipeline: Sendable {
     }
 
     /// Translates the kept passages; ones rejected as pictures are shown untranslated (008-recognition-quality
-    /// FR-004).
-    private func translate(_ passages: [Passage], _ run: Run) async {
+    /// FR-004). Translations found without the engine are in the first `.ready`; the engine gets
+    /// only the other passages, in recognition order (FR-044), once `warm` has finished.
+    private func translate(_ passages: [Passage], _ run: Run, warm: Task<Void, Never>? = nil) async {
         let continuation = run.continuation
-        continuation.yield(.ready(passages, translationAvailability: .installed))
         let kept = passages.filter(\.isKept)
+        let local = await translator.localTranslations(for: kept)
+        var translated = passages
+        let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
+        for (id, translation) in local { translated[index[id]!].translation = translation }
+        var done = local.count
+        continuation.yield(.ready(translated, translationAvailability: .installed))
         guard !kept.isEmpty else {
             run.onStep(TelemetryStep(.translate, .skipped))
             return continuation.finish()
         }
-        var translated = passages
-        var done = 0
-        let index = Dictionary(uniqueKeysWithValues: passages.enumerated().map { ($1.id, $0) })
+        if done > 0 { run.onFirstTranslation(run.elapsed) }
+        let rest = kept.filter { local[$0.id] == nil }
+        guard !rest.isEmpty else {
+            run.onStep(TelemetryStep(.translate, .succeeded, at: run.elapsed, done: done, total: kept.count))
+            return continuation.finish()
+        }
+        await warm?.value
         do {
-            for try await (id, translation) in translator.translations(for: kept) {
+            for try await (id, translation) in translator.translations(for: rest) {
                 guard let i = index[id] else { continue }
                 if translated[i].translation == nil { done += 1 }
                 translated[i].translation = translation

@@ -41,6 +41,9 @@ public protocol LearningLanguage: Sendable {
     func isLearnable(_ word: WordToken) -> Bool
     /// To Learn search: `query` against a word and its readings.
     func matches(query: String, text: String, readings: [Reading]) -> Bool
+    /// A short translation of `text` from the dictionary, when it is exactly one dictionary word and
+    /// the definitions are written in `native` (001-screenshot-translate-and-capture FR-042); else nil.
+    func gloss(for text: String, native: Locale.Language) -> String?
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?

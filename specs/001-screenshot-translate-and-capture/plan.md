@@ -31,9 +31,9 @@ looks for a translation without the engine and yields those at once, then sends 
   passage is exactly one dictionary word, else nil. The store sees the gloss as a translation
   (FR-026).
 - **Early start (FR-043)**: `updates` starts `translator.warmUp()` next to the availability check.
-  The engine session used by `translations` must be the one warmed (one session per translator);
-  today `AppServices.pipeline` builds a fresh translator on every read, so the launch warm-up may
-  not reach the capture's. Telemetry records an `engine` step (ready time) to show it.
+  The engine session used by `translations` is the one warmed (one session per translator, and
+  `AppServices` keeps one pipeline); before this, `AppServices.pipeline` built a fresh translator on
+  every read, so the launch warm-up did not reach the capture's. Telemetry records an `engine` step (ready time) to show it.
 - **Session and pipeline lifetime**: `AppleTranslator` becomes a class that holds one lazily made
   `TranslationSession` used by `warmUp`, `translations` and `checkPack`. `AppServices` keeps one
   `CapturePipeline`, rebuilt when the language pair changes (`LanguageSettings`), and warms it.

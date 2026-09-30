@@ -16,6 +16,19 @@ struct SimplifiedChineseTests {
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }
 
+    @Test func glossIsTheFirstDefinitionOfExactlyOneWord() {
+        let en = Locale.Language(identifier: "en")
+        #expect(chinese.gloss(for: "天气", native: en) == "d-天气")
+        #expect(chinese.gloss(for: " 天气 ", native: en) == "d-天气")
+        #expect(chinese.gloss(for: "天气很好", native: en) == nil)
+        #expect(chinese.gloss(for: "天气 Hello", native: en) == nil)
+        #expect(chinese.gloss(for: "未知", native: en) == nil)
+    }
+
+    @Test func glossIsNilWhenNativeIsNotTheDefinitionLanguage() {
+        #expect(chinese.gloss(for: "天气", native: Locale.Language(identifier: "fr")) == nil)
+    }
+
     @Test func segmentsWithItsDictionary() {
         #expect(chinese.segmenter.words(in: "Hi 天气!").map(\.text) == ["天气"])
     }

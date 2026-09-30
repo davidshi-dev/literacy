@@ -144,6 +144,24 @@ public final class VocabularyStore {
         try context.save()
     }
 
+    /// Stored translations by passage text, for passages already collected into the list for
+    /// `language` → `native` (001-screenshot-translate-and-capture FR-041). One query; texts with
+    /// no stored translation are absent.
+    public func translations(forPassages texts: [String], language: String = defaultLanguage,
+                             native: String = defaultNative) throws -> [String: String] {
+        let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
+            $0.translation != nil && texts.contains($0.text)
+        })
+        var found: [String: String] = [:]
+        for occasion in try context.fetch(descriptor) {
+            guard let translation = occasion.translation,
+                  occasion.entries.contains(where: { $0.languageRaw == language && $0.nativeRaw == native })
+            else { continue }
+            found[occasion.text] = translation
+        }
+        return found
+    }
+
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {
         entry.familiarity = level
         try context.save()
