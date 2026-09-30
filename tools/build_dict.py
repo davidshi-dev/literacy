@@ -138,7 +138,9 @@ def build(lines, out: Path, frequencies=None):
             frequency INTEGER NOT NULL DEFAULT 0,
             sense_count INTEGER NOT NULL DEFAULT 0
         );
-        CREATE TABLE senses(entry_id INTEGER NOT NULL, sense TEXT NOT NULL);
+        -- One row per sense; exact, prefix and whole-word (stemmed: "eating" finds "eat") search all use it.
+        CREATE VIRTUAL TABLE sense_fts USING fts5(
+            sense, entry_id UNINDEXED, tokenize='porter unicode61', columnsize=0);
         CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
     """)
     release, rows = None, []
@@ -153,14 +155,9 @@ def build(lines, out: Path, frequencies=None):
             " VALUES (?,?,?,?,?,?,?)",
             row + (frequencies.get(row[0], 0), len(entry_senses)),
         )
-        db.executemany("INSERT INTO senses(entry_id, sense) VALUES (?,?)",
-                       [(cursor.lastrowid, sense) for sense in entry_senses])
+        db.executemany("INSERT INTO sense_fts(sense, entry_id) VALUES (?,?)",
+                       [(sense, cursor.lastrowid) for sense in entry_senses])
     db.execute("CREATE INDEX entries_simplified ON entries(simplified)")
-    db.execute("CREATE INDEX senses_sense ON senses(sense)")
-    # Whole-word and stemmed search ("eating" finds "eat"); exact and prefix use the index above.
-    db.execute("CREATE VIRTUAL TABLE sense_fts USING fts5(sense, content='senses', content_rowid='rowid', "
-               "tokenize='porter unicode61')")
-    db.execute("INSERT INTO sense_fts(rowid, sense) SELECT rowid, sense FROM senses")
     db.executemany("INSERT INTO meta VALUES (?,?)", [
         ("cedict_release", release or "unknown"),
         ("build_date", datetime.date.today().isoformat()),

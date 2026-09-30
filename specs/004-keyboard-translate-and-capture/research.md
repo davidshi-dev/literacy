@@ -1,9 +1,9 @@
 # Research 004: Keyboard Translate & Capture
 
 **R1 Find a word by its meaning.** CC-CEDICT stores definitions as JSON per entry, with no index.
-Decision: `build_dict.py` also writes a `senses` table (one row per sense, lowercase) and an FTS5
-table over it with the `porter unicode61` tokenizer. Exact and prefix matches use the plain index;
-whole-word and stemmed matches use FTS. Rejected: `LIKE '%q%'` over the JSON (a full scan of ~120k
+Decision: `build_dict.py` also writes a single FTS5 table of senses with the `porter unicode61` tokenizer, holding each sense once. Exact
+matches use an anchored phrase (`^"q"`) filtered to equal the sense, prefix and whole-word matches a
+phrase with a trailing `*`. Rejected: `LIKE '%q%'` over the JSON (a full scan of ~120k
 entries per keystroke, too slow for SC-004); an in-memory index (memory limit).
 
 **R2 Translating a phrase inside the keyboard.** `AppleTranslator` already takes source and target,

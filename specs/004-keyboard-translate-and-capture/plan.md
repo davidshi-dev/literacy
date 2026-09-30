@@ -11,7 +11,7 @@ screenshots.
   `origin: .keyboard`; the typed text goes in the occasion's existing `translation` field, so
   the store schema does not change.
 - **Word suggestions** come from the learning language (`LearningLanguage.words(meaning:limit:)`),
-  answered from the bundled dictionary. The dictionary gains a per-sense search table (FTS5, stemmed,
+  answered from the bundled dictionary. The dictionary gains one sense search table (FTS5, stemmed,
   so "eating" finds "to eat") and a word-frequency column (`tools/build_dict.py`).
 - **Phrase and sentence translation** reuses `AppleTranslator` with the pair reversed
   (source = native, target = learning), behind a new `TextTranslating` protocol so tests use a fake.
@@ -50,7 +50,7 @@ screenshots.
 - `Languages/`: `LanguageSettingsStore` reads the group's defaults (copied once from the old ones).
 - `Keyboard/` (repo root, next to `App/`): `KeyboardViewController`, key grid, suggestion bar.
 - `App/Setup/SetupView.swift`: keyboard section. `App/AppServices.swift`: group store, migration.
-- `tools/build_dict.py`: sense table and frequency; `tools/` fetches jieba's `dict.txt`.
+- `tools/build_dict.py`: sense search table and frequency; `tools/` fetches jieba's `dict.txt`.
 
 ## Risks
 

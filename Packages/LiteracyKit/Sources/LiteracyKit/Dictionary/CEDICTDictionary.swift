@@ -95,35 +95,33 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
 
     /// Words with a sense equal to `query`, common first.
     private func wholeDefinition(_ query: String, _ limit: Int) -> [String] {
-        rows(Self.select("WHERE senses.sense = ?1"), query, limit)
+        rows("WHERE sense_fts MATCH ?1 AND sense_fts.sense = ?3", match: "^" + Self.phrase(query), limit, exact: query)
     }
 
     /// Words with a sense that starts with `query`, or contains its words in order after stemming,
     /// common first.
     private func otherMatches(_ query: String, _ limit: Int) -> [String] {
-        let phrase = "\"" + query.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-        return rows(Self.select("""
-            WHERE senses.rowid IN (
-                SELECT rowid FROM senses WHERE sense >= ?1 AND sense < ?1 || char(1114111)
-                UNION SELECT rowid FROM sense_fts WHERE sense_fts MATCH ?3)
-            """), query, limit, match: phrase)
+        rows("WHERE sense_fts MATCH ?1", match: Self.phrase(query) + " *", limit)
     }
 
-    private static func select(_ condition: String) -> String {
-        """
-        SELECT entries.simplified FROM senses JOIN entries ON entries.id = senses.entry_id
-        \(condition) GROUP BY entries.simplified
-        ORDER BY MAX(entries.frequency * 1.0 / max(entries.sense_count, 1)) DESC, MAX(entries.frequency) DESC, length(entries.simplified), MIN(entries.id) LIMIT ?2
-        """
+    /// An FTS5 phrase; a following `*` makes its last word a prefix.
+    private static func phrase(_ query: String) -> String {
+        "\"" + query.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
-    private func rows(_ sql: String, _ text: String, _ limit: Int, match: String? = nil) -> [String] {
+    private func rows(_ condition: String, match: String, _ limit: Int, exact: String? = nil) -> [String] {
+        let sql = """
+            SELECT entries.simplified FROM sense_fts JOIN entries ON entries.id = sense_fts.entry_id
+            \(condition) GROUP BY entries.simplified
+            ORDER BY MAX(entries.frequency * 1.0 / max(entries.sense_count, 1)) DESC, MAX(entries.frequency) DESC,
+                     length(entries.simplified), MIN(entries.id) LIMIT ?2
+            """
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, text, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_text(statement, 1, match, -1, SQLITE_TRANSIENT)
         sqlite3_bind_int(statement, 2, Int32(limit))
-        if let match { sqlite3_bind_text(statement, 3, match, -1, SQLITE_TRANSIENT) }
+        if let exact { sqlite3_bind_text(statement, 3, exact, -1, SQLITE_TRANSIENT) }
         var result: [String] = []
         while sqlite3_step(statement) == SQLITE_ROW { result.append(String(cString: sqlite3_column_text(statement, 0))) }
         return result

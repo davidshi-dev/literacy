@@ -21,8 +21,9 @@ repeat insertion adds a sighting (`VocabularyStore.collect` skips duplicate text
 ## Dictionary database (`cedict.sqlite`)
 
 - `entries` gains `frequency INTEGER NOT NULL DEFAULT 0`.
-- `senses(entry_id, sense)`: one lowercase row per definition, indexed on `sense`.
-- `sense_fts`: FTS5 over `senses.sense`, `tokenize='porter unicode61'`, `content='senses'`.
+- `entries` also gains `sense_count INTEGER NOT NULL DEFAULT 0` (used to rank).
+- `sense_fts`: one FTS5 row per lowercase sense, `(sense, entry_id UNINDEXED)`, `tokenize='porter unicode61'`,
+  `columnsize=0`. Exact, prefix and stemmed whole-word matches all query it; there is no second copy.
 - `meta` records the frequency source and release.
 
 ## Shared settings
