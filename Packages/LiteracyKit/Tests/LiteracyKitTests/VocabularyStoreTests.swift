@@ -234,36 +234,16 @@ struct ReportFixTests {
         #expect(try store.count() == 1)
     }
 
-    /// Stored before FR-040: collect refuses these now, so they are made by editing the text afterwards.
-    private func collectDuplicates(_ first: NewOccasion, _ second: NewOccasion, native: String = "en") throws {
-        try store.collect([first], language: Words.chinese, native: native)
-        try store.collect([second], language: Words.chinese, native: native)
-        try #require(try store.occasion(second.id)).text = first.text
-    }
+    @Test func correctingTextToAStoredPassageDropsTheSighting() throws {
+        let stored = Words.occasion([Words.weather], text: "今天天气")
+        let misread = Words.occasion([Words.coffee], text: "今天咖啡")
+        try store.collect([stored, misread])
 
-    @Test func mergingDuplicatesKeepsTheEarliestAndEveryWord() throws {
-        let first = Words.occasion([Words.weather], text: "今天天气", at: 1_000)
-        let second = Words.occasion([Words.weather, Words.today], text: "other", at: 2_000)
-        try collectDuplicates(first, second)
-        try #require(try store.occasion(second.id)).translation = "today's weather"
-
-        #expect(try store.mergeDuplicateOccasions() == 1)
+        try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.weather], reading: nil,
+                              language: Words.chinese.id, native: "en")
 
         #expect(try store.occasionCount() == 1)
-        let kept = try #require(try store.occasion(first.id))
-        #expect(kept.translation == "today's weather")
-        #expect(Set(kept.entries.map(\.text)) == ["天气", "今天"])
+        #expect(try store.entry(for: "咖啡") == nil)
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
-        #expect(try store.entry(for: "今天")?.sightingCount == 1)
-        #expect(try store.count() == 2)
-    }
-
-    @Test func mergingLeavesOtherListsAndDistinctTextAlone() throws {
-        let first = Words.occasion([Words.weather], text: "今天天气")
-        try store.collect([first, Words.occasion([Words.today], text: "今天")])
-        try store.collect([Words.occasion([Words.weather], text: "今天天气", at: 2_000)], language: Words.chinese, native: "fr")
-
-        #expect(try store.mergeDuplicateOccasions() == 0)
-        #expect(try store.occasionCount() == 3)
     }
 }

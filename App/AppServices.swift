@@ -35,7 +35,6 @@ final class AppServices {
 
     init() {
         store = Self.makeStore()
-        try? store.mergeDuplicateOccasions()
         do {
             languages = try LanguageSettings()
         } catch {

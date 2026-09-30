@@ -96,39 +96,18 @@ public final class VocabularyStore {
 
     /// A word report corrects misread characters (008-recognition-quality FR-015): the passage text becomes `text`
     /// and its sightings move from the old words to `words`, as a merge/split does (001-screenshot-translate-and-capture FR-029).
+    /// A passage whose corrected text is already stored in this list is dropped instead (FR-040).
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
         guard let occasion = try occasion(id) else { return }
+        if text != occasion.text, try storedText(text, language: language, native: native) {
+            return try removeOccasion(id)
+        }
         occasion.text = text
         let new = Set(words.map(\.text))
         let old = occasion.entries.map(\.text)
         try correct(occasion: id, removing: old.filter { !new.contains($0) },
                     adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
-    }
-
-    /// Merges sightings that repeat a passage already stored in the same list into the earliest one
-    /// (001-screenshot-translate-and-capture FR-040): its words stay linked, sighting counts follow, and the
-    /// repeat's translation and reading fill any the earliest lacks. Returns how many were merged. One save.
-    @discardableResult
-    public func mergeDuplicateOccasions() throws -> Int {
-        struct Key: Hashable { let text, language, native: String }
-        var kept: [Key: Occasion] = [:]
-        var merged = 0
-        for occasion in try context.fetch(FetchDescriptor<Occasion>(sortBy: [SortDescriptor(\.capturedAt)])) {
-            guard let list = occasion.entries.first else { continue }
-            let key = Key(text: occasion.text, language: list.languageRaw, native: list.nativeRaw)
-            guard let keeper = kept[key] else { kept[key] = occasion; continue }
-            keeper.translation = keeper.translation ?? occasion.translation
-            keeper.reading = keeper.reading ?? occasion.reading
-            for entry in occasion.entries {
-                unlink(entry, occasion)
-                if !keeper.entries.contains(where: { $0 === entry }) { link(entry, keeper) }
-            }
-            context.delete(occasion)
-            merged += 1
-        }
-        if merged > 0 { try context.save() }
-        return merged
     }
 
     /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains
