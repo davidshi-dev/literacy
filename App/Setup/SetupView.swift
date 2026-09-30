@@ -36,6 +36,9 @@ struct SetupView: View {
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
                 }
+                Section("Photos") {
+                    Text("**Camera**: tap the camera button at the bottom of the list, then tap it again to photograph any \(languages.learningName) text. iPhone asks for camera access the first time. Photos are never saved.")
+                }
                 if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {

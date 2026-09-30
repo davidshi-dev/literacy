@@ -10,6 +10,7 @@ struct TranslatedScreenView: View {
     let onClose: () -> Void
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
+    private let mode: String
     @State private var showOriginal = false
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
@@ -23,6 +24,7 @@ struct TranslatedScreenView: View {
         self.onClose = onClose
         model = capture.session
         receivedAt = capture.receivedAt
+        mode = capture.mode
     }
 
 
@@ -55,7 +57,7 @@ struct TranslatedScreenView: View {
                 }
         }
         .task {
-            await model.run(mode: "overlay", startup: .now - receivedAt)
+            await model.run(mode: mode, startup: .now - receivedAt)
         }
         // The system download prompt, from the banner's Download button; translates on success.
         .translationTask(downloadConfig) { session in

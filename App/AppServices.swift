@@ -52,17 +52,16 @@ final class AppServices {
         Task { [pipeline] in await pipeline.warmUp() }
     }
 
-    /// The App Group store, after moving an earlier private store into it. If that move fails the
-    /// private store stays in use and the move is tried again next launch (`StoreLocation`).
+    /// App Group store when entitled; otherwise (Personal Team signing) the app's own container.
+    /// Words saved there must be moved into the group once it is enabled.
     private static func makeStore() -> VocabularyStore {
         do {
-            let folder = URL.applicationSupportDirectory
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let privateStore = folder.appending(path: "Vocabulary.store")
-            if StoreLocation.moveIntoGroup(from: privateStore, to: VocabularyStore.sharedURL(appGroupID: appGroupID)) == .group {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil {
                 return try VocabularyStore.shared(appGroupID: appGroupID)
             }
-            return try VocabularyStore.local(at: privateStore)
+            let folder = URL.applicationSupportDirectory
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return try VocabularyStore.local(at: folder.appending(path: "Vocabulary.store"))
         } catch {
             fatalError("Couldn't open the To Learn store: \(error)")
         }

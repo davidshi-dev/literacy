@@ -43,7 +43,9 @@ struct ToLearnListView: View {
             }
             .navigationTitle("To Learn (\(entries.count))")
             .navigationSubtitle(services.languages.listName)
-            .searchable(text: $query, prompt: services.languages.language.searchPrompt)
+            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: services.languages.language.searchPrompt)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {

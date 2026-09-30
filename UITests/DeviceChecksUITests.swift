@@ -189,6 +189,25 @@ final class DeviceChecksUITests: XCTestCase {
 
     // MARK: helpers
 
+    // MARK: 002-viewing-capture
+
+    /// D2, D7: the To Learn list has a bottom bar whose big centre button opens the camera; Setup
+    /// explains the camera.
+    func test11_photoButtonAndSetup() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let photo = app.buttons["photoButton"]
+        XCTAssertTrue(photo.waitForExistence(timeout: 10), "the photo button is on the To Learn screen")
+        XCTAssertEqual(photo.label, "Open camera")
+        XCTAssertEqual(photo.frame.midX, app.frame.midX, accuracy: 2, "centred")
+        XCTAssertGreaterThanOrEqual(photo.frame.width, 60, "drawn as the primary control")
+        shot("D2 bottom bar")
+        openMore(app, "Setup")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'camera button'")).firstMatch
+            .waitForExistence(timeout: 5), "setup explains the camera")
+        shot("D7 setup")
+    }
+
     private func launch(capture: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["LITERACY_DEBUG_CAPTURE"] = capture

@@ -5,11 +5,10 @@
 Everything reuses `CaptureSession`, the translated view and the To Learn store; the new code is
 three ways to feed them and one place to keep the list.
 
-1. **Where the list lives.** The store moves into the App Group so the share extension can write
-   to it. `StoreLocation` in LiteracyKit picks the group file, and if only the old app-container
-   file exists it moves the files across before the store opens (never overwriting a group
-   store). This is the first task: it touches the owner's real data, and it is
-   `004-keyboard-translate-and-capture` FR-020, built once for both specs.
+1. **Where the list lives.** The list moves into the App Group so the share extension can write to
+   it. That move is `004-keyboard-translate-and-capture` FR-020 (`StoreMigration`, verified copy,
+   crops included) and is built there; this plan builds on it once it is on main. The extension only
+   opens a group store that already exists, so it can never hide an unmoved private store.
 2. **One capture source type.** `CaptureSource` is `.image(CGImage)` or `.text(String)`.
    `CaptureSession` takes a source and an origin (`.screenshot`, `.viewing`). An image runs the
    existing pipeline; text skips recognition: `TextPassages` splits it into passages and the
@@ -39,7 +38,7 @@ No dependency is added.
   (task T-amend, owner approves). Pass once amended.
 - II Apple frameworks: AVFoundation, ImageIO, Core Graphics PDF, Vision, Translation. Pass.
 - III Shared core: sources, intake, passages, PDF pages, store location and origins are in
-  LiteracyKit; the app and the extension are adapters. The store is in the App Group. Pass.
+  LiteracyKit; the app and the extension are adapters. The store is in the App Group (004). Pass.
 - IV Test-first: kit types get failing tests first; camera, extension, memory and offline checks
   are in `quickstart.md`. Pass.
 - V One channel at a time: this spec is viewing plus the share entry point it needs; buttons for
@@ -49,7 +48,6 @@ No dependency is added.
 ## Layout
 
 - `Packages/LiteracyKit/Sources/LiteracyKit/`
-  - `Storage/StoreLocation.swift`: group-or-local choice and the one-time move.
   - `Capture/CaptureSource.swift`, `CaptureSession.swift` (source, origin), `Recognition/CapturePipeline.swift` (`updates(for:)`).
   - `Imaging/UprightImage.swift`, `Imaging/PDFPages.swift`, `Vocabulary/Collector.swift` (origin, optional crop).
   - `Sharing/ShareIntake.swift`, `ShareBatch.swift`, `TextPassages.swift`.
