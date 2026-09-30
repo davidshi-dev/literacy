@@ -19,4 +19,5 @@ before anything else, and D3 before D4.
 | D10 | Phone | Change the native language in the app, come back to the keyboard | Follows the change | FR-005 | Open |
 | D11 | Phone | Setup screen before and after enabling the keyboard | Step explains Full Access, shows complete once enabled, stays reachable | FR-026 | Open |
 | D12 | Phone | Insert the same word twice; delete a word in the app | Two sightings, one entry; deleting removes both | FR-015, FR-022 | Open |
+| D14 | Phone | Type a 10-word sentence quickly, then a long one; turn haptics off in Setup → keyboard and type | Keys respond at once with a tap each and the click if system clicks are on; a spinner (not text) shows while translating; no lag or dropped keys; no taps when off | FR-006, FR-027, SC-004 | Open |
 | D13 | Phone | A week of daily use | ≥ 20 new words, no blocking failure | SC-009 | Open |

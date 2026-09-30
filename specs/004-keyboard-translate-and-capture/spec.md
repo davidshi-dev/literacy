@@ -21,7 +21,7 @@ return inserts it.
 ## User Stories
 
 - **US1 (P1) Type in my native language, insert the learning language** ("train station" → tap
-  火车站; "where is the station?" → tap the translation): FR-001–FR-010.
+  火车站; "where is the station?" → tap the translation): FR-001–FR-010, FR-027.
 - **US2 (P2) The words I insert are collected into To Learn**: FR-015–FR-022.
 - **US4 (P4) Keyboard setup**: FR-026.
 
@@ -45,11 +45,15 @@ return inserts it.
 - **FR-005**: Uses the current native and learning language; follows a change the next time the
   keyboard appears.
 
+- **FR-027**: Each key tap gives tactile feedback, and the keyboard click sound where the system's
+  keyboard clicks are on; a setting in the app turns the tactile feedback off.
+
 **Suggestions**
 
 - **FR-006**: Show suggestions for the typed text, each with its reading aid: learning-language
   words whose definitions match (with a short definition) and, when the text is two or more words,
-  its translation. With no suggestion the bar says "No match" and the text can still be inserted.
+  its translation, with a loading indicator while it is being translated. With no suggestion the bar
+  says "No match" and the text can still be inserted.
 - **FR-007**: Rank whole-phrase or whole-definition matches first, then common before rare.
 - **FR-008**: Long-press on a word suggestion shows all its definitions without inserting.
 - **FR-009**: Space adds a space to the composition, so multi-word meanings can be typed; return
@@ -93,7 +97,7 @@ return inserts it.
 
 - **SC-001**: Finding and inserting a known word by meaning takes < 10 s.
 - **SC-002**: For 100 common English words/phrases, the expected word is in the top 5 for ≥ 90%.
-- **SC-004**: Word suggestions update < 0.2 s after each keystroke.
+- **SC-004**: Word suggestions update < 0.2 s after each keystroke, and typing a 10-word sentence never drops or delays a key tap.
 - **SC-005**: The keyboard appears < 1 s after selection and is never killed by the system in a
   week of daily use.
 - **SC-006**: Works in airplane mode.
@@ -116,6 +120,7 @@ return inserts it.
 ## Platform Notes (iOS)
 
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is the
-  globe key.
+  globe key. Tactile feedback is a haptic and needs Full Access; the click sound follows the
+  system's Keyboard Clicks setting.
 - Shared storage is an App Group (paid Developer Program team, `project.yml`); the list must live
   there for the extension to reach it.
