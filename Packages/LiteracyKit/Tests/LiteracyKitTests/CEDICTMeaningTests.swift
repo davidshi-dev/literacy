@@ -30,7 +30,7 @@ struct CEDICTMeaningTests {
 
     @Test func commonWordsComeBeforeRareOnes() {
         let words = dictionary.words(meaning: "friend", limit: 10).map(\.text)
-        #expect(words.prefix(3).contains("朋友"))
+        #expect(words.first == "朋友", "a word whose meaning is friend beats a character with many other meanings")
         #expect(!words.prefix(3).contains("朋"), "the rare single character 朋 comes after common words")
     }
 

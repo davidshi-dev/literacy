@@ -47,3 +47,21 @@ struct CollectorTests {
         #expect(occasions.count == 1)
     }
 }
+
+/// 004-keyboard-translate-and-capture FR-015, FR-016.
+struct KeyboardCollectorTests {
+    let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["火车", "站", "在", "哪里"]))
+
+    @Test func oneOccasionWithTheInsertedTextItsWordsAndTheTypedText() {
+        let date = Date(timeIntervalSince1970: 7)
+        let occasion = Collector.occasion(inserting: "火车站在哪里", typed: "where is the train station",
+                                          language: chinese, at: date)
+        #expect(occasion.text == "火车站在哪里")
+        #expect(occasion.translation == "where is the train station")
+        #expect(occasion.words.map(\.text) == ["火车", "站", "在", "哪里"])
+        #expect(occasion.reading == "p-火车 p-站 p-在 p-哪里")
+        #expect(occasion.origin == .keyboard)
+        #expect(occasion.cropJPEG == nil)
+        #expect(occasion.capturedAt == date)
+    }
+}

@@ -135,7 +135,8 @@ def build(lines, out: Path, frequencies=None):
             pinyin TEXT NOT NULL,
             pinyin_plain TEXT NOT NULL,
             definitions TEXT NOT NULL,
-            frequency INTEGER NOT NULL DEFAULT 0
+            frequency INTEGER NOT NULL DEFAULT 0,
+            sense_count INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE senses(entry_id INTEGER NOT NULL, sense TEXT NOT NULL);
         CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
@@ -146,12 +147,14 @@ def build(lines, out: Path, frequencies=None):
         rows.append(row)
     frequencies = frequencies or {}
     for row in rows:
+        entry_senses = senses(json.loads(row[4]))
         cursor = db.execute(
-            "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions, frequency) VALUES (?,?,?,?,?,?)",
-            row + (frequencies.get(row[0], 0),),
+            "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions, frequency, sense_count)"
+            " VALUES (?,?,?,?,?,?,?)",
+            row + (frequencies.get(row[0], 0), len(entry_senses)),
         )
         db.executemany("INSERT INTO senses(entry_id, sense) VALUES (?,?)",
-                       [(cursor.lastrowid, sense) for sense in senses(json.loads(row[4]))])
+                       [(cursor.lastrowid, sense) for sense in entry_senses])
     db.execute("CREATE INDEX entries_simplified ON entries(simplified)")
     db.execute("CREATE INDEX senses_sense ON senses(sense)")
     # Whole-word and stemmed search ("eating" finds "eat"); exact and prefix use the index above.

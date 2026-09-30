@@ -113,7 +113,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         """
         SELECT entries.simplified FROM senses JOIN entries ON entries.id = senses.entry_id
         \(condition) GROUP BY entries.simplified
-        ORDER BY MAX(entries.frequency) DESC, length(entries.simplified), MIN(entries.id) LIMIT ?2
+        ORDER BY MAX(entries.frequency * 1.0 / max(entries.sense_count, 1)) DESC, MAX(entries.frequency) DESC, length(entries.simplified), MIN(entries.id) LIMIT ?2
         """
     }
 

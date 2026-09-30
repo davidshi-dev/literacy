@@ -6,8 +6,7 @@ The extension is an adapter. It owns the host text field and the key layout; eve
 @MainActor @Observable
 public final class KeyboardSession {
     public init(language: any LearningLanguage, native: Locale.Language,
-                dictionary suggestions: any WordSuggesting,   // language.words(meaning:limit:)
-                translator: (any TextTranslating)?,           // nil: no translation
+                translator: (any TextTranslating)?,           // nil: no phrase translation
                 collector: (any KeyboardCollecting)?,         // nil: no sharing permission
                 debounce: Duration = .milliseconds(350))
 
@@ -15,6 +14,7 @@ public final class KeyboardSession {
     public private(set) var suggestions: [Suggestion]          // words first, then the translation
     public private(set) var status: Status                     // .ready, .noMatch, .translating,
                                                                // .translationUnavailable, .notSaving
+    public private(set) var lastCollection: CollectionSummary? // for the brief "new word" marker (FR-017)
     public var directionLabel: String?                         // "English → Chinese" (FR-010)
 
     public func type(_ text: String)                           // letter or space (FR-009)
@@ -23,19 +23,20 @@ public final class KeyboardSession {
     public func commitTyped() -> String
     /// Tap: the text to write; collects its words (FR-015, FR-016). Clears the bar.
     public func choose(_ suggestion: Suggestion) -> String
-    public func definitions(of suggestion: Suggestion) -> [String]   // long-press (FR-008)
 }
 
-public struct Suggestion: Identifiable, Sendable {
+public struct Suggestion: Identifiable, Equatable, Sendable {
     public enum Kind { case word, translation }
     public let kind: Kind
     public let text: String            // what is inserted
     public let reading: String?        // pinyin (FR-006)
     public let gloss: String?          // short definition; nil for a translation
+    public let definitions: [String]   // all definitions, for the long-press (FR-008)
     public let familiarity: Familiarity?   // FR-017; nil if not in the list
 }
 
-public protocol KeyboardCollecting: Sendable {
+@MainActor
+public protocol KeyboardCollecting {
     /// One occasion per insertion. Throws when the word can't be saved.
     func collect(_ occasion: NewOccasion) throws -> CollectionSummary
     func familiarities(for words: [String]) -> [String: Familiarity]
