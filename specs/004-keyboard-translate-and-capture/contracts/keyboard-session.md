@@ -8,7 +8,7 @@ public final class KeyboardSession {
     public init(language: any LearningLanguage, native: Locale.Language,
                 translator: (any TextTranslating)?,           // nil: no phrase translation
                 collector: (any KeyboardCollecting)?,         // nil: no sharing permission
-                debounce: Duration = .milliseconds(350))
+                debounce: Duration = .seconds(1))
 
     public private(set) var composition: String
     public private(set) var suggestions: [Suggestion]          // the translation first, then words

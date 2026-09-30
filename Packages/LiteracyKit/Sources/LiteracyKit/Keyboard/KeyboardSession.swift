@@ -47,7 +47,7 @@ public final class KeyboardSession {
 
     /// `translator` nil: no phrase translation. `collector` nil: no sharing permission.
     public init(language: any LearningLanguage, native: Locale.Language, translator: (any TextTranslating)?,
-                collector: (any KeyboardCollecting)?, debounce: Duration = .milliseconds(350)) {
+                collector: (any KeyboardCollecting)?, debounce: Duration = .seconds(1)) {
         self.language = language
         self.native = native
         self.translator = translator

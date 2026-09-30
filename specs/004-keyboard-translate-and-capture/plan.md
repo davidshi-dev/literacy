@@ -15,7 +15,7 @@ screenshots.
   so "eating" finds "to eat") and a word-frequency column (`tools/build_dict.py`).
 - **Phrase and sentence translation** reuses `AppleTranslator` with the pair reversed
   (source = native, target = learning), behind a new `TextTranslating` protocol so tests use a fake.
-  It runs after a typing pause (350 ms); word suggestions never wait for it.
+  It runs once typing has paused for 1 s, to save compute; word suggestions never wait for it.
 - **Splitting an insertion into words** is the existing `language.segmenter` and `isLearnable`
   (`Collector` gains a keyboard entry point, `Collector.occasion(inserting:typed:...)`).
 - **Shared storage (FR-020)**: turn the App Group on (done in `project.yml`), open the store and the

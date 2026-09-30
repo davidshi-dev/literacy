@@ -51,7 +51,7 @@ return inserts it.
 **Suggestions**
 
 - **FR-006**: Show suggestions for the typed text, each with its reading aid: its translation first,
-  with a loading indicator while it is being translated, then learning-language words whose
+  requested once typing has paused for 1 s and shown with a loading indicator meanwhile, then learning-language words whose
   definitions match (with a short definition; none for a text longer than four words). With no suggestion the bar
   says "No match" and the text can still be inserted.
 - **FR-007**: Rank whole-phrase or whole-definition matches first, then common before rare.
@@ -101,7 +101,7 @@ return inserts it.
 - **SC-005**: The keyboard appears < 1 s after selection and is never killed by the system in a
   week of daily use.
 - **SC-006**: Works in airplane mode.
-- **SC-010**: A sentence's translation appears < 2 s after typing pauses.
+- **SC-010**: A translation appears < 2 s after typing pauses (the 1 s wait included).
 - **SC-008**: After the list moves to shared storage, every earlier word and example is present.
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
 
