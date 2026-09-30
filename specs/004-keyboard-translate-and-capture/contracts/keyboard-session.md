@@ -1,0 +1,52 @@
+# Contract: `KeyboardSession` (LiteracyKit)
+
+The extension is an adapter. It owns the host text field and the key layout; everything else is here.
+
+```swift
+@MainActor @Observable
+public final class KeyboardSession {
+    public init(language: any LearningLanguage, native: Locale.Language,
+                dictionary suggestions: any WordSuggesting,   // language.words(meaning:limit:)
+                translator: (any TextTranslating)?,           // nil: no translation
+                collector: (any KeyboardCollecting)?,         // nil: no sharing permission
+                debounce: Duration = .milliseconds(350))
+
+    public private(set) var composition: String
+    public private(set) var suggestions: [Suggestion]          // words first, then the translation
+    public private(set) var status: Status                     // .ready, .noMatch, .translating,
+                                                               // .translationUnavailable, .notSaving
+    public var directionLabel: String?                         // "English → Chinese" (FR-010)
+
+    public func type(_ text: String)                           // letter or space (FR-009)
+    public func delete()
+    /// Return: the typed text to write, clearing the bar (FR-009).
+    public func commitTyped() -> String
+    /// Tap: the text to write; collects its words (FR-015, FR-016). Clears the bar.
+    public func choose(_ suggestion: Suggestion) -> String
+    public func definitions(of suggestion: Suggestion) -> [String]   // long-press (FR-008)
+}
+
+public struct Suggestion: Identifiable, Sendable {
+    public enum Kind { case word, translation }
+    public let kind: Kind
+    public let text: String            // what is inserted
+    public let reading: String?        // pinyin (FR-006)
+    public let gloss: String?          // short definition; nil for a translation
+    public let familiarity: Familiarity?   // FR-017; nil if not in the list
+}
+
+public protocol KeyboardCollecting: Sendable {
+    /// One occasion per insertion. Throws when the word can't be saved.
+    func collect(_ occasion: NewOccasion) throws -> CollectionSummary
+    func familiarities(for words: [String]) -> [String: Familiarity]
+}
+```
+
+Rules the tests pin down:
+
+- `choose` returns the text even when `collect` throws or `collector` is nil; `status` becomes
+  `.notSaving` once per session (FR-018).
+- No suggestion, typed text unchanged: `status == .noMatch`, `commitTyped()` still returns the text.
+- Nothing typed is kept anywhere but the occasion `choose` builds (FR-024).
+- A newer keystroke cancels the pending translation; a late translation never replaces newer
+  suggestions.
