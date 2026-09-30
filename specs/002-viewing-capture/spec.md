@@ -8,13 +8,14 @@ app's own camera, or shares an existing photo to the app, and sees it translated
 screenshot. Every word is collected with origin "viewing".
 
 **Decisions** (owner): photos come in two ways, the app's own camera and sharing a photo to the
-app. The camera opens from a photo button at the bottom center of the main screen's bottom bar,
-the bar's primary button; buttons for later features join the bar around it. The button opens
-the camera only; existing photos come in by sharing, not by a library picker.
+app. The main screen is the To Learn list. Its bottom bar has the photo button at the center, the
+bar's primary button; buttons for later features join the bar around it. The photo button is
+also the shutter: one tap opens the camera, the next takes the photo. Existing photos come in by
+sharing, not by a library picker.
 
 ## User Stories
 
-- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-013.
+- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-015.
   Needs no shared storage, so it is not blocked.
 - **US2 (P2) Share a photo into the app**: FR-006–FR-008. Blocked on shared storage (Dependencies).
 
@@ -30,10 +31,13 @@ the camera only; existing photos come in by sharing, not by a library picker.
 - **FR-001**: Viewing is a capture origin; its sightings show as "Viewing".
 - **FR-002**: Photos are collected under the capture rules and follow the chosen language pair.
 - **FR-003**: The app has a camera capture that takes a photo and opens its translated view.
-- **FR-012**: The main screen has a bottom bar; its center button is the photo button, drawn as
+- **FR-012**: The To Learn screen has a bottom bar; its center button is the photo button, drawn as
   the primary control, and it stays centered as other buttons are added to the bar.
-- **FR-013**: The photo button opens the camera in one tap; the bar is hidden in the camera and in
-  the translated view.
+- **FR-013**: With the camera closed the photo button shows a camera icon and one tap opens the
+  camera; with it open the same button shows a shutter and one tap takes the photo.
+- **FR-014**: A taken photo opens its translated view automatically, over the photo.
+- **FR-015**: The camera has a close control that leaves without taking a photo; closing the
+  camera or the translated view returns to the To Learn screen.
 - **FR-004**: Setup explains the camera and, once it exists, sharing.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet for images and shows the translated view there.
@@ -50,7 +54,7 @@ the camera only; existing photos come in by sharing, not by a library picker.
 
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's recognized dictionary words are collected with no further taps.
-- **SC-003**: From the main screen, capturing a sign takes ≤ 2 taps: the photo button, the shutter.
+- **SC-003**: From the To Learn screen, capturing a sign takes 2 taps of the photo button.
 - **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
   learning language.
 - **SC-005**: Storage holds no full photo after any Viewing capture.
