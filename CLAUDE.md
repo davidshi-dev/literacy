@@ -69,6 +69,30 @@ check covers.
    make it pass) and keep going until it passes. Report results as they are: failing tests,
    skipped steps and unrun device checks included.
 
+## Performance and UX come first
+
+Speed and feel are requirements, not polish. The capture is triggered from the Action button and
+the owner is waiting on a screen they want to keep reading. Apply this to every feature.
+
+- **Time to first useful pixel.** Show what is known as soon as it is known (recognized text before
+  translations, the first page before the rest), then fill in. Never gate the first render on work
+  that only later steps need.
+- **The main actor is for UI.** No SwiftData fetch loops, image encoding, segmentation, dictionary
+  lookups or file scans on it. Batch store queries (one query per capture, not one per word) and
+  do heavy work off the main actor.
+- **Bound the work.** Limit concurrency (Vision requests, crops), coalesce redraws, and don't
+  resend whole arrays per update. Anything that grows with the list (occasions, crops, telemetry
+  files) needs an index, a cap or a cleanup, and must not slow the capture path.
+- **Never lose what the owner already sees.** An error after passages are shown adds a banner; it
+  doesn't replace the screen. A partial result is shown as partial, not silently left blank.
+- **Every feature states a latency budget** in its spec (a success criterion) and its quickstart
+  measures it on the iPhone with debug mode's timings. Say so when a budget is unmeasured.
+- **UX checks before done:** readable at default and large Dynamic Type, VoiceOver order makes
+  sense, each destructive action can be undone or confirmed, a disabled control says why, and the
+  list stays useful as it grows (triage actions, counts that match what is shown).
+- **Measure, don't guess.** Keep an expensive step (like a second recognition pass) only while
+  telemetry shows it earns its time; record what it cost and what it changed.
+
 ## Modular, reusable code
 
 - **One implementation per behaviour.** When a second caller needs something that already exists

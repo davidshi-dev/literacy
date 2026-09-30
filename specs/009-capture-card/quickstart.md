@@ -20,3 +20,7 @@ Core logic is covered by `swift test`.
 | D13 | Phone | Dismiss the card before translations finish; open the word later | The sighting has the translations that arrived | FR-015 | Phone ✓ |
 | D14 | Phone | Inspect app storage after captures; wait 5 minutes and tap "Open in literacy" | No full screenshot on disk or in Photos; after 5 minutes the card says the capture expired | FR-017, FR-018, FR-019, SC-007 | Phone ✓ |
 | D15 | Phone | With the overlay trigger, run the overlay's device checklist | Same results as before the card existed | SC-008 | Open |
+| D16 | Phone | Card on the 75-passage screen; time from screenshot to card | Card ≤ 1 s with the first page filled; later pages fill in without delaying it | FR-020, SC-010 | Open |
+| D17 | Phone | Card spike: raise the page size and crop size step by step until a page is blank; then run the shipped size on the 75-passage screen | The limit is recorded in `research.md`; the shipped size is at most half of it; a page over the payload shows text without crops, never blank | FR-021, SC-011 | Open |
+| D18 | Phone | Capture screen A as a card, then screen B while A's card is still up; tap Open on A's card, then on B's; wait 5 minutes and tap Open again | Each Open shows its own capture or says it was replaced; after 5 minutes it says expired | FR-022 | Open |
+| D19 | Phone | Card on a screen where a re-read changes a passage (008-recognition-quality D18) | The passage's text, reading and translation change in place on its page; other rows do not jump | FR-023 | Open |

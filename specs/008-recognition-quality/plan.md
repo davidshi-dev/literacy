@@ -16,10 +16,13 @@ screen or the sighting's crop (R6, R9). On the Mac, a backtest in the test targe
 pulled word report per its kind (R7) and compares with the last run's results to flag regressions
 (R8).
 
-**Re-read.** After the first read and the filter, the recognizer reads each kept, not fully
-confident passage again from a padded crop of its box and keeps the new text only if a pure rule
-accepts it (R10). Reads run in a task group. The pipeline runs the re-read as its own telemetry
-step. The backtest calls the same methods, so a replay matches a capture.
+**Re-read.** The pipeline yields the recognized passages first and starts translation. Beside it,
+the recognizer reads each kept, not fully confident passage with learning-language text again from a 12 px-padded crop of its box, in a task group of at most 4, and
+a pure rule accepts or keeps the first text (R10). An accepted change reaches the session as a later
+update: the passage's translation is cleared and redone, and once collection has finished the
+session calls `VocabularyStore.replaceText` (as a word report does) unless the owner has touched
+the passage. The pipeline records the re-read as its own telemetry step. The backtest calls the same
+methods, so a replay matches a capture.
 
 ## Kit responsibilities
 

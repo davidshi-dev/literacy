@@ -21,3 +21,8 @@ apps no way to return to the previous app, so the result is shown over the sourc
 "Open in literacy" was first declined, then wanted, because the overlay is the better translation
 view. Retention until the next capture or 5 minutes, and pages of 10 with previous/next controls
 and untruncated text, are in the spec's Decisions.
+
+## Card page size limit
+
+Cards of 30+ passages rendered blank and ~20 always rendered, so the page is 10 (spike above); the
+cause (archived size, passage count or redraw rate) is not known. FR-021 and SC-011 need it measured.

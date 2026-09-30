@@ -30,7 +30,7 @@ app and arrives in < 1 s (D2).
   else single characters.
 - CC-CEDICT compiled by `tools/build_dict.py` into a committed SQLite file so builds never need the
   network. One form can have several readings; lookup returns all, the sheet shows the first.
-- Crop: passage box + 8 pt padding, ≤ 600 px, JPEG q 0.7 (~20–60 KB).
+- Crop: passage box + 12 px padding, ≤ 600 px, JPEG q 0.7 (~20–60 KB).
 - Corrections: a merge is the user saying "this is a word", so a merged word with no dictionary
   entry (typically a name) is collected. Only automatic collection skips such words.
 - Collection runs once, on the first recognition result, off the main actor except the single

@@ -11,3 +11,4 @@ Unit tests (`FeedbackStoreTests`) cover the store.
 | R6 | File a word report from a capture's word sheet; pull | It carries the same three items | FR-005 | Open |
 | R7 | File a bug from the To Learn list; pull | No images and no passages | FR-005 | Open |
 | R4 | Open Reports; read, delete, edit an unpulled one | All work | FR-006 | Done |
+| R8 | Phone | With a 70-passage capture and ~700 telemetry events, tap a passage, then Report | The word sheet and the form open ≤ 100 ms after the tap; saved images show the view as it was at the tap | FR-015, SC-008 | Open |

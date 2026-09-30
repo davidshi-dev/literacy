@@ -111,5 +111,15 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
   first read's 0.3. The crop took in the logo and the English line. FR-025 now also rejects a
   re-read with more characters than the first. The case still fails only because the owner's
   correction kept `鹤` and `三`; 0 regressions, 0 gained (SC-011, SC-012).
-- Not yet measured: Chinese screens on the iPhone (D18–D19).
+- Five simulator captures of one 15-passage Chinese screen (Mac, no translation pack): the re-read
+  ran on 8 passages, changed 4, and took 0.56–0.60 s while the whole-screen read took 0.70–0.91 s.
+  What the changes were (fixes or breakage) is not recorded: telemetry holds no text. The phone's
+  re-read time is reported as 0.5–0.7 s (001-screenshot-translate-and-capture R4c). Not measured: a
+  Chinese screen on the iPhone with the results judged (D18–D19).
+- Decision: the re-read is a sanity check that runs after the first render, at most 4 at a time,
+  and corrects a changed passage in place (FR-023–FR-029). A changed passage is translated again,
+  costing about 0.3 s each (001-screenshot-translate-and-capture R4b). Only passages with
+  learning-language text are re-read; English-only passages never are, and a mixed passage is, with
+  the same recognition languages as the first read. The margin is 12 px, halved from the 24 px measured above, so
+  neighbour leakage should fall and stored crops get tighter (FR-030); the effect is unmeasured.
 

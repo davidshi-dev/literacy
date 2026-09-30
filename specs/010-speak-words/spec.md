@@ -1,6 +1,6 @@
 # Spec 010: Speak Words
 
-**Status**: Implemented · device checklist done except the edge cases D8 (interruption) and D9 (no voice installed). **Depends on**: 001-screenshot-translate-and-capture (translated view, word
+**Status**: Implemented · device checklist done except the edge cases D8 (interruption) and D9 (no voice installed). FR-013 and SC-005 are planned (owner-approved, not built). **Depends on**: 001-screenshot-translate-and-capture (translated view, word
 sheet, To Learn list and detail), 005-language-selection (learning language).
 
 The user can hear the learning language read aloud wherever they read it: a passage or a word on
@@ -44,6 +44,7 @@ Each story's checks are its requirements below.
 | FR-009 | Which voice speaks comes from the learning language, never from the screens (005-language-selection FR-005). | Met |
 | FR-010 | When no voice is available for the learning language, the speak controls are disabled and say why, once, where the user can install a voice. | Built (D9) |
 | FR-011 | Speech works offline once a voice is installed and sends no text off the phone. | Met |
+| FR-013 | Whether a voice is available is worked out once per learning language and screen, not once per speak control or per redraw. | Planned (D11) |
 
 ## Success Criteria
 
@@ -53,6 +54,7 @@ Each story's checks are its requirements below.
 | SC-002 | On the translated view, a word or passage is heard within 2 taps of the passage. | Met |
 | SC-003 | With no voice installed, 0 speak controls start speech and 100% say why. | Built (D9) |
 | SC-004 | Speech works in airplane mode. | Met |
+| SC-005 | Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none (yes/no). | Planned (D11) |
 
 ## Assumptions
 

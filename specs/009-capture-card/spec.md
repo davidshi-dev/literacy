@@ -1,6 +1,6 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
-**Status**: Implemented · device checklist done except D15 (needs the overlay's own Phone checks).
+**Status**: Implemented · device checklist done except D15 (needs the overlay's own Phone checks). FR-020–FR-023 and SC-010–SC-011 are planned (owner-approved, not built).
 **Depends on**: 001-screenshot-translate-and-capture (overlay and collection),
 007-telemetry-logging.
 
@@ -27,6 +27,7 @@ card is a lightweight alternative the user picks per capture.
 - **US2 (P1) See the card at once, translations fill in**: FR-008, FR-009.
 - **US3 (P1) Same collection and telemetry as the overlay**: FR-003, FR-015, FR-016.
 - **US4 (P2) Choose the mode per capture**: FR-001, FR-002.
+- **US5 (P2) The card stays fast and honest on busy screens**: FR-020–FR-023.
 
 ## Edge Cases
 
@@ -36,7 +37,7 @@ card is a lightweight alternative the user picks per capture.
 - Card dismissed before translations finish → work continues if the system allows it; translations
   that arrive are saved to sightings.
 - Private content on screen → passage text and crops are stored as the overlay does.
-- "Open in literacy" after the screenshot is discarded → the card says the capture has expired.
+- "Open in literacy" after the screenshot is discarded → the card says the capture has expired (FR-022).
 
 ## Requirements
 
@@ -63,6 +64,10 @@ Status: **Met** = verified by a passed test, simulator check or device check.
 | FR-017 | The full screenshot is never written to disk or the photo library, in either mode. | Met (D14) |
 | FR-018 | In card mode the full screenshot is discarded when the next capture replaces it or 5 minutes after capture, whichever comes first (the app is not told when a card is dismissed, so "discard on leaving the view" cannot hold). | Met (D14) |
 | FR-019 | Nothing captured leaves the device except as the overlay allows; the card only adds the telemetry fields telemetry allows. | Met (D14) |
+| FR-020 | The card's first page appears once recognition finishes and that page's crops and readings are ready; later pages' crops and readings are prepared afterwards and never delay it. | Planned (D16) |
+| FR-021 | A page never comes back blank: when its crops would exceed the largest size measured to render (SC-011), the page shows text, reading and translation without crops. | Planned (D17) |
+| FR-022 | "Open in literacy" opens the capture its own card shows; when a newer capture has replaced that card or the screenshot has expired, it says so and opens nothing. | Planned (D18) |
+| FR-023 | A passage whose text a re-read changes (008-recognition-quality FR-026) shows its new text, reading and translation on the card in place, on whichever page it is. | Planned (D19) |
 
 ### Key Entities
 
@@ -83,6 +88,8 @@ Status: **Met** = verified by a passed test, simulator check or device check.
 | SC-007 | No full screenshot is found in app storage, and none is held longer than FR-018's bound. | Met (D14) |
 | SC-008 | With overlay mode selected, the overlay's device checks give the same results as before the card existed. | Open (D15) |
 | SC-009 | After "Open in literacy", the overlay shows the capture within 1 s and the capture's telemetry has one recognize step and one collect step. | Met (D7) |
+| SC-010 | On the 75-passage screen of SC-005, the card appears ≤ 1 s after the screenshot is received. | Planned (D16), unmeasured: 311 ms for 19 passages (SC-001) |
+| SC-011 | The largest page size and crop payload that render on the phone are measured, and the shipped page size is at most half of the largest size that rendered. | Planned (D17), unmeasured: 10 per page rendered, 30+ came back blank |
 
 ## Assumptions
 
