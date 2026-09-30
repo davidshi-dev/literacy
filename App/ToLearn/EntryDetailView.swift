@@ -125,18 +125,17 @@ struct EntryDetailView: View {
         }
         return WordReportDraft(word: entry.text, passageText: text, split: split,
                                occasion: occasion.origin == .keyboard ? nil : occasion.id,
-                               image: occasion.cropJPEG, numbers: nil, source: .toLearn,
+                               image: occasion.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .toLearn,
                                languagePairID: "\(entry.language)>\(entry.native)")
     }
 
     /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so
     /// leave the screen first, as Delete does.
-    private func file(_ checked: WordReport, draft: WordReportDraft, image: Data?, with reporter: WordReporter) {
-        let file = {
-            TelemetryWriter.app.flush()
+    private func file(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?, with reporter: WordReporter) {
+        let file: () async -> Void = {
             do {
-                try reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
-                                  telemetry: try? TelemetryStore.app.recent(10))
+                try await reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
+                                        telemetry: await TelemetryWriter.app.recent(10))
             } catch {
                 TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error,
                                                                languagePairID: draft.languagePairID,
@@ -144,11 +143,14 @@ struct EntryDetailView: View {
             }
             onChange()
         }
-        guard checked.mistake != .meaning else { return file() }
+        guard checked.mistake != .meaning else {
+            Task { await file() }
+            return
+        }
         dismiss()
         Task {
             try? await Task.sleep(for: .milliseconds(400))
-            file()
+            await file()
         }
     }
 

@@ -172,7 +172,7 @@ struct CaptureSessionTests {
         #expect(kept.words?.first?.readings.first?.definitions == ["d-天气"])
         let rejected = content.passages[1]
         #expect(rejected.rejection == "pictureLike" && rejected.translation == nil && rejected.words == nil)
-        #expect(content.original == Crop.png(image))
+        #expect(await content.original?.png() == Crop.png(image))
     }
 
     @Test func reportContentBeforePassagesAreReadHasNoPassages() {

@@ -11,7 +11,7 @@ struct WordSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
 
-    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: Data?) {
+    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?) {
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services,
                                                     translatedView: translatedView))
         languages = services.languages
@@ -66,7 +66,7 @@ struct WordSheetView: View {
             .onChange(of: model.canCorrect) { model.refresh() }
             .sheet(item: $report) { draft in
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
-                    model.file(checked, occasion: draft.occasion, image: image)
+                    Task { await model.file(checked, occasion: draft.occasion, image: image) }
                 }
             }
             .navigationTitle("Words")

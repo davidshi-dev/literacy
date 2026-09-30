@@ -13,7 +13,7 @@ struct TranslatedScreenView: View {
     @State private var showOriginal = false
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
-    @State private var translatedView: Data?
+    @State private var translatedView: ReportImage?
     @State private var showSummary = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false

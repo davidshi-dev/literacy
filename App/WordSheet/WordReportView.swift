@@ -11,7 +11,7 @@ struct WordReportDraft: Identifiable {
     /// The sighting; nil for one without a screen image (keyboard), which allows only meaning.
     let occasion: UUID?
     /// The capture's original screen or the sighting's crop.
-    let image: Data?
+    let image: ReportImage?
     let numbers: PassageRecord?
     let source: WordReport.Source
     let languagePairID: String
@@ -23,7 +23,7 @@ struct WordReportDraft: Identifiable {
 struct WordReportView: View {
     let draft: WordReportDraft
     let reporter: WordReporter
-    let onSave: (WordReport, Data?) -> Void
+    let onSave: (WordReport, ReportImage?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var mistake: WordReport.Mistake
     @State private var correctedText: String
@@ -32,7 +32,7 @@ struct WordReportView: View {
     @State private var attach = true
     @State private var error: String?
 
-    init(draft: WordReportDraft, reporter: WordReporter, onSave: @escaping (WordReport, Data?) -> Void) {
+    init(draft: WordReportDraft, reporter: WordReporter, onSave: @escaping (WordReport, ReportImage?) -> Void) {
         self.draft = draft
         self.reporter = reporter
         self.onSave = onSave
@@ -73,7 +73,7 @@ struct WordReportView: View {
                 Section(mistake == .meaning ? "What's wrong with it?" : "Note") {
                     TextField("Optional", text: $note, axis: .vertical).lineLimit(1...4)
                 }
-                if let data = draft.image, let image = UIImage(data: data) {
+                if let image = draft.image?.uiImage {
                     Section {
                         Toggle(draft.source == .capture ? "Attach this screen" : "Attach this crop", isOn: $attach)
                         if attach {
@@ -121,6 +121,16 @@ struct WordReportView: View {
         case .misread: "Wrong characters"
         case .split: "Wrong word split"
         case .meaning: "Wrong reading or meaning"
+        }
+    }
+}
+
+private extension ReportImage {
+    /// For the preview; the report itself is encoded when saved.
+    var uiImage: UIImage? {
+        switch self {
+        case .pixels(let image): UIImage(cgImage: image)
+        case .encoded(let data): UIImage(data: data)
         }
     }
 }

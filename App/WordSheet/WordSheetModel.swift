@@ -14,9 +14,9 @@ final class WordSheetModel {
     private let services: AppServices
 
     /// The translated view as it was when this sheet opened (006-error-and-feature-reports FR-005).
-    private let translatedView: Data?
+    private let translatedView: ReportImage?
 
-    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: Data?) {
+    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?) {
         self.passage = passage
         self.capture = capture
         self.services = services
@@ -64,17 +64,16 @@ final class WordSheetModel {
     /// is no stored sighting yet, so only reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),
-                        occasion: canCorrect ? passage.id : nil, image: Crop.png(capture.image),
+                        occasion: canCorrect ? passage.id : nil, image: .pixels(capture.image),
                         numbers: capture.record(for: passage.id), source: .capture,
                         languagePairID: capture.telemetry.languagePairID)
     }
 
     /// Files the report, then shows the passage's words as they now are in To Learn.
-    func file(_ report: WordReport, occasion: UUID?, image: Data?) {
-        TelemetryWriter.app.flush()
+    func file(_ report: WordReport, occasion: UUID?, image: ReportImage?) async {
         do {
-            try reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
-                              telemetry: try? TelemetryStore.app.recent(10),
+            try await reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
+                                    telemetry: await TelemetryWriter.app.recent(10),
                               passages: capture.reportContent().passages, translatedView: translatedView)
             let words = reporter.words(in: report)
             tokens = words

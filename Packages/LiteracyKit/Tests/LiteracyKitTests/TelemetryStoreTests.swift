@@ -120,15 +120,33 @@ struct TelemetryStoreTests {
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "\(e.id.uuidString).error.json").path))
     }
 
-    @Test func writerWritesInOrderOffTheCallersThread() throws {
+    @Test func writerWritesInOrderOffTheCallersThread() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let writer = TelemetryWriter(store: store)
         var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)", session: writer.session)
         writer.record(e)
         e.outcome = .succeeded
         writer.record(e)
-        writer.flush()
+        // Reading through the writer waits for the writes above without blocking this thread.
+        let recent = await writer.recent(5)
+        #expect(recent.count == 1 && recent[0].summary.hasPrefix("capture succeeded"))
         #expect(try store.events().map(\.outcome) == [.succeeded])
+    }
+
+    /// 007 FR-023, SC-012: the newest files by file date are the only ones decoded. The files' dates run
+    /// opposite to their `createdAt`, so decoding all and sorting by `createdAt` would pick other events.
+    @Test func recentDecodesOnlyTheNewestFilesByFileDate() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for i in 0..<700 {
+            let e = event(at: TimeInterval(1_000 - i), passages: i)
+            try store.record(e)
+            try age("event", by: i, of: e.id)
+        }
+        let start = ContinuousClock.now
+        let recent = try store.recent(10)
+        #expect(ContinuousClock.now - start < .milliseconds(50))
+        let counts = recent.compactMap { Int($0.summary.split(separator: " · ").first { $0.hasSuffix(" passages") }?.dropLast(9) ?? "") }
+        #expect(Set(counts) == Set(690..<700))
     }
 
     @Test func recentCombinesEventsAndErrorsNewestFirst() throws {

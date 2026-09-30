@@ -51,10 +51,21 @@ public struct TelemetryStore: Sendable {
     }
 
     /// The newest `limit` events and errors combined, newest first — for attaching to a
-    /// Feedback report (007-telemetry-logging FR-008).
+    /// Feedback report (007-telemetry-logging FR-008). Picks the files by modification date and decodes only
+    /// those, so it costs the same with 700 files stored as with 10 (FR-023).
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry] {
-        let snapshots = try events().map { TelemetrySnapshotEntry($0) } + errors().map { TelemetrySnapshotEntry($0) }
-        return Array(snapshots.sorted { $0.createdAt > $1.createdAt }.prefix(limit))
+        let newest = (dated(.event).map { ($0.url, $0.date, Kind.event) } + dated(.error).map { ($0.url, $0.date, Kind.error) })
+            .sorted { $0.1 > $1.1 }.prefix(limit)
+        let decoder = JSONDecoder.telemetry
+        let snapshots = newest.compactMap { url, _, kind -> TelemetrySnapshotEntry? in
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            switch kind {
+            case .event: return (try? decoder.decode(TelemetryEvent.self, from: data)).map(TelemetrySnapshotEntry.init)
+            case .error: return (try? decoder.decode(TelemetryErrorEntry.self, from: data)).map(TelemetrySnapshotEntry.init)
+            case .benchmark: return nil
+            }
+        }
+        return snapshots.sorted { $0.createdAt > $1.createdAt }
     }
 
     /// Marks captures left `inProgress` by an earlier launch as `interrupted`, then deletes the
@@ -94,14 +105,17 @@ public struct TelemetryStore: Sendable {
         return files(kind).compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
     }
 
-    /// Deletes the oldest files of one kind (by modification date) until at most `cap` remain.
-    private func trim(_ kind: Kind, cap: Int) {
-        let matching = files(kind, keys: [.contentModificationDateKey])
-        guard matching.count > cap else { return }
-        let dated = matching.map { url in
+    private func dated(_ kind: Kind) -> [(url: URL, date: Date)] {
+        files(kind, keys: [.contentModificationDateKey]).map { url in
             (url, (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast)
         }
-        for (url, _) in dated.sorted(by: { $0.1 < $1.1 }).prefix(matching.count - cap) {
+    }
+
+    /// Deletes the oldest files of one kind (by modification date) until at most `cap` remain.
+    private func trim(_ kind: Kind, cap: Int) {
+        let matching = dated(kind)
+        guard matching.count > cap else { return }
+        for (url, _) in matching.sorted(by: { $0.date < $1.date }).prefix(matching.count - cap) {
             try? FileManager.default.removeItem(at: url)
         }
     }
@@ -130,8 +144,13 @@ public final class TelemetryWriter: Sendable {
         queue.async { [store, session] in store.maintain(currentSession: session) }
     }
 
-    /// Blocks until every write handed over so far is on disk (tests, and before reading back).
-    public func flush() { queue.sync {} }
+    /// `TelemetryStore.recent`, read after every write handed over so far is on disk, without blocking the
+    /// caller: a report includes the capture that just finished and the UI thread never waits (007 FR-023).
+    public func recent(_ limit: Int) async -> [TelemetrySnapshotEntry] {
+        await withCheckedContinuation { continuation in
+            queue.async { [store] in continuation.resume(returning: (try? store.recent(limit)) ?? []) }
+        }
+    }
 }
 
 extension JSONEncoder {

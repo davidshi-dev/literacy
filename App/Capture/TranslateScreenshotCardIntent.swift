@@ -30,6 +30,12 @@ struct TranslateScreenshotCardIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let received = ContinuousClock.now
+        guard AppServices.shared.storeError == nil else {
+            // The To Learn list can't be opened: don't collect words into a stand-in (001 FR-056).
+            CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
+            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent())
+            return .result()
+        }
         guard let source = CGImageSourceCreateWithData(screenshot.data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             CaptureCard.shared.show(unreadable: "Couldn't read that screenshot")
