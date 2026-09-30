@@ -22,7 +22,8 @@ Decisions in force. Numbers marked *to measure* are set here and checked on the 
 - **R5 Store move.** Same schema, so the move is a file move, not a row copy: the store, its
   `-wal` and `-shm` files are moved together before the container opens, and only when no group
   store exists. A failed move leaves the old files in place and the app opens the old store,
-  retrying next launch.
+  retrying next launch. The extension never creates the store: with no group store it opens
+  nothing and tells the user to open literacy once, so it cannot hide an unmoved private store.
 - **R6 Origins.** `CaptureOrigin` stores strings; adding `viewing` needs no schema change. The
   display names follow the spec: `screenshot` shows as Reading, `keyboard` as Writing, `viewing`
   as Viewing. Shared text and links use `screenshot`.

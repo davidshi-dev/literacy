@@ -26,3 +26,4 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D18 | Sim | Run `tools/simulator_checks.sh` after a debug-loaded photo and a share | No stored image larger than a crop in the app or group container | FR-009, SC-005 | Open |
 | D19 | Phone | Time 5 photos and 5 screenshots of comparable text, camera photo to translated view | Photos are ≤ 1 s slower on average | SC-001 | Open |
 | D20 | Phone | Photograph 20 indoor pieces of printed text | ≥ 90% of readable words are collected | SC-004 | Open |
+| D21 | Phone | Right after installing the update, share a photo before opening the app | The sheet says to open literacy once and creates no store; after opening the app, every earlier word is present | `004-keyboard-translate-and-capture` FR-020 | Open |
