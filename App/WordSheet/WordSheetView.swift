@@ -7,6 +7,7 @@ import SwiftUI
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings
+    private let services: AppServices
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
 
@@ -14,13 +15,18 @@ struct WordSheetView: View {
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services,
                                                     translatedView: translatedView))
         languages = services.languages
+        self.services = services
     }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text(model.passage.text).font(.title3)
+                    HStack {
+                        Text(model.passage.text).font(.title3)
+                        Spacer()
+                        SpeakButton(services: services, text: model.passage.text, id: "passage")
+                    }
                     if let translation = model.passage.translation {
                         Text(translation).foregroundStyle(.secondary)
                     }
@@ -30,7 +36,7 @@ struct WordSheetView: View {
                         Text("No \(languages.learningName) words in this text").foregroundStyle(.secondary)
                     }
                     ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
-                        WordRow(token: token, count: model.counts[token.text])
+                        WordRow(token: token, count: model.counts[token.text], services: services)
                             .swipeActions(edge: .trailing) {
                                 Button("Report", systemImage: "exclamationmark.bubble") {
                                     report = model.reportDraft(for: token)
@@ -51,10 +57,12 @@ struct WordSheetView: View {
                 } footer: {
                     if let note = languages.definitionsNote { Text(note) }
                 }
+                NoVoiceNotice(services: services)
                 if let error = model.error {
                     Text(error).foregroundStyle(.red)
                 }
             }
+            .onDisappear { services.speaker.stop() }
             .onChange(of: model.canCorrect) { model.refresh() }
             .sheet(item: $report) { draft in
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
@@ -74,6 +82,7 @@ private struct WordRow: View {
     let token: WordToken
     /// Sightings in To Learn; nil when the word was not collected.
     let count: Int?
+    let services: AppServices
 
     var body: some View {
         HStack(spacing: 12) {
@@ -88,6 +97,7 @@ private struct WordRow: View {
                     .lineLimit(2)
             }
             Spacer()
+            SpeakButton(services: services, text: token.text, id: "word:\(token.text)")
             switch count {
             case 1?:
                 Text("new").font(.caption.weight(.medium)).foregroundStyle(.green)

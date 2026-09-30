@@ -98,6 +98,7 @@ struct VisionTextRecognizerTests {
 struct StandInLanguage: LearningLanguage {
     let id = "en-x-test"
     let locale = Locale.Language(identifier: "en")
+    let speechLanguage = "en-US"
     let displayName = "Stand-in"
     let recognitionLanguages = [Locale.Language(identifier: "en-US")]
     let definitionLanguage = Locale.Language(identifier: "en")

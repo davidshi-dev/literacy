@@ -1,0 +1,10 @@
+# Tasks 010: Speak Words
+
+- [x] T001 `SpeakerTests` (speak, toggle, replace, finish, stop, no voice) then `Speaker`, `SpeechSynthesizing`
+- [x] T002 `LearningLanguage.speechLanguage`; `SimplifiedChinese` = zh-CN; stand-in language in tests
+- [x] T003 `SystemSpeechSynthesizer` (playback session, releases when done)
+- [x] T004 `SpeakButton` and `NoVoiceNotice`; `AppServices.speaker`
+- [x] T005 Wire word sheet passage and word rows (FR-001, FR-004)
+- [x] T006 Wire To Learn rows and detail (FR-002, FR-003)
+- [x] T007 Stop speech when screens disappear (FR-008)
+- [ ] T008 Run `quickstart.md` D1–D9 on the iPhone

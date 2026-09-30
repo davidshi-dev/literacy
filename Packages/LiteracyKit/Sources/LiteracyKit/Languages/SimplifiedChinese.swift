@@ -4,6 +4,7 @@ import Foundation
 public struct SimplifiedChinese: LearningLanguage {
     public let id = "zh-Hans"
     public let locale = Locale.Language(identifier: "zh-Hans")
+    public let speechLanguage = "zh-CN"
     public let displayName = "Chinese (Simplified)"
     public let recognitionLanguages = [Locale.Language(identifier: "zh-Hans")]
     public let definitionLanguage = Locale.Language(identifier: "en")

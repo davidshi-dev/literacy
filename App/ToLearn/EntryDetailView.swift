@@ -16,6 +16,7 @@ struct EntryDetailView: View {
                 HStack {
                     Text(entry.text).font(.largeTitle)
                     Spacer()
+                    SpeakButton(services: services, text: entry.text, id: "detail:\(entry.text)")
                     FamiliarityBadge(level: entry.familiarity)
                 }
                 Picker("Familiarity", selection: Binding(get: { entry.familiarity }, set: { level in
@@ -24,6 +25,7 @@ struct EntryDetailView: View {
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag($0) }
                 }
                 .pickerStyle(.segmented)
+                NoVoiceNotice(services: services)
             }
             Section {
                 if entry.readings.isEmpty {
@@ -77,6 +79,7 @@ struct EntryDetailView: View {
                 Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
+        .onDisappear { services.speaker.stop() }
         .navigationTitle(entry.text)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $report) { draft in

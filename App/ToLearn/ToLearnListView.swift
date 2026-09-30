@@ -24,12 +24,13 @@ struct ToLearnListView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
+                NoVoiceNotice(services: services)
 
                 ForEach(entries) { entry in
                     NavigationLink {
                         EntryDetailView(entry: entry, services: services, onChange: reload)
                     } label: {
-                        EntryRow(entry: entry) { level in change { try services.store.setFamiliarity(level, for: entry) } }
+                        EntryRow(entry: entry, services: services) { level in change { try services.store.setFamiliarity(level, for: entry) } }
                     }
                 }
             }
@@ -69,6 +70,7 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
         }
         .onAppear(perform: reload)
+        .onDisappear { services.speaker.stop() }
         .onChange(of: query) { reload() }
         .onChange(of: familiarity) { reload() }
         .onChange(of: sort) { reload() }
@@ -89,6 +91,7 @@ struct ToLearnListView: View {
 
 private struct EntryRow: View {
     let entry: VocabEntry
+    let services: AppServices
     let setFamiliarity: (Familiarity) -> Void
 
     var body: some View {
@@ -102,6 +105,7 @@ private struct EntryRow: View {
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
+            SpeakButton(services: services, text: entry.text, id: "entry:\(entry.text)")
             Text("\(entry.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             // Two taps from the list: open the menu, pick a level (spec SC-005).
             Menu {

@@ -1,6 +1,6 @@
 # Spec 010: Speak Words
 
-**Status**: Draft. **Depends on**: 001-screenshot-translate-and-capture (translated view, word
+**Status**: Approved · built; the Phone checks in `quickstart.md` (D1–D9) are open. **Depends on**: 001-screenshot-translate-and-capture (translated view, word
 sheet, To Learn list and detail), 005-language-selection (learning language).
 
 The user can hear the learning language read aloud wherever they read it: a passage or a word on
@@ -32,26 +32,26 @@ Each story's checks are its requirements below.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-001 | Each word row in the word sheet has a speak control that speaks that word. | Open |
-| FR-002 | Each To Learn list row has a speak control that speaks that word without opening the detail. | Open |
-| FR-003 | The word detail has a speak control for the word. | Open |
-| FR-004 | A passage's sheet has a speak control that speaks the passage's original text. | Open |
-| FR-005 | Speech is in the learning language set in the app, at a natural pace, using that language's own voice, whatever language the phone is set to. | Open |
-| FR-006 | Starting speech while other speech is playing stops the earlier one. | Open |
-| FR-007 | The control of the item being spoken shows it is speaking, and tapping it stops the speech. | Open |
-| FR-008 | Leaving the screen or closing the sheet stops speech. | Open |
-| FR-009 | The text to speak, and whether a language can be spoken, come from the learning language, never from the screens (005-language-selection FR-005). | Open |
-| FR-010 | When no voice is available for the learning language, the speak controls are disabled and say why, once, where the user can install a voice. | Open |
-| FR-011 | Speech works offline once a voice is installed and sends no text off the phone. | Open |
+| FR-001 | Each word row in the word sheet has a speak control that speaks that word. | Built (D4) |
+| FR-002 | Each To Learn list row has a speak control that speaks that word without opening the detail. | Built (D1) |
+| FR-003 | The word detail has a speak control for the word. | Built (D3) |
+| FR-004 | A passage's sheet has a speak control that speaks the passage's original text. | Built (D4) |
+| FR-005 | Speech is in the learning language set in the app, at a natural pace, using that language's own voice, whatever language the phone is set to. | Built (D1, D6) |
+| FR-006 | Starting speech while other speech is playing stops the earlier one. | Built (D2) |
+| FR-007 | The control of the item being spoken shows it is speaking, and tapping it stops the speech. | Built (D1, D2) |
+| FR-008 | Leaving the screen or closing the sheet stops speech. | Built (D3, D5) |
+| FR-009 | Which voice speaks comes from the learning language, never from the screens (005-language-selection FR-005). | Built (D1) |
+| FR-010 | When no voice is available for the learning language, the speak controls are disabled and say why, once, where the user can install a voice. | Built (D9) |
+| FR-011 | Speech works offline once a voice is installed and sends no text off the phone. | Built (D7) |
 
 ## Success Criteria
 
 | ID | Criterion | Status |
 |---|---|---|
-| SC-001 | From the list, hearing a word takes 1 tap and starts within 0.5 s. | Open |
-| SC-002 | On the translated view, a word or passage is heard within 2 taps of the passage. | Open |
-| SC-003 | With no voice installed, 0 speak controls start speech and 100% say why. | Open |
-| SC-004 | Speech works in airplane mode. | Open |
+| SC-001 | From the list, hearing a word takes 1 tap and starts within 0.5 s. | Built (D1) |
+| SC-002 | On the translated view, a word or passage is heard within 2 taps of the passage. | Built (D4) |
+| SC-003 | With no voice installed, 0 speak controls start speech and 100% say why. | Built (D9) |
+| SC-004 | Speech works in airplane mode. | Built (D7) |
 
 ## Assumptions
 

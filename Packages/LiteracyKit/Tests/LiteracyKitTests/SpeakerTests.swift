@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import LiteracyKit
+
+@MainActor
+final class FakeSynthesizer: SpeechSynthesizing {
+    var voices: Set<String> = ["zh-CN"]
+    var spoken: [(text: String, language: String)] = []
+    var stopCount = 0
+    private var finishers: [@MainActor () -> Void] = []
+
+    func hasVoice(for language: String) -> Bool { voices.contains(language) }
+
+    func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+        spoken.append((text, language))
+        finishers.append(onFinish)
+    }
+
+    /// Like the system: stopping ends the running utterance, whose callback then fires.
+    func stop() {
+        stopCount += 1
+        finishers.forEach { $0() }
+        finishers = []
+    }
+
+    func finishLast() {
+        finishers.popLast()?()
+    }
+}
+
+@MainActor
+struct SpeakerTests {
+    let synthesizer = FakeSynthesizer()
+    let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
+
+    @Test func speaksInTheLearningLanguagesVoice() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        speaker.toggle("天气", id: "a", in: chinese)
+        #expect(synthesizer.spoken.map(\.text) == ["天气"])
+        #expect(synthesizer.spoken.map(\.language) == [chinese.speechLanguage])
+        #expect(speaker.speakingID == "a")
+    }
+
+    @Test func tappingTheSpeakingItemStopsIt() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        speaker.toggle("天气", id: "a", in: chinese)
+        speaker.toggle("天气", id: "a", in: chinese)
+        #expect(speaker.speakingID == nil)
+        #expect(synthesizer.spoken.count == 1)
+    }
+
+    @Test func startingAnotherReplacesTheFirst() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        speaker.toggle("天气", id: "a", in: chinese)
+        speaker.toggle("很好", id: "b", in: chinese)
+        #expect(speaker.speakingID == "b")
+        #expect(synthesizer.spoken.map(\.text) == ["天气", "很好"])
+        synthesizer.finishLast()
+        #expect(speaker.speakingID == nil)
+    }
+
+    @Test func finishingClearsTheSpeakingItem() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        speaker.toggle("天气", id: "a", in: chinese)
+        synthesizer.finishLast()
+        #expect(speaker.speakingID == nil)
+    }
+
+    @Test func stopEndsSpeech() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        speaker.toggle("天气", id: "a", in: chinese)
+        let before = synthesizer.stopCount
+        speaker.stop()
+        #expect(speaker.speakingID == nil)
+        #expect(synthesizer.stopCount == before + 1)
+    }
+
+    @Test func withoutAVoiceNothingSpeaks() {
+        synthesizer.voices = []
+        let speaker = Speaker(synthesizer: synthesizer)
+        #expect(!speaker.canSpeak(chinese))
+        speaker.toggle("天气", id: "a", in: chinese)
+        #expect(synthesizer.spoken.isEmpty)
+        #expect(speaker.speakingID == nil)
+    }
+
+    @Test func chineseUsesMainlandVoice() {
+        #expect(chinese.speechLanguage == "zh-CN")
+    }
+}

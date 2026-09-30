@@ -20,6 +20,8 @@ public protocol LearningLanguage: Sendable {
     /// BCP-47 id, stored with each saved word.
     var id: String { get }
     var locale: Locale.Language { get }
+    /// BCP-47 tag of the voice that reads this language aloud (010-speak-words FR-005, FR-009).
+    var speechLanguage: String { get }
     /// English, whatever the phone's language (005-language-selection FR-010).
     var displayName: String { get }
     /// Passed to Vision, before the native language.

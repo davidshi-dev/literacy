@@ -11,6 +11,8 @@ final class AppServices {
 
     let store: VocabularyStore
     let languages: LanguageSettings
+    /// Speaks words and passages in the learning language (010-speak-words).
+    let speaker = Speaker(synthesizer: SystemSpeechSynthesizer())
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use (001 FR-043).
     /// Rebuilt when the language pair changes, so it applies to the next screenshot (005-language-selection FR-007).
