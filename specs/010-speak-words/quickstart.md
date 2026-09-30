@@ -4,7 +4,7 @@ Core logic is covered by `swift test` (`SpeakerTests`). Sound needs the phone.
 
 | # | Where | Check | Expected | Covers | Result |
 |---|---|---|---|---|---|
-| D1 | Phone | In To Learn, tap the speaker on a row | The word is spoken in Chinese within 0.5 s, row stays in the list, icon shows stop while speaking | FR-002, FR-005, FR-007, SC-001 | Open |
+| D1 | Phone | In To Learn, tap the speaker on a row | The word is spoken in Chinese within 0.5 s, row stays in the list, icon shows stop while speaking | FR-002, FR-005, FR-007, FR-009, SC-001 | Open |
 | D2 | Phone | Tap the same icon while it speaks; tap another row's icon while one speaks | First stops; second replaces the first | FR-006, FR-007 | Open |
 | D3 | Phone | Open a word's detail and tap its speaker; go back | Word is spoken; going back stops it | FR-003, FR-008 | Open |
 | D4 | Phone | Capture a screen, tap a passage; tap the speaker on the passage, then on a word row | Passage text, then the word, spoken in Chinese; ≤ 2 taps from the passage | FR-001, FR-004, SC-002 | Open |
