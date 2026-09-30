@@ -105,18 +105,13 @@ struct TranslatedScreenView: View {
                     // Each passage is its own model, so a translation or a correction redraws that
                     // passage only, and its box is worked out once per layout (001-screenshot-translate-and-capture FR-048).
                     GeometryReader { geo in
-                        if !showOriginal {
-                            ForEach(model.passageModels) { item in
-                                let rect = Geometry.rect(item.boundingBox, in: geo.size)
-                                PassageOverlay(model: item, debug: debugMode)
-                                    .frame(width: rect.width, height: rect.height)
-                                    .position(x: rect.midX, y: rect.midY)
-                                    .onTapGesture {
-                                        // A picture-like outline is kept on tap (008-recognition-quality FR-004).
-                                        let passage = item.passage
-                                        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
-                                    }
-                            }
+                        ForEach(PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox)) { item in
+                            let rect = Geometry.rect(item.boundingBox, in: geo.size)
+                            PassageOverlay(model: item, debug: debugMode, showOriginal: showOriginal)
+                                .frame(width: rect.width, height: rect.height)
+                                .position(x: rect.midX, y: rect.midY)
+                                .onTapGesture { open(item.passage) }
+                                .accessibilityAction { open(item.passage) }
                         }
                     }
                 }
@@ -146,6 +141,11 @@ struct TranslatedScreenView: View {
         }
         .font(.footnote).padding(.horizontal, 12).padding(.vertical, 8)
         .background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
+    }
+
+    /// A picture-like outline is kept on tap (008-recognition-quality FR-004).
+    private func open(_ passage: Passage) {
+        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
     }
 
     private func startDownload() {
@@ -189,10 +189,16 @@ private struct PassageOverlay: View {
     private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
     let debug: Bool
+    /// The original is showing: nothing is drawn or tappable, but a screen reader still reads each passage (FR-058).
+    let showOriginal: Bool
+    /// Translated text starts at the system text size (FR-057).
+    @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
 
     var body: some View {
         Group {
-            if !passage.isKept {
+            if showOriginal {
+                Color.clear
+            } else if !passage.isKept {
                 // Looks like a picture (008-recognition-quality FR-004): outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -201,9 +207,9 @@ private struct PassageOverlay: View {
                     }
             } else if let translation = passage.translation {
                 Text(translation)
-                    .font(.system(size: 17))
-                    .minimumScaleFactor(0.4)
-                    .lineLimit(2)
+                    .font(.system(size: fontSize))
+                    .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
+                    .lineLimit(2)   // a longer passage ends in "…"; its word sheet shows it in full (FR-008)
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))
@@ -214,8 +220,16 @@ private struct PassageOverlay: View {
         }
         .clipShape(.rect(cornerRadius: 3))
         .contentShape(.rect)
-        .accessibilityLabel(passage.isKept ? passage.translation ?? passage.text : "Picture: \(passage.text). Tap to translate.")
+        .allowsHitTesting(!showOriginal)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var accessibilityLabel: String {
+        if !passage.isKept { return "Picture: \(passage.text). Tap to translate." }
+        return showOriginal ? passage.text : passage.translation ?? passage.text
     }
 
     /// e.g. "picture ×4.5 · 0.5" or "low confidence · 0.3".

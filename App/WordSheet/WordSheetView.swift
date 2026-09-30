@@ -42,13 +42,14 @@ struct WordSheetView: View {
                                     report = model.reportDraft(for: token)
                                 }
                                 .tint(.red)
-                                if model.canCorrect {
-                                    if token.text.count > 1 {
-                                        Button("Split") { model.split(at: index) }.tint(.orange)
-                                    }
-                                    if index < model.tokens.count - 1 {
-                                        Button("Merge ↓") { model.merge(at: index) }.tint(.indigo)
-                                    }
+                                // Visible but disabled, with the reason, until collection finishes (FR-055).
+                                if token.text.count > 1 {
+                                    Button(model.canCorrect ? "Split" : "Split (still collecting)") { model.split(at: index) }
+                                        .tint(.orange).disabled(!model.canCorrect)
+                                }
+                                if index < model.tokens.count - 1 {
+                                    Button(model.canCorrect ? "Merge ↓" : "Merge (still collecting)") { model.merge(at: index) }
+                                        .tint(.indigo).disabled(!model.canCorrect)
                                 }
                             }
                     }
