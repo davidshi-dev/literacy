@@ -69,6 +69,9 @@ public final class CaptureSession {
     }
     /// Called after every change, for a view that isn't observing (the card's redraw).
     @ObservationIgnored public var onUpdate: (@MainActor () -> Void)?
+    /// When set, this many kept passages are prepared first, on their own, so a view showing only
+    /// the first page needn't wait for the rest (009-capture-card FR-020).
+    @ObservationIgnored public var prepareFirst: Int?
 
     public let image: CGImage
     /// Fixed at capture time, so a language change mid-capture can't mix languages (005-language-selection FR-007).
@@ -133,7 +136,10 @@ public final class CaptureSession {
                 case .ready(let passages, let availability):
                     if case .loading = state {
                         telemetry.recognized(passages)
-                        collect(passages.filter(\.isKept))
+                        let kept = passages.filter(\.isKept)
+                        let first = prepareFirst.map { min($0, kept.count) } ?? kept.count
+                        collect(Array(kept.prefix(first)))
+                        if first < kept.count { collect(Array(kept.dropFirst(first))) }
                     }
                     show(merged(passages), availability)
                 }

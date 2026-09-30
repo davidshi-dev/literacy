@@ -75,6 +75,20 @@ struct CaptureSessionTests {
         #expect(preparedWhileTranslating)
     }
 
+    @Test func preparesTheFirstPassagesBeforeTheRest() async throws {
+        let capture = session([weather, good])
+        capture.prepareFirst = 1
+        var snapshots: [Set<Passage.ID>] = []
+        capture.onUpdate = { snapshots.append(Set(capture.prepared.keys)) }
+
+        await capture.run(mode: "card", startup: .zero)
+        await capture.collection()
+
+        #expect(snapshots.contains([weather.id]))
+        #expect(Set(capture.prepared.keys) == [weather.id, good.id])
+        #expect(capture.collectError == nil && capture.summary != nil)
+    }
+
     @Test func secondRunIsANoOpSoOpeningTheCardInTheOverlayDoesntRedoIt() async throws {
         let capture = session([weather])
         await capture.run(mode: "card", startup: .milliseconds(5))
