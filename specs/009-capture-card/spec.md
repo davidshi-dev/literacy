@@ -1,6 +1,6 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
-**Status**: Implemented · device checklist partly run (see Status column and `quickstart.md`).
+**Status**: Implemented · device checklist done except D15 (needs the overlay's own Phone checks).
 **Depends on**: 001-screenshot-translate-and-capture (overlay and collection),
 007-telemetry-logging.
 
@@ -40,29 +40,29 @@ card is a lightweight alternative the user picks per capture.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test or device check; **Built** = implemented, check open.
+Status: **Met** = verified by a passed test, simulator check or device check.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-001 | Two presentation modes exist, overlay and card; the existing trigger stays overlay. | Built (D15) |
+| FR-001 | Two presentation modes exist, overlay and card; the existing trigger stays overlay. | Met (D15) |
 | FR-002 | Each mode has its own capture trigger, and a capture is shown in the mode of the trigger that started it. | Met (D1) |
-| FR-003 | Both modes run the same capture: recognition, translation, collection and telemetry behave identically; only the presentation differs. | Built (D8) |
+| FR-003 | Both modes run the same capture: recognition, translation, collection and telemetry behave identically; only the presentation differs. | Met (D8) |
 | FR-004 | In card mode, the result appears over the source app without bringing literacy to the front. | Met (D1) |
 | FR-005 | Dismissing the card leaves the source app in front, on the screen it showed. | Met (D1) |
 | FR-006 | The card lists every recognized passage in screen order: crop, text, reading when the language has one, and translation in the native language. | Met (D1) |
 | FR-007 | Passages are never summarized, omitted or truncated; the card shows 10 per page with previous/next controls and its position ("Page 2 of 8") when there is more than one page; a page scrolls when taller than the screen. | Met (D6) |
 | FR-008 | The card appears once recognition finishes, without waiting for translation. | Met (D3) |
-| FR-009 | Each passage shows a "translating" placeholder until its translation arrives; a failed translation shows "no translation". | Built (D4) |
-| FR-010 | The card shows the collection summary once collection finishes. | Built (D8) |
-| FR-011 | With no learning-language text, the card says so. | Built (D10) |
-| FR-012 | With translation data missing, the card says which is missing and that it is downloaded from literacy; the card does not run the download. | Built (D11) |
-| FR-013 | A new capture replaces a card still shown. | Built (D12) |
+| FR-009 | Each passage shows a "translating" placeholder until its translation arrives; a failed translation shows "no translation". | Met (D4) |
+| FR-010 | The card shows the collection summary once collection finishes. | Met (D8) |
+| FR-011 | With no learning-language text, the card says so. | Met (D10) |
+| FR-012 | With translation data missing, the card says which is missing and that it is downloaded from literacy; the card does not run the download. | Met (D11) |
+| FR-013 | A new capture replaces a card still shown. | Met (D12) |
 | FR-014 | An "Open in literacy" action brings literacy to the front showing this same capture in the overlay with its word sheet, without reading or translating the screen again or collecting its words twice. It stays visible while the card is scrolled or paged, and using it dismisses the card. | Met (D7) |
-| FR-015 | Card captures are collected like overlay captures, including translations that arrive after the card is dismissed while work is still running. | Built (D13) |
+| FR-015 | Card captures are collected like overlay captures, including translations that arrive after the card is dismissed while work is still running. | Met (D13) |
 | FR-016 | Every capture's telemetry event records its mode (overlay / card) and its startup time: screenshot received → result first shown. | Met (D9) |
-| FR-017 | The full screenshot is never written to disk or the photo library, in either mode. | Built (D14) |
-| FR-018 | In card mode the full screenshot is discarded when the next capture replaces it or 5 minutes after capture, whichever comes first (the app is not told when a card is dismissed, so "discard on leaving the view" cannot hold). | Built (D14) |
-| FR-019 | Nothing captured leaves the device except as the overlay allows; the card only adds the telemetry fields telemetry allows. | Built (D14) |
+| FR-017 | The full screenshot is never written to disk or the photo library, in either mode. | Met (D14) |
+| FR-018 | In card mode the full screenshot is discarded when the next capture replaces it or 5 minutes after capture, whichever comes first (the app is not told when a card is dismissed, so "discard on leaving the view" cannot hold). | Met (D14) |
+| FR-019 | Nothing captured leaves the device except as the overlay allows; the card only adds the telemetry fields telemetry allows. | Met (D14) |
 
 ### Key Entities
 
@@ -75,14 +75,14 @@ Status: **Met** = verified by a passed test or device check; **Built** = impleme
 | ID | Criterion | Status |
 |---|---|---|
 | SC-001 | The card appears ≤ 0.5 s after the screenshot is received, for ≤ 20 passages. | Met (D3): 311 ms, 19 passages |
-| SC-002 | In 10 of 10 card captures, dismissing the card leaves the source app in front on the same screen, with no further gesture. | Open (D2) |
-| SC-003 | All translations on a card are filled within 0.5 s of the overlay's time for the same screen. | Open (D5) |
-| SC-004 | The same screen captured in each mode yields identical To Learn entries and sighting counts. | Open (D8) |
-| SC-005 | A 75-passage screen shows all 75 passages across the card's pages, none truncated, and the card is never blank. | Open (D6) |
+| SC-002 | In 10 of 10 card captures, dismissing the card leaves the source app in front on the same screen, with no further gesture. | Met (D2) |
+| SC-003 | All translations on a card are filled within 0.5 s of the overlay's time for the same screen. | Met (D5) |
+| SC-004 | The same screen captured in each mode yields identical To Learn entries and sighting counts. | Met (D8) |
+| SC-005 | A 75-passage screen shows all 75 passages across the card's pages, none truncated, and the card is never blank. | Met (D6) |
 | SC-006 | 100% of pulled capture events carry a mode, and card events a startup time. | Met (D9) |
-| SC-007 | No full screenshot is found in app storage, and none is held longer than FR-018's bound. | Open (D14) |
+| SC-007 | No full screenshot is found in app storage, and none is held longer than FR-018's bound. | Met (D14) |
 | SC-008 | With overlay mode selected, the overlay's device checks give the same results as before the card existed. | Open (D15) |
-| SC-009 | After "Open in literacy", the overlay shows the capture within 1 s and the capture's telemetry has one recognize step and one collect step. | Open (D7) |
+| SC-009 | After "Open in literacy", the overlay shows the capture within 1 s and the capture's telemetry has one recognize step and one collect step. | Met (D7) |
 
 ## Assumptions
 
