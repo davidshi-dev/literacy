@@ -21,8 +21,8 @@ The earlier implementation is done and tested. What remains is verification, one
 **Speed, scale and upkeep** (FR-045–FR-067, SC-015–SC-021; measure with debug mode's timings and a 10,000-word test list). Tests first in `Packages/LiteracyKit/Tests/LiteracyKitTests` where the kit holds the logic.
 
 - [ ] T014 FR-045: `CapturePipeline.updates` yields the recognized, filtered passages before the re-read, availability check and stored-translation lookup; add a first-shown time to telemetry per 007-telemetry-logging FR-024. Test with fakes that block each later step.
-- [ ] T015 FR-046, FR-049: `VocabularyStore.translations(forPassages:)` fetches only text and translation, off the main actor; `collect` prefetches existing words and stored passage texts in one query per capture and `link()` adds a sighting without loading `entry.occasions`; run the store work on a background `ModelActor`. Tests: query count per capture, one capture of 70 passages.
-- [ ] T016 FR-050, SC-016: index `Occasion.text` (new schema version, lightweight migration); test that a store written by the current schema opens and keeps every entry and sighting, and that `storedText` on 10,000 sightings takes ≤ 50 ms.
+- [x] T015 FR-046, FR-049: `VocabularyStore.translations(forPassages:)` fetches only text and translation, off the main actor; `collect` prefetches existing words and stored passage texts in one query per capture and `link()` adds a sighting without loading `entry.occasions`; run the store work on a background `ModelActor`. Tests: query count per capture, one capture of 70 passages.
+- [x] T016 FR-050, SC-016: index `Occasion.text` (new schema version, lightweight migration); test that a store written by the current schema opens and keeps every entry and sighting, and that `storedText` on 10,000 sightings takes ≤ 50 ms.
 - [ ] T017 FR-047, SC-018: `AppleTranslator` warms once per pair per session; `CapturePipeline.updates` skips `warmUp` when warm and skips the availability check when the last result was installed; the `engine` step then records ≤ 100 ms.
 - [ ] T018 FR-048, FR-067: `CaptureSession` publishes per-passage changes, not the whole array; `TranslatedScreenView` computes each box's geometry once per capture, coalesces redraws to 100 ms as `CaptureCard` does, and applies a changed passage in place.
 - [ ] T019 FR-051: `CaptureSession` crops with a task group capped at 4. Test the cap. (FR-052, crop retention, is deferred: no pruning pass.)
@@ -34,6 +34,6 @@ The earlier implementation is done and tested. What remains is verification, one
 - [ ] T025 FR-061, SC-020: debounce search (about 200 ms) and move the filter into the fetch predicate; rows do not decode readings in `body`.
 - [ ] T026 FR-062: store a sighting's reading when collected or first derived; remove `EntryDetailView.derivedReading`'s per-redraw segmentation.
 - [ ] T027 FR-065, SC-021: replace the 400 ms sleeps in `EntryDetailView` (delete and word-report paths) by snapshotting the values the screen needs and acting after the screen has left; test with 50 rapid deletes.
-- [ ] T028 FR-066: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
+- [x] T028 FR-066: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
 - [ ] T029 SC-017: measure UI-thread stalls on the phone (Instruments hangs) with a 70-passage capture and a 10,000-word list, record in `research.md`; fix what exceeds 100 ms.
 - [ ] T030 ⚑ Run device checks D14–D23 in `quickstart.md`; record results. Never mark one passed without running it.

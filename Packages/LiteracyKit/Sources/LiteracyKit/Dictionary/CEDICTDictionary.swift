@@ -4,11 +4,14 @@ import SQLite3
 /// Read-only lookup over the bundled CC-CEDICT database (see tools/build_dict.py).
 ///
 /// `@unchecked Sendable`: the connection is opened with SQLITE_OPEN_FULLMUTEX (serialized
-/// mode), so SQLite itself serializes access, and statements are prepared per call.
+/// mode), and the two statements, prepared once (001-screenshot-translate-and-capture FR-066), are reset, bound and stepped under `lock`.
 public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     public enum Error: Swift.Error { case missingResource, open(String) }
 
     private let db: OpaquePointer
+    private let readingsStatement: OpaquePointer
+    private let containsStatement: OpaquePointer
+    private let lock = NSLock()
 
     public static func bundled() throws -> CEDICTDictionary {
         guard let url = Bundle.module.url(forResource: "cedict", withExtension: "sqlite") else {
@@ -26,22 +29,41 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
             throw Error.open(message)
         }
         db = handle
+        do {
+            readingsStatement = try Self.prepare(
+                "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
+            containsStatement = try Self.prepare("SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", on: handle)
+        } catch {
+            sqlite3_close(handle)   // init failed, so deinit will not run
+            throw error
+        }
     }
 
-    deinit { sqlite3_close(db) }
+    deinit {
+        sqlite3_finalize(readingsStatement)
+        sqlite3_finalize(containsStatement)
+        sqlite3_close(db)
+    }
+
+    private static func prepare(_ sql: String, on db: OpaquePointer) throws -> OpaquePointer {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+            sqlite3_finalize(statement)
+            throw Error.open(String(cString: sqlite3_errmsg(db)))
+        }
+        return statement
+    }
 
     public func readings(for simplified: String) -> [Reading] {
-        let sql = "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id"
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, simplified, -1, SQLITE_TRANSIENT)
-
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(readingsStatement)
+        sqlite3_bind_text(readingsStatement, 1, simplified, -1, SQLITE_TRANSIENT)
         var result: [Reading] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let pinyin = String(cString: sqlite3_column_text(statement, 0))
-            let plain = String(cString: sqlite3_column_text(statement, 1))
-            let json = Data(String(cString: sqlite3_column_text(statement, 2)).utf8)
+        while sqlite3_step(readingsStatement) == SQLITE_ROW {
+            let pinyin = String(cString: sqlite3_column_text(readingsStatement, 0))
+            let plain = String(cString: sqlite3_column_text(readingsStatement, 1))
+            let json = Data(String(cString: sqlite3_column_text(readingsStatement, 2)).utf8)
             let definitions = (try? JSONDecoder().decode([String].self, from: json)) ?? []
             result.append(Reading(pinyin: pinyin, pinyinPlain: plain, definitions: definitions))
         }
@@ -49,13 +71,11 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     }
 
     public func contains(_ simplified: String) -> Bool {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", -1, &statement, nil) == SQLITE_OK else {
-            return false
-        }
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, simplified, -1, SQLITE_TRANSIENT)
-        return sqlite3_step(statement) == SQLITE_ROW
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(containsStatement)
+        sqlite3_bind_text(containsStatement, 1, simplified, -1, SQLITE_TRANSIENT)
+        return sqlite3_step(containsStatement) == SQLITE_ROW
     }
 
     /// CC-CEDICT has no frequency data, so file order often puts a rare reading first
