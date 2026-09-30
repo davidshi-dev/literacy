@@ -19,11 +19,11 @@ Device checks D1–D20 are in `quickstart.md`.
 
 ## Phase 3: US1 Photograph text in the app (P1)
 
-- [ ] T009 [P] [US1] `App/BottomBar/BottomBar.swift` and `PhotoButton.swift`: bar with the photo button centred and larger than any other control, laid out so buttons added beside it do not move it (FR-012); camera icon or shutter by state (FR-013)
-- [ ] T010 [P] [US1] `App/Camera/CameraModel.swift` (AVFoundation photo capture, permission), `CameraView.swift` (preview, close control), `CameraDeniedView.swift` (how to allow the camera); `NSCameraUsageDescription` in `project.yml`
-- [ ] T011 [US1] `App/Capture/CaptureRouter.swift`: `.camera` state, `openCamera()`, `present(imageData:origin:)`; closing the camera or the translated view returns to `.none` (FR-014, FR-015)
-- [ ] T012 [US1] `RootView` in `App/LiteracyApp.swift`: the bar under To Learn and under the camera; the photo button opens the camera, then takes the photo; record the capture mode `camera`
-- [ ] T013 [US1] Setup explains the camera (`App/Setup/SetupView.swift`, FR-004); UI test for D2 and D7 in `UITests/DeviceChecksUITests.swift`
+- [x] T009 [P] [US1] `App/BottomBar/BottomBar.swift` and `PhotoButton.swift`: bar with the photo button centred and larger than any other control, laid out so buttons added beside it do not move it (FR-012); camera icon or shutter by state (FR-013)
+- [x] T010 [P] [US1] `App/Camera/CameraModel.swift` (AVFoundation photo capture, permission), `CameraView.swift` (preview, close control), `CameraDeniedView.swift` (how to allow the camera); `NSCameraUsageDescription` in `project.yml`
+- [x] T011 [US1] `App/Capture/CaptureRouter.swift`: `.camera` state, `openCamera()`, `present(imageData:origin:)`; closing the camera or the translated view returns to `.none` (FR-014, FR-015)
+- [x] T012 [US1] `RootView` in `App/LiteracyApp.swift`: the bar under To Learn and under the camera; the photo button opens the camera, then takes the photo; record the capture mode `camera`
+- [x] T013 [US1] Setup explains the camera (`App/Setup/SetupView.swift`, FR-004); UI test for D2 and D7 in `UITests/DeviceChecksUITests.swift`
 - [ ] T014 [US1] Install and run D3–D6, D17, D19, D20 on the phone; note results in `quickstart.md`
 
 ## Phase 4: US2 Share an image, PDF, text or link (P2)
