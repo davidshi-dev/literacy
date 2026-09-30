@@ -120,14 +120,19 @@ public final class VocabularyStore {
     }
 
     /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).
+    /// `words` limits it to those words (a capture's new words, 001-screenshot-translate-and-capture FR-060).
     public func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
-                        matching query: String? = nil, sort: EntrySort = .newest) throws -> [VocabEntry] {
+                        matching query: String? = nil, sort: EntrySort = .newest,
+                        words: [String]? = nil) throws -> [VocabEntry] {
         let id = language.id
-        let predicate: Predicate<VocabEntry>
-        if let raw = familiarity?.rawValue {
-            predicate = #Predicate { $0.languageRaw == id && $0.nativeRaw == native && $0.familiarityRaw == raw }
-        } else {
-            predicate = #Predicate { $0.languageRaw == id && $0.nativeRaw == native }
+        let raw = familiarity?.rawValue ?? 0
+        let texts = words ?? []
+        let limited = words != nil
+        // One predicate for every filter; 0 and nil mean "any". `query` needs the language's readings, so it
+        // filters the fetched rows.
+        let predicate = #Predicate<VocabEntry> {
+            $0.languageRaw == id && $0.nativeRaw == native && (raw == 0 || $0.familiarityRaw == raw)
+                && (!limited || texts.contains($0.text))
         }
         let order: [SortDescriptor<VocabEntry>] = switch sort {
         case .newest: [SortDescriptor(\.createdAt, order: .reverse)]

@@ -139,3 +139,69 @@ struct DeleteTests {
         #expect(try store.entry(for: "今天")?.sightingCount == 1)
     }
 }
+
+@MainActor
+struct ToLearnListStoreTests {
+    let store: VocabularyStore
+
+    init() throws {
+        store = try VocabularyStore.inMemory()
+        try store.collect([
+            Words.occasion([Words.weather, Words.today], at: 1),
+            Words.occasion([Words.coffee], at: 2),
+        ])
+    }
+
+    func entries(words: [String]? = nil, familiarity: Familiarity? = nil) throws -> [VocabEntry] {
+        try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, words: words)
+    }
+
+    @Test func limitsTheListToGivenWords() throws {
+        #expect(try entries(words: ["咖啡", "天气"]).map(\.text) == ["咖啡", "天气"])
+        #expect(try entries(words: []).isEmpty)
+        #expect(try entries(words: ["咖啡"], familiarity: .know).isEmpty)
+    }
+
+    @Test func countsTheWholeList() throws {
+        #expect(try store.count(language: Words.chinese.id, native: "en") == 3)
+        #expect(try store.count(language: Words.chinese.id, native: "fr") == 0)
+    }
+
+    @Test func marksManyKnownAndUndoes() throws {
+        let all = try entries()
+        try store.setFamiliarity(.recognize, for: [all[0]])
+        let previous = try store.setFamiliarity(.know, for: all)
+        #expect(try entries(familiarity: .know).count == 3)
+        try store.restore(previous)
+        #expect(try entries(familiarity: .know).isEmpty)
+        #expect(try entries(familiarity: .recognize).map(\.text) == [all[0].text])
+    }
+
+    @Test func rowSnapshotHoldsWhatTheRowShows() throws {
+        let item = EntryListItem(try #require(try store.entry(for: "天气")))
+        #expect(item.text == "天气")
+        #expect(item.pronunciation == "tiān qì")
+        #expect(item.gloss == "weather")
+        #expect(item.familiarity == .unfamiliar && item.sightingCount == 1)
+    }
+
+    @Test func fiftyDeletesInARowLeaveTheRestIntact() throws {
+        let many = (0..<50).map { Words.token(String(UnicodeScalar(0x4E00 + $0)!)) }
+        try store.collect(many.map { Words.occasion([$0], at: 10) })
+        for word in many { try store.delete(try #require(try store.entry(for: word.text))) }
+        #expect(try store.count() == 3)
+    }
+
+    @Test func derivesMissingReadingsOnceAndStoresThem() throws {
+        let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
+        try store.collect([Words.occasion([Words.token("茶")], text: "我喝茶")])
+        let entry = try #require(try store.entry(for: "茶"))
+        let occasion = try #require(entry.occasions.first)
+        #expect(occasion.reading == nil)
+        try store.deriveMissingReadings(of: entry, language: chinese)
+        #expect(occasion.reading != nil)
+        occasion.reading = "kept"
+        try store.deriveMissingReadings(of: entry, language: chinese)
+        #expect(occasion.reading == "kept")
+    }
+}
