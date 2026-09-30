@@ -31,9 +31,9 @@ struct CollectTests {
         store = try VocabularyStore.inMemory()
     }
 
-    @Test func createsEntriesWithDefaultsAndOneSighting() throws {
+    @Test func createsEntriesWithDefaultsAndOneSighting() async throws {
         let occasion = Words.occasion([Words.weather, Words.today], text: "今天天气很好")
-        let summary = try store.collect([occasion])
+        let summary = try await store.collect([occasion])
         #expect(summary == CollectionSummary(words: 2, new: 2))
         let entry = try #require(try store.entry(for: "天气"))
         #expect(entry.language == "zh-Hans")
@@ -50,9 +50,9 @@ struct CollectTests {
         #expect(seen.entries.count == 2)
     }
 
-    @Test func storesReadingAndRecordsTranslationsLater() throws {
+    @Test func storesReadingAndRecordsTranslationsLater() async throws {
         let occasion = Words.occasion([Words.weather], reading: "jīntiān tiānqì hěn hǎo")
-        try store.collect([occasion])
+        try await store.collect([occasion])
         let seen = try #require(try store.entry(for: "天气")?.occasions.first)
         #expect(seen.reading == "jīntiān tiānqì hěn hǎo")
         #expect(seen.translation == nil)
@@ -60,72 +60,72 @@ struct CollectTests {
         #expect(seen.translation == "The weather is nice today")
     }
 
-    @Test func existingWordGainsSightingAndKeepsFamiliarity() throws {
-        try store.collect([Words.occasion([Words.weather])])
-        let entry = try #require(try store.entry(for: "天气"))
-        try store.setFamiliarity(.fullyFamiliar, for: entry)
-        let summary = try store.collect([Words.occasion([Words.weather, Words.today], at: 2_000)])
+    @Test func existingWordGainsSightingAndKeepsFamiliarity() async throws {
+        try await store.collect([Words.occasion([Words.weather])])
+        try store.setFamiliarity(.fullyFamiliar, for: try #require(try store.entry(for: "天气")))
+        let summary = try await store.collect([Words.occasion([Words.weather, Words.today], at: 2_000)])
         #expect(summary == CollectionSummary(words: 2, new: 1))
+        let entry = try #require(try store.entry(for: "天气"))   // collection saved from the worker's context
         #expect(entry.sightingCount == 2)
         #expect(entry.occasions.count == 2)
         #expect(entry.familiarity == .fullyFamiliar)
         #expect(entry.createdAt == Date(timeIntervalSince1970: 1_000))
     }
 
-    @Test func wordRepeatedInOnePassageIsOneSighting() throws {
-        try store.collect([Words.occasion([Words.weather, Words.weather])])
+    @Test func wordRepeatedInOnePassageIsOneSighting() async throws {
+        try await store.collect([Words.occasion([Words.weather, Words.weather])])
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
-    @Test func wordInTwoPassagesIsTwoSightings() throws {
-        let summary = try store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
+    @Test func wordInTwoPassagesIsTwoSightings() async throws {
+        let summary = try await store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
         #expect(summary == CollectionSummary(words: 2, new: 2))
         #expect(try store.entry(for: "天气")?.sightingCount == 2)
     }
 
-    @Test func skipsWordsWithoutReadingsOrNotChinese() throws {
+    @Test func skipsWordsWithoutReadingsOrNotChinese() async throws {
         let noEntry = WordToken(text: "嗯嗯", readings: [])
         let latin = Words.token("iPhone")
-        let summary = try store.collect([Words.occasion([noEntry, latin])])
+        let summary = try await store.collect([Words.occasion([noEntry, latin])])
         #expect(summary == CollectionSummary(words: 0, new: 0))
         #expect(try store.count() == 0)
         #expect(try store.occasionCount() == 0)
     }
 
-    @Test func alreadyStoredOccasionIsSkipped() throws {
+    @Test func alreadyStoredOccasionIsSkipped() async throws {
         let occasion = Words.occasion([Words.weather])
-        try store.collect([occasion])
-        let summary = try store.collect([occasion])
+        try await store.collect([occasion])
+        let summary = try await store.collect([occasion])
         #expect(summary == CollectionSummary(words: 0, new: 0))
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
-    @Test func passageWithStoredTextIsNotCollectedAgain() throws {
+    @Test func passageWithStoredTextIsNotCollectedAgain() async throws {
         let same = "今天天气很好"
-        try store.collect([Words.occasion([Words.weather], text: same)])
-        let summary = try store.collect([Words.occasion([Words.weather], text: same, at: 2_000)])   // new capture, same text
+        try await store.collect([Words.occasion([Words.weather], text: same)])
+        let summary = try await store.collect([Words.occasion([Words.weather], text: same, at: 2_000)])   // new capture, same text
         #expect(summary == CollectionSummary(words: 0, new: 0))
         #expect(try store.occasionCount() == 1)
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
-    @Test func sameTextTwiceInOneCaptureIsCollectedOnce() throws {
+    @Test func sameTextTwiceInOneCaptureIsCollectedOnce() async throws {
         let same = "今天天气很好"
-        try store.collect([Words.occasion([Words.weather], text: same), Words.occasion([Words.weather], text: same)])
+        try await store.collect([Words.occasion([Words.weather], text: same), Words.occasion([Words.weather], text: same)])
         #expect(try store.occasionCount() == 1)
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
-    @Test func sameTextIsCollectedAgainInAnotherNativeList() throws {
+    @Test func sameTextIsCollectedAgainInAnotherNativeList() async throws {
         let same = "今天天气很好"
-        try store.collect([Words.occasion([Words.weather], text: same)])
-        try store.collect([Words.occasion([Words.weather], text: same, at: 2_000)], language: Words.chinese, native: "fr")
+        try await store.collect([Words.occasion([Words.weather], text: same)])
+        try await store.collect([Words.occasion([Words.weather], text: same, at: 2_000)], language: Words.chinese, native: "fr")
         #expect(try store.occasionCount() == 2)
     }
 
-    @Test func eachNativeLanguageHasItsOwnList() throws {
-        try store.collect([Words.occasion([Words.weather])])
-        try store.collect([Words.occasion([Words.weather], at: 2_000)], language: Words.chinese, native: "fr")
+    @Test func eachNativeLanguageHasItsOwnList() async throws {
+        try await store.collect([Words.occasion([Words.weather])])
+        try await store.collect([Words.occasion([Words.weather], at: 2_000)], language: Words.chinese, native: "fr")
         #expect(try store.count() == 2)
         let english = try #require(try store.entry(for: "天气"))
         let french = try #require(try store.entry(for: "天气", native: "fr"))
@@ -134,17 +134,17 @@ struct CollectTests {
         #expect(try store.sightingCounts(for: ["天气"], native: "fr") == ["天气": 1])
     }
 
-    @Test func languagesAreSeparateAndDecideLearnability() throws {
-        try store.collect([Words.occasion([Words.weather])])
+    @Test func languagesAreSeparateAndDecideLearnability() async throws {
+        try await store.collect([Words.occasion([Words.weather])])
         let noReadings = WordToken(text: "HELLO", readings: [])
-        try store.collect([Words.occasion([Words.weather, noReadings])], language: StandInLanguage())
+        try await store.collect([Words.occasion([Words.weather, noReadings])], language: StandInLanguage())
         #expect(try store.count() == 3)
         #expect(try store.entry(for: "天气", language: "en-x-test")?.sightingCount == 1)
         #expect(try store.entry(for: "HELLO", language: "en-x-test") != nil)   // stand-in accepts all
     }
 
-    @Test func reportsSightingCountsForKnownWords() throws {
-        try store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
+    @Test func reportsSightingCountsForKnownWords() async throws {
+        try await store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
         #expect(try store.sightingCounts(for: ["天气", "今天", "很"]) == ["天气": 2, "今天": 1])
     }
 }
@@ -154,39 +154,39 @@ struct StoredTranslationTests {
     let store: VocabularyStore
     init() throws { store = try VocabularyStore.inMemory() }
 
-    @Test func returnsTheStoredTranslationByPassageTextForThisListOnly() throws {
+    @Test func returnsTheStoredTranslationByPassageTextForThisListOnly() async throws {
         let english = Words.occasion([Words.weather], text: "今天天气很好")
         let french = Words.occasion([Words.weather], text: "明天", id: UUID())
         let bare = Words.occasion([Words.today], text: "没有翻译")
-        try store.collect([english, bare])
-        try store.collect([french], language: Words.chinese, native: "fr")
+        try await store.collect([english, bare])
+        try await store.collect([french], language: Words.chinese, native: "fr")
         try store.setTranslations([english.id: "nice weather", french.id: "beau"])
-        let found = try store.translations(forPassages: ["今天天气很好", "明天", "没有翻译", "未知"],
+        let found = try await store.translations(forPassages: ["今天天气很好", "明天", "没有翻译", "未知"],
                                            language: "zh-Hans", native: "en")
         #expect(found == ["今天天气很好": "nice weather"])
-        #expect(try store.translations(forPassages: ["明天"], language: "zh-Hans", native: "fr") == ["明天": "beau"])
+        #expect(try await store.translations(forPassages: ["明天"], language: "zh-Hans", native: "fr") == ["明天": "beau"])
     }
 }
 
 extension VocabularyStore {
     /// Collects as Simplified Chinese.
     @discardableResult
-    func collect(_ occasions: [NewOccasion]) throws -> CollectionSummary {
-        try collect(occasions, language: Words.chinese, native: "en")
+    func collect(_ occasions: [NewOccasion]) async throws -> CollectionSummary {
+        try await collect(occasions, language: Words.chinese, native: "en")
     }
 
     @discardableResult
-    func collect(_ occasions: [NewOccasion], language: any LearningLanguage) throws -> CollectionSummary {
-        try collect(occasions, language: language, native: "en")
+    func collect(_ occasions: [NewOccasion], language: any LearningLanguage) async throws -> CollectionSummary {
+        try await collect(occasions, language: language, native: "en")
     }
 }
 
 @MainActor
 struct VocabularyStoreDiskTests {
-    @Test func localStorePersistsAcrossInstances() throws {
+    @Test func localStorePersistsAcrossInstances() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "literacy-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }
-        try VocabularyStore.local(at: url).collect([Words.occasion([Words.weather])])
+        try await VocabularyStore.local(at: url).collect([Words.occasion([Words.weather])])
         #expect(try VocabularyStore.local(at: url).count() == 1)
     }
 }
@@ -200,9 +200,9 @@ struct ReportFixTests {
         store = try VocabularyStore.inMemory()
     }
 
-    @Test func removingAnOccasionDropsItsSightingsAndEmptiedWords() throws {
+    @Test func removingAnOccasionDropsItsSightingsAndEmptiedWords() async throws {
         let logo = Words.occasion([Words.coffee, Words.weather], text: "咖啡天气")
-        try store.collect([logo, Words.occasion([Words.weather, Words.today])])
+        try await store.collect([logo, Words.occasion([Words.weather, Words.today])])
 
         try store.removeOccasion(logo.id)
 
@@ -212,9 +212,9 @@ struct ReportFixTests {
         #expect(try store.occasionCount() == 1)
     }
 
-    @Test func replacingTextMovesSightingsToTheCorrectedWords() throws {
+    @Test func replacingTextMovesSightingsToTheCorrectedWords() async throws {
         let misread = Words.occasion([Words.coffee, Words.today], text: "今天咖啡")
-        try store.collect([misread, Words.occasion([Words.today], text: "今天")])
+        try await store.collect([misread, Words.occasion([Words.today], text: "今天")])
 
         try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.today, Words.weather],
                               reading: "jīntiān tiānqì", language: Words.chinese.id, native: "en")
@@ -226,18 +226,18 @@ struct ReportFixTests {
         #expect(try store.entry(for: "今天")?.sightingCount == 2)
     }
 
-    @Test func unknownOccasionIsANoOp() throws {
-        try store.collect([Words.occasion([Words.weather])])
+    @Test func unknownOccasionIsANoOp() async throws {
+        try await store.collect([Words.occasion([Words.weather])])
         try store.removeOccasion(UUID())
         try store.replaceText(occasion: UUID(), with: "今天", words: [Words.today], reading: nil,
                               language: Words.chinese.id, native: "en")
         #expect(try store.count() == 1)
     }
 
-    @Test func correctingTextToAStoredPassageDropsTheSighting() throws {
+    @Test func correctingTextToAStoredPassageDropsTheSighting() async throws {
         let stored = Words.occasion([Words.weather], text: "今天天气")
         let misread = Words.occasion([Words.coffee], text: "今天咖啡")
-        try store.collect([stored, misread])
+        try await store.collect([stored, misread])
 
         try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.weather], reading: nil,
                               language: Words.chinese.id, native: "en")

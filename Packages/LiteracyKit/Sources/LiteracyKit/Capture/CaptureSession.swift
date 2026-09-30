@@ -231,7 +231,7 @@ public final class CaptureSession {
             }
             onUpdate?()
             do {
-                var summary = try store.collect(occasions, language: language, native: native)
+                var summary = try await store.collect(occasions, language: language, native: native)
                 if let earlier = self.summary {
                     summary = CollectionSummary(words: earlier.words + summary.words, new: earlier.new + summary.new)
                 }

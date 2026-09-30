@@ -27,35 +27,24 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, isStoredInMemoryOnly: true))
     }
 
-    static let schema = Schema(versionedSchema: SchemaV2.self)
+    static let schema = Schema(versionedSchema: SchemaV3.self)
+
+    let worker: StoreWorker
 
     private init(_ configuration: ModelConfiguration) throws {
-        container = try ModelContainer(for: Self.schema, configurations: configuration)
+        container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
+                                       configurations: configuration)
+        worker = StoreWorker(modelContainer: container)
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at
     /// Familiarity 1 for new words (001-screenshot-translate-and-capture FR-021–FR-024). A word repeated in one occasion is one
     /// sighting; a passage whose id or text is already stored in this list is skipped (FR-040). One save, so collection is all-or-nothing.
+    /// Runs on the store worker, off the main actor (FR-049).
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
-                        native: String) throws -> CollectionSummary {
-        var touched = Set<String>()
-        var created = 0
-        for new in occasions where try occasion(new.id) == nil && !storedText(new.text, language: language.id, native: native) {
-            let words = new.words.filter(language.isLearnable)
-            guard !words.isEmpty else { continue }
-            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, cropJPEG: new.cropJPEG,
-                                    origin: new.origin, capturedAt: new.capturedAt)
-            context.insert(occasion)
-            for word in words where !occasion.entries.contains(where: { $0.text == word.text }) {
-                let (entry, isNew) = try findOrCreate(word, language: language.id, native: native, at: new.capturedAt)
-                link(entry, occasion)
-                touched.insert(word.text)
-                if isNew { created += 1 }
-            }
-        }
-        try context.save()
-        return CollectionSummary(words: touched.count, new: created)
+                        native: String) async throws -> CollectionSummary {
+        try await worker.collect(occasions, language: language, native: native)
     }
 
     /// Merge/split in the word sheet: this occasion's sightings move from `removing` to `adding`
@@ -74,7 +63,7 @@ public final class VocabularyStore {
         }
         for word in adding where !occasion.entries.contains(where: { $0.text == word.text }) {
             let (entry, _) = try findOrCreate(word, language: language, native: native, at: occasion.capturedAt)
-            link(entry, occasion)
+            context.link(entry, occasion)
         }
         for entry in unlinked where entry.sightingCount == 0 {
             context.delete(entry)
@@ -149,21 +138,11 @@ public final class VocabularyStore {
     }
 
     /// Stored translations by passage text, for passages already collected into the list for
-    /// `language` → `native` (001-screenshot-translate-and-capture FR-041). One query; texts with
-    /// no stored translation are absent.
+    /// `language` → `native` (001-screenshot-translate-and-capture FR-041). One query off the main actor (FR-046);
+    /// texts with no stored translation are absent.
     public func translations(forPassages texts: [String], language: String = defaultLanguage,
-                             native: String = defaultNative) throws -> [String: String] {
-        let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
-            $0.translation != nil && texts.contains($0.text)
-        })
-        var found: [String: String] = [:]
-        for occasion in try context.fetch(descriptor) {
-            guard let translation = occasion.translation,
-                  occasion.entries.contains(where: { $0.languageRaw == language && $0.nativeRaw == native })
-            else { continue }
-            found[occasion.text] = translation
-        }
-        return found
+                             native: String = defaultNative) async throws -> [String: String] {
+        try await worker.translations(forPassages: texts, language: language, native: native)
     }
 
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {
@@ -182,10 +161,7 @@ public final class VocabularyStore {
 
     /// Whether this list already holds a passage with exactly this text.
     func storedText(_ text: String, language: String, native: String) throws -> Bool {
-        let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { $0.text == text })
-        return try context.fetch(descriptor).contains { occasion in
-            occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
-        }
+        try context.storedTexts([text], language: language, native: native).contains(text)
     }
 
     func occasion(_ id: UUID) throws -> Occasion? {
@@ -202,11 +178,6 @@ public final class VocabularyStore {
                                createdAt: date, familiarity: familiarity)
         context.insert(entry)
         return (entry, true)
-    }
-
-    func link(_ entry: VocabEntry, _ occasion: Occasion) {
-        entry.occasions.append(occasion)
-        entry.sightingCount += 1
     }
 
     func unlink(_ entry: VocabEntry, _ occasion: Occasion) {

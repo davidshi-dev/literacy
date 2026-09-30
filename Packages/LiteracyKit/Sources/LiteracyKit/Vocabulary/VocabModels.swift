@@ -16,11 +16,11 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV2.WordEntry
-public typealias Occasion = SchemaV2.Occasion
+public typealias VocabEntry = SchemaV3.WordEntry
+public typealias Occasion = SchemaV3.Occasion
 
-public enum SchemaV2: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(2, 0, 0)
+public enum SchemaV3: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(3, 0, 0)
     public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self] }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
@@ -71,6 +71,8 @@ public enum SchemaV2: VersionedSchema {
     /// One time something was seen (a passage) or typed; shared by every word in it.
     @Model
     public final class Occasion {
+        #Index<Occasion>([\.text])
+
         @Attribute(.unique) public private(set) var id: UUID
         public internal(set) var text: String
         /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for older sightings
@@ -137,4 +139,10 @@ public enum EntrySort: Sendable {
     case newest
     /// By sighting count, highest first.
     case mostSeen
+}
+
+/// V2 -> V3 only adds an index on `Occasion.text`, so every entry and sighting carries over untouched.
+enum VocabularyMigration: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self)] }
 }
