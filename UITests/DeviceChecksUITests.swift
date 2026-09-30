@@ -20,7 +20,7 @@ final class DeviceChecksUITests: XCTestCase {
     func test01_setupAndAbout() throws {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.navigationBars["Set up literacy"].waitForExistence(timeout: 10), "setup is shown on a fresh install")
+        XCTAssertTrue(app.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown on a fresh install")
         shot("D1 setup")
         app.buttons["Done"].tap()
         openMore(app, "About")
