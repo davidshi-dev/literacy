@@ -10,8 +10,8 @@ screenshot. Every word is collected with origin "viewing".
 **Decisions** (owner): photos come in two ways, the app's own camera and sharing a photo to the
 app. The main screen is the To Learn list. Its bottom bar has the photo button at the center, the
 bar's primary button; buttons for later features join the bar around it. The photo button is
-also the shutter: one tap opens the camera, the next takes the photo. Existing photos come in by
-sharing, not by a library picker.
+also the shutter: one tap opens the camera, the next takes the photo. Existing photos come in only by
+sharing from Photos or any other app; the app never browses the photo library itself.
 
 ## User Stories
 
@@ -40,7 +40,8 @@ sharing, not by a library picker.
   camera or the translated view returns to the To Learn screen.
 - **FR-004**: Setup explains the camera and, once it exists, sharing.
 - **FR-005**: Photos are recognized upright however the device was held.
-- **FR-006**: The app appears in the share sheet for images and shows the translated view there.
+- **FR-006**: The app appears in the share sheet of Photos and of any other app that shares
+  images, and shows the translated view there.
 - **FR-007**: Up to 10 images per share, paged; beyond that the first 10 are processed and a notice
   says the rest were skipped.
 - **FR-008**: Non-images are declined with a message; the original photo is never changed.
@@ -61,8 +62,7 @@ sharing, not by a library picker.
 
 ## Assumptions
 
-- Out of scope: sharing text or video, live camera overlay, picking photos from the library in the
-  app, filtering by channel.
+- Out of scope: sharing text or video, live camera overlay, an in-app photo library picker, filtering by channel.
 - The bottom bar's other buttons, and whether the To Learn list is one of them, belong to the
   specs that add them.
 - Constitution principle I must list Viewing sightings as persistable, and principle V the channel.
