@@ -7,4 +7,5 @@
 - [x] T005 Wire word sheet passage and word rows (FR-001, FR-004)
 - [x] T006 Wire To Learn rows and detail (FR-002, FR-003)
 - [x] T007 Stop speech when screens disappear (FR-008)
+- [x] T009 Speak control on each sighting sentence in the word detail (FR-012)
 - [ ] T008 Run `quickstart.md` D1–D9 on the iPhone

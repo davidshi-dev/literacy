@@ -8,7 +8,7 @@ the translated view, and a word in the To Learn list. Hearing a word beside its 
 definition helps it stick, and a word is often first met in writing with no idea how it sounds.
 
 **Decisions** (owner):
-- Speaking covers the translated view (passages and words) and the To Learn list and detail. There
+- Speaking covers the translated view (passages and words) and the To Learn list and detail, including the example sentences in a word's detail. There
   is no practice or review mode yet; a later one reuses this behaviour.
 - Speech is always on request: a tap on a speak control. Nothing speaks by itself.
 
@@ -16,7 +16,7 @@ definition helps it stick, and a word is often first met in writing with no idea
 
 Each story's checks are its requirements below.
 
-- **US1 (P1) Hear a word**: FR-001–FR-003, FR-005–FR-008.
+- **US1 (P1) Hear a word**: FR-001–FR-003, FR-012, FR-005–FR-008.
 - **US2 (P1) Hear a passage on the translated view**: FR-004–FR-008.
 - **US3 (P2) Speech follows the language and the phone**: FR-009–FR-011.
 
@@ -36,6 +36,7 @@ Each story's checks are its requirements below.
 | FR-002 | Each To Learn list row has a speak control that speaks that word without opening the detail. | Built (D1) |
 | FR-003 | The word detail has a speak control for the word. | Built (D3) |
 | FR-004 | A passage's sheet has a speak control that speaks the passage's original text. | Built (D4) |
+| FR-012 | Each sighting's sentence in a word's detail has a speak control that speaks the sentence. | Built (D10) |
 | FR-005 | Speech is in the learning language set in the app, at a natural pace, using that language's own voice, whatever language the phone is set to. | Built (D1, D6) |
 | FR-006 | Starting speech while other speech is playing stops the earlier one. | Built (D2) |
 | FR-007 | The control of the item being spoken shows it is speaking, and tapping it stops the speech. | Built (D1, D2) |

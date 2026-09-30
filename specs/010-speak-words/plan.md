@@ -25,5 +25,5 @@ and releases the session when done so other audio resumes. No dependency is adde
 - `Packages/LiteracyKit/Sources/LiteracyKit/Speech/`: `Speaker`, `SystemSpeechSynthesizer`.
 - `LearningLanguage.speechLanguage`, set in `SimplifiedChinese`.
 - `App/Speech/SpeakButton.swift`: `SpeakButton`, `NoVoiceNotice`.
-- Wired into `WordSheetView` (passage and word rows), `ToLearnListView` rows and `EntryDetailView`.
+- Wired into `WordSheetView` (passage and word rows), `ToLearnListView` rows and `EntryDetailView` (word and each sighting sentence).
 - Speech stops when those screens disappear (FR-008).

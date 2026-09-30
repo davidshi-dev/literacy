@@ -12,4 +12,5 @@ Core logic is covered by `swift test` (`SpeakerTests`). Sound needs the phone.
 | D6 | Phone | Phone language set to another language than Chinese (English is fine); silent switch on | Still Chinese, still audible | FR-005 | Open |
 | D7 | Phone | Airplane mode | Speech still works | FR-011, SC-004 | Open |
 | D8 | Phone | Start speech, then take a call or start a timer | Speech stops and does not resume; other audio resumes after | Edge cases | Open |
+| D10 | Phone | Open a word's detail with several sightings; tap the speaker beside a sentence, then another | That sentence is spoken in Chinese; the second replaces it | FR-012 | Open |
 | D9 | Phone | Remove the Chinese voice (or use a phone without one) | Speaker icons disabled, one notice on each screen saying how to add a voice | FR-010, SC-003 | Open |

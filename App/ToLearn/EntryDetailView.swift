@@ -49,7 +49,11 @@ struct EntryDetailView: View {
                             Image(uiImage: image).resizable().scaledToFit()
                                 .frame(maxHeight: 120).clipShape(.rect(cornerRadius: 6))
                         }
-                        Text(occasion.text)
+                        HStack {
+                            Text(occasion.text)
+                            Spacer()
+                            SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)")
+                        }
                         if let reading = occasion.reading ?? derivedReading(occasion.text) {
                             Text(reading).font(.subheadline).foregroundStyle(.secondary)
                         }
