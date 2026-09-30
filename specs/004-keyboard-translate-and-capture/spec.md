@@ -6,20 +6,22 @@
 
 A capture channel for writing: a keyboard that finds a word in the learning language from its
 meaning in the native language, or from its reading aid, and inserts it into whatever the user is
-typing. Every inserted word is collected into To Learn. Words only; no sentence translation.
+typing. Reading mode is ordinary typing in the learning language, so it collects nothing; every
+word inserted from its native-language meaning is collected into To Learn. Words only; no sentence
+translation.
 
 The **native language** and **learning language** are the pair chosen in settings. Examples use
 Chinese, its reading aid (pinyin) and English. **Sharing permission** is whatever the platform
 requires before a keyboard may write to storage shared with its app.
 
-**Decisions** (owner): two modes, lookup and reading; words only; automatic collection; space
-extends the composition and return inserts it.
+**Decisions** (owner): two modes, lookup and reading; words only; only lookup-mode words are
+collected, automatically; space extends the composition and return inserts it.
 
 ## User Stories
 
 - **US1 (P1) Type in my native language, insert the learning-language word** ("train station" →
   tap 火车站): FR-001–FR-010.
-- **US2 (P2) Inserted words are collected into To Learn**: FR-015–FR-022.
+- **US2 (P2) Words inserted by meaning are collected into To Learn**: FR-015–FR-022.
 - **US3 (P3) Reading mode: type "pengyou", pick 朋友, with each candidate's definition shown**:
   FR-011–FR-014.
 - **US4 (P4) Keyboard setup**: FR-026.
@@ -68,11 +70,11 @@ extends the composition and return inserts it.
 
 **Collecting**
 
-- **FR-015**: Every inserted candidate, and only the candidate (not the words inside it), is
-  collected into the current pair's list.
-- **FR-016**: Each composition that inserts a word records one example shared by its words: phrase,
-  reading, typed meaning (lookup only), origin "keyboard", date; no image.
-- **FR-017**: Candidates show familiarity; a new word is marked briefly without interrupting
+- **FR-015**: Every candidate inserted in lookup mode, and only the candidate (not the words inside
+  it), is collected into the current pair's list. Nothing typed in reading mode is collected.
+- **FR-016**: Each collected word records one example: the word, its reading, the typed meaning,
+  origin "keyboard", date; no image.
+- **FR-017**: Lookup candidates show familiarity; a new word is marked briefly without interrupting
   typing.
 - **FR-018**: Without sharing permission, or when a word can't be saved: look up and insert, don't
   collect, say so once per session. Nothing is queued for later.
@@ -82,7 +84,7 @@ extends the composition and return inserts it.
 
 **App**
 
-- **FR-021**: Keyboard examples show phrase, reading, typed meaning, keyboard marker and date, and
+- **FR-021**: Keyboard examples show the word, reading, typed meaning, keyboard marker and date, and
   look right without an image.
 - **FR-022**: Keyboard words behave like screenshot words in list, search, sort and filters; their
   sightings count toward "Most seen".
