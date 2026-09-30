@@ -34,6 +34,12 @@ looks for a translation without the engine and yields those at once, then sends 
   The engine session used by `translations` must be the one warmed (one session per translator);
   today `AppServices.pipeline` builds a fresh translator on every read, so the launch warm-up may
   not reach the capture's. Telemetry records an `engine` step (ready time) to show it.
+- **Session and pipeline lifetime**: `AppleTranslator` becomes a class that holds one lazily made
+  `TranslationSession` used by `warmUp`, `translations` and `checkPack`. `AppServices` keeps one
+  `CapturePipeline`, rebuilt when the language pair changes (`LanguageSettings`), and warms it.
+- **Gloss language**: `gloss(for:)` returns a definition only when `definitionLanguage` is the
+  native language; otherwise nil and the engine translates.
+- **"First translation"** (SC-014) counts any translation shown, local or engine.
 - Retranslate and keep-a-picture (`retranslate`) go through the same layer.
 
 ## Constitution Check (v4.0.0)
