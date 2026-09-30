@@ -11,6 +11,7 @@ struct SetupView: View {
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
     @State private var keyboardEnabled = KeyboardStatus.isEnabled
+    @AppStorage(KeyboardSettingsStore.hapticsKey, store: AppGroup.defaults) private var keyHaptics = true
     @Environment(\.scenePhase) private var scenePhase
     @State private var benchmark = ""
     @AppStorage(DebugMode.key) private var debugMode = false
@@ -41,6 +42,7 @@ struct SetupView: View {
                         Text("Type a word or sentence in \(languages.nativeName) and tap the \(languages.learningName) suggestion. Settings → General → Keyboard → Keyboards → Add New Keyboard → Literacy, then open it and turn on **Allow Full Access**.")
                         Text("Full Access lets the keyboard save the words you insert into your To Learn list. Nothing you type leaves your iPhone. Without it the keyboard still suggests words, but saves none.")
                             .font(.footnote).foregroundStyle(.secondary)
+                        Toggle("Haptic feedback when typing", isOn: $keyHaptics)
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }

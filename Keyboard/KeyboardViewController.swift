@@ -9,15 +9,17 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        show(KeyboardServices.makeSession(hasFullAccess: hasFullAccess))
+        let defaults = hasFullAccess ? AppGroup.defaults : .standard
+        show(KeyboardServices.makeSession(hasFullAccess: hasFullAccess),
+             feedback: KeyFeedback(haptics: KeyboardSettingsStore(defaults: defaults).haptics))
     }
 
-    private func show(_ session: KeyboardSession) {
+    private func show(_ session: KeyboardSession, feedback: KeyFeedback) {
         hosting?.willMove(toParent: nil)
         hosting?.view.removeFromSuperview()
         hosting?.removeFromParent()
 
-        let view = KeyboardView(session: session, apply: { [weak self] in self?.apply($0) },
+        let view = KeyboardView(session: session, feedback: feedback, apply: { [weak self] in self?.apply($0) },
                                 nextKeyboard: needsInputModeSwitchKey ? { [weak self] in self?.advanceToNextInputMode() } : nil)
         let controller = UIHostingController(rootView: view)
         controller.view.backgroundColor = .clear

@@ -1,42 +1,46 @@
 import LiteracyKit
 import SwiftUI
 
-/// The keys and the suggestion bar (004-keyboard-translate-and-capture FR-003, FR-004, FR-006, FR-008, FR-017).
-/// Shows `KeyboardSession` and forwards taps; it decides nothing.
+/// The suggestion bar above the keys. Only the bar shows the session, so a keystroke redraws it
+/// and not the keys (004-keyboard-translate-and-capture SC-004).
 struct KeyboardView: View {
     let session: KeyboardSession
+    let feedback: KeyFeedback
     let apply: (KeyboardSession.HostEdit) -> Void
     let nextKeyboard: (() -> Void)?
 
-    private enum Layer { case letters, numbers }
-    private enum Shift { case off, once }
-
-    @State private var layer = Layer.letters
-    @State private var shift = Shift.off
-    @State private var definitionsOf: Suggestion?
-    @State private var newWords: Int?
-
     var body: some View {
         VStack(spacing: 6) {
-            bar
-            if layer == .letters { letterRows } else { numberRows }
-            bottomRow
+            SuggestionBar(session: session, feedback: feedback, apply: apply)
+            KeyGrid(session: session, feedback: feedback, apply: apply, nextKeyboard: nextKeyboard)
         }
         .padding(.horizontal, 3)
         .padding(.vertical, 6)
         .background(Color(.secondarySystemBackground))
     }
+}
 
-    // MARK: Composition and suggestions
+/// The composition, the status, and the suggestions (FR-004, FR-006, FR-008, FR-017).
+private struct SuggestionBar: View {
+    let session: KeyboardSession
+    let feedback: KeyFeedback
+    let apply: (KeyboardSession.HostEdit) -> Void
 
-    private var bar: some View {
+    @State private var definitionsOf: Suggestion?
+    @State private var newWords: Int?
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(session.composition.isEmpty ? "Type in your language" : session.composition)
                     .foregroundStyle(session.composition.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
                 Spacer()
-                if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                if session.status == .translating {
+                    ProgressView().controlSize(.small)
+                } else if let note {
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
             }
             .font(.callout)
             .padding(.horizontal, 8)
@@ -84,15 +88,15 @@ struct KeyboardView: View {
     private var note: String? {
         if let newWords { return "+\(newWords) new" }
         return switch session.status {
-        case .ready: session.directionLabel
+        case .ready, .translating: session.directionLabel
         case .noMatch: "No match"
-        case .translating: "Translating…"
         case .translationUnavailable: "Words only: translation isn't installed"
         case .notSaving: "Not saving words: allow Full Access in Settings"
         }
     }
 
     private func insert(_ suggestion: Suggestion) {
+        feedback.tap()
         apply(.insert(session.choose(suggestion)))
         definitionsOf = nil
         guard let collected = session.lastCollection, collected.new > 0 else { return }
@@ -102,19 +106,36 @@ struct KeyboardView: View {
             newWords = nil
         }
     }
+}
 
-    // MARK: Keys
+/// The keys (FR-003). Reads nothing from the session while drawing, so typing doesn't redraw it;
+/// a key fires when touched, as the system keyboard's does.
+private struct KeyGrid: View {
+    let session: KeyboardSession
+    let feedback: KeyFeedback
+    let apply: (KeyboardSession.HostEdit) -> Void
+    let nextKeyboard: (() -> Void)?
+
+    private enum Layer { case letters, numbers }
+
+    @State private var layer = Layer.letters
+    @State private var shifted = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if layer == .letters { letterRows } else { numberRows }
+            bottomRow
+        }
+    }
 
     private var letterRows: some View {
         VStack(spacing: 8) {
             row("qwertyuiop")
             row("asdfghjkl")
             HStack(spacing: 6) {
-                special(shift == .once ? "shift.fill" : "shift") { shift = shift == .once ? .off : .once }
-                    .frame(width: 44)
+                special(shifted ? "shift.fill" : "shift") { shifted.toggle() }.frame(width: 44)
                 row("zxcvbnm")
-                DeleteKey(apply: { if let edit = session.backspace() { apply(edit) } })
-                    .frame(width: 44)
+                delete.frame(width: 44)
             }
         }
     }
@@ -125,7 +146,7 @@ struct KeyboardView: View {
             symbols("-/:;()$&@\"")
             HStack(spacing: 6) {
                 symbols(".,?!'")
-                DeleteKey(apply: { if let edit = session.backspace() { apply(edit) } }).frame(width: 60)
+                delete.frame(width: 60)
             }
         }
     }
@@ -140,12 +161,16 @@ struct KeyboardView: View {
         }
     }
 
+    private var delete: some View {
+        DeleteKey(feedback: feedback) { if let edit = session.backspace() { apply(edit) } }
+    }
+
     private func row(_ letters: String) -> some View {
         HStack(spacing: 5) {
             ForEach(Array(letters), id: \.self) { letter in
-                key(shift == .once ? letter.uppercased() : String(letter)) {
-                    session.type(shift == .once ? letter.uppercased() : String(letter))
-                    shift = .off
+                key(shifted ? letter.uppercased() : String(letter)) {
+                    session.type(shifted ? letter.uppercased() : String(letter))
+                    shifted = false
                 }
             }
         }
@@ -160,30 +185,50 @@ struct KeyboardView: View {
     }
 
     private func key(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        KeyTouch(feedback: feedback, action: action) {
             Text(label).font(.title3).frame(maxWidth: .infinity, minHeight: 42)
                 .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 6))
-                .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
     }
 
     /// A key drawn with a symbol when `label` is an SF Symbol name, else as text.
     private func special(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        KeyTouch(feedback: feedback, action: action) {
             Group {
                 if UIImage(systemName: label) != nil { Image(systemName: label) } else { Text(label).font(.callout) }
             }
             .frame(maxWidth: .infinity, minHeight: 42)
             .background(Color(.systemGray3), in: RoundedRectangle(cornerRadius: 6))
-            .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
+    }
+}
+
+/// Runs `action` with feedback the moment a finger lands, and dims while held.
+private struct KeyTouch<Label: View>: View {
+    let feedback: KeyFeedback
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var down = false
+
+    var body: some View {
+        label()
+            .foregroundStyle(.primary)
+            .opacity(down ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard !down else { return }
+                    down = true
+                    feedback.tap()
+                    action()
+                }
+                .onEnded { _ in down = false })
     }
 }
 
 /// Delete, repeating while held (FR-003).
 private struct DeleteKey: View {
+    let feedback: KeyFeedback
     let apply: () -> Void
     @State private var repeating: Task<Void, Never>?
 
@@ -191,13 +236,17 @@ private struct DeleteKey: View {
         Image(systemName: "delete.left")
             .frame(maxWidth: .infinity, minHeight: 42)
             .background(Color(.systemGray3), in: RoundedRectangle(cornerRadius: 6))
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard repeating == nil else { return }
+                    feedback.tap()
                     apply()
                     repeating = Task {
                         try? await Task.sleep(for: .milliseconds(400))
                         while !Task.isCancelled {
+                            feedback.tap()
                             apply()
                             try? await Task.sleep(for: .milliseconds(80))
                         }

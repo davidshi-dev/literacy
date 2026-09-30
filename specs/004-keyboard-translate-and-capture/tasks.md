@@ -42,10 +42,10 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 ## Phase 5b: Keyboard feels right (device feedback)
 
-- [ ] T027 [US1] `KitTests/KeyboardSessionTests.swift`: word lookups run off the main thread and a newer keystroke discards a stale result; text over 4 words looks up no words; a one-letter query finds no prefix matches; then `KeyboardSession.refresh` and `CEDICTDictionary.words` (SC-004)
-- [ ] T028 [US1] `Keyboard/KeyboardView.swift`: split the suggestion bar from the key grid so a keystroke redraws only the bar; keys fire on touch-down; a spinner instead of "Translating…" (FR-006)
-- [ ] T029 [US1] `KitTests/KeyboardSettingsStoreTests.swift` (haptics default on, persists) then `KeyboardSettingsStore` in the group defaults (FR-027)
-- [ ] T030 [US1] Haptic tap and click sound on every key and suggestion tap in `Keyboard/`; a haptics toggle in `App/Setup/SetupView.swift`'s keyboard step (FR-027)
+- [x] T027 [US1] `KitTests/KeyboardSessionTests.swift`: word lookups run off the main thread and a newer keystroke discards a stale result; text over 4 words looks up no words; a one-letter query finds no prefix matches; then `KeyboardSession.refresh` and `CEDICTDictionary.words` (SC-004)
+- [x] T028 [US1] `Keyboard/KeyboardView.swift`: split the suggestion bar from the key grid so a keystroke redraws only the bar; keys fire on touch-down; a spinner instead of "Translating…" (FR-006)
+- [x] T029 [US1] `KitTests/KeyboardSettingsStoreTests.swift` (haptics default on, persists) then `KeyboardSettingsStore` in the group defaults (FR-027)
+- [x] T030 [US1] Haptic tap and click sound on every key and suggestion tap in `Keyboard/`; a haptics toggle in `App/Setup/SetupView.swift`'s keyboard step (FR-027)
 
 ## Phase 6: Polish
 
