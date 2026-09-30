@@ -18,10 +18,10 @@ struct WordReporterTests {
     }
 
     /// Collects `text` as one screen sighting, split as the segmenter does or as `words`; returns its id.
-    func sighting(_ text: String, words split: [String]? = nil) throws -> UUID {
+    func sighting(_ text: String, words split: [String]? = nil) async throws -> UUID {
         let id = UUID()
         let words = split.map(chinese.segmenter.tokens) ?? chinese.segmenter.words(in: text)
-        try store.collect([NewOccasion(id: id, text: text, reading: nil, cropJPEG: nil, origin: .screenshot,
+        try await store.collect([NewOccasion(id: id, text: text, reading: nil, cropJPEG: nil, origin: .screenshot,
                                        capturedAt: .now, words: words)], language: chinese, native: "en")
         return id
     }
