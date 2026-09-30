@@ -50,7 +50,6 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        LiteracyAppGroup: group.com.davidshi.literacy
 
   LiteracyUITests:
     type: bundle.ui-testing

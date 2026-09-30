@@ -76,7 +76,8 @@ public enum SchemaV2: VersionedSchema {
         /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for older sightings
         /// and for languages without a separate reading.
         public internal(set) var reading: String?
-        /// The passage in the list's native language, recorded once translation finishes.
+        /// The passage in the list's native language, recorded once translation finishes; for a keyboard
+        /// sighting, the native-language text the user typed.
         public internal(set) var translation: String?
         /// Small crop of the passage area; nil for keyboard occasions (004-keyboard-translate-and-capture).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
@@ -86,11 +87,12 @@ public enum SchemaV2: VersionedSchema {
 
         public var origin: CaptureOrigin { CaptureOrigin(rawValue: originRaw) ?? .screenshot }
 
-        init(id: UUID, text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
-             capturedAt: Date) {
+        init(id: UUID, text: String, reading: String? = nil, translation: String? = nil, cropJPEG: Data?,
+             origin: CaptureOrigin, capturedAt: Date) {
             self.id = id
             self.text = text
             self.reading = reading
+            self.translation = translation
             self.cropJPEG = cropJPEG
             self.originRaw = origin.rawValue
             self.capturedAt = capturedAt
@@ -103,16 +105,18 @@ public struct NewOccasion: Sendable {
     public let id: UUID
     public let text: String
     public let reading: String?
+    public let translation: String?
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
     public let capturedAt: Date
     public let words: [WordToken]
 
-    public init(id: UUID = UUID(), text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
-                capturedAt: Date = .now, words: [WordToken]) {
+    public init(id: UUID = UUID(), text: String, reading: String? = nil, translation: String? = nil, cropJPEG: Data?,
+                origin: CaptureOrigin, capturedAt: Date = .now, words: [WordToken]) {
         self.id = id
         self.text = text
         self.reading = reading
+        self.translation = translation
         self.cropJPEG = cropJPEG
         self.origin = origin
         self.capturedAt = capturedAt

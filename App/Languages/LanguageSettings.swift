@@ -6,7 +6,7 @@ import Observation
 /// Screens read names from here so nothing in the app says "Chinese" or "English" directly.
 @MainActor @Observable
 final class LanguageSettings {
-    private let store = LanguageSettingsStore(defaults: .standard)
+    private let store = LanguageSettingsStore(defaults: AppGroup.defaults)
     private(set) var pair: LanguagePair
     private(set) var language: any LearningLanguage
     /// The native language was unsupported and reset to English; shown once in Languages.
@@ -15,6 +15,7 @@ final class LanguageSettings {
     }
 
     init() throws {
+        store.adopt(from: .standard)
         pair = store.pair
         language = try LearningLanguages.load(store.pair.learning)
         fellBack = store.fellBack

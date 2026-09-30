@@ -15,10 +15,19 @@ public final class VocabularyStore {
     var context: ModelContext { container.mainContext }
 
     public static func shared(appGroupID: String) throws -> VocabularyStore {
-        try VocabularyStore(ModelConfiguration(storeName, schema: schema, groupContainer: .identifier(appGroupID)))
+        try VocabularyStore(groupConfiguration(appGroupID))
     }
 
-    /// App-private store, for builds without the App Group (Personal Team signing).
+    /// Where the shared store file lives, for `StoreMigration`.
+    public static func groupStoreURL(appGroupID: String) -> URL {
+        groupConfiguration(appGroupID).url
+    }
+
+    private static func groupConfiguration(_ appGroupID: String) -> ModelConfiguration {
+        ModelConfiguration(storeName, schema: schema, groupContainer: .identifier(appGroupID))
+    }
+
+    /// A store at a given file: the app's old container, read by `StoreMigration`.
     public static func local(at url: URL) throws -> VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, url: url))
     }
@@ -41,11 +50,13 @@ public final class VocabularyStore {
                         native: String) throws -> CollectionSummary {
         var touched = Set<String>()
         var created = 0
-        for new in occasions where try occasion(new.id) == nil && !storedText(new.text, language: language.id, native: native) {
+        // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
+        for new in occasions where try occasion(new.id) == nil
+            && (new.origin == .keyboard || !storedText(new.text, language: language.id, native: native)) {
             let words = new.words.filter(language.isLearnable)
             guard !words.isEmpty else { continue }
-            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, cropJPEG: new.cropJPEG,
-                                    origin: new.origin, capturedAt: new.capturedAt)
+            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
+                                    cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
             context.insert(occasion)
             for word in words where !occasion.entries.contains(where: { $0.text == word.text }) {
                 let (entry, isNew) = try findOrCreate(word, language: language.id, native: native, at: new.capturedAt)
@@ -169,6 +180,16 @@ public final class VocabularyStore {
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {
         entry.familiarity = level
         try context.save()
+    }
+
+    /// Familiarity per stored word, for the words in the list for `language` → `native`; words not
+    /// in the list are absent (004-keyboard-translate-and-capture FR-017).
+    public func familiarities(for texts: [String], language: String = defaultLanguage,
+                              native: String = defaultNative) throws -> [String: Familiarity] {
+        let descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
+        })
+        return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.familiarity) })
     }
 
     /// Sighting count per stored word; words not in the list are absent.

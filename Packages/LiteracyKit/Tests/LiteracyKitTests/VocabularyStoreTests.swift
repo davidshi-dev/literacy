@@ -247,3 +247,48 @@ struct ReportFixTests {
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 }
+
+/// 004-keyboard-translate-and-capture US2: keyboard sightings (FR-015, FR-016, FR-017).
+@MainActor
+struct KeyboardSightingTests {
+    let store: VocabularyStore
+
+    init() throws {
+        store = try VocabularyStore.inMemory()
+    }
+
+    func inserted(_ text: String, typed: String, words: [WordToken], at t: TimeInterval = 1_000) -> NewOccasion {
+        NewOccasion(text: text, reading: "r", translation: typed, cropJPEG: nil, origin: .keyboard,
+                    capturedAt: Date(timeIntervalSince1970: t), words: words)
+    }
+
+    @Test func storesInsertedTextTypedTextAndNoImage() throws {
+        try store.collect([inserted("天气", typed: "weather", words: [Words.weather])])
+        let seen = try #require(try store.entry(for: "天气")?.occasions.first)
+        #expect(seen.origin == .keyboard)
+        #expect(seen.text == "天气")
+        #expect(seen.translation == "weather")
+        #expect(seen.cropJPEG == nil)
+    }
+
+    @Test func insertingTheSameTextAgainAddsASighting() throws {
+        try store.collect([inserted("天气", typed: "weather", words: [Words.weather])])
+        try store.collect([inserted("天气", typed: "the weather", words: [Words.weather], at: 2_000)])
+        let entry = try #require(try store.entry(for: "天气"))
+        #expect(entry.sightingCount == 2)
+        #expect(entry.familiarity == .unfamiliar)
+    }
+
+    @Test func screenshotPassagesStillSkipTextAlreadyInTheList() throws {
+        try store.collect([inserted("今天天气", typed: "x", words: [Words.today])])
+        let summary = try store.collect([Words.occasion([Words.today], text: "今天天气")])
+        #expect(summary == CollectionSummary(words: 0, new: 0))
+    }
+
+    @Test func familiaritiesForWordsInTheList() throws {
+        try store.collect([Words.occasion([Words.weather, Words.today])])
+        try store.setFamiliarity(.know, for: try #require(try store.entry(for: "天气")))
+        #expect(try store.familiarities(for: ["天气", "今天", "不在"], language: "zh-Hans", native: "en")
+            == ["天气": .know, "今天": .unfamiliar])
+    }
+}
