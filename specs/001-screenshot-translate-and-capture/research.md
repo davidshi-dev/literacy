@@ -52,6 +52,18 @@ strategy give ≤ 20%. Decision: warm the model at launch and stream translation
 Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. SC-001 is not met
 for 12+ lines; the screen is usable from ~1.3 s.
 
+### R4b. Translation time in real use (release build, 10 captures pulled from the phone)
+
+| Passages | 4 | 20 | 29 | 42 | 46 | 62 | 64 |
+|---|---|---|---|---|---|---|---|
+| All translated (s) | 3.8 | 5.8 | 15.9 | 11.1–14.1 | 14.1–19.5 | 17.7–21.7 | 18.0–24.4 |
+
+About 0.28–0.35 s per passage, serial, in a release build too. The 4-passage capture spent ~2 s on
+model load; the others show none, so the launch warm-up (or the process staying alive) works when the
+process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in parallel (FR-043) can save
+at most that. Reaching 3 s for all translations therefore needs ≥ 60% of a 20-passage screen
+answered without the engine (FR-041, FR-042); a screen of new multi-word passages needs ≥ 6 s.
+
 ## R5. Recognition sample (simulator)
 
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled

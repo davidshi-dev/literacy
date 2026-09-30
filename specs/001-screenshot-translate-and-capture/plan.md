@@ -19,6 +19,23 @@ only renders session state. All domain logic is in `LiteracyKit`, tested with `s
 - **Language**: learnability, search, reading aids and segmentation go through `LearningLanguage`
   (005-language-selection); the store makes no Chinese-specific decision. Each (learning, native) pair is its own list.
 
+## Translation speed (FR-041–FR-044)
+
+`CapturePipeline` gets a `LocalTranslations` layer in front of the engine: for each kept passage it
+looks for a translation without the engine and yields those at once, then sends only the rest to
+`AppleTranslator`, in recognition order (top to bottom, FR-044).
+
+- **Stored (FR-041)**: one batch lookup of the passages' texts against the current list's
+  sightings (`VocabularyStore`, passed in at init). No new table and no new stored data.
+- **Single word (FR-042)**: `LearningLanguage` gains `gloss(for:)`, the first definition when the
+  passage is exactly one dictionary word, else nil. The store sees the gloss as a translation
+  (FR-026).
+- **Early start (FR-043)**: `updates` starts `translator.warmUp()` next to the availability check.
+  The engine session used by `translations` must be the one warmed (one session per translator);
+  today `AppServices.pipeline` builds a fresh translator on every read, so the launch warm-up may
+  not reach the capture's. Telemetry records an `engine` step (ready time) to show it.
+- Retranslate and keep-a-picture (`retranslate`) go through the same layer.
+
 ## Constitution Check (v4.0.0)
 
 | Principle | Status | Evidence |
@@ -50,7 +67,7 @@ Close button. Exposed through an `AppShortcutsProvider`.
 
 | Risk | Status |
 |---|---|
-| Translation latency (SC-001) | Engine-bound (research R4); mitigated by streaming, not solved |
+| Translation latency (SC-001) | Engine-bound (research R4): a screen of new multi-word passages cannot reach 3 s; FR-041–FR-044 only remove work that isn't needed |
 | Line-level passages split paragraphs and hurt translation | Measure on the reference set (SC-002); paragraph grouping is the fallback |
 | Bad segmentation fills the list with junk | Merge/split and delete; measure with SC-004 |
 | Main-actor inserts stutter the view | Crops and segmentation run off-main; check in D5 |
