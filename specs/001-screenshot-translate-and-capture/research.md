@@ -64,6 +64,18 @@ process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in para
 at most that. Reaching 3 s for all translations therefore needs ≥ 60% of a 20-passage screen
 answered without the engine (FR-041, FR-042); a screen of new multi-word passages needs ≥ 6 s.
 
+### R4c. After FR-041–FR-044 (release build on the phone)
+
+| Capture | Passages | First translation | All translated |
+|---|---|---|---|
+| Cold, new screen | 30 | 1.76 s | 13.6 s |
+| Same screen again | 29 | 1.23 s | 1.23 s (all from stored translations) |
+| Other screen, same app | 43 | 1.10 s | 12.7 s (≈ 0.29 s per passage: almost nothing stored) |
+
+The engine step ends 0.2–1.6 s after the screenshot (1.6 s cold). Translation starts only after the
+re-read (0.5–0.7 s) ends, because the re-read can change a passage's text. No screen of ≤ 20
+passages was tried, so SC-014's 8 s is unmeasured (20 new passages should take ~6 s).
+
 ## R5. Recognition sample (simulator)
 
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled
