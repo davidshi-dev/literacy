@@ -34,7 +34,7 @@ Re-check whether the Action button shows a banner before doing anything here.
 
 ### `share-sheet` — Capture from the Share Sheet
 
-Share an image from any app (WeChat, Safari, Photos) into the translate → collect flow. Now
+Share an image, PDF, text or link from any app (WeChat, Safari, Photos) into the translate → collect flow. Now
 specified in `002-viewing-capture` (FR-006–FR-008); the paid Developer Program membership is in
 place, and the To Learn store must move to the App Group first (`004-keyboard-translate-and-capture`
 FR-020). Chosen design: a native Share extension with its UI in the sheet (watch the ~120 MB
