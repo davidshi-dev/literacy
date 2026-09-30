@@ -120,7 +120,7 @@ struct WordReportView: View {
         case .notText: "Not text (a picture or logo)"
         case .misread: "Wrong characters"
         case .split: "Wrong word split"
-        case .meaning: "Wrong pinyin or meaning"
+        case .meaning: "Wrong reading or meaning"
         }
     }
 }

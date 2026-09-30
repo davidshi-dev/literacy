@@ -64,7 +64,7 @@ Phone check still open (`quickstart.md`).
 |---|---|---|
 | SC-001 | The reference set gives the same passages, translation language and splits with the phone set to the learning language as set to English. | Unmeasured: no reference set (D3 checks one screen) |
 | SC-002 | Switching between two installed native languages takes ≤ 3 taps and applies to the next capture. | Open (D5) |
-| SC-003 | No source outside a learning language's own implementation refers to that language's specific behaviour (its script, reading aid, dictionary or identifier), verified by searching the rest of the code for the implementation's terms. | Mostly met: the word-report title names a reading aid; the debug benchmark hard-codes the first language pair |
+| SC-003 | No source outside a learning language's own implementation refers to that language's specific behaviour (its script, reading aid, dictionary or identifier), verified by searching the rest of the code for the implementation's terms. | Met |
 | SC-004 | Core tests run the pipeline with a stand-in second learning language. | Met |
 | SC-005 | A week with the phone's system language set to Chinese has no language-related problem. | Open |
 

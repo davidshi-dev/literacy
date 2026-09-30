@@ -7,17 +7,16 @@ import os
 /// Run from Setup in Debug mode.
 enum TranslationBenchmark {
     /// Runs, logs, and saves the result to telemetry so `tools/pull_telemetry.sh` gets it.
-    static func runAndRecord() async -> String {
-        let result = await run()
+    @MainActor static func runAndRecord(languages: LanguageSettings) async -> String {
+        let result = await run(source: languages.language.locale, target: languages.native,
+                               text: languages.language.sampleText)
         Logger(subsystem: "com.davidshi.literacy", category: "benchmark").notice("\(result, privacy: .public)")
         TelemetryWriter.app.record(TelemetryBenchmark(lines: result.components(separatedBy: "\n"),
                                                       appVersion: AppVersion.current))
         return result
     }
 
-    static func run() async -> String {
-        let zh = Locale.Language(identifier: "zh-Hans"), en = Locale.Language(identifier: "en")
-        let text = "今天天气很好，我们去公园散步吧。"
+    static func run(source: Locale.Language, target: Locale.Language, text: String) async -> String {
         let clock = ContinuousClock()
 
         func time(_ label: String, _ session: TranslationSession) async -> String {
@@ -30,22 +29,20 @@ enum TranslationBenchmark {
             }
         }
 
-        let first = TranslationSession(installedSource: zh, target: en)
+        let first = TranslationSession(installedSource: source, target: target)
         var lines = [await time("new session, 1st call:", first)]
         lines.append(await time("same session, 2nd call:", first))
-        lines.append(await time("another new session:", TranslationSession(installedSource: zh, target: en)))
+        lines.append(await time("another new session:", TranslationSession(installedSource: source, target: target)))
         if #available(iOS 26.4, *) {
             lines.append(await time("new low-latency session:",
-                                    TranslationSession(installedSource: zh, target: en, preferredStrategy: .lowLatency)))
+                                    TranslationSession(installedSource: source, target: target, preferredStrategy: .lowLatency)))
         } else {
             lines.append("low-latency: needs iOS 26.4")
         }
 
         // Per-call overhead vs per-length cost: 10 lines as a batch vs as one joined request.
-        let many = ["今天天气很好", "我想喝咖啡", "这家餐厅的小笼包特别好吃", "他们正在讨论人工智能的发展",
-                    "明天早上八点开会", "请把门关上", "地铁站在哪里？", "这个多少钱", "我下个月去上海出差",
-                    "谢谢你的帮助"]
-        let session = TranslationSession(installedSource: zh, target: en)
+        let many = Array(repeating: text, count: 10)
+        let session = TranslationSession(installedSource: source, target: target)
         var start = clock.now
         do {
             let responses = try await session.translations(from: many.map { .init(sourceText: $0) })
@@ -67,7 +64,7 @@ enum TranslationBenchmark {
             let counts = await withTaskGroup(of: Int.self) { group in
                 for chunk in chunks {
                     group.addTask {
-                        let s = TranslationSession(installedSource: zh, target: en)
+                        let s = TranslationSession(installedSource: source, target: target)
                         return (try? await s.translations(from: chunk.map { .init(sourceText: $0) }).count) ?? 0
                     }
                 }

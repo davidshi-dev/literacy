@@ -61,7 +61,7 @@ final class WordSheetModel {
 
     /// A word report on `token` (008-recognition-quality US3), with the capture's original screen: what the
     /// recognizer saw, not the translated overlay (008-recognition-quality research R6). Before collection finishes there
-    /// is no stored sighting yet, so only pinyin/meaning can be reported.
+    /// is no stored sighting yet, so only reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),
                         occasion: canCorrect ? passage.id : nil, image: Crop.png(capture.image),

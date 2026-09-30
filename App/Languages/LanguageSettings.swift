@@ -31,7 +31,7 @@ final class LanguageSettings {
     /// "French → Chinese (Simplified)": from the owner's language to the one being learned.
     var listName: String { "\(nativeName) → \(learningName)" }
 
-    /// Shown under definitions when they aren't in the owner's language (CC-CEDICT is English only).
+    /// Shown under definitions when they aren't in the owner's language (the bundled dictionary is English only).
     var definitionsNote: String? {
         guard language.definitionLanguage.languageCode != pair.native.languageCode else { return nil }
         return "Definitions in \(LanguageNames.englishShort(language.definitionLanguage))"
