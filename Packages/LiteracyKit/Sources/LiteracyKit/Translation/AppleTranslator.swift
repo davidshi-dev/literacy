@@ -1,5 +1,18 @@
 import Foundation
+import os
 import Translation
+
+/// What one translator knows about its engine for the rest of the session (001-screenshot-translate-and-capture
+/// FR-047): warmed once, and the availability check's "installed" answer reused, until a translation
+/// finds the pack missing.
+final class TranslatorReadiness: Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: (warm: false, installed: false))
+    var isWarm: Bool { lock.withLock { $0.warm } }
+    var knownInstalled: Bool { lock.withLock { $0.installed } }
+    func markWarm() { lock.withLock { $0.warm = true } }
+    func markInstalled() { lock.withLock { $0.installed = true } }
+    func reset() { lock.withLock { $0 = (false, false) } }
+}
 
 /// Learning language → native language with Apple's on-device Translation framework.
 /// Holds one session, made on first use and shared by `warmUp`, `translations` and `checkPack`,
@@ -12,6 +25,7 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
     let sampleText: String
     private let lock = NSLock()
     private var cached: TranslationSession?
+    private let readiness = TranslatorReadiness()
 
     private var session: TranslationSession {
         lock.withLock {
@@ -23,6 +37,7 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
     /// A pack downloaded after the session was made isn't seen by it: start a new one next time.
     private func dropSession() {
         lock.withLock { cached = nil }
+        readiness.reset()
     }
 
     public init(source: Locale.Language, target: Locale.Language, sampleText: String) {
@@ -31,7 +46,15 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
         self.sampleText = sampleText
     }
 
+    /// The availability check (~200 ms), not repeated once it has said "installed" (FR-047).
     public func availability() async -> TranslationAvailability {
+        if readiness.knownInstalled { return .installed }
+        let reported = await reportedAvailability()
+        if reported == .installed { readiness.markInstalled() }
+        return reported
+    }
+
+    private func reportedAvailability() async -> TranslationAvailability {
         Self.availability(from: await LanguageAvailability().status(from: source, to: target))
     }
 
@@ -39,10 +62,11 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
     /// than trusting the availability check, which on device sometimes reports an installed pack
     /// as downloadable.
     public func checkPack() async -> PackCheck {
-        let reported = await availability()
+        let reported = await reportedAvailability()
         guard reported != .unsupported else { return .unsupported }
         do {
             let response = try await session.translate(sampleText)
+            readiness.markWarm()
             return .working(sample: sampleText, translation: response.targetText)
         } catch where TranslationError.notInstalled ~= error {
             dropSession()
@@ -61,6 +85,7 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
                         TranslationSession.Request(sourceText: $0.text, clientIdentifier: $0.id.uuidString)
                     }
                     for try await response in session.translate(batch: requests) {
+                        readiness.markWarm()
                         if let id = response.clientIdentifier.flatMap(UUID.init(uuidString:)) {
                             continuation.yield((id, response.targetText))
                         }
@@ -78,10 +103,11 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
     }
 
     /// Tried unless the pair is unsupported: the availability check can wrongly report an
-    /// installed pack as downloadable, and a missing pack just fails quietly here.
+    /// installed pack as downloadable, and a missing pack just fails quietly here. Once per pair
+    /// per session: later calls return at once (FR-047).
     public func warmUp() async {
-        guard await availability() != .unsupported else { return }
-        _ = try? await session.translate(sampleText)
+        guard !readiness.isWarm, await availability() != .unsupported else { return }
+        if (try? await session.translate(sampleText)) != nil { readiness.markWarm() }
     }
 
     static func availability(from status: LanguageAvailability.Status) -> TranslationAvailability {

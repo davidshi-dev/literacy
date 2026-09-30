@@ -122,4 +122,12 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
   learning-language text are re-read; English-only passages never are, and a mixed passage is, with
   the same recognition languages as the first read. The margin is 12 px, halved from the 24 px measured above, so
   neighbour leakage should fall and stored crops get tighter (FR-030); the effect is unmeasured.
+- Built (2026-10-01): `CapturePipeline.updates` yields the recognized passages first; the re-read then
+  runs beside translation, at most 4 at a time (`BoundedConcurrency`, shared with the crops), and each
+  corrected passage is sent to translation at once while a translation of the old text is discarded. The
+  event records the re-read step's duration and changed/attempted counts, the first-shown time, and one
+  numbers-only `RereadRecord` per passage (not attempted with its reason, unchanged, changed, kept-first).
+  Still to fill in from the phone (D19): the re-read's time, the changed count over a day's captures, and
+  whether SC-013's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
+  changes almost nothing, drop the step (CLAUDE.md: keep an expensive step only while it earns its time).
 

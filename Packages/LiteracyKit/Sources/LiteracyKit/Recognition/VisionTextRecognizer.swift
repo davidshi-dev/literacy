@@ -31,15 +31,16 @@ public struct VisionTextRecognizer: TextRecognizing {
         return PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
     }
 
-    public func reread(_ passages: [Passage], in image: CGImage) async -> RereadOutcome {
+    public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         let size = CGSize(width: image.width, height: image.height)
-        return await PassageReread(language: language).apply(to: passages) { passage in
+        // The same recognition languages as the first read, so a mixed passage reads the same way.
+        await PassageReread(language: language).run(passages, read: { [recognitionLanguages] passage in
             let region = Crop.paddedRegion(of: passage.boundingBox, in: size)
             let crop = try Crop.padded(image, box: passage.boundingBox)
             let own = Geometry.rect(passage.boundingBox, in: size)
             let inCrop = CGRect(x: (own.minX - region.minX) / region.width, y: (own.minY - region.minY) / region.height,
                                 width: own.width / region.width, height: own.height / region.height)
-            let lines = try await makeRequest().perform(on: crop).compactMap { observation -> PassageReread.Line? in
+            let lines = try await Self.makeRequest(recognitionLanguages).perform(on: crop).compactMap { observation -> PassageReread.Line? in
                 guard let text = observation.topCandidates(1).first?.string else { return nil }
                 let box = observation.boundingBox
                 return PassageReread.Line(text: text,
@@ -47,10 +48,12 @@ public struct VisionTextRecognizer: TextRecognizing {
                                           confidence: observation.confidence)
             }
             return PassageReread.reading(from: lines, inside: inCrop)
-        }
+        }, each: each)
     }
 
-    private func makeRequest() -> RecognizeTextRequest {
+    private func makeRequest() -> RecognizeTextRequest { Self.makeRequest(recognitionLanguages) }
+
+    private static func makeRequest(_ recognitionLanguages: [Locale.Language]) -> RecognizeTextRequest {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = recognitionLanguages

@@ -226,6 +226,17 @@ struct ReportFixTests {
         #expect(try store.entry(for: "今天")?.sightingCount == 2)
     }
 
+    @Test func replacingTextDropsTheOldTranslation() async throws {
+        let misread = Words.occasion([Words.coffee], text: "今天咖啡")
+        try await store.collect([misread])
+        try store.setTranslations([misread.id: "today coffee"])
+
+        try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.weather], reading: nil,
+                              language: Words.chinese.id, native: "en")
+
+        #expect(try #require(try store.entry(for: "天气")?.occasions.first).translation == nil)
+    }
+
     @Test func unknownOccasionIsANoOp() async throws {
         try await store.collect([Words.occasion([Words.weather])])
         try store.removeOccasion(UUID())

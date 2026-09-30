@@ -25,7 +25,7 @@ struct LoggingEngine: PassageTranslating {
     func warmUp() async { warmed?.add(["warm"]) }
 }
 
-/// FR-041–FR-044: translations found without the engine, and the engine getting the rest in order.
+/// FR-041–FR-044, FR-045: translations found without the engine (in the update after the first render), and the engine getting the rest in order.
 struct TranslationSpeedTests {
     let image = TextImage.render([], size: CGSize(width: 10, height: 10))
     let stored = Passage(text: "存的", boundingBox: .zero)
@@ -54,7 +54,8 @@ struct TranslationSpeedTests {
     @Test func storedAndSingleWordAreInTheFirstReadyAndTheEngineGetsTheRestInOrder() async throws {
         let log = EngineLog()
         let states = try await run(local(log), [plain1, stored, word, plain2])
-        #expect(translations(states[0]) == [nil, "stored", "word", nil])
+        #expect(translations(states[0]) == [nil, nil, nil, nil])   // FR-045: before the stored lookup
+        #expect(translations(states[1]) == [nil, "stored", "word", nil])
         #expect(log.calls == [["一句话", "另一句话"]])
         #expect(translations(try #require(states.last)) == ["EN:一句话", "stored", "word", "EN:另一句话"])
     }
@@ -63,7 +64,7 @@ struct TranslationSpeedTests {
         let log = EngineLog()
         let states = try await run(local(log), [stored, word])
         #expect(log.calls.isEmpty)
-        #expect(translations(states[0]) == ["stored", "word"])
+        #expect(translations(states[1]) == ["stored", "word"])
     }
 
     @Test func passagesWithNeitherBehaveAsToday() async throws {
@@ -79,7 +80,7 @@ struct TranslationSpeedTests {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []), translator: local(log))
         var states: [CapturePipeline.Result] = []
         for try await state in pipeline.retranslate([plain1, stored]) { states.append(state) }
-        #expect(translations(states[0]) == [nil, "stored"])
+        #expect(translations(states[1]) == [nil, "stored"])
         #expect(log.calls == [["一句话"]])
     }
 
@@ -88,7 +89,7 @@ struct TranslationSpeedTests {
         let both = LocalTranslations(engine: LoggingEngine(log: log), stored: { _ in ["单词": "mine"] },
                                      gloss: { _ in "gloss" })
         let states = try await run(both, [word])
-        #expect(translations(states[0]) == ["mine"])
+        #expect(translations(states[1]) == ["mine"])
     }
 
     @Test func warmUpStartsWithTheCaptureAndIsRecorded() async throws {

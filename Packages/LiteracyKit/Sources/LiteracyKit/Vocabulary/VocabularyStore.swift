@@ -92,6 +92,8 @@ public final class VocabularyStore {
         if text != occasion.text, try storedText(text, language: language, native: native) {
             return try removeOccasion(id)
         }
+        // The old text's translation no longer applies (008-recognition-quality FR-028); the new one is saved when it arrives.
+        if text != occasion.text { occasion.translation = nil }
         occasion.text = text
         let new = Set(words.map(\.text))
         let old = occasion.entries.map(\.text)

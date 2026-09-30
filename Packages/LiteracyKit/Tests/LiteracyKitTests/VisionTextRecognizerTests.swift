@@ -53,7 +53,7 @@ struct VisionTextRecognizerTests {
             ("限时抢购 全场五折", CGPoint(x: 40, y: 220)),
         ])
         let first = try await recognizer.passages(in: image)
-        let second = try await recognizer.reread(first, in: image).passages
+        let second = await recognizer.rereading(first, in: image)
 
         #expect(second.map(\.id) == first.map(\.id))
         #expect(second.map(\.boundingBox) == first.map(\.boundingBox))
@@ -61,12 +61,14 @@ struct VisionTextRecognizerTests {
         #expect(second.allSatisfy { Han.contains($0.text) })
     }
 
-    @Test func aRecognizerWithoutARereadReturnsThePassagesUnchanged() async throws {
+    @Test func aRecognizerWithoutARereadReportsNothing() async throws {
         struct First: TextRecognizing {
             func passages(in image: CGImage) async throws -> [Passage] { [] }
         }
         let passage = Passage(text: "你好", boundingBox: .init(x: 0, y: 0, width: 0.1, height: 0.1))
-        #expect(await First().reread([passage], in: TextImage.render([])) == RereadOutcome(passages: [passage], attempted: 0, changed: 0))
+        var results: [RereadResult] = []
+        await First().reread([passage], in: TextImage.render([])) { results.append($0) }
+        #expect(results.isEmpty)
     }
 
     @Test func returnsNothingForBlankImage() async throws {

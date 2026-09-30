@@ -29,7 +29,12 @@ struct TranslatedScreenView: View {
     var body: some View {
         NavigationStack {
             screenshot
-                .overlay(alignment: .top) { banner }
+                .overlay(alignment: .top) {
+                    VStack(spacing: 0) {
+                        banner
+                        problem
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) { summaryChip }
                 .overlay(alignment: .bottom) {
                     if debugMode && !model.timings.isEmpty {
@@ -97,16 +102,18 @@ struct TranslatedScreenView: View {
                 .resizable()
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
+                    // Each passage is its own model, so a translation or a correction redraws that
+                    // passage only, and its box is worked out once per layout (001-screenshot-translate-and-capture FR-048).
                     GeometryReader { geo in
-                        if case .ready(let passages, _) = model.state, !showOriginal {
-                            ForEach(passages) { passage in
-                                PassageOverlay(passage: passage, debug: debugMode)
-                                    .frame(width: Geometry.rect(passage.boundingBox, in: geo.size).width,
-                                           height: Geometry.rect(passage.boundingBox, in: geo.size).height)
-                                    .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
-                                              y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
+                        if !showOriginal {
+                            ForEach(model.passageModels) { item in
+                                let rect = Geometry.rect(item.boundingBox, in: geo.size)
+                                PassageOverlay(model: item, debug: debugMode)
+                                    .frame(width: rect.width, height: rect.height)
+                                    .position(x: rect.midX, y: rect.midY)
                                     .onTapGesture {
                                         // A picture-like outline is kept on tap (008-recognition-quality FR-004).
+                                        let passage = item.passage
                                         if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
                                     }
                             }
@@ -115,6 +122,30 @@ struct TranslatedScreenView: View {
                 }
         }
         .background(.black)
+    }
+
+    /// What went wrong after passages were shown (001-screenshot-translate-and-capture FR-053, FR-054): they stay, the
+    /// banner says what is missing and offers a retry.
+    @ViewBuilder private var problem: some View {
+        let (done, total) = model.translationProgress
+        if let error = model.error {
+            notice("Translation stopped (\(done) of \(total) translated): \(error)") { await model.retranslate() }
+        } else if !model.failedAccepts.isEmpty {
+            notice("Couldn't add that one") {
+                for id in model.failedAccepts { await model.accept(id) }
+            }
+        } else if case .ready(_, .installed) = model.state, !model.translating, done < total {
+            notice("\(done) of \(total) translated") { await model.retranslate() }
+        }
+    }
+
+    private func notice(_ text: String, retry: @escaping () async -> Void) -> some View {
+        HStack {
+            Text(text)
+            Button("Retry") { Task { await retry() } }.buttonStyle(.borderedProminent)
+        }
+        .font(.footnote).padding(.horizontal, 12).padding(.vertical, 8)
+        .background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
     }
 
     private func startDownload() {
@@ -154,7 +185,8 @@ struct TranslatedScreenView: View {
 }
 
 private struct PassageOverlay: View {
-    let passage: Passage
+    let model: PassageModel
+    private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
     let debug: Bool
 
