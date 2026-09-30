@@ -20,7 +20,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Personal Team for now; switch to the paid team's ID once the membership activates.
+    # Paid Developer Program team (the former Personal Team, upgraded; same ID).
     DEVELOPMENT_TEAM: K662XDDHN2
 
 targets:
@@ -31,14 +31,11 @@ targets:
       - App
     dependencies:
       - package: LiteracyKit
-    # App Groups need a paid Developer Program team. While signing with the Personal Team the
-    # entitlement is left out and the app keeps its To Learn store in its own container
-    # (AppServices falls back automatically). Restore once the paid team is active:
-    # entitlements:
-    #   path: App/Resources/Literacy.entitlements
-    #   properties:
-    #     com.apple.security.application-groups:
-    #       - group.com.davidshi.literacy
+    entitlements:
+      path: App/Resources/Literacy.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy
