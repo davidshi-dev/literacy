@@ -1,6 +1,6 @@
 # Research: Recognition Quality — Pictures Are Not Text
 
-Measured 2026-09-29 on the development Mac (macOS Vision, `RecognizeTextRequest`, `.accurate`,
+Measured on the development Mac (macOS Vision, `RecognizeTextRequest`, `.accurate`,
 `zh-Hans` + `en`, language correction on — the app's settings). iOS may differ slightly; device
 telemetry (FR-007) confirms.
 
