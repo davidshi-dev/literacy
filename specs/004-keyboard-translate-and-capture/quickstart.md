@@ -8,8 +8,8 @@ before anything else, and D3 before D4.
 |---|---|---|---|---|---|
 | D0 | Phone | Install over the current build, open the app, open To Learn | Every earlier word and its examples are there, counts unchanged | FR-020, SC-008 | Open |
 | D1 | Phone | Add the keyboard, allow Full Access, type "where is the station" in Notes | A Chinese translation with pinyin appears within 2 s and is inserted on tap | FR-006, SC-010 | Open |
-| D2 | Phone | Use it for a minute; note whether the system ever kills it | Appears in < 1 s; no crash or blank keyboard | SC-005 | Open |
-| D3 | Phone | Type "train station"; tap 火车站; open the app | 火车站 in To Learn, sighting shows the word, pinyin, "train station", keyboard marker | FR-015, FR-016, FR-021 | Open |
+| D2 | Phone | Use it for a minute; note whether the system ever kills it | Appears in < 1 s; suggestions update < 0.2 s per key; no crash or blank keyboard | SC-004, SC-005 | Open |
+| D3 | Phone | Type "train station"; tap 火车站; open the app | 火车站 in To Learn, sighting shows the word, pinyin, "train station", keyboard marker; word found and inserted in < 10 s | FR-015, FR-016, FR-021, SC-001 | Open |
 | D4 | Phone | Insert a sentence translation | Its words are collected once each; one example lists them | FR-015, FR-016 | Open |
 | D5 | Phone | Type "eating", "friend", a word with no match | Base-word matches; "No match" and return inserts the text | FR-006, FR-007, SC-002 | Open |
 | D6 | Phone | Turn Full Access off; type and insert | Suggestions and insertion work, one notice, nothing collected; note which language pair it used | FR-018 | Open |
