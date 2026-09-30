@@ -10,9 +10,8 @@ timing or a week of use, and are still open. Build and unit tests: see CLAUDE.md
 | D1 | Sim | Fresh install: setup shows; Done; More → About | Setup steps shown; attribution shown | FR-019, FR-020 | Sim ✓ |
 | D1b | Phone | Follow setup through the language-pack download | Step shows completion | FR-019 | Open |
 | D2 | Sim | Capture a Chinese system screen; tap nothing | Passages shown; "N words · M new"; list gains the words | FR-017, FR-021, FR-027, SC-008 | Sim ✓ |
-| D2b | Phone | Bind "Translate Screen" to the Action button; press it on a WeChat/Weibo/web screen | Translated view opens with English over each passage | FR-001, FR-003 | Open |
-| D3 | Sim | Toggle in the translated view | Label switches to the original and back | FR-004 | Sim ✓ (label only) |
-| D3b | Phone | Press-and-hold | Original shows while held, translations again on release | FR-004 | Open |
+| D2b | Phone | Bind "Translate Screen" to the Action button; press it on a WeChat/Weibo/web screen | Translated view opens with English over each passage; the toggle shows the original and back | FR-001, FR-003, FR-004 | Open |
+| D3 | Sim | Toggle in the translated view | Label switches to the original and back | FR-004 | Sim ✓ (label only; the translated text itself is seen in D2b) |
 | D4 | Phone | Airplane mode, repeat D2b | Still works and collects | FR-005, SC-006 | Open |
 | D5 | Phone | Time a ~20-passage screen against a build without collection | View within 0.1 s of before; collection done within 2 s | FR-022, SC-009, SC-010 | Open (SC-001 measured: not met) |
 | D6 | Sim | Capture the same screen twice | No new words; the word's count unchanged | FR-012, FR-024, FR-040, SC-011 | Sim ✓ |

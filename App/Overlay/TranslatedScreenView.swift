@@ -4,14 +4,13 @@ import Translation
 
 /// The screenshot with the native-language translation drawn over each passage. Every learnable
 /// word on it is added to To Learn automatically; tap a passage for its words. The eye button
-/// (or press-and-hold anywhere) shows the original.
+/// shows the original.
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
     @State private var showOriginal = false
-    @State private var holding = false
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: Data?
@@ -26,7 +25,6 @@ struct TranslatedScreenView: View {
         receivedAt = capture.receivedAt
     }
 
-    private var originalVisible: Bool { showOriginal || holding }
 
     var body: some View {
         NavigationStack {
@@ -46,8 +44,8 @@ struct TranslatedScreenView: View {
                         Button("Close", systemImage: "xmark", action: onClose)
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button(originalVisible ? "Show \(services.languages.nativeShortName)" : "Show Original",
-                               systemImage: originalVisible ? "character.bubble" : "eye") {
+                        Button(showOriginal ? "Show \(services.languages.nativeShortName)" : "Show Original",
+                               systemImage: showOriginal ? "character.bubble" : "eye") {
                             showOriginal.toggle()
                         }
                     }
@@ -100,7 +98,7 @@ struct TranslatedScreenView: View {
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
                     GeometryReader { geo in
-                        if case .ready(let passages, _) = model.state, !originalVisible {
+                        if case .ready(let passages, _) = model.state, !showOriginal {
                             ForEach(passages) { passage in
                                 PassageOverlay(passage: passage, debug: debugMode)
                                     .frame(width: Geometry.rect(passage.boundingBox, in: geo.size).width,
@@ -115,7 +113,6 @@ struct TranslatedScreenView: View {
                         }
                     }
                 }
-                .onLongPressGesture(minimumDuration: 0.3, perform: {}, onPressingChanged: { holding = $0 })
         }
         .background(.black)
     }

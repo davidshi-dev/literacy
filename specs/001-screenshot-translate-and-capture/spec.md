@@ -1,7 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Implemented · not done: the Phone checks in `quickstart.md` (D1b, D2b, D3b, D4, D5, D11b,
-D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
+**Status**: Implemented · not done: the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -52,7 +51,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | FR-001 | Accept a screenshot from the capture trigger and open straight to its translated view. | Built (D2) |
 | FR-002 | Recognize learning-language text as passages with on-screen positions. | Met |
 | FR-003 | Translate each passage into the native language and draw it over its position. | Built (D2) |
-| FR-004 | Toggle between translated and original. | Built (D3) |
+| FR-004 | Toggle between translated and original. | Built (D2b) |
 | FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Built (D4) |
 | FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (D11) |
 
