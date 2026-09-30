@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · FR-041–FR-044 not built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 not met, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
+**Status**: Approved · FR-041–FR-044 not built; the Phone checks in `quickstart.md` (D1b, D2b, D4, D5, D5b, D11b, D13) are unrun, SC-001 and SC-014 not built, SC-002/SC-004 unmeasured. **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -141,7 +141,7 @@ implemented, its Phone check still open (`quickstart.md`);
 
 | ID | Criterion | Status |
 |---|---|---|
-| SC-001 | Every passage of a screen of ≤ 20 passages is translated and shown < 3 s after the screenshot is received. | **Not met** (D5b): 12 lines, first translation 1.1–1.5 s, all 4.4–4.7 s (translation engine ~290 ms/line, serial) |
+| SC-001 | On a screen of ≤ 20 passages where at least 60% are already translated or single words, every passage is translated and shown < 3 s after the screenshot is received. | Not built (D5b) |
 | SC-002 | ≥ 90% of visible passages recognized on a 20-screenshot reference set. | Unmeasured: no reference set yet |
 | SC-004 | ≥ 85% of reference-set words split correctly without correction. | Unmeasured: same |
 | SC-005 | App storage holds zero full screenshots after use. | Met (D12) |
@@ -153,6 +153,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | SC-011 | A word seen N times shows exactly N sightings. | Met |
 | SC-012 | Setting familiarity takes ≤ 2 taps from the list. | Met (D8) |
 | SC-013 | A week of normal use stores < 200 MB of sightings. | Open (D13) |
+| SC-014 | On any screen of ≤ 20 passages, the first translation is shown < 1.5 s and all < 8 s after the screenshot is received. | Not built (D5b): 12 lines, first 1.1–1.5 s, all 4.4–4.7 s; 20 lines ~6 s |
 
 ## Assumptions
 

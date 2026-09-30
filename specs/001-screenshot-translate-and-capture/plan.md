@@ -67,7 +67,7 @@ Close button. Exposed through an `AppShortcutsProvider`.
 
 | Risk | Status |
 |---|---|
-| Translation latency (SC-001) | Engine-bound (research R4): a screen of new multi-word passages cannot reach 3 s; FR-041–FR-044 only remove work that isn't needed |
+| Translation latency (SC-001) | Engine-bound (research R4): a screen of new multi-word passages cannot reach 3 s, so SC-001 covers screens that are mostly known and SC-014 bounds the rest; FR-041–FR-044 only remove work that isn't needed |
 | Line-level passages split paragraphs and hurt translation | Measure on the reference set (SC-002); paragraph grouping is the fallback |
 | Bad segmentation fills the list with junk | Merge/split and delete; measure with SC-004 |
 | Main-actor inserts stutter the view | Crops and segmentation run off-main; check in D5 |

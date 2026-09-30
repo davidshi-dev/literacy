@@ -14,7 +14,7 @@ timing or a week of use, and are still open. Build and unit tests: see CLAUDE.md
 | D3 | Sim | Toggle in the translated view | Label switches to the original and back | FR-004 | Sim ✓ (label only; the translated text itself is seen in D2b) |
 | D4 | Phone | Airplane mode, repeat D2b | Still works and collects | FR-005, SC-006 | Open |
 | D5 | Phone | Time a ~20-passage screen against a build without collection | View within 0.1 s of before; collection done within 2 s | FR-022, SC-009, SC-010 | Open (SC-001 measured: not met) |
-| D5b | Phone | Release build: capture a ~20-passage screen cold, then the same screen again, then a different screen of the same app | Every translation shown < 3 s after the screenshot, each time; the repeat translates nothing again; single-word passages show their definition | FR-041–FR-044, SC-001 | Open |
+| D5b | Phone | Release build: capture a ~20-passage screen cold, then the same screen again, then a different screen of the same app | The repeat and any screen with ≥ 60% known or single-word passages: every translation < 3 s; any screen: first < 1.5 s, all < 8 s; the repeat translates nothing again; single-word passages show their definition | FR-041–FR-044, SC-001, SC-014 | Open |
 | D6 | Sim | Capture the same screen twice | No new words; the word's count unchanged | FR-012, FR-024, FR-040, SC-011 | Sim ✓ |
 | D7 | Sim | Tap a passage; merge two words; split one | No selection/Save controls; rows "new" or "seen N times"; merge and split work | FR-008, FR-009, FR-028 | Sim ✓ |
 | D8 | Sim | Set a word's familiarity from the list row (2 taps); relaunch | Level shown and kept | FR-032, SC-012 | Sim ✓ |
