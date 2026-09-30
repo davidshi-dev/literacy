@@ -13,6 +13,7 @@ reading and English. **Sharing permission** is whatever the platform requires be
 write to storage shared with its app.
 
 **Decisions** (owner): two modes, lookup and reading; words only; automatic collection.
+Space extends the composition and return inserts it (2026-09-30).
 
 ## User Stories
 
@@ -51,8 +52,8 @@ write to storage shared with its app.
   definition; with no match the bar says "No match" and the text can still be inserted.
 - **FR-007**: Rank whole-phrase/whole-definition matches first, then common before rare.
 - **FR-008**: Long-press shows all definitions without inserting.
-- **FR-009**: Space/return with no candidate inserts the typed text; tapping a candidate inserts it
-  and clears the bar.
+- **FR-009**: Space adds a space to the composition, so multi-word meanings can be typed; return
+  inserts the typed text; tapping a candidate inserts it and clears the bar.
 - **FR-010**: Search the dictionary's definition language; label the mode with it when it differs
   from my language ("English → Chinese").
 
@@ -66,14 +67,15 @@ write to storage shared with its app.
 
 **Collecting**
 
-- **FR-015**: Every learnable inserted word is collected into the current pair's list (new →
-  familiarity 1, status "new"; known → new sighting, familiarity kept).
+- **FR-015**: Every inserted candidate, and only the candidate (not the words inside it), is
+  collected into the current pair's list (new → familiarity 1, status "new"; known → new sighting,
+  familiarity kept).
 - **FR-016**: Each composition that inserts a word records one example shared by its words:
   phrase, reading, typed meaning (lookup only), origin "keyboard", date; no image.
 - **FR-017**: Candidates in the list show familiarity; a new word is marked briefly without
   interrupting typing.
-- **FR-018**: Without sharing permission: look up and insert, don't collect, say so once per
-  session.
+- **FR-018**: Without sharing permission, or when a word can't be saved: look up and insert, don't
+  collect, say so once per session. Nothing is queued for later.
 - **FR-019**: The keyboard never changes familiarity.
 - **FR-020**: The list lives where app and keyboard can both read and write it; existing words are
   kept when it moves.
