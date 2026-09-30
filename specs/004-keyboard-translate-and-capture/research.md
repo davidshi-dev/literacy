@@ -1,10 +1,16 @@
 # Research 004: Keyboard Translate & Capture
 
-**R1 Suggestions from translation only.** Dictionary lookup by meaning ranked poorly for polysemous
-characters ("friend" → 故), and CC-CEDICT has no word frequencies. Decision (owner): every typed
-text is translated on the phone and the translation is the one suggestion. Cost: nothing appears
-until the 1 s pause, there are no alternatives, and it needs the pair's translation data. The
-dictionary stays for readings and word splitting only.
+**R1 Find a word by its meaning.** CC-CEDICT stores definitions as JSON per entry, with no index.
+Decision: `build_dict.py` also writes one FTS5 table of senses (`porter unicode61`, each sense held
+once) and a frequency column from jieba's `dict.txt` (MIT). Exact matches use an anchored phrase
+filtered to equal the sense; prefix and whole-word matches a phrase with a trailing `*`. Ranking:
+whole-definition matches first, then frequency divided by the word's number of senses, so a
+polysemous character ("friend" → 故) doesn't beat 朋友. Inflection: the query's lemma is tried too.
+One letter matches whole definitions only. Rejected: `LIKE '%q%'` over the JSON (a full scan per
+keystroke); SUBTLEX-CH (non-commercial terms).
+
+**R9 Suggestion quality.** Dictionary lookup alone ranks poorly, and Apple's translation returns one
+result. Decision (owner): lead with the translation, follow with up to five dictionary matches.
 
 **R2 Translating a phrase inside the keyboard.** `AppleTranslator` already takes source and target,
 so native → learning is the same type with the pair reversed. Whether `TranslationSession(installedSource:target:)`

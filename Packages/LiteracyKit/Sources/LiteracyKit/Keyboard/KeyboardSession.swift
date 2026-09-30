@@ -10,7 +10,8 @@ public final class KeyboardSession {
         case ready
         /// From the first keystroke until the translation arrives (FR-006).
         case translating
-        /// No translation: not installed, or it failed. The typed text can still be inserted.
+        /// No translation: not installed, or it failed. Dictionary words may still be suggested, and
+        /// the typed text can be inserted.
         case translationUnavailable
         /// The last insertion wasn't saved; shown once per session (FR-018).
         case notSaving
@@ -28,10 +29,14 @@ public final class KeyboardSession {
     private let debounce: Duration
     private var generation = 0
     private var saidNotSaving = false
-    /// The wait-and-translate for the current composition; awaited by tests.
-    private(set) var pendingTranslation: Task<Void, Never>?
+    /// The wait, translation and lookup for the current composition; awaited by tests.
+    private(set) var pendingSuggestions: Task<Void, Never>?
 
-    /// `translator` nil: nothing can be suggested. `collector` nil: no sharing permission.
+    /// `translator` nil: dictionary words only. `collector` nil: no sharing permission.
+    private nonisolated static let wordLimit = 5
+    /// Dictionary phrases are short; a longer text is only translated.
+    private nonisolated static let maxLookupWords = 4
+
     public init(language: any LearningLanguage, translator: (any TextTranslating)?,
                 collector: (any KeyboardCollecting)?, debounce: Duration = .seconds(1)) {
         self.language = language
@@ -101,45 +106,62 @@ public final class KeyboardSession {
 
     private func clear() {
         generation += 1
-        pendingTranslation?.cancel()
+        pendingSuggestions?.cancel()
         composition = ""
         suggestions = []
         status = .ready
     }
 
-    /// Translates the text once typing has paused, unless a later keystroke has made it stale. The
-    /// old suggestion goes at once, so a stale one can't be tapped.
+    /// After the typing pause, unless a later keystroke has made the text stale: Apple's translation
+    /// first, then dictionary words whose definitions match. The old suggestions go at once, so a
+    /// stale one can't be tapped.
     private func refresh() {
         generation += 1
-        pendingTranslation?.cancel()
+        pendingSuggestions?.cancel()
         suggestions = []
         let typed = composition.trimmingCharacters(in: .whitespaces)
         guard !typed.isEmpty else { return status = .ready }
-        guard let translator else { return status = .translationUnavailable }
 
         status = .translating
         let current = generation
         let language = language
+        let translator = translator
         let debounce = debounce
-        pendingTranslation = Task {
+        let wordCount = typed.split(separator: " ").count
+        pendingSuggestions = Task {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
-            let translation: String?
-            do { translation = try await translator.translate(typed) } catch { translation = nil }
-            guard let translation, !translation.isEmpty else {
-                if current == generation { status = .translationUnavailable }
-                return
-            }
-            // Splitting the translation is CPU work: keep it off the main thread.
-            let detail = await Task.detached { Detail(of: translation, in: language) }.value
+            async let translated = Self.translation(of: typed, with: translator)
+            // Off the main thread: the lookup and the splitting are CPU work.
+            let words: [WordToken] = wordCount > Self.maxLookupWords ? [] : await Task.detached {
+                language.words(meaning: typed, limit: Self.wordLimit)
+            }.value
+            let translation = await translated
+            let detail = await Task.detached { translation.map { Detail(of: $0, in: language) } }.value
             guard current == generation else { return }
-            let familiarity = collector?.familiarities(for: [translation])[translation]
-            suggestions = [Suggestion(text: translation, reading: detail.reading,
-                                      gloss: detail.word?.readings.first?.definitions.first,
-                                      definitions: detail.word?.readings.flatMap(\.definitions) ?? [],
-                                      familiarity: familiarity)]
-            status = .ready
+
+            var found: [Suggestion] = []
+            if let translation, let detail {
+                found.append(Suggestion(text: translation, reading: detail.reading,
+                                        gloss: detail.word?.readings.first?.definitions.first,
+                                        definitions: detail.word?.readings.flatMap(\.definitions) ?? [],
+                                        familiarity: nil))
+            }
+            // A dictionary word equal to the translation would only repeat it.
+            found += words.filter { $0.text != translation }.map { word in
+                Suggestion(text: word.text, reading: word.readings.first?.pronunciation,
+                           gloss: word.readings.first?.definitions.first,
+                           definitions: word.readings.flatMap(\.definitions), familiarity: nil)
+            }
+            let known = collector?.familiarities(for: found.map(\.text)) ?? [:]
+            suggestions = found.map { $0.withFamiliarity(known[$0.text]) }
+            status = translation == nil ? .translationUnavailable : .ready
         }
+    }
+
+    private static func translation(of text: String, with translator: (any TextTranslating)?) async -> String? {
+        guard let translator, let result = try? await translator.translate(text), !result.isEmpty else { return nil }
+        return result
     }
 
     /// The reading of a translation, and its word when it is exactly one.

@@ -37,7 +37,7 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 
 - [x] T021 [US4] `App/Setup/SetupView.swift`: keyboard step (how to enable, why Full Access, nothing leaves the phone, link to Settings, complete when the keyboard is among the active input modes, reachable after setup) (FR-026)
 
-- [x] T031 Owner decision: suggestions come from translation only. Deleted meaning lookup (`words(meaning:)`, the FTS table, frequencies, jieba); the session translates every typed text after a 1 s pause with a spinner; one suggestion, enriched when it is a single dictionary word
+- [x] T031 Owner decisions on suggestions: Apple's translation first, then up to five dictionary matches, all after the 1 s pause with one spinner; the meaning search, its frequencies and licence entry are kept (`CEDICTMeaningTests`, SC-002)
 
 ## Phase 5b: Keyboard feels right (device feedback)
 

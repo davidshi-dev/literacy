@@ -1,7 +1,7 @@
 # Device checklist: Keyboard Translate & Capture
 
-Core logic is covered by `swift test` (`KeyboardSessionTests`, `StoreMigrationTests`,
-`KeyboardSessionTests`). The keyboard itself needs the phone. Order matters: run D0, D1 and D2
+Core logic is covered by `swift test` (`KeyboardSessionTests`, `CEDICTMeaningTests`, `StoreMigrationTests`,
+`KeyboardSessionTests`, `CEDICTMeaningTests`). The keyboard itself needs the phone. Order matters: run D0, D1 and D2
 before anything else, and D3 before D4.
 
 | # | Where | Check | Expected | Covers | Result |
@@ -11,7 +11,7 @@ before anything else, and D3 before D4.
 | D2 | Phone | Use it for a minute; note whether the system ever kills it | Appears in < 1 s; suggestions update < 0.2 s per key; no crash or blank keyboard | SC-004, SC-005 | Open |
 | D3 | Phone | Type "train station"; wait; tap 火车站; open the app | A spinner shows while typing and 火车站 with pinyin appears about 1 s after you stop; it is in To Learn, the sighting shows the word, pinyin, "train station", keyboard marker; done in < 10 s | FR-006, FR-015, FR-016, FR-021, SC-001, SC-010 | Open |
 | D4 | Phone | Insert a sentence translation | Its words are collected once each; one example lists them | FR-015, FR-016 | Open |
-| D5 | Phone | Type "friend", then nonsense such as "qzxvkj" | 朋友 for "friend"; the nonsense gets a translation or "Translation isn't available" and return inserts it as typed | FR-006, FR-009 | Open |
+| D5 | Phone | Type "friend", "eating", then nonsense such as "qzxvkj" | 朋友 first, then other words for friend; "eating" finds 吃; the nonsense gets a translation or "Translation isn't available" and return inserts it as typed | FR-006, FR-007, FR-009, SC-002 | Open |
 | D6 | Phone | Turn Full Access off; type and insert | Suggestions and insertion work, one notice, nothing collected; note which language pair it used | FR-018 | Open |
 | D7 | Phone | Airplane mode | Translation works if the pack is installed; the keyboard opens either way | FR-023, SC-006 | Open |
 | D8 | Phone | Translate a single word (friend), long-press the suggestion | All its definitions, nothing inserted | FR-008 | Open |

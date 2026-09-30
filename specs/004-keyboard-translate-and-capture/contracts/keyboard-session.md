@@ -11,7 +11,7 @@ public final class KeyboardSession {
                 debounce: Duration = .seconds(1))
 
     public private(set) var composition: String
-    public private(set) var suggestions: [Suggestion]          // empty, or the one translation
+    public private(set) var suggestions: [Suggestion]          // the translation first, then dictionary words
     public private(set) var status: Status                     // .ready, .translating,
                                                                // .translationUnavailable, .notSaving
     public private(set) var lastCollection: CollectionSummary? // for the brief "new word" marker (FR-017)
@@ -45,7 +45,7 @@ public protocol KeyboardCollecting {
 
 Rules the tests pin down:
 
-- A keystroke clears the suggestion at once and shows `.translating`; the text is sent for
+- A keystroke clears the suggestions at once and shows `.translating`; the text is sent for
   translation only after the pause, and only its final form. A late translation never replaces
   newer text.
 - `choose` returns the text even when `collect` throws or `collector` is nil; `status` becomes

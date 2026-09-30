@@ -18,6 +18,14 @@ Unlike a screenshot passage, an occasion whose text is already in the list is st
 repeat insertion adds a sighting (`VocabularyStore.collect` skips duplicate text only for
 `.screenshot`). Deleting an entry follows the existing orphan rule.
 
+## Dictionary database (`cedict.sqlite`)
+
+- `entries` gains `frequency INTEGER NOT NULL DEFAULT 0` and `sense_count INTEGER NOT NULL DEFAULT 0`.
+- `sense_fts`: one FTS5 row per lowercase sense, `(sense, entry_id UNINDEXED)`,
+  `tokenize='porter unicode61'`, `columnsize=0`. Exact, prefix and stemmed whole-word matches all
+  query it.
+- `meta` records the frequency source and release.
+
 ## Shared settings
 
 The group's `UserDefaults` suite (`group.com.davidshi.literacy`) holds `language.learning`,

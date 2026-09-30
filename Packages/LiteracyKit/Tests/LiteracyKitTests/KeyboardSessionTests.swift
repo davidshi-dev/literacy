@@ -124,7 +124,7 @@ struct KeyboardSessionTests {
         translator.answers["ab"] = "甲乙"
         let session = session()
         type("ab", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         #expect(translator.asked == ["ab"])
     }
 
@@ -133,7 +133,7 @@ struct KeyboardSessionTests {
         let session = session()
         type("where is the train station", into: session)
         #expect(session.status == .translating)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         let suggestion = session.suggestions.first
         #expect(suggestion?.text == "火车站在哪里")
         #expect(suggestion?.reading?.contains("zhàn") == true)
@@ -147,7 +147,7 @@ struct KeyboardSessionTests {
         collector.known = ["朋友": .know]
         let session = session()
         type("friend", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         let suggestion = session.suggestions.first
         #expect(suggestion?.gloss == "friend")
         #expect(suggestion?.definitions.contains("friend") == true)
@@ -160,7 +160,7 @@ struct KeyboardSessionTests {
         let session = session()
         type("where is it", into: session)
         try? await Task.sleep(for: .milliseconds(50))
-        let stale = session.pendingTranslation
+        let stale = session.pendingSuggestions
         type("s", into: session)
         translator.release("where is it")
         await stale?.value
@@ -168,21 +168,42 @@ struct KeyboardSessionTests {
         #expect(session.suggestions.isEmpty)
     }
 
-    @Test func missingTranslationDataSaysSoAndTheTextCanStillBeInserted() async {
+    @Test func dictionaryWordsFollowTheTranslationWithoutRepeatingIt() async {
+        translator.answers["friend"] = "朋友"
+        let session = session()
+        type("friend", into: session)
+        await session.pendingSuggestions?.value
+        let texts = session.suggestions.map(\.text)
+        #expect(texts.first == "朋友")
+        #expect(texts.count > 1 && texts.count <= 6)
+        #expect(Set(texts).count == texts.count)
+        #expect(session.suggestions.dropFirst().allSatisfy { !$0.definitions.isEmpty })
+    }
+
+    @Test func aTextOverFourWordsIsOnlyTranslated() async {
+        translator.answers["i would like to go to the train station"] = "我想去火车站"
+        let session = session()
+        type("i would like to go to the train station", into: session)
+        await session.pendingSuggestions?.value
+        #expect(session.suggestions.map(\.text) == ["我想去火车站"])
+    }
+
+    @Test func missingTranslationDataSaysSoKeepsTheWordsAndTheTextCanStillBeInserted() async {
         translator.error = TranslationNotInstalled()
         let session = session()
         type("train station", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         #expect(session.status == .translationUnavailable)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.suggestions.first?.text == "火车站")
         #expect(session.returnKey() == .insert("train station"))
     }
 
-    @Test func withoutATranslatorNothingIsSuggested() {
+    @Test func withoutATranslatorOnlyDictionaryWordsAreSuggested() async {
         let session = session(translates: false)
-        type("train", into: session)
+        type("train station", into: session)
+        await session.pendingSuggestions?.value
         #expect(session.status == .translationUnavailable)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.suggestions.first?.text == "火车站")
     }
 
     // MARK: Choosing and collecting
@@ -191,7 +212,7 @@ struct KeyboardSessionTests {
         translator.answers["train station"] = "火车站"
         let session = session()
         type("train station", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         let suggestion = try #require(session.suggestions.first)
         #expect(session.choose(suggestion) == "火车站")
         #expect(session.composition.isEmpty)
@@ -208,7 +229,7 @@ struct KeyboardSessionTests {
         translator.answers["where is the train station"] = "火车站在哪里"
         let session = session()
         type("where is the train station", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         _ = session.choose(try #require(session.suggestions.first))
         #expect(collector.collected.count == 1)
         #expect(collector.collected[0].translation == "where is the train station")
@@ -220,11 +241,11 @@ struct KeyboardSessionTests {
         translator.answers["water"] = "水"
         let session = session(collects: false)
         type("friend", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
         #expect(session.status == .notSaving)
         type("water", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         #expect(session.choose(try #require(session.suggestions.first)) == "水")
         #expect(session.status != .notSaving, "said once")
     }
@@ -235,7 +256,7 @@ struct KeyboardSessionTests {
         collector.failure = Broken()
         let session = session()
         type("friend", into: session)
-        await session.pendingTranslation?.value
+        await session.pendingSuggestions?.value
         #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
         #expect(session.status == .notSaving)
         #expect(session.lastCollection == nil)

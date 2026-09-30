@@ -1,6 +1,7 @@
 import Foundation
 
-/// The keyboard's suggestion: the translation of what was typed (004-keyboard-translate-and-capture FR-006).
+/// One suggestion in the keyboard's bar: the translation of what was typed, or a dictionary word
+/// whose definition matches it (004-keyboard-translate-and-capture FR-006).
 public struct Suggestion: Identifiable, Equatable, Sendable {
     public var id: String { text }
     /// What is inserted.
@@ -13,4 +14,8 @@ public struct Suggestion: Identifiable, Equatable, Sendable {
     public let definitions: [String]
     /// A word already in the list (FR-017).
     public let familiarity: Familiarity?
+
+    func withFamiliarity(_ familiarity: Familiarity?) -> Suggestion {
+        Suggestion(text: text, reading: reading, gloss: gloss, definitions: definitions, familiarity: familiarity)
+    }
 }
