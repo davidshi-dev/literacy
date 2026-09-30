@@ -6,7 +6,7 @@ before anything else, and D3 before D4.
 
 | # | Where | Check | Expected | Covers | Result |
 |---|---|---|---|---|---|
-| D0 | Phone | Install over the current build, open the app, open To Learn | Every earlier word and its examples are there, counts unchanged | FR-020, SC-008 | Open |
+| D0 | Phone | Install over the current build, open the app, open To Learn | Every earlier word and its examples are there, counts unchanged | FR-020, SC-008 | Phone ✓ |
 | D1 | Phone | Add the keyboard, allow Full Access, type "where is the station" in Notes | A Chinese translation with pinyin appears within 2 s and is inserted on tap | FR-006, SC-010 | Open |
 | D2 | Phone | Use it for a minute; note whether the system ever kills it | Appears in < 1 s; suggestions update < 0.2 s per key; no crash or blank keyboard | SC-004, SC-005 | Open |
 | D3 | Phone | Type "train station"; tap 火车站; open the app | 火车站 in To Learn, sighting shows the word, pinyin, "train station", keyboard marker; word found and inserted in < 10 s | FR-015, FR-016, FR-021, SC-001 | Open |

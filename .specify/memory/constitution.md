@@ -1,6 +1,12 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.2.0 → 4.3.0, 2026-09-30, owner-approved, 004-keyboard-translate-and-capture)
+- Principle I: a keyboard sighting keeps the text typed and the text inserted (with its reading); it
+  kept only the typed text. The inserted text is what the user chose, and it is the example the To
+  Learn list shows for the word. Nothing else typed is persisted.
+- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture FR-016, FR-024.
+
 Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-feature-reports)
 - Principle I: a report the user files (bug, feature or word) always carries the capture showing:
   the translated view, the original screenshot and the recognized passages with translations and
@@ -50,7 +56,8 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
   passage text and a cropped image of the passage region; a keyboard sighting keeps only the
-  text typed to produce the word. Nothing else captured or typed is persisted.
+  text typed to produce the word and the text inserted for it. Nothing else captured or typed is
+  persisted.
 - Users MUST be able to delete any entry together with all its sightings.
 
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
@@ -136,4 +143,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.2.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
+**Version**: 4.3.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
