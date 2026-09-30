@@ -50,15 +50,16 @@ struct EntryDetailView: View {
                                 .frame(maxHeight: 120).clipShape(.rect(cornerRadius: 6))
                         }
                         HStack {
-                            Text(occasion.text)
+                            Text(occasion.text).fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)")
                         }
                         if let reading = occasion.reading ?? derivedReading(occasion.text) {
                             Text(reading).font(.subheadline).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         if let translation = occasion.translation {
-                            Text(translation).font(.subheadline)
+                            Text(translation).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                         }
                         if let reporter {
                             Button("Report a mistake", systemImage: "exclamationmark.bubble") {

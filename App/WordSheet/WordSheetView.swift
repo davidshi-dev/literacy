@@ -23,7 +23,7 @@ struct WordSheetView: View {
             List {
                 Section {
                     HStack {
-                        Text(model.passage.text).font(.title3)
+                        Text(model.passage.text).font(.title3).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         SpeakButton(services: services, text: model.passage.text, id: "passage")
                     }
