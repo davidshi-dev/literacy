@@ -55,6 +55,8 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 - [x] T023 `tools/spec_coverage.py`; `swift test`; build the app and the extension from the worktree
 - [x] T024 Update `docs/backlog.md` (share-sheet entry no longer blocked) and `docs/vision.md` if they mention the block
 - [x] T026 Constitution principle I amended (4.3.0, owner-approved): a keyboard sighting keeps the typed text and the inserted text
+- [x] T027 [US1] `KeyboardLayout` (pages, rows, `#+=`/`123`/`ABC` switching) in LiteracyKit with tests; `KeyboardView` renders it (FR-003)
+- [x] T034 [US1] Replace the bar's sideways scroll with an arrow that opens a list of all suggestions over the keys (FR-029)
 - [ ] T025 Run the device checks D0–D13 in `quickstart.md` on the phone (open until run)
 
 ## Dependencies

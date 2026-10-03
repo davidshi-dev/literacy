@@ -30,7 +30,7 @@ dictionary matches; automatic collection; space extends the composition and retu
 
 - Secure fields and apps that block custom keyboards → the system keyboard is used.
 - Composition abandoned → uncommitted text discarded; words already inserted stay collected.
-- Numbers and symbols come from a layer that inserts them directly.
+- Numbers and symbols come from pages that insert them directly (numbers, then the `#+=` symbols page).
 - App and keyboard save at once → both succeed; the word is stored once.
 - Translation data for the pair not installed, or translation fails → the bar says so, dictionary
   matches are still suggested, and the typed text can still be inserted.
@@ -42,7 +42,10 @@ dictionary matches; automatic collection; space extends the composition and retu
 
 - **FR-001**: A custom keyboard usable wherever the system allows third-party keyboards.
 - **FR-003**: QWERTY letters, shift, delete (repeats on hold), space, return, numbers/symbols,
-  next-keyboard key.
+  next-keyboard key. As on the system keyboard, the numbers page (`123`) has a `#+=` key at the left
+  of its bottom letter row that opens a second symbols page (`[ ] { } # % ^ * + = _ \ | ~ < > € £ ¥ •`,
+  then `. , ? ! '`), whose matching key is `123` and goes back to the numbers page; `ABC` returns to
+  the letters from the numbers page.
 - **FR-004**: Typed letters stay in a composition bar until a suggestion or the text is inserted.
 - **FR-005**: Uses the current native and learning language; follows a change the next time the
   keyboard appears.
@@ -52,6 +55,11 @@ dictionary matches; automatic collection; space extends the composition and retu
 - **FR-028**: The keyboard looks like the system keyboard: the same key shapes, spacing, colours in
   light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys where
   the typed text and the suggestions sit side by side, divided by thin lines.
+- **FR-029**: The bar shows the suggestions that fit and never scrolls sideways. While there are
+  suggestions, an arrow at its far right opens a list of all of them in place of the keys, without making
+  the keyboard taller; the arrow then points back up and closes it. Tapping a suggestion in the
+  list inserts it and closes the list, long-press shows its definitions as in FR-008, and the list also
+  closes when the bar is empty.
 
 **Suggestions**
 

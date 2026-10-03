@@ -15,15 +15,23 @@ struct KeyboardView: View {
     let nextKeyboard: (() -> Void)?
 
     @State private var pressed: PressedKey?
+    @State private var bar = SuggestionBarState()
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
-                    SuggestionBar(session: session, feedback: feedback, apply: apply)
+                    SuggestionBar(session: session, feedback: feedback, apply: apply, state: bar)
                         .frame(height: 36)
-                    KeyGrid(session: session, feedback: feedback, apply: apply, nextKeyboard: nextKeyboard,
-                            pressed: $pressed)
+                    ZStack {
+                        // Kept while the list is open, so the page and shift survive.
+                        KeyGrid(session: session, feedback: feedback, apply: apply, nextKeyboard: nextKeyboard,
+                                pressed: $pressed)
+                            .opacity(bar.expanded ? 0 : 1).allowsHitTesting(!bar.expanded)
+                        if bar.expanded {
+                            SuggestionList(session: session, feedback: feedback, apply: apply, state: bar)
+                        }
+                    }
                 }
                 if let pressed { KeyPopup(key: pressed, width: geometry.size.width) }
             }
@@ -36,11 +44,14 @@ struct KeyboardView: View {
 
 /// The system keyboard's colours, light and dark.
 private enum KeyColor {
-    static let letter = dynamic(light: .white, dark: UIColor(white: 1, alpha: 0.3))
-    /// White like the letters in light appearance, as the system's are.
-    static let special = dynamic(light: .white, dark: UIColor(white: 1, alpha: 0.15))
-    static let popup = dynamic(light: .white, dark: UIColor(white: 0.42, alpha: 1))
-    static let shadow = Color.black.opacity(0.15)
+    /// Every key, letter or function, is one colour in the system keyboard.
+    static let key = dynamic(light: .white, dark: UIColor(white: 0.24, alpha: 1))
+    /// The shift key while it is on: a light key.
+    static let active = dynamic(light: .white, dark: UIColor(white: 0.9, alpha: 1))
+    static let activeLabel = Color.black
+    static let pressed = dynamic(light: .white, dark: UIColor(white: 0.34, alpha: 1))
+    static let popup = dynamic(light: .white, dark: UIColor(white: 0.26, alpha: 1))
+    static let shadow = dynamic(light: UIColor(white: 0, alpha: 0.15), dark: .clear)
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
@@ -49,44 +60,87 @@ private enum KeyColor {
 
 // MARK: - Bar
 
-/// The typed text first, then the suggestions, divided by thin lines, as the system's bar is
-/// (FR-004, FR-006, FR-008, FR-017).
+/// What the bar and the list of all suggestions share: whether the list is open, the definitions on
+/// show, and the "+N new" note after an insert.
+@MainActor @Observable
+private final class SuggestionBarState {
+    var expanded = false
+    var definitionsOf: Suggestion?
+    var newWords: Int?
+
+    func insert(_ suggestion: Suggestion, session: KeyboardSession, feedback: KeyFeedback,
+                apply: (KeyboardSession.HostEdit) -> Void) {
+        feedback.tap()
+        apply(.insert(session.choose(suggestion)))
+        definitionsOf = nil
+        expanded = false
+        guard let collected = session.lastCollection, collected.new > 0 else { return }
+        newWords = collected.new
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            newWords = nil
+        }
+    }
+}
+
+/// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is;
+/// an arrow at the right opens the list of all of them (FR-004, FR-006, FR-008, FR-017, FR-029).
 private struct SuggestionBar: View {
     let session: KeyboardSession
     let feedback: KeyFeedback
     let apply: (KeyboardSession.HostEdit) -> Void
-
-    @State private var definitionsOf: Suggestion?
-    @State private var newWords: Int?
+    let state: SuggestionBarState
 
     var body: some View {
-        if let definitionsOf {
+        if let definitionsOf = state.definitionsOf {
             ScrollView {
                 Text(definitionsOf.definitions.joined(separator: "; "))
                     .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
             }
             .contentShape(Rectangle())
-            .onTapGesture { self.definitionsOf = nil }
+            .onTapGesture { state.definitionsOf = nil }
         } else if session.composition.isEmpty {
             Text("Type in your language").font(.callout).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear { state.expanded = false }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    typed
-                    ForEach(session.suggestions) { suggestion in
-                        divider
-                        item(suggestion)
+            HStack(spacing: 0) {
+                // An overlay, so the items' widths never widen the keyboard past the screen.
+                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: 0) {
+                            typed
+                            if !state.expanded { suggestionItems }
+                        }
                     }
-                    if session.status == .translating {
-                        divider
-                        ProgressView().padding(.horizontal, 16)
-                    } else if let note {
-                        divider
-                        Text(note).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
+                    .clipped()
+                if !session.suggestions.isEmpty {
+                    Button { state.expanded.toggle() } label: {
+                        Image(systemName: state.expanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
+                            .frame(width: 44).frame(maxHeight: .infinity).contentShape(Rectangle())
                     }
+                    .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var suggestionItems: some View {
+        ForEach(session.suggestions) { suggestion in
+            divider
+            SuggestionCell(suggestion: suggestion,
+                           insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
+                           showDefinitions: { state.definitionsOf = suggestion })
+                .padding(.horizontal, 14).frame(minWidth: 90, maxWidth: 240, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        if session.status == .translating {
+            divider
+            ProgressView().padding(.horizontal, 16)
+        } else if let note {
+            divider
+            Text(note).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
         }
     }
 
@@ -98,32 +152,9 @@ private struct SuggestionBar: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 feedback.tap()
+                state.expanded = false
                 apply(session.returnKey())
             }
-    }
-
-    private func item(_ suggestion: Suggestion) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 4) {
-                Text(suggestion.text).font(.system(size: 18)).lineLimit(1)
-                if let familiarity = suggestion.familiarity {
-                    Text("\(familiarity.rawValue)").font(.caption2).padding(.horizontal, 4)
-                        .background(.tint.opacity(0.25), in: Capsule())
-                }
-            }
-            if let detail = detail(suggestion) {
-                Text(detail).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-        .padding(.horizontal, 14).frame(minWidth: 90, maxWidth: 240, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture { insert(suggestion) }
-        .onLongPressGesture { if !suggestion.definitions.isEmpty { definitionsOf = suggestion } }
-    }
-
-    private func detail(_ suggestion: Suggestion) -> String? {
-        let parts = [suggestion.reading, suggestion.gloss].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var divider: some View {
@@ -131,24 +162,69 @@ private struct SuggestionBar: View {
     }
 
     private var note: String? {
-        if let newWords { return "+\(newWords) new" }
+        if let newWords = state.newWords { return "+\(newWords) new" }
         return switch session.status {
         case .ready, .translating: nil
         case .translationUnavailable: "Translation isn't available"
         case .notSaving: "Not saving words: allow Full Access in Settings"
         }
     }
+}
 
-    private func insert(_ suggestion: Suggestion) {
-        feedback.tap()
-        apply(.insert(session.choose(suggestion)))
-        definitionsOf = nil
-        guard let collected = session.lastCollection, collected.new > 0 else { return }
-        newWords = collected.new
-        Task {
-            try? await Task.sleep(for: .seconds(1.5))
-            newWords = nil
+/// Every suggestion, in a grid that scrolls up and down, in place of the keys (FR-029).
+private struct SuggestionList: View {
+    let session: KeyboardSession
+    let feedback: KeyFeedback
+    let apply: (KeyboardSession.HostEdit) -> Void
+    let state: SuggestionBarState
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 0)], spacing: 0) {
+                ForEach(session.suggestions) { suggestion in
+                    SuggestionCell(suggestion: suggestion, truncates: false,
+                                   insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
+                                   showDefinitions: { state.definitionsOf = suggestion })
+                        .padding(.horizontal, 8).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(Rectangle())
+                }
+            }
         }
+        .scrollEdgeEffectHidden(true, for: .all)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// One suggestion: its text, how familiar it is, and its reading and meaning. Taps insert it and a
+/// long-press shows its definitions (FR-008).
+private struct SuggestionCell: View {
+    let suggestion: Suggestion
+    /// The bar cuts long text short; the list shows all of it.
+    var truncates = true
+    let insert: () -> Void
+    let showDefinitions: () -> Void
+
+    var body: some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 4) {
+                Text(suggestion.text).font(.system(size: 18)).lineLimit(truncates ? 1 : nil)
+                if let familiarity = suggestion.familiarity {
+                    Text("\(familiarity.rawValue)").font(.caption2).padding(.horizontal, 4)
+                        .background(.tint.opacity(0.25), in: Capsule())
+                }
+            }
+            if let detail {
+                Text(detail).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(truncates ? 1 : nil)
+            }
+        }
+        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .onTapGesture(perform: insert)
+        .onLongPressGesture { if !suggestion.definitions.isEmpty { showDefinitions() } }
+    }
+
+    private var detail: String? {
+        let parts = [suggestion.reading, suggestion.gloss].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -169,14 +245,12 @@ private struct KeyGrid: View {
     let nextKeyboard: (() -> Void)?
     @Binding var pressed: PressedKey?
 
-    private enum Layer { case letters, numbers }
-
-    @State private var layer = Layer.letters
+    @State private var page = KeyboardLayout.Page.letters
     @State private var shifted = false
 
     var body: some View {
         VStack(spacing: 11) {
-            if layer == .letters { letterRows } else { numberRows }
+            if page == .letters { letterRows } else { numberRows }
             bottomRow
         }
         .padding(.horizontal, 6)
@@ -198,11 +272,11 @@ private struct KeyGrid: View {
 
     private var numberRows: some View {
         VStack(spacing: 11) {
-            symbols("1234567890")
-            symbols("-/:;()$&@\"")
+            symbols(page.rows[0])
+            symbols(page.rows[1])
             HStack(spacing: 14) {
-                Spacer().frame(width: 45)
-                symbols(".,?!'")
+                special(text: page.switchKeyLabel) { page = page.switchKey }.frame(width: 45)
+                symbols(page.rows[2])
                 delete
             }
         }
@@ -210,10 +284,10 @@ private struct KeyGrid: View {
 
     private var bottomRow: some View {
         HStack(spacing: 6) {
-            special(text: layer == .letters ? "123" : "ABC") { layer = layer == .letters ? .numbers : .letters }
+            special(text: page.bottomKeyLabel) { page = page.bottomKeyTarget }
                 .frame(width: 93)
             if let nextKeyboard { special(symbol: "globe", action: nextKeyboard).frame(width: 44) }
-            KeyTouch(kind: .letter, pressedKind: .special, feedback: feedback, pressed: $pressed,
+            KeyTouch(feedback: feedback, pressed: $pressed,
                      action: { if let edit = session.space() { apply(edit) } }) {
                 Color.clear
             }
@@ -223,7 +297,7 @@ private struct KeyGrid: View {
     }
 
     private var shift: some View {
-        KeyTouch(kind: shifted ? .letter : .special, pressedKind: shifted ? .special : .letter, feedback: feedback,
+        KeyTouch(active: shifted, feedback: feedback,
                  pressed: $pressed, action: { shifted.toggle() }) {
             Image(systemName: shifted ? "shift.fill" : "shift").font(.system(size: 17))
         }
@@ -239,7 +313,7 @@ private struct KeyGrid: View {
         HStack(spacing: 6) {
             ForEach(Array(letters), id: \.self) { letter in
                 let text = shifted ? letter.uppercased() : String(letter)
-                KeyTouch(kind: .letter, pressedKind: .letter, feedback: feedback, pressed: $pressed, popup: text,
+                KeyTouch(feedback: feedback, pressed: $pressed, popup: text,
                          action: {
                     session.type(text)
                     shifted = false
@@ -254,7 +328,7 @@ private struct KeyGrid: View {
     private func symbols(_ characters: String) -> some View {
         HStack(spacing: 6) {
             ForEach(Array(characters), id: \.self) { character in
-                KeyTouch(kind: .letter, pressedKind: .letter, feedback: feedback, pressed: $pressed,
+                KeyTouch(feedback: feedback, pressed: $pressed,
                          popup: String(character), action: {
                     session.symbol(String(character)).forEach(apply)
                 }) {
@@ -266,25 +340,22 @@ private struct KeyGrid: View {
     }
 
     private func special(symbol: String, action: @escaping () -> Void) -> some View {
-        KeyTouch(kind: .special, pressedKind: .letter, feedback: feedback, pressed: $pressed, action: action) {
+        KeyTouch(feedback: feedback, pressed: $pressed, action: action) {
             Image(systemName: symbol).font(.system(size: 18))
         }
     }
 
     private func special(text: String, action: @escaping () -> Void) -> some View {
-        KeyTouch(kind: .special, pressedKind: .letter, feedback: feedback, pressed: $pressed, action: action) {
+        KeyTouch(feedback: feedback, pressed: $pressed, action: action) {
             Text(text).font(.system(size: 17))
         }
     }
 }
 
-/// A key: 5 pt corners, a 1 pt shadow under it, and a colour that changes while it is held.
+/// A key: 5 pt corners, no shadow (the system keyboard has none), and a colour that changes while it is held.
 /// Runs `action` with feedback the moment a finger lands.
 private struct KeyTouch<Label: View>: View {
-    enum Kind { case letter, special }
-
-    let kind: Kind
-    let pressedKind: Kind
+    var active = false
     let feedback: KeyFeedback
     @Binding var pressed: PressedKey?
     var popup: String?
@@ -296,10 +367,9 @@ private struct KeyTouch<Label: View>: View {
 
     var body: some View {
         label()
-            .foregroundStyle(.primary)
+            .foregroundStyle(active ? KeyColor.activeLabel : Color.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(color(down ? pressedKind : kind), in: RoundedRectangle(cornerRadius: 9))
-            .shadow(color: KeyColor.shadow, radius: 0, x: 0, y: 1)
+            .background(down ? KeyColor.pressed : active ? KeyColor.active : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeyboardView.space)) } action: { frame = $0 }
             .gesture(DragGesture(minimumDistance: 0)
@@ -315,8 +385,6 @@ private struct KeyTouch<Label: View>: View {
                     pressed = nil
                 })
     }
-
-    private func color(_ kind: Kind) -> Color { kind == .letter ? KeyColor.letter : KeyColor.special }
 }
 
 /// Delete, repeating while held (FR-003).
@@ -330,8 +398,7 @@ private struct DeleteKey: View {
         Image(systemName: "delete.left").font(.system(size: 18))
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(down ? KeyColor.letter : KeyColor.special, in: RoundedRectangle(cornerRadius: 9))
-            .shadow(color: KeyColor.shadow, radius: 0, x: 0, y: 1)
+            .background(down ? KeyColor.pressed : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in

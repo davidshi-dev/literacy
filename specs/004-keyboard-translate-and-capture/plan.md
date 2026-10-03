@@ -42,7 +42,7 @@ screenshots.
 
 ## Layout
 
-- `Packages/LiteracyKit/Sources/LiteracyKit/Keyboard/`: `KeyboardSession`, `Suggestion`.
+- `Packages/LiteracyKit/Sources/LiteracyKit/Keyboard/`: `KeyboardSession`, `KeyboardLayout`, `Suggestion`.
 - `Dictionary/`: `CEDICTDictionary.words(meaning:limit:)`; `DictionaryFile` finds the one bundled copy; the dictionary lives in the `LiteracyDictionary`
   target, linked by the keyboard only, and the app opens it from the extension's bundle.
 - `Translation/`: `TextTranslating`; `AppleTranslator` conforms.
