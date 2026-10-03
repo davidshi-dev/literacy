@@ -83,16 +83,17 @@ struct RootView: View {
     @ViewBuilder private var capture: some View {
         switch router.state {
         case .showing(let capture):
-            TranslatedScreenView(capture: capture, services: services, onClose: router.close)
+            TranslatedScreenView(capture: capture, services: services,
+                                 onClose: { router.close() }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
             ContentUnavailableView {
                 Label("Couldn't read that screenshot", systemImage: "photo.badge.exclamationmark")
             } actions: {
-                Button("Close", action: router.close)
+                Button("Close") { router.close() }
             }
         case .none:
-            ToLearnListView(services: services)
+            ToLearnListView(services: services, captureWords: router.listWords)
         }
     }
 }

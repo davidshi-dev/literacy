@@ -373,7 +373,7 @@ public final class CaptureSession {
             do {
                 var summary = try await store.collect(occasions, language: language, native: native)
                 if let earlier = self.summary {
-                    summary = CollectionSummary(words: earlier.words + summary.words, new: earlier.new + summary.new)
+                    summary = earlier.merged(with: summary)
                 }
                 self.summary = summary
                 telemetry.collected(summary)

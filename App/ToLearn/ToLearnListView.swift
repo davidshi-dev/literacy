@@ -35,6 +35,7 @@ struct ToLearnListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if scope != nil { captureBanner }
                 Picker("Familiarity", selection: $familiarity) {
                     Text("All").tag(Familiarity?.none)
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag(Optional($0)) }
@@ -42,7 +43,6 @@ struct ToLearnListView: View {
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
                 NoVoiceNotice(services: services)
-                if scope != nil { captureBanner }
 
                 ForEach(items) { item in
                     NavigationLink {
