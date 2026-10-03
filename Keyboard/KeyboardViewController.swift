@@ -9,6 +9,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        KeyboardFrames.appearing()
         let defaults = hasFullAccess ? AppGroup.defaults : .standard
         show(KeyboardServices.makeSession(hasFullAccess: hasFullAccess),
              feedback: KeyFeedback(haptics: KeyboardSettingsStore(defaults: defaults).haptics))

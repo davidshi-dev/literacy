@@ -38,3 +38,11 @@ active, so it shows words collected meanwhile.
 
 **R8 Memory.** Keyboard extensions have a small limit. The dictionary is opened read-only and is
 memory-mapped; the segmenter runs on the translation, off the main thread. D2 measures peak memory.
+
+**R10 Typing-feel measurements (T035).** `KeyboardSignposts` (LiteracyKit) marks three intervals in the
+`com.davidshi.literacy.keyboard` / `typing` signpost category: `TouchToRedraw` (finger lands to the next
+frame, a display-link tick), `AppearToTouchable` (`viewWillAppear` to the keys on screen) and
+`PauseToSuggestion` (the 1 s pause ends to the suggestions published). No phone numbers are recorded
+here: the simulator's timings say nothing about the phone and Instruments can't be run on a device from
+this environment. The before and after figures come from D21. Which keys the system keyboard enters on
+landing and on lifting is a device observation: to be recorded in D20.

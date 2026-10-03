@@ -134,6 +134,9 @@ public final class KeyboardSession {
         pendingSuggestions = Task {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
+            let signposts = KeyboardSignposts.signposter
+            let interval = signposts.beginInterval("PauseToSuggestion")
+            defer { signposts.endInterval("PauseToSuggestion", interval) }
             async let translated = Self.translation(of: typed, with: translator)
             // Off the main thread: the lookup and the splitting are CPU work.
             let words: [WordToken] = wordCount > Self.maxLookupWords ? [] : await Task.detached {

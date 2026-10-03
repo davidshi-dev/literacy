@@ -38,6 +38,7 @@ struct KeyboardView: View {
             }
             .coordinateSpace(name: Self.space)
             .transaction { $0.animation = nil }
+            .onAppear { KeyboardFrames.keysShown() }
         }
     }
 }
@@ -393,6 +394,7 @@ private struct KeyTouch<Label: View>: View {
                     guard !down else { return }
                     down = true
                     hold.press()
+                    KeyboardFrames.touchLanded()
                     feedback.tap()
                     if let popup { pressed = PressedKey(text: popup, frame: frame) }
                     // After the next frame, so the key and bubble draw before the typing work runs.
