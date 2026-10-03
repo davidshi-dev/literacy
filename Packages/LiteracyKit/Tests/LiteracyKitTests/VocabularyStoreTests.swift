@@ -34,7 +34,7 @@ struct CollectTests {
     @Test func createsEntriesWithDefaultsAndOneSighting() async throws {
         let occasion = Words.occasion([Words.weather, Words.today], text: "今天天气很好")
         let summary = try await store.collect([occasion])
-        #expect(summary == CollectionSummary(words: 2, new: 2))
+        #expect(summary == CollectionSummary(wordTexts: ["天气", "今天"], newTexts: ["天气", "今天"]))
         let entry = try #require(try store.entry(for: "天气"))
         #expect(entry.language == "zh-Hans")
         #expect(entry.readings == Words.weather.readings)
@@ -64,7 +64,7 @@ struct CollectTests {
         try await store.collect([Words.occasion([Words.weather])])
         try store.setFamiliarity(.fullyFamiliar, for: try #require(try store.entry(for: "天气")))
         let summary = try await store.collect([Words.occasion([Words.weather, Words.today], at: 2_000)])
-        #expect(summary == CollectionSummary(words: 2, new: 1))
+        #expect(summary == CollectionSummary(wordTexts: ["天气", "今天"], newTexts: ["今天"]))
         let entry = try #require(try store.entry(for: "天气"))   // collection saved from the worker's context
         #expect(entry.sightingCount == 2)
         #expect(entry.occasions.count == 2)
@@ -79,15 +79,23 @@ struct CollectTests {
 
     @Test func wordInTwoPassagesIsTwoSightings() async throws {
         let summary = try await store.collect([Words.occasion([Words.weather]), Words.occasion([Words.weather, Words.today])])
-        #expect(summary == CollectionSummary(words: 2, new: 2))
+        #expect(summary == CollectionSummary(wordTexts: ["天气", "今天"], newTexts: ["天气", "今天"]))
         #expect(try store.entry(for: "天气")?.sightingCount == 2)
+    }
+
+    @Test func mergedSummariesCountAWordOnce() {
+        let first = CollectionSummary(wordTexts: ["天气", "今天"], newTexts: ["天气"])
+        let second = CollectionSummary(wordTexts: ["今天", "咖啡"], newTexts: ["咖啡"])
+        let merged = first.merged(with: second)
+        #expect(merged.wordTexts == ["天气", "今天", "咖啡"] && merged.newTexts == ["天气", "咖啡"])
+        #expect(merged.words == 3 && merged.new == 2)
     }
 
     @Test func skipsWordsWithoutReadingsOrNotChinese() async throws {
         let noEntry = WordToken(text: "嗯嗯", readings: [])
         let latin = Words.token("iPhone")
         let summary = try await store.collect([Words.occasion([noEntry, latin])])
-        #expect(summary == CollectionSummary(words: 0, new: 0))
+        #expect(summary == CollectionSummary(wordTexts: [], newTexts: []))
         #expect(try store.count() == 0)
         #expect(try store.occasionCount() == 0)
     }
@@ -96,7 +104,7 @@ struct CollectTests {
         let occasion = Words.occasion([Words.weather])
         try await store.collect([occasion])
         let summary = try await store.collect([occasion])
-        #expect(summary == CollectionSummary(words: 0, new: 0))
+        #expect(summary == CollectionSummary(wordTexts: [], newTexts: []))
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
 
@@ -104,7 +112,7 @@ struct CollectTests {
         let same = "今天天气很好"
         try await store.collect([Words.occasion([Words.weather], text: same)])
         let summary = try await store.collect([Words.occasion([Words.weather], text: same, at: 2_000)])   // new capture, same text
-        #expect(summary == CollectionSummary(words: 0, new: 0))
+        #expect(summary == CollectionSummary(wordTexts: [], newTexts: []))
         #expect(try store.occasionCount() == 1)
         #expect(try store.entry(for: "天气")?.sightingCount == 1)
     }
@@ -293,7 +301,7 @@ struct KeyboardSightingTests {
     @Test func screenshotPassagesStillSkipTextAlreadyInTheList() async throws {
         try await store.collect([inserted("今天天气", typed: "x", words: [Words.today])])
         let summary = try await store.collect([Words.occasion([Words.today], text: "今天天气")])
-        #expect(summary == CollectionSummary(words: 0, new: 0))
+        #expect(summary == CollectionSummary(wordTexts: [], newTexts: []))
     }
 
     @Test func familiaritiesForWordsInTheList() async throws {

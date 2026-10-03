@@ -126,15 +126,27 @@ public struct NewOccasion: Sendable {
     }
 }
 
+/// What a collection touched, as word texts so a list can be filtered to them (001 FR-060). The counts
+/// are derived, so merging two summaries by union never counts a word twice.
 public struct CollectionSummary: Equatable, Sendable {
-    /// Distinct words collected.
-    public let words: Int
-    /// Entries created.
-    public let new: Int
+    /// Every distinct word the collection linked to a sighting.
+    public let wordTexts: Set<String>
+    /// The words of `wordTexts` that had no entry before.
+    public let newTexts: Set<String>
 
-    public init(words: Int, new: Int) {
-        self.words = words
-        self.new = new
+    /// Distinct words collected.
+    public var words: Int { wordTexts.count }
+    /// Entries created.
+    public var new: Int { newTexts.count }
+
+    public init(wordTexts: Set<String>, newTexts: Set<String>) {
+        self.wordTexts = wordTexts
+        self.newTexts = newTexts
+    }
+
+    /// Both collections' words together; a word in both counts once, and is new if either created it.
+    public func merged(with other: CollectionSummary) -> CollectionSummary {
+        CollectionSummary(wordTexts: wordTexts.union(other.wordTexts), newTexts: newTexts.union(other.newTexts))
     }
 }
 

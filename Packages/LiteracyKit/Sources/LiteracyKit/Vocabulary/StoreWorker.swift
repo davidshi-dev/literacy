@@ -23,7 +23,7 @@ actor StoreWorker {
         })).map { ($0.text, $0) })
 
         var touched = Set<String>()
-        var created = 0
+        var created = Set<String>()
         // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
         for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
@@ -40,14 +40,14 @@ actor StoreWorker {
                                        readings: word.readings, createdAt: new.capturedAt)
                     modelContext.insert(entry)
                     entries[word.text] = entry
-                    created += 1
+                    created.insert(word.text)
                 }
                 modelContext.link(entry, occasion)
                 touched.insert(word.text)
             }
         }
         try modelContext.save()
-        return CollectionSummary(words: touched.count, new: created)
+        return CollectionSummary(wordTexts: touched, newTexts: created)
     }
 
     /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation only.

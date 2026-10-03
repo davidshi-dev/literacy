@@ -43,7 +43,7 @@ final class FakeKeyboardCollector: KeyboardCollecting {
     func collect(_ occasion: NewOccasion) async throws -> CollectionSummary {
         if let failure { throw failure }
         collected.append(occasion)
-        return CollectionSummary(words: occasion.words.count, new: occasion.words.count)
+        return CollectionSummary(wordTexts: Set(occasion.words.map(\.text)), newTexts: Set(occasion.words.map(\.text)))
     }
 
     func familiarities(for words: [String]) -> [String: Familiarity] { known.filter { words.contains($0.key) } }
@@ -481,7 +481,7 @@ struct StoreKeyboardCollectorTests {
         let collector = StoreKeyboardCollector(store: store, language: Words.chinese, native: "en")
         let occasion = NewOccasion(text: "天气", translation: "weather", cropJPEG: nil, origin: .keyboard,
                                    words: [Words.weather])
-        #expect(try await collector.collect(occasion) == CollectionSummary(words: 1, new: 1))
+        #expect(try await collector.collect(occasion) == CollectionSummary(wordTexts: ["天气"], newTexts: ["天气"]))
         try store.setFamiliarity(.confident, for: try #require(try store.entry(for: "天气")))
         #expect(collector.familiarities(for: ["天气", "别的"]) == ["天气": .confident])
     }

@@ -8,19 +8,22 @@ import Translation
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
+    /// Closes the capture and shows To Learn with only these new words (001 FR-060).
+    let onShowNew: ([String]) -> Void
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
     @State private var showOriginal = false
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
-    @State private var showSummary = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
-    init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void) {
+    init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void,
+         onShowNew: @escaping ([String]) -> Void) {
         self.services = services
         self.onClose = onClose
+        self.onShowNew = onShowNew
         model = capture.session
         receivedAt = capture.receivedAt
     }
@@ -67,30 +70,37 @@ struct TranslatedScreenView: View {
             await LanguagePackRow.prepare(session)
             await model.retranslate()
         }
-        .task(id: model.summary) {
-            guard model.summary != nil else { return }
-            withAnimation { showSummary = true }
-            try? await Task.sleep(for: .seconds(4))
-            withAnimation { showSummary = false }
-        }
         .sheet(item: $selected) { passage in
             WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView)
                 .presentationDetents([.medium, .large])
         }
     }
 
-    /// "12 words · 3 new" for a few seconds once collection finishes (001-screenshot-translate-and-capture FR-027); never blocks taps.
+    /// "12 words · 3 new" once collection finishes (001 FR-027). It stays while the capture is open so it can be
+    /// tapped (FR-060, SC-019): a tap opens To Learn with the new words. Taps elsewhere pass through its margin.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
-        } else if showSummary, let summary = model.summary, summary.words > 0 {
-            Label("\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new",
-                  systemImage: "text.badge.plus")
-                .font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.regularMaterial, in: .capsule).padding()
                 .allowsHitTesting(false)
-                .transition(.opacity)
+        } else if let summary = model.summary, summary.words > 0 {
+            let label = "\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new"
+            let chip = Label(label, systemImage: "text.badge.plus")
+                .font(.footnote).padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(.regularMaterial, in: .capsule)
+                .contentShape(.capsule)
+            Group {
+                if summary.new > 0 {
+                    Button { onShowNew(summary.newTexts.sorted()) } label: { chip }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(label.replacingOccurrences(of: " · ", with: ", "))
+                        .accessibilityHint("Opens To Learn with the new words")
+                } else {
+                    chip.allowsHitTesting(false)
+                }
+            }
+            .padding(.horizontal).padding(.bottom, 4)
         }
     }
 
