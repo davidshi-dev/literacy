@@ -66,3 +66,13 @@ separate package targets whose dependencies run one way (modes depend on `Keyboa
 
 **R15 Hold space.** The system keyboard's own hold-space gesture is the cursor trackpad, which custom
 keyboards don't get, so the hold is free. 0.4 s matches the system's long-press feel; D-check tunes it.
+
+**R16 Licence check (T046).** The `1.17.0-pack.9.1.0` xcframework merges librime, the octagram, Lua and
+predict plugins (all BSD-3-Clause) and vcpkg libraries: LevelDB, glog, gflags, darts-clone (BSD),
+marisa-trie (BSD-2-Clause OR LGPL-2.1+; we take BSD-2), OpenCC (Apache-2.0), yaml-cpp, RapidJSON, Lua,
+TCLAP (MIT) and Boost. Every one allows commercial release, so no custom build is needed. There is no
+build option that leaves the plugins out; they are linked but unused.
+
+**R17 Size (T045).** The iOS device slice of `librime.a` is 14.7 MB before dead-stripping; the zip is 19.3 MB.
+The target links `c++` (`linkerSettings`) because the static library doesn't. `swift test` links and runs
+it on the macOS slice, so the engine is tested from the command line.
