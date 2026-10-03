@@ -113,5 +113,6 @@ struct StandInLanguage: LearningLanguage {
     func isLearnable(_ word: WordToken) -> Bool { true }
     func matches(query: String, text: String, readings: [Reading]) -> Bool { text.contains(query) }
     func gloss(for text: String, native: Locale.Language) -> String? { nil }
+    func words(meaning: String, limit: Int) -> [WordToken] { [] }
     func sentenceReading(of text: String, words: [WordToken]) -> String? { nil }
 }

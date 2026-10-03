@@ -6,7 +6,7 @@ import Observation
 /// Screens read names from here so nothing in the app says "Chinese" or "English" directly.
 @MainActor @Observable
 final class LanguageSettings {
-    private let store = LanguageSettingsStore(defaults: .standard)
+    private let store = LanguageSettingsStore(defaults: AppGroup.defaults)
     private(set) var pair: LanguagePair
     private(set) var language: any LearningLanguage
     /// The native language was unsupported and reset to English; shown once in Languages.
@@ -15,8 +15,13 @@ final class LanguageSettings {
     }
 
     init() throws {
+        store.adopt(from: .standard)
         pair = store.pair
-        language = try LearningLanguages.load(store.pair.learning)
+        // The app carries no dictionary of its own: it opens the keyboard extension's copy.
+        guard let dictionary = DictionaryFile.url(inPlugIns: Bundle.main.builtInPlugInsURL) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary)
         fellBack = store.fellBack
     }
 

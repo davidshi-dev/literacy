@@ -6,12 +6,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// 009-capture-card: the same capture as the overlay (`CaptureSession`), shown as a card over the app the
-/// screenshot came from instead of bringing literacy to the front. The card appears once the
+/// screenshot came from instead of bringing Literacy to the front. The card appears once the
 /// passages are prepared (crops, text, reading) and fills in translations as they arrive via
 /// `CaptureCardSnippetIntent.reload()`.
 struct TranslateScreenshotCardIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Screenshot (Card)"
-    static let description = IntentDescription("Shows the translation as a card over the current app, without opening literacy.")
+    static let description = IntentDescription("Shows the translation as a card over the current app, without opening Literacy.")
     /// Starts in the background; continues in the foreground only when the owner taps Open.
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
@@ -25,7 +25,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
 
     /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
     /// button (009-capture-card FR-014). Open closes the card and shows the capture in the overlay;
-    /// dismissing ends here. Waiting for the owner also keeps literacy running while the card
+    /// dismissing ends here. Waiting for the owner also keeps Literacy running while the card
     /// fills in.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -290,7 +290,7 @@ struct CaptureCardView: View {
             case .ready(let availability):
                 if let page { pageControls(page) }
                 if availability == .downloadable {
-                    Text("Language pack not downloaded — open literacy to download it.")
+                    Text("Language pack not downloaded — open Literacy to download it.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(rows) { row in

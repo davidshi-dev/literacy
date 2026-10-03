@@ -14,11 +14,12 @@ final class TranslatorReadiness: Sendable {
     func reset() { lock.withLock { $0 = (false, false) } }
 }
 
-/// Learning language → native language with Apple's on-device Translation framework.
+/// One direction between two languages with Apple's on-device Translation framework: learning →
+/// native for captures, native → learning for the keyboard.
 /// Holds one session, made on first use and shared by `warmUp`, `translations` and `checkPack`,
 /// so the model `warmUp` loads is the one a capture translates with (FR-043).
 /// `@unchecked Sendable`: `TranslationSession` isn't Sendable; the lock guards the only mutable state.
-public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
+public final class AppleTranslator: PassageTranslating, TextTranslating, @unchecked Sendable {
     let source: Locale.Language
     let target: Locale.Language
     /// Translated by `warmUp()`; in the source language.
@@ -99,6 +100,15 @@ public final class AppleTranslator: PassageTranslating, @unchecked Sendable {
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    public func translate(_ text: String) async throws -> String {
+        do {
+            return try await session.translate(text).targetText
+        } catch where TranslationError.notInstalled ~= error {
+            dropSession()
+            throw TranslationNotInstalled()
         }
     }
 

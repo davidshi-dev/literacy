@@ -16,13 +16,15 @@ public struct SimplifiedChinese: LearningLanguage {
     /// (008-recognition-quality research R1).
     public let minimumRecognitionConfidence: Float = 0.3
     public let segmenter: any WordSegmenting
+    private let dictionary: DictionaryLookup
 
     public init(dictionary: DictionaryLookup) {
+        self.dictionary = dictionary
         segmenter = Segmenter(dictionary: dictionary)
     }
 
-    public static func bundled() throws -> SimplifiedChinese {
-        SimplifiedChinese(dictionary: try CEDICTDictionary.bundled())
+    public init(dictionaryAt url: URL) throws {
+        self.init(dictionary: try CEDICTDictionary(url: url))
     }
 
     public func containsLearnableText(_ text: String) -> Bool {
@@ -39,6 +41,10 @@ public struct SimplifiedChinese: LearningLanguage {
         let words = segmenter.words(in: trimmed)
         guard words.count == 1, words[0].text == trimmed else { return nil }
         return words[0].readings.first?.definitions.first
+    }
+
+    public func words(meaning: String, limit: Int) -> [WordToken] {
+        dictionary.words(meaning: meaning, limit: limit)
     }
 
     /// Characters, toneless pinyin, or a definition (case-insensitive).

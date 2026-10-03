@@ -24,9 +24,10 @@ actor StoreWorker {
 
         var touched = Set<String>()
         var created = 0
-        for (new, words) in fresh where !knownIDs.contains(new.id) && !storedTexts.contains(new.text) {
-            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, cropJPEG: new.cropJPEG,
-                                    origin: new.origin, capturedAt: new.capturedAt)
+        // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
+        for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
+            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
+                                    cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
             modelContext.insert(occasion)
             storedTexts.insert(new.text)
             var linked = Set<String>()

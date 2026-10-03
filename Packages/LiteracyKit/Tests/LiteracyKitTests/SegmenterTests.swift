@@ -9,6 +9,7 @@ struct FakeDictionary: DictionaryLookup {
         words.contains(simplified) ? [Reading(pinyin: "p-\(simplified)", pinyinPlain: "p", definitions: ["d-\(simplified)"])] : []
     }
     func contains(_ simplified: String) -> Bool { words.contains(simplified) }
+    func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
 struct SegmenterTests {
@@ -81,6 +82,8 @@ final class CountingDictionary: DictionaryLookup, @unchecked Sendable {
         lock.withLock { containsCalls[simplified, default: 0] += 1 }
         return inner.contains(simplified)
     }
+
+    func words(meaning: String, limit: Int) -> [WordToken] { inner.words(meaning: meaning, limit: limit) }
 }
 
 struct SegmenterLookupTests {

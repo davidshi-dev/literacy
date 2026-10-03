@@ -24,4 +24,13 @@ public enum Collector {
         let words = language.segmenter.words(in: text)
         return (words, language.sentenceReading(of: text, words: words))
     }
+
+    /// One keyboard insertion: the inserted text with its words and reading, and the native-language
+    /// text typed to find it, as the example (004-keyboard-translate-and-capture FR-015, FR-016).
+    public static func occasion(inserting text: String, typed: String, language: any LearningLanguage,
+                                at date: Date = .now) -> NewOccasion {
+        let (words, reading) = prepare(text, language: language)
+        return NewOccasion(text: text, reading: reading, translation: typed,
+                           cropJPEG: nil, origin: .keyboard, capturedAt: date, words: words)
+    }
 }
