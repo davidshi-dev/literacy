@@ -23,9 +23,14 @@ public final class KeyboardSession {
     /// Set by the last insertion that collected words, for the brief "new word" marker (FR-017).
     public private(set) var lastCollection: CollectionSummary?
 
-    private let language: any LearningLanguage
-    private let translator: (any TextTranslating)?
-    private let collector: (any KeyboardCollecting)?
+    /// Nil until `attach` gives them: the keys work from the first moment, suggestions and saving follow
+    /// when the dictionary, the translator and the list are loaded (FR-036).
+    private var language: (any LearningLanguage)?
+    private var translator: (any TextTranslating)?
+    private var collector: (any KeyboardCollecting)?
+    /// False until the list is attached or known to be unavailable; insertions wait for it.
+    private var collectorKnown: Bool
+    private var waitingToCollect: [NewOccasion] = []
     private let debounce: Duration
     private var generation = 0
     private var saidNotSaving = false
@@ -47,7 +52,33 @@ public final class KeyboardSession {
         self.language = language
         self.translator = translator
         self.collector = collector
+        collectorKnown = true
         self.debounce = debounce
+    }
+
+    /// A session whose language, translator and list arrive later through `attach`.
+    public init(debounce: Duration = KeyboardSession.defaultDebounce) {
+        collectorKnown = false
+        self.debounce = debounce
+    }
+
+    /// The dictionary and translator are loaded (or the pair changed). Anything typed meanwhile gets its
+    /// suggestions now.
+    public func attach(language: any LearningLanguage, translator: (any TextTranslating)?) {
+        self.language = language
+        self.translator = translator
+        if !composition.isEmpty { refresh() }
+    }
+
+    /// The list is open, or nil when the keyboard has no sharing permission (FR-018). Words chosen before
+    /// this are saved now.
+    public func attach(collector: (any KeyboardCollecting)?) {
+        self.collector = collector
+        collectorKnown = true
+        guard !waitingToCollect.isEmpty else { return }
+        let waiting = waitingToCollect
+        waitingToCollect = []
+        pendingCollection = Task { for occasion in waiting { await collect(occasion) } }
     }
 
     /// A change the host field must make.
@@ -95,16 +126,17 @@ public final class KeyboardSession {
     /// text as the example (FR-015, FR-016, FR-037); if that fails the text was inserted anyway (FR-018).
     /// The result arrives in `lastCollection` or `status`.
     public func choose(_ suggestion: Suggestion) -> String {
-        let occasion = Collector.occasion(inserting: suggestion.text, typed: composition, language: language)
+        let occasion = language.map { Collector.occasion(inserting: suggestion.text, typed: composition, language: $0) }
         clear()
         lastCollection = nil
-        pendingCollection = Task { await collect(occasion) }
+        if let occasion { pendingCollection = Task { await collect(occasion) } }
         return suggestion.text
     }
 
     /// The save, after the text is in the field. The one `await` here is where a collector that saves in
     /// the background is waited for.
     private func collect(_ occasion: NewOccasion) async {
+        guard collectorKnown else { return waitingToCollect.append(occasion) }
         if let collector, let summary = try? collector.collect(occasion) {
             lastCollection = summary
         } else if !saidNotSaving, composition.isEmpty {
@@ -144,8 +176,9 @@ public final class KeyboardSession {
         guard !typed.isEmpty else { return status = .ready }
 
         status = .translating
+        // No dictionary yet: `attach` asks again when it arrives.
+        guard let language else { return }
         let current = generation
-        let language = language
         let translator = translator
         let debounce = debounce
         let wordCount = typed.split(separator: " ").count

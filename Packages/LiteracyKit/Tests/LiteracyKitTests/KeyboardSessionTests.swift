@@ -190,6 +190,74 @@ struct KeyboardSessionTests {
         #expect(collector.collected.isEmpty)
     }
 
+    // MARK: Loading in the background (FR-036)
+
+    @Test func keysWorkBeforeTheLanguageIsLoadedAndSuggestionsFollowWhenItIs() async throws {
+        translator.answers["friend"] = "朋友"
+        let session = KeyboardSession(debounce: .milliseconds(5))
+        type("friend", into: session)
+        #expect(session.composition == "friend")
+        #expect(session.status == .translating)
+        #expect(session.suggestions.isEmpty)
+        session.attach(language: language, translator: translator)
+        await session.pendingSuggestions?.value
+        #expect(session.suggestions.first?.text == "朋友")
+    }
+
+    @Test func chooseBeforeTheListIsAttachedReturnsTheTextAndSavesWhenItArrives() async throws {
+        translator.answers["friend"] = "朋友"
+        let session = KeyboardSession(debounce: .milliseconds(5))
+        session.attach(language: language, translator: translator)
+        type("friend", into: session)
+        await session.pendingSuggestions?.value
+        #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
+        await session.pendingCollection?.value
+        #expect(collector.collected.isEmpty)
+        // The list isn't there yet, which isn't a refusal: no notice, and the words wait for it.
+        #expect(session.status != .notSaving)
+        session.attach(collector: collector)
+        await session.pendingCollection?.value
+        #expect(collector.collected.count == 1)
+        #expect(session.lastCollection?.words ?? 0 > 0)
+    }
+
+    @Test func theListAttachedLaterCollectsFromThenOn() async throws {
+        translator.answers["friend"] = "朋友"
+        let session = KeyboardSession(debounce: .milliseconds(5))
+        session.attach(language: language, translator: translator)
+        session.attach(collector: collector)
+        type("friend", into: session)
+        await session.pendingSuggestions?.value
+        _ = session.choose(try #require(session.suggestions.first))
+        await session.pendingCollection?.value
+        #expect(collector.collected.count == 1)
+    }
+
+    @Test func changingTheTranslatorWhileTypingAsksAgain() async throws {
+        let session = KeyboardSession(debounce: .milliseconds(5))
+        session.attach(language: language, translator: nil)
+        type("friend", into: session)
+        await session.pendingSuggestions?.value
+        #expect(session.status == .translationUnavailable)
+        translator.answers["friend"] = "朋友"
+        session.attach(language: language, translator: translator)
+        await session.pendingSuggestions?.value
+        #expect(session.suggestions.first?.text == "朋友")
+    }
+
+    @Test func resettingClearsTheCompositionAndTheNotice() async throws {
+        let session = session(collects: false)
+        type("friend", into: session)
+        await session.pendingSuggestions?.value
+        _ = session.choose(try #require(session.suggestions.first))
+        await session.pendingCollection?.value
+        #expect(session.status == .notSaving)
+        type("wat", into: session)
+        session.reset()
+        #expect(session.composition.isEmpty)
+        #expect(session.status == .ready)
+    }
+
     // MARK: Translating
 
     @Test func loadingShowsFromTheFirstKeystrokeAndNothingIsAskedBeforeTheTypingPauses() {
