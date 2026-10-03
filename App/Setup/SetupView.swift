@@ -40,7 +40,7 @@ struct SetupView: View {
                     }
                     step(done: keyboardEnabled, title: "4. Add the Literacy keyboard") {
                         Text("Type a word or sentence in \(languages.nativeName) and tap the \(languages.learningName) suggestion. Settings → General → Keyboard → Keyboards → Add New Keyboard → Literacy, then open it and turn on **Allow Full Access**.")
-                        Text("Full Access lets the keyboard save the words you insert into your To Learn list. Nothing you type leaves your iPhone. Without it the keyboard still suggests words, but saves none.")
+                        Text("Full Access is required: the keyboard uses it to save the words you insert into your To Learn list and to read your language settings. Nothing you type leaves your iPhone.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Toggle("Haptic feedback when typing", isOn: $keyHaptics)
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }

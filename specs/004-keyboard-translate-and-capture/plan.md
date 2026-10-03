@@ -53,7 +53,7 @@ mode, and each mode has its own test target that builds without the other (SC-02
   (`docs/LICENSES.md`). The data is compiled on the Mac and shipped prebuilt, so the phone never
   runs a deploy. The Rime-project dictionaries (LGPL-3) and rime-ice (GPL-3) are not bundled.
 - Learning (FR-051, FR-052): librime's user dictionary stores chosen phrase, its letters, a count
-  and last use. It lives in the App Group; without Full Access it is off. "Clear learned choices"
+  and last use. It lives in the App Group (Full Access is required). "Clear learned choices"
   in the app's keyboard setup deletes the folder.
 - Grammar model: a character n-gram model (2 to 4 characters) counted over Tatoeba's Mandarin sentences
   (CC BY 2.0 FR) by `tools/build_rime_grammar.py`, read by librime's octagram plugin; 3.9 MB. The
@@ -107,5 +107,6 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 - Prebuilt data must open in the xcframework's librime on the phone; the spike checks it.
 - Candidate quality was tuned on the same 100 sentences that SC-016 uses (88%); the phone check D29 is the held-out test.
 - librime keeps global state: one serial queue owns it, and every call stays off the main actor.
-- Translation inside a keyboard extension is unproven (research R2); D1 decides.
-- Without Full Access the group container may be unreachable (research R4); D6 decides.
+- Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
+  the keyboard falls back to word suggestions and the owner decides about sentences.
+- Full Access is required (owner decision), so the group container and the language pair are always readable (research R4).

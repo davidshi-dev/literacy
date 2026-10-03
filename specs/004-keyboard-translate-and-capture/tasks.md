@@ -59,7 +59,7 @@ Independent test: `KeyboardControllerTests`; D26.
 Goal: a candidate chosen once ranks first next time; the user can clear them.
 Independent test: `RimeDecoderTests` for the ranking and clearing; D27.
 
-- [ ] T068 [US3] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time (SC-019); the stored data holds only text and letters, and the field's text is never read (FR-024, FR-052); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`; no data folder is written without one being given (no Full Access). Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices` only with Full Access.
+- [ ] T068 [US3] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time (SC-019); the stored data holds only text and letters, and the field's text is never read (FR-024, FR-052); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`. Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices`.
 - [ ] T069 [US3] `Tests/RimeEngineTests/LearningTests.swift`: `clearLearnedChoices()` empties the folder and ranking returns to default; then the function and a "Clear learned choices" button in the keyboard step of `App/Setup/SetupView.swift` with a confirmation (FR-052).
 - [ ] T070 ⚑ [US3] Run device check D27 in `quickstart.md`.
 

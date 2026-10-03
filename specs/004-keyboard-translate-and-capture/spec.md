@@ -140,7 +140,7 @@ The standard is the system keyboard side by side on the same phone (D20).
 - **FR-051**: When a typing candidate is chosen, the keyboard remembers the text and the letters it was
   typed from, how often and when last, so the same letters rank it first next time.
 - **FR-052**: Learned choices store only the chosen text and its letters, never the surrounding text
-  or the field's content. They live where the keyboard can write them (with sharing permission), are
+  or the field's content. They live where the keyboard can write them (sharing permission is always granted), are
   never sent anywhere, and the app can clear them.
 
 **Search mode (suggestions)**
@@ -165,8 +165,9 @@ The standard is the system keyboard side by side on the same phone (D20).
   reading aid, the typed native-language text, origin "keyboard", date; no image.
 - **FR-017**: A suggestion that is a word already in the list shows its familiarity; newly
   collected words are marked briefly without interrupting typing.
-- **FR-018**: Without sharing permission, or when a word can't be saved: suggest and insert, don't
-  collect, say so once per session. Nothing is queued for later.
+- **FR-018**: When a word can't be saved (the list can't be opened, or the save fails): insert it anyway,
+  don't collect, say so once per session. Nothing is queued for later. Full Access is required (owner
+  decision): the keyboard has no mode without it.
 - **FR-019**: The keyboard never changes familiarity. Text inserted by typing is not collected (FR-053).
 - **FR-020**: The list lives where app and keyboard can both read and write it; existing words are
   kept when it moves.

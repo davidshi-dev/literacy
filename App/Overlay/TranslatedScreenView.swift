@@ -13,6 +13,9 @@ struct TranslatedScreenView: View {
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
     @State private var showOriginal = false
+    /// The summary chip is up for `summaryVisibleFor` after collection finishes (001 FR-027).
+    @State private var showSummary = false
+    private static let summaryVisibleFor = Duration.seconds(8)
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
@@ -70,20 +73,26 @@ struct TranslatedScreenView: View {
             await LanguagePackRow.prepare(session)
             await model.retranslate()
         }
+        .task(id: model.summary) {
+            guard model.summary != nil else { return }
+            withAnimation { showSummary = true }
+            try? await Task.sleep(for: Self.summaryVisibleFor)
+            withAnimation { showSummary = false }
+        }
         .sheet(item: $selected) { passage in
             WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView)
                 .presentationDetents([.medium, .large])
         }
     }
 
-    /// "12 words · 3 new" once collection finishes (001 FR-027). It stays while the capture is open so it can be
-    /// tapped (FR-060, SC-019): a tap opens To Learn with the new words. Taps elsewhere pass through its margin.
+    /// "12 words · 3 new" for 8 s once collection finishes (001 FR-027). A tap in that time opens To Learn with the
+    /// new words (FR-060, SC-019). Taps elsewhere pass through its margin.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
                 .allowsHitTesting(false)
-        } else if let summary = model.summary, summary.words > 0 {
+        } else if showSummary, let summary = model.summary, summary.words > 0 {
             let label = "\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new"
             let chip = Label(label, systemImage: "text.badge.plus")
                 .font(.footnote).padding(.horizontal, 14)
@@ -101,6 +110,7 @@ struct TranslatedScreenView: View {
                 }
             }
             .padding(.horizontal).padding(.bottom, 4)
+            .transition(.opacity)
         }
     }
 

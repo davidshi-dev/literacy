@@ -12,7 +12,6 @@ before anything else, and D3 before D4.
 | D3 | Phone | Type "train station"; wait; tap 火车站; open the app | A spinner shows while typing and 火车站 with pinyin appears about 0.4 s after you stop; it is in To Learn, the sighting shows the word, pinyin, "train station", keyboard marker; done in < 10 s | FR-006, FR-015, FR-016, FR-021, SC-001, SC-010 | Open |
 | D4 | Phone | Insert a sentence translation | Its words are collected once each; one example lists them | FR-015, FR-016 | Open |
 | D5 | Phone | Type "friend", "eating", then nonsense such as "qzxvkj" | 朋友 first, then other words for friend; "eating" finds 吃; the nonsense gets a translation or "Translation isn't available" and return inserts it as typed | FR-006, FR-007, FR-009, SC-002 | Open |
-| D6 | Phone | Turn Full Access off; type and insert | Suggestions and insertion work, one notice, nothing collected; note which language pair it used | FR-018 | Not needed (owner: Full Access is always on) |
 | D7 | Phone | Airplane mode | Translation works if the pack is installed; the keyboard opens either way | FR-023, SC-006 | Open |
 | D8 | Phone | Translate a single word (friend), long-press the suggestion | All its definitions, nothing inserted | FR-008 | Open |
 | D9 | Phone | A password field and a banking app | System keyboard used | Edge cases | Open |
@@ -33,7 +32,7 @@ before anything else, and D3 before D4.
 | D24 | Phone | Type `nihaoma`, choose 你好, then space | 你好 is inserted at once; `ma` stays with new candidates; space inserts the first | FR-042, FR-043 | Open |
 | D25 | Phone | Type `ni`, return; space and delete with nothing typed; `，。？！` | Letters inserted as typed; ordinary space and delete; Chinese punctuation | FR-043–FR-045 | Open |
 | D26 | Phone | Hold space ~0.4 s with and without letters typed; insert a suggestion; try return and cancel | Haptic and mode label; no space inserted; typed letters become the query; each exit returns to typing, empty | FR-047–FR-049, SC-018 | Open |
-| D27 | Phone | Choose a rare phrase for its letters, retype them; clear learned choices in the app; retype | It ranks first next time, then not after clearing; no learning without Full Access | FR-051, FR-052, SC-019 | Open |
+| D27 | Phone | Choose a rare phrase for its letters, retype them; clear learned choices in the app; retype | It ranks first next time, then not after clearing | FR-051, FR-052, SC-019 | Open |
 | D28 | Phone | Type words by pinyin; open To Learn; then insert a search suggestion | Typed words absent; the search word present | FR-053 | Open |
 | D29 | Phone | Time 10-syllable sentences against the system Chinese keyboard; airplane mode; a week of use | Within 25%; works offline; never killed | SC-015, SC-017, SC-006 | Open |
 | U1 | Mac | `swift test`: 100 sentences and 200 words through `RimeDecoder` | Top 3 ≥ 80% and top 5 ≥ 95% | SC-016 | Open |

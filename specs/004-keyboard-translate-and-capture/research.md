@@ -22,8 +22,8 @@ show word suggestions only, with a note, when it fails or the pack is missing.
 
 **R4 Sharing permission.** iOS gives a keyboard the group container only with Full Access; without
 it, reading the language pair from the group's defaults may also fail. Decision: the session takes
-its pair and its collector as inputs. Without Full Access the extension passes no collector and the
-default pair; D6 records what the pair really is in that case. Not verified.
+its pair and its collector as inputs. Owner decision: Full Access is always on, so there is no
+no-Full-Access path (no default-pair fallback, D6 dropped).
 
 **R6 Moving the list into the group.** `.externalStorage` crops sit in a hidden support folder
 beside the store file, so a row copy by the app is heavier and riskier than moving files. Decision:

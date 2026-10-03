@@ -44,7 +44,7 @@ occasion counts with the legacy store before deleting the legacy files. States: 
 Not part of the To Learn schema. librime's user dictionary, kept in the App Group folder
 `rime/user`, one row per chosen phrase: the letters typed, the text chosen, a commit count and the
 last-used tick. Written only when a typing candidate is chosen (FR-051); never contains the field's
-text (FR-052). Absent without Full Access. "Clear learned choices" deletes the folder.
+text (FR-052). "Clear learned choices" deletes the folder.
 
 ## Typing data (read only)
 

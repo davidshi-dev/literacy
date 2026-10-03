@@ -38,11 +38,10 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         KeyboardFrames.appearing()
-        let defaults = hasFullAccess ? AppGroup.defaults : .standard
-        feedback.haptics = KeyboardSettingsStore(defaults: defaults).haptics
+        feedback.haptics = KeyboardSettingsStore(defaults: AppGroup.defaults).haptics
         input?.showsNextKeyboardKey = needsInputModeSwitchKey
         input?.reset(for: Self.capitalization(textDocumentProxy.autocapitalizationType))
-        KeyboardServices.attach(to: session, hasFullAccess: hasFullAccess)
+        KeyboardServices.attach(to: session)
     }
 
     private static func capitalization(_ type: UITextAutocapitalizationType?) -> KeyboardCapitalization {
