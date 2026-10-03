@@ -10,6 +10,8 @@ let package = Package(
         .library(name: "LiteracyDictionary", targets: ["LiteracyDictionary"]),
         // The pinyin engine (librime). Linked by the keyboard extension only.
         .library(name: "RimeEngine", targets: ["RimeEngine"]),
+        // Build-time tool: compiles the pinyin schema and dictionary (tools/build_rime_dict.py).
+        .executable(name: "rime-compile", targets: ["RimeCompile"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ghostflyby/librime-xcframework.git", exact: "1.17.0-pack.9.1.0"),
@@ -22,9 +24,11 @@ let package = Package(
                 .product(name: "Rime", package: "librime-xcframework"),
                 .product(name: "RimeStatic", package: "librime-xcframework"),
             ],
+            resources: [.copy("Resources/rime")],
             linkerSettings: [.linkedLibrary("c++")]
         ),
-        .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine"]),
+        .executableTarget(name: "RimeCompile", dependencies: ["RimeEngine"]),
+        .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine"], resources: [.copy("Fixtures")]),
         .target(
             name: "LiteracyDictionary",
             resources: [.copy("Resources/cedict.sqlite")]

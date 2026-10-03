@@ -76,3 +76,12 @@ build option that leaves the plugins out; they are linked but unused.
 **R17 Size (T045).** The iOS device slice of `librime.a` is 14.7 MB before dead-stripping; the zip is 19.3 MB.
 The target links `c++` (`linkerSettings`) because the static library doesn't. `swift test` links and runs
 it on the macOS slice, so the engine is tested from the command line.
+
+**R18 Spike result (T047–T049).** Data compiled from CC-CEDICT readings and jieba frequencies: 120,774
+entries, 3.3 MB of compiled tables (table 3.3 MB, prism 14 KB), compiled in about a second. On the Mac,
+`RimeDecoderQualityTests`: words 199 of 200 in the top 5 (99.5%, target 95%); sentences 41 of 100 in the
+top 3 (target 80%). The misses are context errors a unigram model can't fix: 我向 for 我想, 河水 for
+喝水, 那里 for 哪里, 握 and 住 first for 我 and 祝. Weighting the same data (raw, ×length², ×length³,
+log, log×length) moved sentences between 39% and 41%, so weights are not the lever. librime keeps a
+chosen prefix inside its composition until all of it is chosen, so `RimeDecoder` hands the prefix to the
+field at once and strips it from the final commit (FR-042).
