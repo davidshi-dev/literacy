@@ -20,8 +20,12 @@ final class KeyboardViewController: UIInputViewController {
         hosting?.view.removeFromSuperview()
         hosting?.removeFromParent()
 
-        let view = KeyboardView(session: session, feedback: feedback, apply: { [weak self] in self?.apply($0) },
-                                nextKeyboard: needsInputModeSwitchKey ? { [weak self] in self?.advanceToNextInputMode() } : nil)
+        let apply: (KeyboardSession.HostEdit) -> Void = { [weak self] in self?.apply($0) }
+        let input = KeyboardInput(session: session, apply: apply,
+                                  nextKeyboard: { [weak self] in self?.advanceToNextInputMode() })
+        input.showsNextKeyboardKey = needsInputModeSwitchKey
+        input.reset(for: Self.capitalization(textDocumentProxy.autocapitalizationType))
+        let view = KeyboardView(session: session, input: input, feedback: feedback, apply: apply)
         let controller = UIHostingController(rootView: view)
         controller.view.backgroundColor = .clear
         controller.view.translatesAutoresizingMaskIntoConstraints = false
@@ -38,6 +42,15 @@ final class KeyboardViewController: UIInputViewController {
         height.isActive = true
         controller.didMove(toParent: self)
         hosting = controller
+    }
+
+    private static func capitalization(_ type: UITextAutocapitalizationType?) -> KeyboardCapitalization {
+        switch type {
+        case .sentences: .sentences
+        case .words: .words
+        case .allCharacters: .allCharacters
+        default: .none
+        }
     }
 
     private func apply(_ edit: KeyboardSession.HostEdit) {

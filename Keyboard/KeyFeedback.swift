@@ -5,7 +5,8 @@ import UIKit
 @MainActor
 final class KeyFeedback {
     private let generator = UIImpactFeedbackGenerator(style: .light)
-    private let haptics: Bool
+    /// Set each time the keyboard appears, from the shared settings.
+    var haptics: Bool
 
     init(haptics: Bool) {
         self.haptics = haptics
