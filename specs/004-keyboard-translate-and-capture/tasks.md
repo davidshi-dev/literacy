@@ -69,8 +69,8 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [ ] T038 FR-034: `KitTests` for shift state (single, caps lock, auto-shift from the field's capitalization setting), then the state in the kit and the key's look in `KeyboardView`.
 - [ ] T039 FR-035: delete repeat that accelerates, in the kit (timing as a pure function, tested), driven from the touch surface.
 - [ ] T040 FR-036: `KeyboardViewController` builds the hosting controller once in `viewDidLoad` and only swaps the session on `viewWillAppear`; `KeyboardServices` loads the language, store and translator off the main thread and keeps one `AppleTranslator` per pair, calling `warmUp()` in the background.
-- [ ] T041 FR-037: `KeyboardSession.choose` returns the text at once; collection runs after it, and the "+N new" note and the FR-018 notice follow. Test in `KeyboardSessionTests` that the text is returned before a slow collector finishes.
-- [ ] T042 FR-038: the lookup and the splitting stop at the next key (check `Task.isCancelled`, no detached tasks that ignore cancellation); test that a stale lookup is cancelled and never publishes.
+- [x] T041 FR-037: `KeyboardSession.choose` returns the text at once; collection runs after it, and the "+N new" note and the FR-018 notice follow. Test in `KeyboardSessionTests` that the text is returned before a slow collector finishes.
+- [x] T042 FR-038: the lookup and the splitting stop at the next key (check `Task.isCancelled`, no detached tasks that ignore cancellation); test that a stale lookup is cancelled and never publishes.
 - [ ] T043 SC-013: a UI test that types 100 keys in a burst, and with two overlapping touches, into the composition on the simulator.
 - [ ] T044 ⚑ Run device checks D20–D21 in `quickstart.md`; record results. Never mark one passed without running it.
 
