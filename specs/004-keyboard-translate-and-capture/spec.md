@@ -100,7 +100,7 @@ system keyboard. The standard is the system keyboard side by side on the same ph
 
 **Suggestions**
 
-- **FR-006**: Suggestions come once typing has paused for 1 s, with a loading indicator from the
+- **FR-006**: Suggestions come once typing has paused for 0.4 s, with a loading indicator from the
   first keystroke until they arrive: the translation of the typed text first, then up to five
   learning-language words whose definitions match (none for a text longer than four words), each
   with its reading aid and, for a word, its short definition.
@@ -155,7 +155,7 @@ system keyboard. The standard is the system keyboard side by side on the same ph
 - **SC-006**: Works in airplane mode; the translation needs the pair's data installed.
 - **SC-008**: After the list moves to shared storage, every earlier word and example is present.
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
-- **SC-010**: A translation appears < 2 s after typing pauses (the 1 s wait included).
+- **SC-010**: A translation appears < 1.4 s after typing pauses (the 0.4 s wait included).
 - **SC-011**: Typing the same ten sentences of about ten words on this keyboard and on the system keyboard
   in one sitting, five at normal speed and five as fast as possible, takes within 10% of the system
   keyboard's time with no more wrong or missing letters (yes/no, D20). Unmeasured.
