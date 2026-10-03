@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import SwiftData
 import Testing
 @testable import LiteracyKit
@@ -98,5 +99,25 @@ struct VocabularyScaleTests {
         let seen = try #require(entry.occasions.first { $0.text == "passage 3" })
         #expect(seen.translation == "t3" && seen.reading == "r" && seen.cropJPEG == Data([1, 2]) && seen.origin == .keyboard)
         #expect(try await store.translations(forPassages: ["passage 3"], language: "zh-Hans", native: "en") == ["passage 3": "t3"])
+        // SwiftData's lightweight migration does not create an index added in the new version (FR-050).
+        #expect(Self.indexNames(on: "ZOCCASION", at: url).contains("Z_Occasion_SwiftDataIndexOnBinarytext"))
+        // Opening again changes nothing.
+        _ = try VocabularyStore.local(at: url)
+        #expect(Self.indexNames(on: "ZOCCASION", at: url).filter { $0.contains("text") }.count == 1)
+    }
+
+    /// The names of a table's indexes, read straight from the store file.
+    static func indexNames(on table: String, at url: URL) -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name=?", -1, &statement, nil) == SQLITE_OK
+        else { return [] }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, table, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+        var names: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW { names.append(String(cString: sqlite3_column_text(statement, 0))) }
+        return names
     }
 }

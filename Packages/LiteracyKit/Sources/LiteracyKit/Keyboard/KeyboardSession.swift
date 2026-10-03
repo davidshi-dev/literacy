@@ -23,16 +23,24 @@ public final class KeyboardSession {
     /// Set by the last insertion that collected words, for the brief "new word" marker (FR-017).
     public private(set) var lastCollection: CollectionSummary?
 
-    private let language: any LearningLanguage
-    private let translator: (any TextTranslating)?
-    private let collector: (any KeyboardCollecting)?
+    /// Nil until `attach` gives them: the keys work from the first moment, suggestions and saving follow
+    /// when the dictionary, the translator and the list are loaded (FR-036).
+    private var language: (any LearningLanguage)?
+    private var translator: (any TextTranslating)?
+    private var collector: (any KeyboardCollecting)?
+    /// False until the list is attached or known to be unavailable; insertions wait for it.
+    private var collectorKnown: Bool
+    private var waitingToCollect: [NewOccasion] = []
     private let debounce: Duration
     private var generation = 0
     private var saidNotSaving = false
     /// The wait, translation and lookup for the current composition; awaited by tests.
     private(set) var pendingSuggestions: Task<Void, Never>?
-    /// The save of the last inserted suggestion; awaited by tests.
+    /// The save after the last `choose`; awaited by tests.
     private(set) var pendingCollection: Task<Void, Never>?
+
+    /// How long typing must pause before suggestions are asked for (FR-006).
+    public nonisolated static let defaultDebounce = Duration.milliseconds(400)
 
     /// `translator` nil: dictionary words only. `collector` nil: no sharing permission.
     private nonisolated static let wordLimit = 5
@@ -40,11 +48,37 @@ public final class KeyboardSession {
     private nonisolated static let maxLookupWords = 4
 
     public init(language: any LearningLanguage, translator: (any TextTranslating)?,
-                collector: (any KeyboardCollecting)?, debounce: Duration = .seconds(1)) {
+                collector: (any KeyboardCollecting)?, debounce: Duration = KeyboardSession.defaultDebounce) {
         self.language = language
         self.translator = translator
         self.collector = collector
+        collectorKnown = true
         self.debounce = debounce
+    }
+
+    /// A session whose language, translator and list arrive later through `attach`.
+    public init(debounce: Duration = KeyboardSession.defaultDebounce) {
+        collectorKnown = false
+        self.debounce = debounce
+    }
+
+    /// The dictionary and translator are loaded (or the pair changed). Anything typed meanwhile gets its
+    /// suggestions now.
+    public func attach(language: any LearningLanguage, translator: (any TextTranslating)?) {
+        self.language = language
+        self.translator = translator
+        if !composition.isEmpty { refresh() }
+    }
+
+    /// The list is open, or nil when the keyboard has no sharing permission (FR-018). Words chosen before
+    /// this are saved now.
+    public func attach(collector: (any KeyboardCollecting)?) {
+        self.collector = collector
+        collectorKnown = true
+        guard !waitingToCollect.isEmpty else { return }
+        let waiting = waitingToCollect
+        waitingToCollect = []
+        pendingCollection = Task { for occasion in waiting { await collect(occasion) } }
     }
 
     /// A change the host field must make.
@@ -88,27 +122,39 @@ public final class KeyboardSession {
         return []
     }
 
-    /// A tap: the text to insert, at once. Its words are collected afterwards with the typed text as the
-    /// example (FR-015, FR-016, FR-037); if that fails the text was inserted anyway (FR-018).
+    /// A tap: the text to insert, returned at once. Its words are collected afterwards, with the typed
+    /// text as the example (FR-015, FR-016, FR-037); if that fails the text was inserted anyway (FR-018).
+    /// The result arrives in `lastCollection` or `status`.
     public func choose(_ suggestion: Suggestion) -> String {
-        let occasion = Collector.occasion(inserting: suggestion.text, typed: composition, language: language)
+        let occasion = language.map { Collector.occasion(inserting: suggestion.text, typed: composition, language: $0) }
         clear()
         lastCollection = nil
-        pendingCollection = Task { [collector] in
-            if let collector, let summary = try? await collector.collect(occasion) {
-                lastCollection = summary
-            } else if !saidNotSaving {
-                saidNotSaving = true
-                if composition.isEmpty { status = .notSaving }
-            }
-        }
+        if let occasion { pendingCollection = Task { await collect(occasion) } }
         return suggestion.text
+    }
+
+    /// The save, after the text is in the field. The one `await` here is where a collector that saves in
+    /// the background is waited for.
+    private func collect(_ occasion: NewOccasion) async {
+        guard collectorKnown else { return waitingToCollect.append(occasion) }
+        if let collector, let summary = try? await collector.collect(occasion) {
+            lastCollection = summary
+        } else if !saidNotSaving, composition.isEmpty {
+            saidNotSaving = true
+            status = .notSaving
+        }
     }
 
     private func commitTyped() -> String {
         let text = composition
         clear()
         return text
+    }
+
+    /// The keyboard appears for a field: nothing composed, nothing said yet about saving.
+    public func reset() {
+        clear()
+        saidNotSaving = false
     }
 
     private func clear() {
@@ -130,22 +176,27 @@ public final class KeyboardSession {
         guard !typed.isEmpty else { return status = .ready }
 
         status = .translating
+        // No dictionary yet: `attach` asks again when it arrives.
+        guard let language else { return }
         let current = generation
-        let language = language
         let translator = translator
         let debounce = debounce
         let wordCount = typed.split(separator: " ").count
         pendingSuggestions = Task {
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
+            let signposts = KeyboardSignposts.signposter
+            let interval = signposts.beginInterval("PauseToSuggestion")
+            defer { signposts.endInterval("PauseToSuggestion", interval) }
             async let translated = Self.translation(of: typed, with: translator)
-            // Off the main thread: the lookup and the splitting are CPU work.
-            let words: [WordToken] = wordCount > Self.maxLookupWords ? [] : await Task.detached {
-                language.words(meaning: typed, limit: Self.wordLimit)
-            }.value
+            // Off the main thread, and given up at the next key: the lookup and the splitting are CPU work.
+            let words: [WordToken] = wordCount > Self.maxLookupWords ? []
+                : await Self.offMain { language.words(meaning: typed, limit: Self.wordLimit) } ?? []
+            guard !Task.isCancelled else { return }
             let translation = await translated
-            let detail = await Task.detached { translation.map { Detail(of: $0, in: language) } }.value
-            guard current == generation else { return }
+            guard !Task.isCancelled else { return }
+            let detail = translation == nil ? nil : await Self.offMain { Detail(of: translation!, in: language) }
+            guard !Task.isCancelled, current == generation else { return }
 
             var found: [Suggestion] = []
             if let translation, let detail {
@@ -164,6 +215,13 @@ public final class KeyboardSession {
             suggestions = found.map { $0.withFamiliarity(known[$0.text]) }
             status = translation == nil ? .translationUnavailable : .ready
         }
+    }
+
+    /// Runs `work` off the main thread. Cancelling the caller cancels the work if it hasn't started, and
+    /// the result is nil then, so a stale lookup is skipped and never published (FR-038).
+    private static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T? {
+        let task = Task.detached(priority: .userInitiated) { Task.isCancelled ? nil : work() }
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
     private static func translation(of text: String, with translator: (any TextTranslating)?) async -> String? {

@@ -6,16 +6,27 @@ import SwiftUI
 /// nothing. Only the bar reads the session, so a keystroke redraws it and not the keys (SC-004).
 struct KeyboardView: View {
     static let space = "keyboard"
+    /// The suggestion bar's height; the keys start below it.
+    static let barHeight: CGFloat = 36
     /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
     static let height: CGFloat = 249
 
     let session: KeyboardSession
+    let input: KeyboardInput
     let feedback: KeyFeedback
     let apply: (KeyboardSession.HostEdit) -> Void
-    let nextKeyboard: (() -> Void)?
 
-    @State private var pressed: PressedKey?
     @State private var bar = SuggestionBarState()
+    @State private var presentation: KeyPresentation
+
+    init(session: KeyboardSession, input: KeyboardInput, feedback: KeyFeedback,
+         apply: @escaping (KeyboardSession.HostEdit) -> Void) {
+        self.session = session
+        self.input = input
+        self.feedback = feedback
+        self.apply = apply
+        _presentation = State(initialValue: KeyPresentation(input: input, feedback: feedback))
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -23,21 +34,24 @@ struct KeyboardView: View {
                 VStack(spacing: 0) {
                     SuggestionBar(session: session, feedback: feedback, apply: apply, state: bar)
                         .padding(.bottom, 1)
-                        .frame(height: 36)
+                        .frame(height: Self.barHeight)
                     ZStack {
                         // Kept while the list is open, so the page and shift survive.
-                        KeyGrid(session: session, feedback: feedback, apply: apply, nextKeyboard: nextKeyboard,
-                                pressed: $pressed)
+                        KeyGrid(input: input, presentation: presentation, active: !bar.expanded)
                             .opacity(bar.expanded ? 0 : 1).allowsHitTesting(!bar.expanded)
                         if bar.expanded {
                             SuggestionList(session: session, feedback: feedback, apply: apply, state: bar)
                         }
                     }
                 }
-                if let pressed { KeyPopup(key: pressed, width: geometry.size.width) }
+                // In the grid's space, which starts under the bar; reads only the bubbles, so a press
+                // redraws nothing else.
+                PopupLayer(state: presentation.popup, width: geometry.size.width, top: Self.barHeight)
+                    .padding(.top, Self.barHeight)
             }
             .coordinateSpace(name: Self.space)
             .transaction { $0.animation = nil }
+            .onAppear { KeyboardFrames.keysShown() }
         }
     }
 }
@@ -86,8 +100,12 @@ private final class SuggestionBarState {
         apply(.insert(session.choose(suggestion)))
         definitionsOf = nil
         expanded = false
-        guard let collected = session.lastCollection, collected.new > 0 else { return }
-        newWords = collected.new
+    }
+
+    /// The save finished, possibly after the insert (FR-037): note the words that were new.
+    func collected(_ summary: CollectionSummary?) {
+        guard let summary, summary.new > 0 else { return }
+        newWords = summary.new
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             newWords = nil
@@ -104,6 +122,10 @@ private struct SuggestionBar: View {
     let state: SuggestionBarState
 
     var body: some View {
+        content.onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
+    }
+
+    @ViewBuilder private var content: some View {
         if let definitionsOf = state.definitionsOf {
             ScrollView {
                 Text(definitionsOf.definitions.joined(separator: "; "))
@@ -245,23 +267,25 @@ private struct SuggestionCell: View {
 
 // MARK: - Keys
 
-/// A pressed letter and where it is, for the bubble drawn over the keyboard.
-private struct PressedKey: Equatable {
-    let text: String
-    let frame: CGRect
+/// Where each key is in the grid, collected from the keys as they are laid out and handed to the
+/// touch surface; the surface and the grid share one frame.
+private struct KeyFramePreference: PreferenceKey {
+    static let defaultValue: [KeyboardKey: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [KeyboardKey: Anchor<CGRect>], nextValue: () -> [KeyboardKey: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
 }
 
-/// The keys (FR-003). Reads nothing from the session while drawing, so typing doesn't redraw it; a
-/// key fires when touched, as the system keyboard's does.
+/// The keys (FR-003). They only draw: one `KeyTouchSurface` over them takes every touch, a key fires
+/// as the system keyboard's does (letters when the finger lifts), and a key's pressed look is read
+/// from its own `PressHold`, so the grid isn't rebuilt by typing (SC-004, FR-033).
 private struct KeyGrid: View {
-    let session: KeyboardSession
-    let feedback: KeyFeedback
-    let apply: (KeyboardSession.HostEdit) -> Void
-    let nextKeyboard: (() -> Void)?
-    @Binding var pressed: PressedKey?
+    let input: KeyboardInput
+    let presentation: KeyPresentation
+    /// False while the list of suggestions covers the keys.
+    let active: Bool
 
-    @State private var page = KeyboardLayout.Page.letters
-    @State private var shifted = false
+    private var page: KeyboardLayout.Page { input.page }
 
     var body: some View {
         VStack(spacing: 11) {
@@ -271,6 +295,11 @@ private struct KeyGrid: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 3)
+        .overlayPreferenceValue(KeyFramePreference.self) { anchors in
+            GeometryReader { proxy in
+                if active { KeyTouchSurface(input: input, frames: anchors.mapValues { proxy[$0] }, size: proxy.size) }
+            }
+        }
     }
 
     private var letterRows: some View {
@@ -278,7 +307,7 @@ private struct KeyGrid: View {
             row("qwertyuiop")
             row("asdfghjkl").padding(.horizontal, 20)
             HStack(spacing: 14) {
-                shift
+                ShiftKey(input: input, look: presentation.look(of: .shift)).frame(width: 45)
                 row("zxcvbnm")
                 delete
             }
@@ -290,7 +319,7 @@ private struct KeyGrid: View {
             symbols(page.rows[0])
             symbols(page.rows[1])
             HStack(spacing: 14) {
-                special(text: page.switchKeyLabel) { page = page.switchKey }.frame(width: 45)
+                special(.page(page.switchKey), text: page.switchKeyLabel).frame(width: 45)
                 symbols(page.rows[2])
                 delete
             }
@@ -299,42 +328,22 @@ private struct KeyGrid: View {
 
     private var bottomRow: some View {
         HStack(spacing: 6) {
-            special(text: page.bottomKeyLabel) { page = page.bottomKeyTarget }
-                .frame(width: 93)
-            if let nextKeyboard { special(symbol: "globe", action: nextKeyboard).frame(width: 44) }
-            KeyTouch(feedback: feedback, pressed: $pressed,
-                     action: { if let edit = session.space() { apply(edit) } }) {
-                Color.clear
-            }
-            special(text: "return") { apply(session.returnKey()) }.frame(width: 93)
+            special(.page(page.bottomKeyTarget), text: page.bottomKeyLabel).frame(width: 93)
+            if input.showsNextKeyboardKey { special(.nextKeyboard, symbol: "globe").frame(width: 44) }
+            KeyCap(key: .space, look: presentation.look(of: .space)) { Color.clear }
+            special(.return, text: "return").frame(width: 93)
         }
         .frame(height: 43)
     }
 
-    private var shift: some View {
-        KeyTouch(active: shifted, feedback: feedback,
-                 pressed: $pressed, action: { shifted.toggle() }) {
-            Image(systemName: shifted ? "shift.fill" : "shift").font(.system(size: 17))
-        }
-        .frame(width: 45)
-    }
-
     private var delete: some View {
-        DeleteKey(feedback: feedback) { if let edit = session.backspace() { apply(edit) } }
-            .frame(width: 45)
+        special(.delete, symbol: "delete.left").frame(width: 45)
     }
 
     private func row(_ letters: String) -> some View {
         HStack(spacing: 6) {
             ForEach(Array(letters), id: \.self) { letter in
-                let text = shifted ? letter.uppercased() : String(letter)
-                KeyTouch(feedback: feedback, pressed: $pressed, popup: text,
-                         action: {
-                    session.type(text)
-                    shifted = false
-                }) {
-                    Text(text).font(.system(size: 25))
-                }
+                LetterKey(letter: letter, input: input, look: presentation.look(of: .letter(letter)))
             }
         }
         .frame(height: 43)
@@ -343,10 +352,7 @@ private struct KeyGrid: View {
     private func symbols(_ characters: String) -> some View {
         HStack(spacing: 6) {
             ForEach(Array(characters), id: \.self) { character in
-                KeyTouch(feedback: feedback, pressed: $pressed,
-                         popup: String(character), action: {
-                    session.symbol(String(character)).forEach(apply)
-                }) {
+                KeyCap(key: .symbol(String(character)), look: presentation.look(of: .symbol(String(character)))) {
                     Text(String(character)).font(.system(size: 25))
                 }
             }
@@ -354,132 +360,94 @@ private struct KeyGrid: View {
         .frame(height: 43)
     }
 
-    private func special(symbol: String, action: @escaping () -> Void) -> some View {
-        KeyTouch(feedback: feedback, pressed: $pressed, action: action) {
-            Image(systemName: symbol).font(.system(size: 18))
-        }
+    private func special(_ key: KeyboardKey, symbol: String) -> some View {
+        KeyCap(key: key, look: presentation.look(of: key)) { Image(systemName: symbol).font(.system(size: 18)) }
     }
 
-    private func special(text: String, action: @escaping () -> Void) -> some View {
-        KeyTouch(feedback: feedback, pressed: $pressed, action: action) {
-            Text(text).font(.system(size: 17))
+    private func special(_ key: KeyboardKey, text: String) -> some View {
+        KeyCap(key: key, look: presentation.look(of: key)) { Text(text).font(.system(size: 17)) }
+    }
+}
+
+/// A letter: its case follows shift, which only the letters read.
+private struct LetterKey: View {
+    let letter: Character
+    let input: KeyboardInput
+    let look: PressHold
+
+    var body: some View {
+        KeyCap(key: .letter(letter), look: look) {
+            Text(input.shift == .off ? String(letter) : String(letter).uppercased()).font(.system(size: 25))
         }
     }
 }
 
-/// A key: 5 pt corners, no shadow (the system keyboard has none), and a colour that changes while it is held.
-/// Runs `action` with feedback the moment a finger lands.
-private struct KeyTouch<Label: View>: View {
-    var active = false
-    let feedback: KeyFeedback
-    @Binding var pressed: PressedKey?
-    var popup: String?
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
+/// Shift: a light key while on, with a bar under the arrow for caps lock.
+private struct ShiftKey: View {
+    let input: KeyboardInput
+    let look: PressHold
 
-    @State private var down = false
-    @State private var hold = PressHold()
-    @State private var frame = CGRect.zero
+    var body: some View {
+        KeyCap(key: .shift, look: look, active: input.shift != .off) {
+            Image(systemName: symbol).font(.system(size: 17))
+        }
+    }
+
+    private var symbol: String {
+        switch input.shift {
+        case .off: "shift"
+        case .shifted: "shift.fill"
+        case .capsLock: "capslock.fill"
+        }
+    }
+}
+
+/// A key as drawn: 9 pt corners, no shadow (the system keyboard has none), and a colour that changes
+/// while it is held. It takes no touches itself; it reports where it is.
+private struct KeyCap<Label: View>: View {
+    let key: KeyboardKey
+    let look: PressHold
+    var active = false
+    @ViewBuilder let label: () -> Label
 
     var body: some View {
         label()
             .foregroundStyle(active ? KeyColor.activeLabel : Color.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(hold.on ? KeyColor.pressed : active ? KeyColor.active : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(Rectangle())
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeyboardView.space)) } action: { frame = $0 }
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !down else { return }
-                    down = true
-                    hold.press()
-                    feedback.tap()
-                    if let popup { pressed = PressedKey(text: popup, frame: frame) }
-                    // After the next frame, so the key and bubble draw before the typing work runs.
-                    DispatchQueue.main.async { action() }
-                }
-                .onEnded { _ in
-                    down = false
-                    hold.release { if pressed?.frame == frame { pressed = nil } }
-                })
-    }
-}
-
-/// A key's pressed look, kept for a moment after a quick tap so it is always seen, as on the
-/// system keyboard.
-@MainActor @Observable
-private final class PressHold {
-    private(set) var on = false
-    private var token = 0
-    private var since = Date.distantPast
-
-    func press() {
-        on = true
-        token += 1
-        since = .now
-    }
-
-    /// Calls `done` once the pressed look has shown long enough, unless the key is pressed again.
-    func release(done: @escaping () -> Void = {}) {
-        let mine = token
-        let wait = max(0, 0.08 - Date.now.timeIntervalSince(since))
-        Task {
-            try? await Task.sleep(for: .seconds(wait))
-            guard token == mine else { return }
-            on = false
-            done()
-        }
-    }
-}
-
-/// Delete, repeating while held (FR-003).
-private struct DeleteKey: View {
-    let feedback: KeyFeedback
-    let apply: () -> Void
-    @State private var repeating: Task<Void, Never>?
-    @State private var hold = PressHold()
-
-    var body: some View {
-        Image(systemName: "delete.left").font(.system(size: 18))
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(hold.on ? KeyColor.pressed : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard repeating == nil else { return }
-                    hold.press()
-                    feedback.tap()
-                    DispatchQueue.main.async { apply() }
-                    repeating = Task {
-                        try? await Task.sleep(for: .milliseconds(400))
-                        while !Task.isCancelled {
-                            feedback.tap()
-                            apply()
-                            try? await Task.sleep(for: .milliseconds(80))
-                        }
-                    }
-                }
-                .onEnded { _ in
-                    hold.release()
-                    repeating?.cancel()
-                    repeating = nil
-                })
+            .background(look.on ? KeyColor.pressed : active ? KeyColor.active : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
+            .anchorPreference(key: KeyFramePreference.self, value: .bounds) { [key: $0] }
     }
 }
 
 // MARK: - Preview bubble
+
+/// The bubbles over the pressed letters, in the key grid's space.
+private struct PopupLayer: View {
+    let state: PopupState
+    let width: CGFloat
+    /// The room above the grid, the bar's height.
+    let top: CGFloat
+
+    var body: some View {
+        ZStack {
+            ForEach(state.bubbles) { KeyPopup(key: $0, width: width, top: top) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
 
 /// The bubble over a pressed letter: wider than the key, joined to it by a curved neck, kept
 /// inside the keyboard's edges.
 private struct KeyPopup: View {
     let key: PressedKey
     let width: CGFloat
+    let top: CGFloat
 
     private let bubbleWidthExtra: CGFloat = 26
     /// The top row has less room above it (the bar), so its bubble is shorter than the others'.
-    private var neck: CGFloat { key.frame.minY < 70 ? 8 : 14 }
-    private var bubbleHeight: CGFloat { min(52, key.frame.minY - neck - 2) }
+    private var neck: CGFloat { key.frame.minY + top < 70 ? 8 : 14 }
+    private var bubbleHeight: CGFloat { min(52, key.frame.minY + top - neck - 2) }
 
     var body: some View {
         ZStack {

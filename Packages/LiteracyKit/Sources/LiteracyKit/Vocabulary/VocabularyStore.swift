@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import SwiftData
 
 /// The "To Learn" dictionaries, one per (learning, native) language pair (005-language-selection FR-007a),
@@ -44,6 +45,20 @@ public final class VocabularyStore {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)
+        if !configuration.isStoredInMemoryOnly { Self.ensureTextIndex(at: configuration.url) }
+    }
+
+    /// SwiftData's lightweight migration doesn't create an index that is new in a schema version, so a
+    /// store written before `SchemaV3` would never get `Occasion.text`'s (001 FR-050). Created here under
+    /// the name SwiftData gives it in a new store, so both kinds of store match. Idempotent, and a failure
+    /// only costs speed: the index is an optimization.
+    static func ensureTextIndex(at url: URL) {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { sqlite3_close(db); return }
+        defer { sqlite3_close(db) }
+        sqlite3_busy_timeout(db, 5_000)
+        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_Occasion_SwiftDataIndexOnBinarytext ON ZOCCASION (ZTEXT COLLATE BINARY)",
+                     nil, nil, nil)
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at

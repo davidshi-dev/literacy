@@ -89,6 +89,19 @@ struct CaptureSessionTests {
         #expect(capture.collectError == nil && capture.summary != nil)
     }
 
+    @Test func wordInBothCollectionBatchesIsCountedOnceAndListedAsNew() async throws {
+        let capture = session([weather, good])   // 好 is in both passages
+        capture.prepareFirst = 1                 // so the two passages are collected in two batches
+
+        await capture.run(mode: "card", startup: .zero)
+        await capture.collection()
+
+        let summary = try #require(capture.summary)
+        #expect(summary.wordTexts == ["天气", "很", "好"])
+        #expect(summary.newTexts == ["天气", "很", "好"])
+        #expect(summary.words == 3 && summary.new == 3)
+    }
+
     @Test func secondRunIsANoOpSoOpeningTheCardInTheOverlayDoesntRedoIt() async throws {
         let capture = session([weather])
         await capture.run(mode: "card", startup: .milliseconds(5))
@@ -208,7 +221,7 @@ struct CaptureSessionTests {
         #expect(accepted.translation == "EN:好")
         #expect(passage(capture, weather.id)?.translation == "EN:天气很好")
         #expect(capture.hiddenCount == 0)
-        #expect(capture.summary?.words == 4)
+        #expect(capture.summary?.words == 3)   // 好 is in both passages and counts once
         #expect(capture.tokens[logo.id]?.map(\.text) == ["好"])
         #expect(try store.sightingCounts(for: ["好"], language: chinese.id, native: "en")["好"] == 2)
     }
@@ -260,7 +273,7 @@ struct CaptureSessionTests {
         #expect(availability == .downloadable)
         #expect(passage(capture, logo.id)?.isKept == true)
         #expect(passage(capture, logo.id)?.translation == nil)
-        #expect(capture.summary?.words == 4)
+        #expect(capture.summary?.words == 3)
     }
 
     // 008-recognition-quality FR-007.
@@ -395,7 +408,7 @@ struct CaptureSessionTests {
         await capture.collection()
         #expect(capture.failedAccepts.isEmpty)
         #expect(passage(capture, logo.id)?.translation == "EN:好")
-        #expect(capture.summary?.words == 4)
+        #expect(capture.summary?.words == 3)
     }
 
     @Test func aFailureBeforeAnythingIsShownIsStillFailed() async {

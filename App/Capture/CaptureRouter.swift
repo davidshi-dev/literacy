@@ -26,9 +26,12 @@ final class CaptureRouter {
     }
 
     private(set) var state: State = .none
+    /// The words a closed capture asked To Learn to show alone (001 FR-060); nil shows the whole list.
+    private(set) var listWords: [String]?
 
     func present(imageData: Data) {
         let received = ContinuousClock.now
+        listWords = nil
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             state = .unreadable
@@ -40,10 +43,13 @@ final class CaptureRouter {
 
     /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
     func show(_ session: CaptureSession) {
+        listWords = nil
         state = .showing(Capture(image: session.image, session: session, receivedAt: .now))
     }
 
-    func close() {
+    /// Closes the capture; `showing` opens To Learn with only these words.
+    func close(showing words: [String]? = nil) {
+        listWords = words
         state = .none
     }
 }
