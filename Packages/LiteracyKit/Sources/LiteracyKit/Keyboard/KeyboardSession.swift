@@ -32,13 +32,16 @@ public final class KeyboardSession {
     /// The wait, translation and lookup for the current composition; awaited by tests.
     private(set) var pendingSuggestions: Task<Void, Never>?
 
+    /// How long typing must pause before suggestions are asked for (FR-006).
+    public nonisolated static let defaultDebounce = Duration.milliseconds(400)
+
     /// `translator` nil: dictionary words only. `collector` nil: no sharing permission.
     private nonisolated static let wordLimit = 5
     /// Dictionary phrases are short; a longer text is only translated.
     private nonisolated static let maxLookupWords = 4
 
     public init(language: any LearningLanguage, translator: (any TextTranslating)?,
-                collector: (any KeyboardCollecting)?, debounce: Duration = .seconds(1)) {
+                collector: (any KeyboardCollecting)?, debounce: Duration = KeyboardSession.defaultDebounce) {
         self.language = language
         self.translator = translator
         self.collector = collector

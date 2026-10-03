@@ -134,6 +134,17 @@ struct KeyboardSessionTests {
         _ = session.returnKey()
     }
 
+    @Test func theTypingPauseIsFourTenthsOfASecond() async {
+        #expect(KeyboardSession.defaultDebounce == .milliseconds(400))
+        let session = KeyboardSession(language: language, translator: translator, collector: nil)
+        type("h", into: session)
+        // Not yet asked at 100 ms, asked by 700 ms.
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(translator.asked.isEmpty)
+        try? await Task.sleep(for: .milliseconds(600))
+        #expect(translator.asked == ["h"])
+    }
+
     @Test func onlyTheFinalTextIsTranslatedAfterThePause() async {
         translator.answers["ab"] = "甲乙"
         let session = session()
