@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 public protocol KeyboardCollecting {
     /// One occasion per insertion. Throws when it can't be saved.
-    func collect(_ occasion: NewOccasion) throws -> CollectionSummary
+    func collect(_ occasion: NewOccasion) async throws -> CollectionSummary
     func familiarities(for words: [String]) -> [String: Familiarity]
 }
 
@@ -22,8 +22,8 @@ public struct StoreKeyboardCollector: KeyboardCollecting {
         self.native = native
     }
 
-    public func collect(_ occasion: NewOccasion) throws -> CollectionSummary {
-        try store.collect([occasion], language: language, native: native)
+    public func collect(_ occasion: NewOccasion) async throws -> CollectionSummary {
+        try await store.collect([occasion], language: language, native: native)
     }
 
     public func familiarities(for words: [String]) -> [String: Familiarity] {

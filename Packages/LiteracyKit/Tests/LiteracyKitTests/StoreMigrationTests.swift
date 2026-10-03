@@ -14,26 +14,26 @@ struct StoreMigrationTests {
     }
 
     /// A legacy store holding two words and a crop, closed again, plus a support folder file.
-    func makeLegacy() throws {
-        try fill(VocabularyStore.local(at: legacy))
+    func makeLegacy() async throws {
+        try await fill(VocabularyStore.local(at: legacy))
         let support = legacy.deletingLastPathComponent().appending(path: ".Vocabulary_SUPPORT/_EXTERNAL_DATA")
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         try Data("crop".utf8).write(to: support.appending(path: "abc"))
     }
 
-    func fill(_ store: VocabularyStore) throws {
-        try store.collect([Words.occasion([Words.weather, Words.today])])
+    func fill(_ store: VocabularyStore) async throws {
+        try await store.collect([Words.occasion([Words.weather, Words.today])])
     }
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    @Test func nothingToMoveWithoutALegacyStore() throws {
+    @Test func nothingToMoveWithoutALegacyStore() async throws {
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .notNeeded)
         #expect(!exists(group))
     }
 
-    @Test func movesStoreAndSupportFolderAndRemovesTheOldFiles() throws {
-        try makeLegacy()
+    @Test func movesStoreAndSupportFolderAndRemovesTheOldFiles() async throws {
+        try await makeLegacy()
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .moved(entries: 2, occasions: 1))
         let moved = try VocabularyStore.local(at: group)
         #expect(try moved.count() == 2)
@@ -43,22 +43,22 @@ struct StoreMigrationTests {
         #expect(!exists(legacy.deletingLastPathComponent().appending(path: ".Vocabulary_SUPPORT")))
     }
 
-    @Test func leavesAnExistingGroupStoreAlone() throws {
-        try makeLegacy()
+    @Test func leavesAnExistingGroupStoreAlone() async throws {
+        try await makeLegacy()
         try FileManager.default.createDirectory(at: group.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try fill(VocabularyStore.local(at: group))
+        try await fill(VocabularyStore.local(at: group))
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .notNeeded)
         #expect(exists(legacy))
     }
 
-    @Test func aSecondRunIsANoOp() throws {
-        try makeLegacy()
+    @Test func aSecondRunIsANoOp() async throws {
+        try await makeLegacy()
         _ = try StoreMigration.run(legacy: legacy, group: group)
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .notNeeded)
         #expect(try VocabularyStore.local(at: group).count() == 2)
     }
 
-    @Test func keepsTheOldFilesWhenTheCopyCannotBeVerified() throws {
+    @Test func keepsTheOldFilesWhenTheCopyCannotBeVerified() async throws {
         try Data("not a store".utf8).write(to: legacy)
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .kept)
         #expect(exists(legacy))

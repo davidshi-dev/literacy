@@ -137,7 +137,7 @@ public final class KeyboardSession {
     /// the background is waited for.
     private func collect(_ occasion: NewOccasion) async {
         guard collectorKnown else { return waitingToCollect.append(occasion) }
-        if let collector, let summary = try? collector.collect(occasion) {
+        if let collector, let summary = try? await collector.collect(occasion) {
             lastCollection = summary
         } else if !saidNotSaving, composition.isEmpty {
             saidNotSaving = true

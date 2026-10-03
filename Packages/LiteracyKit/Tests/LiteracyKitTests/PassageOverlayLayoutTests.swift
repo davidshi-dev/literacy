@@ -1,0 +1,30 @@
+import CoreGraphics
+import Testing
+@testable import LiteracyKit
+
+struct PassageOverlayLayoutTests {
+    private func passage(_ text: String, x: CGFloat, y: CGFloat, h: CGFloat = 0.05) -> Passage {
+        Passage(text: text, boundingBox: CGRect(x: x, y: y, width: 0.2, height: h))
+    }
+
+    @Test func readsTopToBottomThenLeftToRight() {
+        let a = passage("a", x: 0.6, y: 0.10)
+        let b = passage("b", x: 0.1, y: 0.11)   // same row as a, slightly lower
+        let c = passage("c", x: 0.1, y: 0.40)
+        let d = passage("d", x: 0.1, y: 0.05)
+        let order = PassageOverlayLayout.readingOrder([c, a, d, b]).map(\.text)
+        #expect(order == ["d", "b", "a", "c"])
+    }
+
+    @Test func emptyAndSingle() {
+        #expect(PassageOverlayLayout.readingOrder([]).isEmpty)
+        #expect(PassageOverlayLayout.readingOrder([passage("a", x: 0, y: 0)]).count == 1)
+    }
+
+    @Test func minimumScaleKeepsElevenPoints() {
+        #expect(PassageOverlayLayout.minimumScale(forFontSize: 17) * 17 >= 11 - 1e-9)
+        #expect(PassageOverlayLayout.minimumScale(forFontSize: 28) * 28 >= 11 - 1e-9)
+        #expect(PassageOverlayLayout.minimumScale(forFontSize: 10) == 1)   // already below: never scale up
+        #expect(PassageOverlayLayout.minimumScale(forFontSize: 0) == 1)
+    }
+}

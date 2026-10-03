@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 public enum Crop {
     public enum Error: Swift.Error { case emptyRegion, encodingFailed }
 
-    /// Pixels of context around the box (≈ 8 pt on a 3× screen).
-    static let padding = 24
+    /// Pixels of context around the box (≈ 4 pt on a 3× screen).
+    static let padding = 12
     static let maxLongSide = 600
     static let quality = 0.7
 

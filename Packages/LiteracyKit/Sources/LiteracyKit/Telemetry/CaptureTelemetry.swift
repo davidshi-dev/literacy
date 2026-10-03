@@ -47,6 +47,10 @@ public final class CaptureTelemetry: Sendable {
         }
     }
 
+    public func firstShown(at time: Duration) {
+        update { $0.firstShownMs = time.milliseconds }
+    }
+
     public func firstTranslation(at time: Duration) {
         update { $0.firstTranslationMs = time.milliseconds }
     }
@@ -54,6 +58,11 @@ public final class CaptureTelemetry: Sendable {
     /// Each recognized passage's numbers (008-recognition-quality FR-007), in screen order.
     public func recognized(_ passages: [Passage]) {
         update { $0.passages = passages.map(PassageRecord.init) }
+    }
+
+    /// What the re-read did with each recognized passage, in screen order (007-telemetry-logging FR-025).
+    public func rereads(_ records: [RereadRecord]) {
+        update { $0.rereads = records }
     }
 
     /// The owner kept the passage at `index` of `recognized` (008-recognition-quality FR-004).

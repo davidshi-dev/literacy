@@ -1,3 +1,4 @@
+import Foundation
 import NaturalLanguage
 
 public struct WordToken: Hashable, Sendable {
@@ -13,11 +14,11 @@ public struct WordToken: Hashable, Sendable {
 /// Splits Chinese text into dictionary words: system tokenizer first, dictionary fallback for
 /// tokens it has no entry for, and user corrections (merge/split).
 public struct Segmenter: Sendable {
-    private let dictionary: DictionaryLookup
+    private let dictionary: MemoizedDictionary
     private static let maxWordLength = 8
 
     public init(dictionary: DictionaryLookup) {
-        self.dictionary = dictionary
+        self.dictionary = MemoizedDictionary(dictionary)
     }
 
     /// Chinese words only (punctuation, digits and Latin dropped), in order.
@@ -71,5 +72,30 @@ public struct Segmenter: Sendable {
 
     private func hanRuns(in token: Substring) -> [String] {
         token.split(whereSeparator: { !Han.isAllHan(String($0)) }).map(String.init)
+    }
+}
+
+/// Each text is looked up once (001-screenshot-translate-and-capture FR-066): the dictionary is read-only, so answers
+/// are kept for the segmenter's lifetime, which covers every passage of a capture.
+private final class MemoizedDictionary: @unchecked Sendable {
+    private let dictionary: DictionaryLookup
+    private let lock = NSLock()
+    private var known: [String: Bool] = [:]
+    private var readingsByText: [String: [Reading]] = [:]
+
+    init(_ dictionary: DictionaryLookup) { self.dictionary = dictionary }
+
+    func contains(_ text: String) -> Bool {
+        if let cached = lock.withLock({ known[text] }) { return cached }
+        let result = dictionary.contains(text)
+        lock.withLock { known[text] = result }
+        return result
+    }
+
+    func readings(for text: String) -> [Reading] {
+        if let cached = lock.withLock({ readingsByText[text] }) { return cached }
+        let result = dictionary.readings(for: text)
+        lock.withLock { readingsByText[text] = result }
+        return result
     }
 }

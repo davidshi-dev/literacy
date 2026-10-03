@@ -10,11 +10,11 @@ screenshots.
   field. It collects through the same `VocabularyStore.collect` the screenshot path uses, with
   `origin: .keyboard`; the typed text goes in the occasion's existing `translation` field, so
   the store schema does not change.
-- **Suggestions**: after a 1 s typing pause, Apple's translation leads and up to five dictionary words
+- **Suggestions**: after a 0.4 s typing pause, Apple's translation leads and up to five dictionary words
   follow (`LearningLanguage.words(meaning:limit:)`, an FTS5 search of the bundled dictionary with jieba
   frequencies, MIT). Any typed word, phrase or sentence is translated with `AppleTranslator` with the pair reversed
   (source = native, target = learning), behind a new `TextTranslating` protocol so tests use a fake.
-  It runs once typing has paused for 1 s, to save compute; a spinner shows meanwhile. The
+  It runs once typing has paused for 0.4 s, to save compute; a spinner shows meanwhile. The
   a text of more than four words is only translated.
 - **Splitting an insertion into words** is the existing `language.segmenter` and `isLearnable`
   (`Collector` gains a keyboard entry point, `Collector.occasion(inserting:typed:...)`).

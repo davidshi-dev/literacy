@@ -1,14 +1,19 @@
 import CoreGraphics
 import Foundation
 import LiteracyKit
+import Observation
 
 /// Long-lived services shared by the screens.
-@MainActor
+@MainActor @Observable
 final class AppServices {
     /// One per process: the app's screens and the background card intent share it.
     static let shared = AppServices()
 
-    let store: VocabularyStore
+    /// The To Learn store. While `storeError` is set this is an empty in-memory stand-in that nothing
+    /// may save to; the recovery screen covers the app until a retry opens the real one (001 FR-056).
+    private(set) var store: VocabularyStore
+    /// Why the To Learn store couldn't be opened, or nil when it is open.
+    private(set) var storeError: String?
     let languages: LanguageSettings
     /// Speaks words and passages in the learning language (010-speak-words).
     let speaker = Speaker(synthesizer: SystemSpeechSynthesizer())
@@ -21,7 +26,7 @@ final class AppServices {
         built = (languages.pair, pipeline)
         return pipeline
     }
-    private var built: (pair: LanguagePair, pipeline: CapturePipeline)?
+    @ObservationIgnored private var built: (pair: LanguagePair, pipeline: CapturePipeline)?
 
     var segmenter: any WordSegmenting { languages.language.segmenter }
 
@@ -33,7 +38,12 @@ final class AppServices {
     }
 
     init() {
-        store = Self.makeStore()
+        do {
+            store = try Self.openStore()
+        } catch {
+            store = Self.standIn()
+            storeError = "\(error)"
+        }
         do {
             languages = try LanguageSettings()
         } catch {
@@ -45,6 +55,17 @@ final class AppServices {
         }
     }
 
+    /// Tries to open the To Learn store again. Opening never deletes, resets or recreates the store file.
+    func retryStore() {
+        do {
+            store = try Self.openStore()
+            storeError = nil
+            built = nil   // the pipeline holds the store
+        } catch {
+            storeError = "\(error)"
+        }
+    }
+
     /// Load the translation model now (~1 s on first use) so it overlaps reading the
     /// screenshot rather than following it. Again after the native language changes.
     func warmUp() {
@@ -52,17 +73,18 @@ final class AppServices {
     }
 
     /// The shared store, after moving the old one in (004-keyboard-translate-and-capture FR-020). If the move
-    /// can't be verified the old store stays in use and the move is tried again next launch.
-    private static func makeStore() -> VocabularyStore {
-        do {
-            let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
-            let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
-            if try StoreMigration.run(legacy: legacy, group: group) == .kept {
-                return try VocabularyStore.local(at: legacy)
-            }
-            return try VocabularyStore.shared(appGroupID: AppGroup.id)
-        } catch {
-            fatalError("Couldn't open the To Learn store: \(error)")
+    /// can't be verified the old store stays in use and the move is tried again next launch. Opening
+    /// never deletes, resets or recreates a store file.
+    private static func openStore() throws -> VocabularyStore {
+        let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
+        let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
+        if try StoreMigration.run(legacy: legacy, group: group) == .kept {
+            return try VocabularyStore.local(at: legacy)
         }
+        return try VocabularyStore.shared(appGroupID: AppGroup.id)
+    }
+
+    private static func standIn() -> VocabularyStore {
+        do { return try VocabularyStore.inMemory() } catch { fatalError("Couldn't create a stand-in store: \(error)") }
     }
 }

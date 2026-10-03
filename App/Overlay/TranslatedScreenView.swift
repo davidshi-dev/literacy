@@ -13,7 +13,7 @@ struct TranslatedScreenView: View {
     @State private var showOriginal = false
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
-    @State private var translatedView: Data?
+    @State private var translatedView: ReportImage?
     @State private var showSummary = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
@@ -29,7 +29,12 @@ struct TranslatedScreenView: View {
     var body: some View {
         NavigationStack {
             screenshot
-                .overlay(alignment: .top) { banner }
+                .overlay(alignment: .top) {
+                    VStack(spacing: 0) {
+                        banner
+                        problem
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) { summaryChip }
                 .overlay(alignment: .bottom) {
                     if debugMode && !model.timings.isEmpty {
@@ -97,24 +102,50 @@ struct TranslatedScreenView: View {
                 .resizable()
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
+                    // Each passage is its own model, so a translation or a correction redraws that
+                    // passage only, and its box is worked out once per layout (001-screenshot-translate-and-capture FR-048).
                     GeometryReader { geo in
-                        if case .ready(let passages, _) = model.state, !showOriginal {
-                            ForEach(passages) { passage in
-                                PassageOverlay(passage: passage, debug: debugMode)
-                                    .frame(width: Geometry.rect(passage.boundingBox, in: geo.size).width,
-                                           height: Geometry.rect(passage.boundingBox, in: geo.size).height)
-                                    .position(x: Geometry.rect(passage.boundingBox, in: geo.size).midX,
-                                              y: Geometry.rect(passage.boundingBox, in: geo.size).midY)
-                                    .onTapGesture {
-                                        // A picture-like outline is kept on tap (008-recognition-quality FR-004).
-                                        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
-                                    }
-                            }
+                        ForEach(PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox)) { item in
+                            let rect = Geometry.rect(item.boundingBox, in: geo.size)
+                            PassageOverlay(model: item, debug: debugMode, showOriginal: showOriginal)
+                                .frame(width: rect.width, height: rect.height)
+                                .position(x: rect.midX, y: rect.midY)
+                                .onTapGesture { open(item.passage) }
+                                .accessibilityAction { open(item.passage) }
                         }
                     }
                 }
         }
         .background(.black)
+    }
+
+    /// What went wrong after passages were shown (001-screenshot-translate-and-capture FR-053, FR-054): they stay, the
+    /// banner says what is missing and offers a retry.
+    @ViewBuilder private var problem: some View {
+        let (done, total) = model.translationProgress
+        if let error = model.error {
+            notice("Translation stopped (\(done) of \(total) translated): \(error)") { await model.retranslate() }
+        } else if !model.failedAccepts.isEmpty {
+            notice("Couldn't add that one") {
+                for id in model.failedAccepts { await model.accept(id) }
+            }
+        } else if case .ready(_, .installed) = model.state, !model.translating, done < total {
+            notice("\(done) of \(total) translated") { await model.retranslate() }
+        }
+    }
+
+    private func notice(_ text: String, retry: @escaping () async -> Void) -> some View {
+        HStack {
+            Text(text)
+            Button("Retry") { Task { await retry() } }.buttonStyle(.borderedProminent)
+        }
+        .font(.footnote).padding(.horizontal, 12).padding(.vertical, 8)
+        .background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
+    }
+
+    /// A picture-like outline is kept on tap (008-recognition-quality FR-004).
+    private func open(_ passage: Passage) {
+        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
     }
 
     private func startDownload() {
@@ -154,13 +185,20 @@ struct TranslatedScreenView: View {
 }
 
 private struct PassageOverlay: View {
-    let passage: Passage
+    let model: PassageModel
+    private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
     let debug: Bool
+    /// The original is showing: nothing is drawn or tappable, but a screen reader still reads each passage (FR-058).
+    let showOriginal: Bool
+    /// Translated text starts at the system text size (FR-057).
+    @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
 
     var body: some View {
         Group {
-            if !passage.isKept {
+            if showOriginal {
+                Color.clear
+            } else if !passage.isKept {
                 // Looks like a picture (008-recognition-quality FR-004): outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -169,9 +207,9 @@ private struct PassageOverlay: View {
                     }
             } else if let translation = passage.translation {
                 Text(translation)
-                    .font(.system(size: 17))
-                    .minimumScaleFactor(0.4)
-                    .lineLimit(2)
+                    .font(.system(size: fontSize))
+                    .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
+                    .lineLimit(2)   // a longer passage ends in "…"; its word sheet shows it in full (FR-008)
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))
@@ -182,8 +220,16 @@ private struct PassageOverlay: View {
         }
         .clipShape(.rect(cornerRadius: 3))
         .contentShape(.rect)
-        .accessibilityLabel(passage.isKept ? passage.translation ?? passage.text : "Picture: \(passage.text). Tap to translate.")
+        .allowsHitTesting(!showOriginal)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var accessibilityLabel: String {
+        if !passage.isKept { return "Picture: \(passage.text). Tap to translate." }
+        return showOriginal ? passage.text : passage.translation ?? passage.text
     }
 
     /// e.g. "picture ×4.5 · 0.5" or "low confidence · 0.3".

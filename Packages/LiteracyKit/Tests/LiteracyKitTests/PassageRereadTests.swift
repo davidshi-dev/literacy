@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import LiteracyKit
 
@@ -57,31 +58,74 @@ struct PassageRereadTests {
         #expect(PassageReread.reading(from: [lines[2]], inside: region) == nil)
     }
 
+    func run(_ passages: [Passage], limit: Int = 4,
+             read: @escaping @Sendable (Passage) async throws -> PassageReread.Reading?) async -> [RereadResult] {
+        var results: [RereadResult] = []
+        await reread.run(passages, limit: limit, read: read) { results.append($0) }
+        return results
+    }
+
+    /// FR-023: only kept passages with learning-language text that are not fully confident are read.
     @Test func rereadsOnlyKeptPassagesThatAreNotFullyConfident() async {
         let passages = [
             passage("一二三", confidence: 0.5),
             passage("四五六", confidence: 1),
             passage("七八九", confidence: 0.5, rejection: .pictureLike),
+            passage("hello world", confidence: 0.5),
         ]
         let asked = Asked()
-        let out = await reread.apply(to: passages) { p in
+        let results = await run(passages) { p in
             await asked.add(p.text)
             return .init(text: "改", confidence: 1)
         }
         #expect(await asked.texts == ["一二三"])
-        #expect(out.passages.map(\.text) == ["改", "四五六", "七八九"])
-        #expect(out.attempted == 1 && out.changed == 1)
+        let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
+        #expect(byID[passages[0].id]?.changed?.text == "改")
+        #expect(byID[passages[0].id]?.record.outcome == .changed)
+        #expect(byID[passages[1].id]?.record.reason == "confident")
+        #expect(byID[passages[2].id]?.record.reason == "rejected")
+        #expect(byID[passages[3].id]?.record.reason == "noLearnableText")
+        #expect(results.count == 4)
+    }
+
+    /// FR-023: a passage mixing the learning language with another is read again.
+    @Test func aMixedPassageIsReread() async {
+        let asked = Asked()
+        _ = await run([passage("今天 weather 很好")]) { p in await asked.add(p.text); return nil }
+        #expect(await asked.texts == ["今天 weather 很好"])
     }
 
     @Test func aFailedReadKeepsTheFirstTextAndOthersStillRun() async {
         struct Boom: Error {}
         let passages = [passage("一二三"), passage("四五六")]
-        let out = await reread.apply(to: passages) { p in
+        let results = await run(passages) { p in
             if p.text == "一二三" { throw Boom() }
             return .init(text: "改", confidence: 1)
         }
-        #expect(out.passages.map(\.text) == ["一二三", "改"])
-        #expect(out.attempted == 2 && out.changed == 1)
+        let byID = Dictionary(uniqueKeysWithValues: results.map { ($0.id, $0) })
+        #expect(byID[passages[0].id]?.changed == nil && byID[passages[0].id]?.record.outcome == .unchanged)
+        #expect(byID[passages[1].id]?.changed?.text == "改")
+    }
+
+    /// FR-027: at most 4 reads at a time.
+    @Test func atMostFourReadsRunAtOnce() async {
+        let gauge = BoundedConcurrencyTests.Gauge()
+        let passages = (0..<10).map { passage("一二三\($0)") }
+        let results = await run(passages) { _ in await gauge.work(); return nil }
+        #expect(gauge.peak == 4 && results.count == 10)
+    }
+
+    /// 007-telemetry-logging FR-025: numbers only, and each guard's refusal is told apart from an unchanged read.
+    @Test func recordsOutcomesAndCountsWithoutText() {
+        let first = passage("蜜雪冰城 | 汪氏皮影", confidence: 0.3)
+        let leaked = reread.result(for: first, reading: .init(text: "汪氏皮影 室雪冰城 WANG'S SHADOW", confidence: 0.5))
+        #expect(leaked.record.outcome == .keptFirst && leaked.changed == nil)
+        #expect(leaked.record.confidenceBefore == 0.3 && leaked.record.confidenceAfter == 0.5)
+        #expect(leaked.record.charactersBefore == 9 && leaked.record.charactersAfter == 20)
+        let same = reread.result(for: first, reading: .init(text: "蜜雪冰城 | 汪氏皮影", confidence: 0.5))
+        #expect(same.record.outcome == .unchanged)
+        let json = String(decoding: (try? JSONEncoder().encode(leaked.record)) ?? Data(), as: UTF8.self)
+        #expect(!json.contains("蜜") && !json.contains("WANG"))
     }
 }
 

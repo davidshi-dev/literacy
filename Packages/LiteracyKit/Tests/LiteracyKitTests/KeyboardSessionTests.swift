@@ -40,7 +40,7 @@ final class FakeKeyboardCollector: KeyboardCollecting {
     var known: [String: Familiarity] = [:]
     var failure: Error?
 
-    func collect(_ occasion: NewOccasion) throws -> CollectionSummary {
+    func collect(_ occasion: NewOccasion) async throws -> CollectionSummary {
         if let failure { throw failure }
         collected.append(occasion)
         return CollectionSummary(words: occasion.words.count, new: occasion.words.count)
@@ -476,12 +476,12 @@ struct KeyboardSessionTests {
 /// The store-backed collector the extension uses (004-keyboard-translate-and-capture FR-015, FR-017).
 @MainActor
 struct StoreKeyboardCollectorTests {
-    @Test func collectsIntoTheListAndReportsFamiliarity() throws {
+    @Test func collectsIntoTheListAndReportsFamiliarity() async throws {
         let store = try VocabularyStore.inMemory()
         let collector = StoreKeyboardCollector(store: store, language: Words.chinese, native: "en")
         let occasion = NewOccasion(text: "天气", translation: "weather", cropJPEG: nil, origin: .keyboard,
                                    words: [Words.weather])
-        #expect(try collector.collect(occasion) == CollectionSummary(words: 1, new: 1))
+        #expect(try await collector.collect(occasion) == CollectionSummary(words: 1, new: 1))
         try store.setFamiliarity(.confident, for: try #require(try store.entry(for: "天气")))
         #expect(collector.familiarities(for: ["天气", "别的"]) == ["天气": .confident])
     }

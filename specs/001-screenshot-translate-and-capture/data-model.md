@@ -1,6 +1,6 @@
 # Data Model
 
-## Persistent (SwiftData `SchemaV2`, `Vocabulary.store`)
+## Persistent (SwiftData `SchemaV3`, `Vocabulary.store`)
 
 **VocabEntry** (class `WordEntry`, aliased):
 

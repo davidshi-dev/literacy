@@ -81,3 +81,10 @@ passages was tried, so SC-014's 8 s is unmeasured (20 new passages should take ~
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled
 sample). SC-002/SC-004 need the owner's 20 labelled screenshots in
 `Tests/.../Fixtures/reference/` (gitignored); `ReferenceSetTests` is skipped until then.
+
+## To Learn list performance and UX (T024–T027)
+
+- Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (FR-064, FR-061).
+- The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. SC-020 (10,000 entries) is unmeasured until D15.
+- `ToLearnListView(services:captureWords:)` opens the list limited to a capture's new words. Wiring the summary chip to it needs the new words' texts, which `CollectionSummary` does not carry yet, so T024 stays open.
+- FR-065: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.

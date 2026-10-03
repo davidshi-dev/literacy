@@ -7,9 +7,10 @@ final class FakeSynthesizer: SpeechSynthesizing {
     var voices: Set<String> = ["zh-CN"]
     var spoken: [(text: String, language: String)] = []
     var stopCount = 0
+    var lookups = 0
     private var finishers: [@MainActor () -> Void] = []
 
-    func hasVoice(for language: String) -> Bool { voices.contains(language) }
+    func hasVoice(for language: String) -> Bool { lookups += 1; return voices.contains(language) }
 
     func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
         spoken.append((text, language))
@@ -86,5 +87,24 @@ struct SpeakerTests {
 
     @Test func chineseUsesMainlandVoice() {
         #expect(chinese.speechLanguage == "zh-CN")
+    }
+
+    @Test func looksUpTheVoiceOncePerLanguageNotPerAsk() {
+        let speaker = Speaker(synthesizer: synthesizer)
+        for _ in 0..<100 { _ = speaker.canSpeak(chinese) }
+        #expect(synthesizer.lookups == 1)
+    }
+
+    @Test func looksAgainWhenVoicesChangeOrTheAppBecomesActive() {
+        let center = NotificationCenter()
+        let speaker = Speaker(synthesizer: synthesizer, notifications: center)
+        #expect(speaker.canSpeak(chinese))
+        synthesizer.voices = []
+        center.post(name: Speaker.voicesChanged, object: nil)
+        #expect(!speaker.canSpeak(chinese))
+        synthesizer.voices = ["zh-CN"]
+        center.post(name: Speaker.appBecameActive, object: nil)
+        #expect(speaker.canSpeak(chinese))
+        #expect(synthesizer.lookups == 3)
     }
 }

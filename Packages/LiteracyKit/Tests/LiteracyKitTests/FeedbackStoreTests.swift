@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import LiteracyKit
@@ -130,5 +131,31 @@ struct FeedbackStoreTests {
                               encoding: .utf8)
         #expect(!json.contains("\"word\""))
         #expect(try store.all().first?.word == nil)
+    }
+}
+
+/// 006 FR-015: the images of a report are encoded when it is saved, and what is saved is the picture as it
+/// was at the tap.
+struct ReportImageTests {
+    let pixels = TextImage.render([("好", CGPoint(x: 10, y: 10))], size: CGSize(width: 100, height: 100))
+
+    @Test func encodesPixelsAsTheSamePNGAsCropPNG() async {
+        #expect(await ReportImage.pixels(pixels).png() == Crop.png(pixels))
+    }
+
+    @Test func reEncodesStoredImageDataAsPNG() async throws {
+        let jpeg = try Crop.jpeg(from: pixels, box: CGRect(x: 0, y: 0, width: 1, height: 1))
+        #expect(await ReportImage.encoded(jpeg).png() == Crop.png(jpeg))
+    }
+
+    @MainActor @Test func savesEncodedImagesWithoutTheCallerEncoding() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "reports-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = FeedbackStore(folder: folder)
+        let report = FeedbackReport(kind: .bug, description: "d", expected: nil, screen: "s", appVersion: "t", telemetry: nil)
+        try await store.add(report, attachment: .pixels(pixels), translatedView: .pixels(pixels))
+        let saved = try #require(try store.all().first)
+        #expect(store.attachment(for: saved) == Crop.png(pixels))
+        #expect(store.translatedView(for: saved) == Crop.png(pixels))
     }
 }
