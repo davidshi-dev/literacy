@@ -110,7 +110,7 @@ final class SlowKeyboardCollector: KeyboardCollecting {
         started = true
         Thread.sleep(forTimeInterval: 0.2)
         finished = true
-        return CollectionSummary(words: 1, new: 1)
+        return CollectionSummary(wordTexts: ["天气"], newTexts: ["天气"])
     }
 
     func familiarities(for words: [String]) -> [String: Familiarity] { [:] }
@@ -455,7 +455,7 @@ struct KeyboardSessionTests {
         #expect(session.lastCollection == nil)
         await session.pendingCollection?.value
         #expect(slow.finished)
-        #expect(session.lastCollection == CollectionSummary(words: 1, new: 1))
+        #expect(session.lastCollection == CollectionSummary(wordTexts: ["天气"], newTexts: ["天气"]))
     }
 
     @Test func aFailedSaveStillInsertsAndSaysSoOnce() async throws {
