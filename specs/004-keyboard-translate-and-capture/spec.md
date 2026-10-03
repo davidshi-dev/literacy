@@ -1,6 +1,6 @@
 # Spec 004: Keyboard Translate & Capture
 
-**Status**: Approved.
+**Status**: Approved. FR-030–FR-038 and SC-011–SC-014 (typing feel) are planned, owner-approved 2026-10-03, not built.
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
 (language pair).
 
@@ -61,6 +61,43 @@ dictionary matches; automatic collection; space extends the composition and retu
   list inserts it and closes the list, long-press shows its definitions as in FR-008, and the list also
   closes when the bar is empty.
 
+**Typing feel (as close to the system keyboard as possible)**
+
+Added 2026-10-03 (owner-approved, planned): the owner cannot type as fast, or as accurately, as on the
+system keyboard. The standard is the system keyboard side by side on the same phone (D20).
+
+- **FR-030**: Every touch inside the keyboard's key area reaches a key: the gaps between keys and
+  rows, and the margins at the screen edges, belong to the nearest key, as on the system keyboard.
+  No touch there is lost, and a key at the edge works over its whole width to the screen edge.
+- **FR-031**: A key reacts to touch the way the system keyboard's does: its pressed colour, preview
+  bubble, haptic and click show when the finger lands. A letter is entered when the finger lifts, on
+  the key under the finger then; sliding to a neighbouring key before lifting changes the letter, and
+  sliding off the keyboard cancels it. Delete and shift act when the finger lands. Which keys act on
+  landing and which on lifting is checked against the system keyboard in D20 and recorded in
+  `research.md`.
+- **FR-032**: Fingers are independent: a second key can be touched before the first is lifted
+  (typing with both thumbs, or rolling from one key to the next). Each touch has its own pressed state
+  and bubble, and every key is entered once, in the order the fingers landed.
+- **FR-033**: Pressing or releasing a key redraws only that key and its bubble. The bar, the other
+  keys and the key grid are not rebuilt, and a key's response never waits for suggestions, translation,
+  the dictionary or a save.
+- **FR-034**: Shift as on the system keyboard: one tap capitalizes the next letter and shows on the
+  key; a double tap turns caps lock on, shown on the key, and a tap turns it off; the keyboard starts
+  shifted when the field asks for capitals at the start of a sentence (the field's capitalization
+  setting, never its text, FR-024).
+- **FR-035**: Delete repeats while held, as the system keyboard does: it starts after a short hold and
+  speeds up the longer it is held. Its timing is checked against the system keyboard in D20.
+- **FR-036**: The keys are usable the moment the keyboard appears. The dictionary, the shared list and
+  the translator load in the background, and suggestions and collection become available when they are
+  ready; the keyboard view is built once and reused each time the keyboard appears. One translator is
+  kept per language pair and warmed in the background, so the first translation after focusing a field
+  does not pay the model load.
+- **FR-037**: Inserting a suggestion puts its text into the field first; its words are saved to the list
+  afterwards, so a tap never waits for the save. A failed save is still reported once (FR-018).
+- **FR-038**: Work for text that has since changed (the translation, the dictionary lookup, the
+  split into words) is cancelled at the next key and never runs on the main thread, so it can't delay
+  a key.
+
 **Suggestions**
 
 - **FR-006**: Suggestions come once typing has paused for 1 s, with a loading indicator from the
@@ -119,6 +156,17 @@ dictionary matches; automatic collection; space extends the composition and retu
 - **SC-008**: After the list moves to shared storage, every earlier word and example is present.
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
 - **SC-010**: A translation appears < 2 s after typing pauses (the 1 s wait included).
+- **SC-011**: Typing the same ten sentences of about ten words on this keyboard and on the system keyboard
+  in one sitting, five at normal speed and five as fast as possible, takes within 10% of the system
+  keyboard's time with no more wrong or missing letters (yes/no, D20). Unmeasured.
+- **SC-012**: A key shows its pressed state within one frame of the touch (≤ 16 ms at 60 Hz, ≤ 8 ms at
+  120 Hz), measured with Instruments signposts on the phone (D21). Unmeasured.
+- **SC-013**: A scripted burst of 100 keys at the fastest rate the UI test driver can send, and the same
+  burst with two fingers overlapping, reach the composition complete and in order, with 0 lost or
+  repeated keys (`swift test` for the hit-testing, a UI test on the simulator for the burst).
+- **SC-014**: Keys respond < 0.3 s after the keyboard appears, even with the dictionary, list and translator
+  still loading, and the first translation after focusing a field arrives within 1 s of the pause
+  once the translator has been warmed (D2, D21). Unmeasured.
 
 ## Assumptions
 

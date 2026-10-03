@@ -59,9 +59,24 @@ the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
 - [x] T034 [US1] Replace the bar's sideways scroll with an arrow that opens a list of all suggestions over the keys (FR-029)
 - [ ] T025 Run the device checks D0–D13 in `quickstart.md` on the phone (open until run)
 
+## Phase 7: Typing feel (FR-030–FR-038, SC-011–SC-014)
+
+Measure first, then fix in this order; the hit-testing is pure logic and goes in LiteracyKit, test first.
+
+- [ ] T035 SC-012, SC-014: add `os_signpost` intervals in `Keyboard/` for touch down to redraw, `viewWillAppear` to first touchable keys, and pause to first suggestion; record the baseline in `research.md` before changing anything (the phone numbers come from D21).
+- [ ] T036 FR-030, FR-031, FR-032, SC-013: `KitTests/KeyHitTesterTests.swift`, then `Kit/Keyboard/KeyHitTester.swift`: from the key frames and a point, the nearest key with the gaps and screen-edge margins assigned to it; touches tracked by id with press, move (slide to a neighbour), lift and cancel; two overlapping touches stay independent and enter in landing order.
+- [ ] T037 FR-031, FR-032, FR-033: replace the per-key `DragGesture`s in `Keyboard/KeyboardView.swift` with one UIKit touch surface over the grid that reports touches to `KeyHitTester`; SwiftUI only draws the keys. Pressed state and bubble live in their own small observable read only by the key and `KeyPopup`, so a press rebuilds neither the grid nor the bar (remove `pressed` from `KeyboardView`'s state).
+- [ ] T038 FR-034: `KitTests` for shift state (single, caps lock, auto-shift from the field's capitalization setting), then the state in the kit and the key's look in `KeyboardView`.
+- [ ] T039 FR-035: delete repeat that accelerates, in the kit (timing as a pure function, tested), driven from the touch surface.
+- [ ] T040 FR-036: `KeyboardViewController` builds the hosting controller once in `viewDidLoad` and only swaps the session on `viewWillAppear`; `KeyboardServices` loads the language, store and translator off the main thread and keeps one `AppleTranslator` per pair, calling `warmUp()` in the background.
+- [ ] T041 FR-037: `KeyboardSession.choose` returns the text at once; collection runs after it, and the "+N new" note and the FR-018 notice follow. Test in `KeyboardSessionTests` that the text is returned before a slow collector finishes.
+- [ ] T042 FR-038: the lookup and the splitting stop at the next key (check `Task.isCancelled`, no detached tasks that ignore cancellation); test that a stale lookup is cancelled and never publishes.
+- [ ] T043 SC-013: a UI test that types 100 keys in a burst, and with two overlapping touches, into the composition on the simulator.
+- [ ] T044 ⚑ Run device checks D20–D21 in `quickstart.md`; record results. Never mark one passed without running it.
+
 ## Dependencies
 
-T003, T004 → T005. T007, T008 → T009 → T010 → T012–T014. T008 → T016 →
+T035 → T036 → T037 → T038, T039. T040–T042 are independent of T036. T043 needs T037. T044 needs all. T003, T004 → T005. T007, T008 → T009 → T010 → T012–T014. T008 → T016 →
 T017 → T018. T011 needs T005. T015 needs T011. T020 needs T018. T021 needs T011.
 
 ## Parallel
