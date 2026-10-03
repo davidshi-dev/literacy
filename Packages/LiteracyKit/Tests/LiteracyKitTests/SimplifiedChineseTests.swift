@@ -1,4 +1,5 @@
 import Foundation
+import LiteracyDictionary
 import Testing
 @testable import LiteracyKit
 
@@ -55,8 +56,8 @@ struct SimplifiedChineseTests {
     @Test func registryLoadsChineseAndRejectsUnknown() throws {
         #expect(LearningLanguages.supported == ["zh-Hans"])
         #expect(LearningLanguages.defaultID == "zh-Hans")
-        #expect(try LearningLanguages.load("zh-Hans").id == "zh-Hans")
-        #expect(throws: LearningLanguages.Error.self) { try LearningLanguages.load("ja") }
+        #expect(try LearningLanguages.load("zh-Hans", dictionary: BundledDictionary.url!).id == "zh-Hans")
+        #expect(throws: LearningLanguages.Error.self) { try LearningLanguages.load("ja", dictionary: BundledDictionary.url!) }
     }
 
     @Test func sentenceReadingIsWordGroupedPinyin() {

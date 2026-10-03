@@ -7,7 +7,6 @@ import LiteracyKit
 final class AppServices {
     /// One per process: the app's screens and the background card intent share it.
     static let shared = AppServices()
-    static let appGroupID = "group.com.davidshi.literacy"
 
     let store: VocabularyStore
     let languages: LanguageSettings
@@ -52,16 +51,16 @@ final class AppServices {
         Task { [pipeline] in await pipeline.warmUp() }
     }
 
-    /// App Group store when entitled; otherwise (Personal Team signing) the app's own container.
-    /// Words saved there must be moved into the group once it is enabled.
+    /// The shared store, after moving the old one in (004-keyboard-translate-and-capture FR-020). If the move
+    /// can't be verified the old store stays in use and the move is tried again next launch.
     private static func makeStore() -> VocabularyStore {
         do {
-            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil {
-                return try VocabularyStore.shared(appGroupID: appGroupID)
+            let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
+            let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
+            if try StoreMigration.run(legacy: legacy, group: group) == .kept {
+                return try VocabularyStore.local(at: legacy)
             }
-            let folder = URL.applicationSupportDirectory
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return try VocabularyStore.local(at: folder.appending(path: "Vocabulary.store"))
+            return try VocabularyStore.shared(appGroupID: AppGroup.id)
         } catch {
             fatalError("Couldn't open the To Learn store: \(error)")
         }

@@ -8,6 +8,7 @@ struct FakeDictionary: DictionaryLookup {
         words.contains(simplified) ? [Reading(pinyin: "p-\(simplified)", pinyinPlain: "p", definitions: ["d-\(simplified)"])] : []
     }
     func contains(_ simplified: String) -> Bool { words.contains(simplified) }
+    func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
 struct SegmenterTests {

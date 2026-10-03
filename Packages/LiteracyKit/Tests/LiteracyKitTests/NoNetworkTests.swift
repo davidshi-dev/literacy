@@ -2,7 +2,8 @@ import Foundation
 import Testing
 
 /// 001-screenshot-translate-and-capture FR-007: a captured screenshot never leaves the device.
-/// Nothing in the app or the kit may open a connection, so no capture path can send the image.
+/// Nothing in the app, the keyboard or the kit may open a connection, so no capture path can send the image
+/// and the keyboard makes no network requests (004-keyboard-translate-and-capture FR-023).
 struct NoNetworkTests {
     private static let networkAPIs = ["URLSession", "URLRequest", "NWConnection", "CFSocket", "CFStream",
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]
@@ -11,7 +12,7 @@ struct NoNetworkTests {
         let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var hits: [String] = []
-        for folder in ["App", "Packages/LiteracyKit/Sources"] {
+        for folder in ["App", "Keyboard", "Packages/LiteracyKit/Sources"] {
             let root = repo.appending(path: folder)
             var scanned = 0
             let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
