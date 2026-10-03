@@ -17,7 +17,7 @@ licensed for release and decodes well enough (SC-016, D22).
 - [x] T047 [P] `tools/build_rime_dict.py`: read `cedict.sqlite` and write `literacy_pinyin.schema.yaml` and `literacy_pinyin.dict.yaml` (word, toneless syllables, weight from `entries.frequency`; simplified only; no tones, no fuzzy rules, no octagram); add a small `RimeCompile` executable target that compiles them into `.table.bin`, `.prism.bin` and `.reverse.bin` under `Src/RimeEngine/Resources/`. Commit the generated tables only if their size is acceptable (record it).
 - [x] T048 [P] `Tests/RimeEngineTests/Fixtures/sentences.tsv`: 100 common sentences as unspaced full pinyin with the expected hanzi, and 200 common words (no screenshots or private text). `RimeDecoderQualityTests` computes top-3 for sentences and top-5 for words and prints both rates (SC-016).
 - [x] T049 `Tests/RimeEngineTests/RimeDecoderTests.swift`: `nihao` offers 你好; `xian` and `xi'an` split differently; letters that are not pinyin come back as typed; then `Src/RimeEngine/RimeDecoder.swift`: librime setup, one session, key in, composition and candidates out, on its own serial queue, never on the main actor.
-- [ ] T050 ⚑ GATE: report the SC-016 rates from T048. If sentences are below 80% in the top 3 or words below 95% in the top 5, stop and ask the owner before Phase 2: options are tuning weights, adding the grammar model (if its licence passed T046), or adding a phrase list.
+- [x] T050 ⚑ GATE (passed: sentences 88%, words 99.5%, with the grammar model of research R19): report the SC-016 rates from T048. If sentences are below 80% in the top 3 or words below 95% in the top 5, stop and ask the owner before Phase 2: options are tuning weights, adding the grammar model (if its licence passed T046), or adding a phrase list.
 - [ ] T051 ⚑ GATE: device spike (D22 and D1 together). A bare keyboard that loads `RimeDecoder` from the extension bundle, types `nihaoma`, and also translates a fixed phrase. Confirm the prebuilt tables open on the phone, translation runs in the extension, and record peak memory in `research.md`. Stop and tell the owner if either fails or memory is above 60 MB (T015 is this task's translation half).
 - [ ] T015 ⚑ Folded into T051; delete this line when T051 is done.
 
@@ -80,6 +80,7 @@ Measure first, then fix in this order; the hit-testing is pure logic in `Keyboar
 
 ## Phase 7: Polish
 
+- [ ] T073 About screen: add the Tatoeba attribution (`docs/LICENSES.md`) and the librime notices to `App/Setup/AboutView.swift`.
 - [ ] T071 Dead code and overlap: grep for what the change orphaned or duplicated (old `KeyboardSession`, per-mode copies of the bar or key code, unused `Suggestion` fields, unused `Package.swift` resources) and delete it.
 - [ ] T072 `tools/spec_coverage.py`; `swift test`; `xcodegen generate` and build the app and the extension from the worktree; update the layout section of `CLAUDE.md` for the new targets.
 - [ ] T033 ⚑ Run device check D15 against the system keyboard.

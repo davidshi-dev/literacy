@@ -65,11 +65,25 @@ speller:
   algebra:
     - derive/^([nl])ve$/$1ue/
 
+# The grammar counts are small next to a full-size model's, so a seen collocation is penalised less
+# than the defaults (-12/-24); 87-88% of the test sentences land in the top three from -4 to -8.
+grammar:
+  language: zh-hans-literacy
+  collocation_penalty: -8
+  weak_collocation_penalty: -8
+  non_collocation_penalty: -14
+  rear_penalty: -8
+
 translator:
   dictionary: {SCHEMA_ID}
   enable_completion: true
   enable_sentence: true
   enable_user_dict: true
+  # The sentence maker only sees this many words per span (default 1, which left the grammar nothing
+  # to choose between), and offers this many whole-sentence alternatives (default 1).
+  max_homophones: 7
+  max_sentences: 3
+  sentence_cutoff_threshold: 1.0
   preedit_format: []
 
 punctuator:

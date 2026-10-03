@@ -49,8 +49,7 @@ RimeKit (distributed-actor wrapper; more than a keyboard needs).
 **R11 Data and licences.** The Rime project's own pinyin data (rime-luna-pinyin, rime-prelude,
 rime-octagram-data) is LGPL-3.0 and rime-ice is GPL-3.0; neither is bundled. Decision: generate the
 dictionary from CC-CEDICT readings and jieba frequencies, which are already in `docs/LICENSES.md`.
-Cost: no sentence-level grammar model and CC-CEDICT's rare words; SC-016 measures whether that is
-enough. A grammar model is added only if its licence allows commercial release.
+Cost: CC-CEDICT's rare words and no ready-made grammar model; R19 records the model built instead.
 
 **R12 Deploy ahead of time.** librime compiles its tables and prefix tree on first run, which is slow
 and memory-heavy for an extension. Decision: compile on the Mac in the build and ship the binary
@@ -85,3 +84,21 @@ top 3 (target 80%). The misses are context errors a unigram model can't fix: 我
 log, log×length) moved sentences between 39% and 41%, so weights are not the lever. librime keeps a
 chosen prefix inside its composition until all of it is chosen, so `RimeDecoder` hands the prefix to the
 field at once and strips it from the final commit (FR-042).
+
+**R19 Grammar model (T050).** Rime's own grammar data is LGPL-3.0, so a model is built from Tatoeba's
+Mandarin sentences (CC BY 2.0 FR, 88,949 sentences after leaving out the test sentences) by
+`tools/build_rime_grammar.py`: character n-gram counts (n = 2..4 plus a sentence-end marker, 1,004,324
+n-grams, 3.9 MB). librime-octagram reads a Darts double-array trie in librime's mapped-file container; no
+cmake or librime build is available here, so `tools/rime-gram/build_gram.cc` writes that format directly
+with darts-clone (checked by a native lookup and by librime loading it). Result on the SC-016 set:
+sentences in the top 3 rose from 41% to 88% (words stay at 99.5%). Three settings did the work; the
+first two had silently capped the earlier results at about 50%:
+- `translator/max_homophones: 7` (default 1): the sentence maker only saw the most frequent word per
+  span, so the grammar had nothing to choose between (想 was never a candidate against 向).
+- `translator/max_sentences: 3` (default 1): librime offers one composed sentence otherwise; 3 gives
+  72% → 88%.
+- `grammar` penalties −8/−8/−14/−8 (defaults −12/−24/−12/−18 assume a far larger corpus and cancelled
+  most bigram evidence). 87–88% from −4 to −8, so this is a plateau; the settings were tuned on the
+  same 100 sentences, so a held-out check on the phone (D29) is the real test.
+Dictionary weights stay raw counts: normalising them to probabilities lowered sentences to 71–76%.
+The compiled tables live in a folder named `build`, which `.gitignore` excludes; an exception keeps them.

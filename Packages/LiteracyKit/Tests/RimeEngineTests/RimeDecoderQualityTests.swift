@@ -23,7 +23,10 @@ extension RimeSuites {
         for (letters, expected) in rows {
             let state = await decoder.type(letters)
             let found = state.candidates.prefix(top).contains { $0.text == expected }
-            if !found { misses.append("\(letters) → \(expected) (got \(state.candidates.prefix(top).map(\.text).joined(separator: " ")))") }
+            if !found {
+                let rank = state.candidates.firstIndex { $0.text == expected }.map { "rank \($0 + 1)" } ?? "absent"
+                misses.append("\(letters) → \(expected) (\(rank); got \(state.candidates.prefix(top).map(\.text).joined(separator: " ")))")
+            }
             await decoder.reset()
         }
         return (Double(rows.count - misses.count) / Double(rows.count), misses)

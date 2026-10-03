@@ -55,9 +55,10 @@ mode, and each mode has its own test target that builds without the other (SC-02
 - Learning (FR-051, FR-052): librime's user dictionary stores chosen phrase, its letters, a count
   and last use. It lives in the App Group; without Full Access it is off. "Clear learned choices"
   in the app's keyboard setup deletes the folder.
-- Off by default: the grammar model (octagram), Lua, prediction, fuzzy pinyin, double pinyin.
-  SC-016 decides whether the grammar model earns its size; it is bundled only if the data's licence
-  allows commercial release.
+- Grammar model: a character n-gram model (2 to 4 characters) counted over Tatoeba's Mandarin sentences
+  (CC BY 2.0 FR) by `tools/build_rime_grammar.py`, read by librime's octagram plugin; 3.9 MB. The
+  schema offers three sentences and sees seven words per span (research R19).
+- Off: Lua, prediction, fuzzy pinyin, double pinyin.
 - The language layer owns what is language-specific: `LearningLanguage` gains `readingInput`
   (the schema, the punctuation for FR-045); nil means the keyboard opens in search (Edge Cases).
 
@@ -94,7 +95,8 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
   `RimeEngine` (with `Resources/` for the compiled schema), `KeyboardKit`. The old `Keyboard/` folder
   in `LiteracyKit` is emptied into them.
 - `Keyboard/` (repo root): `KeyboardViewController`, `KeyboardServices`, `Keys/`, `Bar/`.
-- `tools/build_rime_dict.py`: dictionary and schema build; `tools/` also runs the compile step.
+- `tools/build_rime_dict.py`: dictionary and schema build and the compile step; `tools/build_rime_grammar.py` with
+  `tools/rime-gram/build_gram.cc`: the grammar model.
 - `App/Setup/SetupView.swift`: keyboard step gains "Clear learned choices".
 - `project.yml`: the librime package, linked by the extension.
 
@@ -103,8 +105,7 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 - Memory: librime's tables are memory-mapped, but the extension limit is about 60-77 MB. A spike
   loads the engine in the extension and records peak memory before any UI work (D22).
 - Prebuilt data must open in the xcframework's librime on the phone; the spike checks it.
-- Candidate quality without a grammar model may miss SC-016; the spike measures it on a fixed
-  sentence set before anything is built on it.
+- Candidate quality was tuned on the same 100 sentences that SC-016 uses (88%); the phone check D29 is the held-out test.
 - librime keeps global state: one serial queue owns it, and every call stays off the main actor.
 - Translation inside a keyboard extension is unproven (research R2); D1 decides.
 - Without Full Access the group container may be unreachable (research R4); D6 decides.

@@ -42,3 +42,17 @@ literacy ships no third-party code. Bundled data:
 - **Obligations**: keep these notices and the licence texts with the app's licences (About screen).
 - **Not used**: the Rime project's pinyin data (rime-luna-pinyin, rime-prelude, rime-octagram-data,
   LGPL-3.0) and rime-ice (GPL-3.0). Our schema's dictionary is generated from CC-CEDICT and jieba.
+
+## Tatoeba Mandarin sentences (grammar model)
+
+- **What**: about 89,000 Mandarin sentences, used only to count character sequences (2 to 4
+  characters, plus sentence ends) for the keyboard's grammar model, built by
+  `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture FR-041,
+  SC-016). The sentences are not shipped; only the counts are. Traditional characters are made simplified
+  with CC-CEDICT's character pairs.
+- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
+- **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
+- **Obligations**: attribution in the app's About screen: "Sentence statistics from Tatoeba
+  (https://tatoeba.org), CC BY 2.0 FR." The test sentences are left out of the counts.
+- **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
+  https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
