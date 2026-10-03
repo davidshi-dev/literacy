@@ -1,61 +1,110 @@
-# Plan 004: Keyboard Translate & Capture
+# Plan 004: Keyboard (Type & Capture)
 
 ## Approach
 
-Logic goes in LiteracyKit; the keyboard extension is a thin adapter, as `CaptureSession` is for
-screenshots.
+The keyboard has two modes, typing (default) and search, and one small coordinator between them.
+Logic lives in LiteracyKit; the extension draws keys and a bar and writes text to the host field.
+What the two modes need in common sits in one shared target, and the package's dependency arrows
+make a mode unable to reach the other (FR-050, SC-020).
 
-- **`KeyboardSession`** (kit, `Keyboard/`) holds the composition, the suggestions and what to insert.
-  The extension forwards key taps, renders `suggestions`, and writes the returned text to the host
-  field. It collects through the same `VocabularyStore.collect` the screenshot path uses, with
-  `origin: .keyboard`; the typed text goes in the occasion's existing `translation` field, so
-  the store schema does not change.
-- **Suggestions**: after a 0.4 s typing pause, Apple's translation leads and up to five dictionary words
-  follow (`LearningLanguage.words(meaning:limit:)`, an FTS5 search of the bundled dictionary with jieba
-  frequencies, MIT). Any typed word, phrase or sentence is translated with `AppleTranslator` with the pair reversed
-  (source = native, target = learning), behind a new `TextTranslating` protocol so tests use a fake.
-  It runs once typing has paused for 0.4 s, to save compute; a spinner shows meanwhile. The
-  a text of more than four words is only translated.
-- **Splitting an insertion into words** is the existing `language.segmenter` and `isLearnable`
-  (`Collector` gains a keyboard entry point, `Collector.occasion(inserting:typed:...)`).
-- **Shared storage (FR-020)**: turn the App Group on (done in `project.yml`), open the store and the
-  language settings from the group, and run `StoreMigration` once at launch to move the old
-  container's store into the group (SC-008). The local-store fallback in `AppServices` and
-  `VocabularyStore.local` are deleted once the migration has its own way of reading the old file.
-- **Extension target** `LiteracyKeyboard` in `project.yml` (`RequestsOpenAccess: true`, same App
-  Group). UI is SwiftUI in a `UIInputViewController`. A `NoNetworkTests` scan also covers
-  `Keyboard/` (FR-023).
-- **Setup (FR-026)**: a keyboard section in `SetupView` that reads whether the keyboard is enabled
-  from the active input modes.
+### Modules (Swift package targets in `Packages/LiteracyKit`)
+
+| Target | Holds | Depends on |
+|---|---|---|
+| `LiteracyKit` | Languages, dictionary, translation, vocabulary store, segmentation (unchanged) | none |
+| `KeyboardCommon` | `HostEdit`, `Composition` (letter buffer and delete), `KeyboardLayout`, `BarItem` (what the bar draws: text, detail, familiarity), shift state, key hit-testing and hold timing (FR-030–FR-035), `KeyboardCollecting` and its store adapter, `KeyboardSettingsStore` | `LiteracyKit` |
+| `KeyboardSearch` | `SearchSession`: debounce, translation, dictionary matches, choosing a suggestion, collecting it (FR-006–FR-010, FR-015–FR-019) | `KeyboardCommon` |
+| `KeyboardTyping` | `TypingSession`: syllable input, candidates, partial commit, space/return/delete (FR-039–FR-046) behind a `ReadingDecoder` protocol; no collector, so FR-053 can't be broken | `KeyboardCommon` |
+| `RimeEngine` | `RimeDecoder: ReadingDecoder`, a thin wrapper over librime's C API on its own serial queue, plus the prebuilt schema data | the librime binary |
+| `KeyboardKit` | `KeyboardController`: current mode, hold-space switch (FR-047–FR-049), routes keys to the active mode, exposes `[BarItem]` and status | `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping` |
+
+The extension links `KeyboardKit` and `RimeEngine` and passes the decoder in. Tests of
+`KeyboardTyping` use a fake decoder, so only `RimeEngine` tests need librime (they run on the macOS
+slice, from the command line). `KeyboardBoundaryTests` fails if a mode's sources import the other
+mode, and each mode has its own test target that builds without the other (SC-020).
+
+### Code audit: what overlaps today and what happens to it
+
+1. `KeyboardSession` does five jobs: letter buffer, key meaning (space, return, delete, symbols),
+   suggestion pipeline, collection, status text. Split into `Composition` + key meaning per mode
+   (common/typing/search) and `SearchSession`; `Status` messages stay with search.
+2. `KeyboardView.swift` (534 lines) mixes colours, bar, list, cells, keys, touch, delete and bubble.
+   Split into `Keyboard/Keys/` (grid, key touch, bubble, colours, `touchable()`) and `Keyboard/Bar/`
+   (one bar, one list, one cell). The touch layer is replaced by the typing-feel work (FR-030–FR-032),
+   so it is split, not polished.
+3. `KeyTouch` and `DeleteKey` repeat the same press, feedback and release code. Merged: delete is a
+   key with a repeat.
+4. `SuggestionBar`, `SuggestionList` and `SuggestionCell` read the session directly. They become one
+   bar drawing `[BarItem]`, so typing candidates and search suggestions use the same code.
+5. `contracts/keyboard-session.md` copies signatures the code holds; deleted.
+6. Not changed here, only noted: `LearningLanguages.load` is called from the app and from
+   `KeyboardServices`, each with its own cache.
+
+### Typing engine (librime)
+
+- Pinyin to hanzi is librime's script translator (syllable lattice, dictionary lookup, sentence
+  composition) with its user dictionary. `RimeDecoder` feeds it keys and reads the composition,
+  candidates and commits.
+- No system framework gives a third-party keyboard a pinyin decoder, so a dependency is needed
+  (Constitution II). librime is BSD-3 and is consumed as the prebuilt static
+  `librime-xcframework` (BSD-3), which has macOS and iOS slices.
+- Schema and data: our own `literacy_pinyin` schema; its dictionary is generated by
+  `tools/build_rime_dict.py` from the CC-CEDICT readings and jieba frequencies already licensed
+  (`docs/LICENSES.md`). The data is compiled on the Mac and shipped prebuilt, so the phone never
+  runs a deploy. The Rime-project dictionaries (LGPL-3) and rime-ice (GPL-3) are not bundled.
+- Learning (FR-051, FR-052): librime's user dictionary stores chosen phrase, its letters, a count
+  and last use. It lives in the App Group; without Full Access it is off. "Clear learned choices"
+  in the app's keyboard setup deletes the folder.
+- Off by default: the grammar model (octagram), Lua, prediction, fuzzy pinyin, double pinyin.
+  SC-016 decides whether the grammar model earns its size; it is bundled only if the data's licence
+  allows commercial release.
+- The language layer owns what is language-specific: `LearningLanguage` gains `readingInput`
+  (the schema, the punctuation for FR-045); nil means the keyboard opens in search (Edge Cases).
+
+### Keys and mode switch
+
+- One touch surface over the grid reports touches to the hit-tester. A touch on space starts a 0.4 s
+  timer; when it fires the controller switches mode with a haptic, and the lift inserts nothing
+  (FR-047). A shorter touch is a tap on space (FR-043).
+- Search ends on insert, return or the cancel key; the controller then returns to typing with an
+  empty composition (FR-049).
+
+### Reused unchanged
+
+Collection (`Collector.occasion`, `VocabularyStore.collect`), translation (`TextTranslating`), the
+dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026).
 
 ## Constitution Check
 
-- I On-device: nothing leaves the phone. Persisted: the inserted text, its reading and the typed
-  text (the "text typed to produce the word", allowed); nothing else. Sends nothing. Pass.
-- II Apple frameworks: Translation, SQLite FTS5, NaturalLanguage, UIKit/SwiftUI. New data: jieba
-  word frequencies (MIT), entered in `docs/LICENSES.md`. No code dependency. Pass.
-- III Shared core: session, suggestions, collection and migration are in LiteracyKit; the store is
-  in the App Group. Pass.
-- IV Test-first: kit code written after failing tests. Keyboard behaviour is a device checklist
-  (`quickstart.md`). Pass.
-- V YAGNI: no prediction, no autocorrect, no second keyboard layout. Pass.
+- I On-device: nothing leaves the phone. Persisted: keyboard sightings as before, and learned choices
+  (chosen text, its letters, a count, last use; 4.4.0), on-device and clearable. Typed text is never
+  read from the host field. Sends nothing. Pass.
+- II Apple frameworks first: nothing in the system serves this. librime and its dependencies are
+  BSD, MIT, Apache or BSL; each gets a line in `docs/LICENSES.md` before it ships. The binary also
+  carries octagram, Lua and prediction code; its licences are checked, and a custom build without them
+  is the fallback. Pass, with that check open.
+- III Shared core: all logic is in package targets; the extension is wiring. Pass.
+- IV Test-first: `KeyboardTyping`, `KeyboardSearch`, `KeyboardCommon`, `KeyboardKit` are tested with
+  fakes; `RimeEngine` is tested on the Mac. Typing feel and memory are device checks. Pass.
+- V YAGNI: no prediction, fuzzy pinyin, double pinyin or grammar model until measured. Pass.
 
 ## Layout
 
-- `Packages/LiteracyKit/Sources/LiteracyKit/Keyboard/`: `KeyboardSession`, `KeyboardLayout`, `Suggestion`.
-- `Dictionary/`: `CEDICTDictionary.words(meaning:limit:)`; `DictionaryFile` finds the one bundled copy; the dictionary lives in the `LiteracyDictionary`
-  target, linked by the keyboard only, and the app opens it from the extension's bundle.
-- `Translation/`: `TextTranslating`; `AppleTranslator` conforms.
-- `Vocabulary/`: `StoreMigration`, `NewOccasion.translation`, keyboard sightings never skipped as
-  duplicates, `familiarities(for:)`.
-- `Languages/`: `LanguageSettingsStore` reads the group's defaults (copied once from the old ones).
-- `tools/build_dict.py`: sense search table and frequency; jieba's `dict.txt` is fetched by the script.
-- `Keyboard/` (repo root, next to `App/`): `KeyboardViewController`, key grid, suggestion bar.
-- `App/Setup/SetupView.swift`: keyboard section. `App/AppServices.swift`: group store, migration.
+- `Packages/LiteracyKit/Sources/`: `LiteracyKit`, `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping`,
+  `RimeEngine` (with `Resources/` for the compiled schema), `KeyboardKit`. The old `Keyboard/` folder
+  in `LiteracyKit` is emptied into them.
+- `Keyboard/` (repo root): `KeyboardViewController`, `KeyboardServices`, `Keys/`, `Bar/`.
+- `tools/build_rime_dict.py`: dictionary and schema build; `tools/` also runs the compile step.
+- `App/Setup/SetupView.swift`: keyboard step gains "Clear learned choices".
+- `project.yml`: the librime package, linked by the extension.
 
 ## Risks
 
-- Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
-  the keyboard falls back to word suggestions and the owner decides about sentences.
-- Without sharing permission the group container may be unreachable, so the keyboard could not read
-  the language pair (research R4). D6 decides.
+- Memory: librime's tables are memory-mapped, but the extension limit is about 60-77 MB. A spike
+  loads the engine in the extension and records peak memory before any UI work (D22).
+- Prebuilt data must open in the xcframework's librime on the phone; the spike checks it.
+- Candidate quality without a grammar model may miss SC-016; the spike measures it on a fixed
+  sentence set before anything is built on it.
+- librime keeps global state: one serial queue owns it, and every call stays off the main actor.
+- Translation inside a keyboard extension is unproven (research R2); D1 decides.
+- Without Full Access the group container may be unreachable (research R4); D6 decides.

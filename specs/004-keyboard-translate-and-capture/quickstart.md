@@ -1,4 +1,4 @@
-# Device checklist: Keyboard Translate & Capture
+# Device checklist: Keyboard (Type & Capture)
 
 Core logic is covered by `swift test` (`KeyboardSessionTests`, `CEDICTMeaningTests`, `StoreMigrationTests`,
 `KeyboardSessionTests`, `CEDICTMeaningTests`). The keyboard itself needs the phone. Order matters: run D0, D1 and D2
@@ -28,3 +28,14 @@ before anything else, and D3 before D4.
 | D20 | Phone | In Notes, type the same ten sentences of about ten words on the system keyboard and then on this one, five at normal speed and five as fast as you can; also type with both thumbs, tap between keys and at the screen edges (q, p, delete), slide a finger from one key to its neighbour before lifting, double-tap shift, and hold delete | Time and wrong or missing letters are each within 10% of the system keyboard's; no tap in a gap or at an edge is lost; overlapping thumbs enter every key in order; sliding changes the letter; double-tap shift turns caps lock on; held delete speeds up like the system keyboard's; note which keys the system keyboard enters on landing and on lifting in `research.md` | FR-030–FR-035, SC-011 | Open |
 | D21 | Phone | With Instruments (signposts) on the keyboard process: touch down to redraw, focus a field with the keyboard closed then type at once, then pause and note the first translation | Pressed state within one frame; keys respond < 0.3 s after the keyboard appears; first translation within 1 s of the pause after the translator is warmed; no key waits for a suggestion, dictionary lookup or save; peak memory recorded | FR-033, FR-036–FR-038, SC-012, SC-014 | Open |
 | D13 | Phone | A week of daily use | ≥ 20 new words, no blocking failure | SC-009 | Open |
+| D22 | Phone | Spike first: load the engine in the keyboard, type "nihaoma", watch memory in Instruments | 你好吗 offered; engine opens the prebuilt tables; peak memory recorded and under the limit | FR-039, SC-006 | Open |
+| D23 | Sim | Type `woxiangchifan`, `xian`, `xi'an`, `xyz`, `hello` | Sentence candidate first; `xian` and `xi'an` split differently; invalid letters stay as typed | FR-039–FR-041 | Open |
+| D24 | Phone | Type `nihaoma`, choose 你好, then space | 你好 is inserted at once; `ma` stays with new candidates; space inserts the first | FR-042, FR-043 | Open |
+| D25 | Phone | Type `ni`, return; space and delete with nothing typed; `，。？！` | Letters inserted as typed; ordinary space and delete; Chinese punctuation | FR-043–FR-045 | Open |
+| D26 | Phone | Hold space ~0.4 s with and without letters typed; insert a suggestion; try return and cancel | Haptic and mode label; no space inserted; typed letters become the query; each exit returns to typing, empty | FR-047–FR-049, SC-018 | Open |
+| D27 | Phone | Choose a rare phrase for its letters, retype them; clear learned choices in the app; retype | It ranks first next time, then not after clearing; no learning without Full Access | FR-051, FR-052, SC-019 | Open |
+| D28 | Phone | Type words by pinyin; open To Learn; then insert a search suggestion | Typed words absent; the search word present | FR-053 | Open |
+| D29 | Phone | Time 10-syllable sentences against the system Chinese keyboard; airplane mode; a week of use | Within 25%; works offline; never killed | SC-015, SC-017, SC-006 | Open |
+| U1 | Mac | `swift test`: 100 sentences and 200 words through `RimeDecoder` | Top 3 ≥ 80% and top 5 ≥ 95% | SC-016 | Open |
+| U2 | Mac | `swift test`: `KeyboardBoundaryTests` and per-mode builds | No mode imports the other; each builds alone | FR-050, SC-020 | Open |
+

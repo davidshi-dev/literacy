@@ -1,6 +1,13 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.3.0 → 4.4.0, 2026-10-03, owner-approved, 004-keyboard-translate-and-capture)
+- Principle I: the keyboard also keeps learned choices: the text a user chose from the pinyin
+  candidates and the letters typed for it, with a count and last-used time. It exists only to rank
+  the user's own choices first, stays on-device, and the user can clear it. Nothing else typed
+  is persisted. Words typed this way are not collected into To Learn.
+- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture FR-051, FR-052.
+
 Sync Impact Report (4.2.0 → 4.3.0, 2026-09-30, owner-approved, 004-keyboard-translate-and-capture)
 - Principle I: a keyboard sighting keeps the text typed and the text inserted (with its reading); it
   kept only the typed text. The inserted text is what the user chose, and it is the example the To
@@ -56,8 +63,10 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
   passage text and a cropped image of the passage region; a keyboard sighting keeps only the
-  text typed to produce the word and the text inserted for it. Nothing else captured or typed is
-  persisted.
+  text typed to produce the word and the text inserted for it. The keyboard also keeps learned
+  choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
+  last-used time) to rank them first; they stay on-device and the user can clear them. Nothing else
+  captured or typed is persisted.
 - Users MUST be able to delete any entry together with all its sightings.
 
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
@@ -143,4 +152,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.3.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
+**Version**: 4.4.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-03

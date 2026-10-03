@@ -1,4 +1,4 @@
-# Research 004: Keyboard Translate & Capture
+# Research 004: Keyboard (Type & Capture)
 
 **R1 Find a word by its meaning.** CC-CEDICT stores definitions as JSON per entry, with no index.
 Decision: `build_dict.py` also writes one FTS5 table of senses (`porter unicode61`, each sense held
@@ -38,3 +38,31 @@ active, so it shows words collected meanwhile.
 
 **R8 Memory.** Keyboard extensions have a small limit. The dictionary is opened read-only and is
 memory-mapped; the segmenter runs on the translation, off the main thread. D2 measures peak memory.
+
+**R10 Typing engine.** Candidates considered: librime (BSD-3, lattice plus dictionary, user dictionary,
+proven on iOS by Hamster), libime (Fcitx5; n-gram model via KenLM, strongest design but licence unclear
+and no iOS package we could verify), SunPinyin and libpinyin (GPL-family, desktop-sized), a hand-written
+Swift decoder (unigram quality, as in ios27-pinyin-keyboard). Decision (owner): librime, consumed as
+the prebuilt `librime-xcframework` static binary (BSD-3, iOS and macOS slices, SwiftPM). Rejected:
+RimeKit (distributed-actor wrapper; more than a keyboard needs).
+
+**R11 Data and licences.** The Rime project's own pinyin data (rime-luna-pinyin, rime-prelude,
+rime-octagram-data) is LGPL-3.0 and rime-ice is GPL-3.0; neither is bundled. Decision: generate the
+dictionary from CC-CEDICT readings and jieba frequencies, which are already in `docs/LICENSES.md`.
+Cost: no sentence-level grammar model and CC-CEDICT's rare words; SC-016 measures whether that is
+enough. A grammar model is added only if its licence allows commercial release.
+
+**R12 Deploy ahead of time.** librime compiles its tables and prefix tree on first run, which is slow
+and memory-heavy for an extension. Decision: compile on the Mac in the build and ship the binary
+tables; the phone only opens them. Unverified until the spike opens them on the phone.
+
+**R13 Learning.** librime's user dictionary already records the chosen phrase, its letters, a count and
+last use, which is exactly what the constitution allows (FR-051). Decision: use it, in the App Group,
+and clear it by deleting its folder (FR-052) instead of writing a second store.
+
+**R14 Module boundary.** The two modes share only keys, the bar, insertion and collection. Decision:
+separate package targets whose dependencies run one way (modes depend on `KeyboardCommon`, only
+`KeyboardKit` depends on both), so a cross-reference does not compile, and a test scans for it.
+
+**R15 Hold space.** The system keyboard's own hold-space gesture is the cursor trackpad, which custom
+keyboards don't get, so the hold is free. 0.4 s matches the system's long-press feel; D-check tunes it.
