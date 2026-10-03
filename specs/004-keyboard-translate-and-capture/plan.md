@@ -57,5 +57,4 @@ screenshots.
 
 - Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
   the keyboard falls back to word suggestions and the owner decides about sentences.
-- Without sharing permission the group container may be unreachable, so the keyboard could not read
-  the language pair (research R4). D6 decides.
+- Full Access is required (owner decision), so the group container and the language pair are always readable (research R4).

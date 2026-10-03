@@ -427,7 +427,7 @@ struct KeyboardSessionTests {
         #expect(collector.collected[0].words.count >= 3)
     }
 
-    @Test func withoutPermissionItInsertsDoesNotCollectAndSaysSoOncePerSession() async throws {
+    @Test func withNoListItInsertsDoesNotCollectAndSaysSoOncePerSession() async throws {
         translator.answers["friend"] = "朋友"
         translator.answers["water"] = "水"
         let session = session(collects: false)

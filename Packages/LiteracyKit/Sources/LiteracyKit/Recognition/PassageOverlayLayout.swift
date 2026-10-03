@@ -12,13 +12,9 @@ public enum PassageOverlayLayout {
         return min(1, minimumFontSize / fontSize)
     }
 
-    /// Passages in reading order: top to bottom, and left to right within a row (FR-058). A passage belongs to
-    /// a row when its vertical centre lies within the row's first passage.
-    public static func readingOrder(_ passages: [Passage]) -> [Passage] {
-        readingOrder(passages, box: \.boundingBox)
-    }
-
-    /// `readingOrder` for anything with a box, so the overlay can order its per-passage models without reading them.
+    /// Items in reading order: top to bottom, and left to right within a row (FR-058). An item belongs to
+    /// a row when its vertical centre lies within the row's first item.
+    /// Taking the box rather than a `Passage` lets the overlay order its per-passage models without reading them.
     public static func readingOrder<T>(_ items: [T], box: (T) -> CGRect) -> [T] {
         var rows: [[T]] = []
         var anchor = CGRect.null

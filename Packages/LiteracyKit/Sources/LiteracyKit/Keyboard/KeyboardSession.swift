@@ -13,7 +13,7 @@ public final class KeyboardSession {
         /// No translation: not installed, or it failed. Dictionary words may still be suggested, and
         /// the typed text can be inserted.
         case translationUnavailable
-        /// The last insertion wasn't saved; shown once per session (FR-018).
+        /// The last insertion wasn't saved (the list can't be opened, or the save failed); shown once per session (FR-018).
         case notSaving
     }
 
@@ -42,7 +42,7 @@ public final class KeyboardSession {
     /// How long typing must pause before suggestions are asked for (FR-006).
     public nonisolated static let defaultDebounce = Duration.milliseconds(400)
 
-    /// `translator` nil: dictionary words only. `collector` nil: no sharing permission.
+    /// `translator` nil: dictionary words only. `collector` nil: the list can't be opened.
     private nonisolated static let wordLimit = 5
     /// Dictionary phrases are short; a longer text is only translated.
     private nonisolated static let maxLookupWords = 4
@@ -70,7 +70,7 @@ public final class KeyboardSession {
         if !composition.isEmpty { refresh() }
     }
 
-    /// The list is open, or nil when the keyboard has no sharing permission (FR-018). Words chosen before
+    /// The list is open, or nil when it can't be opened (FR-018). Words chosen before
     /// this are saved now.
     public func attach(collector: (any KeyboardCollecting)?) {
         self.collector = collector

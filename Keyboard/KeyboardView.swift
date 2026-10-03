@@ -200,7 +200,7 @@ private struct SuggestionBar: View {
         return switch session.status {
         case .ready, .translating: nil
         case .translationUnavailable: "Translation isn't available"
-        case .notSaving: "Not saving words: allow Full Access in Settings"
+        case .notSaving: "Couldn't save words: open literacy once"
         }
     }
 }

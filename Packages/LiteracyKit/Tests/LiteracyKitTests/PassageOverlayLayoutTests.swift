@@ -12,13 +12,13 @@ struct PassageOverlayLayoutTests {
         let b = passage("b", x: 0.1, y: 0.11)   // same row as a, slightly lower
         let c = passage("c", x: 0.1, y: 0.40)
         let d = passage("d", x: 0.1, y: 0.05)
-        let order = PassageOverlayLayout.readingOrder([c, a, d, b]).map(\.text)
+        let order = PassageOverlayLayout.readingOrder([c, a, d, b], box: \.boundingBox).map(\.text)
         #expect(order == ["d", "b", "a", "c"])
     }
 
     @Test func emptyAndSingle() {
-        #expect(PassageOverlayLayout.readingOrder([]).isEmpty)
-        #expect(PassageOverlayLayout.readingOrder([passage("a", x: 0, y: 0)]).count == 1)
+        #expect(PassageOverlayLayout.readingOrder([Passage](), box: \.boundingBox).isEmpty)
+        #expect(PassageOverlayLayout.readingOrder([passage("a", x: 0, y: 0)], box: \.boundingBox).count == 1)
     }
 
     @Test func minimumScaleKeepsElevenPoints() {

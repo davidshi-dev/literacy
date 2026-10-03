@@ -149,7 +149,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | FR-024 | A known word gains one sighting per new passage; familiarity unchanged. | Met |
 | FR-025 | A sighting records the passage's reading (one group per word as segmented, other text as is), updated on merge/split; none for a language without a reading aid. | Met |
 | FR-026 | A sighting records the passage's translation once available; it is optional. | Met |
-| FR-027 | The view shows, unobtrusively, words collected and how many are new. | Met (D2) |
+| FR-027 | The view shows, unobtrusively and for 8 s after collection finishes, words collected and how many are new; a tap on it in that time opens the new words (FR-060). | Met (D2); the 8 s is planned |
 | FR-028 | The word sheet has no selection, Save or Add-all controls; rows show "new" or "seen N times". | Met (D7) |
 | FR-029 | Merge/split moves this passage's sightings to the resulting words. | Met |
 | FR-030 | An entry with no sightings is removed. | Met |

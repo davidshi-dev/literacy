@@ -12,7 +12,6 @@ before anything else, and D3 before D4.
 | D3 | Phone | Type "train station"; wait; tap 火车站; open the app | A spinner shows while typing and 火车站 with pinyin appears about 0.4 s after you stop; it is in To Learn, the sighting shows the word, pinyin, "train station", keyboard marker; done in < 10 s | FR-006, FR-015, FR-016, FR-021, SC-001, SC-010 | Open |
 | D4 | Phone | Insert a sentence translation | Its words are collected once each; one example lists them | FR-015, FR-016 | Open |
 | D5 | Phone | Type "friend", "eating", then nonsense such as "qzxvkj" | 朋友 first, then other words for friend; "eating" finds 吃; the nonsense gets a translation or "Translation isn't available" and return inserts it as typed | FR-006, FR-007, FR-009, SC-002 | Open |
-| D6 | Phone | Turn Full Access off; type and insert | Suggestions and insertion work, one notice, nothing collected; note which language pair it used | FR-018 | Not needed (owner: Full Access is always on) |
 | D7 | Phone | Airplane mode | Translation works if the pack is installed; the keyboard opens either way | FR-023, SC-006 | Open |
 | D8 | Phone | Translate a single word (friend), long-press the suggestion | All its definitions, nothing inserted | FR-008 | Open |
 | D9 | Phone | A password field and a banking app | System keyboard used | Edge cases | Open |
