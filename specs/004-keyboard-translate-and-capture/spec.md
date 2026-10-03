@@ -30,7 +30,7 @@ dictionary matches; automatic collection; space extends the composition and retu
 
 - Secure fields and apps that block custom keyboards → the system keyboard is used.
 - Composition abandoned → uncommitted text discarded; words already inserted stay collected.
-- Numbers and symbols come from pages that insert them directly (numbers, then the `#+=` symbols page).
+- Numbers and symbols come from pages (numbers, then the `#+=` symbols page); with text in the bar they join it, like space, and with the bar empty they are inserted directly. Nothing is inserted until return or a suggestion is tapped.
 - App and keyboard save at once → both succeed; the word is stored once.
 - Translation data for the pair not installed, or translation fails → the bar says so, dictionary
   matches are still suggested, and the typed text can still be inserted.
@@ -70,7 +70,7 @@ dictionary matches; automatic collection; space extends the composition and retu
 - **FR-007**: Dictionary matches rank whole-definition matches first, then common before rare.
 - **FR-008**: Long-press on a suggestion that is one dictionary word shows all its definitions
   without inserting.
-- **FR-009**: Space adds a space to the composition, so phrases and sentences can be typed; return
+- **FR-009**: Space, numbers and symbols add to the composition, so phrases and sentences can be typed; return
   inserts the typed text; tapping a suggestion inserts it and clears the bar.
 - **FR-010**: Dictionary matches search the dictionary's definition language (English today),
   whatever the native language.

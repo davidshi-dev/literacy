@@ -8,20 +8,29 @@ final class FakeTextTranslator: TextTranslating, @unchecked Sendable {
     var error: Error?
     var held: [String: CheckedContinuation<Void, Never>] = [:]
     var holding: Set<String> = []
+    private var released: Set<String> = []
     private(set) var asked: [String] = []
     private let lock = NSLock()
 
     func translate(_ text: String) async throws -> String {
         lock.withLock { asked.append(text) }
         if lock.withLock({ holding.contains(text) }) {
-            await withCheckedContinuation { continuation in lock.withLock { held[text] = continuation } }
+            await withCheckedContinuation { continuation in
+                // `release` may have run before this call got here; then there is nothing to wait for.
+                let alreadyReleased = lock.withLock { () -> Bool in
+                    if released.contains(text) { return true }
+                    held[text] = continuation
+                    return false
+                }
+                if alreadyReleased { continuation.resume() }
+            }
         }
         if let error { throw error }
         return answers[text] ?? "?"
     }
 
     func release(_ text: String) {
-        lock.withLock { held.removeValue(forKey: text) }?.resume()
+        lock.withLock { released.insert(text); return held.removeValue(forKey: text) }?.resume()
     }
 }
 
@@ -84,12 +93,17 @@ struct KeyboardSessionTests {
         #expect(session.composition.isEmpty)
     }
 
-    @Test func symbolsAreInsertedDirectlyAfterAnyTypedText() {
+    @Test func symbolsAreInsertedDirectlyWhenNothingIsTyped() {
         let session = session()
         #expect(session.symbol("7") == [.insert("7")])
-        type("hi", into: session)
-        #expect(session.symbol("!") == [.insert("hi"), .insert("!")])
         #expect(session.composition.isEmpty)
+    }
+
+    @Test func symbolsJoinTheTypedTextAndInsertNothing() {
+        let session = session()
+        type("where is it", into: session)
+        #expect(session.symbol("?") == [])
+        #expect(session.composition == "where is it?")
     }
 
     @Test func spaceExtendsTheCompositionSoPhrasesCanBeTyped() {

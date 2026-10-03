@@ -22,6 +22,7 @@ struct KeyboardView: View {
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     SuggestionBar(session: session, feedback: feedback, apply: apply, state: bar)
+                        .padding(.bottom, 1)
                         .frame(height: 36)
                     ZStack {
                         // Kept while the list is open, so the page and shift survive.
@@ -36,7 +37,18 @@ struct KeyboardView: View {
                 if let pressed { KeyPopup(key: pressed, width: geometry.size.width) }
             }
             .coordinateSpace(name: Self.space)
+            .transaction { $0.animation = nil }
         }
+    }
+}
+
+// MARK: - Touch
+
+private extension View {
+    /// The whole frame takes touches. A shape alone isn't enough in a keyboard extension: only drawn
+    /// pixels respond, so the fill is drawn, nearly invisible.
+    func touchable() -> some View {
+        background(Color.white.opacity(0.001)).contentShape(Rectangle())
     }
 }
 
@@ -97,34 +109,36 @@ private struct SuggestionBar: View {
                 Text(definitionsOf.definitions.joined(separator: "; "))
                     .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
             }
-            .contentShape(Rectangle())
+            .touchable()
             .onTapGesture { state.definitionsOf = nil }
         } else if session.composition.isEmpty {
             Text("Type in your language").font(.callout).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onAppear { state.expanded = false }
         } else {
-            HStack(spacing: 0) {
-                // An overlay, so the items' widths never widen the keyboard past the screen.
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .leading) {
-                        HStack(spacing: 0) {
-                            typed
-                            if !state.expanded { suggestionItems }
-                        }
+            // Fixed widths, so the items never widen the keyboard or push the arrow off the screen.
+            GeometryReader { bar in
+                HStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        typed
+                        if !state.expanded { suggestionItems }
                     }
-                    .clipped()
-                if !session.suggestions.isEmpty {
-                    Button { state.expanded.toggle() } label: {
+                    .frame(width: bar.size.width - arrowWidth, alignment: .leading).clipped()
+                    if !session.suggestions.isEmpty {
                         Image(systemName: state.expanded ? "chevron.up" : "chevron.down")
+                            .contentTransition(.identity)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
-                            .frame(width: 44).frame(maxHeight: .infinity).contentShape(Rectangle())
+                            .frame(width: arrowWidth, height: bar.size.height).touchable()
+                            .onTapGesture { state.expanded.toggle() }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
                     }
-                    .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
                 }
             }
         }
     }
+
+    private let arrowWidth: CGFloat = 52
 
     @ViewBuilder private var suggestionItems: some View {
         ForEach(session.suggestions) { suggestion in
@@ -132,8 +146,6 @@ private struct SuggestionBar: View {
             SuggestionCell(suggestion: suggestion,
                            insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
                            showDefinitions: { state.definitionsOf = suggestion })
-                .padding(.horizontal, 14).frame(minWidth: 90, maxWidth: 240, maxHeight: .infinity)
-                .contentShape(Rectangle())
         }
         if session.status == .translating {
             divider
@@ -149,7 +161,7 @@ private struct SuggestionBar: View {
         Text(session.composition)
             .font(.system(size: 17)).lineLimit(1)
             .padding(.horizontal, 14).frame(minWidth: 90, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            .touchable()
             .onTapGesture {
                 feedback.tap()
                 state.expanded = false
@@ -185,8 +197,6 @@ private struct SuggestionList: View {
                     SuggestionCell(suggestion: suggestion, truncates: false,
                                    insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
                                    showDefinitions: { state.definitionsOf = suggestion })
-                        .padding(.horizontal, 8).padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 52)
-                        .contentShape(Rectangle())
                 }
             }
         }
@@ -199,7 +209,8 @@ private struct SuggestionList: View {
 /// long-press shows its definitions (FR-008).
 private struct SuggestionCell: View {
     let suggestion: Suggestion
-    /// The bar cuts long text short; the list shows all of it.
+    /// In the bar a cell is a fixed-height slot that cuts long text short; in the list it fills its grid
+    /// cell and shows all of it.
     var truncates = true
     let insert: () -> Void
     let showDefinitions: () -> Void
@@ -218,6 +229,10 @@ private struct SuggestionCell: View {
             }
         }
         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, truncates ? 14 : 8).padding(.vertical, truncates ? 0 : 6)
+        .frame(minWidth: truncates ? 90 : nil, maxWidth: truncates ? 240 : .infinity,
+               minHeight: truncates ? nil : 52, maxHeight: truncates ? .infinity : nil)
+        .touchable()
         .onTapGesture(perform: insert)
         .onLongPressGesture { if !suggestion.definitions.isEmpty { showDefinitions() } }
     }
@@ -363,27 +378,57 @@ private struct KeyTouch<Label: View>: View {
     @ViewBuilder let label: () -> Label
 
     @State private var down = false
+    @State private var hold = PressHold()
     @State private var frame = CGRect.zero
 
     var body: some View {
         label()
             .foregroundStyle(active ? KeyColor.activeLabel : Color.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(down ? KeyColor.pressed : active ? KeyColor.active : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
+            .background(hold.on ? KeyColor.pressed : active ? KeyColor.active : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeyboardView.space)) } action: { frame = $0 }
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard !down else { return }
                     down = true
+                    hold.press()
                     feedback.tap()
                     if let popup { pressed = PressedKey(text: popup, frame: frame) }
-                    action()
+                    // After the next frame, so the key and bubble draw before the typing work runs.
+                    DispatchQueue.main.async { action() }
                 }
                 .onEnded { _ in
                     down = false
-                    pressed = nil
+                    hold.release { if pressed?.frame == frame { pressed = nil } }
                 })
+    }
+}
+
+/// A key's pressed look, kept for a moment after a quick tap so it is always seen, as on the
+/// system keyboard.
+@MainActor @Observable
+private final class PressHold {
+    private(set) var on = false
+    private var token = 0
+    private var since = Date.distantPast
+
+    func press() {
+        on = true
+        token += 1
+        since = .now
+    }
+
+    /// Calls `done` once the pressed look has shown long enough, unless the key is pressed again.
+    func release(done: @escaping () -> Void = {}) {
+        let mine = token
+        let wait = max(0, 0.08 - Date.now.timeIntervalSince(since))
+        Task {
+            try? await Task.sleep(for: .seconds(wait))
+            guard token == mine else { return }
+            on = false
+            done()
+        }
     }
 }
 
@@ -392,20 +437,20 @@ private struct DeleteKey: View {
     let feedback: KeyFeedback
     let apply: () -> Void
     @State private var repeating: Task<Void, Never>?
-    @State private var down = false
+    @State private var hold = PressHold()
 
     var body: some View {
         Image(systemName: "delete.left").font(.system(size: 18))
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(down ? KeyColor.pressed : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
+            .background(hold.on ? KeyColor.pressed : KeyColor.key, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard repeating == nil else { return }
-                    down = true
+                    hold.press()
                     feedback.tap()
-                    apply()
+                    DispatchQueue.main.async { apply() }
                     repeating = Task {
                         try? await Task.sleep(for: .milliseconds(400))
                         while !Task.isCancelled {
@@ -416,7 +461,7 @@ private struct DeleteKey: View {
                     }
                 }
                 .onEnded { _ in
-                    down = false
+                    hold.release()
                     repeating?.cancel()
                     repeating = nil
                 })
@@ -432,15 +477,16 @@ private struct KeyPopup: View {
     let width: CGFloat
 
     private let bubbleWidthExtra: CGFloat = 26
-    private let bubbleHeight: CGFloat = 52
-    private let neck: CGFloat = 14
+    /// The top row has less room above it (the bar), so its bubble is shorter than the others'.
+    private var neck: CGFloat { key.frame.minY < 70 ? 8 : 14 }
+    private var bubbleHeight: CGFloat { min(52, key.frame.minY - neck - 2) }
 
     var body: some View {
         ZStack {
             PopupShape(key: key.frame, bubble: bubble, neck: neck)
                 .fill(KeyColor.popup)
                 .shadow(color: KeyColor.shadow, radius: 2, x: 0, y: 1)
-            Text(key.text).font(.system(size: 34)).foregroundStyle(.primary)
+            Text(key.text).font(.system(size: bubbleHeight * 0.65)).foregroundStyle(.primary)
                 .position(x: bubble.midX, y: bubble.midY)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -78,9 +78,12 @@ public final class KeyboardSession {
         .insert(composition.isEmpty ? "\n" : commitTyped())
     }
 
-    /// Numbers and symbols go straight to the host field, after any typed text.
+    /// Numbers and symbols join the typed text, like space, so nothing is inserted until return or a
+    /// suggestion; with nothing typed they go straight to the host field.
     public func symbol(_ text: String) -> [HostEdit] {
-        (composition.isEmpty ? [] : [.insert(commitTyped())]) + [.insert(text)]
+        guard !composition.isEmpty else { return [.insert(text)] }
+        type(text)
+        return []
     }
 
     /// A tap: the text to insert. Its words are collected with the typed text as the example
