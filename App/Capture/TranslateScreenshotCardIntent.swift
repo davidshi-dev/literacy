@@ -25,7 +25,8 @@ struct TranslateScreenshotCardIntent: AppIntent {
 
     /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
     /// button (009-capture-card FR-014). Open closes the card and shows the capture in the overlay;
-    /// dismissing ends here. Waiting for the owner also keeps Literacy running while the card
+    /// dismissing ends here: the cancellation is rethrown, since returning a result would show a
+    /// second sheet with its own close button (FR-005). Waiting for the owner also keeps Literacy running while the card
     /// fills in.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -33,21 +34,17 @@ struct TranslateScreenshotCardIntent: AppIntent {
         guard AppServices.shared.storeError == nil else {
             // The To Learn list can't be opened: don't collect words into a stand-in (001 FR-056).
             let id = CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
-            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
+            try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
             return .result(dialog: "")
         }
         guard let source = CGImageSourceCreateWithData(screenshot.data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             let id = CaptureCard.shared.show(unreadable: "Couldn't read that screenshot")
-            try? await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
+            try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
             return .result(dialog: "")
         }
         let id = await CaptureCard.shared.show(AppServices.shared.captureSession(for: image), receivedAt: received)
-        do {
-            try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
-        } catch {
-            return .result(dialog: "")   // dismissed
-        }
+        try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
         // Open acts on this card's own capture only (FR-022): a newer capture or expiry opens nothing.
         guard let session = CaptureCard.shared.openable(id) else {
             return .result(dialog: "This capture was replaced or has expired. Capture the screen again.")
