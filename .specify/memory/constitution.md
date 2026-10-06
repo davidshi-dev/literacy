@@ -1,6 +1,11 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.3.0 → 4.4.0, 2026-10-07, owner-approved, 009-capture-card)
+- Added principle VI, Fewest Taps: every action takes the least taps possible. Prompted by the
+  capture card, where cancelling led to a second close button.
+- Templates: none need changes. Future plans' Constitution Check must count taps for each flow.
+
 Sync Impact Report (4.2.0 → 4.3.0, 2026-09-30, owner-approved, 004-keyboard-translate-and-capture)
 - Principle I: a keyboard sighting keeps the text typed and the text inserted (with its reading); it
   kept only the typed text. The inserted text is what the user chose, and it is the example the To
@@ -114,6 +119,17 @@ explicit, repeatable check rather than an assumption.
 
 Rationale: small, finished increments beat a broad unfinished platform.
 
+### VI. Fewest Taps
+
+- Every action MUST take the least taps possible. Dismissing ends in one tap with no second
+  sheet or confirmation, and each choice (close, open, undo) is reachable in one tap from where
+  the user is.
+- A spec's flows MUST count their taps, and a plan's Constitution Check MUST confirm none can be
+  removed.
+
+Rationale: the capture happens while the owner is reading something else; every extra tap or
+sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
+
 ## Platform & Licensing Constraints
 
 - Minimum deployment target: iOS 26. Primary test device: the owner's iPhone.
@@ -143,4 +159,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.3.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
+**Version**: 4.4.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-07
