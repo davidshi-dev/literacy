@@ -78,7 +78,7 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 ## Constitution Check
 
 - I On-device: nothing leaves the phone. Persisted: keyboard sightings as before, and learned choices
-  (chosen text, its letters, a count, last use; 4.4.0), on-device and clearable. Typed text is never
+  (chosen text, its letters, a count, last use; 4.5.0), on-device and clearable. Typed text is never
   read from the host field. Sends nothing. Pass.
 - II Apple frameworks first: nothing in the system serves this. librime and its dependencies are
   BSD, MIT, Apache or BSL; each gets a line in `docs/LICENSES.md` before it ships. The binary also
@@ -87,7 +87,10 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 - III Shared core: all logic is in package targets; the extension is wiring. Pass.
 - IV Test-first: `KeyboardTyping`, `KeyboardSearch`, `KeyboardCommon`, `KeyboardKit` are tested with
   fakes; `RimeEngine` is tested on the Mac. Typing feel and memory are device checks. Pass.
-- V YAGNI: no prediction, fuzzy pinyin, double pinyin or grammar model until measured. Pass.
+- V YAGNI: no prediction, fuzzy pinyin or double pinyin until measured. Pass.
+- VI Fewest taps: typing a word is its letters plus one tap or space to insert; a lookup is one hold, the
+  English letters and one tap on a suggestion, and the keyboard returns to typing by itself (no
+  "back" tap). Clearing learned choices is one confirmed tap in setup. Pass.
 
 ## Layout
 
