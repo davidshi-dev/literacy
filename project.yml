@@ -75,7 +75,7 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Literacy
+        CFBundleDisplayName: Chinese (Simplified)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -83,7 +83,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
           NSExtensionAttributes:
             IsASCIICapable: true
-            PrimaryLanguage: en-US
+            PrimaryLanguage: zh-Hans
             RequestsOpenAccess: true
 
   LiteracyUITests:

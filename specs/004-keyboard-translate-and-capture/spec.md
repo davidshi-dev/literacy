@@ -47,7 +47,8 @@ and never call each other.
 
 **Basics**
 
-- **FR-001**: A custom keyboard usable wherever the system allows third-party keyboards.
+- **FR-001**: A custom keyboard usable wherever the system allows third-party keyboards, named for its
+  learning language ("Chinese (Simplified)"), so each learning language added later gets its own.
 - **FR-003**: QWERTY letters, shift, delete (repeats on hold), space, return, numbers/symbols,
   next-keyboard key. As on the system keyboard, the numbers page (`123`) has a `#+=` key at the left
   of its bottom letter row that opens a second symbols page (`[ ] { } # % ^ * + = _ \ | ~ < > € £ ¥ •`,
