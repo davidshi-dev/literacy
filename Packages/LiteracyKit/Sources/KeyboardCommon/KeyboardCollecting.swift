@@ -1,4 +1,5 @@
 import Foundation
+import LiteracyKit
 
 /// Where the keyboard saves the words it inserts. The session has none when the keyboard lacks
 /// sharing permission (004-keyboard-translate-and-capture FR-018).

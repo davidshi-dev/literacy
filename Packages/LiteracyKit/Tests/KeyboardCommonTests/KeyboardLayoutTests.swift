@@ -1,4 +1,5 @@
 import Testing
+@testable import KeyboardCommon
 @testable import LiteracyKit
 
 /// 004-keyboard-translate-and-capture FR-003: the numbers and symbols pages.

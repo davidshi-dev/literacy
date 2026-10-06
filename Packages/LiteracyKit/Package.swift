@@ -8,6 +8,9 @@ let package = Package(
         .library(name: "LiteracyKit", targets: ["LiteracyKit"]),
         // Just the dictionary file. Linked by the keyboard extension only, so it ships once.
         .library(name: "LiteracyDictionary", targets: ["LiteracyDictionary"]),
+        // The keyboard's logic: the common parts, the two modes and the controller between them.
+        .library(name: "KeyboardKit", targets: ["KeyboardKit"]),
+        .library(name: "KeyboardCommon", targets: ["KeyboardCommon"]),
         // The pinyin engine (librime). Linked by the keyboard extension only.
         .library(name: "RimeEngine", targets: ["RimeEngine"]),
         // Build-time tool: compiles the pinyin schema and dictionary (tools/build_rime_dict.py).
@@ -18,6 +21,18 @@ let package = Package(
     ],
     targets: [
         .target(name: "LiteracyKit"),
+        // Keys, bar items, input, collection: what both keyboard modes share (004 FR-050).
+        .target(name: "KeyboardCommon", dependencies: ["LiteracyKit"]),
+        // The two modes depend on the common parts and never on each other.
+        .target(name: "KeyboardSearch", dependencies: ["KeyboardCommon", "LiteracyKit"]),
+        .target(name: "KeyboardTyping", dependencies: ["KeyboardCommon", "LiteracyKit"]),
+        .target(name: "KeyboardKit", dependencies: ["KeyboardCommon", "KeyboardSearch", "KeyboardTyping"]),
+        .testTarget(name: "KeyboardCommonTests", dependencies: ["KeyboardCommon", "LiteracyKit"]),
+        .testTarget(name: "KeyboardSearchTests",
+                    dependencies: ["KeyboardSearch", "KeyboardCommon", "LiteracyKit", "LiteracyDictionary"]),
+        .testTarget(name: "KeyboardTypingTests", dependencies: ["KeyboardTyping", "KeyboardCommon", "LiteracyKit"]),
+        .testTarget(name: "KeyboardKitTests",
+                    dependencies: ["KeyboardKit", "KeyboardSearch", "KeyboardTyping", "KeyboardCommon", "LiteracyKit"]),
         .target(
             name: "RimeEngine",
             dependencies: [

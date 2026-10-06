@@ -1,5 +1,7 @@
 import Foundation
 import Testing
+import KeyboardCommon
+@testable import KeyboardSearch
 @testable import LiteracyKit
 
 /// A translator that answers from a table, optionally waiting until released.
@@ -118,7 +120,7 @@ final class SlowKeyboardCollector: KeyboardCollecting {
 
 /// 004-keyboard-translate-and-capture US1, US2.
 @MainActor
-struct KeyboardSessionTests {
+struct SearchSessionTests {
     let language: SimplifiedChinese
     let translator = FakeTextTranslator()
     let collector = FakeKeyboardCollector()
@@ -129,12 +131,12 @@ struct KeyboardSessionTests {
 
     func session(debounce: Duration = .milliseconds(5), translator: (any TextTranslating)? = nil,
                  collector: (any KeyboardCollecting)? = nil, translates: Bool = true,
-                 collects: Bool = true) -> KeyboardSession {
-        KeyboardSession(language: language, translator: translates ? (translator ?? self.translator) : nil,
+                 collects: Bool = true) -> SearchSession {
+        SearchSession(language: language, translator: translates ? (translator ?? self.translator) : nil,
                         collector: collects ? (collector ?? self.collector) : nil, debounce: debounce)
     }
 
-    func type(_ text: String, into session: KeyboardSession) {
+    func type(_ text: String, into session: SearchSession) {
         text.forEach { session.type(String($0)) }
     }
 
@@ -148,7 +150,7 @@ struct KeyboardSessionTests {
         #expect(session.composition == "trai")
         for _ in 0..<4 { _ = session.backspace() }
         #expect(session.composition.isEmpty)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
         #expect(session.status == .ready)
     }
 
@@ -186,7 +188,7 @@ struct KeyboardSessionTests {
         type("train st", into: session)
         #expect(session.returnKey() == .insert("train st"))
         #expect(session.composition.isEmpty)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
         #expect(collector.collected.isEmpty)
     }
 
@@ -194,23 +196,23 @@ struct KeyboardSessionTests {
 
     @Test func keysWorkBeforeTheLanguageIsLoadedAndSuggestionsFollowWhenItIs() async throws {
         translator.answers["friend"] = "朋友"
-        let session = KeyboardSession(debounce: .milliseconds(5))
+        let session = SearchSession(debounce: .milliseconds(5))
         type("friend", into: session)
         #expect(session.composition == "friend")
         #expect(session.status == .translating)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
         session.attach(language: language, translator: translator)
         await session.pendingSuggestions?.value
-        #expect(session.suggestions.first?.text == "朋友")
+        #expect(session.items.first?.text == "朋友")
     }
 
     @Test func chooseBeforeTheListIsAttachedReturnsTheTextAndSavesWhenItArrives() async throws {
         translator.answers["friend"] = "朋友"
-        let session = KeyboardSession(debounce: .milliseconds(5))
+        let session = SearchSession(debounce: .milliseconds(5))
         session.attach(language: language, translator: translator)
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
+        #expect(session.choose(try #require(session.items.first)) == "朋友")
         await session.pendingCollection?.value
         #expect(collector.collected.isEmpty)
         // The list isn't there yet, which isn't a refusal: no notice, and the words wait for it.
@@ -223,18 +225,18 @@ struct KeyboardSessionTests {
 
     @Test func theListAttachedLaterCollectsFromThenOn() async throws {
         translator.answers["friend"] = "朋友"
-        let session = KeyboardSession(debounce: .milliseconds(5))
+        let session = SearchSession(debounce: .milliseconds(5))
         session.attach(language: language, translator: translator)
         session.attach(collector: collector)
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        _ = session.choose(try #require(session.suggestions.first))
+        _ = session.choose(try #require(session.items.first))
         await session.pendingCollection?.value
         #expect(collector.collected.count == 1)
     }
 
     @Test func changingTheTranslatorWhileTypingAsksAgain() async throws {
-        let session = KeyboardSession(debounce: .milliseconds(5))
+        let session = SearchSession(debounce: .milliseconds(5))
         session.attach(language: language, translator: nil)
         type("friend", into: session)
         await session.pendingSuggestions?.value
@@ -242,14 +244,14 @@ struct KeyboardSessionTests {
         translator.answers["friend"] = "朋友"
         session.attach(language: language, translator: translator)
         await session.pendingSuggestions?.value
-        #expect(session.suggestions.first?.text == "朋友")
+        #expect(session.items.first?.text == "朋友")
     }
 
     @Test func resettingClearsTheCompositionAndTheNotice() async throws {
         let session = session(collects: false)
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        _ = session.choose(try #require(session.suggestions.first))
+        _ = session.choose(try #require(session.items.first))
         await session.pendingCollection?.value
         #expect(session.status == .notSaving)
         type("wat", into: session)
@@ -264,14 +266,14 @@ struct KeyboardSessionTests {
         let session = session(debounce: .seconds(60))
         type("h", into: session)
         #expect(session.status == .translating)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
         #expect(translator.asked.isEmpty)
         _ = session.returnKey()
     }
 
     @Test func theTypingPauseIsFourTenthsOfASecond() async {
-        #expect(KeyboardSession.defaultDebounce == .milliseconds(400))
-        let session = KeyboardSession(language: language, translator: translator, collector: nil)
+        #expect(SearchSession.defaultDebounce == .milliseconds(400))
+        let session = SearchSession(language: language, translator: translator, collector: nil)
         type("h", into: session)
         // Not yet asked at 100 ms, asked by 700 ms.
         try? await Task.sleep(for: .milliseconds(100))
@@ -294,7 +296,7 @@ struct KeyboardSessionTests {
         type("where is the train station", into: session)
         #expect(session.status == .translating)
         await session.pendingSuggestions?.value
-        let suggestion = session.suggestions.first
+        let suggestion = session.items.first
         #expect(suggestion?.text == "火车站在哪里")
         #expect(suggestion?.reading?.contains("zhàn") == true)
         #expect(suggestion?.gloss == nil)
@@ -308,7 +310,7 @@ struct KeyboardSessionTests {
         let session = session()
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        let suggestion = session.suggestions.first
+        let suggestion = session.items.first
         #expect(suggestion?.gloss == "friend")
         #expect(suggestion?.definitions.contains("friend") == true)
         #expect(suggestion?.familiarity == .know)
@@ -325,14 +327,14 @@ struct KeyboardSessionTests {
         translator.release("where is it")
         await stale?.value
         #expect(session.composition == "where is its")
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
     }
 
     @Test func aStaleLookupIsCancelledAtTheNextKeyAndNeverPublishesOrSplits() async throws {
         let probe = ProbeLanguage(language)
         probe.hold()
         translator.answers["x"] = "甲"
-        let session = KeyboardSession(language: probe, translator: translator, collector: nil, debounce: .milliseconds(5))
+        let session = SearchSession(language: probe, translator: translator, collector: nil, debounce: .milliseconds(5))
         session.type("x")
         // The lookup for "x" is running, held.
         while probe.lookedUp.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
@@ -341,7 +343,7 @@ struct KeyboardSessionTests {
         probe.release()
         probe.release()
         await stale?.value
-        #expect(session.suggestions.isEmpty, "the stale result is not published")
+        #expect(session.items.isEmpty, "the stale result is not published")
         #expect(probe.readingsComputed == 0, "the stale translation is not even split into words")
         await session.pendingSuggestions?.value
         #expect(probe.lookedUp == ["x", "xy"])
@@ -350,7 +352,7 @@ struct KeyboardSessionTests {
     @Test func theLookupNeverRunsOnTheMainThread() async {
         let probe = ProbeLanguage(language)
         translator.answers["friend"] = "朋友"
-        let session = KeyboardSession(language: probe, translator: translator, collector: nil, debounce: .milliseconds(5))
+        let session = SearchSession(language: probe, translator: translator, collector: nil, debounce: .milliseconds(5))
         type("friend", into: session)
         await session.pendingSuggestions?.value
         #expect(!probe.lookedUp.isEmpty)
@@ -362,11 +364,11 @@ struct KeyboardSessionTests {
         let session = session()
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        let texts = session.suggestions.map(\.text)
+        let texts = session.items.map(\.text)
         #expect(texts.first == "朋友")
         #expect(texts.count > 1 && texts.count <= 6)
         #expect(Set(texts).count == texts.count)
-        #expect(session.suggestions.dropFirst().allSatisfy { !$0.definitions.isEmpty })
+        #expect(session.items.dropFirst().allSatisfy { !$0.definitions.isEmpty })
     }
 
     @Test func aTextOverFourWordsIsOnlyTranslated() async {
@@ -374,7 +376,7 @@ struct KeyboardSessionTests {
         let session = session()
         type("i would like to go to the train station", into: session)
         await session.pendingSuggestions?.value
-        #expect(session.suggestions.map(\.text) == ["我想去火车站"])
+        #expect(session.items.map(\.text) == ["我想去火车站"])
     }
 
     @Test func missingTranslationDataSaysSoKeepsTheWordsAndTheTextCanStillBeInserted() async {
@@ -383,7 +385,7 @@ struct KeyboardSessionTests {
         type("train station", into: session)
         await session.pendingSuggestions?.value
         #expect(session.status == .translationUnavailable)
-        #expect(session.suggestions.first?.text == "火车站")
+        #expect(session.items.first?.text == "火车站")
         #expect(session.returnKey() == .insert("train station"))
     }
 
@@ -392,7 +394,7 @@ struct KeyboardSessionTests {
         type("train station", into: session)
         await session.pendingSuggestions?.value
         #expect(session.status == .translationUnavailable)
-        #expect(session.suggestions.first?.text == "火车站")
+        #expect(session.items.first?.text == "火车站")
     }
 
     // MARK: Choosing and collecting
@@ -402,10 +404,10 @@ struct KeyboardSessionTests {
         let session = session()
         type("train station", into: session)
         await session.pendingSuggestions?.value
-        let suggestion = try #require(session.suggestions.first)
+        let suggestion = try #require(session.items.first)
         #expect(session.choose(suggestion) == "火车站")
         #expect(session.composition.isEmpty)
-        #expect(session.suggestions.isEmpty)
+        #expect(session.items.isEmpty)
         await session.pendingCollection?.value
         let occasion = try #require(collector.collected.first)
         #expect(occasion.text == "火车站")
@@ -420,7 +422,7 @@ struct KeyboardSessionTests {
         let session = session()
         type("where is the train station", into: session)
         await session.pendingSuggestions?.value
-        _ = session.choose(try #require(session.suggestions.first))
+        _ = session.choose(try #require(session.items.first))
         await session.pendingCollection?.value
         #expect(collector.collected.count == 1)
         #expect(collector.collected[0].translation == "where is the train station")
@@ -433,12 +435,12 @@ struct KeyboardSessionTests {
         let session = session(collects: false)
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
+        #expect(session.choose(try #require(session.items.first)) == "朋友")
         await session.pendingCollection?.value
         #expect(session.status == .notSaving)
         type("water", into: session)
         await session.pendingSuggestions?.value
-        #expect(session.choose(try #require(session.suggestions.first)) == "水")
+        #expect(session.choose(try #require(session.items.first)) == "水")
         await session.pendingCollection?.value
         #expect(session.status != .notSaving, "said once")
     }
@@ -449,7 +451,7 @@ struct KeyboardSessionTests {
         let session = session(collector: slow)
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        let text = session.choose(try #require(session.suggestions.first))
+        let text = session.choose(try #require(session.items.first))
         #expect(text == "朋友")
         #expect(!slow.started && !slow.finished, "the tap has its text before the save begins")
         #expect(session.lastCollection == nil)
@@ -465,24 +467,10 @@ struct KeyboardSessionTests {
         let session = session()
         type("friend", into: session)
         await session.pendingSuggestions?.value
-        #expect(session.choose(try #require(session.suggestions.first)) == "朋友")
+        #expect(session.choose(try #require(session.items.first)) == "朋友")
         await session.pendingCollection?.value
         #expect(session.status == .notSaving)
         #expect(session.lastCollection == nil)
         #expect(collector.collected.isEmpty)
-    }
-}
-
-/// The store-backed collector the extension uses (004-keyboard-translate-and-capture FR-015, FR-017).
-@MainActor
-struct StoreKeyboardCollectorTests {
-    @Test func collectsIntoTheListAndReportsFamiliarity() async throws {
-        let store = try VocabularyStore.inMemory()
-        let collector = StoreKeyboardCollector(store: store, language: Words.chinese, native: "en")
-        let occasion = NewOccasion(text: "天气", translation: "weather", cropJPEG: nil, origin: .keyboard,
-                                   words: [Words.weather])
-        #expect(try await collector.collect(occasion) == CollectionSummary(wordTexts: ["天气"], newTexts: ["天气"]))
-        try store.setFamiliarity(.confident, for: try #require(try store.entry(for: "天气")))
-        #expect(collector.familiarities(for: ["天气", "别的"]) == ["天气": .confident])
     }
 }

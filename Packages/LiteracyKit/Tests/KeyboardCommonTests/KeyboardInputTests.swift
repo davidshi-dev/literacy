@@ -1,13 +1,42 @@
 import CoreGraphics
 import Foundation
 import Testing
+@testable import KeyboardCommon
 @testable import LiteracyKit
+
+/// A receiver of keys that keeps what was typed, as a mode does: space, symbols and delete act on the
+/// composition when there is one, and on the field when there is not.
+@MainActor
+final class FakeEntry: KeyEntering {
+    private(set) var composition = ""
+    func type(_ text: String) { composition += text }
+    func space() -> HostEdit? {
+        guard !composition.isEmpty else { return .insert(" ") }
+        composition += " "
+        return nil
+    }
+    func backspace() -> HostEdit? {
+        guard !composition.isEmpty else { return .deleteBackward }
+        composition.removeLast()
+        return nil
+    }
+    func returnKey() -> HostEdit {
+        defer { composition = "" }
+        return .insert(composition.isEmpty ? "\n" : composition)
+    }
+    func symbol(_ text: String) -> [HostEdit] {
+        guard !composition.isEmpty else { return [.insert(text)] }
+        composition += text
+        return []
+    }
+    func reset() { composition = "" }
+}
 
 /// What the touch surface does with fingers (004-keyboard-translate-and-capture FR-031–FR-035, SC-013).
 @MainActor
 struct KeyboardInputTests {
     final class Log {
-        var edits: [KeyboardSession.HostEdit] = []
+        var edits: [HostEdit] = []
         var pressed: [KeyboardKey] = []
         var released: [KeyboardKey] = []
         var repeats = 0
@@ -15,7 +44,7 @@ struct KeyboardInputTests {
     }
 
     let log = Log()
-    let session: KeyboardSession
+    let session: FakeEntry
     let input: KeyboardInput
     var clock: TimeInterval = 0
 
@@ -36,8 +65,7 @@ struct KeyboardInputTests {
     }()
 
     init() throws {
-        session = KeyboardSession(language: try SimplifiedChinese.bundled(), translator: nil, collector: nil,
-                                  debounce: .seconds(60))
+        session = FakeEntry()
         let log = log
         input = KeyboardInput(session: session, apply: { log.edits.append($0) },
                               nextKeyboard: { log.nextKeyboard += 1 })

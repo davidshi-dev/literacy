@@ -1,10 +1,11 @@
 import CoreGraphics
 import Foundation
+import LiteracyKit
 import Observation
 
 /// Turns fingers on the key area into typing (004-keyboard-translate-and-capture FR-030–FR-035): which
-/// key each finger is on (`KeyHitTester`), shift, the page, held delete, and what `KeyboardSession`
-/// is told. The touch surface only passes the touches in and draws what the callbacks say.
+/// key each finger is on (`KeyHitTester`), shift, the page, held delete, and what the receiving
+/// mode is told. The touch surface only passes the touches in and draws what the callbacks say.
 @MainActor @Observable
 public final class KeyboardInput {
     public private(set) var page = KeyboardLayout.Page.letters
@@ -24,12 +25,12 @@ public final class KeyboardInput {
     @ObservationIgnored private var tester = KeyHitTester(keys: [], bounds: .zero)
     @ObservationIgnored private var shiftState = ShiftState()
     @ObservationIgnored private var repeating: [Int: Task<Void, Never>] = [:]
-    @ObservationIgnored private let session: KeyboardSession
-    @ObservationIgnored private let apply: (KeyboardSession.HostEdit) -> Void
+    @ObservationIgnored private let session: any KeyEntering
+    @ObservationIgnored private let apply: (HostEdit) -> Void
     @ObservationIgnored private let nextKeyboard: () -> Void
     @ObservationIgnored private let now: () -> TimeInterval
 
-    public init(session: KeyboardSession, apply: @escaping (KeyboardSession.HostEdit) -> Void,
+    public init(session: any KeyEntering, apply: @escaping (HostEdit) -> Void,
                 nextKeyboard: @escaping () -> Void, now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         self.session = session
         self.apply = apply
