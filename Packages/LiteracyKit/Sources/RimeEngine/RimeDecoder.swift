@@ -2,9 +2,10 @@ import Foundation
 import Rime
 
 /// Pinyin in, hanzi candidates out (004-keyboard-translate-and-capture FR-039–FR-043), over one librime
-/// session. An actor, so every librime call runs off the main actor and one at a time. librime keeps
-/// process-wide state: create one decoder at a time.
-public actor RimeDecoder {
+/// session. Calls are synchronous and one at a time (a lock), so a key knows its result before the next
+/// key; each takes well under a millisecond once the tables are paged in. librime keeps process-wide
+/// state: create one decoder at a time.
+public final class RimeDecoder: @unchecked Sendable {
     public struct Candidate: Equatable, Sendable {
         public let text: String
     }
@@ -23,12 +24,13 @@ public actor RimeDecoder {
     private static let space: Int32 = 0x20
 
     private let session: RimeSessionId
+    private let lock = NSLock()
     /// Text of the composition already handed to the field (FR-042). librime keeps a chosen prefix
     /// inside its composition until everything is chosen, so it is cut off here and on the final commit.
     private var handedOut = ""
 
     /// The C function table; librime hands out one for the life of the process.
-    private nonisolated var api: UnsafeMutablePointer<RimeApi> { rime_get_api()! }
+    private var api: UnsafeMutablePointer<RimeApi> { rime_get_api()! }
 
     /// Opens the compiled tables in `sharedDataDir/build`; `userDataDir` is where learned choices live.
     public init(sharedDataDir: URL, userDataDir: URL) throws {
@@ -53,37 +55,47 @@ public actor RimeDecoder {
     }
 
     deinit {
-        api.pointee.destroy_session(session)
+        _ = api.pointee.destroy_session(session)
         api.pointee.finalize()
     }
 
     /// Letters typed, in order (a-z and the apostrophe).
     public func type(_ letters: String) -> State {
-        for scalar in letters.unicodeScalars { _ = api.pointee.process_key(session, Int32(scalar.value), 0) }
-        return state()
+        lock.withLock {
+            for scalar in letters.unicodeScalars { _ = api.pointee.process_key(session, Int32(scalar.value), 0) }
+            return state()
+        }
     }
 
     public func backspace() -> State {
-        _ = api.pointee.process_key(session, Self.backspace, 0)
-        return state()
+        lock.withLock {
+            _ = api.pointee.process_key(session, Self.backspace, 0)
+            return state()
+        }
     }
 
     /// Commits the first candidate.
     public func space() -> State {
-        _ = api.pointee.process_key(session, Self.space, 0)
-        return state()
+        lock.withLock {
+            _ = api.pointee.process_key(session, Self.space, 0)
+            return state()
+        }
     }
 
     /// Commits the candidate at `index`; the letters it doesn't cover stay in the composition.
     public func choose(_ index: Int) -> State {
-        _ = api.pointee.select_candidate(session, index)
-        return state()
+        lock.withLock {
+            _ = api.pointee.select_candidate(session, index)
+            return state()
+        }
     }
 
     /// Drops the composition.
     public func reset() {
-        api.pointee.clear_composition(session)
-        handedOut = ""
+        lock.withLock {
+            api.pointee.clear_composition(session)
+            handedOut = ""
+        }
     }
 
     private func state() -> State {

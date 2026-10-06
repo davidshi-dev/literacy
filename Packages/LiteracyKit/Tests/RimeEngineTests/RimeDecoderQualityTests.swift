@@ -14,32 +14,32 @@ extension RimeSuites {
         }
     }
 
-    private func rate(_ name: String, top: Int) async throws -> (rate: Double, misses: [String]) {
+    private func rate(_ name: String, top: Int) throws -> (rate: Double, misses: [String]) {
         let user = FileManager.default.temporaryDirectory.appendingPathComponent("rime-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
         let decoder = try RimeDecoder.bundled(userDataDir: user)
         let rows = try rows(name)
         var misses: [String] = []
         for (letters, expected) in rows {
-            let state = await decoder.type(letters)
+            let state = decoder.type(letters)
             let found = state.candidates.prefix(top).contains { $0.text == expected }
             if !found {
                 let rank = state.candidates.firstIndex { $0.text == expected }.map { "rank \($0 + 1)" } ?? "absent"
                 misses.append("\(letters) → \(expected) (\(rank); got \(state.candidates.prefix(top).map(\.text).joined(separator: " ")))")
             }
-            await decoder.reset()
+            decoder.reset()
         }
         return (Double(rows.count - misses.count) / Double(rows.count), misses)
     }
 
-    @Test func sentencesAreInTheTopThree() async throws {
-        let (rate, misses) = try await rate("sentences", top: 3)
+    @Test func sentencesAreInTheTopThree() throws {
+        let (rate, misses) = try rate("sentences", top: 3)
         print("SC-016 sentences top 3: \(Int((rate * 100).rounded()))% (\(misses.count) misses)\n" + misses.joined(separator: "\n"))
         #expect(rate >= 0.8)
     }
 
-    @Test func wordsAreInTheTopFive() async throws {
-        let (rate, misses) = try await rate("words", top: 5)
+    @Test func wordsAreInTheTopFive() throws {
+        let (rate, misses) = try rate("words", top: 5)
         print("SC-016 words top 5: \(Int((rate * 100).rounded()))% (\(misses.count) misses)\n" + misses.joined(separator: "\n"))
         #expect(rate >= 0.95)
     }

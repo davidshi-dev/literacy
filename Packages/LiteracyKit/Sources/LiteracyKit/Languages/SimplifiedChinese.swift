@@ -59,6 +59,12 @@ public struct SimplifiedChinese: LearningLanguage {
 }
 
 extension SimplifiedChinese {
+    public var typesByReading: Bool { true }
+
+    private static let punctuation = [",": "，", ".": "。", "?": "？", "!": "！", ";": "；", ":": "：", "(": "（", ")": "）"]
+
+    public func punctuation(for key: String) -> String? { Self.punctuation[key] }
+
     /// Word-grouped pinyin: "你好，世界！" → "nǐhǎo， shìjiè！".
     public func sentenceReading(of text: String, words: [WordToken]) -> String? {
         Pinyin.sentence(text, words: words)
