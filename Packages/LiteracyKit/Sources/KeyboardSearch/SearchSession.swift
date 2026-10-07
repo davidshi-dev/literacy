@@ -162,6 +162,9 @@ public final class SearchSession: InputMode {
         saidNotSaving = false
     }
 
+    /// Drops what was typed, keeping what was already said about saving.
+    public func cancel() { clear() }
+
     private func clear() {
         generation += 1
         pendingSuggestions?.cancel()

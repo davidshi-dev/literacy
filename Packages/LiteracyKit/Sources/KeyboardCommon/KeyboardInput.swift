@@ -19,23 +19,33 @@ public final class KeyboardInput {
     @ObservationIgnored public var onRelease: (KeyboardKey) -> Void = { _ in }
     /// Held delete repeated once more: give feedback.
     @ObservationIgnored public var onRepeat: () -> Void = {}
+    /// The space bar was held long enough to switch mode (004-keyboard-translate-and-capture FR-047); the
+    /// lift then inserts no space.
+    @ObservationIgnored public var onHoldSpace: () -> Void = {}
 
     /// The key frames last given to `update`.
     @ObservationIgnored public private(set) var frames: [KeyboardKey: CGRect] = [:]
     @ObservationIgnored private var tester = KeyHitTester(keys: [], bounds: .zero)
     @ObservationIgnored private var shiftState = ShiftState()
     @ObservationIgnored private var repeating: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var holding: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private let holdDuration: Duration
     @ObservationIgnored private let session: any KeyEntering
     @ObservationIgnored private let apply: (HostEdit) -> Void
     @ObservationIgnored private let nextKeyboard: () -> Void
     @ObservationIgnored private let now: () -> TimeInterval
 
+    /// How long the space bar is held before it switches mode (FR-047).
+    public nonisolated static let defaultHoldDuration = Duration.milliseconds(400)
+
     public init(session: any KeyEntering, apply: @escaping (HostEdit) -> Void,
-                nextKeyboard: @escaping () -> Void, now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+                nextKeyboard: @escaping () -> Void, now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+                holdDuration: Duration = KeyboardInput.defaultHoldDuration) {
         self.session = session
         self.apply = apply
         self.nextKeyboard = nextKeyboard
         self.now = now
+        self.holdDuration = holdDuration
     }
 
     /// The key frames of the page on show, in the same space as the touches.
@@ -47,6 +57,7 @@ public final class KeyboardInput {
     /// The keyboard appears for a field: letters page, nothing composed, shifted as the field asks.
     public func reset(for capitalization: KeyboardCapitalization) {
         for touch in Array(repeating.keys) { stopRepeating(touch) }
+        for touch in Array(holding.keys) { holding.removeValue(forKey: touch)?.cancel() }
         page = .letters
         shiftState.start(for: capitalization)
         shift = shiftState.mode
@@ -63,9 +74,12 @@ public final class KeyboardInput {
     private func handle(_ events: [KeyHitTester.Event]) {
         for event in events {
             switch event {
-            case .press(_, let key): onPress(key)
+            case .press(let touch, let key):
+                onPress(key)
+                if key == .space { startHold(touch) }
             case .release(let touch, let key):
                 if key == .delete { stopRepeating(touch) }
+                if key == .space { holding.removeValue(forKey: touch)?.cancel() }
                 onRelease(key)
             case .enter(let touch, let key): enter(key, touch: touch)
             }
@@ -90,6 +104,21 @@ public final class KeyboardInput {
             shift = shiftState.mode
         case .nextKeyboard: nextKeyboard()
         case .page(let page): self.page = page
+        }
+    }
+
+    // MARK: Held space
+
+    /// After the hold time with the finger still on space: switch mode, and let go of the finger so the
+    /// lift enters nothing and later keys aren't held up behind it.
+    private func startHold(_ touch: Int) {
+        holding[touch] = Task { [weak self] in
+            guard let duration = self?.holdDuration else { return }
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled, let self else { return }
+            holding[touch] = nil
+            onHoldSpace()
+            handle(tester.cancelled(touch))
         }
     }
 

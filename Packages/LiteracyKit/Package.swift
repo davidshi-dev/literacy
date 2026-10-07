@@ -26,13 +26,14 @@ let package = Package(
         // The two modes depend on the common parts and never on each other.
         .target(name: "KeyboardSearch", dependencies: ["KeyboardCommon", "LiteracyKit"]),
         .target(name: "KeyboardTyping", dependencies: ["KeyboardCommon", "LiteracyKit"]),
-        .target(name: "KeyboardKit", dependencies: ["KeyboardCommon", "KeyboardSearch", "KeyboardTyping"]),
+        .target(name: "KeyboardKit", dependencies: ["KeyboardCommon", "KeyboardSearch", "KeyboardTyping", "RimeEngine"]),
         .testTarget(name: "KeyboardCommonTests", dependencies: ["KeyboardCommon", "LiteracyKit"]),
         .testTarget(name: "KeyboardSearchTests",
                     dependencies: ["KeyboardSearch", "KeyboardCommon", "LiteracyKit", "LiteracyDictionary"]),
         .testTarget(name: "KeyboardTypingTests", dependencies: ["KeyboardTyping", "KeyboardCommon", "LiteracyKit"]),
         .testTarget(name: "KeyboardKitTests",
-                    dependencies: ["KeyboardKit", "KeyboardSearch", "KeyboardTyping", "KeyboardCommon", "LiteracyKit"]),
+                    dependencies: ["KeyboardKit", "KeyboardSearch", "KeyboardTyping", "KeyboardCommon", "LiteracyKit",
+                                   "RimeEngine", "LiteracyDictionary"]),
         .target(
             name: "RimeEngine",
             dependencies: [
