@@ -1,8 +1,10 @@
 import Foundation
+import KeyboardCommon
+import KeyboardKit
 import LiteracyDictionary
 import LiteracyKit
 
-/// Loads what the `KeyboardSession` needs without holding up the keys (004-keyboard-translate-and-capture
+/// Loads what the `KeyboardController` needs without holding up the keys (004-keyboard-translate-and-capture
 /// FR-036): the dictionary and translator off the main thread, then the shared list. Called each time
 /// the keyboard appears, so a changed language pair applies the next time
 /// (FR-005); what is already loaded is reused, one translator per language pair.
@@ -12,10 +14,14 @@ enum KeyboardServices {
     private static var store: VocabularyStore?
     private static var attaching: Task<Void, Never>?
 
-    static func attach(to session: KeyboardSession) {
+    static func attach(to session: KeyboardController) {
         attaching?.cancel()
         let loaded = Self.loaded
         attaching = Task {
+            // The pinyin engine first: typing is the default, and letters typed before it arrives are replayed.
+            if let decoder = await Task.detached(priority: .userInitiated, operation: { loaded.decoder() }).value {
+                session.attach(decoder: decoder)
+            }
             let services = await Task.detached(priority: .userInitiated) {
                 loaded.services()
             }.value
@@ -48,6 +54,29 @@ enum KeyboardServices {
         private let lock = NSLock()
         private var languages: [String: any LearningLanguage] = [:]
         private var translators: [String: AppleTranslator] = [:]
+        private var engine: RimeReadingDecoder?
+        private var engineFailed = false
+
+        /// The pinyin engine, opened once per process (librime keeps global state) over the tables in the
+        /// app bundle, with the learned choices in the shared group (004-keyboard-translate-and-capture
+        /// FR-051). The first lookup pages the tables in, so one is made here, off the main thread.
+        func decoder() -> RimeReadingDecoder? {
+            lock.withLock {
+                if let engine { return engine }
+                guard !engineFailed else { return nil }
+                let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id)
+                let user = (group ?? FileManager.default.temporaryDirectory).appendingPathComponent("rime/user")
+                try? FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
+                guard let opened = try? RimeReadingDecoder.bundled(userDataDir: user) else {
+                    engineFailed = true
+                    return nil
+                }
+                _ = opened.type("ni")
+                opened.reset()
+                engine = opened
+                return opened
+            }
+        }
 
         func services() -> Services {
             let pair = LanguageSettingsStore(defaults: AppGroup.defaults).pair

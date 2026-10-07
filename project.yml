@@ -62,6 +62,12 @@ targets:
       - package: LiteracyKit
       - package: LiteracyKit
         product: LiteracyDictionary
+      - package: LiteracyKit
+        product: KeyboardKit
+      - package: LiteracyKit
+        product: KeyboardCommon
+      - package: LiteracyKit
+        product: RimeEngine
     entitlements:
       path: Keyboard/LiteracyKeyboard.entitlements
       properties:

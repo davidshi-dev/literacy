@@ -1,9 +1,11 @@
+import KeyboardCommon
+import KeyboardKit
 import LiteracyKit
 import SwiftUI
 
 /// The system keyboard's look (004-keyboard-translate-and-capture FR-028): the bar above the keys, the
-/// keys, and the bubble over a pressed letter. Shows `KeyboardSession` and forwards taps; it decides
-/// nothing. Only the bar reads the session, so a keystroke redraws it and not the keys (SC-004).
+/// keys, and the bubble over a pressed letter. Shows `KeyboardController` and forwards taps; it decides
+/// nothing. Only the bar reads the controller, so a keystroke redraws it and not the keys (SC-004).
 struct KeyboardView: View {
     static let space = "keyboard"
     /// The suggestion bar's height; the keys start below it.
@@ -11,16 +13,16 @@ struct KeyboardView: View {
     /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
     static let height: CGFloat = 249
 
-    let session: KeyboardSession
+    let session: KeyboardController
     let input: KeyboardInput
     let feedback: KeyFeedback
-    let apply: (KeyboardSession.HostEdit) -> Void
+    let apply: (HostEdit) -> Void
 
     @State private var bar = SuggestionBarState()
     @State private var presentation: KeyPresentation
 
-    init(session: KeyboardSession, input: KeyboardInput, feedback: KeyFeedback,
-         apply: @escaping (KeyboardSession.HostEdit) -> Void) {
+    init(session: KeyboardController, input: KeyboardInput, feedback: KeyFeedback,
+         apply: @escaping (HostEdit) -> Void) {
         self.session = session
         self.input = input
         self.feedback = feedback
@@ -37,7 +39,7 @@ struct KeyboardView: View {
                         .frame(height: Self.barHeight)
                     ZStack {
                         // Kept while the list is open, so the page and shift survive.
-                        KeyGrid(input: input, presentation: presentation, active: !bar.expanded)
+                        KeyGrid(session: session, input: input, presentation: presentation, active: !bar.expanded)
                             .opacity(bar.expanded ? 0 : 1).allowsHitTesting(!bar.expanded)
                         if bar.expanded {
                             SuggestionList(session: session, feedback: feedback, apply: apply, state: bar)
@@ -91,13 +93,15 @@ private enum KeyColor {
 @MainActor @Observable
 private final class SuggestionBarState {
     var expanded = false
-    var definitionsOf: Suggestion?
+    var definitionsOf: BarItem?
     var newWords: Int?
 
-    func insert(_ suggestion: Suggestion, session: KeyboardSession, feedback: KeyFeedback,
-                apply: (KeyboardSession.HostEdit) -> Void) {
+    func insert(_ item: BarItem, session: KeyboardController, feedback: KeyFeedback,
+                apply: (HostEdit) -> Void) {
         feedback.tap()
-        apply(.insert(session.choose(suggestion)))
+        // A candidate that is no longer on show inserts nothing.
+        let text = session.choose(item)
+        if !text.isEmpty { apply(.insert(text)) }
         definitionsOf = nil
         expanded = false
     }
@@ -116,9 +120,9 @@ private final class SuggestionBarState {
 /// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is;
 /// an arrow at the right opens the list of all of them (FR-004, FR-006, FR-008, FR-017, FR-029).
 private struct SuggestionBar: View {
-    let session: KeyboardSession
+    let session: KeyboardController
     let feedback: KeyFeedback
-    let apply: (KeyboardSession.HostEdit) -> Void
+    let apply: (HostEdit) -> Void
     let state: SuggestionBarState
 
     var body: some View {
@@ -134,19 +138,18 @@ private struct SuggestionBar: View {
             .touchable()
             .onTapGesture { state.definitionsOf = nil }
         } else if session.composition.isEmpty {
-            Text("Type in your language").font(.callout).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear { state.expanded = false }
+            idle.onAppear { state.expanded = false }
         } else {
             // Fixed widths, so the items never widen the keyboard or push the arrow off the screen.
             GeometryReader { bar in
                 HStack(spacing: 0) {
                     HStack(spacing: 0) {
+                        if session.mode == .search { cancelSearch }
                         typed
                         if !state.expanded { suggestionItems }
                     }
                     .frame(width: bar.size.width - arrowWidth, alignment: .leading).clipped()
-                    if !session.suggestions.isEmpty {
+                    if !session.items.isEmpty {
                         Image(systemName: state.expanded ? "chevron.up" : "chevron.down")
                             .contentTransition(.identity)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
@@ -160,16 +163,43 @@ private struct SuggestionBar: View {
         }
     }
 
+    /// Nothing typed: typing says how to look a word up, search says what it is.
+    @ViewBuilder private var idle: some View {
+        if session.mode == .search {
+            HStack(spacing: 0) {
+                cancelSearch
+                Text("Search: type in your language").font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            Text("Hold space to search by meaning").font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// Leaves search with nothing inserted (FR-049).
+    private var cancelSearch: some View {
+        Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary)
+            .frame(width: 44, height: Self.height).touchable()
+            .onTapGesture {
+                feedback.tap()
+                session.cancelSearch()
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Cancel search")
+    }
+
+    private static let height: CGFloat = 36
     private let arrowWidth: CGFloat = 52
 
     @ViewBuilder private var suggestionItems: some View {
-        ForEach(session.suggestions) { suggestion in
+        ForEach(session.items) { item in
             divider
-            SuggestionCell(suggestion: suggestion,
-                           insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
-                           showDefinitions: { state.definitionsOf = suggestion })
+            SuggestionCell(suggestion: item,
+                           insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
+                           showDefinitions: { state.definitionsOf = item })
         }
-        if session.status == .translating {
+        if session.isWorking {
             divider
             ProgressView().padding(.horizontal, 16)
         } else if let note {
@@ -197,8 +227,8 @@ private struct SuggestionBar: View {
 
     private var note: String? {
         if let newWords = state.newWords { return "+\(newWords) new" }
-        return switch session.status {
-        case .ready, .translating: nil
+        return switch session.notice {
+        case nil: nil
         case .translationUnavailable: "Translation isn't available"
         case .notSaving: "Couldn't save words: open literacy once"
         }
@@ -207,18 +237,18 @@ private struct SuggestionBar: View {
 
 /// Every suggestion, in a grid that scrolls up and down, in place of the keys (FR-029).
 private struct SuggestionList: View {
-    let session: KeyboardSession
+    let session: KeyboardController
     let feedback: KeyFeedback
-    let apply: (KeyboardSession.HostEdit) -> Void
+    let apply: (HostEdit) -> Void
     let state: SuggestionBarState
 
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 0)], spacing: 0) {
-                ForEach(session.suggestions) { suggestion in
-                    SuggestionCell(suggestion: suggestion, truncates: false,
-                                   insert: { state.insert(suggestion, session: session, feedback: feedback, apply: apply) },
-                                   showDefinitions: { state.definitionsOf = suggestion })
+                ForEach(session.items) { item in
+                    SuggestionCell(suggestion: item, truncates: false,
+                                   insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
+                                   showDefinitions: { state.definitionsOf = item })
                 }
             }
         }
@@ -230,7 +260,7 @@ private struct SuggestionList: View {
 /// One suggestion: its text, how familiar it is, and its reading and meaning. Taps insert it and a
 /// long-press shows its definitions (FR-008).
 private struct SuggestionCell: View {
-    let suggestion: Suggestion
+    let suggestion: BarItem
     /// In the bar a cell is a fixed-height slot that cuts long text short; in the list it fills its grid
     /// cell and shows all of it.
     var truncates = true
@@ -280,6 +310,7 @@ private struct KeyFramePreference: PreferenceKey {
 /// as the system keyboard's does (letters when the finger lifts), and a key's pressed look is read
 /// from its own `PressHold`, so the grid isn't rebuilt by typing (SC-004, FR-033).
 private struct KeyGrid: View {
+    let session: KeyboardController
     let input: KeyboardInput
     let presentation: KeyPresentation
     /// False while the list of suggestions covers the keys.
@@ -330,7 +361,9 @@ private struct KeyGrid: View {
         HStack(spacing: 6) {
             special(.page(page.bottomKeyTarget), text: page.bottomKeyLabel).frame(width: 93)
             if input.showsNextKeyboardKey { special(.nextKeyboard, symbol: "globe").frame(width: 44) }
-            KeyCap(key: .space, look: presentation.look(of: .space)) { Color.clear }
+            KeyCap(key: .space, look: presentation.look(of: .space), active: session.mode == .search) {
+                Text(session.mode == .search ? "search" : "space").font(.system(size: 16))
+            }
             special(.return, text: "return").frame(width: 93)
         }
         .frame(height: 43)

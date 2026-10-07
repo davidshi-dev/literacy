@@ -1,21 +1,27 @@
+import KeyboardCommon
+import KeyboardKit
 import LiteracyKit
 import SwiftUI
 import UIKit
 
 /// The system-facing half of the keyboard: hosts the SwiftUI view and writes edits to the host
-/// field. Everything else is `KeyboardSession` and `KeyboardInput` (004-keyboard-translate-and-capture).
+/// field. Everything else is `KeyboardController` and `KeyboardInput` (004-keyboard-translate-and-capture).
 /// The view is built once; each time the keyboard appears it only resets for the field and starts the
 /// background loading (FR-036).
 final class KeyboardViewController: UIInputViewController {
-    private let session = KeyboardSession()
+    private let session = KeyboardController()
     private let feedback = KeyFeedback(haptics: false)
     private var input: KeyboardInput?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let apply: (KeyboardSession.HostEdit) -> Void = { [weak self] in self?.apply($0) }
+        let apply: (HostEdit) -> Void = { [weak self] in self?.apply($0) }
         let input = KeyboardInput(session: session, apply: apply,
                                   nextKeyboard: { [weak self] in self?.advanceToNextInputMode() })
+        input.onHoldSpace = { [weak self] in
+            self?.feedback.tap()
+            self?.session.holdSpace()
+        }
         self.input = input
         let controller = UIHostingController(rootView: KeyboardView(session: session, input: input,
                                                                     feedback: feedback, apply: apply))
@@ -53,7 +59,7 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    private func apply(_ edit: KeyboardSession.HostEdit) {
+    private func apply(_ edit: HostEdit) {
         switch edit {
         case .insert(let text): textDocumentProxy.insertText(text)
         case .deleteBackward: textDocumentProxy.deleteBackward()
