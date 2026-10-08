@@ -148,21 +148,19 @@ private struct SuggestionBar: View {
                     .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     .padding(.horizontal, 14).frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                // Scrolls so the newest letters are showing; tapping inserts them as typed, as the system's
-                // first slot does.
-                ScrollView(.horizontal) {
-                    Text(session.composition)
-                        .font(.system(size: 17)).lineLimit(1).fixedSize()
-                        .padding(.horizontal, 14).frame(height: KeyboardView.typedRowHeight)
-                }
-                .defaultScrollAnchor(.trailing).scrollIndicators(.hidden)
-                .frame(maxWidth: .infinity)
-                .touchable()
-                .onTapGesture {
-                    feedback.tap()
-                    state.expanded = false
-                    apply(session.returnKey())
-                }
+                // A line too long to fit drops its start ("…angzhongguo"), so the newest letters stay in view.
+                // Tapping inserts it as typed, as the system's first slot does. No scroll view: in iOS 26 it
+                // brings the soft edge blur and changes the keyboard's corners.
+                Text(session.composition)
+                    .font(.system(size: 17)).lineLimit(1).truncationMode(.head)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .touchable()
+                    .onTapGesture {
+                        feedback.tap()
+                        state.expanded = false
+                        apply(session.returnKey())
+                    }
             }
         }
     }
@@ -187,6 +185,7 @@ private struct SuggestionBar: View {
                 Text(definitionsOf.definitions.joined(separator: "; "))
                     .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
             }
+            .scrollEdgeEffectHidden(true, for: .all)
             .touchable()
             .onTapGesture { state.definitionsOf = nil }
         } else {
