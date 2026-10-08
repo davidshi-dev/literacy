@@ -8,12 +8,10 @@ import SwiftUI
 /// nothing. Only the bar reads the controller, so a keystroke redraws it and not the keys (SC-004).
 struct KeyboardView: View {
     static let space = "keyboard"
-    /// The bar's two rows: what is typed, and what can be picked. The keys start below them.
-    static let typedRowHeight: CGFloat = 24
-    static let pickRowHeight: CGFloat = 36
-    static let barHeight = typedRowHeight + pickRowHeight
-    /// Bar 60 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
-    static let height: CGFloat = 273
+    /// The suggestion bar's height; the keys start below it.
+    static let barHeight: CGFloat = 36
+    /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
+    static let height: CGFloat = 249
 
     let session: KeyboardController
     let input: KeyboardInput
@@ -119,10 +117,8 @@ private final class SuggestionBarState {
     }
 }
 
-/// Two rows (004-keyboard-translate-and-capture FR-004, FR-006, FR-008, FR-017, FR-029): what is being
-/// typed on top, and below it what can be picked, divided by thin lines, as the system's bar is. A long
-/// pinyin line scrolls to keep the newest letters in view, and an arrow at the right of the lower row opens
-/// the list of everything. The height is the same in both modes, so it never jumps while typing.
+/// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is;
+/// an arrow at the right opens the list of all of them (FR-004, FR-006, FR-008, FR-017, FR-029).
 private struct SuggestionBar: View {
     let session: KeyboardController
     let feedback: KeyFeedback
@@ -130,69 +126,26 @@ private struct SuggestionBar: View {
     let state: SuggestionBarState
 
     var body: some View {
-        VStack(spacing: 0) {
-            typedRow.frame(height: KeyboardView.typedRowHeight)
-            pickRow.frame(height: KeyboardView.pickRowHeight)
-        }
-        .onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
-        .onChange(of: session.composition.isEmpty) { if session.composition.isEmpty { state.expanded = false } }
+        content.onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
     }
 
-    // MARK: Top row: what is typed
-
-    private var typedRow: some View {
-        HStack(spacing: 0) {
-            if session.mode == .search { cancelSearch }
-            if session.composition.isEmpty {
-                Text(session.mode == .search ? "Search: type in your language" : "Hold space to search by meaning")
-                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                    .padding(.horizontal, 14).frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                // A line too long to fit drops its start ("…angzhongguo"), so the newest letters stay in view.
-                // Tapping inserts it as typed, as the system's first slot does. No scroll view: in iOS 26 it
-                // brings the soft edge blur and changes the keyboard's corners.
-                Text(session.composition)
-                    .font(.system(size: 17)).lineLimit(1).truncationMode(.head)
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .touchable()
-                    .onTapGesture {
-                        feedback.tap()
-                        state.expanded = false
-                        apply(session.returnKey())
-                    }
-            }
-        }
-    }
-
-    /// Leaves search with nothing inserted (FR-049).
-    private var cancelSearch: some View {
-        Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(.secondary)
-            .frame(width: 40, height: KeyboardView.typedRowHeight).touchable()
-            .onTapGesture {
-                feedback.tap()
-                session.cancelSearch()
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Cancel search")
-    }
-
-    // MARK: Bottom row: what can be picked
-
-    @ViewBuilder private var pickRow: some View {
+    @ViewBuilder private var content: some View {
         if let definitionsOf = state.definitionsOf {
             ScrollView {
                 Text(definitionsOf.definitions.joined(separator: "; "))
                     .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
             }
-            .scrollEdgeEffectHidden(true, for: .all)
             .touchable()
             .onTapGesture { state.definitionsOf = nil }
+        } else if session.composition.isEmpty {
+            idle.onAppear { state.expanded = false }
         } else {
             // Fixed widths, so the items never widen the keyboard or push the arrow off the screen.
             GeometryReader { bar in
                 HStack(spacing: 0) {
                     HStack(spacing: 0) {
+                        if session.mode == .search { cancelSearch }
+                        typed(maxWidth: bar.size.width * 0.5)
                         if !state.expanded { suggestionItems }
                     }
                     .frame(width: bar.size.width - arrowWidth, alignment: .leading).clipped()
@@ -210,6 +163,33 @@ private struct SuggestionBar: View {
         }
     }
 
+    /// Nothing typed: typing says how to look a word up, search says what it is.
+    @ViewBuilder private var idle: some View {
+        if session.mode == .search {
+            HStack(spacing: 0) {
+                cancelSearch
+                Text("Search: type in your language").font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            Text("Hold space to search by meaning").font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// Leaves search with nothing inserted (FR-049).
+    private var cancelSearch: some View {
+        Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary)
+            .frame(width: 44, height: Self.height).touchable()
+            .onTapGesture {
+                feedback.tap()
+                session.cancelSearch()
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Cancel search")
+    }
+
+    private static let height: CGFloat = 36
     private let arrowWidth: CGFloat = 52
 
     @ViewBuilder private var suggestionItems: some View {
@@ -226,6 +206,21 @@ private struct SuggestionBar: View {
             divider
             Text(note).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
         }
+    }
+
+    /// Tapping it inserts what was typed, as the system's first slot does.
+    /// A line too long for its share of the bar drops its start ("…angzhongguo"), so the newest letters stay in
+    /// view and the candidates keep their room. The whole line is at the top of the list of all candidates.
+    private func typed(maxWidth: CGFloat) -> some View {
+        Text(session.composition)
+            .font(.system(size: 17)).lineLimit(1).truncationMode(.head)
+            .padding(.horizontal, 14).frame(minWidth: 90, maxWidth: maxWidth, maxHeight: .infinity)
+            .touchable()
+            .onTapGesture {
+                feedback.tap()
+                state.expanded = false
+                apply(session.returnKey())
+            }
     }
 
     private var divider: some View {
@@ -251,6 +246,10 @@ private struct SuggestionList: View {
 
     var body: some View {
         ScrollView {
+            // What is being typed, in full, wrapped: the bar only has room for its end.
+            Text(session.composition)
+                .font(.system(size: 17)).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.vertical, 8)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 0)], spacing: 0) {
                 ForEach(session.items) { item in
                     SuggestionCell(suggestion: item, truncates: false,
