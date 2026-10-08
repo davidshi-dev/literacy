@@ -33,18 +33,16 @@ struct KeyboardView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
+                // Kept while the list is open, so the page and shift survive.
                 VStack(spacing: 0) {
                     SuggestionBar(session: session, feedback: feedback, apply: apply, state: bar)
                         .padding(.bottom, 1)
                         .frame(height: Self.barHeight)
-                    ZStack {
-                        // Kept while the list is open, so the page and shift survive.
-                        KeyGrid(session: session, input: input, presentation: presentation, active: !bar.expanded)
-                            .opacity(bar.expanded ? 0 : 1).allowsHitTesting(!bar.expanded)
-                        if bar.expanded {
-                            SuggestionList(session: session, feedback: feedback, apply: apply, state: bar)
-                        }
-                    }
+                    KeyGrid(session: session, input: input, presentation: presentation, active: !bar.expanded)
+                }
+                .opacity(bar.expanded ? 0 : 1).allowsHitTesting(!bar.expanded)
+                if bar.expanded {
+                    SuggestionList(session: session, feedback: feedback, apply: apply, state: bar)
                 }
                 // In the grid's space, which starts under the bar; reads only the bubbles, so a press
                 // redraws nothing else.
@@ -237,29 +235,54 @@ private struct SuggestionBar: View {
     }
 }
 
-/// Every suggestion, in a grid that scrolls up and down, in place of the keys (FR-029).
+/// Every suggestion, in place of the bar and the keys (FR-029): the first row is suggestions with the
+/// arrow at its right edge, as the bar was, and the rest follow in a grid that scrolls up and down.
 private struct SuggestionList: View {
     let session: KeyboardController
     let feedback: KeyFeedback
     let apply: (HostEdit) -> Void
     let state: SuggestionBarState
 
+    private let columnWidth: CGFloat = 110
+    private let arrowWidth: CGFloat = 52
+
     var body: some View {
-        ScrollView {
-            // What is being typed, in full, wrapped: the bar only has room for its end.
-            Text(session.composition)
-                .font(.system(size: 17)).frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 0)], spacing: 0) {
-                ForEach(session.items) { item in
-                    SuggestionCell(suggestion: item, truncates: false,
-                                   insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                                   showDefinitions: { state.definitionsOf = item })
+        GeometryReader { list in
+            let columns = max(2, Int(list.size.width / columnWidth))
+            let first = Array(session.items.prefix(columns - 1))
+            let rest = Array(session.items.dropFirst(columns - 1))
+            ScrollView {
+                VStack(spacing: 0) {
+                    if let definitionsOf = state.definitionsOf {
+                        Text(definitionsOf.definitions.joined(separator: "; "))
+                            .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12).padding(.vertical, 8).touchable()
+                            .onTapGesture { state.definitionsOf = nil }
+                    }
+                    HStack(spacing: 0) {
+                        ForEach(first) { item in cell(item, .firstRow) }
+                        Image(systemName: "chevron.up")
+                            .contentTransition(.identity)
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
+                            .frame(width: arrowWidth, height: KeyboardView.barHeight).touchable()
+                            .onTapGesture { state.expanded = false }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel("Show keys")
+                    }
+                    .frame(height: KeyboardView.barHeight)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: columns), spacing: 0) {
+                        ForEach(rest) { item in cell(item, .grid) }
+                    }
                 }
             }
+            .scrollEdgeEffectHidden(true, for: .all)
         }
-        .scrollEdgeEffectHidden(true, for: .all)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func cell(_ item: BarItem, _ style: SuggestionCell.Style) -> some View {
+        SuggestionCell(suggestion: item, style: style,
+                       insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
+                       showDefinitions: { state.definitionsOf = item })
     }
 }
 
@@ -267,9 +290,11 @@ private struct SuggestionList: View {
 /// long-press shows its definitions (FR-008).
 private struct SuggestionCell: View {
     let suggestion: BarItem
-    /// In the bar a cell is a fixed-height slot that cuts long text short; in the list it fills its grid
-    /// cell and shows all of it.
-    var truncates = true
+    /// In the bar a cell is a fixed-height slot that cuts long text short; the first row of the list is
+    /// the same height but shares the width; further down it fills its grid cell and shows all of it.
+    enum Style { case bar, firstRow, grid }
+    var style = Style.bar
+    private var truncates: Bool { style != .grid }
     let insert: () -> Void
     let showDefinitions: () -> Void
 
@@ -288,8 +313,8 @@ private struct SuggestionCell: View {
         }
         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, truncates ? 14 : 8).padding(.vertical, truncates ? 0 : 6)
-        .frame(minWidth: truncates ? 90 : nil, maxWidth: truncates ? 240 : .infinity,
-               minHeight: truncates ? nil : 52, maxHeight: truncates ? .infinity : nil)
+        .frame(minWidth: style == .bar ? 90 : nil, maxWidth: style == .bar ? 240 : .infinity,
+               minHeight: style == .grid ? 52 : nil, maxHeight: truncates ? .infinity : nil)
         .touchable()
         .onTapGesture(perform: insert)
         .onLongPressGesture { if !suggestion.definitions.isEmpty { showDefinitions() } }

@@ -63,13 +63,12 @@ and never call each other.
 - **FR-028**: The keyboard looks like the system keyboard: the same key shapes, spacing, colours in
   light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys where
   the typed text and the suggestions sit side by side, divided by thin lines. A typed line too long for its
-  share of the bar drops its start, so the newest letters stay in view, and the list of all suggestions (FR-029)
-  shows it whole.
+  share of the bar drops its start, so the newest letters stay in view.
 - **FR-029**: The bar shows the candidates or suggestions that fit and never scrolls sideways. While there are
-  any, an arrow at its far right opens a list of all of them in place of the keys, without making
-  the keyboard taller; the arrow then points back up and closes it. Tapping an entry in the
-  list inserts it and closes the list, long-press on a suggestion shows its definitions as in FR-008, a
-  long list scrolls vertically, and the list also closes when the bar is empty.
+  any, an arrow at its far right opens a list of all of them in place of the bar and the keys, without
+  making the keyboard taller. The list's first row is suggestions with the arrow, now pointing up, at its
+  right edge, so no row is left empty; the rest follow below. Tapping an entry in the list inserts it and
+  closes the list, long-press on a suggestion shows its definitions as in FR-008, a long list scrolls vertically, and the list also closes when the bar is empty.
 
 **Typing feel (as close to the system keyboard as possible, in both modes)**
 
