@@ -31,7 +31,8 @@ public struct CapturePipeline: Sendable {
                     stored: { texts in
                         (try? await store.translations(forPassages: texts, language: language.id, native: nativeID)) ?? [:]
                     },
-                    gloss: { language.gloss(for: $0, native: native) }))
+                    gloss: { language.gloss(for: $0, native: native) },
+                    sentences: { language.sentences(in: $0) }))
     }
 
     public func warmUp() async {
@@ -101,6 +102,26 @@ public struct CapturePipeline: Sendable {
                     group.addTask { await translateKept(screen, run, warm: warm, check: check) }
                 }
                 await finish(screen, run)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// The translations of `sentences` for their sightings (008-recognition-quality FR-035), by id: stored and dictionary ones at
+    /// once, the engine for the rest. A sentence that can't be translated is missing; nothing throws.
+    public func translations(of sentences: [Passage]) -> AsyncStream<(UUID, String)> {
+        AsyncStream { continuation in
+            let task = Task {
+                let local = await translator.localTranslations(for: sentences)
+                for item in local { continuation.yield((item.key, item.value)) }
+                let rest = sentences.filter { local[$0.id] == nil }
+                if !rest.isEmpty {
+                    await translator.warmUp()
+                    do {
+                        for try await item in translator.translations(for: rest) { continuation.yield(item) }
+                    } catch {}
+                }
+                continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
         }
