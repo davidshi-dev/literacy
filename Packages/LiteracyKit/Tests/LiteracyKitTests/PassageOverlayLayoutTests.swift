@@ -16,6 +16,15 @@ struct PassageOverlayLayoutTests {
         #expect(order == ["d", "b", "a", "c"])
     }
 
+    /// 008-recognition-quality FR-033: a paragraph's box is tall, so its translation gets as many lines as fit; a line
+    /// keeps two.
+    @Test func linesFollowTheBoxHeight() {
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 20, fontSize: 17) == 2)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 0, fontSize: 17) == 2)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 170, fontSize: 17) == 8)   // 170 ÷ (17 × 1.25)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 170, fontSize: 0) == 2)
+    }
+
     @Test func emptyAndSingle() {
         #expect(PassageOverlayLayout.readingOrder([Passage](), box: \.boundingBox).isEmpty)
         #expect(PassageOverlayLayout.readingOrder([passage("a", x: 0, y: 0)], box: \.boundingBox).count == 1)

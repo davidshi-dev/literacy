@@ -411,7 +411,7 @@ public final class CaptureSession {
     }
 
     /// Sets a sighting's text and words after a word report changed them, and the passage's words with it.
-    func update(_ sentence: UUID, in passage: Passage.ID, text: String? = nil, words: [WordToken]) {
+    public func update(_ sentence: UUID, in passage: Passage.ID, text: String? = nil, words: [WordToken]) {
         guard let at = sentences[passage]?.firstIndex(where: { $0.id == sentence }) else { return }
         if let text { sentences[passage]?[at].text = text }
         sentences[passage]?[at].words = words

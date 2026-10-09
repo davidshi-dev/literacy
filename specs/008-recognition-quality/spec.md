@@ -1,6 +1,6 @@
 # Spec 008: Recognition Quality
 
-**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-035, SC-016–SC-018) is planned, owner-approved, not built.
+**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-035, SC-016–SC-018) is built; device checks D22 and D23 are open.
 **Depends on**: 001-screenshot-translate-and-capture (recognition, collection),
 004-keyboard-translate-and-capture, 006-error-and-feature-reports, 007-telemetry-logging,
 009-capture-card.
@@ -121,11 +121,11 @@ Status: **Built** = implemented, device check open (named).
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-031 | Consecutive recognized lines that look like one paragraph (similar text size, same left or right edge, gap between lines smaller than a line) are joined into one passage: text in reading order, a box covering all its lines. Other lines stay single-line passages. | Planned (D22) |
-| FR-032 | Lines are joined as the learning language writes continuous text: no added space for a language written without spaces, one space otherwise. | Planned (D22) |
-| FR-033 | A joined passage is the unit everywhere a passage is: one box in the overlay, one entry in the card, one translation of the whole text. Per-line boxes are not shown or kept. | Planned (D22) |
-| FR-034 | Joining happens before translation and collection, and after the picture filter: only kept lines are joined; a rejected line stays its own outline. Joining adds no step before the first render other than its own work (SC-017). | Planned (D22) |
-| FR-035 | A joined passage is collected as one sighting per sentence (001-screenshot-translate-and-capture FR-021–FR-026, FR-040 apply per sentence): the sighting holds only its sentence, with that sentence's words and reading, and the paragraph's crop as its image. A one-sentence paragraph takes the paragraph's translation; otherwise each sentence is translated in the background after the paragraph's translation is shown, and saved with its sighting when ready. A paragraph whose sentences all have a stored translation (001-screenshot-translate-and-capture FR-041) shows them joined as its translation and is not translated again; with only some stored, those sentences are not translated again. A re-read that changes a joined passage keeps the sightings of unchanged sentences and replaces the others as FR-028 does for one. | Planned (D23) |
+| FR-031 | Consecutive recognized lines that look like one paragraph (similar text size, same left or right edge, gap between lines smaller than a line) are joined into one passage: text in reading order, a box covering all its lines. Other lines stay single-line passages. | Built (D22) |
+| FR-032 | Lines are joined as the learning language writes continuous text: no added space for a language written without spaces, one space otherwise. | Built (D22) |
+| FR-033 | A joined passage is the unit everywhere a passage is: one box in the overlay, one entry in the card, one translation of the whole text. Per-line boxes are not shown or kept. | Built (D22) |
+| FR-034 | Joining happens before translation and collection, and after the picture filter: only kept lines are joined; a rejected line stays its own outline. Joining adds no step before the first render other than its own work (SC-017). | Built (D22) |
+| FR-035 | A joined passage is collected as one sighting per sentence (001-screenshot-translate-and-capture FR-021–FR-026, FR-040 apply per sentence): the sighting holds only its sentence, with that sentence's words and reading, and the paragraph's crop as its image. A one-sentence paragraph takes the paragraph's translation; otherwise each sentence is translated in the background after the paragraph's translation is shown, and saved with its sighting when ready. A paragraph whose sentences all have a stored translation (001-screenshot-translate-and-capture FR-041) shows them joined as its translation and is not translated again; with only some stored, those sentences are not translated again. A re-read that changes a joined passage keeps the sightings of unchanged sentences and replaces the others as FR-028 does for one. | Built (D23) |
 
 **Re-read**
 
@@ -159,9 +159,9 @@ Status: **Built** = implemented, device check open (named).
 | SC-013 | The re-read adds 0 ms to the first render and to the start of translation (yes/no), and its corrections are applied ≤ 1 s after the first render on a typical screen (median over a day's captures, from FR-027). If the gate can't meet it, tighten the gate, not the target. | Planned (D19): the blocking re-read took 0.56–0.6 s on the Mac simulator and 0.5–0.7 s on the phone (`research.md` R10); the 1 s is unmeasured with the cap of 4 and the 12 px margin |
 | SC-014 | 0 passages differ in position or size from the first read (yes/no). | Built (D19) |
 | SC-015 | Every passage a re-read changed shows the same text on screen, in an open word sheet and in its stored sighting (yes/no). | Planned (D20) |
-| SC-016 | On the reference set, every wrapped paragraph on screen shows as one box and one translation, with ≤ 1 wrong join (two unrelated texts joined, or one paragraph split) per screenshot. | Planned (D22) |
-| SC-017 | Joining adds < 50 ms to a capture (yes/no). | Planned (D22) |
-| SC-018 | A paragraph of N sentences stores N sightings, each holding one sentence with its own translation once translated; collection and sentence translation add 0 ms to the first render and the paragraph's translation; capturing the same paragraph again makes 0 translation calls (yes/no). | Planned (D23) |
+| SC-016 | On the reference set, every wrapped paragraph on screen shows as one box and one translation, with ≤ 1 wrong join (two unrelated texts joined, or one paragraph split) per screenshot. | Built (D22) |
+| SC-017 | Joining adds < 50 ms to a capture (yes/no). | Built (D22) |
+| SC-018 | A paragraph of N sentences stores N sightings, each holding one sentence with its own translation once translated; collection and sentence translation add 0 ms to the first render and the paragraph's translation; capturing the same paragraph again makes 0 translation calls (yes/no). | Built (D23) |
 
 ## Assumptions
 

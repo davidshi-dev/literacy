@@ -127,7 +127,7 @@ struct TranslatedScreenView: View {
                     GeometryReader { geo in
                         ForEach(PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox)) { item in
                             let rect = Geometry.rect(item.boundingBox, in: geo.size)
-                            PassageOverlay(model: item, debug: debugMode, showOriginal: showOriginal)
+                            PassageOverlay(model: item, height: rect.height, debug: debugMode, showOriginal: showOriginal)
                                 .frame(width: rect.width, height: rect.height)
                                 .position(x: rect.midX, y: rect.midY)
                                 .onTapGesture { open(item.passage) }
@@ -206,6 +206,8 @@ struct TranslatedScreenView: View {
 
 private struct PassageOverlay: View {
     let model: PassageModel
+    /// The box's height, which sets how many lines a paragraph's translation may use.
+    let height: CGFloat
     private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
     let debug: Bool
@@ -229,7 +231,7 @@ private struct PassageOverlay: View {
                 Text(translation)
                     .font(.system(size: fontSize))
                     .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
-                    .lineLimit(2)   // a longer passage ends in "…"; its word sheet shows it in full (FR-008)
+                    .lineLimit(PassageOverlayLayout.lineLimit(forHeight: height, fontSize: fontSize))   // a longer passage ends in "…"; its word sheet shows it in full (FR-008)
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))
