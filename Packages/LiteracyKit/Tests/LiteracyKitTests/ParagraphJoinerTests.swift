@@ -46,12 +46,12 @@ struct ParagraphJoinerTests {
 
     @Test func doesNotJoinAHeadingToTheBodyBelowIt() {
         let heading = line("商品详情", row: 0, height: 0.04)
-        let body = line("全场五折", row: 3, top: 0.1, height: 0.02)
+        let body = line("全场五折", row: 3, height: 0.02)
         #expect(joiner.join([heading, body]).count == 2)
     }
 
     @Test func doesNotJoinLinesOfDifferentHeight() {
-        #expect(joiner.join([line("大字", row: 0, height: 0.03), line("小字", row: 1, height: 0.015, top: 0.13)]).count == 2)
+        #expect(joiner.join([line("大字", row: 0, height: 0.03), line("小字", row: 1, height: 0.015)]).count == 2)
     }
 
     @Test func doesNotJoinAcrossAGapLargerThanALine() {
