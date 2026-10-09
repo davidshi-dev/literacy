@@ -58,6 +58,18 @@ struct PassageRereadTests {
         #expect(PassageReread.reading(from: [lines[2]], inside: region) == nil)
     }
 
+    /// 008-recognition-quality FR-032: the re-read of a paragraph joins its lines as the first read did, so an
+    /// unchanged paragraph reads the same text.
+    @Test func readingJoinsLinesWithTheLanguagesSeparator() throws {
+        let region = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let lines: [PassageReread.Line] = [
+            .init(text: "今天天气很好，", box: CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.1), confidence: 1),
+            .init(text: "我们去公园。", box: CGRect(x: 0.1, y: 0.22, width: 0.8, height: 0.1), confidence: 1),
+        ]
+        let chinese = try #require(PassageReread.reading(from: lines, inside: region, separator: ""))
+        #expect(chinese.text == "今天天气很好，我们去公园。")
+    }
+
     func run(_ passages: [Passage], limit: Int = 4,
              read: @escaping @Sendable (Passage) async throws -> PassageReread.Reading?) async -> [RereadResult] {
         var results: [RereadResult] = []
