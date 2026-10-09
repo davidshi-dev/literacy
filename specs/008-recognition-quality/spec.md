@@ -1,6 +1,6 @@
 # Spec 008: Recognition Quality
 
-**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-034, SC-016, SC-017) is Draft, awaiting owner approval.
+**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-034, SC-016, SC-017) is planned, owner-approved, not built.
 **Depends on**: 001-screenshot-translate-and-capture (recognition, collection),
 004-keyboard-translate-and-capture, 006-error-and-feature-reports, 007-telemetry-logging,
 009-capture-card.
