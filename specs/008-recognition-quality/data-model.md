@@ -5,6 +5,9 @@ optional, so older events still decode.
 
 ## Passage (transient, LiteracyKit) — changed
 
+A passage is a line, or the joined lines of one paragraph (FR-031): `text` is the lines' text in reading order,
+`boundingBox` covers them all, `confidence` is the lowest of the lines', `relativeHeight` the tallest line's.
+
 | Field | Type | Notes |
 |---|---|---|
 | `confidence` | `Float` | Vision's observation confidence (FR-001). Default 1. |

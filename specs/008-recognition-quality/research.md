@@ -131,3 +131,27 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
   whether SC-013's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
   changes almost nothing, drop the step (CLAUDE.md: keep an expensive step only while it earns its time).
 
+## R11 — When lines are one paragraph
+
+**Decision**: a pure `ParagraphJoiner` runs on the kept passages after the picture filter (FR-034).
+Line `b` can follow line `a` when all hold (starting values, in units of the lines' height `h`, the
+smaller of the two):
+
+| Test | Starting value |
+|---|---|
+| `b` is below `a` and overlaps it horizontally | yes |
+| Heights are similar | ratio 0.8–1.25 |
+| Same left edge or same right edge | within 1.0 h |
+| Gap between `a`'s bottom and `b`'s top | −0.2 h … 0.6 h |
+
+Each line takes its nearest passing follower; a follower with several predecessors keeps the
+nearest; the resulting chains are the paragraphs. Any other line in the gap (an English line, a
+rejected line) makes the gap too large, so nothing is bridged.
+
+- Alternatives: Vision's own grouping (Vision returns lines, not paragraphs; no API for it);
+  joining neighbours in screen order (interleaves two columns); joining before the picture filter
+  (a logo line would be swallowed, and the filter's "no similar neighbour" test would see paragraphs
+  instead of lines).
+- Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
+  larger than 1.0 h and split the first line from the rest; tune on D22 before widening.
+- Tuning: SC-016 on the reference set and D22; record final values here.
