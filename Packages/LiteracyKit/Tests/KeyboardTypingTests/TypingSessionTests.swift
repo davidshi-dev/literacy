@@ -191,7 +191,7 @@ struct TypingSessionTests {
         #expect(session.composition == "ni")
         session.attach(decoder: decoder)
         #expect(session.items.map(\.text) == ["你", "泥"])
-        #expect(decoder.calls.first == "type ni")
+        #expect(decoder.calls == ["reset", "type ni"], "the engine starts clean, then gets what was typed")
     }
 
     @Test func spaceBeforeTheEngineLoadsInsertsWhatWasTyped() {
@@ -292,5 +292,26 @@ struct TypingSessionTests {
     @Test func explainIsEmptyWithoutATranslator() async {
         let phrase = BarItem(text: "你好吗", reading: nil, gloss: nil, definitions: [], familiarity: nil)
         #expect(await session().explain(phrase).isEmpty)
+    }
+
+    /// The engine outlives the keyboard's view (it is shared by every new session), so a session that attaches it
+    /// must not inherit the letters the last session left in it: they would show in the bar as typed twice.
+    @Test func anEngineWithLeftoverLettersStartsCleanWhenAttached() {
+        decoder.candidates["nini"] = ["你你"]
+        _ = decoder.type("ni")  // left by an earlier session
+        let session = TypingSession()
+        session.attach(decoder: decoder)
+        #expect(session.composition.isEmpty)
+        session.type("n"); session.type("i")
+        #expect(session.composition == "ni", "not \"nini\"")
+        #expect(session.items.map(\.text) == ["你", "泥"])
+    }
+
+    @Test func attachingTheSameEngineAgainKeepsWhatWasTyped() {
+        let session = session()
+        session.type("n"); session.type("i")
+        session.attach(decoder: decoder)  // the keyboard does this each time it appears
+        #expect(session.composition == "ni")
+        #expect(session.items.map(\.text) == ["你", "泥"])
     }
 }

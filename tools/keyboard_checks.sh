@@ -1,16 +1,16 @@
 #!/bin/sh
 # Runs the keyboard's flows on the simulator (UITests/KeyboardFlowsUITests): typing, choosing, long
-# press, the list, hold space and search. Enables the keyboard, reinstalls the app, kills the old keyboard
+# press, the list, hold space and search, inside the app's own test host (docs/keyboard-testing.md). Enables the keyboard, reinstalls the app, kills the old keyboard
 # process (the simulator keeps running stale code otherwise) and keeps a screenshot of the main steps.
 #
-#     tools/keyboard_checks.sh ["Literacy Keyboard Checks"] [TestName]
+#     tools/keyboard_checks.sh ["iPhone 17 Pro"] [TestName]
 #
 # It uses its own simulator, created on first use, so a simulator in a odd keyboard state (or the one you
 # work in) is never in the way. Screenshots: /tmp/literacy-keyboard-shots. A simulator has no translation packs, so the translated
 # meaning of a phrase and phone-speed typing feel stay phone checks.
 set -eu
 cd "$(dirname "$0")/.."
-NAME="${1:-Literacy Keyboard Checks}"
+NAME="${1:-iPhone 17 Pro}"
 ONLY="${2:-}"
 SIM=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
 if [ -z "$SIM" ]; then
@@ -38,7 +38,6 @@ if [ "$HAVE" != "$(echo "$WANT" | tr -d ' "')" ]; then
   xcrun simctl boot "$SIM"
   xcrun simctl bootstatus "$SIM" -b >/dev/null
 fi
-xcrun simctl terminate "$SIM" com.apple.mobilesafari 2>/dev/null || true
 xcrun simctl uninstall "$SIM" "$BUNDLE" 2>/dev/null || true
 xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/Literacy.app
 pkill -f LiteracyKeyboard 2>/dev/null || true

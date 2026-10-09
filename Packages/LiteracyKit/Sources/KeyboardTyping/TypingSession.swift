@@ -49,8 +49,11 @@ public final class TypingSession: InputMode {
         self.debounce = debounce
     }
 
-    /// The decoder is loaded. Anything typed meanwhile is replayed now.
+    /// The decoder is loaded. It outlives the keyboard's view and is shared by every session, so it starts
+    /// clean, and anything typed meanwhile is replayed after.
     public func attach(decoder: any ReadingDecoding) {
+        if let current = self.decoder, current === decoder { return }
+        decoder.reset()
         self.decoder = decoder
         guard !waiting.isEmpty else { return }
         let letters = waiting

@@ -15,12 +15,26 @@ struct LiteracyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(services: services, router: router)
-                .modelContainer(services.store.container)
-                #if DEBUG
-                .onAppear(perform: loadDebugCapture)
-                #endif
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains(KeyboardTestHost.launchArgument) {
+                KeyboardTestHost()
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
+    }
+}
+
+extension LiteracyApp {
+    private var root: some View {
+        RootView(services: services, router: router)
+            .modelContainer(services.store.container)
+            #if DEBUG
+            .onAppear(perform: loadDebugCapture)
+            #endif
     }
 }
 
