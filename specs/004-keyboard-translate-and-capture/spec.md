@@ -61,9 +61,10 @@ and never call each other.
   keyboard clicks are on; a setting in the app turns the tactile feedback off.
 
 - **FR-028**: The keyboard looks like the system keyboard: the same key shapes, spacing, colours in
-  light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys where
-  the typed text and the suggestions sit side by side, divided by thin lines. A typed line too long for its
-  share of the bar drops its start, so the newest letters stay in view.
+  light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys: a small caption line on top that
+  shows a hint ("Hold space to search by meaning") until something is typed and then what is typed, and the
+  suggestions below it, divided by thin lines. A typed line too long for the caption drops its start, so the
+  newest letters stay in view, and a tap on it inserts it as typed.
 - **FR-029**: The bar shows the candidates or suggestions that fit and never scrolls sideways. While there are
   any, an arrow at its far right opens a list of all of them in place of the bar and the keys, without
   making the keyboard taller. The list's first row is suggestions with the arrow, now pointing up, at its
