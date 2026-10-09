@@ -157,6 +157,7 @@ private struct SuggestionBar: View {
                 Text(meaning)
                     .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 6)
+                    .accessibilityIdentifier("meaning")
             }
             .scrollEdgeEffectHidden(true, for: .all)
             .touchable()
@@ -242,6 +243,7 @@ private struct SuggestionBar: View {
             .frame(maxWidth: maxWidth, alignment: .trailing).clipped()
             .padding(.horizontal, 12).frame(maxHeight: .infinity)
             .touchable()
+            .accessibilityIdentifier("typed-line")
             .onTapGesture {
                 feedback.tap()
                 state.expanded = false
@@ -285,6 +287,7 @@ private struct SuggestionList: View {
                         Text(meaning)
                             .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.vertical, 8).touchable()
+                            .accessibilityIdentifier("meaning")
                             .onTapGesture { state.dismissExplanation() }
                     }
                     HStack(spacing: 0) {

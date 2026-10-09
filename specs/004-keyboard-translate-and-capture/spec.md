@@ -113,7 +113,9 @@ The standard is the system keyboard side by side on the same phone (D20).
   thin separator, and candidates appear beside it after every keystroke with no pause.
 - **FR-040**: Any letter string is split into syllables in every valid way; when the split is
   ambiguous (`xian` / `xi'an`) the candidates cover the likely splits, and an apostrophe key forces
-  one. Tones are not typed; `v` stands for ü.
+  one. Tones are not typed; `v` stands for ü. Fuzzy
+  pinyin is always on: `z`/`zh`, `s`/`sh`, `c`/`ch`, `an`/`ang`, `en`/`eng`, `in`/`ing`, `ian`/`iang` and
+  `uan`/`uang` can be mixed up in either direction, and the letters as typed rank above the mixed-up ones.
 - **FR-041**: Candidates, best first: a whole-input sentence, then words and phrases from the start of
   the input, then single characters; each shows its reading aid and, where known, a short meaning in the
   user's language, so they can tell what they typed makes sense: a word's first definition at once, and the
@@ -240,7 +242,7 @@ The standard is the system keyboard side by side on the same phone (D20).
   001-screenshot-translate-and-capture. CC-CEDICT (English) supplies meaning lookup, readings and
   word splitting; phrase and word frequency come from a source whose licence allows commercial
   release, recorded in `docs/LICENSES.md`.
-- Out of scope: fuzzy pinyin, initials-only input, double pinyin, tones, next-word prediction,
+- Out of scope: other fuzzy pairs, initials-only input, double pinyin, tones, next-word prediction,
   autocorrect, fuzzy search matching, handwriting, voice, swipe, emoji, Traditional characters,
   tablet layouts.
 

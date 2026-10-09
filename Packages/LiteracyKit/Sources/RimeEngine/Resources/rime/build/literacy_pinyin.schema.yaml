@@ -1,10 +1,10 @@
 __build_info:
   rime_version: 1.17.0
   timestamps:
-    default: 1791018423
+    default: 1791512084
     default.custom: 0
     literacy_pinyin.custom: 0
-    literacy_pinyin.schema: 1791018423
+    literacy_pinyin.schema: 1791512084
 engine:
   filters:
     - uniquifier
@@ -56,6 +56,10 @@ schema:
 speller:
   algebra:
     - "derive/^([nl])ve$/$1ue/"
+    - "derive/^([zcs])h/$1/"
+    - "derive/^([zcs])([^h])/$1h$2/"
+    - "derive/([aei])n$/$1ng/"
+    - "derive/([aei])ng$/$1n/"
   alphabet: abcdefghijklmnopqrstuvwxyz
   delimiter: " '"
 translator:

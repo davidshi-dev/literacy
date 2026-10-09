@@ -64,6 +64,11 @@ speller:
   delimiter: " '"
   algebra:
     - derive/^([nl])ve$/$1ue/
+    # Fuzzy pinyin, always on (FR-040): these pairs can be mixed up, either way round.
+    - derive/^([zcs])h/$1/
+    - derive/^([zcs])([^h])/$1h$2/
+    - derive/([aei])n$/$1ng/
+    - derive/([aei])ng$/$1n/
 
 # The grammar counts are small next to a full-size model's, so a seen collocation is penalised less
 # than the defaults (-12/-24); 87-88% of the test sentences land in the top three from -4 to -8.

@@ -110,3 +110,8 @@ frame, a display-link tick), `AppearToTouchable` (`viewWillAppear` to the keys o
 here: the simulator's timings say nothing about the phone and Instruments can't be run on a device from
 this environment. The before and after figures come from D21. Which keys the system keyboard enters on
 landing and on lifting is a device observation: to be recorded in D20.
+
+**R21 Fuzzy pinyin.** Always on, as spelling rules in the schema (`speller/algebra`): zh/z, ch/c, sh/s and the finals an/ang, en/eng,
+in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the SC-016 set: sentences 88% → 83% in the top three,
+words 99.5% → 99% in the top five, prism 14 KB → 19 KB. Both stay above the targets. Exact spellings still rank first for
+common input ("nihao" offers 你好 first).
