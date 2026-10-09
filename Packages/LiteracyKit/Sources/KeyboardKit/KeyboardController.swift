@@ -30,9 +30,13 @@ public final class KeyboardController: InputMode {
     // MARK: Loading
 
     /// The dictionary, translator and language are loaded (or the pair changed).
-    public func attach(language: any LearningLanguage, translator: (any TextTranslating)?) {
+    /// `translator` turns the user's language into the learning language (search); `meaningTranslator` turns
+    /// the learning language into the user's, to say what a candidate means (typing).
+    public func attach(language: any LearningLanguage, translator: (any TextTranslating)?,
+                       meaningTranslator: (any TextTranslating)? = nil) {
         search.attach(language: language, translator: translator)
         typing.attach(language: language)
+        typing.attach(translator: meaningTranslator)
         attach(typesByReading: language.typesByReading)
     }
 
@@ -81,6 +85,8 @@ public final class KeyboardController: InputMode {
     public func space() -> HostEdit? { active.space() }
     public func backspace() -> HostEdit? { active.backspace() }
     public func symbol(_ text: String) -> [HostEdit] { active.symbol(text) }
+
+    public func explain(_ item: BarItem) async -> [String] { await active.explain(item) }
 
     /// Return ends a search too (FR-049).
     public func returnKey() -> HostEdit {

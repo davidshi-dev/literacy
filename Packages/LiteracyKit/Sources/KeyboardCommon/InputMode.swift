@@ -36,4 +36,7 @@ public protocol InputMode: KeyEntering {
     /// A tap on an item: the text to insert now. The rest of the composition stays (typing) or is
     /// cleared (search).
     func choose(_ item: BarItem) -> String
+    /// What an item means in the user's language, for a long press: its definitions, or a translation. Empty
+    /// when nothing is known.
+    func explain(_ item: BarItem) async -> [String]
 }

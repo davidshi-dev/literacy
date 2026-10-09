@@ -24,12 +24,30 @@ public final class TypingSession: InputMode {
     @ObservationIgnored private var waiting = ""
     /// The letters of a composition the decoder gave no candidate for; they are the only candidate.
     @ObservationIgnored private var rawFallback = false
-    @ObservationIgnored private var readings: [String: String] = [:]
-    @ObservationIgnored private var generation = 0
-    /// The reading aid lookup for the candidates on show; awaited by tests.
-    @ObservationIgnored private(set) var pendingReadings: Task<Void, Never>?
+    /// What is known of a candidate: how it is read and what it means (found off the main thread).
+    private struct Detail: Sendable {
+        var reading: String?
+        var gloss: String?
+        var definitions: [String] = []
+    }
 
-    public init() {}
+    @ObservationIgnored private var translator: (any TextTranslating)?
+    @ObservationIgnored private var details: [String: Detail] = [:]
+    /// Translations of whole candidates, by text: the best one after a pause, others when asked.
+    @ObservationIgnored private var translations: [String: String] = [:]
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let debounce: Duration
+    /// The reading and meaning lookup for the candidates on show; awaited by tests.
+    @ObservationIgnored private(set) var pendingReadings: Task<Void, Never>?
+    /// The translation of the best candidate; awaited by tests.
+    @ObservationIgnored private(set) var pendingTranslation: Task<Void, Never>?
+
+    /// How long typing must pause before the best candidate is translated, as in search (FR-006).
+    public nonisolated static let defaultDebounce = Duration.milliseconds(400)
+
+    public init(debounce: Duration = TypingSession.defaultDebounce) {
+        self.debounce = debounce
+    }
 
     /// The decoder is loaded. Anything typed meanwhile is replayed now.
     public func attach(decoder: any ReadingDecoding) {
@@ -40,10 +58,16 @@ public final class TypingSession: InputMode {
         apply(decoder.type(letters))
     }
 
-    /// The learning language is loaded: candidates can show their reading aid.
+    /// The learning language is loaded: candidates can show their reading aid and meaning.
     public func attach(language: any LearningLanguage) {
         self.language = language
-        showReadings()
+        showDetails()
+    }
+
+    /// Turns the learning language into the user's, to say what a candidate means; nil when it can't.
+    public func attach(translator: (any TextTranslating)?) {
+        self.translator = translator
+        scheduleTranslation()
     }
 
     // MARK: Keys
@@ -113,6 +137,7 @@ public final class TypingSession: InputMode {
     public func reset() {
         generation += 1
         pendingReadings?.cancel()
+        pendingTranslation?.cancel()
         decoder?.reset()
         waiting = ""
         composition = ""
@@ -144,34 +169,71 @@ public final class TypingSession: InputMode {
         if rawFallback {
             items = [BarItem(text: rawLetters, reading: nil, gloss: nil, definitions: [], familiarity: nil)]
         } else {
-            items = state.candidates.map {
-                BarItem(text: $0, reading: readings[$0], gloss: nil, definitions: [], familiarity: nil)
-            }
+            items = state.candidates.map(item(for:))
         }
-        showReadings()
+        showDetails()
     }
 
-    /// The reading aid of the first candidates, found off the main thread after they are on show and given
-    /// up at the next key.
-    private func showReadings() {
+    private func item(for text: String) -> BarItem {
+        let detail = details[text]
+        return BarItem(text: text, reading: detail?.reading, gloss: detail?.gloss ?? translations[text],
+                       definitions: detail?.definitions ?? [], familiarity: nil)
+    }
+
+    /// What an item means (FR-008): the dictionary's definitions for a word, else a translation, asked for
+    /// now if it isn't known yet.
+    public func explain(_ item: BarItem) async -> [String] {
+        if !item.definitions.isEmpty { return item.definitions }
+        if let known = translations[item.text] { return [known] }
+        guard let translator, let text = try? await translator.translate(item.text), !text.isEmpty else { return [] }
+        translations[item.text] = text
+        items = items.map { $0.text == item.text ? self.item(for: $0.text) : $0 }
+        return [text]
+    }
+
+    /// The reading aid and meaning of the first candidates, found off the main thread after they are on show
+    /// and given up at the next key. A word's meaning is the dictionary's; a longer candidate gets its
+    /// translation, for the best one, after a pause.
+    private func showDetails() {
         pendingReadings?.cancel()
         guard let language, !rawFallback else { return }
-        let missing = items.prefix(Self.readingsShown).map(\.text).filter { readings[$0] == nil }
-        guard !missing.isEmpty else { return }
+        let missing = items.prefix(Self.readingsShown).map(\.text).filter { details[$0] == nil }
+        guard !missing.isEmpty else { return scheduleTranslation() }
         let current = generation
         pendingReadings = Task {
-            let found = await Task.detached(priority: .userInitiated) { () -> [String: String] in
-                var found: [String: String] = [:]
+            let found = await Task.detached(priority: .userInitiated) { () -> [String: Detail] in
+                var found: [String: Detail] = [:]
                 for text in missing where !Task.isCancelled {
                     let words = language.segmenter.words(in: text)
-                    if let reading = language.sentenceReading(of: text, words: words) { found[text] = reading }
+                    var detail = Detail(reading: language.sentenceReading(of: text, words: words))
+                    if words.count == 1, words[0].text == text {
+                        detail.gloss = words[0].readings.first?.definitions.first
+                        detail.definitions = words[0].readings.flatMap(\.definitions)
+                    }
+                    found[text] = detail
                 }
                 return found
             }.value
             guard !Task.isCancelled, current == generation else { return }
-            readings.merge(found) { $1 }
-            items = items.map { $0.reading == nil ? BarItem(text: $0.text, reading: readings[$0.text], gloss: nil,
-                                                             definitions: [], familiarity: nil) : $0 }
+            details.merge(found) { $1 }
+            items = items.map { item(for: $0.text) }
+            scheduleTranslation()
+        }
+    }
+
+    /// The best candidate's meaning, when the dictionary has none for it and typing has paused.
+    private func scheduleTranslation() {
+        pendingTranslation?.cancel()
+        guard let translator, !rawFallback, let best = items.first, best.gloss == nil else { return }
+        let current = generation
+        let text = best.text
+        pendingTranslation = Task {
+            try? await Task.sleep(for: debounce)
+            guard !Task.isCancelled, current == generation,
+                  let translated = try? await translator.translate(text), !translated.isEmpty,
+                  !Task.isCancelled, current == generation else { return }
+            translations[text] = translated
+            items = items.map { $0.text == text ? item(for: text) : $0 }
         }
     }
 }

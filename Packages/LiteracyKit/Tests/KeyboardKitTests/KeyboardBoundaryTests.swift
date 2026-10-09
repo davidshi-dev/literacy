@@ -19,7 +19,7 @@ struct KeyboardBoundaryTests {
     @Test(arguments: [
         ("KeyboardSearch", ["KeyboardTyping", "KeyboardKit", "RimeEngine", "TypingSession", "KeyboardController"]),
         ("KeyboardTyping", ["KeyboardSearch", "KeyboardKit", "SearchSession", "KeyboardController",
-                            "TextTranslating", "KeyboardCollecting", "Collector"]),
+                            "KeyboardCollecting", "Collector"]),
         ("KeyboardCommon", ["KeyboardSearch", "KeyboardTyping", "KeyboardKit", "RimeEngine",
                             "SearchSession", "TypingSession", "KeyboardController"]),
     ])

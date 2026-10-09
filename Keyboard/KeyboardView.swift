@@ -8,13 +8,10 @@ import SwiftUI
 /// nothing. Only the bar reads the controller, so a keystroke redraws it and not the keys (SC-004).
 struct KeyboardView: View {
     static let space = "keyboard"
-    /// The bar: a small caption line on top (the hint, then what is being typed) and the row of suggestions
-    /// below it, in the original 36 pt slot. The keys start below them.
-    static let captionHeight: CGFloat = 16
-    static let pickRowHeight: CGFloat = 36
-    static let barHeight = captionHeight + pickRowHeight
-    /// Bar 52 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
-    static let height: CGFloat = 265
+    /// The suggestion bar's height; the keys start below it.
+    static let barHeight: CGFloat = 36
+    /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
+    static let height: CGFloat = 249
 
     let session: KeyboardController
     let input: KeyboardInput
@@ -94,7 +91,9 @@ private enum KeyColor {
 @MainActor @Observable
 private final class SuggestionBarState {
     var expanded = false
-    var definitionsOf: BarItem?
+    /// What a long press found: shown in place of the bar until tapped or the typing changes.
+    var meaning: String?
+    private var explained: BarItem?
     var newWords: Int?
 
     func insert(_ item: BarItem, session: KeyboardController, feedback: KeyFeedback,
@@ -103,8 +102,27 @@ private final class SuggestionBarState {
         // A candidate that is no longer on show inserts nothing.
         let text = session.choose(item)
         if !text.isEmpty { apply(.insert(text)) }
-        definitionsOf = nil
+        dismissExplanation()
         expanded = false
+    }
+
+    /// A long press (FR-008): the item's meaning in the user's language, from its definitions or, when it has
+    /// none, a translation that arrives a moment later.
+    func explain(_ item: BarItem, session: KeyboardController, feedback: KeyFeedback) {
+        feedback.tap()
+        explained = item
+        meaning = item.definitions.isEmpty ? "Looking up…" : item.definitions.joined(separator: "; ")
+        guard item.definitions.isEmpty else { return }
+        Task {
+            let found = await session.explain(item)
+            guard explained?.id == item.id else { return }
+            meaning = found.isEmpty ? "No translation available" : found.joined(separator: "; ")
+        }
+    }
+
+    func dismissExplanation() {
+        meaning = nil
+        explained = nil
     }
 
     /// The save finished, possibly after the insert (FR-037): note the words that were new.
@@ -118,9 +136,9 @@ private final class SuggestionBarState {
     }
 }
 
-/// A small caption line on top that is the hint until something is typed and then what is typed, and under it
-/// the suggestions that fit, divided by thin lines, as the system's bar is; an arrow at the right opens
-/// the list of all of them (FR-004, FR-006, FR-008, FR-017, FR-029).
+/// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is; an
+/// arrow at the right opens the list of all of them. With nothing typed the bar says how to look a word up
+/// (FR-004, FR-006, FR-008, FR-017, FR-029).
 private struct SuggestionBar: View {
     let session: KeyboardController
     let feedback: KeyFeedback
@@ -128,54 +146,30 @@ private struct SuggestionBar: View {
     let state: SuggestionBarState
 
     var body: some View {
-        VStack(spacing: 0) {
-            caption.frame(height: KeyboardView.captionHeight)
-            pickRow.frame(height: KeyboardView.pickRowHeight)
-        }
-        .onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
-        .onChange(of: session.composition.isEmpty) { if session.composition.isEmpty { state.expanded = false } }
+        content
+            .onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
+            .onChange(of: session.composition) { state.dismissExplanation() }
     }
 
-    // MARK: Caption
-
-    /// The hint while nothing is typed, then the typed line, kept small so it takes little room. A line too
-    /// long to fit drops its start ("…angzhongguo") so the newest letters stay in view. Tapping it inserts
-    /// it as typed, as the system's first slot does.
-    @ViewBuilder private var caption: some View {
-        if session.composition.isEmpty {
-            Text(session.mode == .search ? "Search: type in your language" : "Hold space to search by meaning")
-                .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                .padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
-            Text(session.composition)
-                .font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.head)
-                .padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .touchable()
-                .onTapGesture {
-                    feedback.tap()
-                    state.expanded = false
-                    apply(session.returnKey())
-                }
-        }
-    }
-
-    // MARK: Suggestions
-
-    @ViewBuilder private var pickRow: some View {
-        if let definitionsOf = state.definitionsOf {
+    @ViewBuilder private var content: some View {
+        if let meaning = state.meaning {
             ScrollView {
-                Text(definitionsOf.definitions.joined(separator: "; "))
-                    .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
+                Text(meaning)
+                    .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
             }
             .scrollEdgeEffectHidden(true, for: .all)
             .touchable()
-            .onTapGesture { state.definitionsOf = nil }
+            .onTapGesture { state.dismissExplanation() }
+        } else if session.composition.isEmpty {
+            idle.onAppear { state.expanded = false }
         } else {
             // Fixed widths, so the items never widen the keyboard or push the arrow off the screen.
             GeometryReader { bar in
                 HStack(spacing: 0) {
                     HStack(spacing: 0) {
                         if session.mode == .search { cancelSearch }
+                        typed(maxWidth: bar.size.width * 0.4)
                         if !state.expanded { suggestionItems }
                     }
                     .frame(width: bar.size.width - arrowWidth, alignment: .leading).clipped()
@@ -193,10 +187,24 @@ private struct SuggestionBar: View {
         }
     }
 
+    /// Nothing typed: typing says how to look a word up, search says what it is.
+    @ViewBuilder private var idle: some View {
+        if session.mode == .search {
+            HStack(spacing: 0) {
+                cancelSearch
+                Text("Search: type in your language").font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            Text("Hold space to search by meaning").font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     /// Leaves search with nothing inserted (FR-049).
     private var cancelSearch: some View {
         Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary)
-            .frame(width: 44, height: KeyboardView.pickRowHeight).touchable()
+            .frame(width: 44, height: KeyboardView.barHeight).touchable()
             .onTapGesture {
                 feedback.tap()
                 session.cancelSearch()
@@ -212,7 +220,7 @@ private struct SuggestionBar: View {
             divider
             SuggestionCell(suggestion: item,
                            insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                           showDefinitions: { state.definitionsOf = item })
+                           showMeaning: { state.explain(item, session: session, feedback: feedback) })
         }
         if session.isWorking {
             divider
@@ -221,6 +229,24 @@ private struct SuggestionBar: View {
             divider
             Text(note).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
         }
+    }
+
+    /// What is being typed, as large as the system's candidates need no more than: its width is its own, up
+    /// to `maxWidth`, and a line too long for that drops its start ("…angzhongguo"), so the newest letters
+    /// stay in view and the candidates keep their room. Tapping it inserts it as typed, as the system's first
+    /// slot does.
+    private func typed(maxWidth: CGFloat) -> some View {
+        // Its natural width, cropped at the start when it is wider than its share: the newest letters stay.
+        Text(session.composition)
+            .font(.system(size: 15)).lineLimit(1).fixedSize()
+            .frame(maxWidth: maxWidth, alignment: .trailing).clipped()
+            .padding(.horizontal, 12).frame(maxHeight: .infinity)
+            .touchable()
+            .onTapGesture {
+                feedback.tap()
+                state.expanded = false
+                apply(session.returnKey())
+            }
     }
 
     private var divider: some View {
@@ -255,23 +281,23 @@ private struct SuggestionList: View {
             let rest = Array(session.items.dropFirst(columns - 1))
             ScrollView {
                 VStack(spacing: 0) {
-                    if let definitionsOf = state.definitionsOf {
-                        Text(definitionsOf.definitions.joined(separator: "; "))
+                    if let meaning = state.meaning {
+                        Text(meaning)
                             .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.vertical, 8).touchable()
-                            .onTapGesture { state.definitionsOf = nil }
+                            .onTapGesture { state.dismissExplanation() }
                     }
                     HStack(spacing: 0) {
                         ForEach(first) { item in cell(item, .firstRow) }
                         Image(systemName: "chevron.up")
                             .contentTransition(.identity)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
-                            .frame(width: arrowWidth, height: KeyboardView.pickRowHeight).touchable()
+                            .frame(width: arrowWidth, height: KeyboardView.barHeight).touchable()
                             .onTapGesture { state.expanded = false }
                             .accessibilityAddTraits(.isButton)
                             .accessibilityLabel("Show keys")
                     }
-                    .frame(height: KeyboardView.pickRowHeight)
+                    .frame(height: KeyboardView.barHeight)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: columns), spacing: 0) {
                         ForEach(rest) { item in cell(item, .grid) }
                     }
@@ -284,7 +310,7 @@ private struct SuggestionList: View {
     private func cell(_ item: BarItem, _ style: SuggestionCell.Style) -> some View {
         SuggestionCell(suggestion: item, style: style,
                        insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                       showDefinitions: { state.definitionsOf = item })
+                       showMeaning: { state.explain(item, session: session, feedback: feedback) })
     }
 }
 
@@ -298,7 +324,7 @@ private struct SuggestionCell: View {
     var style = Style.bar
     private var truncates: Bool { style != .grid }
     let insert: () -> Void
-    let showDefinitions: () -> Void
+    let showMeaning: () -> Void
 
     var body: some View {
         VStack(spacing: 1) {
@@ -310,7 +336,7 @@ private struct SuggestionCell: View {
                 }
             }
             if let detail {
-                Text(detail).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(truncates ? 1 : nil)
+                Text(detail).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(truncates ? 1 : 2)
             }
         }
         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -319,7 +345,7 @@ private struct SuggestionCell: View {
                minHeight: style == .grid ? 52 : nil, maxHeight: truncates ? .infinity : nil)
         .touchable()
         .onTapGesture(perform: insert)
-        .onLongPressGesture { if !suggestion.definitions.isEmpty { showDefinitions() } }
+        .onLongPressGesture(minimumDuration: 0.4) { showMeaning() }
     }
 
     private var detail: String? {

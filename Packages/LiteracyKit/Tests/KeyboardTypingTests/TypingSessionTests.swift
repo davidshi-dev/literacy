@@ -44,11 +44,24 @@ final class FakeDecoder: ReadingDecoding, @unchecked Sendable {
     }
 }
 
-/// A dictionary that reads two words, so a candidate can show its pinyin.
+/// A translator that answers from a table.
+final class FakeTranslator: TextTranslating, @unchecked Sendable {
+    var answers: [String: String] = [:]
+    private(set) var asked: [String] = []
+    private let lock = NSLock()
+
+    func translate(_ text: String) async throws -> String {
+        lock.withLock { asked.append(text) }
+        return answers[text] ?? ""
+    }
+}
+
+/// A dictionary that reads three words, so a candidate can show its pinyin and what it means.
 private struct ReadingDictionary: DictionaryLookup {
     func readings(for simplified: String) -> [Reading] {
         let table = ["你好": "nǐ hǎo", "你": "nǐ", "好": "hǎo"]
-        return table[simplified].map { [Reading(pinyin: $0, pinyinPlain: "x", definitions: ["d"])] } ?? []
+        let meanings = ["你": ["you", "(polite) you"], "好": ["good"], "你好": ["hello"]]
+        return table[simplified].map { [Reading(pinyin: $0, pinyinPlain: "x", definitions: meanings[simplified] ?? ["d"])] } ?? []
     }
     func contains(_ simplified: String) -> Bool { !readings(for: simplified).isEmpty }
     func words(meaning: String, limit: Int) -> [WordToken] { [] }
@@ -219,5 +232,65 @@ struct TypingSessionTests {
         #expect(session.items[0].reading == nil, "the candidates show first, their reading follows")
         await session.pendingReadings?.value
         #expect(session.items[0].reading == "nǐ hǎo")
+    }
+
+    // MARK: Meaning (so the user knows what they typed makes sense)
+
+    @Test func aSingleWordCandidateGainsItsMeaningAndAllItsDefinitions() async {
+        let session = session()
+        session.attach(language: SimplifiedChinese(dictionary: ReadingDictionary()))
+        session.type("n"); session.type("i")
+        #expect(session.items[0].gloss == nil, "the candidates show first, their meaning follows")
+        await session.pendingReadings?.value
+        #expect(session.items[0].text == "你")
+        #expect(session.items[0].gloss == "you")
+        #expect(session.items[0].definitions == ["you", "(polite) you"])
+    }
+
+    @Test func theBestCandidateGainsATranslationAfterThePause() async {
+        let translator = FakeTranslator()
+        translator.answers = ["你好": "hello there"]
+        let session = TypingSession(debounce: .milliseconds(5))
+        session.attach(decoder: decoder)
+        session.attach(language: SimplifiedChinese(dictionary: ReadingDictionary()))
+        session.attach(translator: translator)
+        "nihao".forEach { session.type(String($0)) }
+        await session.pendingReadings?.value
+        await session.pendingTranslation?.value
+        #expect(session.items[0].text == "你好")
+        #expect(session.items[0].gloss == "hello there")
+        #expect(translator.asked == ["你好"], "only the best candidate is translated unasked")
+    }
+
+    @Test func aTranslationForLettersThatChangedIsNotShown() async {
+        let translator = FakeTranslator()
+        translator.answers = ["你好": "hello there"]
+        let session = TypingSession(debounce: .milliseconds(30))
+        session.attach(decoder: decoder)
+        session.attach(translator: translator)
+        "nihao".forEach { session.type(String($0)) }
+        session.type("m")  // niha + o + m: no candidate any more
+        await session.pendingTranslation?.value
+        #expect(session.items.allSatisfy { $0.gloss == nil })
+    }
+
+    @Test func explainGivesDefinitionsThenTranslatesWhenThereAreNone() async {
+        let translator = FakeTranslator()
+        translator.answers = ["你好吗": "how are you"]
+        let session = TypingSession()
+        session.attach(decoder: decoder)
+        session.attach(language: SimplifiedChinese(dictionary: ReadingDictionary()))
+        session.attach(translator: translator)
+        let word = BarItem(text: "你", reading: nil, gloss: "you", definitions: ["you", "(polite) you"], familiarity: nil)
+        #expect(await session.explain(word) == ["you", "(polite) you"])
+        let phrase = BarItem(text: "你好吗", reading: nil, gloss: nil, definitions: [], familiarity: nil)
+        #expect(await session.explain(phrase) == ["how are you"])
+        #expect(await session.explain(phrase) == ["how are you"])
+        #expect(translator.asked == ["你好吗"], "asked once, then remembered")
+    }
+
+    @Test func explainIsEmptyWithoutATranslator() async {
+        let phrase = BarItem(text: "你好吗", reading: nil, gloss: nil, definitions: [], familiarity: nil)
+        #expect(await session().explain(phrase).isEmpty)
     }
 }

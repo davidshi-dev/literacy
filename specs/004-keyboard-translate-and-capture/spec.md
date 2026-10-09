@@ -61,10 +61,10 @@ and never call each other.
   keyboard clicks are on; a setting in the app turns the tactile feedback off.
 
 - **FR-028**: The keyboard looks like the system keyboard: the same key shapes, spacing, colours in
-  light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys: a small caption line on top that
-  shows a hint ("Hold space to search by meaning") until something is typed and then what is typed, and the
-  suggestions below it, divided by thin lines. A typed line too long for the caption drops its start, so the
-  newest letters stay in view, and a tap on it inserts it as typed.
+  light and dark appearance, a preview bubble above a pressed letter, and a bar above the keys where
+  the typed text and the suggestions sit side by side, divided by thin lines; with nothing typed it says how to
+  look a word up ("Hold space to search by meaning"). The typed text takes only the room it needs, and a line
+  too long for its share of the bar drops its start, so the newest letters stay in view.
 - **FR-029**: The bar shows the candidates or suggestions that fit and never scrolls sideways. While there are
   any, an arrow at its far right opens a list of all of them in place of the bar and the keys, without
   making the keyboard taller. The list's first row is suggestions with the arrow, now pointing up, at its
@@ -115,8 +115,10 @@ The standard is the system keyboard side by side on the same phone (D20).
   ambiguous (`xian` / `xi'an`) the candidates cover the likely splits, and an apostrophe key forces
   one. Tones are not typed; `v` stands for ü.
 - **FR-041**: Candidates, best first: a whole-input sentence, then words and phrases from the start of
-  the input, then single characters; each shows its reading aid. Ranking uses learned choices
-  (FR-051), then word and phrase frequency.
+  the input, then single characters; each shows its reading aid and, where known, a short meaning in the
+  user's language, so they can tell what they typed makes sense: a word's first definition at once, and the
+  best candidate's translation once typing has paused. Ranking uses learned choices (FR-051), then word and
+  phrase frequency.
 - **FR-042**: Choosing a candidate that covers the start of the input inserts it into the field at
   once; the remaining letters stay in the composition with new candidates.
 - **FR-043**: Space inserts the first candidate; with no composition it is an ordinary space. Return
@@ -153,8 +155,9 @@ The standard is the system keyboard side by side on the same phone (D20).
   learning-language words whose definitions match (none for a text longer than four words), each
   with its reading aid and, for a word, its short definition.
 - **FR-007**: Dictionary matches rank whole-definition matches first, then common before rare.
-- **FR-008**: Long-press on a suggestion that is one dictionary word shows all its definitions
-  without inserting.
+- **FR-008**: Long-press on a suggestion or a candidate shows what it means in the user's language without
+  inserting: all its definitions when it is one dictionary word, otherwise its translation (a moment after,
+  with "Looking up…" meanwhile), or a note that none is available.
 - **FR-009**: In search mode, space, numbers and symbols add to the composition, so phrases and sentences can be typed; return
   inserts the typed text; tapping a suggestion inserts it and clears the bar.
 - **FR-010**: Dictionary matches search the dictionary's definition language (English today),

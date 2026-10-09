@@ -138,6 +138,11 @@ public final class SearchSession: InputMode {
         return item.text
     }
 
+    /// The definitions found with the suggestion (FR-008).
+    public func explain(_ item: BarItem) async -> [String] {
+        item.definitions.isEmpty ? item.gloss.map { [$0] } ?? [] : item.definitions
+    }
+
     /// The save, after the text is in the field. The one `await` here is where a collector that saves in
     /// the background is waited for.
     private func collect(_ occasion: NewOccasion) async {

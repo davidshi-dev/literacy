@@ -26,7 +26,8 @@ enum KeyboardServices {
                 loaded.services()
             }.value
             guard !Task.isCancelled else { return }
-            session.attach(language: services.language, translator: services.translator)
+            session.attach(language: services.language, translator: services.translator,
+                           meaningTranslator: services.meaning)
             session.attach(collector: collector(services: services))
         }
     }
@@ -46,6 +47,8 @@ enum KeyboardServices {
     struct Services: Sendable {
         let language: any LearningLanguage
         let translator: AppleTranslator
+        /// The learning language into the user's: what a candidate means.
+        let meaning: AppleTranslator
         let native: Locale.Language
     }
 
@@ -54,6 +57,7 @@ enum KeyboardServices {
         private let lock = NSLock()
         private var languages: [String: any LearningLanguage] = [:]
         private var translators: [String: AppleTranslator] = [:]
+        private var meaningTranslators: [String: AppleTranslator] = [:]
         private var engine: RimeReadingDecoder?
         private var engineFailed = false
 
@@ -91,7 +95,13 @@ enum KeyboardServices {
                     // So the first translation after focusing a field doesn't pay the model load.
                     Task.detached(priority: .utility) { await translator.warmUp() }
                 }
-                return Services(language: language, translator: translator, native: pair.native)
+                let meaning = meaningTranslators[key] ?? AppleTranslator(source: language.locale, target: pair.native,
+                                                                         sampleText: language.sampleText)
+                if meaningTranslators[key] == nil {
+                    meaningTranslators[key] = meaning
+                    Task.detached(priority: .utility) { await meaning.warmUp() }
+                }
+                return Services(language: language, translator: translator, meaning: meaning, native: pair.native)
             }
         }
 
