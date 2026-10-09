@@ -40,3 +40,13 @@ public protocol InputMode: KeyEntering {
     /// when nothing is known.
     func explain(_ item: BarItem) async -> [String]
 }
+
+/// What a long press on a candidate or suggestion found (004-keyboard-translate-and-capture FR-008).
+public enum Meaning: Equatable, Sendable {
+    /// The translation is being asked for.
+    case lookingUp
+    /// Nothing is known for it.
+    case unavailable
+    /// Its definitions, or its translation.
+    case found([String])
+}

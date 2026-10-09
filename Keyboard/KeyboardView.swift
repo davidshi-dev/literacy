@@ -91,38 +91,14 @@ private enum KeyColor {
 @MainActor @Observable
 private final class SuggestionBarState {
     var expanded = false
-    /// What a long press found: shown in place of the bar until tapped or the typing changes.
-    var meaning: String?
-    private var explained: BarItem?
     var newWords: Int?
-
     func insert(_ item: BarItem, session: KeyboardController, feedback: KeyFeedback,
                 apply: (HostEdit) -> Void) {
         feedback.tap()
         // A candidate that is no longer on show inserts nothing.
         let text = session.choose(item)
         if !text.isEmpty { apply(.insert(text)) }
-        dismissExplanation()
         expanded = false
-    }
-
-    /// A long press (FR-008): the item's meaning in the user's language, from its definitions or, when it has
-    /// none, a translation that arrives a moment later.
-    func explain(_ item: BarItem, session: KeyboardController, feedback: KeyFeedback) {
-        feedback.tap()
-        explained = item
-        meaning = item.definitions.isEmpty ? "Looking up…" : item.definitions.joined(separator: "; ")
-        guard item.definitions.isEmpty else { return }
-        Task {
-            let found = await session.explain(item)
-            guard explained?.id == item.id else { return }
-            meaning = found.isEmpty ? "No translation available" : found.joined(separator: "; ")
-        }
-    }
-
-    func dismissExplanation() {
-        meaning = nil
-        explained = nil
     }
 
     /// The save finished, possibly after the insert (FR-037): note the words that were new.
@@ -148,20 +124,22 @@ private struct SuggestionBar: View {
     var body: some View {
         content
             .onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
-            .onChange(of: session.composition) { state.dismissExplanation() }
     }
 
     @ViewBuilder private var content: some View {
-        if let meaning = state.meaning {
-            ScrollView {
-                Text(meaning)
-                    .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .accessibilityIdentifier("meaning")
+        if let meaning = session.meaning {
+            // The typed text and the cancel stay; the meaning takes the place of the suggestions.
+            GeometryReader { bar in
+                HStack(spacing: 0) {
+                    if session.mode == .search { cancelSearch }
+                    if !session.composition.isEmpty { typed(maxWidth: bar.size.width * 0.4) }
+                    Text(Self.text(of: meaning))
+                        .font(.footnote).lineLimit(2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12).touchable()
+                        .accessibilityIdentifier("meaning")
+                        .onTapGesture { session.dismissMeaning() }
+                }
             }
-            .scrollEdgeEffectHidden(true, for: .all)
-            .touchable()
-            .onTapGesture { state.dismissExplanation() }
         } else if session.composition.isEmpty {
             idle.onAppear { state.expanded = false }
         } else {
@@ -179,7 +157,10 @@ private struct SuggestionBar: View {
                             .contentTransition(.identity)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
                             .frame(width: arrowWidth, height: bar.size.height).touchable()
-                            .onTapGesture { state.expanded.toggle() }
+                            .onTapGesture {
+                                session.dismissMeaning()
+                                state.expanded.toggle()
+                            }
                             .accessibilityAddTraits(.isButton)
                             .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
                     }
@@ -216,12 +197,23 @@ private struct SuggestionBar: View {
 
     private let arrowWidth: CGFloat = 52
 
+    static func text(of meaning: Meaning) -> String {
+        switch meaning {
+        case .lookingUp: "Looking up…"
+        case .unavailable: "No translation available"
+        case .found(let lines): lines.joined(separator: "; ")
+        }
+    }
+
     @ViewBuilder private var suggestionItems: some View {
         ForEach(session.items) { item in
             divider
             SuggestionCell(suggestion: item,
                            insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                           showMeaning: { state.explain(item, session: session, feedback: feedback) })
+                           showMeaning: {
+                               feedback.tap()
+                               session.showMeaning(of: item)
+                           })
         }
         if session.isWorking {
             divider
@@ -283,12 +275,12 @@ private struct SuggestionList: View {
             let rest = Array(session.items.dropFirst(columns - 1))
             ScrollView {
                 VStack(spacing: 0) {
-                    if let meaning = state.meaning {
-                        Text(meaning)
+                    if let meaning = session.meaning {
+                        Text(SuggestionBar.text(of: meaning))
                             .font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.vertical, 8).touchable()
                             .accessibilityIdentifier("meaning")
-                            .onTapGesture { state.dismissExplanation() }
+                            .onTapGesture { session.dismissMeaning() }
                     }
                     HStack(spacing: 0) {
                         ForEach(first) { item in cell(item, .firstRow) }
@@ -296,7 +288,10 @@ private struct SuggestionList: View {
                             .contentTransition(.identity)
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
                             .frame(width: arrowWidth, height: KeyboardView.barHeight).touchable()
-                            .onTapGesture { state.expanded = false }
+                            .onTapGesture {
+                                session.dismissMeaning()
+                                state.expanded = false
+                            }
                             .accessibilityAddTraits(.isButton)
                             .accessibilityLabel("Show keys")
                     }
@@ -313,7 +308,10 @@ private struct SuggestionList: View {
     private func cell(_ item: BarItem, _ style: SuggestionCell.Style) -> some View {
         SuggestionCell(suggestion: item, style: style,
                        insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                       showMeaning: { state.explain(item, session: session, feedback: feedback) })
+                       showMeaning: {
+                               feedback.tap()
+                               session.showMeaning(of: item)
+                           })
     }
 }
 

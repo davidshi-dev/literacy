@@ -25,6 +25,10 @@ final class KeyboardFlowsUITests: XCTestCase {
             let globe = safari.buttons.matching(NSPredicate(format: "label IN {'Next keyboard', 'Emoji'}")).firstMatch
             if globe.exists { globe.tap() }
         }
+        if !idle.exists {
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: Self.shots.appendingPathComponent("setup-failed.png"))
+        }
         XCTAssertTrue(idle.exists, "the Chinese (Simplified) keyboard is showing")
         // Let it finish sliding up before any key's position is read.
         var last = CGRect.zero
@@ -33,6 +37,19 @@ final class KeyboardFlowsUITests: XCTestCase {
             let frame = idle.frame
             if frame == last, frame.maxY < safari.frame.height { break }
             last = frame
+        }
+        // And a moment more: a tap during the slide lands on the page behind and dismisses the field.
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// A failed flow leaves what the screen showed and the elements on it, to see why.
+    override func tearDown() {
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: Self.shots.appendingPathComponent("FAILED-\(name).png"))
+            try? safari.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"),
+                                               atomically: true, encoding: .utf8)
         }
     }
 

@@ -12,6 +12,8 @@ final class KeyboardViewController: UIInputViewController {
     private let session = KeyboardController()
     private let feedback = KeyFeedback(haptics: false)
     private var input: KeyboardInput?
+    /// The field the keyboard is typing into; another field starts with nothing composed.
+    private var document: UUID?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -46,8 +48,27 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardFrames.appearing()
         feedback.haptics = KeyboardSettingsStore(defaults: AppGroup.defaults).haptics
         input?.showsNextKeyboardKey = needsInputModeSwitchKey
+        document = currentDocument
         input?.reset(for: Self.capitalization(textDocumentProxy.autocapitalizationType))
         KeyboardServices.attach(to: session)
+    }
+
+    /// The host moved to another field (the keyboard isn't always shown again for it): what was composed
+    /// for the last one is dropped (FR-005). Our own insertions keep the same field.
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        // Without an identifier there is nothing to compare; the keyboard appearing resets it.
+        guard let current = currentDocument, current != document else { return }
+        document = current
+        input?.reset(for: Self.capitalization(textDocumentProxy.autocapitalizationType))
+    }
+
+    /// The field's identifier. Declared non-optional, but the host can leave it unset, and reading it
+    /// as a `UUID` then traps, so it is read as an object.
+    private var currentDocument: UUID? {
+        let proxy = textDocumentProxy as AnyObject
+        guard proxy.responds(to: NSSelectorFromString("documentIdentifier")) else { return nil }
+        return proxy.value(forKey: "documentIdentifier") as? UUID
     }
 
     private static func capitalization(_ type: UITextAutocapitalizationType?) -> KeyboardCapitalization {

@@ -81,6 +81,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 ## Phase 7: Polish
 
 - [ ] T073 About screen: add the Tatoeba attribution (`docs/LICENSES.md`) and the librime notices to `App/Setup/AboutView.swift`.
+- [ ] T074 Simulator flow checks (`UITests/KeyboardFlowsUITests.swift`, `tools/keyboard_checks.sh`): get them passing. The simulator showed the keyboard earlier in the session and then kept it hidden; find out why (a fresh simulator needs first-run setup the script doesn't do yet), then run every flow and keep the screenshots. The long-press meaning logic is unit-tested in `KeyboardControllerTests` (`MeaningTests`) meanwhile.
 - [ ] T071 Dead code and overlap: grep for what the change orphaned or duplicated (old `KeyboardSession`, per-mode copies of the bar or key code, unused `Suggestion` fields, unused `Package.swift` resources) and delete it.
 - [ ] T072 `tools/spec_coverage.py`; `swift test`; `xcodegen generate` and build the app and the extension from the worktree; update the layout section of `CLAUDE.md` for the new targets.
 - [ ] T033 ⚑ Run device check D15 against the system keyboard.

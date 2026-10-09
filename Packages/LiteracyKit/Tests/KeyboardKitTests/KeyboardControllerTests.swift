@@ -139,6 +139,104 @@ struct KeyboardControllerTests {
     }
 }
 
+/// A translator that answers from a table.
+private final class AnswerTranslator: TextTranslating, @unchecked Sendable {
+    var answers: [String: String] = [:]
+    func translate(_ text: String) async throws -> String { answers[text] ?? "" }
+}
+
+/// 004-keyboard-translate-and-capture FR-008: the long press, and what it leaves alone.
+@MainActor
+struct MeaningTests {
+    func controller(translations: [String: String]? = nil) -> KeyboardController {
+        let controller = KeyboardController(search: SearchSession(debounce: .seconds(60)))
+        controller.attach(decoder: StubDecoder())
+        let translator = translations.map { table -> AnswerTranslator in
+            let translator = AnswerTranslator()
+            translator.answers = table
+            return translator
+        }
+        controller.attach(language: Languages.chinese(), translator: nil, meaningTranslator: translator)
+        return controller
+    }
+
+    let word = BarItem(text: "你", reading: "nǐ", gloss: "you", definitions: ["you", "(polite) you"], familiarity: nil)
+    let phrase = BarItem(text: "你好吗", reading: nil, gloss: nil, definitions: [], familiarity: nil)
+
+    @Test func aWordShowsItsDefinitionsAtOnce() {
+        let controller = controller()
+        controller.showMeaning(of: word)
+        #expect(controller.meaning == .found(["you", "(polite) you"]))
+    }
+
+    @Test func aPhraseIsLookedUpThenTranslated() async {
+        let controller = controller(translations: ["你好吗": "how are you"])
+        controller.showMeaning(of: phrase)
+        #expect(controller.meaning == .lookingUp)
+        await controller.pendingMeaning?.value
+        #expect(controller.meaning == .found(["how are you"]))
+    }
+
+    @Test func aPhraseWithNoTranslationSaysSo() async {
+        let controller = controller(translations: [:])
+        controller.showMeaning(of: phrase)
+        await controller.pendingMeaning?.value
+        #expect(controller.meaning == .unavailable)
+    }
+
+    @Test func withoutATranslatorAPhraseSaysSo() async {
+        let controller = controller()
+        controller.showMeaning(of: phrase)
+        await controller.pendingMeaning?.value
+        #expect(controller.meaning == .unavailable)
+    }
+
+    /// The bug: with the list open and a meaning showing, closing the list left only the meaning in the bar and
+    /// the typed text and candidates disappeared. Dismissing the meaning must touch nothing else.
+    @Test func dismissingTheMeaningKeepsWhatWasTyped() {
+        let controller = controller()
+        controller.type("n"); controller.type("i")
+        controller.showMeaning(of: word)
+        controller.dismissMeaning()
+        #expect(controller.meaning == nil)
+        #expect(controller.composition == "ni")
+        #expect(controller.items.map(\.text) == ["你", "泥"])
+    }
+
+    @Test func aLateTranslationDoesNotAppearAfterTheMeaningWasDismissed() async {
+        let controller = controller(translations: ["你好吗": "how are you"])
+        controller.showMeaning(of: phrase)
+        controller.dismissMeaning()
+        await controller.pendingMeaning?.value
+        #expect(controller.meaning == nil)
+    }
+
+    @Test func aLateTranslationDoesNotReplaceAnotherItemsMeaning() async {
+        let controller = controller(translations: ["你好吗": "how are you"])
+        controller.showMeaning(of: phrase)
+        controller.showMeaning(of: word)
+        await controller.pendingMeaning?.value
+        #expect(controller.meaning == .found(["you", "(polite) you"]))
+    }
+
+    @Test(arguments: ["typing", "delete", "space", "choosing", "hold space", "return", "keyboard appearing"])
+    func anyOtherActionClearsTheMeaning(action: String) {
+        let controller = controller()
+        controller.type("n"); controller.type("i")
+        controller.showMeaning(of: word)
+        switch action {
+        case "typing": controller.type("h")
+        case "delete": _ = controller.backspace()
+        case "space": _ = controller.space()
+        case "choosing": _ = controller.choose(controller.items[0])
+        case "hold space": controller.holdSpace()
+        case "return": _ = controller.returnKey()
+        default: controller.reset()
+        }
+        #expect(controller.meaning == nil, "after \(action)")
+    }
+}
+
 /// The librime adapter: the real engine behind `ReadingDecoding`.
 @MainActor
 struct RimeReadingDecoderTests {
