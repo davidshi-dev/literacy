@@ -34,6 +34,15 @@ passage has the lines' text in reading order joined by the language's line separ
 union box, the lowest confidence (so the re-read still checks it) and the tallest line's relative
 height. The re-read already reads a crop's lines in reading order; it uses the same separator.
 
+**Sightings per sentence (FR-035).** `Collector` splits a joined passage with the language's
+`sentences(in:)` (default: the system sentence tokenizer for the language's locale) and makes one
+`NewOccasion` per sentence, each with its own id, words and reading and one shared crop of the
+paragraph's box (encoded once). `CaptureSession` keeps the passage → occasion ids map. A one-sentence
+passage behaves as today. For a longer one, after the paragraph's translation is shown the session
+translates the sentences that have no stored translation, at most 4 at a time, and saves each with
+`setTranslations`; nothing waits for them. A re-read that changes a multi-sentence passage removes its
+sightings and collects the new text again (FR-028); a one-sentence passage keeps `replaceText`.
+
 ## Kit responsibilities
 
 - `PictureFilter` (pure): sets each passage's relative height and rejection from the passage and
@@ -42,8 +51,8 @@ height. The re-read already reads a crop's lines in reading order; it uses the s
   its minimum recognition confidence.
 - `ParagraphJoiner` (pure, new): groups kept passages into paragraphs and joins them (FR-031–FR-034);
   tested without Vision.
-- `LearningLanguage` gains `lineSeparator` (default one space; empty for Simplified Chinese), used by
-  the joiner and by `PassageReread.reading`.
+- `LearningLanguage` gains `sentences(in:)` and `lineSeparator` (default one space; empty for Simplified Chinese); the separator is used by
+  the joiner and `PassageReread.reading`, the sentence split by `Collector`.
 - `VisionTextRecognizer` returns kept (joined) and rejected passages in screen order, and re-reads.
 - `CapturePipeline` translates kept passages only, runs the re-read step, and reports "no learnable
   text" only when there are no passages at all.
@@ -94,6 +103,9 @@ tools/backlog.py                       skips kind "word"
   stacked separate items may join.
 - A paragraph's re-read crop is larger, so its Vision request may take longer than a line's; the cap of
   4 and SC-013 still apply and D19 is re-run with paragraphs.
+- Sentence sightings change what the stored-translation lookup (001 FR-041) finds: a paragraph's whole
+  text is not stored, so a paragraph is translated again on a repeat capture; its sentences hit the
+  store. Measure in D23 before adding anything.
 - The overlay and card must lay a translation out in a box much taller than a line; checked in D22.
 - `ReferenceSetTests` and the backtest compare by "contains" text; check that joined passages keep
   SC-002 and the cases passing.

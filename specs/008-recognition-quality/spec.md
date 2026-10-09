@@ -1,6 +1,6 @@
 # Spec 008: Recognition Quality
 
-**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-034, SC-016, SC-017) is planned, owner-approved, not built.
+**Status**: Implemented · device checklist open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-035, SC-016–SC-018) is planned, owner-approved, not built.
 **Depends on**: 001-screenshot-translate-and-capture (recognition, collection),
 004-keyboard-translate-and-capture, 006-error-and-feature-reports, 007-telemetry-logging,
 009-capture-card.
@@ -29,6 +29,8 @@ one piece.
   stored sighting all follow. A passage the owner has touched changes too, including one whose word sheet is open.
 - The lines of a paragraph become one passage with one box over the whole paragraph, translated as
   one chunk. Line-by-line positions are not kept.
+- A sighting from a paragraph holds one sentence, not the paragraph; the paragraph's crop is its
+  image. Each sentence is translated for its sighting in the background.
 
 ## User Stories
 
@@ -42,7 +44,7 @@ one piece.
   reported mistake after a recognition change and sees each one that came back.
 - **US5 (P1) Uncertain text is checked from a closer look**: FR-023–FR-030. The first render is not
   delayed; a corrected passage changes in place and keeps its position.
-- **US6 (P1) A paragraph is one passage**: FR-031–FR-034. A wrapped paragraph shows as one box with
+- **US6 (P1) A paragraph is one passage**: FR-031–FR-035. A wrapped paragraph shows as one box with
   one translation instead of a fragment per line.
 
 ## Edge Cases
@@ -71,6 +73,7 @@ one piece.
 - A picture-rejected line next to a paragraph → stays its own outline, not joined (FR-034).
 - A paragraph's re-read reads the whole joined box (FR-023); the passage never changes position or size
   (FR-024).
+- A paragraph of one sentence → one sighting, with the paragraph's translation (FR-035).
 - The owner taps a passage before its re-read finishes → the re-read still changes it if its text differs (FR-029).
 
 ## Requirements
@@ -120,8 +123,9 @@ Status: **Built** = implemented, device check open (named).
 |---|---|---|
 | FR-031 | Consecutive recognized lines that look like one paragraph (similar text size, same left or right edge, gap between lines smaller than a line) are joined into one passage: text in reading order, a box covering all its lines. Other lines stay single-line passages. | Planned (D22) |
 | FR-032 | Lines are joined as the learning language writes continuous text: no added space for a language written without spaces, one space otherwise. | Planned (D22) |
-| FR-033 | A joined passage is the unit everywhere a passage is: one box in the overlay, one entry in the card, one translation of the whole text, one stored sighting (001-screenshot-translate-and-capture). Per-line boxes are not shown or kept. | Planned (D22) |
-| FR-034 | Joining happens before translation and collection, and after the picture filter: only kept lines are joined; a rejected line stays its own outline. The first render never waits for anything beyond it. | Planned (D22) |
+| FR-033 | A joined passage is the unit everywhere a passage is: one box in the overlay, one entry in the card, one translation of the whole text. Per-line boxes are not shown or kept. | Planned (D22) |
+| FR-034 | Joining happens before translation and collection, and after the picture filter: only kept lines are joined; a rejected line stays its own outline. Joining adds no step before the first render other than its own work (SC-017). | Planned (D22) |
+| FR-035 | A joined passage is collected as one sighting per sentence (001-screenshot-translate-and-capture FR-021–FR-026, FR-040 apply per sentence): the sighting holds only its sentence, with that sentence's words and reading, and the paragraph's crop as its image. A one-sentence paragraph takes the paragraph's translation; otherwise each sentence is translated in the background after the paragraph's translation is shown, and saved with its sighting when ready. A re-read that changes a joined passage replaces all its sightings as FR-028 does for one. | Planned (D23) |
 
 **Re-read**
 
@@ -157,6 +161,7 @@ Status: **Built** = implemented, device check open (named).
 | SC-015 | Every passage a re-read changed shows the same text on screen, in an open word sheet and in its stored sighting (yes/no). | Planned (D20) |
 | SC-016 | On the reference set, every wrapped paragraph on screen shows as one box and one translation, with ≤ 1 wrong join (two unrelated texts joined, or one paragraph split) per screenshot. | Planned (D22) |
 | SC-017 | Joining adds < 50 ms to a capture (yes/no). | Planned (D22) |
+| SC-018 | A paragraph of N sentences stores N sightings, each holding one sentence with its own translation once translated, and collection and sentence translation add 0 ms to the first render and the paragraph's translation (yes/no). | Planned (D23) |
 
 ## Assumptions
 
@@ -171,8 +176,7 @@ Status: **Built** = implemented, device check open (named).
 - The FR-030 margin and the FR-025 rule are tuned on the backtest and recorded in `research.md`.
 - A re-read's new text replaces the old one wherever it is stored; the old text is not kept.
 - The join thresholds (FR-031) are tuned on the reference set and recorded in `research.md`.
-- A joined passage's sighting keeps its passage text and a crop of its box under the
-  001-screenshot-translate-and-capture rules; they are longer than a line's.
+- Sentence boundaries come from the learning language's own rules (a system sentence splitter).
 
 ## Platform Notes (iOS)
 
