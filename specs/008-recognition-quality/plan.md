@@ -41,7 +41,11 @@ paragraph's box (encoded once). `CaptureSession` keeps the passage → occasion 
 passage behaves as today. For a longer one, after the paragraph's translation is shown the session
 translates the sentences that have no stored translation, at most 4 at a time, and saves each with
 `setTranslations`; nothing waits for them. A re-read that changes a multi-sentence passage removes its
-sightings and collects the new text again (FR-028); a one-sentence passage keeps `replaceText`.
+sightings of changed sentences and collects the new ones, keeping unchanged sentences (compared by text)
+with their words and translations (FR-028); a one-sentence passage keeps `replaceText`. Before translating
+a paragraph, the pipeline looks up its sentences in the stored translations (one query per capture, with
+the existing lookup, FR-041): all found → their join is the translation, no call; some found → those
+are not translated again.
 
 ## Kit responsibilities
 
@@ -103,9 +107,8 @@ tools/backlog.py                       skips kind "word"
   stacked separate items may join.
 - A paragraph's re-read crop is larger, so its Vision request may take longer than a line's; the cap of
   4 and SC-013 still apply and D19 is re-run with paragraphs.
-- Sentence sightings change what the stored-translation lookup (001 FR-041) finds: a paragraph's whole
-  text is not stored, so a paragraph is translated again on a repeat capture; its sentences hit the
-  store. Measure in D23 before adding anything.
+- A paragraph partly found in the store is still translated as a whole when any sentence is missing,
+  so the stored ones are only skipped in the background sentence pass; measure in D23.
 - The overlay and card must lay a translation out in a box much taller than a line; checked in D22.
 - `ReferenceSetTests` and the backtest compare by "contains" text; check that joined passages keep
   SC-002 and the cases passing.
