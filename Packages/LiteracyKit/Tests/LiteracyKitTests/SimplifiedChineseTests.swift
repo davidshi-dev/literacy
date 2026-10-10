@@ -17,6 +17,17 @@ struct SimplifiedChineseTests {
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }
 
+    /// 004-keyboard-translate-and-capture FR-039, FR-045: typed by pinyin, with its own punctuation.
+    @Test func isTypedByItsReadingWithItsOwnPunctuation() {
+        #expect(chinese.typesByReading)
+        #expect(chinese.punctuation(for: ",") == "，")
+        #expect(chinese.punctuation(for: ".") == "。")
+        #expect(chinese.punctuation(for: "?") == "？")
+        #expect(chinese.punctuation(for: "!") == "！")
+        #expect(chinese.punctuation(for: "7") == nil)
+        #expect(chinese.punctuation(for: "-") == nil)
+    }
+
     /// 008-recognition-quality FR-032, FR-035.
     @Test func joinsLinesWithoutASpaceAndSplitsSentences() {
         #expect(chinese.lineSeparator == "")

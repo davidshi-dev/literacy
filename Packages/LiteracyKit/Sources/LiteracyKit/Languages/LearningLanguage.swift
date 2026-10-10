@@ -53,6 +53,12 @@ public protocol LearningLanguage: Sendable {
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?
+    /// Whether the language can be typed by its reading aid (pinyin for Chinese), so the keyboard opens
+    /// in typing mode (004-keyboard-translate-and-capture FR-039).
+    var typesByReading: Bool { get }
+    /// The language's mark for a punctuation key on the keyboard (`，` for `,`), or nil to insert the key
+    /// as it is (FR-045).
+    func punctuation(for key: String) -> String?
     /// Between the text of two lines of one paragraph: empty for a language written without spaces
     /// (008-recognition-quality FR-032).
     var lineSeparator: String { get }
@@ -62,6 +68,9 @@ public protocol LearningLanguage: Sendable {
 }
 
 extension LearningLanguage {
+    public var typesByReading: Bool { false }
+    public func punctuation(for key: String) -> String? { nil }
+
     public var lineSeparator: String { " " }
 
     public func sentences(in text: String) -> [String] {

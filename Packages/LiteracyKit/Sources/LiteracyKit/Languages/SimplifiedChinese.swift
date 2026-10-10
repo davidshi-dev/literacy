@@ -59,6 +59,12 @@ public struct SimplifiedChinese: LearningLanguage {
 }
 
 extension SimplifiedChinese {
+    public var typesByReading: Bool { true }
+
+    private static let punctuation = [",": "，", ".": "。", "?": "？", "!": "！", ";": "；", ":": "：", "(": "（", ")": "）"]
+
+    public func punctuation(for key: String) -> String? { Self.punctuation[key] }
+
     /// Han text is written without spaces, so wrapped lines join with none (008-recognition-quality FR-032).
     public var lineSeparator: String { "" }
 

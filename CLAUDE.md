@@ -24,6 +24,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 cd Packages/LiteracyKit && swift test        # core tests, no device
 xcodegen generate                              # from the repo root, after editing project.yml
 xcodebuild -scheme Literacy -destination 'generic/platform=iOS' -derivedDataPath build build
+tools/keyboard_checks.sh                      # the keyboard's flows on the simulator (docs/keyboard-testing.md)
 ```
 
 - Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard-translate-and-capture`).

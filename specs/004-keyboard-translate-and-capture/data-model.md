@@ -1,4 +1,4 @@
-# Data model 004: Keyboard Translate & Capture
+# Data model 004: Keyboard (Type & Capture)
 
 The To Learn schema (`SchemaV2`) does not change. What is new is how a keyboard sighting fills it.
 
@@ -38,3 +38,16 @@ first launch with the group, the old values are copied over once.
 move the store, `-wal`, `-shm` and `.Vocabulary_SUPPORT`; open the result and compare entry and
 occasion counts with the legacy store before deleting the legacy files. States: `notNeeded`,
 `moved(entries:, occasions:)`, `kept` (counts differ, legacy files left in place).
+
+## Learned choices (typing mode)
+
+Not part of the To Learn schema. librime's user dictionary, kept in the App Group folder
+`rime/user`, one row per chosen phrase: the letters typed, the text chosen, a commit count and the
+last-used tick. Written only when a typing candidate is chosen (FR-051); never contains the field's
+text (FR-052). "Clear learned choices" deletes the folder.
+
+## Typing data (read only)
+
+`literacy_pinyin` schema and its compiled tables (`.table.bin`, `.prism.bin`, `.reverse.bin`), built
+from CC-CEDICT readings and jieba frequencies by `tools/build_rime_dict.py`; shipped in the `RimeEngine`
+resources and opened read-only.

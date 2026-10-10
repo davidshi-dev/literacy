@@ -1,11 +1,14 @@
 import Foundation
+import KeyboardCommon
+import LiteracyKit
 import Observation
 
-/// What the keyboard does between key taps and the host field: the composition, the translation
-/// suggested for it, and collecting what is inserted (004-keyboard-translate-and-capture). The
-/// extension forwards taps, shows the state and writes the returned text; it holds no logic.
+/// Search mode: what the keyboard does between key taps and the host field while the user types their
+/// own language to find a word: the composition, the translation suggested for it, and collecting what
+/// is inserted (004-keyboard-translate-and-capture FR-006–FR-010, FR-015–FR-019). It refers to no other
+/// mode (FR-050).
 @MainActor @Observable
-public final class KeyboardSession {
+public final class SearchSession: InputMode {
     public enum Status: Equatable {
         case ready
         /// From the first keystroke until the translation arrives (FR-006).
@@ -18,8 +21,16 @@ public final class KeyboardSession {
     }
 
     public private(set) var composition = ""
-    public private(set) var suggestions: [Suggestion] = []
+    public private(set) var items: [BarItem] = []
     public private(set) var status = Status.ready
+    public var isWorking: Bool { status == .translating }
+    public var notice: BarNotice? {
+        switch status {
+        case .translationUnavailable: .translationUnavailable
+        case .notSaving: .notSaving
+        case .ready, .translating: nil
+        }
+    }
     /// Set by the last insertion that collected words, for the brief "new word" marker (FR-017).
     public private(set) var lastCollection: CollectionSummary?
 
@@ -48,7 +59,7 @@ public final class KeyboardSession {
     private nonisolated static let maxLookupWords = 4
 
     public init(language: any LearningLanguage, translator: (any TextTranslating)?,
-                collector: (any KeyboardCollecting)?, debounce: Duration = KeyboardSession.defaultDebounce) {
+                collector: (any KeyboardCollecting)?, debounce: Duration = SearchSession.defaultDebounce) {
         self.language = language
         self.translator = translator
         self.collector = collector
@@ -57,7 +68,7 @@ public final class KeyboardSession {
     }
 
     /// A session whose language, translator and list arrive later through `attach`.
-    public init(debounce: Duration = KeyboardSession.defaultDebounce) {
+    public init(debounce: Duration = SearchSession.defaultDebounce) {
         collectorKnown = false
         self.debounce = debounce
     }
@@ -79,12 +90,6 @@ public final class KeyboardSession {
         let waiting = waitingToCollect
         waitingToCollect = []
         pendingCollection = Task { for occasion in waiting { await collect(occasion) } }
-    }
-
-    /// A change the host field must make.
-    public enum HostEdit: Equatable, Sendable {
-        case insert(String)
-        case deleteBackward
     }
 
     /// A letter: it joins the composition.
@@ -125,12 +130,17 @@ public final class KeyboardSession {
     /// A tap: the text to insert, returned at once. Its words are collected afterwards, with the typed
     /// text as the example (FR-015, FR-016, FR-037); if that fails the text was inserted anyway (FR-018).
     /// The result arrives in `lastCollection` or `status`.
-    public func choose(_ suggestion: Suggestion) -> String {
-        let occasion = language.map { Collector.occasion(inserting: suggestion.text, typed: composition, language: $0) }
+    public func choose(_ item: BarItem) -> String {
+        let occasion = language.map { Collector.occasion(inserting: item.text, typed: composition, language: $0) }
         clear()
         lastCollection = nil
         if let occasion { pendingCollection = Task { await collect(occasion) } }
-        return suggestion.text
+        return item.text
+    }
+
+    /// The definitions found with the suggestion (FR-008).
+    public func explain(_ item: BarItem) async -> [String] {
+        item.definitions.isEmpty ? item.gloss.map { [$0] } ?? [] : item.definitions
     }
 
     /// The save, after the text is in the field. The one `await` here is where a collector that saves in
@@ -157,11 +167,14 @@ public final class KeyboardSession {
         saidNotSaving = false
     }
 
+    /// Drops what was typed, keeping what was already said about saving.
+    public func cancel() { clear() }
+
     private func clear() {
         generation += 1
         pendingSuggestions?.cancel()
         composition = ""
-        suggestions = []
+        items = []
         status = .ready
     }
 
@@ -171,7 +184,7 @@ public final class KeyboardSession {
     private func refresh() {
         generation += 1
         pendingSuggestions?.cancel()
-        suggestions = []
+        items = []
         let typed = composition.trimmingCharacters(in: .whitespaces)
         guard !typed.isEmpty else { return status = .ready }
 
@@ -198,21 +211,21 @@ public final class KeyboardSession {
             let detail = translation == nil ? nil : await Self.offMain { Detail(of: translation!, in: language) }
             guard !Task.isCancelled, current == generation else { return }
 
-            var found: [Suggestion] = []
+            var found: [BarItem] = []
             if let translation, let detail {
-                found.append(Suggestion(text: translation, reading: detail.reading,
+                found.append(BarItem(text: translation, reading: detail.reading,
                                         gloss: detail.word?.readings.first?.definitions.first,
                                         definitions: detail.word?.readings.flatMap(\.definitions) ?? [],
                                         familiarity: nil))
             }
             // A dictionary word equal to the translation would only repeat it.
             found += words.filter { $0.text != translation }.map { word in
-                Suggestion(text: word.text, reading: word.readings.first?.pronunciation,
+                BarItem(text: word.text, reading: word.readings.first?.pronunciation,
                            gloss: word.readings.first?.definitions.first,
                            definitions: word.readings.flatMap(\.definitions), familiarity: nil)
             }
             let known = collector?.familiarities(for: found.map(\.text)) ?? [:]
-            suggestions = found.map { $0.withFamiliarity(known[$0.text]) }
+            items = found.map { $0.withFamiliarity(known[$0.text]) }
             status = translation == nil ? .translationUnavailable : .ready
         }
     }

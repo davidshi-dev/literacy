@@ -38,8 +38,8 @@ struct SetupView: View {
                         Text("Translation runs on your iPhone, so it needs this language pack. Without it you'll see the original text only.")
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
-                    step(done: keyboardEnabled, title: "4. Add the Literacy keyboard") {
-                        Text("Type a word or sentence in \(languages.nativeName) and tap the \(languages.learningName) suggestion. Settings → General → Keyboard → Keyboards → Add New Keyboard → Literacy, then open it and turn on **Allow Full Access**.")
+                    step(done: keyboardEnabled, title: "4. Add the Chinese (Simplified) keyboard") {
+                        Text("Type pinyin to write \(languages.learningName); hold the space bar to look a word up by its \(languages.nativeName) meaning. Settings → General → Keyboard → Keyboards → Add New Keyboard → Chinese (Simplified), then open it and turn on **Allow Full Access**.")
                         Text("Full Access is required: the keyboard uses it to save the words you insert into your To Learn list and to read your language settings. Nothing you type leaves your iPhone.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Toggle("Haptic feedback when typing", isOn: $keyHaptics)

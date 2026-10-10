@@ -1,65 +1,69 @@
-# Tasks 004: Keyboard Translate & Capture
+# Tasks 004: Keyboard (Type & Capture)
 
-Kit tasks are test-first: write the failing test named in the task, then the code. Paths are from
-the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` =
-`Packages/LiteracyKit/Tests/LiteracyKitTests`.
+Only open tasks are listed; finished ones are in git history. Kit tasks are test-first: write the
+failing test named in the task, then the code. Paths are from the repo root; `Pkg` =
+`Packages/LiteracyKit`, `Src` = `Pkg/Sources`, `Tests` = `Pkg/Tests`. Targets are those in `plan.md`
+(`LiteracyKit`, `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping`, `RimeEngine`, `KeyboardKit`).
+Work in the worktree `.worktrees/004-keyboard-translate-and-capture`. ⚑ marks a task only the owner
+or the phone can finish; never mark one done without running it.
 
-## Phase 1: Setup
+## Phase 1: Spike (gates everything below; typing feel in Phase 7 doesn't depend on it)
 
+Goal: know, before building on librime, that it opens our data, fits the extension's memory, is
+licensed for release and decodes well enough (SC-016, D22).
 
-## Phase 2: Foundational (blocks every story)
+- [x] T045 Add the `librime-xcframework` static product to `Pkg/Package.swift` as a new `RimeEngine` target and a `RimeEngineTests` target; `swift build` and `swift test` must run on the macOS slice. Record the binary size added to the app in `research.md`.
+- [x] T046 Licence check: read the xcframework release's `THIRD_PARTY_NOTICES.md` for librime, Boost, LevelDB, marisa, OpenCC, yaml-cpp, glog, octagram, Lua and predict. Add one entry each to `docs/LICENSES.md` and record in `research.md`. If any is not usable in a commercial release (octagram and marisa are the ones to read closely), stop and tell the owner: the fallback is a custom build without it.
+- [x] T047 [P] `tools/build_rime_dict.py`: read `cedict.sqlite` and write `literacy_pinyin.schema.yaml` and `literacy_pinyin.dict.yaml` (word, toneless syllables, weight from `entries.frequency`; simplified only; no tones, no fuzzy rules, no octagram); add a small `RimeCompile` executable target that compiles them into `.table.bin`, `.prism.bin` and `.reverse.bin` under `Src/RimeEngine/Resources/`. Commit the generated tables only if their size is acceptable (record it).
+- [x] T048 [P] `Tests/RimeEngineTests/Fixtures/sentences.tsv`: 100 common sentences as unspaced full pinyin with the expected hanzi, and 200 common words (no screenshots or private text). `RimeDecoderQualityTests` computes top-3 for sentences and top-5 for words and prints both rates (SC-016).
+- [x] T049 `Tests/RimeEngineTests/RimeDecoderTests.swift`: `nihao` offers 你好; `xian` and `xi'an` split differently; letters that are not pinyin come back as typed; then `Src/RimeEngine/RimeDecoder.swift`: librime setup, one session, key in, composition and candidates out, on its own serial queue, never on the main actor.
+- [x] T050 ⚑ GATE (passed: sentences 88%, words 99.5%, with the grammar model of research R19): report the SC-016 rates from T048. If sentences are below 80% in the top 3 or words below 95% in the top 5, stop and ask the owner before Phase 2: options are tuning weights, adding the grammar model (if its licence passed T046), or adding a phrase list.
+- [ ] T051 ⚑ GATE: device spike (D22 and D1 together). A bare keyboard that loads `RimeDecoder` from the extension bundle, types `nihaoma`, and also translates a fixed phrase. Confirm the prebuilt tables open on the phone, translation runs in the extension, and record peak memory in `research.md`. Stop and tell the owner if either fails or memory is above 60 MB (T015 is this task's translation half).
+- [ ] T015 ⚑ Folded into T051; delete this line when T051 is done.
 
-- [x] T003 [P] `KitTests/StoreMigrationTests.swift` (nothing to move; moves store + `-wal` + `-shm` + `.Vocabulary_SUPPORT`; counts differ keeps legacy; group already has a store) then `Kit/Vocabulary/StoreMigration.swift` (FR-020, SC-008)
-- [x] T004 [P] `KitTests/LanguageSettingsStoreTests.swift`: values copied once from the old defaults into the group's; then `LanguageSettingsStore.migrate(from:to:)`
-- [x] T005 Wire the App Group: `AppServices.makeStore()` opens the group store after `StoreMigration`; `LanguageSettings` uses the group's defaults; delete the Personal-Team fallback and `VocabularyStore.local` if nothing else calls it (grep)
-- [x] T007 [P] `KitTests/TranslationTests.swift`: `TextTranslating` with a fake; then `Kit/Translation/TextTranslating.swift` and `AppleTranslator` conforming, reversed pair (source = native, target = learning)
-- [x] T008 `KitTests/VocabularyStoreTests.swift`: a `.keyboard` occasion with text already in the list still adds a sighting; `NewOccasion.translation` stored; `familiarities(for:)`; then `VocabularyStore.collect` (skip duplicate text only for `.screenshot`), `NewOccasion.translation`, `familiarities(for:)` (FR-015, FR-016, FR-017)
+## Phase 2: Foundational: module split (no behaviour change)
 
-## Phase 3: US1 (P1) Type in the native language, insert the learning language
+Existing tests keep passing at every step; the keyboard looks and works as before.
 
-- [x] T009 [US1] `KitTests/KeyboardSessionTests.swift`: composition and delete; space extends, return returns typed text (FR-009); word suggestions per keystroke (FR-006); phrase gets a translation after the pause and a late one never replaces newer suggestions; missing pack gives `.translationUnavailable`; no match gives `.noMatch`; `directionLabel` (FR-010); `definitions(of:)` (FR-008)
-- [x] T010 [US1] `Kit/Keyboard/KeyboardSession.swift`, `Suggestion.swift` per `contracts/keyboard-session.md`
-- [x] T011 [US1] Add target `LiteracyKeyboard` to `project.yml` (extension, `RequestsOpenAccess: true`, App Group entitlement, `Keyboard/` sources, embedded in `Literacy`); `xcodegen generate`; build signed
-- [ ] T015 [US1] Device spike right after T011 builds: a bare keyboard with one button that translates a fixed phrase, for D1 and the memory half of D2; if D1 fails, stop and tell the owner before T012
-- [x] T012 [US1] `Keyboard/KeyboardViewController.swift`: hosts the SwiftUI view, inserts `choose`/`commitTyped` text through `textDocumentProxy`, globe key via `handleInputModeList`, reads `hasFullAccess` (FR-001, FR-018)
-- [x] T013 [US1] `Keyboard/KeyboardView.swift`: QWERTY, shift, delete repeating on hold, space, return, numbers/symbols layer, composition bar, suggestion strip with long-press (FR-003, FR-004, FR-008)
-- [x] T014 [US1] Pair follows settings each time the keyboard appears (FR-005); extend `NoNetworkTests` to scan `Keyboard/` (FR-023)
+- [x] T052 Add targets `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping`, `KeyboardKit` and one test target each to `Pkg/Package.swift` with the dependencies in `plan.md` (modes depend only on `KeyboardCommon`; `KeyboardKit` on all three).
+- [x] T053 [P] Move `HostEdit`, `KeyboardLayout`, `KeyboardCollecting` + `StoreKeyboardCollector`, `KeyboardSettingsStore`, `Suggestion` (becoming `BarItem`: text, detail, familiarity) and the typing-feel pieces already in the kit (`KeyHitTester`, `ShiftState`, `DeleteRepeat`, `KeyboardSignposts`) from `Src/LiteracyKit/Keyboard/` to `Src/KeyboardCommon/` with their tests; add `Composition` (letter buffer, append, delete-last, clear) test-first in `Tests/KeyboardCommonTests/CompositionTests.swift`.
+- [x] T054 Move the suggestion logic of `KeyboardSession` (debounce, translation, dictionary matches, `choose`, collection, status) into `Src/KeyboardSearch/SearchSession.swift`; move `KeyboardSessionTests` to `Tests/KeyboardSearchTests/SearchSessionTests.swift` unchanged in behaviour; FR-006–FR-010, FR-015–FR-019.
+- [x] T055 `Tests/KeyboardKitTests/KeyboardBoundaryTests.swift` first: sources under `KeyboardSearch` never import or name `KeyboardTyping` types, and the reverse; `KeyboardCommon` imports neither (FR-050, SC-020). Then confirm each mode target builds alone.
+- [ ] T056 (partly done: the extension uses `KeyboardController` and one bar for both modes; still to do: the `Keys/` and `Bar/` folders, one key for delete and letters) Split `Keyboard/KeyboardView.swift` into `Keyboard/Keys/` (grid, key touch, bubble, colours, `touchable()`) and `Keyboard/Bar/` (one bar, one list, one cell, all drawing `BarItem`); merge `KeyTouch` and `DeleteKey` into one key with an optional repeat; point the view at `SearchSession` through a stub `KeyboardController`. Check in the simulator that search looks and behaves as before and that the numbers and symbols pages and shift still work in both modes (D15, D16, D17 on Sim; FR-001, FR-046).
+- [ ] T057 Dead code: grep for what the split orphaned (`Src/LiteracyKit/Keyboard/`, the old `KeyboardSession`, `SuggestionBar`/`SuggestionList` names, unused parameters) and delete it in the same change.
 
-## Phase 4: US2 (P2) Inserted words are collected into To Learn
+## Phase 3: US1 (P1) Type the learning language
 
-- [x] T016 [US2] `KitTests/CollectorTests.swift`: keyboard occasion has the inserted text, reading, typed text as translation, no crop, one entry per learnable word, unlearnable words skipped; then `Collector.occasion(inserting:typed:language:at:)` (FR-015, FR-016)
-- [x] T017 [US2] `KitTests/KeyboardSessionTests.swift`: `choose` collects; collector nil or throwing still returns the text and sets `.notSaving` once per session; familiarity shown on word suggestions; nothing else stored (FR-017, FR-018, FR-019, FR-024)
-- [x] T018 [US2] Collect in `KeyboardSession.choose` through `KeyboardCollecting`; `VocabularyStore` conforms via a small adapter in `Kit/Keyboard/`
-- [x] T019 [US2] Keyboard marks a newly collected word briefly (FR-017) in `Keyboard/KeyboardView.swift`
-- [x] T020 [US2] `App/ToLearn/EntryDetailView.swift` and the To Learn list: keyboard examples show inserted text, reading, typed text, keyboard marker, date, no image; list refetches when the app becomes active (FR-021, FR-022)
+Goal: with the keyboard open, pinyin typed gives hanzi candidates, partial commit, space and return as specified.
+Independent test: `swift test` for `TypingSessionTests` and `RimeDecoderTests`; Sim checks D23.
 
-## Phase 5: US4 (P4) Keyboard setup
+- [x] T058 [US1] `Tests/KeyboardTypingTests/TypingSessionTests.swift` with a `FakeDecoder`: letters form a composition with syllable separators and candidates appear on every keystroke with no pause (FR-039); `xian`/`xi'an` and the apostrophe key (FR-040); sentence, then words, then characters, each with a reading (FR-041); choosing a candidate covering the start inserts it and keeps the rest (FR-042); space inserts the first candidate, plain space with nothing typed; return inserts the letters as typed, or a line break (FR-043); delete removes a letter, then deletes from the field (FR-044); punctuation keys give `，。？！` with no composition (FR-045); letters that are not pinyin are the only candidate (Edge Cases); typed letters stay in the composition bar until something is inserted (FR-004).
+- [x] T059 [US1] `Src/KeyboardTyping/ReadingDecoder.swift` (protocol: feed a key, composition, candidates, choose, reset) and `TypingSession.swift`. It has no collector, so FR-053 can't be broken.
+- [x] T060 [P] [US1] `Tests/LiteracyKitTests/SimplifiedChineseTests.swift`: `readingInput` is non-nil for Chinese (schema id, punctuation map) and nil for a language without it; then `LearningLanguage.readingInput` in `Src/LiteracyKit/Languages/` (language-specific behaviour stays behind the language layer).
+- [x] T061 [US1] Finish `RimeDecoder`: `ReadingDecoder` conformance with syllable-separated preedit, apostrophe, partial commit via candidate selection, and the data folder from `Src/RimeEngine/Resources/`; `RimeDecoderQualityTests` becomes the SC-016 test (fails below 80% / 95%).
+- [ ] T062 (partly done: candidates, composition, mode label and cancel are in the bar; the full list scrolls both modes' items) [US1] `Keyboard/Bar/`: the bar shows the composition with separators and candidates with their reading; the arrow opens the list of all candidates, scrolling vertically, for both modes (FR-029); candidate taps and the first-candidate space go through `TypingSession`.
+- [ ] T063 [US1] `Keyboard/KeyboardServices.swift`: build the decoder off the main thread, keep one per language, never block the keyboard appearing (FR-036); `Tests/RimeEngineTests`: first candidate within 100 ms at the 95th percentile on the Mac as a floor for SC-015.
 
-- [x] T021 [US4] `App/Setup/SetupView.swift`: keyboard step (how to enable, why Full Access, nothing leaves the phone, link to Settings, complete when the keyboard is among the active input modes, reachable after setup) (FR-026)
+## Phase 4: US2 (P2) Hold space for search
 
-- [x] T031 Owner decisions on suggestions: Apple's translation first, then up to five dictionary matches, all after the 1 s pause with one spinner; the meaning search, its frequencies and licence entry are kept (`CEDICTMeaningTests`, SC-002)
+Goal: hold space, type English, insert a suggestion, and land back in typing.
+Independent test: `KeyboardControllerTests`; D26.
 
-## Phase 5b: Keyboard feels right (device feedback)
+- [x] T064 [US2] `Tests/KeyboardKitTests/KeyboardControllerTests.swift` with fakes: the keyboard opens in typing mode whatever it was in (FR-005); a hold switches to search, the lift inserts no space, a tap is still FR-043 (FR-047); letters in the composition become the query (FR-048); search ends on insert, return or cancel and typing resumes empty (FR-049); typing candidates are never collected, search insertions are (FR-053).
+- [x] T065 [US2] `Src/KeyboardKit/KeyboardController.swift`: current mode, key routing to the active session, `[BarItem]` and status for the view; replaces the stub from T056. `Keyboard/` shows a mode label on the bar and space bar and a cancel key in search.
+- [x] T066 [US2] The hold: after the touch surface exists (T037), a touch on space starts a 0.4 s timer in `Src/KeyboardCommon/` (pure timing, tested) that fires a haptic and calls the controller; lifting before it fires is a tap. (built as `KeyboardInput` hold with a 0.4 s timer; the haptic and label are in the extension)
+- [ ] T067 ⚑ [US2] Run device checks D23–D26 and D28 in `quickstart.md`.
 
-- [x] T027 [US1] `KitTests/KeyboardSessionTests.swift`: a newer keystroke discards a stale translation and translation waits for the pause (SC-004, SC-010); then `KeyboardSession.refresh`
-- [x] T028 [US1] `Keyboard/KeyboardView.swift`: split the suggestion bar from the key grid so a keystroke redraws only the bar; keys fire on touch-down; a spinner instead of "Translating…" (FR-006)
-- [x] T029 [US1] `KitTests/KeyboardSettingsStoreTests.swift` (haptics default on, persists) then `KeyboardSettingsStore` in the group defaults (FR-027)
-- [x] T030 [US1] Haptic tap and click sound on every key and suggestion tap in `Keyboard/`; a haptics toggle in `App/Setup/SetupView.swift`'s keyboard step (FR-027)
+## Phase 5: US3 (P3) Learning my choices
 
-- [x] T032 [US1] Restyle `Keyboard/KeyboardView.swift` to match the system keyboard (FR-028): key colours and shadow for light and dark, 5 pt corners, 6 pt key gaps and 11 pt row gaps, the second row inset, preview bubble on letters, pressed colours, the suggestion bar with the typed text first and dividers
-- [ ] T033 Run device check D15 against the system keyboard
+Goal: a candidate chosen once ranks first next time; the user can clear them.
+Independent test: `RimeDecoderTests` for the ranking and clearing; D27.
 
-## Phase 6: Polish
+- [ ] T068 [US3] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time (SC-019); the stored data holds only text and letters, and the field's text is never read (FR-024, FR-052); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`. Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices`.
+- [ ] T069 [US3] `Tests/RimeEngineTests/LearningTests.swift`: `clearLearnedChoices()` empties the folder and ranking returns to default; then the function and a "Clear learned choices" button in the keyboard step of `App/Setup/SetupView.swift` with a confirmation (FR-052).
+- [ ] T070 ⚑ [US3] Run device check D27 in `quickstart.md`.
 
-- [x] T022 Dead code: grep for what the change orphaned (`VocabularyStore.local`, the fallback comment in `AppServices`, unused parameters) and delete it
-- [x] T023 `tools/spec_coverage.py`; `swift test`; build the app and the extension from the worktree
-- [x] T024 Update `docs/backlog.md` (share-sheet entry no longer blocked) and `docs/vision.md` if they mention the block
-- [x] T026 Constitution principle I amended (4.3.0, owner-approved): a keyboard sighting keeps the typed text and the inserted text
-- [x] T027 [US1] `KeyboardLayout` (pages, rows, `#+=`/`123`/`ABC` switching) in LiteracyKit with tests; `KeyboardView` renders it (FR-003)
-- [x] T034 [US1] Replace the bar's sideways scroll with an arrow that opens a list of all suggestions over the keys (FR-029)
-- [ ] T025 Run the device checks D0–D13 in `quickstart.md` on the phone (open until run)
-
-## Phase 7: Typing feel (FR-030–FR-038, SC-011–SC-014)
+## Phase 6: Typing feel (FR-030–FR-038, SC-011–SC-014), both modes
 
 Measure first, then fix in this order; the hit-testing is pure logic and goes in LiteracyKit, test first.
 
@@ -72,18 +76,31 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [x] T041 FR-037: `KeyboardSession.choose` returns the text at once; collection runs after it, and the "+N new" note and the FR-018 notice follow. Test in `KeyboardSessionTests` that the text is returned before a slow collector finishes.
 - [x] T042 FR-038: the lookup and the splitting stop at the next key (check `Task.isCancelled`, no detached tasks that ignore cancellation); test that a stale lookup is cancelled and never publishes.
 - [ ] T043 SC-013: a UI test that types 100 keys in a burst, and with two overlapping touches, into the composition on the simulator.
-- [ ] T044 ⚑ Run device checks D20–D21 in `quickstart.md`; record results. Never mark one passed without running it.
+- [ ] T044 ⚑ Run device checks D20–D21 in `quickstart.md`; record results.
+
+## Phase 7: Polish
+
+- [ ] T073 About screen: add the Tatoeba attribution (`docs/LICENSES.md`) and the librime notices to `App/Setup/AboutView.swift`.
+- [x] T074 Simulator flow checks: `UITests/KeyboardFlowsUITests.swift` (12 flows, passing) in the app's own test host, run by `tools/keyboard_checks.sh`; method in `docs/keyboard-testing.md`. Still to do: snapshot tests of the keyboard view (needs the view moved into a package target).
+- [ ] T071 Dead code and overlap: grep for what the change orphaned or duplicated (old `KeyboardSession`, per-mode copies of the bar or key code, unused `Suggestion` fields, unused `Package.swift` resources) and delete it.
+- [ ] T072 `tools/spec_coverage.py`; `swift test`; `xcodegen generate` and build the app and the extension from the worktree; update the layout section of `CLAUDE.md` for the new targets.
+- [ ] T033 ⚑ Run device check D15 against the system keyboard.
+- [ ] T025 ⚑ Run the device checks D0–D13 in `quickstart.md`, and D29 (sentence timing, airplane mode, a week of use); never mark one passed without running it.
 
 ## Dependencies
 
-T035 → T036 → T037 → T038, T039. T040–T042 are independent of T036. T043 needs T037. T044 needs all. T003, T004 → T005. T007, T008 → T009 → T010 → T012–T014. T008 → T016 →
-T017 → T018. T011 needs T005. T015 needs T011. T020 needs T018. T021 needs T011.
+T045 → T046, T047 → T048 → T049 → T050 → T051 → Phase 2. T052 → T053 → T054 → T055 → T056 → T057.
+T058 → T059 → T061; T060 → T061; T061 → T062 → T063 (needs T056). T064 → T065 → T066 (needs T037)
+→ T067. T068 → T069 → T070 (needs T061). Phase 6 is independent of Phases 1 and 3-5 except that
+T037 follows T056 and T041 follows T054. T044 needs T035–T043. T072 needs everything else.
 
 ## Parallel
 
-T003, T004, T007 touch different files. T021 can run beside Phase 4.
+T047 and T048 beside T045-T046. T053 and T060 touch different targets. T035, T036 can start during
+the spike. T068 can run beside T064.
 
 ## Strategy
 
-MVP is Phase 1–3 (the keyboard suggests and inserts), then Phase 4 (collection). Do T015 as soon as
-T011 builds, because D1 decides whether sentence translation survives.
+MVP is Phases 1-3: prove the engine (the spike is the gate), split the modules, then typing works in
+the keyboard. Phase 4 then gives the mode switch, Phase 5 learning, Phase 6 the typing feel. Stop at
+T050 and T051 for the owner before building further.

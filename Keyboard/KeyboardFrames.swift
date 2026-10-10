@@ -1,3 +1,4 @@
+import KeyboardCommon
 import LiteracyKit
 import os
 import QuartzCore

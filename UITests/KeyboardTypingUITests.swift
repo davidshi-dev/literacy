@@ -2,7 +2,7 @@ import ObjectiveC
 import XCTest
 
 /// SC-013 on the simulator: a burst of 100 keys, and two fingers at once, reach the keyboard's composition
-/// complete. Needs the Literacy keyboard enabled in the simulator (`defaults write .GlobalPreferences
+/// complete. Needs the Chinese (Simplified) keyboard enabled in the simulator (`defaults write .GlobalPreferences
 /// AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji" "com.davidshi.literacy.keyboard"`,
 /// with the app installed by `simctl install`, then a reboot). Drives Safari's address field.
 
@@ -17,7 +17,7 @@ final class KeyboardTypingUITests: XCTestCase {
         let url = safari.textFields.firstMatch
         _ = url.waitForExistence(timeout: 10)
         url.tap()
-        let hint = safari.staticTexts["Type in your language"]
+        let hint = safari.staticTexts["Hold space to search by meaning"]
         for _ in 0..<4 where !hint.waitForExistence(timeout: 5) {
             // The system keyboard's globe is "Emoji" until a second keyboard is enabled.
             let globe = safari.buttons.matching(NSPredicate(format: "label IN {'Next keyboard', 'Emoji'}")).firstMatch

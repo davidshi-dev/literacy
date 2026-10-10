@@ -1,21 +1,51 @@
 import CoreGraphics
 import Foundation
 import Testing
+@testable import KeyboardCommon
 @testable import LiteracyKit
+
+/// A receiver of keys that keeps what was typed, as a mode does: space, symbols and delete act on the
+/// composition when there is one, and on the field when there is not.
+@MainActor
+final class FakeEntry: KeyEntering {
+    private(set) var composition = ""
+    func type(_ text: String) { composition += text }
+    func space() -> HostEdit? {
+        guard !composition.isEmpty else { return .insert(" ") }
+        composition += " "
+        return nil
+    }
+    func backspace() -> HostEdit? {
+        guard !composition.isEmpty else { return .deleteBackward }
+        composition.removeLast()
+        return nil
+    }
+    func returnKey() -> HostEdit {
+        defer { composition = "" }
+        return .insert(composition.isEmpty ? "\n" : composition)
+    }
+    func symbol(_ text: String) -> [HostEdit] {
+        guard !composition.isEmpty else { return [.insert(text)] }
+        composition += text
+        return []
+    }
+    func reset() { composition = "" }
+}
 
 /// What the touch surface does with fingers (004-keyboard-translate-and-capture FR-031–FR-035, SC-013).
 @MainActor
 struct KeyboardInputTests {
     final class Log {
-        var edits: [KeyboardSession.HostEdit] = []
+        var edits: [HostEdit] = []
         var pressed: [KeyboardKey] = []
         var released: [KeyboardKey] = []
         var repeats = 0
         var nextKeyboard = 0
+        var holds = 0
     }
 
     let log = Log()
-    let session: KeyboardSession
+    let session: FakeEntry
     let input: KeyboardInput
     var clock: TimeInterval = 0
 
@@ -36,11 +66,11 @@ struct KeyboardInputTests {
     }()
 
     init() throws {
-        session = KeyboardSession(language: try SimplifiedChinese.bundled(), translator: nil, collector: nil,
-                                  debounce: .seconds(60))
+        session = FakeEntry()
         let log = log
         input = KeyboardInput(session: session, apply: { log.edits.append($0) },
-                              nextKeyboard: { log.nextKeyboard += 1 })
+                              nextKeyboard: { log.nextKeyboard += 1 }, holdDuration: .milliseconds(30))
+        input.onHoldSpace = { log.holds += 1 }
         input.onPress = { log.pressed.append($0) }
         input.onRelease = { log.released.append($0) }
         input.onRepeat = { log.repeats += 1 }
@@ -187,5 +217,45 @@ struct KeyboardInputTests {
         input.touchCancelled(1)
         try await Task.sleep(for: .milliseconds(600))
         #expect(session.composition == "qw")
+    }
+
+    // MARK: Hold space (FR-047)
+
+    @Test func holdingSpaceFiresOnceAndTheLiftInsertsNoSpace() async throws {
+        input.touchBegan(1, at: centre(.space))
+        #expect(log.holds == 0)
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(log.holds == 1)
+        input.touchEnded(1, at: centre(.space))
+        #expect(log.edits.isEmpty, "a hold is not a space")
+        #expect(log.released == [.space])
+        #expect(log.holds == 1)
+    }
+
+    @Test func aQuickTapOnSpaceIsStillASpace() async throws {
+        tap(.space)
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(log.holds == 0)
+        #expect(log.edits == [.insert(" ")])
+    }
+
+    @Test func slidingOffSpaceBeforeTheDelayCancelsTheHold() async throws {
+        input.touchBegan(1, at: centre(.space))
+        input.touchMoved(1, to: centre(.return))
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(log.holds == 0)
+    }
+
+    @Test func otherKeysDoNotStartAHold() async throws {
+        input.touchBegan(1, at: centre(.letter("q")))
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(log.holds == 0)
+    }
+
+    @Test func keysTypedWhileSpaceIsStillHeldAreNotBlocked() async throws {
+        input.touchBegan(1, at: centre(.space))
+        try await Task.sleep(for: .milliseconds(120))
+        tap(.letter("q"), touch: 2)
+        #expect(session.composition == "q", "after the hold, the held finger no longer holds up other keys")
     }
 }
