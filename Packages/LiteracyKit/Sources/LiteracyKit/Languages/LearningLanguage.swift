@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// Splits text into dictionary words and applies the user's merge/split corrections.
 public protocol WordSegmenting: Sendable {
@@ -58,11 +59,28 @@ public protocol LearningLanguage: Sendable {
     /// The language's mark for a punctuation key on the keyboard (`，` for `,`), or nil to insert the key
     /// as it is (FR-045).
     func punctuation(for key: String) -> String?
+    /// Between the text of two lines of one paragraph: empty for a language written without spaces
+    /// (008-recognition-quality FR-032).
+    var lineSeparator: String { get }
+    /// `text` split into its sentences, in order, each with its closing punctuation
+    /// (008-recognition-quality FR-035).
+    func sentences(in text: String) -> [String]
 }
 
 extension LearningLanguage {
     public var typesByReading: Bool { false }
     public func punctuation(for key: String) -> String? { nil }
+
+    public var lineSeparator: String { " " }
+
+    public func sentences(in text: String) -> [String] {
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        tokenizer.setLanguage(NLLanguage(locale.languageCode?.identifier ?? "und"))
+        return tokenizer.tokens(for: text.startIndex..<text.endIndex)
+            .map { String(text[$0]).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
 }
 
 /// The languages the app can teach.

@@ -177,7 +177,8 @@ implemented, its Phone check still open (`quickstart.md`);
 
 - **To Learn Entry**: one word in one language pair's list: word (unique per list), readings,
   definitions, familiarity, learning status (reserved), first-seen date, sightings.
-- **Sighting**: one occasion a word was met, shared by every word in that passage: passage text,
+- **Sighting**: one occasion a word was met, shared by every word in that sentence of a passage (a
+  passage of one sentence is one sighting; 008-recognition-quality FR-035): sentence text,
   reading, translation?, crop?, origin (reading, writing, viewing, listening), date.
 - **Passage** (transient): recognized text, position, translation; lives while the view is open.
 

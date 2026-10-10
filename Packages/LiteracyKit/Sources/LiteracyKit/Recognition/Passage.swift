@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A line of recognized text containing the learning language. Transient: lives only while a capture is shown.
+/// A line of recognized text containing the learning language, or the joined lines of one paragraph (008-recognition-quality FR-031). Transient: lives only while a capture is shown.
 public struct Passage: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let text: String

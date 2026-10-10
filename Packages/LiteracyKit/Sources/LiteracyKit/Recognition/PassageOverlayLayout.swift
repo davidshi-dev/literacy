@@ -12,6 +12,13 @@ public enum PassageOverlayLayout {
         return min(1, minimumFontSize / fontSize)
     }
 
+    /// How many lines a translation may use in a box `height` points tall: as many as fit at `fontSize`,
+    /// and at least two, so a longer passage still ends in "…" (001-screenshot-translate-and-capture FR-008).
+    public static func lineLimit(forHeight height: CGFloat, fontSize: CGFloat) -> Int {
+        guard fontSize > 0 else { return 2 }
+        return max(2, Int(height / (fontSize * 1.25)))
+    }
+
     /// Items in reading order: top to bottom, and left to right within a row (FR-058). An item belongs to
     /// a row when its vertical centre lies within the row's first item.
     /// Taking the box rather than a `Passage` lets the overlay order its per-passage models without reading them.

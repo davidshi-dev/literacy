@@ -8,15 +8,41 @@ import Foundation
 public enum Collector {
     public static let maxConcurrent = 4
 
-    public static func occasions(for passages: [Passage], in image: CGImage, language: any LearningLanguage,
-                                 at date: Date = .now) async -> [NewOccasion] {
+    /// A passage as collected: one occasion per sentence (008-recognition-quality FR-035), the words of all of them, the
+    /// passage's reading, and the one crop every sentence shares.
+    public struct CollectedPassage: Sendable {
+        public let passage: Passage.ID
+        public let occasions: [NewOccasion]
+        public let words: [WordToken]
+        public let reading: String?
+        public let cropJPEG: Data?
+    }
+
+    public static func collect(_ passages: [Passage], in image: CGImage, language: any LearningLanguage,
+                               at date: Date = .now) async -> [CollectedPassage] {
         await BoundedConcurrency.map(passages, limit: maxConcurrent) { passage in
-            let (words, reading) = prepare(passage.text, language: language)
-            return NewOccasion(id: passage.id, text: passage.text,
-                               reading: reading,
-                               cropJPEG: try? Crop.jpeg(from: image, box: passage.boundingBox),
-                               origin: .screenshot, capturedAt: date, words: words)
+            let crop = try? Crop.jpeg(from: image, box: passage.boundingBox)
+            let occasions = sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, at: date)
+            return CollectedPassage(passage: passage.id, occasions: occasions, words: occasions.flatMap(\.words),
+                                    reading: reading(of: passage.text, occasions, language: language), cropJPEG: crop)
         }
+    }
+
+    /// One occasion per sentence of `text`, sharing `crop`. A one-sentence passage is one sighting under the
+    /// passage's own `id`; the sentences of a longer one get ids of their own.
+    public static func sentenceOccasions(of text: String, id: Passage.ID, crop: Data?, language: any LearningLanguage,
+                                         at date: Date = .now) -> [NewOccasion] {
+        let sentences = language.sentences(in: text)
+        return (sentences.count > 1 ? sentences : [text]).map { sentence in
+            let (words, reading) = prepare(sentence, language: language)
+            return NewOccasion(id: sentences.count > 1 ? UUID() : id, text: sentence, reading: reading,
+                               cropJPEG: crop, origin: .screenshot, capturedAt: date, words: words)
+        }
+    }
+
+    /// The reading of the whole passage: its only sentence's, or all its words read together.
+    public static func reading(of text: String, _ occasions: [NewOccasion], language: any LearningLanguage) -> String? {
+        occasions.count == 1 ? occasions[0].reading : language.sentenceReading(of: text, words: occasions.flatMap(\.words))
     }
 
     /// A passage's words and sentence reading: what collection stores, and what a corrected passage is given.

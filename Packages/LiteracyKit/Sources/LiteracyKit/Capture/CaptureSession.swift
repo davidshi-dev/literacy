@@ -37,6 +37,19 @@ public final class CaptureSession {
         public let reading: String?
     }
 
+    /// One stored sighting of a passage: a sentence and the words collected from it (008-recognition-quality FR-035).
+    /// A one-sentence passage has one, under the passage's own id.
+    public struct Sentence: Sendable {
+        public let id: UUID
+        public internal(set) var text: String
+        public internal(set) var words: [WordToken]
+    }
+
+    public enum CorrectionError: Swift.Error, Equatable {
+        /// A merge joined words of two sentences, which are separate sightings.
+        case acrossSentences
+    }
+
     public private(set) var state: State = .loading
     /// One model per recognized passage, made when they are first shown; a change redraws only its
     /// passage, at most every 100 ms (001-screenshot-translate-and-capture FR-048). `state` holds the same passages.
@@ -84,6 +97,9 @@ public final class CaptureSession {
     private let store: VocabularyStore
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
+    @ObservationIgnored private var sentencePass: Task<Void, Never>?
+    /// Each collected passage's sightings (008-recognition-quality FR-035).
+    @ObservationIgnored private var sentences: [Passage.ID: [Sentence]] = [:]
     @ObservationIgnored private var started = false
     /// Passages the owner tapped to keep (008-recognition-quality FR-004), re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
@@ -148,6 +164,30 @@ public final class CaptureSession {
         } catch {
             fail(error)
         }
+        startSentenceTranslation()
+    }
+
+    /// Translates the sentences of each translated multi-sentence passage for their sightings, once collection
+    /// has finished (008-recognition-quality FR-035). Never delays `run`: a pass of its own that `sentenceTranslation()` awaits.
+    private func startSentenceTranslation() {
+        guard !Task.isCancelled else { return }
+        let (pipeline, store, telemetry) = (pipeline, store, telemetry)
+        sentencePass = Task {
+            await collecting?.value
+            guard summary != nil, case .ready(let passages, _) = state else { return }
+            let wanted = passages.filter { $0.translation != nil }
+                .flatMap { passage in (sentences[passage.id] ?? []).count > 1 ? sentences[passage.id] ?? [] : [] }
+                .map { Passage(id: $0.id, text: $0.text, boundingBox: .zero) }
+            guard !wanted.isEmpty else { return }
+            for await (id, translation) in pipeline.translations(of: wanted) {
+                do { try store.setTranslations([id: translation]) } catch { telemetry.record(error, stage: "saveTranslations") }
+            }
+        }
+    }
+
+    /// Waits until the sentence translations have been saved (or returns at once if none were needed).
+    public func sentenceTranslation() async {
+        await sentencePass?.value
     }
 
     /// Translates the kept passages that have no translation: after the language pack has been
@@ -301,25 +341,47 @@ public final class CaptureSession {
         redraws += 1
     }
 
-    /// A re-read changed this passage's text: its sighting gets the new text, words, reading and
-    /// translation, after collection has finished so the sighting exists (008-recognition-quality FR-028), whatever
-    /// the owner has done with the passage since (FR-029).
+    /// A re-read changed this passage's text: its sightings get the new text, words, reading and
+    /// translation, after collection has finished so they exist (008-recognition-quality FR-028), whatever
+    /// the owner has done with the passage since (FR-029). A sentence that did not change keeps its sighting.
     private func applyCorrection(_ passage: Passage) {
         let (language, native, store, telemetry) = (language, native, store, telemetry)
         let previous = collecting
         collecting = Task {
             await previous?.value
-            let prepared = await Task.detached(priority: .userInitiated) {
-                Collector.prepare(passage.text, language: language)
+            let old = self.sentences[passage.id] ?? []
+            let crop = self.prepared[passage.id]?.cropJPEG
+            let fresh = await Task.detached(priority: .userInitiated) {
+                Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language)
             }.value
+            var now = old
             do {
-                try store.replaceText(occasion: passage.id, with: passage.text, words: prepared.words,
-                                      reading: prepared.reading, language: language.id, native: native)
+                var unused = old
+                var added: [NewOccasion] = []
+                if old.count == 1, fresh.count == 1 {
+                    // One sentence before and after: the sighting stays and takes the new text.
+                    try store.replaceText(occasion: old[0].id, with: fresh[0].text, words: fresh[0].words,
+                                          reading: fresh[0].reading, language: language.id, native: native)
+                    now = [Sentence(id: old[0].id, text: fresh[0].text, words: fresh[0].words)]
+                } else {
+                    now = []
+                    for occasion in fresh {
+                        if let at = unused.firstIndex(where: { $0.text == occasion.text }) {
+                            now.append(unused.remove(at: at))
+                        } else {
+                            added.append(occasion)
+                            now.append(Sentence(id: occasion.id, text: occasion.text, words: occasion.words))
+                        }
+                    }
+                    for gone in unused { try store.removeOccasion(gone.id) }
+                    if !added.isEmpty { _ = try await store.collect(added, language: language, native: native) }
+                }
             } catch {
                 telemetry.record(error, stage: "replaceText")
             }
-            tokens[passage.id] = prepared.words
-            self.prepared[passage.id] = Prepared(cropJPEG: self.prepared[passage.id]?.cropJPEG, reading: prepared.reading)
+            self.sentences[passage.id] = now
+            tokens[passage.id] = now.flatMap(\.words)
+            self.prepared[passage.id] = Prepared(cropJPEG: crop, reading: Collector.reading(of: passage.text, fresh, language: language))
             recordTranslations()
             onUpdate?()
         }
@@ -342,6 +404,54 @@ public final class CaptureSession {
         }, original: .pixels(image))
     }
 
+    /// The sighting holding `word` in a passage (008-recognition-quality FR-035): where a correction or a word report on it
+    /// applies. Nil before collection or when no sentence has the word.
+    public func sentence(containing word: String, in passage: Passage.ID) -> Sentence? {
+        sentences[passage]?.first { $0.words.contains { $0.text == word } }
+    }
+
+    /// Sets a sighting's text and words after a word report changed them, and the passage's words with it.
+    public func update(_ sentence: UUID, in passage: Passage.ID, text: String? = nil, words: [WordToken]) {
+        guard let at = sentences[passage]?.firstIndex(where: { $0.id == sentence }) else { return }
+        if let text { sentences[passage]?[at].text = text }
+        sentences[passage]?[at].words = words
+        tokens[passage] = sentences[passage]?.flatMap(\.words)
+    }
+
+    /// The owner merged or split words in the word sheet: `corrected` is the passage's words as they now read.
+    /// Each sentence's sighting moves from the words that left it to those that arrived
+    /// (001-screenshot-translate-and-capture FR-029); a word that stays in the sentence keeps its sighting.
+    public func correct(_ passage: Passage, to corrected: [WordToken]) throws {
+        let current = sentences[passage.id] ?? [Sentence(id: passage.id, text: passage.text, words: tokens[passage.id] ?? [])]
+        // Words are in text order, so each belongs to the first sentence that has it after the previous word.
+        var assigned = [[WordToken]](repeating: [], count: current.count)
+        var at = 0
+        var cursor = current[0].text.startIndex
+        for word in corrected {
+            while at < current.count {
+                if let found = current[at].text.range(of: word.text, range: cursor..<current[at].text.endIndex) {
+                    assigned[at].append(word)
+                    cursor = found.upperBound
+                    break
+                }
+                at += 1
+                if at < current.count { cursor = current[at].text.startIndex }
+            }
+            guard at < current.count else { throw CorrectionError.acrossSentences }
+        }
+        for (index, sentence) in current.enumerated() {
+            let before = Set(sentence.words.map(\.text)), after = Set(assigned[index].map(\.text))
+            guard before != after else { continue }
+            var added = Set<String>()
+            let adding = assigned[index].filter { !before.contains($0.text) && added.insert($0.text).inserted }
+            try store.correct(occasion: sentence.id, removing: Array(before.subtracting(after)), adding: adding,
+                              reading: language.sentenceReading(of: sentence.text, words: assigned[index]),
+                              language: language.id, native: native)
+        }
+        for (index, sentence) in current.enumerated() { update(sentence.id, in: passage.id, words: assigned[index]) }
+        tokens[passage.id] = corrected
+    }
+
     /// Waits until collection into To Learn has finished (or returns at once if it never started).
     public func collection() async {
         await collecting?.value
@@ -357,16 +467,18 @@ public final class CaptureSession {
         collecting = Task {
             await previous?.value
             let preparing = telemetry.elapsed
-            let occasions = await Task.detached(priority: .userInitiated) {
-                await Collector.occasions(for: passages, in: image, language: language)
+            let collected = await Task.detached(priority: .userInitiated) {
+                await Collector.collect(passages, in: image, language: language)
             }.value
-            let crops = occasions.count { $0.cropJPEG != nil }
-            telemetry.add(TelemetryStep(.crop, crops == occasions.count ? .succeeded : .partial,
+            let occasions = collected.flatMap(\.occasions)
+            let crops = collected.count { $0.cropJPEG != nil }
+            telemetry.add(TelemetryStep(.crop, crops == collected.count ? .succeeded : .partial,
                                         at: telemetry.elapsed, took: telemetry.elapsed - preparing,
-                                        done: crops, total: occasions.count))
-            for occasion in occasions {
-                prepared[occasion.id] = Prepared(cropJPEG: occasion.cropJPEG, reading: occasion.reading)
-                tokens[occasion.id] = occasion.words
+                                        done: crops, total: collected.count))
+            for passage in collected {
+                prepared[passage.passage] = Prepared(cropJPEG: passage.cropJPEG, reading: passage.reading)
+                tokens[passage.passage] = passage.words
+                sentences[passage.passage] = passage.occasions.map { Sentence(id: $0.id, text: $0.text, words: $0.words) }
             }
             onUpdate?()
             let saving = telemetry.elapsed
@@ -405,8 +517,9 @@ public final class CaptureSession {
     /// after collection and again when translation ends, whichever order they finish in.
     private func recordTranslations() {
         guard summary != nil, case .ready(let passages, _) = state else { return }
+        // A paragraph's translation belongs to no single sentence; its sightings get their own (FR-035).
         let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
-            passage.translation.map { (passage.id, $0) }
+            (sentences[passage.id]?.count ?? 1) == 1 ? passage.translation.map { (passage.id, $0) } : nil
         })
         do {
             try store.setTranslations(translations)

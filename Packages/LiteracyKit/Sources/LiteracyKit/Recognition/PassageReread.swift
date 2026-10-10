@@ -32,13 +32,14 @@ struct PassageReread: Sendable {
 
     /// One reading from a crop's lines: those centred inside `region` (the passage's own box within
     /// the crop; the padding holds neighbours), joined top to bottom, left to right, at the lowest
-    /// of their confidences. Nil when no line is inside.
-    static func reading(from lines: [Line], inside region: CGRect) -> Reading? {
+    /// of their confidences, with `separator` between them (the language's `lineSeparator`, as the first read
+    /// joined them). Nil when no line is inside.
+    static func reading(from lines: [Line], inside region: CGRect, separator: String = " ") -> Reading? {
         let own = lines
             .filter { region.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
             .sorted { ($0.box.minY, $0.box.minX) < ($1.box.minY, $1.box.minX) }
         guard let lowest = own.map(\.confidence).min() else { return nil }
-        return Reading(text: own.map(\.text).joined(separator: " "), confidence: lowest)
+        return Reading(text: own.map(\.text).joined(separator: separator), confidence: lowest)
     }
 
     private static func length(_ text: String) -> Int { text.count { !$0.isWhitespace } }

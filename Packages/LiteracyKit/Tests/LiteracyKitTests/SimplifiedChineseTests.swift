@@ -28,6 +28,15 @@ struct SimplifiedChineseTests {
         #expect(chinese.punctuation(for: "-") == nil)
     }
 
+    /// 008-recognition-quality FR-032, FR-035.
+    @Test func joinsLinesWithoutASpaceAndSplitsSentences() {
+        #expect(chinese.lineSeparator == "")
+        #expect(chinese.sentences(in: "今天天气很好。我们去公园散步吧！你想喝咖啡吗？") ==
+                ["今天天气很好。", "我们去公园散步吧！", "你想喝咖啡吗？"])
+        #expect(chinese.sentences(in: "今天天气很好") == ["今天天气很好"])
+        #expect(chinese.sentences(in: "") == [])
+    }
+
     @Test func glossIsTheFirstDefinitionOfExactlyOneWord() {
         let en = Locale.Language(identifier: "en")
         #expect(chinese.gloss(for: "天气", native: en) == "d-天气")
