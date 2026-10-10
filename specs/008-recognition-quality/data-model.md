@@ -44,7 +44,7 @@ One per recognized learnable passage, in screen order. No text (007 FR-005).
 ## State rules
 
 - Recognized → kept | rejected(reason). Rejected → kept (tap, one capture only). No other moves.
-- `recognize.done` stays the count of learnable passages, kept + rejected, so 007's
+- `recognize.done` stays the count of learnable passages (a paragraph counts once), kept + rejected, so 007's
   `noLearnableText` still means "nothing to show at all".
 - `translate.total` and the collected occasions count kept passages only; a tap adds one.
 

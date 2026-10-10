@@ -37,19 +37,14 @@ final class WordSheetModel {
     }
 
     /// Moves this passage's sightings from words that disappeared to words that appeared
-    /// (001-screenshot-translate-and-capture FR-029). Set difference, so a word still elsewhere in the passage keeps its sighting.
+    /// (001-screenshot-translate-and-capture FR-029), sentence by sentence (008-recognition-quality FR-035).
     private func apply(_ corrected: [WordToken]) {
-        let before = Set(tokens.map(\.text))
-        let after = Set(corrected.map(\.text))
-        var added = Set<String>()
-        let adding = corrected.filter { !before.contains($0.text) && added.insert($0.text).inserted }
         do {
-            try services.store.correct(occasion: passage.id, removing: Array(before.subtracting(after)), adding: adding,
-                                       reading: capture.language.sentenceReading(of: passage.text, words: corrected),
-                                       language: capture.language.id, native: capture.native)
+            try capture.correct(passage, to: corrected)
             tokens = corrected
-            capture.tokens[passage.id] = corrected
             refresh()
+        } catch CaptureSession.CorrectionError.acrossSentences {
+            self.error = "Words from two sentences can't be merged."
         } catch {
             self.error = "Couldn't update: \(error.localizedDescription)"
         }
@@ -60,11 +55,14 @@ final class WordSheetModel {
     }
 
     /// A word report on `token` (008-recognition-quality US3), with the capture's original screen: what the
-    /// recognizer saw, not the translated overlay (008-recognition-quality research R6). Before collection finishes there
-    /// is no stored sighting yet, so only reading/meaning can be reported.
+    /// recognizer saw, not the translated overlay (008-recognition-quality research R6). The report is about the
+    /// word's sentence (FR-035). Before collection finishes there is no stored sighting yet, so only
+    /// reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
-        WordReportDraft(word: token.text, passageText: passage.text, split: tokens.map(\.text),
-                        occasion: canCorrect ? passage.id : nil, image: .pixels(capture.image),
+        let sentence = capture.sentence(containing: token.text, in: passage.id)
+        return WordReportDraft(word: token.text, passageText: sentence?.text ?? passage.text,
+                        split: (sentence?.words ?? tokens).map(\.text),
+                        occasion: canCorrect ? sentence?.id ?? passage.id : nil, image: .pixels(capture.image),
                         numbers: capture.record(for: passage.id), source: .capture,
                         languagePairID: capture.telemetry.languagePairID)
     }
@@ -75,9 +73,9 @@ final class WordSheetModel {
             try await reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
                                     telemetry: await TelemetryWriter.app.recent(10),
                               passages: capture.reportContent().passages, translatedView: translatedView)
-            let words = reporter.words(in: report)
-            tokens = words
-            capture.tokens[passage.id] = words
+            if let occasion {
+                capture.update(occasion, in: passage.id, text: report.correctedText, words: reporter.words(in: report))
+            }
             refresh()
         } catch {
             self.error = "Couldn't report: \(error.localizedDescription)"

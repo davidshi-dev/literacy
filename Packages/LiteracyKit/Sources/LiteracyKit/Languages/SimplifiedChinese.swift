@@ -59,6 +59,9 @@ public struct SimplifiedChinese: LearningLanguage {
 }
 
 extension SimplifiedChinese {
+    /// Han text is written without spaces, so wrapped lines join with none (008-recognition-quality FR-032).
+    public var lineSeparator: String { "" }
+
     /// Word-grouped pinyin: "你好，世界！" → "nǐhǎo， shìjiè！".
     public func sentenceReading(of text: String, words: [WordToken]) -> String? {
         Pinyin.sentence(text, words: words)

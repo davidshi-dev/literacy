@@ -44,6 +44,71 @@ struct CaptureSessionTests {
         #expect(capture.translating == false)
     }
 
+    // MARK: 008-recognition-quality FR-035, SC-018: a paragraph is one sighting per sentence.
+
+    let paragraph = Passage(text: "天气很好。好！", boundingBox: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.08))
+
+    func occasions(of word: String) throws -> [Occasion] {
+        try store.entry(for: word, language: chinese.id, native: "en")?.occasions.sorted { $0.text < $1.text } ?? []
+    }
+
+    @Test func aParagraphIsOneSightingPerSentenceEachWithItsOwnTranslation() async throws {
+        let capture = session([paragraph])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.map(\.translation) == ["EN:天气很好。好！"])
+        let weather = try occasions(of: "天气")
+        #expect(weather.map(\.text) == ["天气很好。"] && weather.map(\.translation) == ["EN:天气很好。"])
+        #expect(try occasions(of: "好").map(\.text).sorted() == ["好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "好").compactMap(\.translation).sorted() == ["EN:天气很好。", "EN:好！"].sorted())
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很", "好", "好"])
+        #expect(capture.prepared[paragraph.id]?.cropJPEG != nil)
+    }
+
+    @Test func aWordCorrectionMovesTheSightingOfItsOwnSentenceOnly() async throws {
+        let capture = session([paragraph])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        try capture.correct(paragraph, to: [WordToken(text: "天气", readings: []), WordToken(text: "很好", readings: []),
+                                            WordToken(text: "好", readings: [])])
+
+        #expect(try occasions(of: "很好").map(\.text) == ["天气很好。"])
+        #expect(try occasions(of: "很").isEmpty)
+        #expect(try occasions(of: "好").map(\.text) == ["好！"])
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很好", "好"])
+        #expect(capture.sentence(containing: "很好", in: paragraph.id)?.text == "天气很好。")
+    }
+
+    @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
+        let capture = session([paragraph])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(throws: CaptureSession.CorrectionError.acrossSentences) {
+            try capture.correct(paragraph, to: [WordToken(text: "天气", readings: []), WordToken(text: "很", readings: []),
+                                                WordToken(text: "好。好", readings: [])])
+        }
+    }
+
+    @Test func aRereadKeepsTheSightingsOfSentencesThatDidNotChange() async throws {
+        let capture = rereading([paragraph], to: "天气很好。很好！")
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(try occasions(of: "天气").map(\.text) == ["天气很好。"])
+        #expect(try occasions(of: "好").map(\.text).sorted() == ["很好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "很").map(\.text).sorted() == ["很好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "天气").first?.translation == "EN:天气很好。")
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很", "好", "很", "好"])
+    }
+
     @Test func savesTranslationsWithTheSightings() async throws {
         let capture = session([weather])
 

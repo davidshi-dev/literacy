@@ -92,6 +92,25 @@ struct TranslationSpeedTests {
         #expect(translations(states[1]) == ["mine"])
     }
 
+    /// 008-recognition-quality FR-035: a paragraph whose sentences are all stored is translated by joining them, with no
+    /// engine call; one with a sentence missing is left to the engine. One stored lookup covers the capture.
+    @Test func aParagraphWithEverySentenceStoredIsTranslatedWithoutTheEngine() async throws {
+        let log = EngineLog()
+        var lookups: [[String]] = []
+        let box = Box()
+        let translator = LocalTranslations(
+            engine: LoggingEngine(log: log),
+            stored: { texts in box.add(texts); return ["一。": "One.", "二。": "Two.", "三。": "Three."].filter { texts.contains($0.key) } },
+            gloss: { _ in nil }, sentences: { $0.split(separator: "。").map { "\($0)。" } })
+        let whole = Passage(text: "一。二。", boundingBox: .zero)
+        let partial = Passage(text: "二。四。", boundingBox: .zero)
+        let local = await translator.localTranslations(for: [whole, partial])
+        lookups = box.lookups
+        #expect(local[whole.id] == "One. Two.")
+        #expect(local[partial.id] == nil)
+        #expect(lookups.count == 1)
+    }
+
     @Test func warmUpStartsWithTheCaptureAndIsRecorded() async throws {
         let warmed = EngineLog()
         let recorder = Recorder()
@@ -101,4 +120,11 @@ struct TranslationSpeedTests {
         #expect(warmed.calls.count == 1)
         #expect(recorder.step(.engine)?.outcome == .succeeded)
     }
+}
+
+private final class Box: @unchecked Sendable {
+    private let lock = NSLock()
+    private var all: [[String]] = []
+    func add(_ texts: [String]) { lock.withLock { all.append(texts) } }
+    var lookups: [[String]] { lock.withLock { all } }
 }

@@ -28,12 +28,14 @@ public struct VisionTextRecognizer: TextRecognizing {
                 return Passage(text: text, boundingBox: box, confidence: observation.confidence)
             }
             .sorted { ($0.boundingBox.minY, $0.boundingBox.minX) < ($1.boundingBox.minY, $1.boundingBox.minX) }
-        return PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
+        let filtered = PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
+        return ParagraphJoiner(separator: language.lineSeparator).join(filtered)
     }
 
     public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         let size = CGSize(width: image.width, height: image.height)
         // The same recognition languages as the first read, so a mixed passage reads the same way.
+        let separator = language.lineSeparator
         await PassageReread(language: language).run(passages, read: { [recognitionLanguages] passage in
             let region = Crop.paddedRegion(of: passage.boundingBox, in: size)
             let crop = try Crop.padded(image, box: passage.boundingBox)
@@ -47,7 +49,7 @@ public struct VisionTextRecognizer: TextRecognizing {
                                           box: Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height)),
                                           confidence: observation.confidence)
             }
-            return PassageReread.reading(from: lines, inside: inCrop)
+            return PassageReread.reading(from: lines, inside: inCrop, separator: separator)
         }, each: each)
     }
 

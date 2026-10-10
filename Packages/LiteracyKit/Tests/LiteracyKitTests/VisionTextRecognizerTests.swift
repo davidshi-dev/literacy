@@ -46,6 +46,48 @@ struct VisionTextRecognizerTests {
         #expect(text.allSatisfy { $0.isKept && $0.confidence > 0 })
     }
 
+    /// 008-recognition-quality FR-031, FR-033: the lines of a wrapped paragraph come back as one passage whose box
+    /// covers them all; a paragraph far below, and a logo beside the text, stay apart.
+    @Test func joinsAWrappedParagraphIntoOnePassage() async throws {
+        let image = TextImage.render([
+            ("今天天气很好，我们一起去公园", CGPoint(x: 40, y: 100)),
+            ("散步吧，然后再去超市买一些", CGPoint(x: 40, y: 162)),
+            ("水果和蔬菜回家做晚饭。", CGPoint(x: 40, y: 224)),
+            ("限时抢购 全场五折", CGPoint(x: 40, y: 600)),
+        ], logos: [("淘", CGRect(x: 600, y: 900, width: 300, height: 300))])
+        let passages = try await recognizer.passages(in: image)
+
+        let paragraph = try #require(passages.first { $0.text.contains("公园") })
+        #expect(paragraph.text.contains("散步吧") && paragraph.text.contains("晚饭"))
+        #expect(!paragraph.text.contains(" ") && !paragraph.text.contains("限时"))
+        #expect(paragraph.boundingBox.height > 0.1 && paragraph.boundingBox.maxY < 0.25)   // y≈100–272 of 1400
+        #expect(passages.filter { $0.isKept }.count == 2)
+        #expect(passages.contains { $0.text.contains("淘") && $0.rejection == .pictureLike })
+    }
+
+    /// FR-023, FR-024, FR-032: a paragraph is re-read from its whole box and keeps its box; reading it with the
+    /// language's separator does not make an unchanged paragraph look changed.
+    @Test func rereadOfAJoinedParagraphKeepsItsBoxAndReadsTheSameText() async throws {
+        let image = TextImage.render([
+            ("今天天气很好，我们一起去公园", CGPoint(x: 40, y: 100)),
+            ("散步吧，然后再去超市买一些", CGPoint(x: 40, y: 162)),
+        ])
+        let first = try #require(try await recognizer.passages(in: image).first)
+        let second = try #require(await recognizer.rereading([first], in: image).first)
+        #expect(second.boundingBox == first.boundingBox)
+        #expect(!second.text.contains(" "))
+    }
+
+    @Test func keepsTwoColumnsAsTwoPassages() async throws {
+        let image = TextImage.render([
+            ("今天天气很好", CGPoint(x: 40, y: 100)), ("我们去公园散步", CGPoint(x: 40, y: 162)),
+            ("限时抢购全场", CGPoint(x: 540, y: 100)), ("商品详情页面", CGPoint(x: 540, y: 162)),
+        ])
+        let passages = try await recognizer.passages(in: image)
+        #expect(passages.count == 2)
+        #expect(passages.contains { $0.text.contains("公园") && !$0.text.contains("限时") })
+    }
+
     /// 008-recognition-quality FR-023–FR-025: a re-read never moves a passage and keeps Chinese text readable.
     @Test func rereadKeepsEveryBoxAndReadsTheTextFromItsCrop() async throws {
         let image = TextImage.render([
