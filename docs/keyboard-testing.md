@@ -52,5 +52,7 @@ no haptics, and no phone-speed typing or memory. Those stay Phone checks.
 - [KeyboardExtAX](https://github.com/Nikitosina/KeyboardExtAX) reads a running keyboard extension's
   accessibility tree directly by bundle identifier; useful if the host's view of the keyboard ever stops
   being enough.
+- The keyboard opening with its top row cut off (sometimes, on the phone) could not be reproduced on the simulator: the flows measure the keyboard's real height on every appearance and pass on the old code too. They would catch a recurrence of a short keyboard; the fix is the standard one for keyboard extensions (self-sizing on, a 999-priority height asserted at every appearance and layout, no safe-area inset).
+- The test simulator is `iPhone 17`. An erased `iPhone 17 Pro` stopped being offered the keyboard (the system doesn't list it after the erase); the script names the simulator in its first argument.
 - A fresh, dedicated simulator (`tools/keyboard_checks.sh "Some Name"` creates one) did not offer this
   keyboard to the host in a first try; find out why before relying on it.

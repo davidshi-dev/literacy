@@ -11,11 +11,18 @@ final class KeyboardFlowsUITests: XCTestCase {
     var field: XCUIElement { app.textFields["host-field"] }
 
     private static let shots = URL(fileURLWithPath: "/tmp/literacy-keyboard-shots")
+    /// Set when the keyboard could not be brought up once: the rest fail at once instead of each waiting too.
+    private static var unavailable: String?
     private let hint = "Hold space to search by meaning"
 
     override func setUp() {
         continueAfterFailure = false
+        executionTimeAllowance = 45
         try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        if let reason = Self.unavailable {
+            XCTFail("not run: \(reason)")
+            return
+        }
         app = XCUIApplication()
         app.launchArguments += ["-keyboard-test-host"]
         app.launch()
@@ -23,8 +30,11 @@ final class KeyboardFlowsUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 15), "the test host is showing")
         field.tap()
         let idle = app.staticTexts["Hold space to search by meaning"]
-        XCTAssertTrue(idle.waitForExistence(timeout: 20),
-                      "the Chinese (Simplified) keyboard is showing; the host offers: \(app.staticTexts["host-modes"].label)")
+        let shown = idle.waitForExistence(timeout: 12)
+        if !shown {
+            Self.unavailable = "the keyboard did not appear in an earlier test; the host offers: \(app.staticTexts["host-modes"].label)"
+        }
+        XCTAssertTrue(shown, "the Chinese (Simplified) keyboard is showing; the host offers: \(app.staticTexts["host-modes"].label)")
         // Wait for it to finish sliding up: a tap during the slide lands on the page behind it.
         var last = CGRect.zero
         for _ in 0..<40 {
@@ -42,7 +52,7 @@ final class KeyboardFlowsUITests: XCTestCase {
             let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
             try? XCUIScreen.main.screenshot().pngRepresentation
                 .write(to: Self.shots.appendingPathComponent("FAILED-\(name).png"))
-            try? app.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"),
+            try? app?.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"),
                                                atomically: true, encoding: .utf8)
         }
     }
@@ -205,6 +215,58 @@ final class KeyboardFlowsUITests: XCTestCase {
     }
 
     // MARK: Appearing again
+
+    /// The keyboard's real height, as the view reports it.
+    var keyboardHeight: Int { Int((id("keyboard-size").value as? String) ?? "") ?? -1 }
+
+    /// The keyboard is as tall as its content needs, so nothing at the top is cut off, and the top row sits
+    /// just above the keys.
+    func assertWholeKeyboardIsShowing(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(keyboardHeight, 249, "the keyboard is its full height \(when)", file: file, line: line)
+        let hint = text(self.hint)
+        let q = text("q")
+        XCTAssertTrue(hint.exists, "the top row is there \(when)", file: file, line: line)
+        XCTAssertLessThan(hint.frame.maxY, q.frame.minY, "the top row is above the keys \(when)", file: file, line: line)
+        XCTAssertGreaterThan(hint.frame.minY, 0, "the top row is on screen \(when)", file: file, line: line)
+    }
+
+    func testTheTopRowIsShownEveryTimeTheKeyboardAppears() {
+        for round in 1...8 {
+            app.buttons["host-dismiss"].tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            field.tap()
+            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
+            Thread.sleep(forTimeInterval: 1.0)
+            assertWholeKeyboardIsShowing("on appearance \(round)")
+            if round == 1 { shot("appeared") }
+        }
+    }
+
+    func testTheTopRowIsShownAfterSwitchingKeyboardsAndBack() {
+        for round in 1...3 {
+            // The globe goes to the next keyboard; two more taps come back to this one.
+            for _ in 0..<3 {
+                let globe = app.buttons.matching(NSPredicate(format: "label == 'Next keyboard' OR label == 'Emoji'")).firstMatch
+                if text("q").exists, globe.exists { globe.tap() } else if id("Next keyboard").exists { id("Next keyboard").tap() }
+                Thread.sleep(forTimeInterval: 1.0)
+                if text(hint).exists { break }
+            }
+            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "back on this keyboard (round \(round))")
+            Thread.sleep(forTimeInterval: 1.0)
+            assertWholeKeyboardIsShowing("after switching keyboards (round \(round))")
+        }
+    }
+
+    func testTheTopRowIsShownAfterTheAppWasInTheBackground() {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1.5)
+        app.activate()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        if !text(hint).exists { field.tap() }
+        XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard is back")
+        Thread.sleep(forTimeInterval: 1.0)
+        assertWholeKeyboardIsShowing("after the app returned")
+    }
 
     func testWhatWasTypedIsClearedWhenTheKeyboardAppearsForAnotherField() {
         typeLetters("nihao")

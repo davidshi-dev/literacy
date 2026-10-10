@@ -18,6 +18,10 @@ struct KeyboardTestHost: View {
                 .accessibilityIdentifier("host-text")
                 .accessibilityLabel(text)
                 .font(.title2)
+            Button("Dismiss keyboard") {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+            .accessibilityIdentifier("host-dismiss")
             // What the system offers, so a test that gets another keyboard says which ones there were.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)

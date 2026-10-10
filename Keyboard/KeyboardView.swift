@@ -50,6 +50,15 @@ struct KeyboardView: View {
                     .padding(.top, Self.barHeight)
             }
             .coordinateSpace(name: Self.space)
+            #if DEBUG
+            // How tall the keyboard really is, for the simulator flows: less than `height` means the top is cut off.
+            .overlay(alignment: .topLeading) {
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("keyboard-size")
+                    .accessibilityValue("\(Int(geometry.size.height.rounded()))")
+            }
+            #endif
             .transaction { $0.animation = nil }
             .onAppear { KeyboardFrames.keysShown() }
         }

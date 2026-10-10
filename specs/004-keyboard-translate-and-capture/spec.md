@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved. FR-039–FR-053 and SC-015–SC-020 (typing by reading aid, mode switch) are planned, not built. FR-030–FR-038 and SC-011–SC-014 (typing feel) are planned, owner-approved, not built. The rest is built.
+**Status**: Approved · built; device checks D20–D29 are open on the phone, and the Sim check S1 passes. Not built: the learned-choices clear button (FR-052) and the About attributions.
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
 (language pair).
 

@@ -12,6 +12,7 @@ final class KeyboardViewController: UIInputViewController {
     private let session = KeyboardController()
     private let feedback = KeyFeedback(haptics: false)
     private var input: KeyboardInput?
+    private var heightConstraint: NSLayoutConstraint?
     /// The field the keyboard is typing into; another field starts with nothing composed.
     private var document: UUID?
 
@@ -37,14 +38,40 @@ final class KeyboardViewController: UIInputViewController {
             controller.view.topAnchor.constraint(equalTo: view.topAnchor),
             controller.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+        // The keyboard sizes itself: without `allowsSelfSizing` the system ignores the height below and can
+        // give the keyboard a sliver, which cuts off its top row. Just under required, so the system's own
+        // constraints can't win on some appearances and not others.
+        (view as? UIInputView)?.allowsSelfSizing = true
+        controller.safeAreaRegions = []
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardView.height)
-        height.priority = .defaultHigh
+        height.priority = UILayoutPriority(999)
         height.isActive = true
+        heightConstraint = height
         controller.didMove(toParent: self)
+    }
+
+    /// The height is asserted again each time the keyboard appears and lays out: the system may have
+    /// changed it while another keyboard was showing.
+    private func assertHeight() {
+        guard let heightConstraint else { return }
+        if heightConstraint.constant != KeyboardView.height { heightConstraint.constant = KeyboardView.height }
+        if !heightConstraint.isActive { heightConstraint.isActive = true }
+    }
+
+    override func updateViewConstraints() {
+        assertHeight()
+        super.updateViewConstraints()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        assertHeight()
+        view.setNeedsLayout()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        assertHeight()
         KeyboardFrames.appearing()
         feedback.haptics = KeyboardSettingsStore(defaults: AppGroup.defaults).haptics
         input?.showsNextKeyboardKey = needsInputModeSwitchKey
