@@ -68,6 +68,8 @@ one piece.
 - The capture is closed before the re-read finishes → the re-read is cancelled and nothing changes.
 - Side-by-side columns, a heading above body text, or lines of different sizes → not joined
   (FR-031).
+- Paragraphs with no gap or indent between them → each ends at a line that ends a sentence and stops short
+  of the margin (FR-031); a short line that ends mid-sentence, e.g. before a long word, does not end it.
 - Separate items stacked tightly (a menu, a list of messages) may be joined; the thresholds are
   tuned against SC-016.
 - A picture-rejected line next to a paragraph → stays its own outline, not joined (FR-034).
@@ -121,7 +123,7 @@ Status: **Built** = implemented, device check open (named).
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-031 | Consecutive recognized lines that look like one paragraph (similar text size, same left or right edge, gap between lines smaller than a line) are joined into one passage: text in reading order, a box covering all its lines. Other lines stay single-line passages. | Built (D22) |
+| FR-031 | Consecutive recognized lines that look like one paragraph (similar text size, same left or right edge, gap between lines smaller than a line, and no line that ends a sentence and stops clearly short of its column's right edge before the next) are joined into one passage: text in reading order, a box covering all its lines. Other lines stay single-line passages. | Built (D22) |
 | FR-032 | Lines are joined as the learning language writes continuous text: no added space for a language written without spaces, one space otherwise. | Built (D22) |
 | FR-033 | A joined passage is the unit everywhere a passage is: one box in the overlay, one entry in the card, one translation of the whole text. Per-line boxes are not shown or kept. | Built (D22) |
 | FR-034 | Joining happens before translation and collection, and after the picture filter: only kept lines are joined; a rejected line stays its own outline. Joining adds no step before the first render other than its own work (SC-017). | Built (D22) |

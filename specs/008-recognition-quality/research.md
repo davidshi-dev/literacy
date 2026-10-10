@@ -144,6 +144,12 @@ smaller of the two):
 | Same left edge or same right edge | within 1.0 h |
 | Gap between `a`'s bottom and `b`'s top | −0.2 h … 0.6 h |
 
+A line that ends a sentence (full stop, question or exclamation mark, colon, ignoring closing quotes) and
+stops more than 1.0 h short of the right edge of the lines in its column has no follower: it ends the
+paragraph. Real screens (report E02DB4BF, a speech with no gap or indent between paragraphs) need this;
+a short line that doesn't end a sentence (the next line starts with a long word) keeps going.
+Vision may drop a one- or two-character last line (`儿。`); that is the recognizer's, not the joiner's.
+
 Each line takes its nearest passing follower; a follower with several predecessors keeps the
 nearest; the resulting chains are the paragraphs. Any other line in the gap (an English line, a
 rejected line) makes the gap too large, so nothing is bridged.

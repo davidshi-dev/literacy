@@ -69,6 +69,39 @@ struct ParagraphJoinerTests {
         #expect(result.count == 1)
     }
 
+    /// The owner's report E02DB4BF: paragraphs have no gap or indent between them; each one's last line is a sentence
+    /// end that stops short of the right margin.
+    @Test func aShortLineThatEndsASentenceEndsTheParagraph() {
+        let result = joiner.join([
+            line("各位来宾，各位亲友，大家好：", row: 0, width: 0.5),
+            line("首先，我代表我全家，衷心感谢大家", row: 1, width: 0.9),
+            line("婚礼现场，和我们一起见证婚礼。", row: 2, width: 0.45),
+            line("回首往事，刚来新西兰时，由于语言", row: 3, width: 0.9),
+            line("地爬着转圈子。", row: 4, width: 0.3),
+        ])
+        #expect(result.map(\.text) == ["各位来宾，各位亲友，大家好：", "首先，我代表我全家，衷心感谢大家婚礼现场，和我们一起见证婚礼。",
+                                       "回首往事，刚来新西兰时，由于语言地爬着转圈子。"])
+    }
+
+    /// A line that stops short because the next one starts with a long word is still the same paragraph.
+    @Test func aShortLineWithoutASentenceEndKeepsTheParagraphGoing() {
+        let result = joiner.join([line("自己的大学同学，今天跟", row: 0, width: 0.6), line("Jasmine携手站在殿堂上，", row: 1, width: 0.9),
+                                  line("我们很高兴。", row: 2, width: 0.3)])
+        #expect(result.count == 1)
+    }
+
+    @Test func aSentenceEndNearTheMarginDoesNotEndTheParagraph() {
+        let result = joiner.join([line("在今后生活，工作中，共创美好的新生活。", row: 0, width: 0.9),
+                                  line("也再次感谢各位亲朋好友的光临。", row: 1, width: 0.5)])
+        #expect(result.count == 1)
+    }
+
+    @Test func aClosingQuoteAfterTheSentenceEndStillEndsIt() {
+        let result = joiner.join([line("他说：“我们走吧。”", row: 0, width: 0.3), line("第二段的第一行文字比较长", row: 1, width: 0.9),
+                                  line("占满一整行文字的宽度了", row: 2, width: 0.9)])
+        #expect(result.count == 2)
+    }
+
     @Test func neverJoinsARejectedPassage() {
         let logo = line("淘", row: 1, rejection: .pictureLike)
         let result = joiner.join([line("今天", row: 0), logo, line("明天", row: 2)])
