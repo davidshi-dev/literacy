@@ -16,13 +16,15 @@ public struct SimplifiedChinese: LearningLanguage {
     /// (008-recognition-quality research R1).
     public let minimumRecognitionConfidence: Float = 0.3
     public let segmenter: any WordSegmenting
+    private let dictionary: DictionaryLookup
 
     public init(dictionary: DictionaryLookup) {
+        self.dictionary = dictionary
         segmenter = Segmenter(dictionary: dictionary)
     }
 
-    public static func bundled() throws -> SimplifiedChinese {
-        SimplifiedChinese(dictionary: try CEDICTDictionary.bundled())
+    public init(dictionaryAt url: URL) throws {
+        self.init(dictionary: try CEDICTDictionary(url: url))
     }
 
     public func containsLearnableText(_ text: String) -> Bool {
@@ -41,6 +43,10 @@ public struct SimplifiedChinese: LearningLanguage {
         return words[0].readings.first?.definitions.first
     }
 
+    public func words(meaning: String, limit: Int) -> [WordToken] {
+        dictionary.words(meaning: meaning, limit: limit)
+    }
+
     /// Characters, toneless pinyin, or a definition (case-insensitive).
     public func matches(query: String, text: String, readings: [Reading]) -> Bool {
         let plain = Pinyin.plain(query)
@@ -53,6 +59,15 @@ public struct SimplifiedChinese: LearningLanguage {
 }
 
 extension SimplifiedChinese {
+    public var typesByReading: Bool { true }
+
+    private static let punctuation = [",": "，", ".": "。", "?": "？", "!": "！", ";": "；", ":": "：", "(": "（", ")": "）"]
+
+    public func punctuation(for key: String) -> String? { Self.punctuation[key] }
+
+    /// Han text is written without spaces, so wrapped lines join with none (008-recognition-quality FR-032).
+    public var lineSeparator: String { "" }
+
     /// Word-grouped pinyin: "你好，世界！" → "nǐhǎo， shìjiè！".
     public func sentenceReading(of text: String, words: [WordToken]) -> String? {
         Pinyin.sentence(text, words: words)

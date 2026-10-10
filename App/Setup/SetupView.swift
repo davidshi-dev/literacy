@@ -10,6 +10,9 @@ struct SetupView: View {
     @AppStorage("setup.shortcutCreated") private var shortcutCreated = false
     @AppStorage("setup.triggerAssigned") private var triggerAssigned = false
     @State private var packInstalled = false
+    @State private var keyboardEnabled = KeyboardStatus.isEnabled
+    @AppStorage(KeyboardSettingsStore.hapticsKey, store: AppGroup.defaults) private var keyHaptics = true
+    @Environment(\.scenePhase) private var scenePhase
     @State private var benchmark = ""
     @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.openURL) private var openURL
@@ -25,7 +28,7 @@ struct SetupView: View {
                 }
                 Section {
                     step(done: shortcutCreated, title: "1. Create the “Translate Screen” shortcut") {
-                        Text("In Shortcuts, tap +, add **Take Screenshot**, then add literacy's **Translate Screenshot** and set its Screenshot to the result of the first action. Name it “Translate Screen”.")
+                        Text("In Shortcuts, tap +, add **Take Screenshot**, then add Literacy's **Translate Screenshot** and set its Screenshot to the result of the first action. Name it “Translate Screen”.")
                         Button("Open Shortcuts") { openURL(URL(string: "shortcuts://")!) }
                         Toggle("I've created it", isOn: $shortcutCreated)
                     }
@@ -37,6 +40,13 @@ struct SetupView: View {
                     step(done: packInstalled, title: "3. Download the \(languages.pairName) language pack") {
                         Text("Translation runs on your iPhone, so it needs this language pack. Without it you'll see the original text only.")
                         LanguagePackRow(languages: languages, installed: $packInstalled)
+                    }
+                    step(done: keyboardEnabled, title: "4. Add the Chinese (Simplified) keyboard") {
+                        Text("Type pinyin to write \(languages.learningName); hold the space bar to look a word up by its \(languages.nativeName) meaning. Settings → General → Keyboard → Keyboards → Add New Keyboard → Chinese (Simplified), then open it and turn on **Allow Full Access**.")
+                        Text("Full Access is required: the keyboard uses it to save the words you insert into your To Learn list and to read your language settings. Nothing you type leaves your iPhone.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Toggle("Haptic feedback when typing", isOn: $keyHaptics)
+                        Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }
                 if debugMode {
@@ -51,7 +61,10 @@ struct SetupView: View {
                 }
                 }
             }
-            .navigationTitle("Set up literacy")
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { keyboardEnabled = KeyboardStatus.isEnabled }
+            }
+            .navigationTitle("Set up Literacy")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) }
             }

@@ -28,6 +28,8 @@ final class CaptureRouter {
     }
 
     private(set) var state: State = .none
+    /// The words a closed capture asked To Learn to show alone (001 FR-060); nil shows the whole list.
+    private(set) var listWords: [String]?
 
     func openCamera() {
         state = .camera
@@ -35,6 +37,7 @@ final class CaptureRouter {
 
     func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay") {
         let received = ContinuousClock.now
+        listWords = nil
         guard let image = UprightImage.make(from: imageData) else {
             state = .unreadable
             return
@@ -43,12 +46,15 @@ final class CaptureRouter {
                                  receivedAt: received, mode: mode))
     }
 
-    /// Shows a capture that is already running or done, e.g. from the card's "Open in literacy".
+    /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
     func show(_ session: CaptureSession) {
+        listWords = nil
         state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
     }
 
-    func close() {
+    /// Closes the capture; `showing` opens To Learn with only these words.
+    func close(showing words: [String]? = nil) {
+        listWords = words
         state = .none
     }
 }

@@ -1,0 +1,92 @@
+import Foundation
+import SwiftData
+
+/// The store work that touches many rows, run on its own context off the main actor
+/// (001-screenshot-translate-and-capture FR-046, FR-049): collecting a capture and looking up stored translations.
+@ModelActor
+actor StoreWorker {
+    /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
+    private(set) var fetches = 0
+
+    /// See `VocabularyStore.collect`. Existing words and already-stored passages are each read in one query.
+    func collect(_ occasions: [NewOccasion], language: any LearningLanguage, native: String) throws -> CollectionSummary {
+        let languageID = language.id
+        let fresh = occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
+        let ids = fresh.map(\.0.id)
+        let knownIDs = Set(try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) }),
+                                     only: [\.id]).map(\.id))
+        fetches += 1
+        var storedTexts = try modelContext.storedTexts(fresh.map(\.0.text), language: languageID, native: native)
+        let wordTexts = Set(fresh.flatMap { $0.1.map(\.text) })
+        var entries = Dictionary(uniqueKeysWithValues: try fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == languageID && $0.nativeRaw == native && wordTexts.contains($0.text)
+        })).map { ($0.text, $0) })
+
+        var touched = Set<String>()
+        var created = Set<String>()
+        // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
+        for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
+            let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
+                                    cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
+            modelContext.insert(occasion)
+            storedTexts.insert(new.text)
+            var linked = Set<String>()
+            for word in words where linked.insert(word.text).inserted {
+                let entry: VocabEntry
+                if let existing = entries[word.text] {
+                    entry = existing
+                } else {
+                    entry = VocabEntry(language: languageID, native: native, text: word.text,
+                                       readings: word.readings, createdAt: new.capturedAt)
+                    modelContext.insert(entry)
+                    entries[word.text] = entry
+                    created.insert(word.text)
+                }
+                modelContext.link(entry, occasion)
+                touched.insert(word.text)
+            }
+        }
+        try modelContext.save()
+        return CollectionSummary(wordTexts: touched, newTexts: created)
+    }
+
+    /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation only.
+    func translations(forPassages texts: [String], language: String, native: String) throws -> [String: String] {
+        let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
+            occasion.translation != nil && texts.contains(occasion.text)
+                && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
+        })
+        var found: [String: String] = [:]
+        for occasion in try fetch(descriptor, only: [\.text, \.translation]) {
+            if let translation = occasion.translation { found[occasion.text] = translation }
+        }
+        return found
+    }
+
+    private func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>,
+                                           only properties: [PartialKeyPath<T>] = []) throws -> [T] {
+        var descriptor = descriptor
+        if !properties.isEmpty { descriptor.propertiesToFetch = properties }
+        fetches += 1
+        return try modelContext.fetch(descriptor)
+    }
+}
+
+extension ModelContext {
+    /// Which of `texts` are already stored as a passage of the list for `language` → `native`: one query,
+    /// reading only each sighting's text.
+    func storedTexts(_ texts: [String], language: String, native: String) throws -> Set<String> {
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
+            texts.contains(occasion.text)
+                && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
+        })
+        descriptor.propertiesToFetch = [\.text]
+        return Set(try fetch(descriptor).map(\.text))
+    }
+
+    /// Adds a sighting of `entry` in `occasion` from the occasion's side, so the word's other sightings are not loaded.
+    func link(_ entry: VocabEntry, _ occasion: Occasion) {
+        occasion.entries.append(entry)
+        entry.sightingCount += 1
+    }
+}

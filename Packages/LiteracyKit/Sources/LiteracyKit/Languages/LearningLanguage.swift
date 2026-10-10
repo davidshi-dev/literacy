@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// Splits text into dictionary words and applies the user's merge/split corrections.
 public protocol WordSegmenting: Sendable {
@@ -46,9 +47,40 @@ public protocol LearningLanguage: Sendable {
     /// A short translation of `text` from the dictionary, when it is exactly one dictionary word and
     /// the definitions are written in `native` (001-screenshot-translate-and-capture FR-042); else nil.
     func gloss(for text: String, native: Locale.Language) -> String?
+    /// Words of this language whose definitions match `meaning` (written in `definitionLanguage`),
+    /// best first, at most `limit` (004-keyboard-translate-and-capture FR-006, FR-007).
+    func words(meaning: String, limit: Int) -> [WordToken]
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?
+    /// Whether the language can be typed by its reading aid (pinyin for Chinese), so the keyboard opens
+    /// in typing mode (004-keyboard-translate-and-capture FR-039).
+    var typesByReading: Bool { get }
+    /// The language's mark for a punctuation key on the keyboard (`，` for `,`), or nil to insert the key
+    /// as it is (FR-045).
+    func punctuation(for key: String) -> String?
+    /// Between the text of two lines of one paragraph: empty for a language written without spaces
+    /// (008-recognition-quality FR-032).
+    var lineSeparator: String { get }
+    /// `text` split into its sentences, in order, each with its closing punctuation
+    /// (008-recognition-quality FR-035).
+    func sentences(in text: String) -> [String]
+}
+
+extension LearningLanguage {
+    public var typesByReading: Bool { false }
+    public func punctuation(for key: String) -> String? { nil }
+
+    public var lineSeparator: String { " " }
+
+    public func sentences(in text: String) -> [String] {
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        tokenizer.setLanguage(NLLanguage(locale.languageCode?.identifier ?? "und"))
+        return tokenizer.tokens(for: text.startIndex..<text.endIndex)
+            .map { String(text[$0]).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
 }
 
 /// The languages the app can teach.
@@ -58,9 +90,10 @@ public enum LearningLanguages {
     public static let supported = ["zh-Hans"]
     public static let defaultID = "zh-Hans"
 
-    public static func load(_ id: String) throws -> any LearningLanguage {
+    /// `dictionary` is the bundled database file (`DictionaryFile`, `BundledDictionary`).
+    public static func load(_ id: String, dictionary: URL) throws -> any LearningLanguage {
         switch id {
-        case "zh-Hans": try SimplifiedChinese.bundled()
+        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary)
         default: throw Error.unsupported(id)
         }
     }

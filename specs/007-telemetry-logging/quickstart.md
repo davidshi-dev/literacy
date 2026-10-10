@@ -19,3 +19,5 @@ nothing.
 | D9 | Sim | Debug mode off: no timing line, no benchmark in Setup. On: both appear; run the benchmark and pull | Benchmark in telemetry | FR-014 | Open |
 | D10 | Phone | Over ~20 captures with the pack installed | No download banner; any `downloadable` availability note still has translate `succeeded` | FR-001 | Open |
 | D11 | Phone | A week of use | Every capture and error present; a problem diagnosable from the pull in < 5 minutes | SC-001, SC-002 | Open |
+| D12 | Phone | With ~700 stored events, tap Report | The form opens at once; reading the 10 newest events ≤ 50 ms (debug timing) | FR-023, SC-012 | Open |
+| D13 | Phone | Pull telemetry after ~30 captures with the re-read on | Every step has a duration; each event has the first-shown time; the re-read's per-passage numbers show attempted, changed and refused counts and no text | FR-024, FR-025 | Open |

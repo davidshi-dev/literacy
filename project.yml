@@ -20,7 +20,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Personal Team for now; switch to the paid team's ID once the membership activates.
+    # Paid Developer Program team (the former Personal Team, upgraded; same ID).
     DEVELOPMENT_TEAM: K662XDDHN2
 
 targets:
@@ -31,30 +31,67 @@ targets:
       - App
     dependencies:
       - package: LiteracyKit
-    # App Groups need a paid Developer Program team. While signing with the Personal Team the
-    # entitlement is left out and the app keeps its To Learn store in its own container
-    # (AppServices falls back automatically). Restore once the paid team is active:
-    # entitlements:
-    #   path: App/Resources/Literacy.entitlements
-    #   properties:
-    #     com.apple.security.application-groups:
-    #       - group.com.davidshi.literacy
+      - target: LiteracyKeyboard
+    entitlements:
+      path: App/Resources/Literacy.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Resources/Info.plist
       properties:
-        CFBundleDisplayName: literacy
+        CFBundleDisplayName: Literacy
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        LiteracyAppGroup: group.com.davidshi.literacy
         NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
+
+  LiteracyKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard
+    dependencies:
+      - package: LiteracyKit
+      - package: LiteracyKit
+        product: LiteracyDictionary
+      - package: LiteracyKit
+        product: KeyboardKit
+      - package: LiteracyKit
+        product: KeyboardCommon
+      - package: LiteracyKit
+        product: RimeEngine
+    entitlements:
+      path: Keyboard/LiteracyKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.keyboard
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Chinese (Simplified)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrimaryLanguage: zh-Hans
+            RequestsOpenAccess: true
 
   LiteracyUITests:
     type: bundle.ui-testing

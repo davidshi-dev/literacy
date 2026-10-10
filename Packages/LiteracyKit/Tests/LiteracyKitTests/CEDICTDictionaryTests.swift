@@ -45,3 +45,20 @@ struct CEDICTDictionaryTests {
         #expect(CEDICTDictionary.ranked([surname, common]) == [common, surname])
     }
 }
+
+extension CEDICTDictionaryTests {
+    @Test func sharedStatementsAnswerConcurrentLookupsCorrectly() async {
+        let dictionary = self.dictionary
+        let ok = await withTaskGroup(of: Bool.self) { group in
+            for i in 0..<200 {
+                group.addTask {
+                    i.isMultiple(of: 2)
+                        ? dictionary.readings(for: "天气").first?.pinyin == "tiān qì"
+                        : !dictionary.contains("不存在的词语") && dictionary.contains("今天")
+                }
+            }
+            return await group.reduce(true) { $0 && $1 }
+        }
+        #expect(ok)
+    }
+}

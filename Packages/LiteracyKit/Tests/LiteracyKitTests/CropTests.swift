@@ -12,6 +12,11 @@ struct CropTests {
         return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
     }
 
+    /// 008-recognition-quality FR-030: the margin is 12 px, for the re-read crop and the stored crop.
+    @Test func paddingIs12Pixels() {
+        #expect(Crop.padding == 12)
+    }
+
     @Test func cropsBoxWithPaddingAsJPEG() throws {
         // 200×50 px box at (100, 100) px.
         let box = CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025)
@@ -38,14 +43,14 @@ struct CropTests {
     @Test func scalesLargeCropsToMaxLongSide() throws {
         let crop = try decode(Crop.jpeg(from: image, box: CGRect(x: 0, y: 0, width: 1, height: 0.25)))
         #expect(max(crop.width, crop.height) == Crop.maxLongSide)
-        #expect(crop.height == 314)   // 1000×(500 + 24 bottom padding) → 600×314
+        #expect(crop.height == 307)   // 1000×(500 + 12 bottom padding) → 600×307
     }
 
     @Test func thumbnailShrinksACropAndKeepsItsShape() throws {
         let crop = try Crop.jpeg(from: image, box: CGRect(x: 0, y: 0, width: 1, height: 0.25))
         let thumbnail = try decode(try #require(Crop.thumbnail(crop, maxLongSide: 300)))
         #expect(thumbnail.width == 300)
-        #expect(thumbnail.height == 157)
+        #expect(thumbnail.height == 154)
     }
 
     @Test func thumbnailLeavesSmallCropsAtTheirSize() throws {

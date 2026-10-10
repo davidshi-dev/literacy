@@ -16,10 +16,36 @@ screen or the sighting's crop (R6, R9). On the Mac, a backtest in the test targe
 pulled word report per its kind (R7) and compares with the last run's results to flag regressions
 (R8).
 
-**Re-read.** After the first read and the filter, the recognizer reads each kept, not fully
-confident passage again from a padded crop of its box and keeps the new text only if a pure rule
-accepts it (R10). Reads run in a task group. The pipeline runs the re-read as its own telemetry
-step. The backtest calls the same methods, so a replay matches a capture.
+**Re-read.** The pipeline yields the recognized passages first and starts translation. Beside it,
+the recognizer reads each kept, not fully confident passage with learning-language text again from a 12 px-padded crop of its box, in a task group of at most 4, and
+a pure rule accepts or keeps the first text (R10). An accepted change reaches the session as a later
+update: the passage's translation is cleared and redone, and once collection has finished the
+session calls `VocabularyStore.replaceText` (as a word report does) unless the owner has touched
+the passage. The pipeline records the re-read as its own telemetry step. The backtest calls the same
+methods, so a replay matches a capture.
+
+**Paragraphs.** After the picture filter, a pure `ParagraphJoiner` joins the kept lines of one
+paragraph into one passage inside `VisionTextRecognizer.passages`, so everything downstream (first
+render, translation, collection, card, overlay, re-read, backtest) sees paragraphs and nothing else
+changes. A line's follower is the nearest kept line below it that passes the FR-031 test (similar
+height, same left or right edge, small gap), found among all kept lines rather than the next in
+screen order, so side-by-side columns never interleave; lines chain into groups (R11). The joined
+passage has the lines' text in reading order joined by the language's line separator (FR-032), the
+union box, the lowest confidence (so the re-read still checks it) and the tallest line's relative
+height. The re-read already reads a crop's lines in reading order; it uses the same separator.
+
+**Sightings per sentence (FR-035).** `Collector` splits a joined passage with the language's
+`sentences(in:)` (default: the system sentence tokenizer for the language's locale) and makes one
+`NewOccasion` per sentence, each with its own id, words and reading and one shared crop of the
+paragraph's box (encoded once). `CaptureSession` keeps the passage → occasion ids map. A one-sentence
+passage behaves as today. For a longer one, after the paragraph's translation is shown the session
+translates the sentences that have no stored translation, at most 4 at a time, and saves each with
+`setTranslations`; nothing waits for them. A re-read that changes a multi-sentence passage removes its
+sightings of changed sentences and collects the new ones, keeping unchanged sentences (compared by text)
+with their words and translations (FR-028); a one-sentence passage keeps `replaceText`. Before translating
+a paragraph, the pipeline looks up its sentences in the stored translations (one query per capture, with
+the existing lookup, FR-041): all found → their join is the translation, no call; some found → those
+are not translated again.
 
 ## Kit responsibilities
 
@@ -27,7 +53,11 @@ step. The backtest calls the same methods, so a replay matches a capture.
   every line box on the screen; tested without Vision.
 - `Passage` gains confidence, relative height and an optional rejection; `LearningLanguage` gains
   its minimum recognition confidence.
-- `VisionTextRecognizer` returns kept and rejected passages in screen order, and re-reads.
+- `ParagraphJoiner` (pure, new): groups kept passages into paragraphs and joins them (FR-031–FR-034);
+  tested without Vision.
+- `LearningLanguage` gains `sentences(in:)` and `lineSeparator` (default one space; empty for Simplified Chinese); the separator is used by
+  the joiner and `PassageReread.reading`, the sentence split by `Collector`.
+- `VisionTextRecognizer` returns kept (joined) and rejected passages in screen order, and re-reads.
 - `CapturePipeline` translates kept passages only, runs the re-read step, and reports "no learnable
   text" only when there are no passages at all.
 - `CaptureSession` collects kept passages only, accepts a tapped rejected passage (translate,
@@ -46,21 +76,22 @@ step. The backtest calls the same methods, so a replay matches a capture.
 | II Apple frameworks first | ✅ Vision only. Custom classifier rejected (R4). |
 | III LiteracyKit | ✅ Filter, pipeline, session, telemetry, reporter and store changes in the kit; `App/` only draws outlines and forms and forwards taps. |
 | IV Test-first | ✅ Filter, pipeline, session, reporter and re-read rule test-first; device checks in `quickstart.md`. |
-| V Simplicity | ✅ One filter type, one session method, one reporter; the backtest lives in the test target. |
+| V Simplicity | ✅ One filter type, one session method, one reporter; the backtest lives in the test target. One joiner, no new passage type or setting. |
+| VI Fewest Taps | ✅ A paragraph is one tap target and one word sheet entry instead of several. |
 
 ## Layout
 
 ```text
 Packages/LiteracyKit/Sources/LiteracyKit/
-  Recognition/   Passage, PictureFilter (new), PassageReread (new), VisionTextRecognizer, CapturePipeline
-  Languages/     LearningLanguage, SimplifiedChinese
+  Recognition/   Passage, PictureFilter (new), PassageReread (new), ParagraphJoiner (new), VisionTextRecognizer, CapturePipeline
+  Languages/     LearningLanguage (lineSeparator), SimplifiedChinese
   Capture/       CaptureSession
   Telemetry/     TelemetryEvent (PassageRecord, reread step), CaptureTelemetry
   Feedback/      FeedbackStore (kind word), WordReport (new), WordReporter (new)
   Vocabulary/    VocabularyStore
   Imaging/       Crop (shared padded region)
 Packages/LiteracyKit/Tests/LiteracyKitTests/
-  PictureFilterTests, PassageRereadTests, WordReporterTests, BacktestTests (new); Support/Backtest.swift
+  PictureFilterTests, ParagraphJoinerTests (new), PassageRereadTests, WordReporterTests, BacktestTests (new); Support/Backtest.swift
   ReferenceSetTests (+ `pictures`), and the recognizer, pipeline, session, telemetry, store tests
 App/
   Overlay/TranslatedScreenView         outlines, tap to accept, debug label
@@ -71,6 +102,16 @@ tools/backlog.py                       skips kind "word"
 ```
 
 ## Open items
+
+- The R11 join thresholds are starting values; D22 and the reference set tune them (SC-016). Tightly
+  stacked separate items may join.
+- A paragraph's re-read crop is larger, so its Vision request may take longer than a line's; the cap of
+  4 and SC-013 still apply and D19 is re-run with paragraphs.
+- A paragraph partly found in the store is still translated as a whole when any sentence is missing,
+  so the stored ones are only skipped in the background sentence pass; measure in D23.
+- The overlay and card must lay a translation out in a box much taller than a line; checked in D22.
+- `ReferenceSetTests` and the backtest compare by "contains" text; check that joined passages keep
+  SC-002 and the cases passing.
 
 - SC-001 and SC-002 can't be measured until the owner adds reference screenshots (R3).
 - SC-012 needs misread cases that have a full screen; only word reports filed from a capture

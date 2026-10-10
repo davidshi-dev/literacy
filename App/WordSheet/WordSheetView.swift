@@ -11,7 +11,7 @@ struct WordSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
 
-    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: Data?) {
+    init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?) {
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services,
                                                     translatedView: translatedView))
         languages = services.languages
@@ -42,13 +42,14 @@ struct WordSheetView: View {
                                     report = model.reportDraft(for: token)
                                 }
                                 .tint(.red)
-                                if model.canCorrect {
-                                    if token.text.count > 1 {
-                                        Button("Split") { model.split(at: index) }.tint(.orange)
-                                    }
-                                    if index < model.tokens.count - 1 {
-                                        Button("Merge ↓") { model.merge(at: index) }.tint(.indigo)
-                                    }
+                                // Visible but disabled, with the reason, until collection finishes (FR-055).
+                                if token.text.count > 1 {
+                                    Button(model.canCorrect ? "Split" : "Split (still collecting)") { model.split(at: index) }
+                                        .tint(.orange).disabled(!model.canCorrect)
+                                }
+                                if index < model.tokens.count - 1 {
+                                    Button(model.canCorrect ? "Merge ↓" : "Merge (still collecting)") { model.merge(at: index) }
+                                        .tint(.indigo).disabled(!model.canCorrect)
                                 }
                             }
                     }
@@ -66,7 +67,7 @@ struct WordSheetView: View {
             .onChange(of: model.canCorrect) { model.refresh() }
             .sheet(item: $report) { draft in
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
-                    model.file(checked, occasion: draft.occasion, image: image)
+                    Task { await model.file(checked, occasion: draft.occasion, image: image) }
                 }
             }
             .navigationTitle("Words")

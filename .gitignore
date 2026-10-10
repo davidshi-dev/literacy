@@ -17,3 +17,5 @@ backlog/inbox/
 
 # xcodebuild -derivedDataPath output
 build/
+# ...but not the keyboard's prebuilt pinyin tables, which librime reads from a folder named build
+!Packages/LiteracyKit/Sources/RimeEngine/Resources/rime/build/

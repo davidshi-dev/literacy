@@ -26,4 +26,14 @@ struct TranslationTests {
         #expect(results[a.id]?.lowercased().contains("weather") == true)
         #expect(results.count == 2)
     }
+
+    /// The keyboard's direction: native → learning. Skipped unless the pack is installed.
+    @Test func translatesATypedPhraseIntoTheLearningLanguage() async throws {
+        let translator = AppleTranslator(source: Locale.Language(identifier: "en"),
+                                         target: Locale.Language(identifier: "zh-Hans"),
+                                         sampleText: "hello")
+        guard await translator.availability() == .installed else { return }
+        let text = try await translator.translate("Where is the train station?")
+        #expect(text.contains("火车站"))
+    }
 }

@@ -35,11 +35,11 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV2.WordEntry
-public typealias Occasion = SchemaV2.Occasion
+public typealias VocabEntry = SchemaV3.WordEntry
+public typealias Occasion = SchemaV3.Occasion
 
-public enum SchemaV2: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(2, 0, 0)
+public enum SchemaV3: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(3, 0, 0)
     public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self] }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
@@ -90,12 +90,15 @@ public enum SchemaV2: VersionedSchema {
     /// One time something was seen (a passage) or typed; shared by every word in it.
     @Model
     public final class Occasion {
+        #Index<Occasion>([\.text])
+
         @Attribute(.unique) public private(set) var id: UUID
         public internal(set) var text: String
         /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for older sightings
         /// and for languages without a separate reading.
         public internal(set) var reading: String?
-        /// The passage in the list's native language, recorded once translation finishes.
+        /// The passage in the list's native language, recorded once translation finishes; for a keyboard
+        /// sighting, the native-language text the user typed.
         public internal(set) var translation: String?
         /// Small crop of the passage area; nil for keyboard occasions (004-keyboard-translate-and-capture).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
@@ -105,11 +108,12 @@ public enum SchemaV2: VersionedSchema {
 
         public var origin: CaptureOrigin { CaptureOrigin(rawValue: originRaw) ?? .screenshot }
 
-        init(id: UUID, text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
-             capturedAt: Date) {
+        init(id: UUID, text: String, reading: String? = nil, translation: String? = nil, cropJPEG: Data?,
+             origin: CaptureOrigin, capturedAt: Date) {
             self.id = id
             self.text = text
             self.reading = reading
+            self.translation = translation
             self.cropJPEG = cropJPEG
             self.originRaw = origin.rawValue
             self.capturedAt = capturedAt
@@ -122,16 +126,18 @@ public struct NewOccasion: Sendable {
     public let id: UUID
     public let text: String
     public let reading: String?
+    public let translation: String?
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
     public let capturedAt: Date
     public let words: [WordToken]
 
-    public init(id: UUID = UUID(), text: String, reading: String? = nil, cropJPEG: Data?, origin: CaptureOrigin,
-                capturedAt: Date = .now, words: [WordToken]) {
+    public init(id: UUID = UUID(), text: String, reading: String? = nil, translation: String? = nil, cropJPEG: Data?,
+                origin: CaptureOrigin, capturedAt: Date = .now, words: [WordToken]) {
         self.id = id
         self.text = text
         self.reading = reading
+        self.translation = translation
         self.cropJPEG = cropJPEG
         self.origin = origin
         self.capturedAt = capturedAt
@@ -139,15 +145,27 @@ public struct NewOccasion: Sendable {
     }
 }
 
+/// What a collection touched, as word texts so a list can be filtered to them (001 FR-060). The counts
+/// are derived, so merging two summaries by union never counts a word twice.
 public struct CollectionSummary: Equatable, Sendable {
-    /// Distinct words collected.
-    public let words: Int
-    /// Entries created.
-    public let new: Int
+    /// Every distinct word the collection linked to a sighting.
+    public let wordTexts: Set<String>
+    /// The words of `wordTexts` that had no entry before.
+    public let newTexts: Set<String>
 
-    public init(words: Int, new: Int) {
-        self.words = words
-        self.new = new
+    /// Distinct words collected.
+    public var words: Int { wordTexts.count }
+    /// Entries created.
+    public var new: Int { newTexts.count }
+
+    public init(wordTexts: Set<String>, newTexts: Set<String>) {
+        self.wordTexts = wordTexts
+        self.newTexts = newTexts
+    }
+
+    /// Both collections' words together; a word in both counts once, and is new if either created it.
+    public func merged(with other: CollectionSummary) -> CollectionSummary {
+        CollectionSummary(wordTexts: wordTexts.union(other.wordTexts), newTexts: newTexts.union(other.newTexts))
     }
 }
 
@@ -156,4 +174,10 @@ public enum EntrySort: Sendable {
     case newest
     /// By sighting count, highest first.
     case mostSeen
+}
+
+/// V2 -> V3 only adds an index on `Occasion.text`, so every entry and sighting carries over untouched.
+enum VocabularyMigration: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self)] }
 }

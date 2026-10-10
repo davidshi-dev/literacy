@@ -5,6 +5,9 @@ optional, so older events still decode.
 
 ## Passage (transient, LiteracyKit) — changed
 
+A passage is a line, or the joined lines of one paragraph (FR-031): `text` is the lines' text in reading order,
+`boundingBox` covers them all, `confidence` is the lowest of the lines', `relativeHeight` the tallest line's.
+
 | Field | Type | Notes |
 |---|---|---|
 | `confidence` | `Float` | Vision's observation confidence (FR-001). Default 1. |
@@ -41,7 +44,7 @@ One per recognized learnable passage, in screen order. No text (007 FR-005).
 ## State rules
 
 - Recognized → kept | rejected(reason). Rejected → kept (tap, one capture only). No other moves.
-- `recognize.done` stays the count of learnable passages, kept + rejected, so 007's
+- `recognize.done` stays the count of learnable passages (a paragraph counts once), kept + rejected, so 007's
   `noLearnableText` still means "nothing to show at all".
 - `translate.total` and the collected occasions count kept passages only; a tap adds one.
 

@@ -15,12 +15,26 @@ struct LiteracyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(services: services, router: router)
-                .modelContainer(services.store.container)
-                #if DEBUG
-                .onAppear(perform: loadDebugCapture)
-                #endif
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains(KeyboardTestHost.launchArgument) {
+                KeyboardTestHost()
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
+    }
+}
+
+extension LiteracyApp {
+    private var root: some View {
+        RootView(services: services, router: router)
+            .modelContainer(services.store.container)
+            #if DEBUG
+            .onAppear(perform: loadDebugCapture)
+            #endif
     }
 }
 
@@ -74,21 +88,30 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if let error = services.storeError {
+            StoreRecoveryView(error: error, retry: services.retryStore)
+        } else {
+            capture
+        }
+    }
+
+    @ViewBuilder private var capture: some View {
         switch router.state {
         case .showing(let capture):
-            TranslatedScreenView(capture: capture, services: services, onClose: router.close)
+            TranslatedScreenView(capture: capture, services: services,
+                                 onClose: { router.close() }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
             ContentUnavailableView {
                 Label("Couldn't read that screenshot", systemImage: "photo.badge.exclamationmark")
             } actions: {
-                Button("Close", action: router.close)
+                Button("Close") { router.close() }
             }
         case .camera:
-            CameraView(model: camera, onClose: router.close)
+            CameraView(model: camera, onClose: { router.close() })
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
-            ToLearnListView(services: services)
+            ToLearnListView(services: services, captureWords: router.listWords)
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: false) }
         }
     }
@@ -102,5 +125,28 @@ struct RootView: View {
                 router.present(imageData: data, origin: .viewing, mode: "camera")
             }
         }
+    }
+}
+
+/// Shown when the To Learn list can't be opened at launch (001-screenshot-translate-and-capture FR-056). Nothing here deletes, resets or
+/// recreates the list; Retry opens it again and the report carries only the error text.
+struct StoreRecoveryView: View {
+    let error: String
+    let retry: () -> Void
+    @State private var draft: ReportDraft?
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Can't open your To Learn list", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text("Your words are still on this iPhone and nothing has been changed. Try again, or send a report.")
+        } actions: {
+            Button("Retry", action: retry).buttonStyle(.borderedProminent)
+            Button("Send a report") {
+                draft = ReportDraft(screen: "Launch: To Learn list", translatedView: nil, content: nil,
+                                    description: "The To Learn list couldn't be opened: \(error)")
+            }
+        }
+        .sheet(item: $draft) { ReportView(draft: $0) }
     }
 }
