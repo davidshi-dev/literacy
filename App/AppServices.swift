@@ -16,13 +16,14 @@ final class AppServices {
     private(set) var storeError: String?
     let languages: LanguageSettings
     /// Speaks words and passages in the learning language (010-speak-words).
-    let speaker = Speaker(synthesizer: SystemSpeechSynthesizer())
+    let speaker = Speaker(synthesizer: AppServices.synthesizer)
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use (001 FR-043).
     /// Rebuilt when the language pair changes, so it applies to the next screenshot (005-language-selection FR-007).
     var pipeline: CapturePipeline {
         if let built, built.pair == languages.pair { return built.pipeline }
-        let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store)
+        let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store,
+                                       engine: Self.testEngine)
         built = (languages.pair, pipeline)
         return pipeline
     }
@@ -51,7 +52,7 @@ final class AppServices {
         }
         warmUp()
         Task { [languages] in
-            await languages.resetNativeIfUnsupported(catalog: SystemTranslationCatalog())
+            await languages.resetNativeIfUnsupported(catalog: Self.catalog)
         }
     }
 
@@ -82,6 +83,31 @@ final class AppServices {
             return try VocabularyStore.local(at: legacy)
         }
         return try VocabularyStore.shared(appGroupID: AppGroup.id)
+    }
+
+    /// The system's speech, or the UI tests' stand-in for it.
+    private static var synthesizer: any SpeechSynthesizing {
+        #if DEBUG
+        if let fake = UITestProfile.synthesizer { return fake }
+        #endif
+        return SystemSpeechSynthesizer()
+    }
+
+    /// Which languages can be translated: the system's, or the UI tests' list (the simulator reports none).
+    static var catalog: any TranslationCatalog {
+        #if DEBUG
+        if let fake = UITestProfile.catalog { return fake }
+        #endif
+        return SystemTranslationCatalog()
+    }
+
+    /// The UI tests' translator in place of Apple Translation; nil in a normal run and in release builds.
+    private static var testEngine: PassageTranslating? {
+        #if DEBUG
+        UITestProfile.translator
+        #else
+        nil
+        #endif
     }
 
     private static func standIn() -> VocabularyStore {

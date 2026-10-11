@@ -9,6 +9,9 @@ struct LiteracyApp: App {
     @State private var router = CaptureRouter.shared
 
     init() {
+        #if DEBUG
+        UITestProfile.applyLaunchArguments()
+        #endif
         // Reports already copied to the Mac: drop their screen images (constitution I).
         try? FeedbackStore.app.applyPulledManifest()
     }

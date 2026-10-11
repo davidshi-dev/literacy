@@ -1,6 +1,6 @@
 # Checklist
 
-**Sim** checks run with `tools/simulator_checks.sh` (simulator set to Chinese); **Phone** checks need translation
+**Sim** checks run with `tools/test.sh sim` (docs/testing.md); **Phone** rows are advisory and need translation
 packs, airplane mode or a week of use. Unit tests cover FR-001, FR-002, FR-005, FR-006, FR-007a, FR-011, SC-004.
 
 | # | Where | Check | Expected | Covers | Result |

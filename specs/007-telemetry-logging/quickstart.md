@@ -1,6 +1,6 @@
 # Checklist
 
-**Sim** checks run with `tools/simulator_checks.sh` (simulator set to Chinese); **Phone** checks need real timing, airplane mode
+**Sim** checks run with `tools/test.sh sim` (docs/testing.md); **Phone** rows are advisory and need real timing, airplane mode
 or a week of use. Unit tests (`TelemetryStoreTests`, `CaptureSessionTests`) cover FR-001–FR-003, FR-005, FR-007,
 FR-010, FR-011, FR-013, SC-004. Content check for FR-005:
 `grep -n "Passage\|CGImage" Packages/LiteracyKit/Sources/LiteracyKit/Telemetry/*.swift` should match

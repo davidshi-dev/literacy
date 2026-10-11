@@ -1,6 +1,14 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.5.0 → 5.0.0, 2026-10-12, owner-approved, test-speed)
+- Principle IV: no behaviour is verified only on a physical iPhone. What the simulator lacks is stood in
+  for behind the protocol the code depends on (docs/testing.md); the manual device checklist is
+  advisory, never a condition of done. Development Workflow: done = unit tests and simulator flows
+  pass from the command line (`tools/test.sh`).
+- Templates: speckit-specify's "Checks run where they can" updated. Specs' open Phone rows no longer
+  gate; each gets a Unit/Sim check when its spec is next touched.
+
 Sync Impact Report (4.4.0 → 4.5.0, 2026-10-07, owner-approved, 004-keyboard-translate-and-capture)
 - Principle I: the keyboard also keeps learned choices: the text a user chose from the pinyin
   candidates and the letters typed for it, with a count and last-used time. It exists only to rank
@@ -112,12 +120,16 @@ dictionary; one library keeps them consistent.
 
 - LiteracyKit code MUST be written test-first: failing test → implementation → refactor.
 - LiteracyKit tests MUST run from the command line without a device.
-- Behaviour that cannot be unit-tested (Shortcuts trigger, language-pack download, overlay
-  layout) MUST have a written manual verification checklist in the feature's plan, executed
-  on a physical iPhone before the feature is called done.
+- Every behaviour MUST be checkable without a physical iPhone: by a unit test, or by a simulator
+  flow (`tools/test.sh`). An OS service the simulator lacks (Apple Translation, voices, the Action
+  button's screenshot) MUST sit behind a protocol the code depends on, with a stand-in the app's
+  DEBUG builds can select (`App/Testing/UITestProfile.swift`). The thin adapter to the real service
+  is the only code left unchecked.
+- A manual phone checklist MAY exist for what only a person can judge (feel, haptics, translation
+  quality). It is advisory: never a condition of done, and never reported as passed unless run.
 
-Rationale: the pipeline's correctness lives in the core; device-only behaviour still needs an
-explicit, repeatable check rather than an assumption.
+Rationale: a check that needs the phone is run rarely, late and by one person, so regressions hide
+behind it. Stand-ins keep the real screens and pipeline under test on every change.
 
 ### V. Simplicity & One Channel at a Time
 
@@ -141,7 +153,8 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 
 ## Platform & Licensing Constraints
 
-- Minimum deployment target: iOS 26. Primary test device: the owner's iPhone.
+- Minimum deployment target: iOS 26. Automated checks run on the simulator; the owner's iPhone is
+  the primary device for advisory notes.
 - Development uses a paid Apple Developer Program membership (required for App Groups and for
   builds that do not expire after 7 days).
 - Distribution is personal first, App Store eventually. No decision may block App Store
@@ -157,8 +170,8 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Spec Kit flow is mandatory: constitution → specify → (clarify) → plan → tasks → implement.
 - No implementation code is written before the owner approves the feature spec.
 - Work happens on a feature branch per spec; commits are small and describe why.
-- A feature is done only when its unit tests pass from the command line and its manual device
-  checklist has been executed.
+- A feature is done when its unit tests and simulator flows pass from the command line
+  (`tools/test.sh`) and every behaviour in its spec is covered by one of them.
 
 ## Governance
 
@@ -168,4 +181,4 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.5.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-07
+**Version**: 5.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-12

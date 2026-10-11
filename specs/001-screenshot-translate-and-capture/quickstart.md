@@ -1,9 +1,9 @@
 # Checklist
 
-**Sim** checks run with `tools/simulator_checks.sh`: the simulator is set to Chinese, the app is
-reinstalled, and real screenshots of the system's own screens (Settings) are fed in through the
-debug capture. **Phone** checks need the Action button, translation packs, airplane mode, real
-timing or a week of use, and are still open. Build and unit tests: see CLAUDE.md.
+**Sim** checks run with `tools/test.sh sim`: the app on the simulator, a drawn Chinese screen fed in
+through the debug capture, translations from the UI-test translator (`docs/testing.md`). **Phone**
+rows are advisory notes (the Action button, translation packs, airplane mode, real timing, a week of
+use): they never gate the feature and stay Open until the owner runs them. Build and unit tests: see CLAUDE.md.
 
 | # | Where | Check | Expected | Covers | Result |
 |---|---|---|---|---|---|

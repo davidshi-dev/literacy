@@ -23,7 +23,7 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D15 | Phone | Share a 12-megapixel photo with the translation model loaded | The sheet is not killed for memory; note the peak from Xcode | Edge cases | Open |
 | D16 | Phone | Airplane mode: photograph and share | Both work and translate | FR-011 | Open |
 | D17 | Phone | Photograph and share a page of printed text, then look at the sightings | Passage, reading, translation and crop are kept; sightings show "Viewing" | FR-001, FR-009 | Open |
-| D18 | Sim | Run `tools/simulator_checks.sh` after a debug-loaded photo and a share | No stored image larger than a crop in the app or group container | FR-009, SC-005 | Open |
+| D18 | Sim | Run `tools/test.sh sim` after a debug-loaded photo and a share | No stored image larger than a crop in the app or group container | FR-009, SC-005 | Open |
 | D19 | Phone | Time 5 photos and 5 screenshots of comparable text, camera photo to translated view | Photos are ≤ 1 s slower on average | SC-001 | Open |
 | D20 | Phone | Photograph 20 indoor pieces of printed text | ≥ 90% of readable words are collected | SC-004 | Open |
 | D21 | Phone | Right after installing the update, share a photo before opening the app | The sheet says to open literacy once and creates no store; after opening the app, every earlier word is present | `004-keyboard-translate-and-capture` FR-020 | Open |
