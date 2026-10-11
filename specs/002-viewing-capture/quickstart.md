@@ -28,4 +28,4 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D20 | Phone | Photograph 20 indoor pieces of printed text | ≥ 90% of readable words are collected | SC-004 | Open |
 | D21 | Phone | Right after installing the update, share a photo before opening the app | The sheet says to open literacy once and creates no store; after opening the app, every earlier word is present | `004-keyboard-translate-and-capture` FR-020 | Open |
 | D22 | Phone | Assign the "Open Camera" Shortcut to the Action button; press it from the Home Screen, from inside the app on To Learn, and while a capture is showing | The app opens on the camera each time; one tap of the shutter takes the photo | FR-019, SC-003 | Open |
-
+| D23 | Phone | In the camera, pinch to zoom on small print, tap on the text, then take the photo | Zoom follows the fingers and shows its level; a square marks the tapped point and the text sharpens; the photo is as sharp and as zoomed as the preview | FR-020, FR-021 | Open |

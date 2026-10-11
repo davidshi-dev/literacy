@@ -12,7 +12,7 @@ struct CameraView: View {
             Color.black.ignoresSafeArea()
             Group {
                 switch model.access {
-                case .allowed: CameraPreview(session: model.session)
+                case .allowed: CameraPreview(model: model)
                 case .denied: CameraDeniedView { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                 case .unknown: ProgressView().tint(.white)
                 }
@@ -49,17 +49,92 @@ struct CameraDeniedView: View {
     }
 }
 
-private struct CameraPreview: UIViewRepresentable {
+/// The live preview: pinch to zoom, tap to focus (002-viewing-capture FR-020, FR-021).
+private struct CameraPreview: View {
+    let model: CameraModel
+    @State private var startZoom: CGFloat = 1
+
+    var body: some View {
+        PreviewRepresentable(session: model.session, onTap: model.focus, onPinch: { scale, began in
+            if began { startZoom = model.zoom }
+            model.setZoom(startZoom * scale)
+        })
+        .overlay {
+            GeometryReader { _ in
+                if let mark = model.focusMark {
+                    FocusSquare().position(mark.point).id(mark.id)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            if abs(model.zoom - 1) > 0.05 {
+                Text(Double(model.zoom).formatted(.number.precision(.fractionLength(1))) + "×")
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.smooth, value: abs(model.zoom - 1) > 0.05)
+    }
+}
+
+/// The yellow square that shows where focus was set, then fades.
+private struct FocusSquare: View {
+    @State private var visible = true
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .strokeBorder(.yellow, lineWidth: 1.5)
+            .frame(width: 72, height: 72)
+            .scaleEffect(visible ? 1 : 1.25)
+            .opacity(visible ? 1 : 0)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.25)) { visible = true }
+                withAnimation(.easeIn(duration: 0.4).delay(1)) { visible = false }
+            }
+    }
+}
+
+private struct PreviewRepresentable: UIViewRepresentable {
     let session: AVCaptureSession
+    /// The tapped point for the camera (sensor space) and for the screen.
+    let onTap: (CGPoint, CGPoint) -> Void
+    /// The pinch's scale since it began, and whether this is its first report.
+    let onPinch: (CGFloat, Bool) -> Void
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         view.layer.session = session
         view.layer.videoGravity = .resizeAspectFill
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
+        view.addGestureRecognizer(UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch)))
         return view
     }
 
-    func updateUIView(_ view: PreviewView, context: Context) {}
+    func updateUIView(_ view: PreviewView, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject {
+        var parent: PreviewRepresentable
+        init(_ parent: PreviewRepresentable) { self.parent = parent }
+
+        @objc func tap(_ recognizer: UITapGestureRecognizer) {
+            guard let view = recognizer.view as? PreviewView else { return }
+            let point = recognizer.location(in: view)
+            parent.onTap(view.layer.captureDevicePointConverted(fromLayerPoint: point), point)
+        }
+
+        @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
+            parent.onPinch(recognizer.scale, recognizer.state == .began)
+        }
+    }
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }

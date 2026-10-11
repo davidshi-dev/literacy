@@ -19,7 +19,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
 
 ## User Stories
 
-- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-015, FR-019.
+- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-015, FR-019–FR-021.
 - **US2 (P2) Share an image, PDF, text or link into the app**: FR-006–FR-008, FR-016–FR-018.
 
 ## Edge Cases
@@ -45,6 +45,9 @@ images and PDF pages are Viewing; shared text and links are Reading.
 - **FR-014**: A taken photo opens its translated view automatically, over the photo.
 - **FR-015**: The camera has a close control that leaves without taking a photo; closing the
   camera or the translated view returns to the To Learn screen.
+- **FR-020**: The camera zooms by pinching, and shows the zoom level while it is not 1×.
+- **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
+  refocuses where the user taps, showing where.
 - **FR-004**: Setup explains the camera, how to open it from a capture trigger and, once it exists, sharing.
 - **FR-019**: A capture trigger outside the app opens the app on the camera, ready for the shutter,
   whatever the app was showing.
@@ -92,4 +95,5 @@ images and PDF pages are Viewing; shared text and links are Reading.
   To Learn list, dictionary and translation data); memory ceiling
   ~120 MB with the dictionary and translation model loaded. Safari can supply a page's text to the
   extension, so a shared page needs no download.
-- In-app camera: needs camera permission and a usage description.
+- In-app camera: needs camera permission and a usage description. On phones with several back cameras the camera
+  switches lenses as the zoom changes, so close text can be photographed with the wide lens.
