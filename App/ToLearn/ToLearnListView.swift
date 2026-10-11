@@ -63,7 +63,7 @@ struct ToLearnListView: View {
                 if items.isEmpty {
                     ContentUnavailableView(query.isEmpty ? "No words yet" : "No matches",
                                            systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any \(services.languages.learningName) text — its words are added here automatically." : ""))
+                                           description: Text(query.isEmpty ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")

@@ -7,7 +7,7 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | # | Where | Check | Expected | Covers | Result |
 |---|---|---|---|---|---|
 | D1 | Phone | Install over the existing build with words in To Learn; open the app; relaunch | Every earlier word and sighting is present both times; the old private store files are gone | `004-keyboard-translate-and-capture` FR-020 | Open |
-| D2 | Sim | Open the app | To Learn has a bottom bar whose centre button is a camera icon, larger than any other control | FR-012, FR-013 | Sim ✓ |
+| D2 | Sim | Open the app | To Learn has a floating translucent bottom bar whose centre button is a camera icon, larger than any other control | FR-012, FR-013 | Sim ✓ |
 | D3 | Phone | Tap the photo button, then tap it again | The camera opens on the first tap, the button becomes a shutter, the second tap opens the translated view over the photo, words are collected; 2 taps | FR-003, FR-013, FR-014, FR-002, SC-002, SC-003 | Open |
 | D4 | Phone | Open the camera and tap its close control; then take a photo and close the translated view | Both return to To Learn | FR-015 | Open |
 | D5 | Phone | Refuse camera permission, then tap the photo button | A message explains how to allow it; nothing is collected | Edge cases | Open |
@@ -27,3 +27,5 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D19 | Phone | Time 5 photos and 5 screenshots of comparable text, camera photo to translated view | Photos are ≤ 1 s slower on average | SC-001 | Open |
 | D20 | Phone | Photograph 20 indoor pieces of printed text | ≥ 90% of readable words are collected | SC-004 | Open |
 | D21 | Phone | Right after installing the update, share a photo before opening the app | The sheet says to open literacy once and creates no store; after opening the app, every earlier word is present | `004-keyboard-translate-and-capture` FR-020 | Open |
+| D22 | Phone | Assign the "Open Camera" Shortcut to the Action button; press it from the Home Screen, from inside the app on To Learn, and while a capture is showing | The app opens on the camera each time; one tap of the shutter takes the photo | FR-019, SC-003 | Open |
+

@@ -9,18 +9,24 @@ struct CameraView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.black
-            switch model.access {
-            case .allowed: CameraPreview(session: model.session)
-            case .denied: CameraDeniedView { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-            case .unknown: ProgressView().tint(.white)
+            Color.black.ignoresSafeArea()
+            Group {
+                switch model.access {
+                case .allowed: CameraPreview(session: model.session)
+                case .denied: CameraDeniedView { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+                case .unknown: ProgressView().tint(.white)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(.rect(cornerRadius: 32))
+            .padding(.horizontal, 6)
             Button("Close", systemImage: "xmark", action: onClose)
                 .labelStyle(.iconOnly)
                 .font(.title3.weight(.semibold))
-                .padding(12)
-                .background(.regularMaterial, in: .circle)
-                .padding()
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .padding(20)
         }
         .task { await model.start() }
         .onDisappear { model.stop() }
