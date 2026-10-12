@@ -17,8 +17,11 @@ final class LanguageSettings {
     init() throws {
         store.adopt(from: .standard)
         pair = store.pair
-        // The app carries no dictionary of its own: it opens the keyboard extension's copy.
-        guard let dictionary = DictionaryFile.url(inPlugIns: Bundle.main.builtInPlugInsURL) else {
+        // Neither the app nor the share extension carries a dictionary: both open the keyboard extension's copy,
+        // which sits in the app's PlugIns folder (the extension's own bundle is one of its entries).
+        let inExtension = Bundle.main.bundleURL.pathExtension == "appex"
+        let plugIns = inExtension ? Bundle.main.bundleURL.deletingLastPathComponent() : Bundle.main.builtInPlugInsURL
+        guard let dictionary = DictionaryFile.url(inPlugIns: plugIns) else {
             throw CocoaError(.fileNoSuchFile)
         }
         language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary)
