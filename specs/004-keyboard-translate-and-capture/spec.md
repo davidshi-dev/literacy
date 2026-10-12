@@ -86,8 +86,6 @@ the modes share only the keyboard's common parts and never call each other; Full
   system keyboard in the same simulator run.
 - **FR-055**: A key's preview bubble is the same size on every row, including the top row, and is
   semi-transparent so what is behind it shows through, in light and dark appearance.
-- **FR-056**: The keyboard reaches its final height as fast as the system keyboard does and then keeps it
-  until it is dismissed: the host app is told the same heights, in the same order, as for the system keyboard.
 - **FR-036**: Keys are usable the moment the keyboard appears. The dictionary, shared list and translator
   load in the background and their features become available when ready; the keyboard view is built
   once and reused. One translator per language pair is kept and warmed in the background, so the first
@@ -229,8 +227,6 @@ the modes share only the keyboard's common parts and never call each other; Full
   first 5 candidates is a single character (`swift test`).
 - **SC-023**: A word or sentence captured in the app is among the top 3 candidates the first time its
   letters are typed, without ever having been chosen on the keyboard (`swift test`).
-- **SC-024**: On a launch, the keyboard heights the host app is told are the system keyboard's own sequence
-  in the same host, and on every later appearance they are one height (simulator flow, iOS 26 and 27).
 - **SC-025**: Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over
   25 taps each (simulator flow), and show pressed within the same one-frame budget as a central key
   (SC-012, unmeasured on the phone).

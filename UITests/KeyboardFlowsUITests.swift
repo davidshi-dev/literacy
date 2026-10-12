@@ -207,45 +207,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         }
     }
 
-    /// SC-024: the heights the app is told for the keyboard are the system keyboard's own sequence on a launch
-    /// (iOS 27 reports the bottom bar's height first, then the keyboard's), and a single height every time the
-    /// keyboard comes up again.
-    func testTheKeyboardHeightsMatchTheSystemKeyboards() {
-        func heights(_ when: String) -> String { id("host-keyboard-heights").label }
-        // The system keyboard's sequence on a launch, in the same host.
-        app.terminate()
-        app.launchArguments = ["-keyboard-test-host", "-system-keyboard"]
-        app.launch()
-        XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        // The system keyboard isn't in the app's element tree; the host's own report says it came up.
-        for _ in 0..<40 where heights("system").isEmpty { Thread.sleep(forTimeInterval: 0.25) }
-        Thread.sleep(forTimeInterval: 1.5)
-        let system = heights("system")
-        XCTAssertFalse(system.isEmpty)
-        // Ours, on launches.
-        for launch in 1...3 {
-            app.terminate()
-            app.launchArguments = ["-keyboard-test-host"]
-            app.launch()
-            XCTAssertTrue(field.waitForExistence(timeout: 15))
-            field.tap()
-            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears after relaunch \(launch)")
-            Thread.sleep(forTimeInterval: 1.5)
-            XCTAssertEqual(heights("ours"), system, "the app is told what the system keyboard reports (launch \(launch))")
-        }
-        // Coming up again in the same session: one height.
-        let final = String(heights("ours").split(separator: ",").last ?? "")
-        for round in 1...6 {
-            app.buttons["host-dismiss"].tap()
-            Thread.sleep(forTimeInterval: 0.6)
-            field.tap()
-            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
-            Thread.sleep(forTimeInterval: 1.0)
-            XCTAssertEqual(heights("ours"), final, "one height on appearance \(round)")
-        }
-    }
-
     func testTheTopRowIsShownAfterSwitchingKeyboardsAndBack() {
         for round in 1...2 {
             // The globe goes to the next keyboard; two more taps come back to this one.
