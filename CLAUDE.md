@@ -134,6 +134,6 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
   layer in LiteracyKit, never in the pipeline or screens (005-language-selection SC-003).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
-  server and are filed as issues in the private repo (011-server-delivery).
+  server and are filed as issues in the private repo (006-error-and-feature-reports, 007-telemetry-logging).
 - The `tools/pull_*.sh` scripts are stopgaps until that server exists. Keep them working, but don't
   polish them.

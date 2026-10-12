@@ -1,11 +1,12 @@
 # literacy Constitution
 
 <!--
-Sync Impact Report (5.1.0 → 5.2.0, 2026-10-12, owner-approved, 011-server-delivery)
+Sync Impact Report (5.1.0 → 5.2.0, 2026-10-12, owner-approved, 006-error-and-feature-reports)
 - Principle I: what the user voluntarily submits (a bug, feature or word report, with its capture)
   may also be filed as an issue in the owner's private source repository. The rest of principle I
   holds: nothing captured leaves the device unless the user chooses to submit it.
-- Templates: none need changes. Specs citing it: 011-server-delivery FR-009–FR-012.
+- Templates: none need changes. Specs citing it: 006-error-and-feature-reports FR-009, FR-010, FR-013,
+  FR-017.
 
 Sync Impact Report (5.0.0 → 5.1.0, 2026-10-12, owner-approved, 002-viewing-capture)
 - Principle I: photos, shared images and PDF pages are held to the same rule as screenshots (memory only,
@@ -52,7 +53,7 @@ Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-f
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
   user can remove it before saving), matching 006-error-and-feature-reports FR-005; it was "explicitly attached, off by
-  default". Deleted once delivered (pulled or sent), per 011-server-delivery FR-018.
+  default". Deleted once delivered (pulled or sent), per 006-error-and-feature-reports FR-011.
 - Templates: none need changes.
 
 Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
@@ -110,7 +111,7 @@ never leaves the device (v4.0.0, docs/vision.md). Owner decision 2026-09-30: a r
 chooses to file is voluntary disclosure and always carries the whole capture, so the owner can
 diagnose it (v4.2.0, 006-error-and-feature-reports). Owner decision 2026-10-12: voluntary
 submissions may be filed as issues in the owner's private repository, captures included (v5.2.0,
-011-server-delivery).
+006-error-and-feature-reports).
 
 ### II. iOS Native, Apple Frameworks First
 

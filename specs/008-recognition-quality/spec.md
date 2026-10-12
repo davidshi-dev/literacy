@@ -103,7 +103,7 @@ Status: **Built** = implemented, Sim or Mac check open (named).
 | FR-010 | The user picks one kind: not text, misread characters, wrong split, wrong reading/meaning; an optional note may be added to any kind. | Built (D10–D14) |
 | FR-011 | Misread characters requires the corrected characters; wrong split requires the corrected split. | Built (D11, D12) |
 | FR-012 | A report keeps: kind, word, passage text and split as captured, the correction, the note, the passage's FR-007 numbers when known, the language pair, and an image: the full screen from a capture (006-error-and-feature-reports FR-005), else the sighting's crop. | Built (D10) |
-| FR-013 | Word reports are saved, listed and delivered like other reports (006-error-and-feature-reports FR-002–FR-007, FR-013; 011-server-delivery), with kind "word". | Built (D10) |
+| FR-013 | Word reports are saved, listed and delivered like other reports (006-error-and-feature-reports FR-002–FR-013, FR-017, FR-018), with kind "word". | Built (D10) |
 | FR-014 | Not text removes that sighting from every word it produced; words left without sightings are removed (001-screenshot-translate-and-capture FR-030). | Built (D10) |
 | FR-015 | Misread characters replaces the passage text with the correction and collects its words again (001-screenshot-translate-and-capture FR-021). | Built (D11) |
 | FR-016 | Wrong split applies the merge/split to To Learn (001-screenshot-translate-and-capture FR-029). | Built (D12) |

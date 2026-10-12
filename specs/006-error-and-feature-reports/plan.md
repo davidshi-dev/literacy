@@ -25,7 +25,7 @@ Not planned in detail until the server spec exists: the sent state and automatic
 
 | Principle | Status | Evidence |
 |---|---|---|
-| I. On-device & private (4.2.0) | ✅ for now | Reports leave the phone only through the wired pull until 011-server-delivery is built. A report sends exactly: description, telemetry, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014); all deleted from the phone once delivered. |
+| I. On-device & private (4.2.0) | ✅ for now | Reports leave the phone only through the wired pull until delivery (FR-008) is built. A report sends exactly: description, telemetry, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014); all deleted from the phone once delivered. |
 | II. Apple frameworks first | ✅ | Foundation only |
 | III. Shared core | ✅ | `FeedbackStore` in LiteracyKit; screens are adapters |
 | IV. Test-first core | ✅ `FeedbackStoreTests`; Sim checks open | `quickstart.md` |

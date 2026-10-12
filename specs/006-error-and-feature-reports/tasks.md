@@ -3,7 +3,7 @@
 Filing, listing, telemetry and the wired pull are done.
 
 - [ ] T001 ⚑ Time filing a report (R3, SC-001)
-- [ ] T002 The sent state (FR-006) comes with 011-server-delivery
+- [ ] T002 After owner approval: the sent state (FR-006) and delivery (FR-008–FR-012, FR-017, FR-018, SC-003–SC-006, SC-010)
 - [x] T003 Failing tests in `FeedbackStoreTests`: a report saves an original and a translated view
   and passages, both images are deleted with the report and when pulled, an old report without them
   still decodes (FR-005, FR-014).
