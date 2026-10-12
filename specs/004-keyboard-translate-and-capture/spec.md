@@ -129,7 +129,8 @@ the modes share only the keyboard's common parts and never call each other; Full
 
 - **FR-047**: Holding the space bar for 0.4 s, with a haptic, switches to search mode; the bar and space
   bar show the mode. A tap on space still inserts the first candidate; the hold inserts no space.
-- **FR-048**: Letters already in the composition when the hold fires become the search query.
+- **FR-048**: Letters already in the composition when the hold fires are cleared: search opens with an
+  empty query, so what is typed next is the native language, not a continuation of the reading.
 - **FR-049**: Search mode ends when a suggestion is inserted, return is pressed or a cancel key is
   tapped; the keyboard then returns to typing with an empty composition.
 - **FR-050**: Typing and search share only the keyboard's common parts (keys, feedback, candidate bar

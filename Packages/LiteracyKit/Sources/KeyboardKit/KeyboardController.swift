@@ -62,14 +62,12 @@ public final class KeyboardController: InputMode {
 
     // MARK: Modes
 
-    /// The space bar was held (FR-047): search opens, and letters already typed become its query (FR-048).
+    /// The space bar was held (FR-047): search opens with an empty query, and letters already typed are cleared (FR-048).
     public func holdSpace() {
         guard mode == .typing else { return }
         dismissMeaning()
-        let letters = typing.composition.replacingOccurrences(of: " ", with: "")
         typing.reset()
         mode = .search
-        if !letters.isEmpty { search.type(letters) }
     }
 
     /// Leaves search without inserting anything (FR-049).
