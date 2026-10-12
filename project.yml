@@ -132,11 +132,13 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
             NSExtensionJavaScriptPreprocessingFile: PageText
-            NSExtensionActivationRule:
-              NSExtensionActivationSupportsImageWithMaxCount: 10
-              NSExtensionActivationSupportsFileWithMaxCount: 10
-              NSExtensionActivationSupportsText: true
-              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+            # Offered for images, PDFs, text and links, but not for a share of only videos or other files (FR-008).
+            NSExtensionActivationRule: >-
+              SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url").@count >= 1).@count >= 1
 
   LiteracyUITests:
     type: bundle.ui-testing

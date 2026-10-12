@@ -1,6 +1,13 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (5.0.0 → 5.1.0, 2026-10-12, owner-approved, 002-viewing-capture)
+- Principle I: photos, shared images and PDF pages are held to the same rule as screenshots (memory only,
+  never written to disk or Photos), and a sighting from them keeps its passage text and a cropped image like
+  a screen sighting. A sighting from shared text or a page's text keeps the passage text and no image.
+- Principle V: Viewing (the in-app camera and the share sheet) is a capture channel.
+- Templates: none need changes. Specs citing it: 002-viewing-capture FR-009, FR-017.
+
 Sync Impact Report (4.5.0 → 5.0.0, 2026-10-12, owner-approved, test-speed)
 - Principle IV: no behaviour is verified only on a physical iPhone. What the simulator lacks is stood in
   for behind the protocol the code depends on (docs/testing.md); the manual device checklist is
@@ -62,7 +69,7 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   references. Each spec MUST list exactly what it sends, and anything not listed stays on-device.
 - Accounts are for features that need other people or money. Gathering and local learning MUST
   work without an account. Deleting an account MUST delete its server-side data.
-- Full screenshots and their translated renderings MUST live in memory only and are never
+- Full screenshots, photos, shared images and PDF pages, and their translated renderings, MUST live in memory only and are never
   written to disk or Photos. They MUST be discarded when the user leaves the view, when the
   next capture replaces them, or when the time limit set by the feature showing them passes,
   whichever comes first. Sole exception: a report the user files while a capture is showing
@@ -74,8 +81,9 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   deleted from the phone. Nothing else leaves the device this way.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
-  becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
-  passage text and a cropped image of the passage region; a keyboard sighting keeps only the
+  becomes a To Learn entry with one sighting per occurrence. A screen, photo or shared-page sighting
+  keeps its passage text and a cropped image of the passage region; a shared-text sighting keeps its
+  passage text only; a keyboard sighting keeps only the
   text typed to produce the word and the text inserted for it. The keyboard also keeps learned
   choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
   last-used time) to rank them first; they stay on-device and the user can clear them. Nothing else
@@ -133,7 +141,7 @@ behind it. Stand-ins keep the real screens and pipeline under test on every chan
 
 ### V. Simplicity & One Channel at a Time
 
-- Each capture channel (screenshot translate, keyboard, watch listening) and the learning phase
+- Each capture channel (screenshot translate, viewing, keyboard, watch listening) and the learning phase
   is its own spec → plan → tasks → implement cycle.
 - Build only what the current spec requires (YAGNI). Hooks for future features are limited to
   data-model fields and package boundaries, never speculative UI or services.
@@ -181,4 +189,4 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 5.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-12
+**Version**: 5.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-12

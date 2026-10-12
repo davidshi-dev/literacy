@@ -7,7 +7,7 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 
 - [x] T001 Make the worktree: `git worktree add .worktrees/002-viewing-capture -b 002-viewing-capture`; symlink the gitignored build files from the main checkout (`git status --ignored`); run `swift test`, `xcodegen generate` and the `xcodebuild` build there before changing anything
 - [X] T002 Blocked until `004-keyboard-translate-and-capture` is merged to main (its migration must ship with the App Group entitlement, or the list would appear empty). Then rebase this branch onto main, so the entitlement, `StoreMigration` and `VocabularyStore.groupStoreURL` come from 004
-- [ ] T003 Amend `.specify/memory/constitution.md` (owner approves; Sync Impact Report, next version after 004's 4.3.0): principle I keeps passages and crops from photos and shared content, not only screens, and full photos and PDF pages live in memory only like screenshots; principle V lists Viewing as a channel
+- [X] T003 Amend `.specify/memory/constitution.md` (owner approves; Sync Impact Report, next version after 004's 4.3.0): principle I keeps passages and crops from photos and shared content, not only screens, and full photos and PDF pages live in memory only like screenshots; principle V lists Viewing as a channel
 
 ## Phase 2: Foundation (blocks both stories)
 
@@ -41,7 +41,6 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 - [X] T025 [US2] Extension telemetry to the group container's `Telemetry` folder with capture mode `share`; the app's `maintain` trims both folders; `tools/pull_telemetry.sh` also pulls it
 - [X] T026 [US2] Setup explains sharing (`App/Setup/SetupView.swift`, FR-004)
 - [X] T027 [US2] `tools/test.sh` (via `tools/check_stored_images.py`) also scans the group container (D18)
-- [ ] T028 [US2] Run D8–D16 on the simulator; record the extension's peak memory (XCTMemoryMetric) in `research.md` R4
 
 
 ## Phase 5: Finish

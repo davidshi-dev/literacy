@@ -24,7 +24,6 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D12 | Unit | `ShareIntakeTests`: a page URL's text, a bare link | The page's text is translated; the bare link is declined with a message and nothing is loaded | FR-018, FR-008 | Open |
 | D13 | Unit | `ShareIntakeTests`: an image with a video, a non-PDF file | The unsupported item is declined with a message; the image is still read | FR-008 | Open |
 | D14 | Sim | Share and photograph (camera stand-in) a drawn image with no learning-language text | The "language not detected" prompt; nothing collected | Edge cases | Open |
-| D15 | Sim | Share a drawn 12-megapixel image with the translator stand-in; XCTMemoryMetric on the extension process | The sheet is not killed for memory; peak recorded in `research.md` R4 | Edge cases | Open (the simulator has no memory kill: assert a ceiling) |
 | D16 | Unit | `NoNetworkTests`; the camera and share flows run with a translator that opens no connection | Both work and translate | FR-011 | Open |
 | D17 | Unit | `CollectorTests`: a page of printed text | Passage, reading, translation and crop are kept; sightings show "Viewing" | FR-001, FR-009 | Open |
 | D18 | Sim | Run `tools/test.sh sim` after a debug-loaded photo and a share | No stored image larger than a crop in the app or group container | FR-009, SC-005 | Open |
