@@ -29,10 +29,8 @@ device checklists are still open.
 ## Phase 2: Learn
 
 Once the list is worth learning from, get the user to learn it by fitting practice into daily
-routines. Ideas so far, none of them decided:
-
-Each idea below has a draft spec. Build order (owner): flashcards first, since every other idea
-reuses them; subtitled watching last.
+routines. Each idea below has a draft spec. Flashcards come first, since every other idea reuses
+them, and subtitled watching comes last (owner); the order in between is a proposal.
 
 - **Flashcards** (`specs/010-word-practice`): the shared practice engine. Read in your own
   passage, write the reading, choose the meaning. Answers move familiarity.
@@ -64,8 +62,9 @@ reuses them; subtitled watching last.
   player standing takes the pool (money or "coins"). Not drafted: needs the legal review below.
 - More to come.
 
-Common thread: the material is always the user's own words, from Phase 1, so practice is
-relevant by construction.
+Common thread: the material is the user's own words, from Phase 1, so practice is relevant by
+construction. The daily word is the one deliberate exception: it brings in a word the user has
+not met.
 
 ## Phase 3: Monetise
 
