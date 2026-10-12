@@ -4,7 +4,7 @@ import Foundation
 /// and when its first page can be shown.
 public struct CardPaging: Equatable, Sendable {
     /// Passages per page; a busy screen gets smaller pages and crops so the archived card stays small.
-    /// 30+ passages came back blank on device with pages of 10; the real limit is still to be measured (009 T003).
+    /// 30+ passages came back blank on device with pages of 10; the real limit is still to be measured.
     public static let busyThreshold = 30
     public static let pageSize = 10
     public static let busyPageSize = 5

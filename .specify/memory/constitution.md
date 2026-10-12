@@ -41,7 +41,7 @@ Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-f
   allowed removing the screen). Filing is voluntary and the report exists to be as detailed as
   possible, so this is the sole exception to keeping captured content on-device.
 - Templates: none need changes. Specs citing removal: 006-error-and-feature-reports (report a bug or idea from any screen),
-  008-recognition-quality (check D17).
+  008-recognition-quality.
 
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the

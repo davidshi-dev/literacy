@@ -1,7 +1,7 @@
 # Tasks 002: Viewing Capture and Sharing
 
 LiteracyKit tasks are test-first: the named tests are written and seen failing before the code.
-Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
+The checks (unit, simulator, Mac; none needs the phone) are in `quickstart.md`.
 
 ## Phase 1: Setup
 
@@ -15,7 +15,7 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 - [x] [P] `CaptureOriginTests` (titles Reading / Writing / Viewing; `screenshot` and `keyboard` raw values unchanged) then `CaptureOrigin.viewing`, `title`, `symbol` in `Vocabulary/VocabModels.swift`; use them in `App/ToLearn/EntryDetailView.swift` in place of the keyboard ternaries
 - [x] [P] `UprightImageTests` (orientations 3 and 6 come out upright; long side capped at 3072 px; smaller images untouched; unreadable data → nil) then `Imaging/UprightImage.swift`; use it in `CaptureRouter.present(imageData:)` and in `TranslateScreenshotCardIntent.swift` (which decodes images itself) for screenshots too
 - [x] Origin and mode through capture: `CollectorTests` and `CaptureSessionTests` (a session made with `.viewing` stores `.viewing` sightings) then `origin` on `Collector.occasions` and `CaptureSession`; `AppServices.captureSession(for:origin:)`
-- [ ] After the rebase, run D1 (your words survive the move: `StoreMigrationTests`, then install over the previous build with a seeded store on the simulator) before more UI work
+- [ ] After the rebase, run the store-move check (your words survive the move: `StoreMigrationTests`, then install over the previous build with a seeded store on the simulator) before more UI work
 
 ## Phase 3: Story 1 Photograph text in the app (P1)
 
@@ -23,10 +23,10 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 - [x] [P] [Story 1] `App/Camera/CameraModel.swift` (AVFoundation photo capture, permission), `CameraView.swift` (preview, close control), `CameraDeniedView.swift` (how to allow the camera); `NSCameraUsageDescription` in `project.yml`
 - [x] [Story 1] `App/Capture/CaptureRouter.swift`: `.camera` state, `openCamera()`, `present(imageData:origin:)`; closing the camera or the translated view returns to `.none`
 - [x] [Story 1] `RootView` in `App/LiteracyApp.swift`: the bar under To Learn and under the camera; the photo button opens the camera, then takes the photo; record the capture mode `camera`
-- [x] [Story 1] Setup explains the camera (`App/Setup/SetupView.swift`); UI test for D2 and D7 in `UITests/CaptureFlowsUITests.swift`
-- [x] [Story 1] "Open Camera" App Intent and Shortcut (`App/Capture/OpenCameraIntent.swift`), Setup steps for it, floating glass bottom bar and polish of the camera and list; check D22 (`-uitest-intent`)
-- [x] [Story 1] Camera zoom, continuous and tap focus (`App/Camera/CameraModel.swift`, `CameraView.swift`); check D23 (camera stand-in)
-- [ ] [Story 1] Run D3–D6, D17, D19, D20 (camera stand-in `-uitest-camera`, `simctl privacy`); note results in `quickstart.md`
+- [x] [Story 1] Setup explains the camera (`App/Setup/SetupView.swift`); UI test for the bottom bar and Setup in `UITests/CaptureFlowsUITests.swift`
+- [x] [Story 1] "Open Camera" App Intent and Shortcut (`App/Capture/OpenCameraIntent.swift`), Setup steps for it, floating glass bottom bar and polish of the camera and list; simulator check (`-uitest-intent`)
+- [x] [Story 1] Camera zoom, continuous and tap focus (`App/Camera/CameraModel.swift`, `CameraView.swift`); simulator check (camera stand-in)
+- [ ] [Story 1] Run the camera, share and rotation checks (camera stand-in `-uitest-camera`, `simctl privacy`); note results in `quickstart.md`
 
 ## Phase 4: Story 2 Share an image, PDF, text or link (P2)
 
@@ -40,7 +40,7 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 - [X] [Story 2] `Share/ShareViewController.swift`, `ShareView.swift` (paging, notices for skipped and declined items, "open literacy once" message when the group store does not exist yet, close), `PayloadLoader.swift` (item providers to `SharedPayload`; never saves a copy)
 - [X] [Story 2] Extension telemetry to the group container's `Telemetry` folder with capture mode `share`; the app's `maintain` trims both folders; `tools/pull_telemetry.sh` also pulls it
 - [X] [Story 2] Setup explains sharing (`App/Setup/SetupView.swift`, Story 1)
-- [X] [Story 2] `tools/test.sh` (via `tools/check_stored_images.py`) also scans the group container (D18)
+- [X] [Story 2] `tools/test.sh` (via `tools/check_stored_images.py`) also scans the group container
 
 
 ## Phase 5: Finish

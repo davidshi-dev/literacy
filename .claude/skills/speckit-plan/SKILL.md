@@ -151,6 +151,7 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
    - Skip if project is purely internal (build scripts, one-off tools, etc.)
 
 3. **Create quickstart validation guide** → `quickstart.md`:
+   - One heading per user story ("## Story 2: Title"); under it, each check in plain words and whether it is automated yet. No check codes or numbers
    - Document runnable validation scenarios that prove the feature works end-to-end
    - Include prerequisites, setup commands, test/run commands, and expected outcomes
    - Use links or references to contracts and data model details instead of duplicating them

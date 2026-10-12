@@ -80,7 +80,7 @@ Findings are in research R22. Three independent changes, each behind its own tes
    fallback when nothing longer begins the input.
 2. **Conversational phrases (Story 1)** are a data and schema change in `RimeEngine`:
    - More sentences offered (`max_sentences`) and a grammar corpus that contains everyday chat, not only
-     Tatoeba. Corpus is chosen in T081 against the licence rule in `docs/LICENSES.md`; the run is
+     Tatoeba. Corpus is chosen against the licence rule in `docs/LICENSES.md`; the run is
      rebuilt by `tools/build_rime_grammar.py` and measured on three sets: Story 1 sentences must stay ≥ 80%,
      words ≥ 95%, and the new `phrases.tsv` list.
    - The phrase list is written from the owner's own typing and held out from tuning (R19's lesson:
@@ -88,7 +88,7 @@ Findings are in research R22. Three independent changes, each behind its own tes
 3. **Captured text (Story 4)**: `KeyboardTyping` gains a small `CapturedPhrases` protocol
    (letters in, matching texts out). `KeyboardCommon` supplies the adapter over `VocabularyStore`: words
    with their readings and the sentences of their occasions, indexed by toneless letters, built off the
-   main actor when the keyboard appears and capped (most recent N, N set in T084) so it never slows a key
+   main actor when the keyboard appears and capped (most recent N, N set in a task below) so it never slows a key
    (Story 2). `TypingSession` places a match among the first candidates by the same rule as learned
    choices. Nothing is copied: the index lives in memory, and Story 4 holds.
 
@@ -129,10 +129,10 @@ dictionary's meaning search, shared storage, setup step (Stories 3, 5).
 ## Risks
 
 - Memory: librime's tables are memory-mapped, but the extension limit is about 60-77 MB. A spike
-  loads the engine in the extension and records peak memory before any UI work (D22).
-- Prebuilt data must open in the xcframework's librime in the extension process; the simulator spike (T051) checks it.
-- Candidate quality was tuned on the same 100 sentences that Story 1 uses (88%); the held-out set in D29 is the test.
+  loads the engine in the extension and records peak memory before any UI work.
+- Prebuilt data must open in the xcframework's librime in the extension process; the simulator spike checks it.
+- Candidate quality was tuned on the same 100 sentences that Story 1 uses (88%); the held-out set is the test.
 - librime keeps global state: one serial queue owns it, and every call stays off the main actor.
-- Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
+- Translation inside a keyboard extension is unproven (research R2). The translation check is run first; if it fails
   the keyboard falls back to word suggestions and the owner decides about sentences.
 - Full Access is required (owner decision), so the group container and the language pair are always readable (research R4).

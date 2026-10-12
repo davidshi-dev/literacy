@@ -115,7 +115,7 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001-screenshot-t
   ran on 8 passages, changed 4, and took 0.56–0.60 s while the whole-screen read took 0.70–0.91 s.
   What the changes were (fixes or breakage) is not recorded: telemetry holds no text. The phone's
   re-read time is reported as 0.5–0.7 s (001-screenshot-translate-and-capture R4c). Not measured: the
-  re-read on drawn Chinese screens in the simulator with the results judged (D18–D19).
+  re-read on drawn Chinese screens in the simulator with the results judged.
 - Decision: the re-read is a sanity check that runs after the first render, at most 4 at a time,
   and corrects a changed passage in place (Story 4). A changed passage is translated again,
   costing about 0.3 s each (001-screenshot-translate-and-capture R4b). Only passages with
@@ -127,7 +127,7 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001-screenshot-t
   corrected passage is sent to translation at once while a translation of the old text is discarded. The
   event records the re-read step's duration and changed/attempted counts, the first-shown time, and one
   numbers-only `RereadRecord` per passage (not attempted with its reason, unchanged, changed, kept-first).
-  Still to fill in from the phone (D19): the re-read's time, the changed count over a day's captures, and
+  Still to fill in from the phone: the re-read's time, the changed count over a day's captures, and
   whether Story 4's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
   changes almost nothing, drop the step (CLAUDE.md: keep an expensive step only while it earns its time).
 
@@ -159,5 +159,5 @@ rejected line) makes the gap too large, so nothing is bridged.
   (a logo line would be swallowed, and the filter's "no similar neighbour" test would see paragraphs
   instead of lines).
 - Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
-  larger than 1.0 h and split the first line from the rest; tune on D22 before widening.
-- Tuning: Story 5 on the reference set and D22; record final values here.
+  larger than 1.0 h and split the first line from the rest; tune on the paragraph check before widening.
+- Tuning: Story 5 on the reference set and the paragraph check; record final values here.

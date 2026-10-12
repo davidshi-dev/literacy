@@ -8,6 +8,6 @@
 - [x] Wire To Learn rows and detail (Story 1)
 - [x] Stop speech when screens disappear (Story 2)
 - [x] Speak control on each sighting sentence in the word detail (Story 1)
-- [ ] Write the remaining Sim and Unit checks D3–D8 and D10–D11 (`quickstart.md`); D9 passes
+- [ ] Write the remaining Sim and Unit checks listed as not automated (`quickstart.md`); the no-voice flow passes
 - [x] Story 3: `SpeakButton` stops calling `synthesizer.hasVoice` (which builds a voice object) per row per render; `Speaker` caches the result per language and the screens read it once. Test with a counting `SpeechSynthesizing` fake in `SpeakerTests`.
-- [ ] Run D11 in `quickstart.md`.
+- [ ] Run the scrolling check in `quickstart.md`.

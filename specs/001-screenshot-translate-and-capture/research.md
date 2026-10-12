@@ -19,7 +19,7 @@ scheme (size limits), App Group file handoff (writes the screenshot). A multi-st
 be installed programmatically, so setup gives instructions plus a link to Shortcuts.
 
 **Unverified on device**: that *Take Screenshot* from the Action button captures the underlying
-app and arrives in < 1 s (D2).
+app and arrives in < 1 s.
 
 ## R3. Recognition, segmentation, dictionary, crops
 
@@ -82,7 +82,7 @@ On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/
 sample). Stories 1, 3 need the owner's 20 labelled screenshots in
 `Tests/.../Fixtures/reference/` (gitignored); `ReferenceSetTests` is skipped until then.
 
-## To Learn list performance and UX (T024–T027)
+## To Learn list performance and UX
 
 - Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (Stories 4, 7).
 - The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. Story 4 (10,000 entries) is unmeasured until D15.

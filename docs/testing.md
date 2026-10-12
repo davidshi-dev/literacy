@@ -113,26 +113,26 @@ Apple's engine speed and the phone's chip are not ours to test and are only advi
 
 ## Stand-ins still to build
 
-Rows marked `Open` in the quickstarts name these. Each is a DEBUG-only launch argument (or a protocol seam with a
+Checks marked "not automated" in the quickstarts name these. Each is a DEBUG-only launch argument (or a protocol seam with a
 recording fake in unit tests) chosen by `UITestProfile`, like the ones in the table above.
 
 | Stand-in | Used by |
 |---|---|
-| `-uitest-seed-from <fixture>`: a store of an earlier schema | 001 D21; 002 D1; 004 D0 |
-| `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 D3, D4, D6, D14, D19 |
-| `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 D11, D9 |
-| The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 D1, D3 |
-| A haptic seam (`HapticFeedback`) with a recording fake | 004 D14, D26 |
-| `-uitest-reread delay`: the re-read returns late | 008 D18, D20; 009 D19 |
-| `-uitest-card`, `-uitest-card-expiry <s>`: start the card with the drawn screen; shorten its expiry | 009 D1–D19 |
+| `-uitest-seed-from <fixture>`: a store of an earlier schema | 001 (store migration); 002 (store move); 004 (store migration) |
+| `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 (camera flows) |
+| `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 (Full Access step; secure field) |
+| The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 (translation in the keyboard) |
+| A haptic seam (`HapticFeedback`) with a recording fake | 004 (haptics) |
+| `-uitest-reread delay`: the re-read returns late | 001, 008 and 009 (re-read changes) |
+| `-uitest-card`, `-uitest-card-expiry <s>`: start the card with the drawn screen; shorten its expiry | 009 (every card flow) |
 
 ## Advisory phone notes
 
 Some things only a person with the phone can judge: how typing feels, whether a haptic is pleasant, whether a
 translation reads well, real-world recognition accuracy, speed on the phone's chip, memory in the keyboard process
-against iOS's limit. Nothing in a quickstart's table requires them: each has a Unit or Sim check for the part the
+against iOS's limit. Nothing in a quickstart requires them: each has a Unit or Sim check for the part the
 app owns (a haptic is requested, a budget holds, a ceiling is not exceeded). What the owner saw on the phone is
-kept in brackets on the row or in `research.md`, is never reported as a result of the check, and a bug found there
+kept as a note on the check or in `research.md`, is never reported as a result of the check, and a bug found there
 becomes a flow or a unit test that fails first.
 
 ## Frameworks considered

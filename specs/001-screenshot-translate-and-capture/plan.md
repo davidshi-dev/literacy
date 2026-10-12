@@ -76,5 +76,5 @@ Close button. Exposed through an `AppShortcutsProvider`.
 | Translation latency (Story 1) | Engine-bound (research R4): a screen of new multi-word passages cannot reach 3 s, so the mostly-known-screen target covers those screens and the first/all-translated target bounds the rest; the speed work only removes work that isn't needed |
 | Line-level passages split paragraphs and hurt translation | Measure on the reference set (Story 1); paragraph grouping is the fallback |
 | Bad segmentation fills the list with junk | Merge/split and delete; measure with Story 3 |
-| Main-actor inserts stutter the view | Crops and segmentation run off-main; check in D5 |
-| Storage growth | Shared crop per passage; check in D13 |
+| Main-actor inserts stutter the view | Crops and segmentation run off-main; checked in the scale flow |
+| Storage growth | Shared crop per passage; checked by the 100-capture unit test |

@@ -264,8 +264,8 @@ spec template's wording and over the generic guidance below.
   line or the story; where a folder name is needed (companion files, code comments), write the
   folder's full name, `001-screenshot-translate-and-capture`, never "spec 001", so a rename or
   renumber is one find-and-replace. Prefer moving the shared rule into one spec and having the
-  others not mention it at all. The prose is for a human reader: it never uses check codes (D5, R3)
-  either; a story's **Open** line says in words which check is missing.
+  others not mention it at all. The prose is for a human reader: it never uses check codes (D5, R3) or
+  task numbers (T014) either; a story's **Open** line says in words which check is missing.
 - **Update what cites it.** When a spec changes, fix what names it: other specs' Status lines,
   `plan.md`, `tasks.md`, `quickstart.md`, code comments and tests, in the same change. A story is
   cited as "Story N" in the same spec's companion files (`tasks.md`, `quickstart.md`); when stories
@@ -291,21 +291,24 @@ spec template's wording and over the generic guidance below.
   or is not measured. A story is never Met on the owner's phone check alone. The owner approves the
   spec before any code is written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
-  `data-model.md`, `quickstart.md` (checklist with a Where and a Result column; see below), `tasks.md`. No
+  `data-model.md`, `quickstart.md` (checks listed under each story; see below), `tasks.md`. No
   `checklists/` folder, no `contracts/` that copy signatures the code already holds (put
   responsibilities in `plan.md`), no prefixed second set of files. `plan.md` is an approach, a
   Constitution Check and a layout, without empty template fields, and never restates the spec.
   `research.md` keeps decisions still in force and measurements, not the story of how they were
   found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
   keeps only the open ones.
-- **Checks run without the phone.** Each `quickstart.md` check says where it runs: **Unit**
-  (`swift test`), **Sim** (a simulator flow, `tools/test.sh`; Apple Translation, voices and the
-  trigger are stood in for by `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or **Mac**
-  (a tool run on the Mac). Result is Open or ✓. A check that seems to need the phone gets a stand-in
+- **Checks run without the phone.** `quickstart.md` has one heading per story ("## Story 2: Title")
+  and under it each check in plain words, with no codes. A check is marked automated, partly
+  automated or not automated, and says where it runs: a unit test (`swift test`), a simulator flow
+  (`tools/test.sh`; Apple Translation, voices and the trigger are stood in for by
+  `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or a tool run on the Mac. Keep the
+  file short: the tests hold the detail, so the quickstart names a check only to say what it proves
+  or what is still missing. A check that seems to need the phone gets a stand-in
   behind its protocol instead. What only a person can judge (typing feel, haptics, translation
   quality, speed on the chip) goes under "Phone notes": advisory, never a condition of done.
-- **Revisiting.** Every story must be checked by a unit test, a check in `quickstart.md` (its
-  "Covers" column names the story, "Story 2") or a task in `tasks.md`. `tools/spec_coverage.py`
+- **Revisiting.** Every story must be checked by a unit test, a check in `quickstart.md` (under the
+  story's heading, "Story 2") or a task in `tasks.md`. `tools/spec_coverage.py`
   lists any story with no check or task, any story whose status is missing, and any leftover
   FR-/SC- ID. When a spec changes, update the code with `/speckit-converge`; when the app changes,
   re-run `tools/test.sh` and either fix the code or change the spec.

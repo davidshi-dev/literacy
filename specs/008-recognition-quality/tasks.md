@@ -6,13 +6,13 @@ Only open tasks remain; everything else is built and tested (`swift test`).
   icons; 5+ Chinese app screens) and `expected.json` to the gitignored
   `Tests/LiteracyKitTests/Fixtures/reference/` (research R3). Never commit them. Run `swift test`;
   record the Story 1 results in `research.md`.
-- [ ] Write and run Sim checks D1–D8 in `quickstart.md`; record each result there. Never mark one
+- [ ] Write and run Story 1's Sim checks in `quickstart.md`; record each result there. Never mark one
   passed without running it.
-- [ ] D9: after a few days, pull telemetry, set `minimumRecognitionConfidence` and the Story 1
+- [ ] After a few days, pull telemetry, set `minimumRecognitionConfidence` and the Story 1
   numbers from the data, re-run the picture-filter check, and record the final thresholds in `research.md` (spec
   first if a requirement changes, then code). Update `docs/backlog.md` `cad80bb9`.
-- [ ] Write and run Sim checks D10–D17 in `quickstart.md`; record each result there.
-- [ ] Write and run Sim checks D18–D19 in `quickstart.md`. Tune the re-read margin from the checks and
+- [ ] Write and run Story 2's and Story 3's Sim checks in `quickstart.md`; record each result there.
+- [ ] Write and run the re-read Sim checks in `quickstart.md`. Tune the re-read margin from the checks and
   record it in `research.md`.
 
 **Re-read as a check after the first render** (Story 4). Tests first, with the fakes in `Tests/LiteracyKitTests`.
@@ -22,8 +22,8 @@ Only open tasks remain; everything else is built and tested (`swift test`).
 - [x] [P] Test `Crop.padding` is 12 (Story 4); fix the tests and fixtures that assume 24, and check the stored crop size tests.
 - [x] [P] Tests in `CaptureSessionTests` (Story 4): a re-read change is applied with `VocabularyStore.replaceText` (words, reading, translation) only after collection has finished; a passage tapped, in an open word sheet, merged, split, corrected or reported is changed too and an open word sheet updates; a change to a text already stored removes the sighting.
 - [x] Implement the re-read: `CapturePipeline.updates` yields recognized passages, then runs the re-read task group capped at 4 beside translation; `Crop.padding` = 12; `CaptureSession` applies changes.
-- [ ] Record the re-read's time and changed count as 007-telemetry-logging Story 3 describe; update research R10 with the decision and with the numbers from D19.
-- [ ] Write and run Sim and Mac checks D18–D21 in `quickstart.md`; if Story 4 fails, tighten the gate before touching the target.
+- [ ] Record the re-read's time and changed count as 007-telemetry-logging Story 3 describe; update research R10 with the decision and with the numbers from the re-read check.
+- [ ] Write and run Story 4's Sim and Mac checks in `quickstart.md`; if Story 4 fails, tighten the gate before touching the target.
 
 **Paragraphs** (Story 5; plan "Paragraphs", research R11). Work in the worktree `.worktrees/008-paragraph-join`; tests first, with the fakes in `Tests/LiteracyKitTests`.
 
@@ -35,4 +35,4 @@ Only open tasks remain; everything else is built and tested (`swift test`).
 - [x] [Story 5] Implement sentence occasions: `Collector.occasions` splits by `language.sentences(in:)` and encodes the crop once; `CaptureSession` keeps the passage → occasion ids and translates the sentences in the background through the pipeline's translator; the pipeline checks stored sentence translations first (one query per capture).
 - [x] [Story 5] Check what else assumes a passage is one line, and fix only what breaks: the overlay and card in `App/` (a translation laid out in a tall box, minimum font size, VoiceOver reading each paragraph once), `ReferenceSetTests` and `BacktestTests` (Story 1, "contains" matching, 0 regressions), word reports from a sighting (the sentence is the passage text), and the doc comments and `data-model.md` that still call a passage a line (`Passage.swift`, `CapturePipeline`). Report anything unrelated rather than fixing it.
 - [x] Run `swift test` from `Packages/LiteracyKit`, then build the app from the worktree; record the results.
-- [ ] Write and run Sim checks D22 and D23 in `quickstart.md` (and re-run D19 with paragraphs); record the `recognize` step time with and without joining (Story 5); tune the R11 values from the screens and record them in `research.md`. Say which checks are still open.
+- [ ] Write and run Story 5's Sim checks in `quickstart.md` (and re-run the re-read check with paragraphs); record the `recognize` step time with and without joining (Story 5); tune the R11 values from the screens and record them in `research.md`. Say which checks are still open.

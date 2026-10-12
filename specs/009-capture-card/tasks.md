@@ -1,10 +1,10 @@
 # Tasks 009: Capture Card
 
-Only open tasks remain; the card is built; the owner saw D1–D14 pass on the phone and they are Sim checks now, not automated yet.
+Only open tasks remain; the card is built; the owner saw the card checks pass on the phone and they are Sim checks now, not automated yet.
 
-- [ ] D15: run the capture flows with the overlay trigger selected (Story 4).
+- [ ] Run the capture flows with the overlay trigger selected (Story 4).
 - [x] Story 2: `CaptureCard.show` returns once recognition has finished and the first page's crops and readings are prepared (`canShow` no longer needs every passage's); later pages prepare in the background and redraw. Test the session's prepared-per-page order in `CaptureSessionTests`.
-- [ ] Story 5: spike on the simulator (D17) to find why 30+ passages came back blank on the phone (archived snippet size with the crops, passage count, redraw rate?) and record the largest size that renders in `research.md`; then set the page size and crop size from it, and make a page that would exceed the payload drop its crops instead of going blank.
+- [ ] Story 5: spike on the simulator to find why 30+ passages came back blank on the phone (archived snippet size with the crops, passage count, redraw rate?) and record the largest size that renders in `research.md`; then set the page size and crop size from it, and make a page that would exceed the payload drop its crops instead of going blank.
 - [x] Story 1: replace `CaptureCard.shared`'s single session with the card's own capture id: the snippet and its Open and page intents carry the id, and an id that is no longer current says it was replaced or expired. Test the id check in `CaptureRouter`/`CaptureCard` logic where the kit can hold it.
 - [x] Story 2: the card redraws a re-read's changed passage in place (same coalesced redraw, same page).
-- [ ] Write and run Sim checks D1–D19 in `quickstart.md`; record results. Never mark one passed without running it.
+- [ ] Write and run every Sim check in `quickstart.md`; record results. Never mark one passed without running it.

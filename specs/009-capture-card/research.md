@@ -31,7 +31,7 @@ cause (archived size, passage count or redraw rate) is not known. Story 5 need i
 
 - First page first: `CaptureSession.prepareFirst` (set to the page size by the card) prepares the first kept
   passages in their own batch; `CardPaging.firstPageReady` is the card's `canShow`.
-- T003 safe fallback only: `CardPaging` uses pages of 5 and crops of 300 px from 30 kept passages (`busyThreshold`).
+- Safe fallback only: `CardPaging` uses pages of 5 and crops of 300 px from 30 kept passages (`busyThreshold`).
   The phone spike (what actually rendered blank) is still open, so these are guesses, not measured limits, and
   a page exceeding the payload does not yet drop its crops.
 - Story 2: the card view reads passage text, translation and (via `prepared`) reading from session state on every

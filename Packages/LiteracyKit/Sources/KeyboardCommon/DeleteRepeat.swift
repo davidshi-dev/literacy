@@ -1,6 +1,6 @@
 /// How held delete repeats: after a short hold, then faster
 /// the longer it is held, down to a limit. The figures are a first guess to be tuned against the system
-/// keyboard in D20.
+/// keyboard.
 public enum DeleteRepeat {
     /// The wait before the first repeat.
     public static let initialDelay = Duration.milliseconds(400)

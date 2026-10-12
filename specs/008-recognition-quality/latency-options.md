@@ -31,7 +31,7 @@ Delete this file once the experiment below has been run and `research.md` R10 ho
 | The one real Chinese backtest case (`0CED819E`): first read already right on its crop, re-read worse until the longer-text guard; 0 gained, 0 regressed | R10, Stories 3, 4 | n = 1, and the backtest replays the stored crop, not the whole screen the phone misread, so it cannot test the phone's failure. `backlog/inbox/backtest-results.json` says this case is `pass` while R10 says it still fails on the owner's correction: not reconciled |
 | 5 simulator captures of one 15-passage Chinese screen (`Telemetry/*.event.json`): re-read on 8 passages, 4 changed, step ended 560–600 ms after recognition (recognition ended at 0.70–0.91 s) | Simulator telemetry, this Mac | Measured, but one screen, Mac CPU, no translation pack, and text is not recorded, so whether the 4 changes were fixes is unknown. Changed/attempted is the step's `done`/`total` |
 | Re-read 0.5–0.7 s on the phone | `001 research.md` R4c | Stated, source capture not in the repo: unverified |
-| Chinese re-read results on drawn screens | R10: "not yet measured"; D18 and D19 open (Sim) | Not measured |
+| Chinese re-read results on drawn screens | R10: "not yet measured"; the re-read checks are open (Sim) | Not measured |
 | Any pulled phone telemetry with a `reread` step | Pulled report snapshots in `backlog/inbox` (2026-09-28/29) | None: they predate the re-read (first commit 2026-09-30) |
 | The re-read story (benefit and cost; the old cost target was ≤ 300 ms) | `spec.md` | Built/open; the only cost numbers above (0.5–0.7 s) already exceed the old 300 ms; the target is now "adds 0 ms to the first render" plus "corrections ≤ 1 s after it" |
 
@@ -82,12 +82,12 @@ about 1.2 s to "all translated"), and a change is applied to the store after col
    cost: median correction time ≤ 1 s after the first render (Story 4) and first-shown within 100 ms of
    recognition's end (001-screenshot-translate-and-capture Story 1). If missed, fallback 1 before touching the target.
 3. Benefit needs text, which telemetry never holds. Use the Mac backtest: with the 20 reference
-   screens (`T019`, owner-supplied) and every misread word report that carries a full screen, run the
+   screens (owner-supplied) and every misread word report that carries a full screen, run the
    backtest with the re-read on and off. Count passages fixed and passages made worse (the expected
    texts are in `expected.json`/the reports). Keep the re-read only if fixed minus worse is above 0
    over the set and the regression count stays 0 (Stories 3, 4). With fewer than about 10 misreads
    in the set the result is indicative only; say so in `research.md`.
-4. Also compare the 12 px and 24 px margins on the same set (D21): fewer neighbour-leak rejections
+4. Also compare the 12 px and 24 px margins on the same set: fewer neighbour-leak rejections
    by the Story 4 length guard means more fixes; stored crops must still show their passage.
 5. Record the numbers in `research.md` R10 and either close Story 4 or change the gate.
 

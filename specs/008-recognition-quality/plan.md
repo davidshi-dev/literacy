@@ -103,13 +103,13 @@ tools/backlog.py                       skips kind "word"
 
 ## Open items
 
-- The R11 join thresholds are starting values; D22 and the reference set tune them (Story 5). Tightly
+- The R11 join thresholds are starting values; the paragraph check and the reference set tune them (Story 5). Tightly
   stacked separate items may join.
 - A paragraph's re-read crop is larger, so its Vision request may take longer than a line's; the cap of
-  4 and Story 4 still apply and D19 is re-run with paragraphs.
+  4 and Story 4 still apply and the re-read check is re-run with paragraphs.
 - A paragraph partly found in the store is still translated as a whole when any sentence is missing,
-  so the stored ones are only skipped in the background sentence pass; measure in D23.
-- The overlay and card must lay a translation out in a box much taller than a line; checked in D22.
+  so the stored ones are only skipped in the background sentence pass; measure in the sentence-occasion check.
+- The overlay and card must lay a translation out in a box much taller than a line; checked in the paragraph check.
 - `ReferenceSetTests` and the backtest compare by "contains" text; check that joined passages keep
   Story 1 and the cases passing.
 
