@@ -1,44 +1,106 @@
 import LiteracyKit
 import SwiftUI
 
-/// Spike (T022): one fixed sentence through the real session, to see whether translation runs in an extension.
+/// The share sheet's screen (002-viewing-capture US2): each shared page in the same translated view the camera
+/// uses, one at a time, with paging and a note for anything skipped or declined.
 struct ShareView: View {
+    let items: [NSExtensionItem]
     let onClose: () -> Void
-    @State private var services = AppServices(openStore: {
+    @State private var services = AppServices(telemetry: .group, openStore: {
         guard let store = try VocabularyStore.sharedIfExists(appGroupID: AppGroup.id) else { throw StoreNotReady() }
         return store
     })
-    @State private var session: CaptureSession?
+    @State private var batch: ShareBatch?
+    @State private var page = 0
+    @State private var current: (session: CaptureSession, shown: ContinuousClock.Instant)?
+    @State private var noteVisible = true
+    /// The page on screen is an image that could not be decoded.
+    @State private var unreadable = false
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                if services.storeError != nil {
-                    Text("Open Literacy once, then share again.")
-                } else if let session {
-                    switch session.state {
-                    case .ready(let passages, let availability):
-                        Text("availability: \(String(describing: availability))").font(.caption)
-                        ForEach(passages) { Text("\($0.text) → \($0.translation ?? "…")") }
-                    default:
-                        Text("\(String(describing: session.state))")
-                    }
-                    Text(session.timings).font(.caption2.monospaced())
-                }
-                Spacer()
+        Group {
+            if services.storeError != nil {
+                message("Open Literacy once, then share again.")
+            } else if let batch, batch.count == 0 {
+                message(batch.declined.first ?? "Nothing here can be read.")
+            } else if unreadable {
+                ContentUnavailableView("Couldn't read this image", systemImage: "photo.badge.exclamationmark")
+                    .safeAreaInset(edge: .bottom, spacing: 0) { pager }
+                    .overlay(alignment: .topLeading) { Button("Close", systemImage: "xmark", action: onClose).padding() }
+            } else if let current {
+                TranslatedScreenView(session: current.session, receivedAt: current.shown, mode: "share",
+                                     services: services, reports: false, onClose: onClose,
+                                     onShowNew: { _ in onClose() })
+                    .id(ObjectIdentifier(current.session))
+                    .safeAreaInset(edge: .top, spacing: 0) { note }
+                    .safeAreaInset(edge: .bottom, spacing: 0) { pager }
+            } else {
+                ProgressView()
             }
-            .padding()
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", action: onClose) } }
         }
         .task {
             guard services.storeError == nil else { return }
-            let session = CaptureSession(text: "今天天气很好。我想学中文。", pipeline: services.pipeline,
-                                         language: services.languages.language,
-                                         native: services.languages.native.minimalIdentifier, store: services.store,
-                                         telemetry: CaptureTelemetry(languagePairID: services.languages.pairID,
-                                                                     appVersion: "share-spike"))
-            self.session = session
-            await session.run(mode: "share", startup: .zero)
+            let made = ShareIntake.make(await PayloadLoader.load(items))
+            batch = made
+            show(0, of: made)
+        }
+    }
+
+    private func message(_ text: String) -> some View {
+        ContentUnavailableView {
+            Label(text, systemImage: "square.and.arrow.down")
+        } actions: {
+            Button("Close", action: onClose)
+        }
+    }
+
+    /// What was skipped or declined, until dismissed.
+    @ViewBuilder private var note: some View {
+        if let batch, noteVisible, batch.skipped > 0 || !batch.declined.isEmpty {
+            let lines = (batch.skipped > 0 ? ["Read the first \(ShareIntake.pictureLimit); skipped \(batch.skipped)."] : [])
+                + batch.declined
+            Button { noteVisible = false } label: {
+                Text(lines.joined(separator: " ")).font(.footnote).multilineTextAlignment(.leading)
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 12))
+            }
+            .buttonStyle(.plain).padding(.horizontal).padding(.top, 44)
+            .accessibilityHint("Dismisses this note")
+        }
+    }
+
+    @ViewBuilder private var pager: some View {
+        if let batch, batch.count > 1 {
+            HStack {
+                Button("Previous", systemImage: "chevron.left") { show(page - 1, of: batch) }
+                    .disabled(page == 0)
+                Spacer()
+                Text("\(page + 1) of \(batch.count)").monospacedDigit()
+                Spacer()
+                Button("Next", systemImage: "chevron.right") { show(page + 1, of: batch) }
+                    .disabled(page == batch.count - 1)
+            }
+            .labelStyle(.iconOnly).font(.title3).padding(.horizontal, 20).frame(height: 52)
+            .background(.regularMaterial)
+        }
+    }
+
+    /// Replaces the page on screen; the one before it is released, so ten photos are never in memory together.
+    private func show(_ index: Int, of batch: ShareBatch) {
+        guard batch.count > 0, batch.count > index, index >= 0 else { return }
+        page = index
+        let shown = ContinuousClock.now
+        guard let source = batch.source(at: index) else {
+            unreadable = true
+            current = nil
+            return
+        }
+        unreadable = false
+        switch source {
+        case .image(let image):
+            current = (services.captureSession(for: image, origin: .viewing), shown)
+        case .text(let text):
+            current = (services.captureSession(forText: text), shown)
         }
     }
 }

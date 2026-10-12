@@ -75,13 +75,19 @@ struct RootView: View {
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 while !Task.isCancelled {
-                    if isIdle { TelemetryWriter.app.maintain() }
+                    if isIdle { maintainTelemetry() }
                     try? await Task.sleep(for: .seconds(600))
                 }
             }
             .onChange(of: isIdle) { _, idle in
-                if idle { TelemetryWriter.app.maintain() }
+                if idle { maintainTelemetry() }
             }
+    }
+
+    /// The app's telemetry folder and the one the share extension writes to.
+    private func maintainTelemetry() {
+        TelemetryWriter.app.maintain()
+        TelemetryWriter.group.maintain()
     }
 
     private var isIdle: Bool {
@@ -99,7 +105,8 @@ struct RootView: View {
     @ViewBuilder private var capture: some View {
         switch router.state {
         case .showing(let capture):
-            TranslatedScreenView(capture: capture, services: services,
+            TranslatedScreenView(session: capture.session, receivedAt: capture.receivedAt, mode: capture.mode,
+                                 services: services,
                                  onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
@@ -112,7 +119,7 @@ struct RootView: View {
             CameraView(model: camera, onClose: { router.close() })
                 .task {
                     guard router.autoShutter else { return }
-                    guard let data = await camera.captureWhenSteady() else { return }
+                    guard let data = await camera.captureAfterCountdown() else { return }
                     router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
@@ -126,6 +133,7 @@ struct RootView: View {
     private func bar(cameraOpen: Bool) -> some View {
         BottomBar(cameraOpen: cameraOpen) {
             guard cameraOpen else { return router.openCamera() }
+            camera.cancelCountdown()
             Task {
                 guard let data = await camera.capture() else { return }
                 router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)

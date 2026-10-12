@@ -34,13 +34,13 @@ Device checks D1–D20 are in `quickstart.md`.
 - [x] T018 [P] [US2] `PDFPagesTests` (page count; renders a page at its size, reduced past the long-side limit, never enlarged; page out of range or not a PDF → nil) then `Imaging/PDFPages.swift`
 - [x] T019 [US2] `CaptureSource` (`.image`, `.text`): `CaptureSessionTests` and `CapturePipelineTests` (text passages are translated and collected with origin `screenshot`, no crop, translation recorded; report content has no original) then `Capture/CaptureSource.swift`, `CapturePipeline.updates(for:)`, session with an optional image, collector crop only with an image
 - [x] T020 [US2] `ShareIntakeTests` (images, PDFs, text and a link with page text are accepted; video, other files and a link with no page text are declined with a message; 11+ images or pages → first 10 and a skipped count; a mixed share keeps the supported items) then `Sharing/ShareIntake.swift`, `Sharing/ShareBatch.swift` (raw sources; one session per page on demand)
-- [ ] T021 [US2] `App/Overlay/TranslatedScreenView.swift` takes a session and received time instead of `CaptureRouter.Capture`, lists each passage with its translation under it when the source is text, and can hide Report
+- [X] T021 [US2] `App/Overlay/TranslatedScreenView.swift` takes a session and received time instead of `CaptureRouter.Capture`, lists each passage with its translation under it when the source is text, and can hide Report
 - [ ] T022 [US2] Spike: a bare `Share` target that opens the existing group store (never creating it) and translates one fixed sentence; run it on the phone from Photos. If the translation model cannot run in an extension, stop and report before building more
-- [ ] T023 [US2] `Share` target in `project.yml`: sources (`Share`, `App/Overlay`, `App/WordSheet`, `App/Speech`, `App/Languages`, `AppServices`, shared helpers), App Group entitlement, activation rule (images ≤ 10, files, text, web pages; not `TRUEPREDICATE`), page-text preprocessing script, embedded in the app; add `Share` to the folders `NoNetworkTests` scans (FR-011, FR-018)
-- [ ] T024 [US2] `Share/ShareViewController.swift`, `ShareView.swift` (paging, notices for skipped and declined items, "open literacy once" message when the group store does not exist yet, close), `PayloadLoader.swift` (item providers to `SharedPayload`; never saves a copy)
-- [ ] T025 [US2] Extension telemetry to the group container's `Telemetry` folder with capture mode `share`; the app's `maintain` trims both folders; `tools/pull_telemetry.sh` also pulls it
-- [ ] T026 [US2] Setup explains sharing (`App/Setup/SetupView.swift`, FR-004)
-- [ ] T027 [US2] `tools/simulator_checks.sh` and `tools/check_stored_images.py` also scan the group container (D18)
+- [X] T023 [US2] `Share` target in `project.yml`: sources (`Share`, `App/Overlay`, `App/WordSheet`, `App/Speech`, `App/Languages`, `AppServices`, shared helpers), App Group entitlement, activation rule (images ≤ 10, files, text, web pages; not `TRUEPREDICATE`), page-text preprocessing script, embedded in the app; add `Share` to the folders `NoNetworkTests` scans (FR-011, FR-018)
+- [X] T024 [US2] `Share/ShareViewController.swift`, `ShareView.swift` (paging, notices for skipped and declined items, "open literacy once" message when the group store does not exist yet, close), `PayloadLoader.swift` (item providers to `SharedPayload`; never saves a copy)
+- [X] T025 [US2] Extension telemetry to the group container's `Telemetry` folder with capture mode `share`; the app's `maintain` trims both folders; `tools/pull_telemetry.sh` also pulls it
+- [X] T026 [US2] Setup explains sharing (`App/Setup/SetupView.swift`, FR-004)
+- [X] T027 [US2] `tools/simulator_checks.sh` and `tools/check_stored_images.py` also scan the group container (D18)
 - [ ] T028 [US2] Install and run D8–D16 on the phone; record the extension's peak memory in `research.md` R4
 
 

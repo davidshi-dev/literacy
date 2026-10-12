@@ -6,7 +6,8 @@ import UIKit
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        let host = UIHostingController(rootView: ShareView(onClose: { [weak self] in
+        let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
+        let host = UIHostingController(rootView: ShareView(items: items, onClose: { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         }))
         addChild(host)

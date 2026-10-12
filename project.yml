@@ -102,7 +102,11 @@ targets:
       - App/AppServices.swift
       - App/AppVersion.swift
       - App/Languages
+      - App/Overlay
       - App/Speech
+      - App/WordSheet
+      - App/Feedback/ReportButton.swift
+      - App/Setup/DebugMode.swift
     dependencies:
       - package: LiteracyKit
     entitlements:
@@ -113,6 +117,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.share
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SHARE_EXTENSION
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1"
     info:
@@ -125,6 +130,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
+            NSExtensionJavaScriptPreprocessingFile: PageText
             NSExtensionActivationRule:
               NSExtensionActivationSupportsImageWithMaxCount: 10
               NSExtensionActivationSupportsFileWithMaxCount: 10

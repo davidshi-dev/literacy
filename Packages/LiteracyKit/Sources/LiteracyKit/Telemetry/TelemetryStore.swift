@@ -23,6 +23,14 @@ public struct TelemetryStore: Sendable {
         TelemetryStore(folder: URL.documentsDirectory.appending(path: "Telemetry"))
     }
 
+    /// `Telemetry` in the App Group container: where the share extension writes (002-viewing-capture), so the app
+    /// can trim it and `tools/pull_telemetry.sh` can pull it. Falls back to the process's own folder when the
+    /// group isn't entitled.
+    public static var group: TelemetryStore {
+        let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) ?? .documentsDirectory
+        return TelemetryStore(folder: root.appending(path: "Telemetry"))
+    }
+
     public func record(_ event: TelemetryEvent) throws {
         try write(event, id: event.id, kind: .event)
     }
@@ -125,6 +133,7 @@ public struct TelemetryStore: Sendable {
 /// failures (FR-004): telemetry must never slow or break a capture.
 public final class TelemetryWriter: Sendable {
     public static let app = TelemetryWriter(store: .app)
+    public static let group = TelemetryWriter(store: .group)
 
     public let store: TelemetryStore
     /// This launch; see `TelemetryStore.maintain`.

@@ -19,8 +19,15 @@ fi
 OUT="$(mktemp -d)"
 xcrun devicectl device copy from --quiet --device "$DEVICE" \
   --domain-type appDataContainer --domain-identifier "$BUNDLE" \
-  --source Documents/Telemetry --destination "$OUT" 2>/dev/null \
-  || { echo "No telemetry yet."; exit 0; }
+  --source Documents/Telemetry --destination "$OUT" 2>/dev/null || true
+
+# The share extension (002-viewing-capture) writes to the App Group's Telemetry folder; merge it in.
+GROUP_OUT="$(mktemp -d)"
+if xcrun devicectl device copy from --quiet --device "$DEVICE" \
+  --domain-type appGroupDataContainer --domain-identifier group.com.davidshi.literacy \
+  --source Telemetry --destination "$GROUP_OUT" 2>/dev/null; then
+  find "$GROUP_OUT" -name '*.json' -exec cp {} "$OUT/" \;
+fi
 
 # devicectl copies the folder's contents into $OUT itself (older versions made $OUT/Telemetry).
 DIR="$OUT"; [[ -d "$OUT/Telemetry" ]] && DIR="$OUT/Telemetry"

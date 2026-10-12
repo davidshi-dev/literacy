@@ -34,6 +34,9 @@ grep -E "Test Case .*(passed|failed)|error:" build/simulator-checks.log | sed -E
 # D12: after the captures above, the app may hold crops but no full screenshot.
 data=$(xcrun simctl get_app_container "$SIM" "$BUNDLE" data)
 tools/check_stored_images.py "$data" || status=1
+# The shared container too (the list lives there, and the share extension reads into memory only): D18.
+group=$(xcrun simctl get_app_container "$SIM" "$BUNDLE" groups 2>/dev/null | awk '/group.com.davidshi.literacy/ {print $2}')
+if [ -n "$group" ]; then tools/check_stored_images.py "$group" || status=1; fi
 
 # Telemetry written by those captures: events exist, a no-text screen was recorded as such, and no
 # captured text (any Han character) is in any file.

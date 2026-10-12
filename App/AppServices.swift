@@ -33,14 +33,27 @@ final class AppServices {
     /// A capture of `image` in the current languages, however it will be shown.
     func captureSession(for image: CGImage, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         CaptureSession(image: image, origin: origin, pipeline: pipeline, language: languages.language,
-                       native: languages.native.minimalIdentifier, store: store,
-                       telemetry: CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current))
+                       native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
+    }
+
+    /// A capture of shared text (002-viewing-capture FR-017).
+    func captureSession(forText text: String) -> CaptureSession {
+        CaptureSession(text: text, pipeline: pipeline, language: languages.language,
+                       native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
+    }
+
+    private var captureTelemetry: CaptureTelemetry {
+        CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current, writer: telemetry)
     }
 
     /// How the store is opened; the share extension passes one that never creates it (002-viewing-capture).
     private let openStore: @MainActor () throws -> VocabularyStore
 
-    init(openStore: @escaping @MainActor () throws -> VocabularyStore) {
+    /// Where capture telemetry goes: the app's folder, or the group's for the share extension.
+    private let telemetry: TelemetryWriter
+
+    init(telemetry: TelemetryWriter = .app, openStore: @escaping @MainActor () throws -> VocabularyStore) {
+        self.telemetry = telemetry
         self.openStore = openStore
         do {
             store = try openStore()

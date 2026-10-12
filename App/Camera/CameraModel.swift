@@ -11,6 +11,8 @@ final class CameraModel: NSObject {
     private(set) var access: Access = .unknown
     /// Zoom as shown, 1 being the main lens (FR-020).
     private(set) var zoom: CGFloat = 1
+    /// The number showing during the trigger's countdown (3, 2, 1), or nil.
+    private(set) var countdown: Int?
     /// Width ÷ height of the preview on screen, so a photo can be cut to what was shown.
     @ObservationIgnored var previewAspect: CGFloat?
     /// Where the owner last tapped to focus, in the preview's own coordinates (FR-021).
@@ -92,24 +94,33 @@ final class CameraModel: NSObject {
         }
     }
 
-    /// Takes the photo by itself once the camera is running and has stopped hunting for focus and exposure,
-    /// or after `steadyDeadline` regardless (FR-019). Nil if the camera never starts or fails.
-    func captureWhenSteady() async -> Data? {
+    /// Counts 3, 2, 1 once the preview is running, then takes the photo, unless `cancelCountdown` was called
+    /// or the task was cancelled (FR-019). Nil if nothing was taken.
+    func captureAfterCountdown() async -> Data? {
         let clock = ContinuousClock()
         let begun = clock.now
-        while !Task.isCancelled, clock.now - begun < Self.steadyDeadline {
-            if access == .denied { return nil }
-            let settled = clock.now - begun >= Self.steadyMinimum
-            if settled, session.isRunning, let device, !device.isAdjustingFocus, !device.isAdjustingExposure { break }
+        while !Task.isCancelled, !session.isRunning, clock.now - begun < Self.startDeadline {
             try? await Task.sleep(for: .milliseconds(50))
         }
+        for number in (1...3).reversed() {
+            countdown = number
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, countdown != nil else { countdown = nil; return nil }
+        }
+        // Focus has had three seconds; if it is still moving give it a moment more.
+        let focusing = clock.now
+        while let device, device.isAdjustingFocus, clock.now - focusing < .seconds(1) {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        countdown = nil
         guard !Task.isCancelled, access == .allowed else { return nil }
         return await capture()
     }
 
-    /// Long enough for exposure to settle after the preview starts; the most the owner waits for focus.
-    private static let steadyMinimum = Duration.milliseconds(250)
-    private static let steadyDeadline = Duration.seconds(3)
+    /// A manual shutter press or leaving the camera stops the countdown.
+    func cancelCountdown() { countdown = nil }
+
+    private static let startDeadline = Duration.seconds(3)
 
     private struct Built: @unchecked Sendable {
         let device: AVCaptureDevice

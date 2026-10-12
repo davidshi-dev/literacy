@@ -48,8 +48,8 @@ images and PDF pages are Viewing; shared text and links are Reading.
 - **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
   refocuses where the user taps, showing where.
 - **FR-004**: Setup explains the camera, how to open it from a capture trigger and, once it exists, sharing.
-- **FR-019**: A capture trigger outside the app opens the app on the camera, which takes the photo by itself
-  once focus and exposure settle (at most 3 s), whatever the app was showing, and then shows its translated view.
+- **FR-019**: A capture trigger outside the app opens the app on the camera, which counts down 3, 2, 1 on screen and then takes the photo by itself,
+  whatever the app was showing, and then shows its translated view.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet of Photos and of any other app that shares
   images, PDFs, text or links, and shows the translated view there.

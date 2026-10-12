@@ -28,8 +28,21 @@ struct CameraView: View {
                 .glassEffect(.regular.interactive(), in: .circle)
                 .padding(20)
         }
+        .overlay {
+            if let number = model.countdown {
+                Text("\(number)")
+                    .font(.system(size: 120, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .shadow(radius: 12)
+                    .id(number)
+                    .transition(.scale.combined(with: .opacity))
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("Taking photo in \(number)")
+            }
+        }
+        .animation(.easeOut(duration: 0.3), value: model.countdown)
         .task { await model.start() }
-        .onDisappear { model.stop() }
+        .onDisappear { model.cancelCountdown(); model.stop() }
     }
 }
 
