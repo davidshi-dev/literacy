@@ -9,7 +9,7 @@ Core logic is covered by `swift test` (`UprightImageTests`, `ShareIntakeTests`, 
 | D1 | Phone | Install over the existing build with words in To Learn; open the app; relaunch | Every earlier word and sighting is present both times; the old private store files are gone | `004-keyboard-translate-and-capture` FR-020 | Open |
 | D2 | Sim | Open the app | To Learn has a floating translucent bottom bar whose centre button is a camera icon, larger than any other control | FR-012, FR-013 | Sim ✓ |
 | D3 | Phone | Tap the photo button, then tap it again | The camera opens on the first tap, the button becomes a shutter, the second tap opens the translated view over the photo, words are collected; 2 taps | FR-003, FR-013, FR-014, FR-002, SC-002, SC-003 | Open |
-| D4 | Phone | Open the camera and tap its close control; then take a photo and close the translated view | Both return to To Learn | FR-015 | Open |
+| D4 | Phone | Open the camera and tap its close control; then take a photo and close the translated view | Closing the camera returns to To Learn; closing the translated view returns to the camera (it does not take another photo by itself) | FR-015 | Open |
 | D5 | Phone | Refuse camera permission, then tap the photo button | A message explains how to allow it; nothing is collected | Edge cases | Open |
 | D6 | Phone | Take photos of a sign with the phone sideways and upside down | Text is recognized and shown upright | FR-005 | Open |
 | D7 | Sim | Open Setup | It explains the camera and sharing | FR-004 | Sim ✓ (camera only; sharing added with the share extension) |

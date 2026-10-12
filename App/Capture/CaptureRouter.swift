@@ -57,6 +57,11 @@ final class CaptureRouter {
         state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
     }
 
+    /// Closes a capture's translated view: a photo returns to the camera for the next one (002-viewing-capture FR-015).
+    func close(_ capture: Capture) {
+        if capture.mode == "camera" { openCamera() } else { close() }
+    }
+
     /// Closes the capture; `showing` opens To Learn with only these words.
     func close(showing words: [String]? = nil) {
         listWords = words

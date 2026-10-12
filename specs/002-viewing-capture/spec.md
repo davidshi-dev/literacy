@@ -43,7 +43,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
   camera; with it open the same button shows a shutter and one tap takes the photo.
 - **FR-014**: A taken photo opens its translated view automatically, over the photo.
 - **FR-015**: The camera has a close control that leaves without taking a photo; closing the
-  camera or the translated view returns to the To Learn screen.
+  camera returns to the To Learn screen, and closing the translated view of a taken photo returns to the camera, ready for the next photo.
 - **FR-020**: The camera zooms by pinching, and shows the zoom level while it is not 1×.
 - **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
   refocuses where the user taps, showing where.

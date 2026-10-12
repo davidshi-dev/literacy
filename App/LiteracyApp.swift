@@ -71,6 +71,7 @@ struct RootView: View {
             // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
+            .task { await camera.prepare() }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 while !Task.isCancelled {
@@ -99,7 +100,7 @@ struct RootView: View {
         switch router.state {
         case .showing(let capture):
             TranslatedScreenView(capture: capture, services: services,
-                                 onClose: { router.close() }, onShowNew: { router.close(showing: $0) })
+                                 onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
             ContentUnavailableView {
