@@ -57,6 +57,9 @@ public final class KeyboardController: InputMode {
     /// The pinyin engine is loaded; letters typed meanwhile are replayed.
     public func attach(decoder: any ReadingDecoding) { typing.attach(decoder: decoder) }
 
+    /// Words and sentences captured in the app, which typing offers first (FR-051).
+    public func attach(captured: any CapturedPhrases) { typing.attach(captured: captured) }
+
     // MARK: Modes
 
     /// The space bar was held (FR-047): search opens, and letters already typed become its query (FR-048).

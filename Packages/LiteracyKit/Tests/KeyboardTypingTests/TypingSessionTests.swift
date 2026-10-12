@@ -46,6 +46,12 @@ final class FakeDecoder: ReadingDecoding, @unchecked Sendable {
     }
 }
 
+/// Captured words and sentences by their letters.
+struct FakeCaptured: CapturedPhrases {
+    var table: [String: [String]]
+    func texts(forLetters letters: String) -> [String] { table[letters] ?? [] }
+}
+
 /// A translator that answers from a table.
 final class FakeTranslator: TextTranslating, @unchecked Sendable {
     var answers: [String: String] = [:]
@@ -132,6 +138,65 @@ struct TypingSessionTests {
         let session = session()
         session.type("n"); session.type("i")
         #expect(session.items.map(\.text) == ["你", "泥"])
+    }
+
+    // FR-051, SC-023: words and sentences captured in the app are candidates and come first.
+
+    @Test func aCapturedPhraseForTheWholeInputIsOfferedFirstAndInsertedWithoutTheDecoder() throws {
+        decoder.candidates["nizhezhou"] = ["你这走", "你这州"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        session.attach(captured: FakeCaptured(table: ["nizhezhou": ["你这周"]]))
+        "nizhezhou".forEach { session.type(String($0)) }
+        #expect(session.items.map(\.text) == ["你这周", "你这走", "你这州"])
+        #expect(session.choose(session.items[0]) == "你这周")
+        #expect(session.composition.isEmpty)
+        #expect(session.items.isEmpty)
+        #expect(decoder.letters.isEmpty)
+    }
+
+    @Test func spaceInsertsACapturedPhraseWhenItIsFirst() {
+        decoder.candidates["nizhezhou"] = ["你这走"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        session.attach(captured: FakeCaptured(table: ["nizhezhou": ["你这周"]]))
+        "nizhezhou".forEach { session.type(String($0)) }
+        #expect(session.space() == .insert("你这周"))
+        #expect(session.composition.isEmpty)
+    }
+
+    @Test func aCapturedPhraseForTheStartOfTheInputKeepsTheRestOfTheLetters() throws {
+        decoder.candidates["nizhezhoumangma"] = ["你这走忙吗"]
+        decoder.preedits["nizhezhoumangma"] = "ni zhe zhou mang ma"
+        decoder.candidates["mangma"] = ["忙吗"]
+        decoder.preedits["mangma"] = "mang ma"
+        let session = session()
+        session.attach(captured: FakeCaptured(table: ["nizhezhou": ["你这周"]]))
+        "nizhezhoumangma".forEach { session.type(String($0)) }
+        #expect(session.items.first?.text == "你这周")
+        #expect(session.choose(session.items[0]) == "你这周")
+        #expect(session.composition == "mang ma")
+        #expect(session.items.map(\.text) == ["忙吗"])
+    }
+
+    @Test func aCapturedSingleSyllableIsNotOfferedForTheStartOfALongerInput() {
+        decoder.candidates["nizhezhou"] = ["你这走", "你这州"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        session.attach(captured: FakeCaptured(table: ["ni": ["你"]]))
+        "nizhezhou".forEach { session.type(String($0)) }
+        #expect(session.items.map(\.text) == ["你这走", "你这州"])
+    }
+
+    @Test func choosingADecoderCandidateStillWorksWithCapturedPhrasesInFront() throws {
+        decoder.candidates["nizhezhou"] = ["你这走", "你这州"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        session.attach(captured: FakeCaptured(table: ["nizhezhou": ["你这周"]]))
+        "nizhezhou".forEach { session.type(String($0)) }
+        let item = try #require(session.items.first { $0.text == "你这州" })
+        #expect(session.choose(item) == "你这州")
+        #expect(decoder.calls.last == "choose 1")
     }
 
     @Test func spaceInsertsTheFirstCandidateAndClearsTheBar() {

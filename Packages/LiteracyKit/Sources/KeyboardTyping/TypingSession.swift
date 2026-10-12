@@ -24,8 +24,11 @@ public final class TypingSession: InputMode {
     @ObservationIgnored private var waiting = ""
     /// The letters of a composition the decoder gave no candidate for; they are the only candidate.
     @ObservationIgnored private var rawFallback = false
-    /// For each item in the bar, the decoder's index of that candidate (some are left out, FR-041).
-    @ObservationIgnored private var decoderIndexes: [Int] = []
+    /// Where each item in the bar came from: the decoder's candidate (some are left out, FR-041), or a word or
+    /// sentence captured in the app that covers the first `letters` letters of the input (FR-051).
+    private enum Source { case decoder(Int), captured(letters: Int) }
+    @ObservationIgnored private var sources: [Source] = []
+    @ObservationIgnored private var captured: (any CapturedPhrases)?
     /// What is known of a candidate: how it is read and what it means (found off the main thread).
     private struct Detail: Sendable {
         var reading: String?
@@ -61,6 +64,11 @@ public final class TypingSession: InputMode {
         let letters = waiting
         waiting = ""
         apply(decoder.type(letters))
+    }
+
+    /// The words and sentences captured in the app are loaded: they come first among the candidates.
+    public func attach(captured: any CapturedPhrases) {
+        self.captured = captured
     }
 
     /// The learning language is loaded: candidates can show their reading aid and meaning.
@@ -134,7 +142,15 @@ public final class TypingSession: InputMode {
             return letters
         }
         guard let decoder else { return "" }
-        let state = decoder.choose(decoderIndexes.indices.contains(index) ? decoderIndexes[index] : index)
+        if case .captured(let letters) = sources[index] {
+            // The decoder doesn't know this text: it is inserted here and the letters it covers are dropped.
+            let rest = String(rawLetters.filter(\.isLetter).dropFirst(letters))
+            decoder.reset()
+            apply(rest.isEmpty ? DecodedState(preedit: "", candidates: [], committed: nil) : decoder.type(rest))
+            return item.text
+        }
+        guard case .decoder(let candidate) = sources[index] else { return "" }
+        let state = decoder.choose(candidate)
         apply(state)
         return state.committed ?? item.text
     }
@@ -148,7 +164,7 @@ public final class TypingSession: InputMode {
         composition = ""
         items = []
         rawFallback = false
-        decoderIndexes = []
+        sources = []
     }
 
     // MARK: State
@@ -161,6 +177,7 @@ public final class TypingSession: InputMode {
             reset()
             return letters
         }
+        if case .captured = sources.first, let first = items.first { return choose(first) }
         let state = decoder.space()
         apply(state)
         return state.committed
@@ -173,14 +190,35 @@ public final class TypingSession: InputMode {
         composition = state.preedit
         rawFallback = !composition.isEmpty && state.candidates.isEmpty
         if rawFallback {
-            decoderIndexes = []
+            sources = []
             items = [BarItem(text: rawLetters, reading: nil, gloss: nil, definitions: [], familiarity: nil)]
         } else {
-            decoderIndexes = Self.shown(state.candidates, preedit: state.preedit)
-            items = decoderIndexes.map { item(for: state.candidates[$0]) }
+            let leading = capturedPhrases(preedit: state.preedit)
+            let shown = Self.shown(state.candidates, preedit: state.preedit)
+            sources = leading.map { .captured(letters: $0.letters) } + shown.map { .decoder($0) }
+            items = leading.map { item(for: $0.text) } + shown.map { item(for: state.candidates[$0]) }
         }
         showDetails()
     }
+
+    /// Captured words and sentences that spell the whole input or its start, whole input and longer ones first
+    /// (FR-051). A single syllable is not offered for the start of a longer input (FR-041).
+    private func capturedPhrases(preedit: String) -> [(text: String, letters: Int)] {
+        guard let captured else { return [] }
+        let syllables = preedit.split(whereSeparator: { $0 == " " || $0 == "'" })
+        var found: [(text: String, letters: Int)] = []
+        for count in stride(from: syllables.count, through: 1, by: -1) {
+            if count == 1, syllables.count > 1 { break }
+            let letters = syllables.prefix(count).joined()
+            for text in captured.texts(forLetters: letters) where !found.contains(where: { $0.text == text }) {
+                found.append((text, letters.count))
+            }
+        }
+        return Array(found.prefix(Self.capturedShown))
+    }
+
+    /// At most this many captured phrases lead the bar, so the decoder's best stay in view.
+    private nonisolated static let capturedShown = 3
 
     /// The candidates to show, by index (FR-041): with two or more syllables a single character is left out
     /// as long as a longer candidate exists.

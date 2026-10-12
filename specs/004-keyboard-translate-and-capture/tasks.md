@@ -91,7 +91,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 - [x] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat, written by the assistant and held out from tuning; the owner may replace them with their own typing, `nizhezhou` → 你这周 among them) held out from tuning; the SC-021 quality test and the SC-022 test, written first and failing; record the starting numbers in `research.md` (R22 has the first three probes).
 - [x] T082 FR-041, SC-022: `TypingSession` drops single characters for input of two or more syllables when a longer candidate exists (fake decoder test first).
-- [ ] T081 FR-054, SC-021: raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; SC-016 must stay above its targets and extension memory is re-measured.
+- [ ] T081 FR-054, SC-021 (settings swept, phrases first 70% and top 3 84%, target 90%; what is left is the composer or a corpus, R22): raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; SC-016 must stay above its targets and extension memory is re-measured.
 - [ ] T084 FR-051, FR-052, SC-023: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
 - [ ] T083 ⚑ Run device check D30 side by side with the system Chinese keyboard; never mark it passed without running it.
 
