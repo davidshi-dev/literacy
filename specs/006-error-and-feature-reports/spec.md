@@ -2,13 +2,13 @@
 
 **Status**: Approved. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
 their device check. FR-005 (both images and the text, always attached) and FR-014 are built; device
-checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
-server spec.
-**Depends on**: 007-telemetry-logging (telemetry attached to a report).
+checks R5–R7 are open. The sent state (FR-006) awaits 010-server-delivery.
+**Depends on**: 007-telemetry-logging (telemetry attached to a report), 010-server-delivery
+(delivery).
 
 The owner can file a bug report or a feature idea from any screen, with the context needed to act
-on it already attached. Reports are held on the phone until they reach the owner: automatically
-when the phone is online, staged on the phone until then. A wired pull tool is the interim route.
+on it already attached. Reports are held on the phone until they reach the owner, as 010-server-delivery
+specifies. A wired pull tool is the interim route.
 Word reports, filed from the word sheet and To Learn, are defined in 008-recognition-quality and
 delivered like the others.
 
@@ -23,7 +23,6 @@ temporary gap to ride out, not a mode to design for.
   capture is showing, its views and its text go with the report.
 - **US2 (P2) Reports carry their technical context**: FR-004. Recent telemetry is attached so the
   owner needn't type timings.
-- **US3 (P2, planned) Reports reach the owner automatically**: FR-007–FR-013.
 
 ## Edge Cases
 
@@ -32,7 +31,6 @@ temporary gap to ride out, not a mode to design for.
 - Translation still running when Report is tapped → passages without a translation yet are
   included without one (FR-014).
 - A report is edited after it was sent → not allowed; file a new one.
-- Server unreachable for a long time → reports stay until sent and are never dropped to make room.
 - Telemetry empty or unreadable → the report is filed without telemetry.
 
 ## Requirements
@@ -46,11 +44,6 @@ temporary gap to ride out, not a mode to design for.
 | FR-005 | When a capture is showing, the report always carries the translated view, the original screenshot and the capture's text (FR-014) as they were when Report was tapped, and the form lists them and warns they may show private content. | Built (R5, R6, R7) |
 | FR-006 | An in-app list to read and delete reports, and edit those not yet sent, each marked waiting or sent. | Built (R4); shows "pulled", not "sent" |
 | FR-007 | Until automatic delivery exists, a tool copies all reports (with images) off the phone over a wired connection without foregrounding the app, adds each to the backlog list without duplicates, and tells the phone which were copied so it deletes their images and marks them sent. | Built (R2) |
-| FR-008 | A saved report is sent to the owner's server automatically when the phone is online. | Not built |
-| FR-009 | When offline, unsent reports stay on the phone, survive relaunch and force-quit, and are retried when the connection returns and when the app opens. | Not built |
-| FR-010 | Sending is idempotent: a report sent twice arrives once. | Not built |
-| FR-011 | After confirmed receipt, a report's images and data are removed from the phone and it is marked sent. | Not built |
-| FR-012 | Unsent reports are never evicted to make room. | Not built |
 | FR-013 | Reports are the only place a captured screenshot or recognized text may leave the phone, and only when attached under FR-005. | Built for the wired pull |
 | FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Built (R5) |
 
@@ -66,17 +59,12 @@ temporary gap to ride out, not a mode to design for.
 |---|---|---|
 | SC-001 | Filing a report takes < 30 s. | Open (R3) |
 | SC-002 | A report filed after a failing capture includes that capture's telemetry with nothing typed. | Built (R1) |
-| SC-003 | Online, a report reaches the server within 1 minute of saving. | Not built |
-| SC-004 | A report filed offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit. | Not built |
-| SC-005 | After delivery, 0 report images remain on the phone. | Not built |
-| SC-006 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
 | SC-007 | A report filed with a capture showing carries the translated view, the original and the passages with nothing typed, and the form lists all three before saving (yes/no). | Built (R5) |
 
 ## Assumptions
 
 - Sole owner/developer; no consent UI.
-- The server, its API, retention and authentication are specified separately, and that spec amends
-  constitution principle I where needed. Until then the wired pull is the only route.
+- Until 010-server-delivery is built, the wired pull is the only route.
 - The report list is available in every build.
 
 ## Platform Notes (iOS)
@@ -84,4 +72,3 @@ temporary gap to ride out, not a mode to design for.
 - Pull tools: `tools/pull_feedback.sh` (with `tools/backlog.py`) over USB via `xcrun devicectl`.
   `backlog/inbox/` may hold private images and is gitignored; `docs/backlog.md` is committed.
 - Reports are stored in `Documents/Feedback/` (JSON plus images).
-- Automatic delivery needs a background-capable upload so reports send when the app isn't open.

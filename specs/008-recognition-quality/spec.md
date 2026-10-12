@@ -116,7 +116,7 @@ display and positions stay those of the full screen. FR-023–FR-027, SC-011–S
 - **FR-012**: A report keeps: kind, word, passage text and split as captured, the correction, the
   note, the passage's FR-007 numbers when known, the language pair, and an image — the full screen
   from a capture (006-error-and-feature-reports FR-005), else the sighting's crop.
-- **FR-013**: Word reports are saved, listed and delivered like other reports (006 FR-002–FR-013),
+- **FR-013**: Word reports are saved, listed and delivered like other reports (006-error-and-feature-reports FR-002–FR-007, 010-server-delivery),
   with kind "word".
 - **FR-014**: Not text removes that sighting from every word it produced; words left without
   sightings are removed (001 FR-030).

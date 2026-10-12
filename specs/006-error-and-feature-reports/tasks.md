@@ -3,7 +3,7 @@
 Filing, listing, telemetry and the wired pull are done.
 
 - [ ] T001 ⚑ Time filing a report (R3, SC-001)
-- [ ] T002 After the server spec: the sent state (FR-006), automatic delivery (FR-008–FR-012)
+- [ ] T002 The sent state (FR-006) comes with 010-server-delivery
 - [x] T003 Failing tests in `FeedbackStoreTests`: a report saves an original and a translated view
   and passages, both images are deleted with the report and when pulled, an old report without them
   still decodes (FR-005, FR-014).

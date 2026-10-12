@@ -1,13 +1,11 @@
 # Spec 007: Telemetry
 
-**Status**: On-device telemetry (FR-001–FR-014) implemented; device checklist open. Automatic
-delivery (FR-020–FR-022, SC-008, SC-009, SC-011) is Draft, awaiting owner approval and the server
-spec.
+**Status**: On-device telemetry (FR-001–FR-014) implemented; device checklist open. Delivery to
+the server is specified in 010-server-delivery.
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is held on the phone only until it reaches
-the owner: automatically when the phone is online, staged on the phone until then. A wired pull
-tool is the interim route.
+the owner, as 010-server-delivery specifies. A wired pull tool is the interim route.
 
 **Decisions** (owner): a network connection is the normal case when sending, and being offline is
 a temporary gap to ride out, not a mode to design for.
@@ -19,7 +17,6 @@ a temporary gap to ride out, not a mode to design for.
   from the log without reproducing them.
 - **US3 (P2) Crash-adjacent errors are never lost**: FR-002, FR-003, FR-005. Caught errors,
   impossible states and stages that never finish are written durably with what the app was doing.
-- **US5 (P2, planned) Telemetry reaches the owner automatically**: FR-020–FR-022.
 
 ## Edge Cases
 
@@ -27,7 +24,6 @@ a temporary gap to ride out, not a mode to design for.
 - Pull during a write → consistent snapshot; never corrupts or blocks the log.
 - Telemetry write fails → the app carries on normally.
 - No events yet → the tool says "no telemetry yet".
-- Server unreachable for a long time → telemetry stays within its cap (FR-007).
 
 ## Requirements
 
@@ -46,9 +42,6 @@ a temporary gap to ride out, not a mode to design for.
 | FR-012 | Failing to save words or translations is an error entry. | Built (D3) |
 | FR-013 | A capture is saved as in progress at start and after each step; one left in progress is marked `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an error. | Met; Built (D7, D8) |
 | FR-014 | **Debug mode** (More → Debug mode, off by default, every build) gates the on-screen timing line and the translation benchmark in Setup; benchmark results go to telemetry. | Built (D9) |
-| FR-020 | Recorded telemetry is sent to the owner's server automatically when the phone is online. | Not built |
-| FR-021 | When offline, unsent telemetry stays on the phone, survives relaunch and force-quit, and is retried when the connection returns and when the app opens. | Not built |
-| FR-022 | Sending is idempotent: an entry sent twice arrives once. | Not built |
 
 ### Key Entities
 
@@ -66,19 +59,14 @@ a temporary gap to ride out, not a mode to design for.
 | SC-003 | No measurable latency added to a capture. | Open (D5) |
 | SC-004 | Storage never exceeds its cap. | Met |
 | SC-005 | No event or entry contains an image or full sentence of captured text. | Met (D6) |
-| SC-008 | Online, telemetry reaches the server within 1 minute of recording. | Not built |
-| SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit (within the FR-007 cap). | Not built |
-| SC-011 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
 
 ## Assumptions
 
 - Sole owner/developer; no consent UI.
-- The server, its API, retention and authentication are specified separately, and that spec
-  amends constitution principle I where needed. Until then the wired pull is the only route.
+- Until 010-server-delivery is built, the wired pull is the only route.
 - Telemetry is a separate store from bug reports because it is written automatically.
 
 ## Platform Notes (iOS)
 
 - Pull tool: `tools/pull_telemetry.sh` over USB via `xcrun devicectl`.
 - "Availability" is the Translation framework's language-pack status.
-- Automatic delivery needs a background-capable upload so telemetry sends when the app isn't open.

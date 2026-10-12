@@ -13,7 +13,7 @@ Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-f
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
   user can remove it before saving), matching 006-error-and-feature-reports FR-005; it was "explicitly attached, off by
-  default". Deleted once delivered (pulled or sent), per 006-error-and-feature-reports FR-011.
+  default". Deleted once delivered (pulled or sent), per 010-server-delivery FR-018.
 - Templates: none need changes.
 
 Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
