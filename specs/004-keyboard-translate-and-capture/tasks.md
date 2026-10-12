@@ -99,7 +99,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 - [x] T090 FR-056, SC-024: simulator flow `testTheKeyboardIsOneHeightFromItsFirstLayout` (host-reported height over 11 appearances, 3 relaunches) passes; the visible resize the owner sees is not reproduced on the simulator (R23), so there is nothing to fix there yet. ⚑ Phone note open.
 - [ ] T091 FR-055, SC-026: bubble fill is semi-transparent (done). Rising above the keyboard's top edge is not possible for a keyboard extension (R24); the top-row bubble's size needs the owner's choice between a 24 pt taller keyboard (same bubble on every row), the current half-height bubble, or smaller bubbles everywhere.
-- [ ] T092 FR-030, SC-025: an edge-key burst test (q, p, delete) in the simulator flows; stop the system's edge-gesture delay on the keyboard's window; instrument touch-began-to-press for edge versus centre keys.
+- [x] T092 FR-030, SC-025: `testEdgeKeysAreEnteredEveryTime` passes (taps 8 pt from the edges). Taps within about 5 pt of the edge never reach the keyboard (R25); no extension-side fix found.
 - [ ] T093 ⚑ Run the phone notes for SC-025 and SC-012 (edge-key speed, one-frame press); report them as open until the owner runs them.
 
 

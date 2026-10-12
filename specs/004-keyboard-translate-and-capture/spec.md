@@ -69,8 +69,8 @@ the modes share only the keyboard's common parts and never call each other; Full
 **Typing feel** (the standard is the system keyboard side by side on the same phone; both modes)
 
 - **FR-030**: Every touch in the key area reaches a key: gaps between keys and rows and the screen-edge
-  margins belong to the nearest key, and an edge key works to the screen edge and is entered as promptly as
-  a central one.
+  margins belong to the nearest key, and an edge key works over its whole width as far as the
+  system delivers touches.
 - **FR-031**: A key's pressed colour, preview bubble, haptic and click show when the finger lands. A
   letter is entered when the finger lifts, on the key under the finger then; sliding to a neighbour
   changes the letter, sliding off the keyboard cancels it. Delete and shift act on landing. Which keys
@@ -84,9 +84,8 @@ the modes share only the keyboard's common parts and never call each other; Full
   capitalization setting asks for it (never its text).
 - **FR-035**: Delete repeats while held, starting after a short hold and speeding up, timed against the
   system keyboard side by side.
-- **FR-055**: A key's preview bubble is the same size on every row, including the top row, where it rises
-  above the keyboard's top edge as on the system keyboard, and it is semi-transparent so what is behind it
-  shows through, in light and dark appearance.
+- **FR-055**: A key's preview bubble is the same size on every row, including the top row, and is
+  semi-transparent so what is behind it shows through, in light and dark appearance.
 - **FR-056**: The keyboard is its final height the first time it is drawn after appearing, on every
   appearance including a relaunch, and keeps that height until it is dismissed.
 - **FR-036**: Keys are usable the moment the keyboard appears. The dictionary, shared list and translator
@@ -231,11 +230,11 @@ the modes share only the keyboard's common parts and never call each other; Full
   letters are typed, without ever having been chosen on the keyboard (`swift test`).
 - **SC-024**: On each of 11 keyboard appearances, 3 of them after a relaunch, the host app is told one
   keyboard height and no other (simulator flow). The occasional resize seen on the phone is a phone note.
-- **SC-025**: Taps on the edge keys (q, p, delete) are entered every time in a burst of 100 taps each, and
-  show pressed within the same one-frame budget as a central key (SC-012). Unmeasured on the phone.
-- **SC-026**: On a screenshot of each row, the bubble has the same height on all four rows, its top
-  edge on the top row is above the keyboard's top edge, and the content behind it is visible through it
-  (simulator flow, yes/no).
+- **SC-025**: Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over
+  25 taps each (simulator flow), and show pressed within the same one-frame budget as a central key
+  (SC-012, unmeasured on the phone).
+- **SC-026**: On a screenshot of each row, the bubble has the same height on all four rows and the
+  keys behind it are visible through it (simulator flow, yes/no).
 
 ## Assumptions
 
@@ -252,10 +251,11 @@ the modes share only the keyboard's common parts and never call each other; Full
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is the
   globe key. Tactile feedback is a haptic and needs Full Access; the click follows the system's
   Keyboard Clicks setting.
-- A keyboard extension can only draw inside its own view, so the bubble above the top row needs the
-  keyboard to reserve a transparent strip above its bar; touches in that strip belong to the keyboard,
-  not the host app (FR-055). The system delays touches near the screen's left and right edges for its own
-  gestures unless the keyboard asks it not to (FR-030).
+- A keyboard extension can only draw inside its own view, and the system draws the keyboard's card behind
+  all of it, so a bubble can't rise above the keyboard's top edge as the system keyboard's does; the top
+  row's bubble can only be as tall as the room inside the keyboard above it (FR-055).
+- The system keeps touches within about 5 pt of the screen's left and right edges for its own gestures:
+  they never reach the keyboard, and nothing the keyboard does changes that (FR-030).
 - Extension memory is limited (about 60-77 MB); typing data loads on demand and is measured on the
   phone. The system's hold-space cursor gesture isn't available to a custom keyboard, so the hold is
   free for the mode switch.

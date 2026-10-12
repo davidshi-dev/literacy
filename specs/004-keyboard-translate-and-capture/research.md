@@ -150,3 +150,11 @@ keyboard therefore can't draw a bubble above the keyboard's top edge. What it ca
 room the other rows have (24 pt more height, bubble 52 pt on every row), at the cost of that blank strip.
 Today the top-row bubble is about half the height of the others'. The bubble's fill is now semi-transparent.
 
+**R25 Taps at the screen's edge (T092).** On the simulator, 50 taps within 2 pt of the left and right edges
+entered nothing, and taps from 8 pt in were all entered. A debug counter on the touch surface (which spans
+the full 402 pt width) saw its first touch at x = 8: touches within about 5 pt of an edge never reach the
+keyboard. Keeping the window's gesture recognizers from delaying touches, and asking for the edges' system
+gestures to be deferred, changed nothing. So it is the system's edge zone, not the keyboard's hit-testing
+(which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
+owner's missed keystrokes are on the phone is not known.
+
