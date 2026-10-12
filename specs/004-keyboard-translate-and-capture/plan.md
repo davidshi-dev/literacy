@@ -110,7 +110,7 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 - III Shared core: all logic is in package targets; the extension is wiring. Pass.
 - IV Test-first: `KeyboardTyping`, `KeyboardSearch`, `KeyboardCommon`, `KeyboardKit` are tested with
   fakes; `RimeEngine` is tested on the Mac. Typing feel and memory are device checks. Pass.
-- V YAGNI: no prediction or double pinyin; each added fuzzy pair or setting is kept only while the phrase list shows it earns its place (R22). Pass.
+- V YAGNI: no prediction, new fuzzy pairs or double pinyin; the grammar corpus and sentence count are kept only while the phrase list shows they earn their place (R22). Pass.
 - VI Fewest taps: typing a word is its letters plus one tap or space to insert; a lookup is one hold, the
   English letters and one tap on a suggestion, and the keyboard returns to typing by itself (no
   "back" tap). Clearing learned choices is one confirmed tap in setup. Pass.
