@@ -11,6 +11,8 @@ final class CameraModel: NSObject {
     private(set) var access: Access = .unknown
     /// Zoom as shown, 1 being the main lens (FR-020).
     private(set) var zoom: CGFloat = 1
+    /// Width ÷ height of the preview on screen, so a photo can be cut to what was shown.
+    @ObservationIgnored var previewAspect: CGFloat?
     /// Where the owner last tapped to focus, in the preview's own coordinates (FR-021).
     private(set) var focusMark: FocusMark?
 

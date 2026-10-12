@@ -112,7 +112,7 @@ struct RootView: View {
                 .task {
                     guard router.autoShutter else { return }
                     guard let data = await camera.captureWhenSteady() else { return }
-                    router.present(imageData: data, origin: .viewing, mode: "camera")
+                    router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
@@ -127,7 +127,7 @@ struct RootView: View {
             guard cameraOpen else { return router.openCamera() }
             Task {
                 guard let data = await camera.capture() else { return }
-                router.present(imageData: data, origin: .viewing, mode: "camera")
+                router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
             }
         }
     }

@@ -39,10 +39,11 @@ final class CaptureRouter {
         state = .camera
     }
 
-    func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay") {
+    func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay",
+                 fillingAspect: CGFloat? = nil) {
         let received = ContinuousClock.now
         listWords = nil
-        guard let image = UprightImage.make(from: imageData) else {
+        guard let image = UprightImage.make(from: imageData, fillingAspect: fillingAspect) else {
             state = .unreadable
             return
         }
