@@ -110,6 +110,8 @@ targets:
       - App/Testing/UITestProfile.swift
     dependencies:
       - package: LiteracyKit
+      - package: LiteracyKit
+        product: LiteracyDictionary
     entitlements:
       path: Share/LiteracyShare.entitlements
       properties:
