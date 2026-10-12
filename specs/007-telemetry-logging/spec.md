@@ -2,7 +2,7 @@
 
 **Status**: On-device telemetry (FR-001–FR-014) implemented; Sim checklist partly automated (`quickstart.md`). FR-023–FR-025
 and SC-012 are planned (owner-approved, not built). Delivery to the server (FR-020–FR-022,
-FR-026–FR-030, SC-008, SC-009, SC-011, SC-013) is Draft, awaiting owner approval.
+FR-026–FR-030, SC-008, SC-009, SC-011, SC-013) is approved, not built.
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is sent on its own to the owner's server,
@@ -53,17 +53,17 @@ an account.
 | FR-012 | Failing to save words or translations is an error entry. | Built (D3) |
 | FR-013 | A capture is saved as in progress at start and after each step; one left in progress is marked `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an error. | Met; Built (D7, D8) |
 | FR-014 | **Debug mode** (More → Debug mode, off by default, every build) gates the on-screen timing line and the translation benchmark in Setup; benchmark results go to telemetry. | Built (D9) |
-| FR-020 | Recorded telemetry is sent to the owner's server automatically when the phone is online, in batches. | Draft |
-| FR-021 | When offline, unsent telemetry and reports stay on the phone, survive relaunch and force-quit, and are retried when the connection returns and when the app opens. | Draft |
-| FR-022 | Sending is idempotent: every telemetry entry and report has a stable id, and one sent twice arrives once. | Draft |
+| FR-020 | Recorded telemetry is sent to the owner's server automatically when the phone is online, in batches. | Approved, not built |
+| FR-021 | When offline, unsent telemetry and reports stay on the phone, survive relaunch and force-quit, and are retried when the connection returns and when the app opens. | Approved, not built |
+| FR-022 | Sending is idempotent: every telemetry entry and report has a stable id, and one sent twice arrives once. | Approved, not built |
 | FR-023 | Reading the most recent events for a report reads only the newest files by file date, off the UI thread, and never waits on pending writes on it. | Planned (D12) |
 | FR-024 | Every step records its duration (not only its end time), and the event records when the recognized passages were first shown, so a step that runs off the critical path still shows what it cost. | Planned (D13) |
 | FR-025 | For each passage the re-read considered, the event records, as numbers only: not attempted (with the reason), unchanged, changed or kept-first because a guard refused it; the confidence before and after; and the character counts before and after. | Planned (D13) |
-| FR-026 | The server accepts a request only if it carries a valid install key; any other request is rejected and nothing is stored. | Draft |
-| FR-027 | Each install has a random id created on first launch and sent with everything; no account, name or device identifier is sent. | Draft |
-| FR-028 | The owner can list telemetry events and errors from a computer, filtered by time, install, stage and outcome, without touching the phone. | Draft |
-| FR-029 | The server deletes telemetry 90 days after receipt. | Draft |
-| FR-030 | Unsent telemetry is never evicted; the FR-007 cap counts and evicts only entries the server has confirmed. | Draft |
+| FR-026 | The server accepts a request only if it carries a valid install key; any other request is rejected and nothing is stored. | Approved, not built |
+| FR-027 | Each install has a random id created on first launch and sent with everything; no account, name or device identifier is sent. | Approved, not built |
+| FR-028 | The owner can list telemetry events and errors from a computer, filtered by time, install, stage and outcome, without touching the phone. | Approved, not built |
+| FR-029 | The server deletes telemetry 90 days after receipt. | Approved, not built |
+| FR-030 | Unsent telemetry is never evicted; the FR-007 cap counts and evicts only entries the server has confirmed. | Approved, not built |
 
 ### Key Entities
 
@@ -81,11 +81,11 @@ an account.
 | SC-003 | No measurable latency added to a capture. | Open (D5) |
 | SC-004 | Storage never exceeds its cap. | Met |
 | SC-005 | No event or entry contains an image or full sentence of captured text. | Met (D6) |
-| SC-008 | Online, telemetry is queryable on the server within 1 minute of recording, over 20 trials. | Draft |
-| SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit. | Draft |
-| SC-011 | 0 duplicate entries on the server across 20 sends whose confirmation was dropped. | Draft |
+| SC-008 | Online, telemetry is queryable on the server within 1 minute of recording, over 20 trials. | Approved, not built |
+| SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit. | Approved, not built |
+| SC-011 | 0 duplicate entries on the server across 20 sends whose confirmation was dropped. | Approved, not built |
 | SC-012 | With 700 events stored, reading the 10 most recent takes ≤ 50 ms and decodes at most 10 files (yes/no). | Planned (D12), unmeasured |
-| SC-013 | 5 of 5 requests without a valid install key are rejected and store nothing. | Draft |
+| SC-013 | 5 of 5 requests without a valid install key are rejected and store nothing. | Approved, not built |
 
 ## Assumptions
 

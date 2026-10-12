@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// Reports filed on this iPhone. `tools/pull_feedback.sh` copies them into the repo backlog.
+/// Reports filed on this iPhone. `tools/pull_feedback.sh` copies them off the phone.
 struct ReportsListView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var reports: [FeedbackReport] = []
