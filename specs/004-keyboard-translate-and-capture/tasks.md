@@ -89,11 +89,11 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 ## Phase 8: Suggestion quality
 
-- [ ] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat) with `nizheshou` → 你这周; write the quality test first (SC-021) and the single-character test (SC-022); record the current numbers in `research.md`.
-- [ ] T081 FR-054: find why `nizheshou` yields no 你这周 (grammar model, phrase table, sentence cutoff) and widen conversational coverage; keep memory within the extension limit.
-- [ ] T082 FR-041: drop single characters from multi-syllable candidate lists unless nothing longer begins the input.
-- [ ] T084 FR-051/FR-052, SC-023: the keyboard ranks words and sentences captured in the app (read from the shared list, no copy); test first.
-- [ ] T083 ⚑ Run device check D30 against the system Chinese keyboard; never mark it passed without running it.
+- [ ] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat, from the owner's own typing, `nizheshou` → 你这周 and `nizhezhou` → 你这周 among them) held out from tuning; the SC-021 quality test and the SC-022 test, written first and failing; record the starting numbers in `research.md` (R22 has the first three probes).
+- [ ] T082 FR-041, SC-022: `TypingSession` drops single characters for input of two or more syllables when a longer candidate exists (fake decoder test first).
+- [ ] T081 FR-054, SC-021: add the `zh`/`sh` fuzzy pair, raise `max_sentences`, and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; SC-016 must stay above its targets and extension memory is re-measured.
+- [ ] T084 FR-051, FR-052, SC-023: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
+- [ ] T083 ⚑ Run device check D30 side by side with the system Chinese keyboard; never mark it passed without running it.
 
 ## Dependencies
 

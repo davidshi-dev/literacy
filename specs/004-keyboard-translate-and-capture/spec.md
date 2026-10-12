@@ -98,7 +98,7 @@ the modes share only the keyboard's common parts and never call each other; Full
   thin separator; candidates appear beside it after every keystroke with no pause.
 - **FR-040**: Any letter string is split into syllables in every valid way; when the split is ambiguous
   (`xian` / `xi'an`) the candidates cover the likely splits, and an apostrophe key forces one. Tones
-  are not typed; `v` stands for ü. Fuzzy pinyin is always on: `z`/`zh`, `s`/`sh`, `c`/`ch`, `an`/`ang`,
+  are not typed; `v` stands for ü. Fuzzy pinyin is always on: `z`/`zh`, `s`/`sh`, `c`/`ch`, `zh`/`sh`, `an`/`ang`,
   `en`/`eng`, `in`/`ing`, `ian`/`iang` and `uan`/`uang` can be mixed up in either direction, and the
   letters as typed rank above the mixed-up ones.
 - **FR-041**: Candidates, best first: a whole-input sentence, then words and phrases from the start of

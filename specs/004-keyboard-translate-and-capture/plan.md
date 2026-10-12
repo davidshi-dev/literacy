@@ -70,6 +70,31 @@ mode, and each mode has its own test target that builds without the other (SC-02
 - Search ends on insert, return or the cancel key; the controller then returns to typing with an
   empty composition (FR-049).
 
+### Suggestion quality (FR-041, FR-054, FR-051/FR-052, SC-021–SC-023)
+
+Findings are in research R22. Three independent changes, each behind its own test:
+
+1. **Single characters (FR-041, SC-022)** live in `TypingSession`, not the decoder: after each decode, drop
+   one-character candidates when the preedit has two or more syllables and a longer candidate exists.
+   Tested with the fake decoder; `RimeDecoder` is unchanged, so the list stays complete for the arrow list's
+   fallback when nothing longer begins the input.
+2. **Conversational phrases (FR-054, SC-021)** are a data and schema change in `RimeEngine`:
+   - `zh`/`sh` join the fuzzy set (one more `derive` pair in `tools/build_rime_dict.py`); a mixed-up
+     spelling must still rank below the typed one unless the grammar model prefers it, which is what the
+     SC-021 list measures.
+   - More sentences offered (`max_sentences`) and a grammar corpus that contains everyday chat, not only
+     Tatoeba. Corpus is chosen in T081 against the licence rule in `docs/LICENSES.md`; the run is
+     rebuilt by `tools/build_rime_grammar.py` and measured on three sets: SC-016 sentences must stay ≥ 80%,
+     words ≥ 95%, and the new `phrases.tsv` list.
+   - The phrase list is written from the owner's own typing and held out from tuning (R19's lesson:
+     the 100 sentences were tuned on).
+3. **Captured text (FR-051, FR-052, SC-023)**: `KeyboardTyping` gains a small `CapturedPhrases` protocol
+   (letters in, matching texts out). `KeyboardCommon` supplies the adapter over `VocabularyStore`: words
+   with their readings and the sentences of their occasions, indexed by toneless letters, built off the
+   main actor when the keyboard appears and capped (most recent N, N set in T084) so it never slows a key
+   (FR-036). `TypingSession` places a match among the first candidates by the same rule as learned
+   choices. Nothing is copied: the index lives in memory, and FR-052 holds.
+
 ### Reused unchanged
 
 Collection (`Collector.occasion`, `VocabularyStore.collect`), translation (`TextTranslating`), the
@@ -77,7 +102,8 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 
 ## Constitution Check
 
-- I On-device: nothing leaves the phone. Persisted: keyboard sightings as before, and learned choices
+- I On-device: nothing leaves the phone. Captured words and sentences are read from the app's own list into
+  memory for ranking, never copied or written elsewhere (FR-052). Persisted: keyboard sightings as before, and learned choices
   (chosen text, its letters, a count, last use; 4.5.0), on-device and clearable. Typed text is never
   read from the host field. Sends nothing. Pass.
 - II Apple frameworks first: nothing in the system serves this. librime and its dependencies are
@@ -87,7 +113,7 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 - III Shared core: all logic is in package targets; the extension is wiring. Pass.
 - IV Test-first: `KeyboardTyping`, `KeyboardSearch`, `KeyboardCommon`, `KeyboardKit` are tested with
   fakes; `RimeEngine` is tested on the Mac. Typing feel and memory are device checks. Pass.
-- V YAGNI: no prediction, fuzzy pinyin or double pinyin until measured. Pass.
+- V YAGNI: no prediction or double pinyin; each added fuzzy pair or setting is kept only while the phrase list shows it earns its place (R22). Pass.
 - VI Fewest taps: typing a word is its letters plus one tap or space to insert; a lookup is one hold, the
   English letters and one tap on a suggestion, and the keyboard returns to typing by itself (no
   "back" tap). Clearing learned choices is one confirmed tap in setup. Pass.
