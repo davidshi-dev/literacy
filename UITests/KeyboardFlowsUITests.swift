@@ -242,6 +242,32 @@ final class KeyboardFlowsUITests: XCTestCase {
         }
     }
 
+    /// SC-024: however the keyboard comes up, the app is told one height for it, never a different one first.
+    func testTheKeyboardIsOneHeightFromItsFirstLayout() {
+        func assertOneHeight(_ when: String) {
+            let heights = id("host-keyboard-heights").label
+            XCTAssertEqual(heights.split(separator: ",").count, 1, "the app was told one keyboard height \(when): \(heights)")
+        }
+        assertOneHeight("on the first appearance")
+        for round in 1...8 {
+            app.buttons["host-dismiss"].tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            field.tap()
+            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
+            Thread.sleep(forTimeInterval: 1.0)
+            assertOneHeight("on appearance \(round)")
+        }
+        for launch in 1...3 {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(field.waitForExistence(timeout: 15))
+            field.tap()
+            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears after relaunch \(launch)")
+            Thread.sleep(forTimeInterval: 1.0)
+            assertOneHeight("after relaunch \(launch)")
+        }
+    }
+
     func testTheTopRowIsShownAfterSwitchingKeyboardsAndBack() {
         for round in 1...3 {
             // The globe goes to the next keyboard; two more taps come back to this one.

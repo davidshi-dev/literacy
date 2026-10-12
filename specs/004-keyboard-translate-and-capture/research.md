@@ -135,3 +135,10 @@ list, so those two numbers are no longer held out. Top 3 stays under 90%: of the
 sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
 leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
+**R23 Resize on appearance (T090).** On the simulator the app (host) is told one keyboard height on 11 of 11
+appearances, three after a relaunch, so the resize seen on the phone is not reproduced there. Inside the
+extension the view is laid out at 874, 444 and then 249 pt before it settles, even while in a window; making the
+view 249 pt tall from `loadView` with an intrinsic height did not change that and was removed. What the
+user sees depends on how the system presents it, which the simulator doesn't show. Next step if it recurs on
+the phone: record `keyboardWillChangeFrame` heights with the host debug line on the phone itself.
+

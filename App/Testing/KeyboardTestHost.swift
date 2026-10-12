@@ -9,6 +9,9 @@ import UIKit
 struct KeyboardTestHost: View {
     static let launchArgument = "-keyboard-test-host"
     @State private var text = ""
+    /// The heights the system reported for the keyboard since it last appeared, in order (FR-056): what any
+    /// app is told, so more than one is a resize the user can see.
+    @State private var keyboardHeights: [Int] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -26,9 +29,20 @@ struct KeyboardTestHost: View {
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)
                 .accessibilityIdentifier("host-modes")
+            Text(keyboardHeights.map(String.init).joined(separator: ","))
+                .font(.caption2).foregroundStyle(.secondary)
+                .accessibilityIdentifier("host-keyboard-heights")
             Spacer()
         }
         .padding()
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            let height = Int((UIScreen.main.bounds.height - frame.minY).rounded())
+            if keyboardHeights.last != height { keyboardHeights.append(height) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            keyboardHeights = []
+        }
     }
 }
 

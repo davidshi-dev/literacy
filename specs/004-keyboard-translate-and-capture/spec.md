@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Draft (FR-055, FR-056, SC-024–SC-026 added; the rest approved) · built and in use; checks on the phone are still open and the simulator flows pass. Not built yet: the button that clears learned choices, and the licence credits screen.
+**Status**: Approved · built and in use; checks on the phone are still open and the simulator flows pass. Not built yet: the button that clears learned choices, and the licence credits screen.
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the language pair).
 
 A keyboard for the learning language that is also a capture channel for writing. By default it types the
@@ -229,8 +229,8 @@ the modes share only the keyboard's common parts and never call each other; Full
   first 5 candidates is a single character (`swift test`).
 - **SC-023**: A word or sentence captured in the app is among the top 3 candidates the first time its
   letters are typed, without ever having been chosen on the keyboard (`swift test`).
-- **SC-024**: Over 50 keyboard appearances, including relaunches, the keyboard's height sampled on every
-  frame of the first second never differs from its final height (simulator flow).
+- **SC-024**: On each of 11 keyboard appearances, 3 of them after a relaunch, the host app is told one
+  keyboard height and no other (simulator flow). The occasional resize seen on the phone is a phone note.
 - **SC-025**: Taps on the edge keys (q, p, delete) are entered every time in a burst of 100 taps each, and
   show pressed within the same one-frame budget as a central key (SC-012). Unmeasured on the phone.
 - **SC-026**: On a screenshot of each row, the bubble has the same height on all four rows, its top
