@@ -70,14 +70,14 @@ speller:
     - derive/([aei])n$/$1ng/
     - derive/([aei])ng$/$1n/
 
-# The grammar counts are small next to a full-size model's, so a seen collocation is penalised less
-# than the defaults (-12/-24); 87-88% of the test sentences land in the top three from -4 to -8.
+# librime's own penalties (-12/-24/-12/-18). Swept on the SC-016 sentences and the SC-021 phrases (research R22):
+# milder values lifted first-place phrases a little and lowered sentences, so the defaults stay.
 grammar:
   language: zh-hans-literacy
-  collocation_penalty: -8
-  weak_collocation_penalty: -8
-  non_collocation_penalty: -14
-  rear_penalty: -8
+  collocation_penalty: -12
+  weak_collocation_penalty: -12
+  non_collocation_penalty: -24
+  rear_penalty: -18
 
 translator:
   dictionary: {SCHEMA_ID}
@@ -85,8 +85,8 @@ translator:
   enable_sentence: true
   enable_user_dict: true
   # The sentence maker only sees this many words per span (default 1, which left the grammar nothing
-  # to choose between), and offers this many whole-sentence alternatives (default 1).
-  max_homophones: 7
+  # to choose between), and offers this many whole-sentence alternatives (default 1; more than 3 changed nothing).
+  max_homophones: 12
   max_sentences: 3
   sentence_cutoff_threshold: 1.0
   preedit_format: []

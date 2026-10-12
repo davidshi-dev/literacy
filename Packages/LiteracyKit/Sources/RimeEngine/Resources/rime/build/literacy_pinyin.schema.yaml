@@ -1,10 +1,10 @@
 __build_info:
   rime_version: 1.17.0
   timestamps:
-    default: 1791514728
+    default: 1791778147
     default.custom: 0
     literacy_pinyin.custom: 0
-    literacy_pinyin.schema: 1791514728
+    literacy_pinyin.schema: 1791778147
 engine:
   filters:
     - uniquifier
@@ -21,11 +21,11 @@ engine:
     - punct_translator
     - script_translator
 grammar:
-  collocation_penalty: "-8"
+  collocation_penalty: "-12"
   language: "zh-hans-literacy"
-  non_collocation_penalty: "-14"
-  rear_penalty: "-8"
-  weak_collocation_penalty: "-8"
+  non_collocation_penalty: "-24"
+  rear_penalty: "-18"
+  weak_collocation_penalty: "-12"
 menu:
   page_size: 9
 punctuator:
@@ -67,7 +67,7 @@ translator:
   enable_completion: true
   enable_sentence: true
   enable_user_dict: true
-  max_homophones: 7
+  max_homophones: 12
   max_sentences: 3
   preedit_format:
     []

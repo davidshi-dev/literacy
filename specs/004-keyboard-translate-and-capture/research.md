@@ -127,4 +127,11 @@ report, not measured here: D30 is where it is compared.
 Starting numbers on `phrases.tsv` (100 phrases, held out): first 66%, top 3 83% (targets 70% and 90%).
 Misses are mostly near-homophone context errors (我快到了 → 我会到了, 请开快一点 → 请开会一点), plus a few
 spellings that are both right (你在干嘛 / 你在干吗).
+Sweep (30 settings of `max_sentences` 3/5/8, `max_homophones` 7/12 and five penalty sets, one run each, on
+SC-016 and the phrases): more than 3 sentences changes nothing; `max_homophones: 12` helps; librime's own
+penalties (-12/-12/-24/-18) beat the earlier -8/-8/-14/-8 on sentences. Kept: 12 and the defaults.
+Result: sentences 83% → 89%, words 99%, phrases first 66% → 70% and top 3 83% → 84%. The sweep used the phrase
+list, so those two numbers are no longer held out. Top 3 stays under 90%: of the 16 misses, 12 are
+sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
+leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
