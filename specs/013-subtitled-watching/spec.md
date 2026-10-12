@@ -1,23 +1,27 @@
-# Spec 013: Watching Capture (Shows With Reading-Aid Subtitles)
+# Spec 013: Subtitled Watching (Shows With Reading-Aid Subtitles)
 
-**Status**: Draft idea, not clarified or approved.
-**Depends on**: 001-screenshot-translate-and-capture (capture rules and the To Learn list).
+**Status**: Draft idea, not clarified or approved. Lowest priority: may not fit the app.
+**Depends on**: 001-screenshot-translate-and-capture (word splitting and the To Learn list).
 
 The user watches shows in the learning language from their own media server, with subtitles that
 add the reading aid (pinyin above each character for Chinese) and a native-language line. Words in
-the To Learn list are highlighted, any word can be tapped for its meaning, and words met while
-watching are collected. Watching is a capture channel that also teaches.
+the To Learn list are highlighted and any word can be tapped for its meaning. Watching is a reading
+aid only; it collects nothing.
+
+**Decisions** (owner):
+- No words are collected from watching.
+- Lowest priority of the learning ideas; streaming services (Netflix, YouTube) stay in
+  `docs/vision.md` until this one is built.
 
 ## User Stories
 
 - **US1 (P1) Connect my media server and pick a show**: FR-001–FR-003.
 - **US2 (P1) Watch with reading-aid and translated subtitles**: FR-004–FR-008.
 - **US3 (P1) Tap a word to understand it**: FR-009, FR-010.
-- **US4 (P2) Collect the words I meet while watching**: FR-011–FR-013.
 
 ## Edge Cases
 
-- No learning-language subtitle track → the show plays with a notice; nothing is collected.
+- No learning-language subtitle track → the show plays with a notice.
 - Subtitles only as images or burned into the video → v1 says they cannot be read.
 - Server unreachable → the app says so; nothing else is affected.
 - Subtitles out of sync → an offset control, kept per video.
@@ -36,12 +40,7 @@ watching are collected. Watching is a capture channel that also teaches.
 - **FR-008**: Controls jump to the previous or next subtitle line and repeat the current one.
 - **FR-009**: Tapping a word pauses playback and shows its reading and definitions.
 - **FR-010**: Each subtitle line is split into words the same way as a captured passage.
-- **FR-011**: Watching is a capture origin; its sightings show as "Watching".
-- **FR-012**: Collection: [NEEDS CLARIFICATION: Options: A every word of every subtitle line shown
-  (an episode adds hundreds of sightings); B only lines the user paused on, tapped or replayed;
-  C nothing automatic, a "collect this line" button].
-- **FR-013**: A sighting keeps the subtitle line, its translation, the show, episode and time in
-  the episode; no image.
+- **FR-011**: Nothing seen or tapped while watching is added to the To Learn list.
 
 ## Success Criteria
 
@@ -53,8 +52,8 @@ watching are collected. Watching is a capture channel that also teaches.
 
 - The user owns the server and its media; the app plays what the server offers.
 - Only the server sign-in and playback requests go to the server and its sign-in service; no
-  captured content or word list leaves the device. Needs a constitution I amendment, since a
-  third-party sign-in is not a listed category.
+  word list leaves the device. Needs a constitution I amendment, since a third-party sign-in is
+  not a listed category.
 
 ## Platform Notes (iOS)
 

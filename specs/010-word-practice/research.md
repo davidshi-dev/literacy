@@ -74,12 +74,8 @@ the two would disagree. "Fully familiar" (5) words are not practised.
 - Mistakes come back once more at the end of the session (Duolingo).
 - Streaks, goals, reminders, XP: later, and never punishing (vision: the core is never locked).
 
-### Routines that reuse the engine (each its own draft spec)
+### Routines that reuse the engine
 
-1. **Alarm clock** (`011-alarm-practice`): stop only after N checked cards right. Half-awake:
-   big targets, no typing beyond the reading. Platform question: can a third-party alarm (iOS 26
-   AlarmKit) gate its stop button, or must it re-ring like Alarmy's wake-up check?
-2. **Conversation** (`012-conversation-practice`): spoken tutor using due words, tone feedback.
-3. **Watching** (`013-watching-capture`): media-server shows with reading-aid subtitles.
-4. **Feed** (`014-practice-feed`): endless cards and the user's own passages.
-5. **Competition**: needs server-provided words (constitution I) and legal review; not drafted.
+Each has its own draft spec; `docs/vision.md` lists them in build order: alarm (011), app gate
+(015), watch (018), re-reading (020), audio (017), conversation (012), feed (014). The daily word
+(016) and character breakdown (021) add to cards without using sessions.

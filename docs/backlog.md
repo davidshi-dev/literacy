@@ -5,7 +5,8 @@ Edit **Status** (new → planned → done) and **Spec** by hand when triaging.
 
 | ID | Kind | Summary | Status | Spec | Filed |
 |----|------|---------|--------|------|-------|
-| `share-sheet` | 💡 feature | Capture from the Share Sheet (text / images from any app) | blocked | | 2026-09-28 |
+| `share-sheet` | 💡 feature | Capture from the Share Sheet (text / images from any app) | blocked | 022, 002 | 2026-09-28 |
+| `safari-extension` | 💡 feature | Reading aid and word collection in Safari | blocked | 023 | 2026-10-12 |
 | `08682b41` | 💡 feature | Take screenshot before back tap detected appears | new | | 2026-09-28 |
 | `cad80bb9` | 🐞 bug | Some images are being picked up as text. Can the text filter be a bit stronger … | new | | 2026-09-28 |
 | `return-to-source` | 💡 feature | Closing the translated screen returns to the app the screenshot was taken in | done | 009 | 2026-09-28 |
@@ -40,6 +41,13 @@ needs the App Group to reach the To Learn store. Chosen design once unblocked: a
 extension with its UI in the sheet (watch the ~120 MB extension memory limit with CC-CEDICT and a
 translation model loaded). Rejected: extension that opens the main app (unsupported hand-off);
 interim Shortcut in the share sheet (owner chose to wait). Filed 2026-09-28.
+
+### `safari-extension` — Reading aid and word collection in Safari
+
+A Safari web extension that adds the reading aid over learning-language text on web pages, shows
+meanings on tap and collects words (023-browsing-capture). **Blocked on the paid Developer Program
+membership**, like `share-sheet`: the extension needs the App Group to reach the dictionary and the
+To Learn store. Filed verbally 2026-10-12.
 
 ### `cad80bb9` — Some images are being picked up as text. Can the text filte…
 

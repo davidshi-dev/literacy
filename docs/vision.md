@@ -19,6 +19,8 @@ meets the language:
 - Viewing: photos, taken in the app or shared to it (002-viewing-capture).
 - Listening: speech turned into text (003-listening-capture).
 - Writing: the literacy keyboard (004-keyboard-translate-and-capture).
+- Sharing: text shared from any app (022-sharing-capture, draft).
+- Browsing: the reading aid and collection inside the web browser (023-browsing-capture, draft).
 - Possibly more channels later.
 
 Every channel feeds the one To Learn list (constitution III). This phase is mostly built; its
@@ -29,16 +31,35 @@ device checklists are still open.
 Once the list is worth learning from, get the user to learn it by fitting practice into daily
 routines. Ideas so far, none of them decided:
 
-- **Flashcards** (`specs/010-word-practice`): the shared practice engine every idea below uses.
-  Read in your own passage, write the reading, choose the meaning.
-- **Alarm clock** (`specs/011-alarm-practice`): the alarm stops when you answer cards built from
-  your own To Learn words.
+Each idea below has a draft spec. Build order (owner): flashcards first, since every other idea
+reuses them; subtitled watching last.
+
+- **Flashcards** (`specs/010-word-practice`): the shared practice engine. Read in your own
+  passage, write the reading, choose the meaning. Answers move familiarity.
+- **Alarm clock** (`specs/011-alarm-practice`): stops after 5 cards answered right; each snooze
+  adds a card; failing brings easier cards, never a give-up.
+- **Cards before distracting apps** (`specs/015-app-gate-practice`): opening a chosen app first
+  asks a couple of cards, like the one sec app.
+- **Daily word** (`specs/016-daily-word`): a new word you haven't met, on the lock screen and home
+  screen each day.
+- **Watch taps** (`specs/018-watch-practice`): a few one-tap cards on the wrist through the day.
+- **Re-reading** (`specs/020-rereading-practice`): old captured passages with no help; tap only
+  what you can't read.
+- **Character breakdown** (`specs/021-character-breakdown`): the parts of each character
+  (氵 = water) and an on-device memory hook.
+- **Progress report** (`specs/019-progress-report`): familiarity growth over time and a weekly
+  summary notification.
+- **Audio practice** (`specs/017-audio-practice`): audiobook-style listening to your due words,
+  or a short story written from them.
 - **Conversation** (`specs/012-conversation-practice`): a 5-10 minute daily spoken conversation
-  with an AI voice tutor that uses your due words and corrects your tones.
-- **Watching** (`specs/013-watching-capture`): shows from your own media server (Plex) with
-  reading-aid and translated subtitles; also a capture channel.
+  with an on-device AI tutor that uses your due words, corrects tones and asks you to repeat what
+  you said poorly.
 - **Doomscrolling alternative** (`specs/014-practice-feed`): a feed you can scroll endlessly that
   teaches your words instead of wasting your time.
+- **Subtitled watching** (`specs/013-subtitled-watching`, lowest priority): shows from your own
+  media server (Plex) with reading-aid and translated subtitles; collects nothing. May not fit the
+  app. Streaming services (Netflix, YouTube) would need the same subtitles over their players;
+  neither offers an API for it on the phone, so they wait until this is built and proves useful.
 - **Weekly competition**: players pay to enter. Rounds get progressively harder and the last
   player standing takes the pool (money or "coins"). Not drafted: needs the legal review below.
 - More to come.
@@ -54,6 +75,10 @@ Owner's preference: avoid subscriptions; prefer once-off purchases. Options bein
 - **Once-off purchase of a language** to learn (for example, Chinese is free to try, each
   further language is bought once). Fits the learning-language layer (005-language-selection).
 - **Paywalled features**: some Phase 2 features behind a purchase.
+- **Battle pass** (owner's choice for motivation): a paid season with a track of practice goals
+  and rewards, so the user has a financial reason to keep going. Streaks, goals and other
+  motivation features are built with it, not before. Needs its own spec; check the store rules on
+  paid passes and that rewards stay in-app.
 
 Not decided. A subscription is the fallback, not the plan.
 

@@ -6,12 +6,17 @@
 A 5–10 minute spoken conversation a day with an AI voice tutor in the learning language. The tutor
 steers the talk so the user hears and says words from their own To Learn list, especially ones due
 for practice, and gives feedback on pronunciation and tones. Reading builds recognition; this
-builds speaking and listening with the same words.
+builds speaking and listening with the same words. Everything runs on the phone.
+
+**Decisions** (owner):
+- The tutor is the phone's on-device AI; nothing leaves the device.
+- There is no separate shadowing exercise; the tutor asks the user to repeat phrases they said
+  poorly.
 
 ## User Stories
 
 - **US1 (P1) Have a short daily conversation that uses my words**: FR-001–FR-005.
-- **US2 (P1) Get feedback on my pronunciation and tones**: FR-006–FR-008.
+- **US2 (P1) Get feedback on my pronunciation and tones**: FR-006–FR-008, FR-013.
 - **US3 (P2) Review the conversation afterwards**: FR-009, FR-010.
 
 ## Edge Cases
@@ -21,6 +26,8 @@ builds speaking and listening with the same words.
 - The user doesn't understand → a "slower" and a "show text" control; the text shows the reading.
 - Too few words in the list → the tutor uses common beginner words.
 - Noisy room or no microphone permission → typing replaces speaking; tone feedback is off.
+- Phone without on-device AI, or with it turned off → conversation is unavailable and says why;
+  the rest of practice is unaffected.
 
 ## Requirements
 
@@ -39,12 +46,11 @@ builds speaking and listening with the same words.
   the tutor used.
 - **FR-010**: New words the tutor used that the user tapped are added to the To Learn list as
   conversation sightings.
-- **FR-011**: Where the conversation runs: [NEEDS CLARIFICATION: Options: A on-device model only
-  (private, works offline, weaker conversation and Chinese quality, needs a recent phone); B the
-  owner's server or a cloud AI provider (much better conversation and tone feedback, but the due
-  words, the user's voice or transcript leave the device, which needs a constitution I
-  amendment); C on-device by default, cloud as an opt-in].
+- **FR-011**: The conversation, speech recognition, speech and tone feedback run on-device and
+  work offline; nothing is sent.
 - **FR-012**: Audio is not stored after the conversation ends.
+- **FR-013**: When a user turn has several wrong tones, the tutor says the phrase and asks the user
+  to repeat it once before moving on.
 
 ## Success Criteria
 

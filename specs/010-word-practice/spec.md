@@ -74,7 +74,7 @@ self-graded.
 | FR-018 | A choose-meaning card shows the word and four meanings, one right; a tap says at once whether it was right and shows the right one. |
 | FR-019 | Wrong meanings come from other words in the same list, else from the dictionary, and are never identical to the right one. |
 | FR-020 | Write-the-reading and choose-meaning are checked kinds: the app, not the user, decides if the answer was right. |
-| FR-021 | A routine can run a session with its own length and card kinds, independent of the practice preferences, and learns whether each answer was right. |
+| FR-021 | A routine can run a session with its own length, card kinds and number of meanings to choose from (2 or 4), independent of the practice preferences, and learns whether each answer was right. |
 
 **Session end**
 

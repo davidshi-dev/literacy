@@ -9,12 +9,15 @@ and a half-awake brain still gets a short, real review.
 
 **Decisions** (owner):
 - The alarm uses 010-word-practice sessions; it does not have its own cards or scheduling.
+- The challenge starts at 5 cards and each snooze adds one.
+- There is no give-up and no way to stop without practising; a user who keeps failing gets easier
+  cards instead.
 
 ## User Stories
 
 - **US1 (P1) Set an alarm**: FR-001–FR-003.
 - **US2 (P1) Stop the alarm by answering cards right**: FR-004–FR-008.
-- **US3 (P2) Snooze**: FR-009.
+- **US3 (P2) Snooze at the cost of one more card**: FR-009.
 - **US4 (P2) Never be stuck with a ringing phone**: FR-010, FR-011.
 
 ## Edge Cases
@@ -28,8 +31,7 @@ and a half-awake brain still gets a short, real review.
 
 - **FR-001**: The user sets alarms with a time, repeat days, a label and a sound, and can turn each
   on or off.
-- **FR-002**: Each alarm has a challenge size: how many cards must be answered right (1–10,
-  default 5).
+- **FR-002**: The challenge is 5 cards answered right.
 - **FR-003**: Alarms are listed in the app with their next ring time.
 - **FR-004**: When an alarm rings, opening it shows a 010-word-practice session of checked cards
   only (write the reading, choose the meaning).
@@ -40,12 +42,11 @@ and a half-awake brain still gets a short, real review.
 - **FR-007**: Answers count as practice: they move the word's schedule and familiarity like any
   session.
 - **FR-008**: Cards are large and need no typing beyond the reading, so they work half-awake.
-- **FR-009**: Snooze: [NEEDS CLARIFICATION: allowed? how many times and how long? Options: A no
-  snooze; B one 9-minute snooze; C unlimited, each snooze adds a card to the challenge].
-- **FR-010**: If the user cannot meet the challenge, an escape stops the alarm: [NEEDS
-  CLARIFICATION: what escape? Options: A after 10 wrong answers in a row the cards switch to
-  choose-the-meaning only; B a "give up" hold for 5 s that stops it and is shown in history; C no
-  escape].
+- **FR-009**: Snooze silences the alarm for 9 minutes and adds one card to the challenge; it can
+  be used any number of times.
+- **FR-010**: After 3 wrong answers in a row, the next cards get easier: choose-the-meaning only,
+  then words at higher familiarity, then two choices instead of four. A right answer keeps the
+  current level. There is no other way to stop the alarm.
 - **FR-011**: A stopped alarm records when it rang, when it stopped, and cards answered.
 
 ## Success Criteria
@@ -53,7 +54,8 @@ and a half-awake brain still gets a short, real review.
 - **SC-001**: An alarm rings at its time in 100% of 20 test nights, including silent mode and
   after a restart.
 - **SC-002**: A 5-card challenge takes ≤ 90 s for a typical user.
-- **SC-003**: The alarm cannot be silenced without meeting the challenge or the escape (yes/no).
+- **SC-003**: The alarm cannot be stopped without meeting the challenge (yes/no).
+- **SC-004**: A user answering at random still stops the alarm within 5 minutes, through easier cards.
 
 ## Assumptions
 
