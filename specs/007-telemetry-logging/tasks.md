@@ -3,7 +3,7 @@
 All on-device telemetry is implemented.
 
 - [ ] T001 Write and run the Sim checks D1, D3, D5, D10, D11 in `quickstart.md` and record results
-- [ ] T002 After owner approval: delivery (FR-020–FR-022, FR-026–FR-029, SC-008, SC-009, SC-011, SC-013)
+- [ ] T002 After owner approval: delivery (FR-020–FR-022, FR-026–FR-030, SC-008, SC-009, SC-011, SC-013)
 
 **Cost and benefit fields, and cheap reads** (FR-023–FR-025, SC-012)
 

@@ -2,7 +2,7 @@
 
 **Status**: On-device telemetry (FR-001–FR-014) implemented; Sim checklist partly automated (`quickstart.md`). FR-023–FR-025
 and SC-012 are planned (owner-approved, not built). Delivery to the server (FR-020–FR-022,
-FR-026–FR-029, SC-008, SC-009, SC-011, SC-013) is Draft, awaiting owner approval.
+FR-026–FR-030, SC-008, SC-009, SC-011, SC-013) is Draft, awaiting owner approval.
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is sent on its own to the owner's server,
@@ -23,16 +23,16 @@ an account.
   impossible states and stages that never finish are written durably with what the app was doing.
 - **US4 (P2) Judge whether a slow step earns its time**: FR-024, FR-025. Each step's cost and what
   it changed are in the log, so the owner keeps, tightens or drops it from data.
-- **US5 (P1) Telemetry arrives without pulling**: FR-020–FR-022, FR-026–FR-029. The owner reads
+- **US5 (P1) Telemetry arrives without pulling**: FR-020–FR-022, FR-026–FR-030. The owner reads
   captures and errors from a computer, with the phone untouched.
 
 ## Edge Cases
 
-- Log grows between pulls or sends → capped; oldest dropped first.
+- Log grows between pulls or sends → capped, oldest sent entries dropped first (FR-007, FR-030).
 - Pull during a write → consistent snapshot; never corrupts or blocks the log.
 - Telemetry write fails → the app carries on normally.
 - No events yet → the tool says "no telemetry yet".
-- Server unreachable for a long time → telemetry stays within its cap (FR-007).
+- Server unreachable for a long time → all unsent telemetry stays on the phone until sent (FR-030).
 - The phone's clock is wrong → the server orders by its receipt time.
 - The install key is replaced in a new build → older builds are rejected until updated.
 
@@ -63,6 +63,7 @@ an account.
 | FR-027 | Each install has a random id created on first launch and sent with everything; no account, name or device identifier is sent. | Draft |
 | FR-028 | The owner can list telemetry events and errors from a computer, filtered by time, install, stage and outcome, without touching the phone. | Draft |
 | FR-029 | The server deletes telemetry 90 days after receipt. | Draft |
+| FR-030 | Unsent telemetry is never evicted; the FR-007 cap counts and evicts only entries the server has confirmed. | Draft |
 
 ### Key Entities
 
@@ -81,7 +82,7 @@ an account.
 | SC-004 | Storage never exceeds its cap. | Met |
 | SC-005 | No event or entry contains an image or full sentence of captured text. | Met (D6) |
 | SC-008 | Online, telemetry is queryable on the server within 1 minute of recording, over 20 trials. | Draft |
-| SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit (within the FR-007 cap). | Draft |
+| SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit. | Draft |
 | SC-011 | 0 duplicate entries on the server across 20 sends whose confirmation was dropped. | Draft |
 | SC-012 | With 700 events stored, reading the 10 most recent takes ≤ 50 ms and decodes at most 10 files (yes/no). | Planned (D12), unmeasured |
 | SC-013 | 5 of 5 requests without a valid install key are rejected and store nothing. | Draft |
