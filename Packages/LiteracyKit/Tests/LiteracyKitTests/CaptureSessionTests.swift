@@ -17,11 +17,13 @@ struct CaptureSessionTests {
     }
 
     func session(_ passages: [Passage], translator: FakeTranslator = FakeTranslator(status: .installed),
-                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot) -> CaptureSession {
+                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot,
+                 gate: CollectionGate = .open) -> CaptureSession {
         let pipeline = CapturePipeline(recognizer: recognizer ?? FakeRecognizer(result: passages), translator: translator)
         return CaptureSession(image: image, origin: origin, pipeline: pipeline, language: chinese, native: "en", store: store,
                               telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
-                                                          writer: TelemetryWriter(store: telemetry)))
+                                                          writer: TelemetryWriter(store: telemetry)),
+                              collectionGate: gate)
     }
 
     let weather = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
@@ -42,6 +44,30 @@ struct CaptureSessionTests {
         #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "很", "好"])
         #expect(capture.summary?.words == 3)
         #expect(capture.translating == false)
+    }
+
+    /// The simulator's `-uitest-no-collect`: the view and its timings can be read without collection.
+    @Test func aSkippedCollectionShowsTheViewAndStoresNothing() async throws {
+        let capture = session([weather, good], gate: .skip)
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.count == 2)
+        #expect(capture.summary == nil)
+        #expect(try store.entry(for: "天气", language: chinese.id, native: "en") == nil)
+    }
+
+    /// The simulator's `-uitest-collect-delay`: collection is held back while the view is already usable.
+    @Test func aDelayedCollectionStartsAfterTheDelayAndStillCompletes() async throws {
+        let capture = session([weather], gate: .delay(.milliseconds(300)))
+
+        await capture.run(mode: "overlay", startup: .zero)
+        #expect(capture.summary == nil, "still held back when translation has finished")
+        await capture.collection()
+
+        #expect(capture.summary?.words == 3)
     }
 
     @Test func aViewingCaptureStoresViewingSightings() async throws {

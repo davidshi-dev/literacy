@@ -41,15 +41,8 @@ struct VocabularyScaleTests {
 
     @Test func storedTextLookupOn10000SightingsIsFast() async throws {
         let store = try VocabularyStore.inMemory()
-        let entry = VocabEntry(language: "zh-Hans", native: "en", text: "天气", readings: [], createdAt: .now)
-        store.context.insert(entry)
-        for i in 0..<10_000 {
-            let occasion = Occasion(id: UUID(), text: "passage \(i)", cropJPEG: nil, origin: .screenshot, capturedAt: .now)
-            occasion.translation = "t\(i)"
-            store.context.insert(occasion)
-            store.context.link(entry, occasion)
-        }
-        try store.context.save()
+        try store.seed(10_000, language: "zh-Hans", native: "en")
+        #expect(try store.occasionCount() == 10_000)
         let texts = (0..<70).map { "passage \($0 * 100)" }
         // Best of three, so a busy machine running the other tests does not fail a timing check.
         let clock = ContinuousClock()
@@ -64,8 +57,8 @@ struct VocabularyScaleTests {
             stored = min(stored, clock.now - again)
             #expect(isStored)
         }
-        #expect(translation < .milliseconds(50))
-        #expect(stored < .milliseconds(50))
+        #expect(translation < .milliseconds(50), "lookup took \(translation)")
+        #expect(stored < .milliseconds(50), "storedText took \(stored)")
     }
 
     @Test func aStoreWrittenBeforeTheIndexOpensWithEveryEntryAndSighting() async throws {

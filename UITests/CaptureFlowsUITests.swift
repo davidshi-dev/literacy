@@ -1,30 +1,14 @@
 import UIKit
 import XCTest
 
-/// The capture-to-list flows (001, 005, 007, 010): a captured screen is recognized by Vision, translated by the
+/// The capture-to-list flows: a captured screen is recognized by Vision, translated by the
 /// app's UI-test translator (`App/Testing/UITestProfile`: Apple Translation doesn't run on the simulator),
 /// collected, listed, merged, split, spoken and deleted, all on the real screens.
 /// The captures are images the test draws itself, so the simulator's language doesn't matter.
 /// Run through `tools/test.sh sim`, which also scans the app's container for stored images afterwards.
 /// The tests run in name order and share one install (the list built by test02 is what the later tests use).
 @MainActor
-final class CaptureFlowsUITests: XCTestCase {
-    private var current: XCUIApplication?
-
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
-    /// A failed test leaves what the screen showed and the elements on it, to see why.
-    override func tearDown() {
-        guard (testRun?.totalFailureCount ?? 0) > 0 else { return }
-        let dir = URL(fileURLWithPath: "/tmp/literacy-keyboard-shots")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("FAILED-\(name).png"))
-        try? current?.debugDescription.write(to: dir.appendingPathComponent("FAILED-\(name).txt"), atomically: true, encoding: .utf8)
-    }
-
+final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
 
     /// D1: fresh install shows setup; About shows the dictionary's attribution.
@@ -248,106 +232,5 @@ final class CaptureFlowsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'camera button'")).firstMatch
             .waitForExistence(timeout: 5), "setup explains the camera")
         shot("D7 setup")
-    }
-
-    // MARK: helpers
-
-    /// The app with the UI tests' stand-ins for what the simulator lacks (App/Testing/UITestProfile).
-    private func launch(capture: String?, translator: String = "installed", voice: String = "present",
-                        extra: [String] = []) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments += ["-uitest-translator", translator, "-uitest-voice", voice] + extra
-        if let capture { app.launchEnvironment["LITERACY_DEBUG_CAPTURE"] = capture }
-        app.launch()
-        current = app
-        return app
-    }
-
-    /// The list row whose label starts with `word`, scrolling to find it.
-    private func row(_ app: XCUIApplication, _ word: String) -> XCUIElement? {
-        let match = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
-        for _ in 0..<10 {
-            if match.exists, match.isHittable { return match }
-            app.swipeUp()
-        }
-        return nil
-    }
-
-    /// A short drag from the row's right edge, which reveals its trailing swipe actions without
-    /// running the first one.
-    private func swipeRowLeft(_ element: XCUIElement) {
-        let start = element.coordinate(withNormalizedOffset: CGVector(dx: 5, dy: 0.5))
-        let end = element.coordinate(withNormalizedOffset: CGVector(dx: 2, dy: 0.5))
-        start.press(forDuration: 0.1, thenDragTo: end)
-    }
-
-    private func openMore(_ app: XCUIApplication, _ item: String) {
-        let more = app.buttons["More"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "the More menu is reachable")
-        more.tap()
-        let entry = app.buttons[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "\(item) is in the More menu")
-        entry.tap()
-    }
-
-    /// N from the list's "To Learn (N)" title.
-    private func listCount(_ app: XCUIApplication) -> Int {
-        let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "the To Learn list is showing")
-        // "To Learn (26)", or "To Learn (1 of 26)" while a filter is on: the number shown is the first.
-        let first = title.identifier.split(whereSeparator: { !$0.isNumber }).first
-        return first.flatMap { Int($0) } ?? -1
-    }
-
-    /// The capture's "N words · M new" summary (a button when there are new words, plain text when there are none).
-    private func summary(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ' new'")).firstMatch
-    }
-
-    /// Whether the list's title reaches `count` within 5 s.
-    private func waitForCount(_ app: XCUIApplication, _ count: Int) -> Bool {
-        let deadline = Date().addingTimeInterval(5)
-        while Date() < deadline {
-            let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
-            if title.exists, title.identifier.split(whereSeparator: { !$0.isNumber }).first.flatMap({ Int($0) }) == count { return true }
-            Thread.sleep(forTimeInterval: 0.1)
-        }
-        return false
-    }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    private enum Screen { case english, chinese, missingPack, failing }
-
-    /// A phone-sized white image with lines of text the app can read.
-    private func fixture(_ screen: Screen) throws -> String {
-        let lines: [(String, CGFloat)]
-        switch screen {
-        case .english: lines = [("Hello world, nothing to learn here", 500)]
-        case .chinese:
-            // A settings-like list: separate lines, each its own passage, one of them mixed with Latin letters.
-            let rows = ["通用", "主屏幕与 App资源库", "辅助功能", "相机", "墙纸", "屏幕使用时间", "搜索", "电池",
-                        "隐私与安全性", "显示与亮度", "控制中心", "语音控制", "通知", "声音与触感"]
-            lines = rows.enumerated().map { ($1, 220 + CGFloat($0) * 150) }
-        case .missingPack: lines = [("软件更新说明", 500), ("日期与时间设置", 700)]
-        case .failing: lines = [("键盘与输入法", 500), ("语言与地区设置", 700)]
-        }
-        let size = CGSize(width: 1206, height: 2622)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            UIColor.white.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-            let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 64), .foregroundColor: UIColor.black]
-            for (text, y) in lines { (text as NSString).draw(at: CGPoint(x: 80, y: y), withAttributes: attrs) }
-        }
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "fixture-\(screen).png")
-        try XCTUnwrap(image.pngData()).write(to: url)
-        return url.path
     }
 }

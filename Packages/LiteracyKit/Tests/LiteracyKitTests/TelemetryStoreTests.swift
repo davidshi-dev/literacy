@@ -68,6 +68,17 @@ struct TelemetryStoreTests {
         #expect(step.durationMs == nil && step.atMs == 200)
     }
 
+    /// A UI flow reads the exact milliseconds from the debug timings line.
+    @Test func figuresListEachTimeInMilliseconds() {
+        var e = event()
+        e.startupMs = 12
+        e.firstShownMs = 410
+        e.steps = [TelemetryStep(.recognize, .succeeded, at: .milliseconds(523)),
+                   TelemetryStep(.engine, .succeeded, at: .milliseconds(60)),
+                   TelemetryStep(.collect, .succeeded, at: .milliseconds(1400))]
+        #expect(e.figures == "startup=12 firstShown=410 collect=1400 engine=60 recognize=523")
+    }
+
     /// One record per passage, numbers only, and an event without them still decodes.
     @Test func keepsRereadRecordsAsNumbersOnly() throws {
         defer { try? FileManager.default.removeItem(at: folder) }

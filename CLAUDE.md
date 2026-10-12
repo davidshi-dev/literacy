@@ -73,6 +73,21 @@ check covers and any story still unmet.
    make it pass) and keep going until it passes. Report results as they are: failing tests,
    skipped steps and open checks included.
 
+## Bounded runs
+
+Nothing waits forever and nothing runs for more than 30 minutes. This binds every script, test, launch
+argument and command you write or start.
+
+- Every loop, poll and wait has a timeout and fails with a message when it passes. No `while true`, no
+  unbounded `sleep` loops, no `wait` on a process nothing will stop.
+- Every script has an overall deadline (`tools/test.sh` stops itself at 30 minutes; each simulator group at
+  10). macOS has no `timeout`: use the `bounded` helper in `tools/test.sh`.
+- Every UI test has its own time allowance, well under the 5-minute cap `tools/test.sh` sets. A flow that needs
+  more is split, or its repeated steps are made cheaper (don't query the screen between steps you don't assert).
+- Run anything that may take more than a couple of minutes in the background with a bound, and say what it is
+  waiting for. Don't re-run a slow suite to learn one thing: read the log or the failure artifacts first.
+- Test-only code in the app (`App/Testing/`) obeys the same rule: its waits are bounded.
+
 ## Performance and UX come first
 
 Speed and feel are requirements, not polish. The capture is triggered from the Action button and

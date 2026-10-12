@@ -49,15 +49,17 @@ actor StoreWorker {
         return CollectionSummary(wordTexts: touched, newTexts: created)
     }
 
-    /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation only.
+    /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation, then the list
+    /// each belongs to for the few that match by text. (A join on the entries inside the query costs more as the
+    /// list grows than reading the relationship of the matches.)
     func translations(forPassages texts: [String], language: String, native: String) throws -> [String: String] {
         let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
             occasion.translation != nil && texts.contains(occasion.text)
-                && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
         })
         var found: [String: String] = [:]
-        for occasion in try fetch(descriptor, only: [\.text, \.translation]) {
-            if let translation = occasion.translation { found[occasion.text] = translation }
+        for occasion in try fetch(descriptor) where occasion.translation != nil {
+            guard occasion.entries.contains(where: { $0.language == language && $0.native == native }) else { continue }
+            found[occasion.text] = occasion.translation
         }
         return found
     }

@@ -23,6 +23,8 @@ the keyboard flows alone, and the capture checks were a separate script that nee
 |---|---|---|
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
 | Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage, 50 deletes | `tools/test.sh sim` |
+| Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list; run alone, after the other groups | `tools/test.sh sim` |
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
 
@@ -38,7 +40,14 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | The list of translatable languages | `FakeCatalog` | `-uitest-catalog on` | language flows |
 | Speech and its voices | `FakeSynthesizer`: voice `present` or `absent` | `-uitest-voice <present\|absent>` | capture flows; `SpeakerTests` |
 | A screenshot from the Action button | the image a flow draws, passed as `LITERACY_DEBUG_CAPTURE`; the intent itself is called in code | environment variable | capture flows |
-| First run | forgets that setup completed | `-uitest-fresh-setup` | capture flows |
+| First run | forgets that setup completed (every other flow starts with setup done) | `-uitest-fresh-setup` | capture flows |
+| The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
+| The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
+| Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
+| A large list | the list seeded with n words, each with one sighting | `-uitest-seed <n>` | scale flows |
+| A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
+| Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
+| Numbers a flow reads (main-thread stall, passages asked of the engine; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |
 | A phone set to Chinese | the app's own locale | `-AppleLanguages (zh-Hans)` | language flows |
 | Another app's text field | the app's keyboard test host | `-keyboard-test-host` | keyboard flows |
 | Time and size ("within 0.5 s", "no full screenshot", "no Han text in telemetry") | fake clocks and slow fakes in unit tests; a scan of the app's container after the capture flows | | unit; `tools/test.sh sim` |
@@ -109,14 +118,12 @@ recording fake in unit tests) chosen by `UITestProfile`, like the ones in the ta
 
 | Stand-in | Used by |
 |---|---|
-| `-uitest-seed <words> <sightings>`: a store with that many entries, and `-uitest-seed-from <fixture>` for an earlier schema | 001 D15, D21; 002 D1; 004 D0; 006 R8; 007 D12; 010 D11 |
-| `-uitest-intent translate-screen`: runs the Translate Screen intent's `perform` with the drawn screen as its input | 001 D2b |
+| `-uitest-seed-from <fixture>`: a store of an earlier schema | 001 D21; 002 D1; 004 D0 |
 | `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 D3, D4, D6, D14, D19 |
 | `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 D11, D9 |
 | The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 D1, D3 |
 | A haptic seam (`HapticFeedback`) with a recording fake | 004 D14, D26 |
-| `-uitest-reread changes\|delay`: the re-read returns a changed passage, optionally late | 001 D22; 008 D18, D20; 009 D19 |
-| `-uitest-no-collect`, `-uitest-collect-delay <s>` | 001 D5, D17 |
+| `-uitest-reread delay`: the re-read returns late | 008 D18, D20; 009 D19 |
 | `-uitest-card`, `-uitest-card-expiry <s>`: start the card with the drawn screen; shorten its expiry | 009 D1–D19 |
 
 ## Advisory phone notes

@@ -3,6 +3,14 @@ import Foundation
 import Observation
 import os
 
+/// When collection starts. Always `.open` in the app; the simulator's stand-ins hold it back or skip it so a flow
+/// can time the view on its own (docs/testing.md).
+public enum CollectionGate: Sendable {
+    case open
+    case skip
+    case delay(Duration)
+}
+
 /// One passage as the overlay draws it: its own observable value, so a
 /// translation or a correction redraws this passage only. Its box never changes.
 @MainActor @Observable
@@ -75,6 +83,8 @@ public final class CaptureSession {
     public var tokens: [Passage.ID: [WordToken]] = [:]
     /// Debug mode's timing line: startup, each step, and the total so far.
     public private(set) var timings = ""
+    /// The same times as exact milliseconds (`TelemetryEvent.figures`), for UI flows.
+    public private(set) var figures = ""
     /// Passages rejected as pictures and not tapped.
     public var hiddenCount: Int {
         guard case .ready(let passages, _) = state else { return 0 }
@@ -99,6 +109,7 @@ public final class CaptureSession {
 
     private let pipeline: CapturePipeline
     private let store: VocabularyStore
+    private let collectionGate: CollectionGate
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
     @ObservationIgnored private var sentencePass: Task<Void, Never>?
@@ -117,20 +128,23 @@ public final class CaptureSession {
 
     public convenience init(image: CGImage, origin: CaptureOrigin = .screenshot, pipeline: CapturePipeline,
                             language: any LearningLanguage, native: String, store: VocabularyStore,
-                            telemetry: CaptureTelemetry) {
+                            telemetry: CaptureTelemetry, collectionGate: CollectionGate = .open) {
         self.init(source: .image(image), origin: origin, pipeline: pipeline, language: language, native: native,
-                  store: store, telemetry: telemetry)
+                  store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
     /// Shared text: Reading, like a screenshot.
     public convenience init(text: String, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
-                            store: VocabularyStore, telemetry: CaptureTelemetry) {
+                            store: VocabularyStore, telemetry: CaptureTelemetry,
+                            collectionGate: CollectionGate = .open) {
         self.init(source: .text(text), origin: .screenshot, pipeline: pipeline, language: language, native: native,
-                  store: store, telemetry: telemetry)
+                  store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
     private init(source: CaptureSource, origin: CaptureOrigin, pipeline: CapturePipeline,
-                 language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry) {
+                 language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry,
+                 collectionGate: CollectionGate) {
+        self.collectionGate = collectionGate
         self.source = source
         self.origin = origin
         self.pipeline = pipeline
@@ -491,10 +505,13 @@ public final class CaptureSession {
     /// recognized; segmentation and crops run off the main actor, then one store save (001-screenshot-translate-and-capture
     /// research R3). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
+        if case .skip = collectionGate { return }
         let (image, language, origin, telemetry) = (image, language, origin, telemetry)
+        let gate = collectionGate
         telemetry.collectStarted()
         let previous = collecting
         collecting = Task {
+            if case .delay(let wait) = gate { try? await Task.sleep(for: wait) }
             await previous?.value
             let preparing = telemetry.elapsed
             let collected = await Task.detached(priority: .userInitiated) {
@@ -540,6 +557,7 @@ public final class CaptureSession {
         timings = (["startup \(event.startupMs ?? 0)ms", TelemetrySnapshotEntry(event).summary,
                     "total \(Self.format(.now - created))"])
             .joined(separator: " · ")
+        figures = event.figures
         Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
     }
 

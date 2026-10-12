@@ -22,12 +22,15 @@ public struct CapturePipeline: Sendable {
 
     /// Vision + Apple Translation for a language pair, with translations already in `store`'s list
     /// and single-word glosses shown without the engine.
-    /// `engine` replaces Apple Translation, which doesn't run on the simulator (the app's UI tests pass a fake).
+    /// `engine` replaces Apple Translation, which doesn't run on the simulator (the app's UI tests pass a fake);
+    /// `recognizing` wraps the Vision recognizer (the UI tests make the second read change a passage).
     public init(language: any LearningLanguage, native: Locale.Language, store: VocabularyStore,
-                engine: PassageTranslating? = nil) {
+                engine: PassageTranslating? = nil,
+                recognizing: ((any TextRecognizing) -> any TextRecognizing)? = nil) {
         let nativeID = native.minimalIdentifier
         let engine = engine ?? AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText)
-        self.init(recognizer: VisionTextRecognizer(language: language, native: native),
+        let vision = VisionTextRecognizer(language: language, native: native)
+        self.init(recognizer: recognizing?(vision) ?? vision,
                   translator: LocalTranslations(
                     engine: engine,
                     stored: { texts in

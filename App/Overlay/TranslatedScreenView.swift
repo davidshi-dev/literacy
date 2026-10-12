@@ -20,6 +20,8 @@ struct TranslatedScreenView: View {
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
+    /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
+    @State private var overlaysShown = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
@@ -52,6 +54,8 @@ struct TranslatedScreenView: View {
                         Text(model.timings).font(.caption2.monospaced()).padding(8)
                             .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
                             .foregroundStyle(.white).padding()
+                            .accessibilityIdentifier("timings")
+                            .accessibilityValue(model.figures)
                     }
                 }
                 .navigationBarTitleDisplayMode(.inline)
@@ -160,9 +164,10 @@ struct TranslatedScreenView: View {
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
                     // Each passage is its own model, so a translation or a correction redraws that
-                    // passage only, and its box is worked out once per layout.
+                    // passage only, and its box is worked out once per layout. The boxes follow the picture by
+                    // one frame, so a long screen's first frame is not the picture and its boxes together.
                     GeometryReader { geo in
-                        ForEach(PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox)) { item in
+                        ForEach(overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []) { item in
                             let rect = Geometry.rect(item.boundingBox, in: geo.size)
                             PassageOverlay(model: item, height: rect.height, debug: debugMode, showOriginal: showOriginal)
                                 .frame(width: rect.width, height: rect.height)
@@ -174,6 +179,10 @@ struct TranslatedScreenView: View {
                 }
         }
         .background(.black)
+        .task {
+            await Task.yield()
+            overlaysShown = true
+        }
     }
 
     /// What went wrong after passages were shown: they stay, the

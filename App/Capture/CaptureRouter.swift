@@ -38,17 +38,27 @@ final class CaptureRouter {
         state = .camera
     }
 
+    /// Shows the capture once the image is decoded, which runs off the main actor: a screenshot is millions of
+    /// pixels and decoding it here would hold the screen still. A newer capture replaces one still decoding.
     func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay",
                  fillingAspect: CGFloat? = nil) {
         let received = ContinuousClock.now
         listWords = nil
-        guard let image = UprightImage.make(from: imageData, fillingAspect: fillingAspect) else {
-            state = .unreadable
-            return
+        decoding?.cancel()
+        decoding = Task {
+            let image = await Task.detached(priority: .userInitiated) {
+                UprightImage.make(from: imageData, fillingAspect: fillingAspect)
+            }.value
+            guard !Task.isCancelled else { return }
+            guard let image else {
+                state = .unreadable
+                return
+            }
+            state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
+                                     receivedAt: received, mode: mode))
         }
-        state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
-                                 receivedAt: received, mode: mode))
     }
+    @ObservationIgnored private var decoding: Task<Void, Never>?
 
     /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
     func show(_ session: CaptureSession) {

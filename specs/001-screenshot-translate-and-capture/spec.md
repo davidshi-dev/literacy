@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (2 of 11 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (3 of 11 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -57,18 +57,15 @@ checked is under **Open** in that story.
   - At least 90% of visible passages are recognized on a 20-screenshot reference set.
 
 **Open:**
-- Store lookup, single-word definitions, early warm-up and reading order work on the phone and are
-  covered by unit tests, but their timings are not automated in a simulator flow. The owner finds
-  them "could be faster".
-- Measured so far: a repeat of a 29-passage screen took 1.23 s; the first translation took
-  1.10–1.23 s warm and 1.76 s cold (accepted). A mostly-known other screen and "all under 8 s" on a
-  20-passage screen were not tried. First-render and second-capture engine times (0.4–1.1 s and
-  0.2–1.6 s earlier) are not re-measured; the 100 ms gap is unmeasured.
-- Built but without a simulator flow: the 100 ms redraw coalescing, the single-element update when a
-  passage's text changes, and the once-per-capture lookup rule.
-- The 90% recognition target is unmeasured: no reference set exists yet (the owner supplies 20
-  screenshots).
-- The simulator flow that runs the Translate Screen intent end to end is not written.
+- Met by simulator flow: the passages show within 1.5 s and within 100 ms of recognition, a second capture finds
+  the engine warm (0 ms against 100 ms), the first translation comes in under 1.5 s and all in under 8 s on a
+  20-passage screen, a re-read's change shows in the same box, and the Translate Screen intent opens the view.
+- Not met: a repeat of a screen still asks the engine for the 2–3 passages the second read corrected (stored text
+  is the corrected text, the repeat's first read finds none), so the repeat is not fully translated within the
+  engine's own time plus 0.3 s (776 ms measured against 330). The mostly-known screen has the same cause. Needs an
+  owner decision (`research.md` R6).
+- Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
+- Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
 
 ### Story 2: Every word from any capture is collected (P1) · Partly met
 
@@ -91,8 +88,7 @@ checked is under **Open** in that story.
   passage or word), adds a sighting without loading the word's other sightings, and runs off the UI
   thread. Finding a stored passage by its text stays fast as the list grows, and the data change that
   allows it keeps every existing entry and sighting.
-- Crops are made at most 4 at a time. Retention of stored crops (a cap, pruning) is decided later
-  with file storage; until then crops are kept and removed only by deletion.
+- Crops are made at most 4 at a time.
 - One stored list is shared by every capture channel and the learning phase.
 - Targets:
   - 100% of a screen's dictionary words are collected with zero taps.
@@ -105,12 +101,11 @@ checked is under **Open** in that story.
     sightings.
 
 **Open:**
-- The "view within 0.1 s" and "collection within 2 s" checks need a no-collection launch option and
-  are not automated. The week-of-use targets are to be replaced by a 100-capture unit test, not
-  written yet.
-- A 64-passage capture collected in about 0.35 s on a small list; the 10,000-sighting numbers are
-  unmeasured. The query-count, background-actor and 4-at-a-time rules are built and unit-tested.
-- Crop retention is deferred (owner).
+- Met by flow or test: the view within 0.1 s of its time without collection, collection within 2 s of the view,
+  70 passages collected within 1 s of the view with 10,000 words stored, the stored-translation lookup under 50 ms
+  with 10,000 sightings, and 100 captures collecting at least 30 words in under 200 MB with no failure.
+- Not yet checked: an upgrade over an earlier version's store keeps every entry and sighting. There is no fixture
+  store of an earlier schema, and the simulator half needs the previous build.
 
 ### Story 3: See a passage's words and correct a wrong split (P2) · Partly met
 
@@ -123,9 +118,8 @@ checked is under **Open** in that story.
 - Merge and split show disabled, with the reason, while collection is still running.
 - At least 85% of reference-set words are split correctly without correction.
 
-**Open:**
-- The 85% split target is unmeasured: no reference set yet. The disabled-while-collecting state is
-  built and unit-tested; its simulator check is not written.
+**Open:** merge and split showing disabled with the reason while collection is held back is met by a simulator
+flow. The 85% split target is unmeasured: no reference set yet.
 
 ### Story 4: Browse and search the To Learn list (P3) · Partly met
 
@@ -142,9 +136,10 @@ checked is under **Open** in that story.
   stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled.
 
 **Open:**
-- The sighting fields in the detail are not asserted in a simulator flow.
-- Debounce, the stored reading and the predicate filter are built; the 300 ms and 100 ms stall
-  numbers are unmeasured (hang detection on the simulator is not set up).
+- Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
+  stall over 100 ms.
+- Not met: searching 10,000 words takes 0.5–1.1 s and holds the main thread (the match runs there after the
+  fetch); a 70-passage capture's first frame stalls it for 116 ms in a debug build (`research.md` R6).
 
 ### Story 5: Rate familiarity (P3) · Met
 
@@ -163,8 +158,8 @@ checked is under **Open** in that story.
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.
 
-**Open:** the 50-deletes check and the word-report path are built (the fixed delays are gone) but
-not automated.
+**Open:** 50 deletes in a row leave the detail at once and nothing crashes (simulator flow). The word-report path
+is built but not in that flow.
 
 ### Story 7: Clear new words from the list quickly (P2) · Partly met
 
@@ -176,17 +171,14 @@ not automated.
 - A row whose familiarity change no longer matches the active filter stays until the filter or sort
   changes or the list is left.
 
-**Open:** built; the simulator flow for swipes, summary, Mark all Know, Undo and the staying row is
-not written.
+**Open:** the summary, Mark all Know, Undo, the "N of M" title and the swipe to Know are met by a simulator flow.
+The swipe to delete with its confirmation and a row staying under a filter are built, not in a flow.
 
-### Story 8: First-run setup (P4) · Partly met
+### Story 8: First-run setup (P4) · Met
 
 - Setup covers the capture trigger and translation data, with completion state, and is reachable
   later from settings.
 - The dictionary's attribution is shown as its licence requires.
-
-**Open:** the missing-then-installed language-pack step was seen on the phone; its simulator flow is
-not written.
 
 ### Story 9: A failure never takes away what is on screen (P2) · Partly met
 
@@ -197,9 +189,8 @@ not written.
 - When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and
   Report, and never deletes, resets or recreates the list.
 
-**Open:** built. The simulator flow asserts that passages stay on screen; it does not yet assert the
-banner, the retry, the failed-accept message or the recovery screen (which needs a launch option that
-makes the list unreadable).
+**Open:** the banner with its count and Retry, and the recovery screen with Retry (which opens the list), are met by
+simulator flows. The "couldn't add that one" message for a rejected outline is not in a flow.
 
 ### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
 
@@ -209,8 +200,9 @@ makes the list unreadable).
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
 
-**Open:** the accessibility audit runs at the largest text size and finds clipped text in the To
-Learn list; reading order is not asserted.
+**Open:** one element per passage, in reading order, is met by a simulator flow. The accessibility audit runs at the
+largest text size and finds clipped text in the To Learn list (to fix); the 11 pt floor and truncation marking are
+not asserted.
 
 ### Story 11: Captures stay on the device (P1) · Met
 
@@ -245,7 +237,7 @@ Learn list; reading order is not asserted.
 
 - Single owner on their own phone.
 - Definitions are dictionary definitions, not context meanings.
-- Crops are one passage each, shared by the words in it. No sync beyond device backup.
+- Crops are one passage each, shared by the words in it. Retention of stored crops (a cap, pruning) is decided later with file storage; until then they are kept and removed only by deletion. No sync beyond device backup.
 - How familiarity and counts drive practice is the learning phase's spec.
 
 ## Platform Notes (iOS)

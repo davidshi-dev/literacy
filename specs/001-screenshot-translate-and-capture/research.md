@@ -88,3 +88,43 @@ sample). Stories 1, 3 need the owner's 20 labelled screenshots in
 - The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. Story 4 (10,000 entries) is unmeasured until D15.
 - `ToLearnListView(services:captureWords:)` opens the list limited to a capture's new words. Wiring the summary chip to it needs the new words' texts, which `CollectionSummary` does not carry yet, so T024 stays open.
 - Story 6: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.
+
+## R6. Simulator timings and UI-thread stalls (`CaptureScaleFlowsUITests`)
+
+Measured on the simulator's debug build with the stand-in translator (30 ms per passage), nothing else running.
+The numbers bound what the app adds; the phone's are advisory.
+
+| What | Number | Target | Reading |
+|---|---|---|---|
+| First passages shown (14 passages) | under 1.5 s, and within 100 ms of recognition ending (asserted) | < 1.5 s; ≤ 100 ms after recognition | Met |
+| Second capture's engine step | ≤ 100 ms (asserted; 0 ms seen) | ≤ 100 ms | Met |
+| Cold capture, first translation | under 1.5 s (asserted) | < 1.5 s | Met |
+| Cold capture, all 14 translated | under 8 s (asserted) | < 8 s | Met |
+| Collection after the view appears (14 passages; 70 passages with 10,000 words stored) | under 2 s; under 1 s (asserted) | ≤ 2 s; ≤ 1 s | Met |
+| View time with and without collection | within 100 ms (asserted) | ≤ 100 ms | Met |
+| Repeat of a screen: passages asked of the engine | 2–3 of 14 | 0 | **Not met**, see below |
+| Repeat: all translated after the view | 776 ms in the one failing output (the second read took 1.15 s) | ≤ stand-in latency + 0.3 s | **Not met**, see below |
+| Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
+| Longest main-thread stall, 70-passage capture, 10,000 words stored | 116 ms (first frame) | ≤ 100 ms | **Not met** (debug build) |
+| 10,000-word list, search | 0.5–1.1 s to the result, main thread held for most of it | ≤ 0.3 s after typing pauses; no stall over 100 ms | **Not met** |
+| 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
+| Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
+
+**Repeat captures.** The second read runs after the first render and replaces a passage's text when it reads
+better, and what is stored is the corrected text. A repeat's first read finds nothing stored for those passages,
+asks the engine to translate them, and only then does the second read correct them again. So a repeat is not
+free: 2–3 passages in 14 on a drawn screen, later by the length of the second read. Options for the owner: look
+up a stored translation by the first read's text as well as the corrected text (a second stored text per
+sighting), or hold the translation of a passage the second read is about to correct (delays the first translation).
+
+**Search.** The list fetches every entry on the main actor and matches the query there, because the match needs
+the decoded readings. Moving the match (fetch the text and readings, match, return the ids) onto the store's
+background actor is the fix; not done.
+
+**What a stall reading includes.** XCUITest's own accessibility queries stall the app for 100–400 ms each, so the
+flows ask the app nothing while a capture runs and read the meter once, before anything else. The stall meter
+restarts when the capture opens (four seconds after launch under `-uitest-probes`).
+
+**Decoding.** A screenshot is decoded off the main actor and fully at that point (`CaptureRouter.present`,
+`UprightImage`): the decode was 115 ms on the main thread. The boxes over the picture are drawn one frame after
+the picture. That brought the first frame from about 330 ms to 116 ms.

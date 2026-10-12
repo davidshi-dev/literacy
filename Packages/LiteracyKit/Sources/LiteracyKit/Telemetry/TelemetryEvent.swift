@@ -94,6 +94,19 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// opening the view (overlay) or loading settings (card). Step times are after this.
     public var startupMs: Int?
 
+    /// The event's times as exact milliseconds for a UI flow to read, e.g. `startup=12 firstShown=412 recognize=523
+    /// engine=60 collect=1400`: each step by name at the time it ended, never text.
+    public var figures: String {
+        var parts: [String] = []
+        if let startupMs { parts.append("startup=\(startupMs)") }
+        if let firstShownMs { parts.append("firstShown=\(firstShownMs)") }
+        if let firstTranslationMs { parts.append("firstTranslation=\(firstTranslationMs)") }
+        var latest: [TelemetryStep.Name: Int] = [:]
+        for step in steps { if let at = step.atMs { latest[step.name] = at } }
+        parts += latest.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.rawValue)=\($0.value)" }
+        return parts.joined(separator: " ")
+    }
+
     public init(languagePairID: String, appVersion: String, session: UUID, id: UUID = UUID(),
                 createdAt: Date = .now) {
         self.id = id
