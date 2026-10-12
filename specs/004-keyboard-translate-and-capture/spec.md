@@ -98,7 +98,7 @@ the modes share only the keyboard's common parts and never call each other; Full
   thin separator; candidates appear beside it after every keystroke with no pause.
 - **FR-040**: Any letter string is split into syllables in every valid way; when the split is ambiguous
   (`xian` / `xi'an`) the candidates cover the likely splits, and an apostrophe key forces one. Tones
-  are not typed; `v` stands for ü. Fuzzy pinyin is always on: `z`/`zh`, `s`/`sh`, `c`/`ch`, `zh`/`sh`, `an`/`ang`,
+  are not typed; `v` stands for ü. Fuzzy pinyin is always on: `z`/`zh`, `s`/`sh`, `c`/`ch`, `an`/`ang`,
   `en`/`eng`, `in`/`ing`, `ian`/`iang` and `uan`/`uang` can be mixed up in either direction, and the
   letters as typed rank above the mixed-up ones.
 - **FR-041**: Candidates, best first: a whole-input sentence, then words and phrases from the start of
@@ -115,7 +115,7 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **FR-045**: With no composition the punctuation keys insert the learning language's punctuation
   (`，。？！`); numbers insert directly.
 - **FR-046**: The numbers and symbols pages, shift and the bar are those of Basics.
-- **FR-054**: Common conversational phrases typed as unspaced pinyin (`nizheshou` → 你这周,
+- **FR-054**: Common conversational phrases typed as unspaced pinyin (`nizhezhou` → 你这周,
   `zhegeyaoduoshaoqian` → 这个要多少钱) are offered as one whole-input or leading phrase candidate even
   when no dictionary entry or sentence list holds that exact phrase, and the order of the top
   candidates matches the system Chinese keyboard's for those inputs.
@@ -216,7 +216,7 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **SC-019**: A candidate chosen once ranks first the next time its letters are typed (test).
 - **SC-020**: Removing either mode's code leaves the other building and its tests passing (`swift test`).
 - **SC-021**: For 100 conversational phrases of 2-8 syllables (everyday chat, not textbook sentences,
-  including `nizheshou`), the phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`
+  including `nizhezhou`), the phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`
   against a fixed list); the system Chinese keyboard's first choice is first here for ≥ 80% of the same
   list (phone comparison).
 - **SC-022**: For every input of 2 or more syllables that has a multi-character candidate, none of the

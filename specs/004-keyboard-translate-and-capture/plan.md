@@ -79,9 +79,6 @@ Findings are in research R22. Three independent changes, each behind its own tes
    Tested with the fake decoder; `RimeDecoder` is unchanged, so the list stays complete for the arrow list's
    fallback when nothing longer begins the input.
 2. **Conversational phrases (FR-054, SC-021)** are a data and schema change in `RimeEngine`:
-   - `zh`/`sh` join the fuzzy set (one more `derive` pair in `tools/build_rime_dict.py`); a mixed-up
-     spelling must still rank below the typed one unless the grammar model prefers it, which is what the
-     SC-021 list measures.
    - More sentences offered (`max_sentences`) and a grammar corpus that contains everyday chat, not only
      Tatoeba. Corpus is chosen in T081 against the licence rule in `docs/LICENSES.md`; the run is
      rebuilt by `tools/build_rime_grammar.py` and measured on three sets: SC-016 sentences must stay ≥ 80%,

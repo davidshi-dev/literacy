@@ -116,14 +116,11 @@ in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the SC-0
 words 99.5% → 99% in the top five, prism 14 KB → 19 KB. Both stay above the targets. Exact spellings still rank first for
 common input ("nihao" offers 你好 first).
 
-**R22 Why `nizheshou` has no 你这周 (T080).** Probed on the Mac with `RimeDecoder`:
-- `nizheshou` offers 你这手 / 你这受 / 你这首: 周 is `zhou`, and the fuzzy set has z/zh, s/sh, c/ch but not
-  zh/sh, so 周 is not reachable from `shou` at all.
-- Even `nizhezhou` (typed correctly) offers 你这走 / 你着走 / 你这州; 你这周 is not in the first 12. The
-  grammar corpus has no 这周 and only three sentences are composed. Longer input works:
-  `womenzhezhouqu` → 我们这周去 first, `zhegeyaoduoshaoqian` → 这个要多少钱 second.
+**R22 Why `nizhezhou` has no 你这周 (T080).** Probed on the Mac with `RimeDecoder`:
+- `nizhezhou` offers 你这走 / 你着走 / 你这州; 你这周 is not in the first 12. The grammar corpus has no 这周
+  and only three sentences are composed. Longer input works: `womenzhezhouqu` → 我们这周去 first,
+  `zhegeyaoduoshaoqian` → 这个要多少钱 second.
 - After a phrase, single characters (你 呢 泥 尼 …) fill the rest of the list: nothing filters them.
 Levers, in order of cost: the single-character filter (code only); `max_sentences` and a conversational
-grammar corpus (data rebuild, memory and licence check); `zh`/`sh` fuzzy (schema). Apple's keyboard
-behaviour on `nizheshou` is the owner's report, not measured here: D30 is where it is compared.
-
+grammar corpus (data rebuild, memory and licence check). Apple's keyboard behaviour is the owner's
+report, not measured here: D30 is where it is compared.
