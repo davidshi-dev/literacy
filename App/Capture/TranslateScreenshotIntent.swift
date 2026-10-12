@@ -32,8 +32,8 @@ struct LiteracyShortcuts: AppShortcutsProvider {
                     shortTitle: "Translate Screenshot",
                     systemImageName: "character.bubble")
         AppShortcut(intent: OpenCameraIntent(),
-                    phrases: ["Open \(.applicationName) camera"],
-                    shortTitle: "Open Camera",
+                    phrases: ["Translate a photo with \(.applicationName)"],
+                    shortTitle: "Translate Photo",
                     systemImageName: "camera")
     }
 }

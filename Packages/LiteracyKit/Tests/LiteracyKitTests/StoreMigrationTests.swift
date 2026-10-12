@@ -27,6 +27,18 @@ struct StoreMigrationTests {
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
+    /// an extension opens the shared list only if the app already made it.
+    @Test func existingStoreIsNilAndNotCreatedWhenTheFileIsMissing() throws {
+        #expect(try VocabularyStore.existing(at: group) == nil)
+        #expect(!exists(group))
+    }
+
+    @Test func existingStoreOpensAStoreThatIsThere() async throws {
+        try await makeLegacy()
+        let store = try #require(try VocabularyStore.existing(at: legacy))
+        #expect(try store.count() == 2)
+    }
+
     @Test func nothingToMoveWithoutALegacyStore() async throws {
         #expect(try StoreMigration.run(legacy: legacy, group: group) == .notNeeded)
         #expect(!exists(group))

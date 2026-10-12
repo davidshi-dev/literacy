@@ -28,8 +28,21 @@ struct CameraView: View {
                 .glassEffect(.regular.interactive(), in: .circle)
                 .padding(20)
         }
+        .overlay {
+            if let number = model.countdown {
+                Text("\(number)")
+                    .font(.system(size: 120, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .shadow(radius: 12)
+                    .id(number)
+                    .transition(.scale.combined(with: .opacity))
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("Taking photo in \(number)")
+            }
+        }
+        .animation(.easeOut(duration: 0.3), value: model.countdown)
         .task { await model.start() }
-        .onDisappear { model.stop() }
+        .onDisappear { model.cancelCountdown(); model.stop() }
     }
 }
 
@@ -55,7 +68,7 @@ private struct CameraPreview: View {
     @State private var startZoom: CGFloat = 1
 
     var body: some View {
-        PreviewRepresentable(session: model.session, onTap: model.focus, onPinch: { scale, began in
+        PreviewRepresentable(session: model.session, onAspect: { model.previewAspect = $0 }, onTap: model.focus, onPinch: { scale, began in
             if began { startZoom = model.zoom }
             model.setZoom(startZoom * scale)
         })
@@ -101,6 +114,7 @@ private struct FocusSquare: View {
 
 private struct PreviewRepresentable: UIViewRepresentable {
     let session: AVCaptureSession
+    let onAspect: (CGFloat) -> Void
     /// The tapped point for the camera (sensor space) and for the screen.
     let onTap: (CGPoint, CGPoint) -> Void
     /// The pinch's scale since it began, and whether this is its first report.
@@ -108,6 +122,7 @@ private struct PreviewRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
+        view.onAspect = onAspect
         view.layer.session = session
         view.layer.videoGravity = .resizeAspectFill
         view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
@@ -139,5 +154,11 @@ private struct PreviewRepresentable: UIViewRepresentable {
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         override var layer: AVCaptureVideoPreviewLayer { super.layer as! AVCaptureVideoPreviewLayer }
+        var onAspect: ((CGFloat) -> Void)?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            if bounds.height > 0 { onAspect?(bounds.width / bounds.height) }
+        }
     }
 }

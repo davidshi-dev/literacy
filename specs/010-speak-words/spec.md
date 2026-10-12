@@ -1,6 +1,6 @@
 # Spec 010: Speak Words
 
-**Status**: Implemented · device checklist done except the edge cases D8 (interruption) and D9 (no voice installed). FR-013 and SC-005 are planned (owner-approved, not built). **Depends on**: 001-screenshot-translate-and-capture (translated view, word
+**Status**: Implemented · the owner heard D1–D7 and D10 on the phone; D9 (no voice) passes as a Sim check, D1 and D2 partly, D8 (interruption) is a Unit check not written yet. FR-013 and SC-005 are planned (owner-approved, not built). **Depends on**: 001-screenshot-translate-and-capture (translated view, word
 sheet, To Learn list and detail), 005-language-selection (learning language).
 
 The user can hear the learning language read aloud wherever they read it: a passage or a word on

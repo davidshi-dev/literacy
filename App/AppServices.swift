@@ -7,7 +7,7 @@ import Observation
 @MainActor @Observable
 final class AppServices {
     /// One per process: the app's screens and the background card intent share it.
-    static let shared = AppServices()
+    static let shared = AppServices(openStore: AppServices.openAppStore)
 
     /// The To Learn store. While `storeError` is set this is an empty in-memory stand-in that nothing
     /// may save to; the recovery screen covers the app until a retry opens the real one (001 FR-056).
@@ -16,13 +16,14 @@ final class AppServices {
     private(set) var storeError: String?
     let languages: LanguageSettings
     /// Speaks words and passages in the learning language (010-speak-words).
-    let speaker = Speaker(synthesizer: SystemSpeechSynthesizer())
+    let speaker = Speaker(synthesizer: AppServices.synthesizer)
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use (001 FR-043).
     /// Rebuilt when the language pair changes, so it applies to the next screenshot (005-language-selection FR-007).
     var pipeline: CapturePipeline {
         if let built, built.pair == languages.pair { return built.pipeline }
-        let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store)
+        let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store,
+                                       engine: Self.testEngine)
         built = (languages.pair, pipeline)
         return pipeline
     }
@@ -33,13 +34,30 @@ final class AppServices {
     /// A capture of `image` in the current languages, however it will be shown.
     func captureSession(for image: CGImage, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         CaptureSession(image: image, origin: origin, pipeline: pipeline, language: languages.language,
-                       native: languages.native.minimalIdentifier, store: store,
-                       telemetry: CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current))
+                       native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
     }
 
-    init() {
+    /// A capture of shared text (002-viewing-capture FR-017).
+    func captureSession(forText text: String) -> CaptureSession {
+        CaptureSession(text: text, pipeline: pipeline, language: languages.language,
+                       native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
+    }
+
+    private var captureTelemetry: CaptureTelemetry {
+        CaptureTelemetry(languagePairID: languages.pairID, appVersion: AppVersion.current, writer: telemetry)
+    }
+
+    /// How the store is opened; the share extension passes one that never creates it (002-viewing-capture).
+    private let openStore: @MainActor () throws -> VocabularyStore
+
+    /// Where capture telemetry goes: the app's folder, or the group's for the share extension.
+    private let telemetry: TelemetryWriter
+
+    init(telemetry: TelemetryWriter = .app, openStore: @escaping @MainActor () throws -> VocabularyStore) {
+        self.telemetry = telemetry
+        self.openStore = openStore
         do {
-            store = try Self.openStore()
+            store = try openStore()
         } catch {
             store = Self.standIn()
             storeError = "\(error)"
@@ -51,14 +69,14 @@ final class AppServices {
         }
         warmUp()
         Task { [languages] in
-            await languages.resetNativeIfUnsupported(catalog: SystemTranslationCatalog())
+            await languages.resetNativeIfUnsupported(catalog: Self.catalog)
         }
     }
 
     /// Tries to open the To Learn store again. Opening never deletes, resets or recreates the store file.
     func retryStore() {
         do {
-            store = try Self.openStore()
+            store = try openStore()
             storeError = nil
             built = nil   // the pipeline holds the store
         } catch {
@@ -75,13 +93,38 @@ final class AppServices {
     /// The shared store, after moving the old one in (004-keyboard-translate-and-capture FR-020). If the move
     /// can't be verified the old store stays in use and the move is tried again next launch. Opening
     /// never deletes, resets or recreates a store file.
-    private static func openStore() throws -> VocabularyStore {
+    static func openAppStore() throws -> VocabularyStore {
         let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
         let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
         if try StoreMigration.run(legacy: legacy, group: group) == .kept {
             return try VocabularyStore.local(at: legacy)
         }
         return try VocabularyStore.shared(appGroupID: AppGroup.id)
+    }
+
+    /// The system's speech, or the UI tests' stand-in for it.
+    private static var synthesizer: any SpeechSynthesizing {
+        #if DEBUG
+        if let fake = UITestProfile.synthesizer { return fake }
+        #endif
+        return SystemSpeechSynthesizer()
+    }
+
+    /// Which languages can be translated: the system's, or the UI tests' list (the simulator reports none).
+    static var catalog: any TranslationCatalog {
+        #if DEBUG
+        if let fake = UITestProfile.catalog { return fake }
+        #endif
+        return SystemTranslationCatalog()
+    }
+
+    /// The UI tests' translator in place of Apple Translation; nil in a normal run and in release builds.
+    private static var testEngine: PassageTranslating? {
+        #if DEBUG
+        UITestProfile.translator
+        #else
+        nil
+        #endif
     }
 
     private static func standIn() -> VocabularyStore {

@@ -109,7 +109,7 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
   is the fallback. Pass, with that check open.
 - III Shared core: all logic is in package targets; the extension is wiring. Pass.
 - IV Test-first: `KeyboardTyping`, `KeyboardSearch`, `KeyboardCommon`, `KeyboardKit` are tested with
-  fakes; `RimeEngine` is tested on the Mac. Typing feel and memory are device checks. Pass.
+  fakes; `RimeEngine` is tested on the Mac. Typing is Sim flows; feel and chip speed are advisory phone notes; memory is a ceiling asserted on the simulator. Pass.
 - V YAGNI: no prediction, new fuzzy pairs or double pinyin; the grammar corpus and sentence count are kept only while the phrase list shows they earn their place (R22). Pass.
 - VI Fewest taps: typing a word is its letters plus one tap or space to insert; a lookup is one hold, the
   English letters and one tap on a suggestion, and the keyboard returns to typing by itself (no
@@ -130,8 +130,8 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 
 - Memory: librime's tables are memory-mapped, but the extension limit is about 60-77 MB. A spike
   loads the engine in the extension and records peak memory before any UI work (D22).
-- Prebuilt data must open in the xcframework's librime on the phone; the spike checks it.
-- Candidate quality was tuned on the same 100 sentences that SC-016 uses (88%); the phone check D29 is the held-out test.
+- Prebuilt data must open in the xcframework's librime in the extension process; the simulator spike (T051) checks it.
+- Candidate quality was tuned on the same 100 sentences that SC-016 uses (88%); the held-out set in D29 is the test.
 - librime keeps global state: one serial queue owns it, and every call stays off the main actor.
 - Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
   the keyboard falls back to word suggestions and the owner decides about sentences.

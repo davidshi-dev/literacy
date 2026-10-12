@@ -1,6 +1,21 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (5.0.0 → 5.1.0, 2026-10-12, owner-approved, 002-viewing-capture)
+- Principle I: photos, shared images and PDF pages are held to the same rule as screenshots (memory only,
+  never written to disk or Photos), and a sighting from them keeps its passage text and a cropped image like
+  a screen sighting. A sighting from shared text or a page's text keeps the passage text and no image.
+- Principle V: Viewing (the in-app camera and the share sheet) is a capture channel.
+- Templates: none need changes. Specs citing it: 002-viewing-capture FR-009, FR-017.
+
+Sync Impact Report (4.5.0 → 5.0.0, 2026-10-12, owner-approved, test-speed)
+- Principle IV: no behaviour is verified only on a physical iPhone. What the simulator lacks is stood in
+  for behind the protocol the code depends on (docs/testing.md); the manual device checklist is
+  advisory, never a condition of done. Development Workflow: done = unit tests and simulator flows
+  pass from the command line (`tools/test.sh`).
+- Templates: speckit-specify's "Checks run where they can" updated. Specs' open Phone rows no longer
+  gate; each gets a Unit/Sim check when its spec is next touched.
+
 Sync Impact Report (4.4.0 → 4.5.0, 2026-10-07, owner-approved, 004-keyboard-translate-and-capture)
 - Principle I: the keyboard also keeps learned choices: the text a user chose from the pinyin
   candidates and the letters typed for it, with a count and last-used time. It exists only to rank
@@ -26,7 +41,7 @@ Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-f
   allowed removing the screen). Filing is voluntary and the report exists to be as detailed as
   possible, so this is the sole exception to keeping captured content on-device.
 - Templates: none need changes. Specs citing removal: 006-error-and-feature-reports FR-005,
-  008-recognition-quality (device check D17, task T033).
+  008-recognition-quality (check D17, task T033).
 
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
@@ -54,7 +69,7 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   references. Each spec MUST list exactly what it sends, and anything not listed stays on-device.
 - Accounts are for features that need other people or money. Gathering and local learning MUST
   work without an account. Deleting an account MUST delete its server-side data.
-- Full screenshots and their translated renderings MUST live in memory only and are never
+- Full screenshots, photos, shared images and PDF pages, and their translated renderings, MUST live in memory only and are never
   written to disk or Photos. They MUST be discarded when the user leaves the view, when the
   next capture replaces them, or when the time limit set by the feature showing them passes,
   whichever comes first. Sole exception: a report the user files while a capture is showing
@@ -66,8 +81,9 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   deleted from the phone. Nothing else leaves the device this way.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
-  becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
-  passage text and a cropped image of the passage region; a keyboard sighting keeps only the
+  becomes a To Learn entry with one sighting per occurrence. A screen, photo or shared-page sighting
+  keeps its passage text and a cropped image of the passage region; a shared-text sighting keeps its
+  passage text only; a keyboard sighting keeps only the
   text typed to produce the word and the text inserted for it. The keyboard also keeps learned
   choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
   last-used time) to rank them first; they stay on-device and the user can clear them. Nothing else
@@ -112,16 +128,20 @@ dictionary; one library keeps them consistent.
 
 - LiteracyKit code MUST be written test-first: failing test → implementation → refactor.
 - LiteracyKit tests MUST run from the command line without a device.
-- Behaviour that cannot be unit-tested (Shortcuts trigger, language-pack download, overlay
-  layout) MUST have a written manual verification checklist in the feature's plan, executed
-  on a physical iPhone before the feature is called done.
+- Every behaviour MUST be checkable without a physical iPhone: by a unit test, or by a simulator
+  flow (`tools/test.sh`). An OS service the simulator lacks (Apple Translation, voices, the Action
+  button's screenshot) MUST sit behind a protocol the code depends on, with a stand-in the app's
+  DEBUG builds can select (`App/Testing/UITestProfile.swift`). The thin adapter to the real service
+  is the only code left unchecked.
+- A manual phone checklist MAY exist for what only a person can judge (feel, haptics, translation
+  quality). It is advisory: never a condition of done, and never reported as passed unless run.
 
-Rationale: the pipeline's correctness lives in the core; device-only behaviour still needs an
-explicit, repeatable check rather than an assumption.
+Rationale: a check that needs the phone is run rarely, late and by one person, so regressions hide
+behind it. Stand-ins keep the real screens and pipeline under test on every change.
 
 ### V. Simplicity & One Channel at a Time
 
-- Each capture channel (screenshot translate, keyboard, watch listening) and the learning phase
+- Each capture channel (screenshot translate, viewing, keyboard, watch listening) and the learning phase
   is its own spec → plan → tasks → implement cycle.
 - Build only what the current spec requires (YAGNI). Hooks for future features are limited to
   data-model fields and package boundaries, never speculative UI or services.
@@ -141,7 +161,8 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 
 ## Platform & Licensing Constraints
 
-- Minimum deployment target: iOS 26. Primary test device: the owner's iPhone.
+- Minimum deployment target: iOS 26. Automated checks run on the simulator; the owner's iPhone is
+  the primary device for advisory notes.
 - Development uses a paid Apple Developer Program membership (required for App Groups and for
   builds that do not expire after 7 days).
 - Distribution is personal first, App Store eventually. No decision may block App Store
@@ -157,8 +178,8 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Spec Kit flow is mandatory: constitution → specify → (clarify) → plan → tasks → implement.
 - No implementation code is written before the owner approves the feature spec.
 - Work happens on a feature branch per spec; commits are small and describe why.
-- A feature is done only when its unit tests pass from the command line and its manual device
-  checklist has been executed.
+- A feature is done when its unit tests and simulator flows pass from the command line
+  (`tools/test.sh`) and every behaviour in its spec is covered by one of them.
 
 ## Governance
 
@@ -168,4 +189,4 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.5.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-07
+**Version**: 5.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-12

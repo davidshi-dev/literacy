@@ -9,6 +9,9 @@ struct LiteracyApp: App {
     @State private var router = CaptureRouter.shared
 
     init() {
+        #if DEBUG
+        UITestProfile.applyLaunchArguments()
+        #endif
         // Reports already copied to the Mac: drop their screen images (constitution I).
         try? FeedbackStore.app.applyPulledManifest()
     }
@@ -71,16 +74,23 @@ struct RootView: View {
             // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
+            .task { await camera.prepare() }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 while !Task.isCancelled {
-                    if isIdle { TelemetryWriter.app.maintain() }
+                    if isIdle { maintainTelemetry() }
                     try? await Task.sleep(for: .seconds(600))
                 }
             }
             .onChange(of: isIdle) { _, idle in
-                if idle { TelemetryWriter.app.maintain() }
+                if idle { maintainTelemetry() }
             }
+    }
+
+    /// The app's telemetry folder and the one the share extension writes to.
+    private func maintainTelemetry() {
+        TelemetryWriter.app.maintain()
+        TelemetryWriter.group.maintain()
     }
 
     private var isIdle: Bool {
@@ -98,8 +108,9 @@ struct RootView: View {
     @ViewBuilder private var capture: some View {
         switch router.state {
         case .showing(let capture):
-            TranslatedScreenView(capture: capture, services: services,
-                                 onClose: { router.close() }, onShowNew: { router.close(showing: $0) })
+            TranslatedScreenView(session: capture.session, receivedAt: capture.receivedAt, mode: capture.mode,
+                                 services: services,
+                                 onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
             ContentUnavailableView {
@@ -109,6 +120,11 @@ struct RootView: View {
             }
         case .camera:
             CameraView(model: camera, onClose: { router.close() })
+                .task {
+                    guard router.autoShutter else { return }
+                    guard let data = await camera.captureAfterCountdown() else { return }
+                    router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
+                }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
             ToLearnListView(services: services, captureWords: router.listWords)
@@ -120,9 +136,10 @@ struct RootView: View {
     private func bar(cameraOpen: Bool) -> some View {
         BottomBar(cameraOpen: cameraOpen) {
             guard cameraOpen else { return router.openCamera() }
+            camera.cancelCountdown()
             Task {
                 guard let data = await camera.capture() else { return }
-                router.present(imageData: data, origin: .viewing, mode: "camera")
+                router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
             }
         }
     }

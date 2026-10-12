@@ -44,6 +44,19 @@ struct UprightImageTests {
         #expect(brightness(of: image, x: 350, y: 150) > 0.8)
     }
 
+    @Test func aPhotoIsCroppedToTheShapeOfTheScreenItWasFramedOn() throws {
+        // A 3:4 portrait photo framed on a taller 9:19.5 preview keeps the centre, full height.
+        let data = try jpeg(width: 300, height: 400)
+        let image = try #require(UprightImage.make(from: data, fillingAspect: 9.0 / 19.5))
+        #expect(image.height == 400)
+        #expect(abs(Double(image.width) / Double(image.height) - 9.0 / 19.5) < 0.01)
+    }
+
+    @Test func aWiderFrameCropsTheHeightInstead() throws {
+        let image = try #require(UprightImage.make(from: jpeg(width: 300, height: 400), fillingAspect: 1))
+        #expect(image.width == 300 && image.height == 300)
+    }
+
     @Test func aLargeImageIsReducedToTheLongSideLimit() throws {
         let image = try #require(UprightImage.make(from: jpeg(width: 4000, height: 3000), maxLongSide: 1000))
         #expect(image.width == 1000 && image.height == 750)

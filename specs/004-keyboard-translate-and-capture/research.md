@@ -15,7 +15,7 @@ result. Decision (owner): lead with the translation, follow with up to five dict
 **R2 Translating a phrase inside the keyboard.** `AppleTranslator` already takes source and target,
 so native → learning is the same type with the pair reversed. Whether `TranslationSession(installedSource:target:)`
 runs in a keyboard extension, and whether its memory counts against the extension's limit, is not
-documented. Decision: build behind `TextTranslating`, run device check D1 before the UI work, and
+documented. Decision: build behind `TextTranslating`, run simulator check D1 (with the translator stand-in) before the UI work; whether Apple's engine runs in an extension stays an advisory phone note, and
 show word suggestions only, with a note, when it fails or the pack is missing.
 
 
@@ -106,10 +106,10 @@ The compiled tables live in a folder named `build`, which `.gitignore` excludes;
 **R20 Typing-feel measurements (T035).** `KeyboardSignposts` (LiteracyKit) marks three intervals in the
 `com.davidshi.literacy.keyboard` / `typing` signpost category: `TouchToRedraw` (finger lands to the next
 frame, a display-link tick), `AppearToTouchable` (`viewWillAppear` to the keys on screen) and
-`PauseToSuggestion` (the typing pause ends to the suggestions published). No phone numbers are recorded
-here: the simulator's timings say nothing about the phone and Instruments can't be run on a device from
-this environment. The before and after figures come from D21. Which keys the system keyboard enters on
-landing and on lifting is a device observation: to be recorded in D20.
+`PauseToSuggestion` (the typing pause ends to the suggestions published). The numbers recorded
+here are the simulator's: they bound what the app adds, not the phone's chip (docs/testing.md, "Timing budgets").
+The before and after figures come from D21. Which keys the system keyboard enters on landing and on lifting is
+observed in D20's same-run comparison on the simulator.
 
 **R21 Fuzzy pinyin.** Always on, as spelling rules in the schema (`speller/algebra`): zh/z, ch/c, sh/s and the finals an/ang, en/eng,
 in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the SC-016 set: sentences 88% → 83% in the top three,

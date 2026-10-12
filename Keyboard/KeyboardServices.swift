@@ -41,9 +41,7 @@ enum KeyboardServices {
     /// shared store first would create an empty one there and the old list would never move in.
     /// The store is main-actor bound, so it is opened here, once, after the keys and suggestions are up.
     private static func collector(services: Services) -> (any KeyboardCollecting)? {
-        guard FileManager.default.fileExists(atPath: VocabularyStore.groupStoreURL(appGroupID: AppGroup.id).path)
-        else { return nil }
-        if store == nil { store = try? VocabularyStore.shared(appGroupID: AppGroup.id) }
+        if store == nil { store = (try? VocabularyStore.sharedIfExists(appGroupID: AppGroup.id)) ?? nil }
         return store.map {
             StoreKeyboardCollector(store: $0, language: services.language, native: services.native.minimalIdentifier)
         }

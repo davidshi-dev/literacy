@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · camera, bottom bar, zoom/focus and the Open Camera Shortcut (US1) built and tried on the phone; the share extension (US2) is not built; the checks in `quickstart.md` other than D2 and D7 are open. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
+**Status**: Implemented · camera, bottom bar, zoom/focus, the Translate Photo Shortcut and the share extension are built; the Sim checks in `quickstart.md` that are not automated yet are open. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
 collection rules), 005-language-selection, 004-keyboard-translate-and-capture FR-020 (the list in shared storage, for sharing).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
@@ -43,20 +43,21 @@ images and PDF pages are Viewing; shared text and links are Reading.
   camera; with it open the same button shows a shutter and one tap takes the photo.
 - **FR-014**: A taken photo opens its translated view automatically, over the photo.
 - **FR-015**: The camera has a close control that leaves without taking a photo; closing the
-  camera or the translated view returns to the To Learn screen.
+  camera returns to the To Learn screen, and closing the translated view of a taken photo returns to the camera, ready for the next photo.
 - **FR-020**: The camera zooms by pinching, and shows the zoom level while it is not 1×.
 - **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
   refocuses where the user taps, showing where.
 - **FR-004**: Setup explains the camera, how to open it from a capture trigger and, once it exists, sharing.
-- **FR-019**: A capture trigger outside the app opens the app on the camera, ready for the shutter,
-  whatever the app was showing.
+- **FR-019**: A capture trigger outside the app opens the app on the camera, which counts down 3, 2, 1 on screen and then takes the photo by itself,
+  whatever the app was showing, and then shows its translated view.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet of Photos and of any other app that shares
   images, PDFs, text or links, and shows the translated view there.
 - **FR-007**: Up to 10 images or PDF pages per share, paged; beyond that the first 10 are processed
   and a notice says the rest were skipped.
-- **FR-008**: Anything else (video, other file types, a link with no page text) is declined with a
-  message; the original is never changed.
+- **FR-008**: Videos are not accepted: the share sheet does not offer the app for a share of only videos. Other
+  unsupported items (other file types, a link with no page text) are declined with a message, alongside any
+  supported items in the same share; the original is never changed.
 - **FR-009**: Viewing sightings keep passage text, reading, translation and crop; the full photo or
   page and its rendering are never persisted (nor saved to the photo library) and are discarded on
   leaving the view.
@@ -74,10 +75,31 @@ images and PDF pages are Viewing; shared text and links are Reading.
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's, PDF page's or shared text's recognized dictionary words are collected with no further taps.
 - **SC-003**: From the To Learn screen, capturing a sign takes 2 taps of the photo button; from a
-  capture trigger, 1 tap (the shutter).
+  capture trigger, no taps.
 - **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
   learning language.
 - **SC-005**: Storage holds no full photo or page after any Viewing capture.
+
+## Status of requirements
+
+Met: verified by a passed unit test or simulator check. Built: implemented; its check in `quickstart.md` is not automated yet.
+
+| ID | Status |
+|---|---|
+| FR-001, FR-002, FR-009, FR-010, FR-014, FR-015 | Built (D3, D4, D8, D11, D17) |
+| FR-003, FR-012, FR-013 | Met (simulator flow `test16_photoButtonAndSetup`) |
+| FR-004 | Built (D7; the sharing text is not checked yet) |
+| FR-005 | Met (`UprightImageTests`) |
+| FR-006 | Built (D8) |
+| FR-007, FR-008, FR-016, FR-017, FR-018 | Met (`ShareIntakeTests`, `PDFPagesTests`, `TextPassagesTests`); the extension end to end is Built (D9–D13) |
+| FR-011 | Met (`NoNetworkTests` scans app, keyboard, share extension and kit) |
+| FR-019 | Built (D22) |
+| FR-020, FR-021 | Built (D23) |
+| SC-001 | Unmeasured (D19) |
+| SC-002 | Met (`CaptureSessionTests`, text and viewing origin) |
+| SC-003 | Built (D3, D22) |
+| SC-004 | Unmeasured (D20) |
+| SC-005 | Met (`tools/test.sh` stored-image check over the app and group containers) |
 
 ## Assumptions
 
@@ -89,7 +111,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
 
 ## Platform Notes (iOS)
 
-- Capture trigger: an "Open Camera" App Intent, offered as a Shortcut that can be put on the Action button.
+- Capture trigger: a "Translate Photo" App Intent (a system limitation: a Shortcut cannot use the camera without the app on screen), offered as a Shortcut that can be put on the Action button.
 - Share sheet: a share extension (needs the paid Apple Developer membership and an App Group, so the extension can reach the
   To Learn list, dictionary and translation data); memory ceiling
   ~120 MB with the dictionary and translation model loaded. Safari can supply a page's text to the

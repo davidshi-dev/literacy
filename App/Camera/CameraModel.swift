@@ -11,6 +11,10 @@ final class CameraModel: NSObject {
     private(set) var access: Access = .unknown
     /// Zoom as shown, 1 being the main lens (FR-020).
     private(set) var zoom: CGFloat = 1
+    /// The number showing during the trigger's countdown (3, 2, 1), or nil.
+    private(set) var countdown: Int?
+    /// Width ÷ height of the preview on screen, so a photo can be cut to what was shown.
+    @ObservationIgnored var previewAspect: CGFloat?
     /// Where the owner last tapped to focus, in the preview's own coordinates (FR-021).
     private(set) var focusMark: FocusMark?
 
@@ -31,6 +35,7 @@ final class CameraModel: NSObject {
     @ObservationIgnored private var subjectWatcher: Task<Void, Never>?
     @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var configured = false
+    @ObservationIgnored private var preparing: Task<Void, Never>?
     @ObservationIgnored private var pending: CheckedContinuation<Data?, Never>?
 
     /// Asks for camera access if needed, then starts the preview.
@@ -41,10 +46,34 @@ final class CameraModel: NSObject {
         default: access = .denied
         }
         guard access == .allowed else { return }
-        if !configured { configured = configure() }
+        await prepare()
         guard configured else { access = .denied; return }
         let session = session
         queue.async { session.startRunning() }
+    }
+
+    /// Builds the capture session off the main thread, so opening the camera only has to start it. Called at
+    /// launch when access is already given (opening the camera is the slow part of a capture trigger).
+    func prepare() async {
+        guard !configured, AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
+        if let preparing { return await preparing.value }
+        let task = Task { await build() }
+        preparing = task
+        await task.value
+        preparing = nil
+    }
+
+    private func build() async {
+        let (session, output) = (session, output)
+        let built: Built? = await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: Self.build(session: session, output: output)) }
+        }
+        guard let built else { return }
+        device = built.device
+        rotation = built.rotation
+        baseFactor = built.baseFactor
+        zoom = 1
+        configured = true
     }
 
     func stop() {
@@ -65,28 +94,60 @@ final class CameraModel: NSObject {
         }
     }
 
-    private func configure() -> Bool {
+    /// Counts 3, 2, 1 once the preview is running, then takes the photo, unless `cancelCountdown` was called
+    /// or the task was cancelled (FR-019). Nil if nothing was taken.
+    func captureAfterCountdown() async -> Data? {
+        let clock = ContinuousClock()
+        let begun = clock.now
+        while !Task.isCancelled, !session.isRunning, clock.now - begun < Self.startDeadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        for number in (1...3).reversed() {
+            countdown = number
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, countdown != nil else { countdown = nil; return nil }
+        }
+        // Focus has had three seconds; if it is still moving give it a moment more.
+        let focusing = clock.now
+        while let device, device.isAdjustingFocus, clock.now - focusing < .seconds(1) {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        countdown = nil
+        guard !Task.isCancelled, access == .allowed else { return nil }
+        return await capture()
+    }
+
+    /// A manual shutter press or leaving the camera stops the countdown.
+    func cancelCountdown() { countdown = nil }
+
+    private static let startDeadline = Duration.seconds(3)
+
+    private struct Built: @unchecked Sendable {
+        let device: AVCaptureDevice
+        let rotation: AVCaptureDevice.RotationCoordinator
+        let baseFactor: CGFloat
+    }
+
+    private nonisolated static func build(session: AVCaptureSession, output: AVCapturePhotoOutput) -> Built? {
         // A device with several lenses switches between them as the zoom changes, so close text can use the wide one.
         guard let device = [AVCaptureDevice.DeviceType.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera,
                             .builtInWideAngleCamera].lazy
                 .compactMap({ AVCaptureDevice.default($0, for: .video, position: .back) }).first,
-              let input = try? AVCaptureDeviceInput(device: device) else { return false }
+              let input = try? AVCaptureDeviceInput(device: device) else { return nil }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         session.sessionPreset = .photo
-        guard session.canAddInput(input), session.canAddOutput(output) else { return false }
+        guard session.canAddInput(input), session.canAddOutput(output) else { return nil }
         session.addInput(input)
         session.addOutput(output)
-        rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
-        self.device = device
-        baseFactor = device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1
-        resetFocus()
+        let base = device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1
+        continuousFocus(device)
         if (try? device.lockForConfiguration()) != nil {
-            device.videoZoomFactor = baseFactor
+            device.videoZoomFactor = base
             device.unlockForConfiguration()
         }
-        zoom = 1
-        return true
+        return Built(device: device, rotation: AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil),
+                     baseFactor: base)
     }
 
     /// Zoom to `factor` × the main lens, within what the camera offers (FR-020).
@@ -125,9 +186,14 @@ final class CameraModel: NSObject {
         }
     }
 
-    /// Continuous focus and exposure, nearest subjects first: the usual subject here is printed text.
     private func resetFocus() {
-        guard let device, (try? device.lockForConfiguration()) != nil else { return }
+        guard let device else { return }
+        Self.continuousFocus(device)
+    }
+
+    /// Continuous focus and exposure, nearest subjects first: the usual subject here is printed text.
+    private nonisolated static func continuousFocus(_ device: AVCaptureDevice) {
+        guard (try? device.lockForConfiguration()) != nil else { return }
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .near }
         if device.isSmoothAutoFocusSupported { device.isSmoothAutoFocusEnabled = true }

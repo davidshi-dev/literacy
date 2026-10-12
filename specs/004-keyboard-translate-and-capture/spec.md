@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · built and in use; checks on the phone are still open and the simulator flows pass. Not built yet: the button that clears learned choices, and the licence credits screen.
+**Status**: Approved · built and in use; the Sim flows (S1) pass and the other checks in `quickstart.md` are Sim, Unit or Mac and mostly not automated yet. Not built yet: the button that clears learned choices, and the licence credits screen.
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the language pair).
 
 A keyboard for the learning language that is also a capture channel for writing. By default it types the
@@ -66,7 +66,7 @@ the modes share only the keyboard's common parts and never call each other; Full
   its right edge; the rest follow below and scroll vertically. Tapping an entry inserts it and closes
   the list; long-press shows its definitions; the list also closes when the bar is empty.
 
-**Typing feel** (the standard is the system keyboard side by side on the same phone; both modes)
+**Typing feel** (the standard is the system keyboard in the same simulator run, D20; both modes)
 
 - **FR-030**: Every touch in the key area reaches a key: gaps between keys and rows and the screen-edge
   margins belong to the nearest key, and an edge key works over its whole width as far as the
@@ -74,7 +74,7 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **FR-031**: A key's pressed colour, preview bubble, haptic and click show when the finger lands. A
   letter is entered when the finger lifts, on the key under the finger then; sliding to a neighbour
   changes the letter, sliding off the keyboard cancels it. Delete and shift act on landing. Which keys
-  act on landing or lifting is checked against the system keyboard side by side and recorded in `research.md`.
+  act on landing or lifting is checked against the system keyboard in the same simulator run (D20) and recorded in `research.md`.
 - **FR-032**: Fingers are independent: a second key can be touched before the first is lifted. Each
   touch has its own pressed state and bubble, and every key is entered once, in landing order.
 - **FR-033**: Pressing or releasing a key redraws only that key and its bubble, and its response never
@@ -83,7 +83,7 @@ the modes share only the keyboard's common parts and never call each other; Full
   a double tap turns caps lock on and a tap turns it off; the keyboard starts shifted when the field's
   capitalization setting asks for it (never its text).
 - **FR-035**: Delete repeats while held, starting after a short hold and speeding up, timed against the
-  system keyboard side by side.
+  system keyboard in the same simulator run.
 - **FR-055**: A key's preview bubble is the same size on every row, including the top row, and is
   semi-transparent so what is behind it shows through, in light and dark appearance.
 - **FR-056**: The keyboard reaches its final height as fast as the system keyboard does and then keeps it
@@ -203,27 +203,27 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **SC-009**: A week of daily use collects ≥ 20 new words with no blocking failure.
 - **SC-010**: A translation appears < 1.4 s after typing pauses (the 0.4 s wait included).
 - **SC-011**: Ten sentences of about ten words, five at normal speed and five as fast as possible, take
-  within 10% of the system keyboard's time with no more wrong or missing letters (side-by-side check). Unmeasured.
+  within 10% of the system keyboard's time with no more wrong or missing letters (same-run comparison on the simulator, D20). Unmeasured.
 - **SC-012**: A key shows its pressed state within one frame of the touch (≤ 16 ms at 60 Hz, ≤ 8 ms at
-  120 Hz), measured with signposts on the phone. Unmeasured.
+  120 Hz), measured with signpost intervals on the simulator (D21); the number bounds what the app adds, not the phone's chip. Unmeasured.
 - **SC-013**: A scripted burst of 100 keys, and the same burst with two fingers overlapping, reach the
   composition complete and in order with 0 lost or repeated keys (`swift test` for hit-testing, a
   simulator UI test for the burst).
 - **SC-014**: Keys respond < 0.3 s after the keyboard appears even while the dictionary, list and
   translator load, and the first translation after focusing a field arrives within 1 s of the pause once
   the translator is warm Unmeasured.
-- **SC-015**: Typing candidates appear < 100 ms after a keystroke at the 95th percentile, on the phone. Unmeasured.
+- **SC-015**: Typing candidates appear < 100 ms after a keystroke at the 95th percentile, measured on the simulator (docs/testing.md, "Timing budgets"). Unmeasured.
 - **SC-016**: For 100 common sentences typed as full unspaced pinyin, the exact sentence is in the top 3
   for ≥ 80%; for 200 common words, the word is in the top 5 for ≥ 95%.
 - **SC-017**: Typing a 10-syllable sentence by pinyin takes within 25% of the system Chinese keyboard's
-  time (device check). Unmeasured.
+  time in the same simulator run (Sim). Unmeasured.
 - **SC-018**: The hold fires within 0.5 s, and a lookup round trip (hold, type, insert, back to typing) takes < 10 s.
 - **SC-019**: A candidate chosen once ranks first the next time its letters are typed (test).
 - **SC-020**: Removing either mode's code leaves the other building and its tests passing (`swift test`).
 - **SC-021**: For 100 conversational phrases of 2-8 syllables (everyday chat, not textbook sentences,
   including `nizhezhou`), the phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`
   against a fixed list); the system Chinese keyboard's first choice is first here for ≥ 80% of the same
-  list (phone comparison).
+  list (the comparison run in the host, D30).
 - **SC-022**: For every input of 2 or more syllables that has a multi-character candidate, none of the
   first 5 candidates is a single character (`swift test`).
 - **SC-023**: A word or sentence captured in the app is among the top 3 candidates the first time its

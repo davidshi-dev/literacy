@@ -24,11 +24,15 @@ struct ReportButton: View {
 
     /// The key window's pixels, taken before the sheet covers it. Not encoded: `ReportImage` does that later.
     @MainActor static func snapshot() -> ReportImage? {
+        #if SHARE_EXTENSION
+        return nil   // the share extension has no reports and no access to the app's windows
+        #else
         guard let window = UIApplication.shared.connectedScenes
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
         return image.cgImage.map(ReportImage.pixels)
+        #endif
     }
 }
 

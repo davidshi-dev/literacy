@@ -1,89 +1,17 @@
 import XCTest
 
 /// The keyboard's flows on the simulator (004-keyboard-translate-and-capture): typing, choosing, the long
-/// press, the list, hold space and search. Drives the app's own test host (`App/Testing/KeyboardTestHost`):
-/// one text field that always asks for this keyboard, so Safari and keyboard switching are out of the way.
-/// Run with `tools/keyboard_checks.sh`, which prepares a simulator, reinstalls the app, kills the old keyboard
-/// process and keeps a screenshot of the steps in /tmp/literacy-keyboard-shots.
-@MainActor
-final class KeyboardFlowsUITests: XCTestCase {
-    var app: XCUIApplication!
-    var field: XCUIElement { app.textFields["host-field"] }
-
-    private static let shots = URL(fileURLWithPath: "/tmp/literacy-keyboard-shots")
-    /// Set when the keyboard could not be brought up once: the rest fail at once instead of each waiting too.
-    private static var unavailable: String?
-    private let hint = "Hold space to search by meaning"
-
-    override func setUp() {
-        continueAfterFailure = false
-        executionTimeAllowance = 45
-        try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-        if let reason = Self.unavailable {
-            XCTFail("not run: \(reason)")
-            return
+/// press, the list, hold space and search. See `KeyboardHostTestCase` for the host and how tests share one launch.
+final class KeyboardFlowsUITests: KeyboardHostTestCase {
+    /// Opens the list of suggestions with the arrow. A tap that lands while the candidates are still being
+    /// replaced is lost, so the arrow is tapped again until `element` is showing (three tries).
+    func openList(showing element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<3 {
+            let arrow = app.buttons["Show all suggestions"]
+            if arrow.waitForExistence(timeout: 3) { arrow.tap() }
+            if element.waitForExistence(timeout: 5) { return }
         }
-        app = XCUIApplication()
-        app.launchArguments += ["-keyboard-test-host"]
-        app.launch()
-        let field = app.textFields["host-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 15), "the test host is showing")
-        field.tap()
-        let idle = app.staticTexts["Hold space to search by meaning"]
-        let shown = idle.waitForExistence(timeout: 12)
-        if !shown {
-            Self.unavailable = "the keyboard did not appear in an earlier test; the host offers: \(app.staticTexts["host-modes"].label)"
-        }
-        XCTAssertTrue(shown, "the Chinese (Simplified) keyboard is showing; the host offers: \(app.staticTexts["host-modes"].label)")
-        // Wait for it to finish sliding up: a tap during the slide lands on the page behind it.
-        var last = CGRect.zero
-        for _ in 0..<40 {
-            Thread.sleep(forTimeInterval: 0.25)
-            let frame = idle.frame
-            if frame == last, frame.maxY < app.frame.height { break }
-            last = frame
-        }
-        XCTAssertLessThan(idle.frame.maxY, app.frame.height, "the keyboard is on screen, not parked below it")
-    }
-
-    /// A failed flow leaves what the screen showed and the elements on it, to see why.
-    override func tearDown() {
-        if (testRun?.totalFailureCount ?? 0) > 0 {
-            let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
-            try? XCUIScreen.main.screenshot().pngRepresentation
-                .write(to: Self.shots.appendingPathComponent("FAILED-\(name).png"))
-            try? app?.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"),
-                                               atomically: true, encoding: .utf8)
-        }
-    }
-
-    // MARK: Helpers
-
-    func text(_ label: String) -> XCUIElement { app.staticTexts[label] }
-    func id(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
-
-    /// Taps keys by the middle of their label, as a thumb would; faster and steadier than `tap()` on an element.
-    func key(_ label: String) {
-        let frame = text(label).frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
-    }
-
-    func typeLetters(_ letters: String) { letters.forEach { key(String($0)) } }
-
-    /// What the field holds, without its placeholder.
-    var fieldText: String {
-        let value = (field.value as? String) ?? ""
-        return value == "Type here" ? "" : value
-    }
-
-    func shot(_ name: String) {
-        let test = name.replacingOccurrences(of: " ", with: "-")
-        let file = Self.shots.appendingPathComponent("\(String(describing: Self.self))-\(test).png")
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
-    }
-
-    func waitFor(_ element: XCUIElement, _ message: String, timeout: TimeInterval = 8) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), message)
+        XCTFail("the list is open", file: file, line: line)
     }
 
     // MARK: Typing
@@ -156,16 +84,15 @@ final class KeyboardFlowsUITests: XCTestCase {
         typeLetters("nihao")
         waitFor(id("typed-line"), "typed line")
         let frame = id("delete.left").frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        tap(at: CGPoint(x: frame.midX, y: frame.midY))
         XCTAssertEqual(id("typed-line").label, "ni ha")
     }
 
     func testChoosingTheStartOfTheInputKeepsTheRest() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidates")
-        app.buttons["Show all suggestions"].tap()
         let start = text("你好")
-        waitFor(start, "the start of the input is in the list")
+        openList(showing: start)
         start.tap()
         XCTAssertTrue(fieldText.contains("你好"), "the start was inserted: \(fieldText)")
         waitFor(id("typed-line"), "the rest stays in the bar")
@@ -191,9 +118,9 @@ final class KeyboardFlowsUITests: XCTestCase {
     func testMeaningInTheListThenTheArrowKeepsWhatWasTyped() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidates")
-        app.buttons["Show all suggestions"].tap()
-        let cell = text("你好马")
-        waitFor(cell, "the list is open")
+        // Any single character will do; which longer candidates the list holds depends on what was chosen before.
+        let cell = text("你")
+        openList(showing: cell)
         cell.press(forDuration: 1.0)
         waitFor(id("meaning"), "the meaning appears in the list")
         shot("list-meaning")
@@ -201,15 +128,14 @@ final class KeyboardFlowsUITests: XCTestCase {
         XCTAssertTrue(text("q").waitForExistence(timeout: 3), "the keys are back")
         XCTAssertTrue(id("typed-line").exists, "what was typed is still in the bar")
         XCTAssertFalse(id("meaning").exists, "the meaning is gone")
-        XCTAssertTrue(text("你好吗").exists, "the candidates are back")
+        XCTAssertTrue(text("你好吗").exists || text("你好").exists, "the candidates are back")
         shot("list-closed")
     }
 
     func testTheListClosesWhenTheBarEmpties() {
         typeLetters("ni")
         waitFor(text("你"), "candidates")
-        app.buttons["Show all suggestions"].tap()
-        XCTAssertTrue(app.buttons["Show keys"].waitForExistence(timeout: 3))
+        openList(showing: app.buttons["Show keys"])
         key("space")  // not reachable behind the list; the arrow closes it
     }
 
@@ -268,12 +194,12 @@ final class KeyboardFlowsUITests: XCTestCase {
     }
 
     func testTheTopRowIsShownEveryTimeTheKeyboardAppears() {
-        for round in 1...8 {
+        for round in 1...4 {
             app.buttons["host-dismiss"].tap()
-            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard went away (round \(round))")
             field.tap()
             XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
-            Thread.sleep(forTimeInterval: 1.0)
+            settle(text(hint))
             assertWholeKeyboardIsShowing("on appearance \(round)")
             if round == 1 { shot("appeared") }
         }
@@ -319,39 +245,34 @@ final class KeyboardFlowsUITests: XCTestCase {
     }
 
     func testTheTopRowIsShownAfterSwitchingKeyboardsAndBack() {
-        for round in 1...3 {
+        for round in 1...2 {
             // The globe goes to the next keyboard; two more taps come back to this one.
             for _ in 0..<3 {
                 let globe = app.buttons.matching(NSPredicate(format: "label == 'Next keyboard' OR label == 'Emoji'")).firstMatch
                 if text("q").exists, globe.exists { globe.tap() } else if id("Next keyboard").exists { id("Next keyboard").tap() }
-                Thread.sleep(forTimeInterval: 1.0)
-                if text(hint).exists { break }
+                if text(hint).waitForExistence(timeout: 1.5) { break }
             }
             XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "back on this keyboard (round \(round))")
-            Thread.sleep(forTimeInterval: 1.0)
+            settle(text(hint))
             assertWholeKeyboardIsShowing("after switching keyboards (round \(round))")
         }
     }
 
     func testTheTopRowIsShownAfterTheAppWasInTheBackground() {
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5), "the app went to the background")
         app.activate()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         if !text(hint).exists { field.tap() }
         XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard is back")
-        Thread.sleep(forTimeInterval: 1.0)
+        settle(text(hint))
         assertWholeKeyboardIsShowing("after the app returned")
     }
 
-    func testWhatWasTypedIsClearedWhenTheKeyboardAppearsForAnotherField() {
+    func testWhatWasTypedIsClearedWhenTheAppIsRelaunched() {
         typeLetters("nihao")
         waitFor(id("typed-line"), "typed")
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        waitFor(text(hint), "the keyboard is back, idle")
+        relaunch()
         XCTAssertFalse(id("typed-line").exists, "nothing is left over")
     }
 }

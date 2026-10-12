@@ -19,6 +19,17 @@ public final class VocabularyStore {
         try VocabularyStore(groupConfiguration(appGroupID))
     }
 
+    /// The shared store, only if the app has already made (and moved the list into) it; nil otherwise.
+    /// Extensions use this: opening first would create an empty store and the old list would never move in.
+    public static func sharedIfExists(appGroupID: String) throws -> VocabularyStore? {
+        try existing(at: groupStoreURL(appGroupID: appGroupID))
+    }
+
+    static func existing(at url: URL) throws -> VocabularyStore? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return try local(at: url)
+    }
+
     /// Where the shared store file lives, for `StoreMigration`.
     public static func groupStoreURL(appGroupID: String) -> URL {
         groupConfiguration(appGroupID).url

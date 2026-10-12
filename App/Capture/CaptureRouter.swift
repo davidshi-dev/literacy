@@ -31,14 +31,19 @@ final class CaptureRouter {
     /// The words a closed capture asked To Learn to show alone (001 FR-060); nil shows the whole list.
     private(set) var listWords: [String]?
 
-    func openCamera() {
+    /// The camera takes the photo itself when it is ready (a trigger outside the app, FR-019).
+    private(set) var autoShutter = false
+
+    func openCamera(autoShutter: Bool = false) {
+        self.autoShutter = autoShutter
         state = .camera
     }
 
-    func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay") {
+    func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay",
+                 fillingAspect: CGFloat? = nil) {
         let received = ContinuousClock.now
         listWords = nil
-        guard let image = UprightImage.make(from: imageData) else {
+        guard let image = UprightImage.make(from: imageData, fillingAspect: fillingAspect) else {
             state = .unreadable
             return
         }
@@ -50,6 +55,11 @@ final class CaptureRouter {
     func show(_ session: CaptureSession) {
         listWords = nil
         state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
+    }
+
+    /// Closes a capture's translated view: a photo returns to the camera for the next one (002-viewing-capture FR-015).
+    func close(_ capture: Capture) {
+        if capture.mode == "camera" { openCamera() } else { close() }
     }
 
     /// Closes the capture; `showing` opens To Learn with only these words.
