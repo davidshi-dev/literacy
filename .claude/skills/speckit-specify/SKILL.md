@@ -257,6 +257,10 @@ spec template's wording and over the generic guidance below.
   `001-screenshot-translate-and-capture FR-024`, never "spec 001" or "001 FR-024", so a rename or
   renumber is one find-and-replace. Prefer moving the shared rule into one spec and having the
   others not mention it at all.
+  **Prose is for a human reader (owner decision):** the Status line, the intro and requirement
+  text name other specs and device checks in plain words ("screenshot capture", "the side-by-side
+  typing check"), never by folder name, FR/SC/D number or check code. IDs appear only as the
+  requirement's own label and in the User Stories → FR lists.
 - **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
   `tasks.md`, `quickstart.md`, code comments and tests in the same change. Don't renumber an
   FR/SC/story that something else cites; fill a gap by splitting a requirement.

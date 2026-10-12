@@ -87,6 +87,14 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [ ] T033 ⚑ Run device check D15 against the system keyboard.
 - [ ] T025 ⚑ Run the device checks D0–D13 in `quickstart.md`, and D29 (sentence timing, airplane mode, a week of use); never mark one passed without running it.
 
+## Phase 8: Suggestion quality
+
+- [ ] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat) with `nizheshou` → 你这周; write the quality test first (SC-021) and the single-character test (SC-022); record the current numbers in `research.md`.
+- [ ] T081 FR-054: find why `nizheshou` yields no 你这周 (grammar model, phrase table, sentence cutoff) and widen conversational coverage; keep memory within the extension limit.
+- [ ] T082 FR-041: drop single characters from multi-syllable candidate lists unless nothing longer begins the input.
+- [ ] T084 FR-051/FR-052, SC-023: the keyboard ranks words and sentences captured in the app (read from the shared list, no copy); test first.
+- [ ] T083 ⚑ Run device check D30 against the system Chinese keyboard; never mark it passed without running it.
+
 ## Dependencies
 
 T045 → T046, T047 → T048 → T049 → T050 → T051 → Phase 2. T052 → T053 → T054 → T055 → T056 → T057.
