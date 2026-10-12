@@ -69,7 +69,8 @@ the modes share only the keyboard's common parts and never call each other; Full
 **Typing feel** (the standard is the system keyboard in the same simulator run, D20; both modes)
 
 - **FR-030**: Every touch in the key area reaches a key: gaps between keys and rows and the screen-edge
-  margins belong to the nearest key, and an edge key works to the screen edge.
+  margins belong to the nearest key, and an edge key works over its whole width as far as the
+  system delivers touches.
 - **FR-031**: A key's pressed colour, preview bubble, haptic and click show when the finger lands. A
   letter is entered when the finger lifts, on the key under the finger then; sliding to a neighbour
   changes the letter, sliding off the keyboard cancels it. Delete and shift act on landing. Which keys
@@ -83,6 +84,10 @@ the modes share only the keyboard's common parts and never call each other; Full
   capitalization setting asks for it (never its text).
 - **FR-035**: Delete repeats while held, starting after a short hold and speeding up, timed against the
   system keyboard in the same simulator run.
+- **FR-055**: A key's preview bubble is the same size on every row, including the top row, and is
+  semi-transparent so what is behind it shows through, in light and dark appearance.
+- **FR-056**: The keyboard reaches its final height as fast as the system keyboard does and then keeps it
+  until it is dismissed: the host app is told the same heights, in the same order, as for the system keyboard.
 - **FR-036**: Keys are usable the moment the keyboard appears. The dictionary, shared list and translator
   load in the background and their features become available when ready; the keyboard view is built
   once and reused. One translator per language pair is kept and warmed in the background, so the first
@@ -115,7 +120,7 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **FR-045**: With no composition the punctuation keys insert the learning language's punctuation
   (`，。？！`); numbers insert directly.
 - **FR-046**: The numbers and symbols pages, shift and the bar are those of Basics.
-- **FR-054**: Common conversational phrases typed as unspaced pinyin (`nizheshou` → 你这周,
+- **FR-054**: Common conversational phrases typed as unspaced pinyin (`nizhezhou` → 你这周,
   `zhegeyaoduoshaoqian` → 这个要多少钱) are offered as one whole-input or leading phrase candidate even
   when no dictionary entry or sentence list holds that exact phrase, and the order of the top
   candidates matches the system Chinese keyboard's for those inputs.
@@ -216,13 +221,20 @@ the modes share only the keyboard's common parts and never call each other; Full
 - **SC-019**: A candidate chosen once ranks first the next time its letters are typed (test).
 - **SC-020**: Removing either mode's code leaves the other building and its tests passing (`swift test`).
 - **SC-021**: For 100 conversational phrases of 2-8 syllables (everyday chat, not textbook sentences,
-  including `nizheshou`), the phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`
+  including `nizhezhou`), the phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`
   against a fixed list); the system Chinese keyboard's first choice is first here for ≥ 80% of the same
   list (the comparison run in the host, D30).
 - **SC-022**: For every input of 2 or more syllables that has a multi-character candidate, none of the
   first 5 candidates is a single character (`swift test`).
 - **SC-023**: A word or sentence captured in the app is among the top 3 candidates the first time its
   letters are typed, without ever having been chosen on the keyboard (`swift test`).
+- **SC-024**: On a launch, the keyboard heights the host app is told are the system keyboard's own sequence
+  in the same host, and on every later appearance they are one height (simulator flow, iOS 26 and 27).
+- **SC-025**: Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over
+  25 taps each (simulator flow), and show pressed within the same one-frame budget as a central key
+  (SC-012, unmeasured on the phone).
+- **SC-026**: On a screenshot of each row, the bubble has the same height on all four rows and the
+  keys behind it are visible through it (simulator flow, yes/no).
 
 ## Assumptions
 
@@ -239,6 +251,11 @@ the modes share only the keyboard's common parts and never call each other; Full
 - Keyboard extension, iOS 26+. Sharing permission is **Full Access**; the next-keyboard key is the
   globe key. Tactile feedback is a haptic and needs Full Access; the click follows the system's
   Keyboard Clicks setting.
+- A keyboard extension can only draw inside its own view, and the system draws the keyboard's card behind
+  all of it, so a bubble can't rise above the keyboard's top edge as the system keyboard's does; the top
+  row's bubble can only be as tall as the room inside the keyboard above it (FR-055).
+- The system keeps touches within about 5 pt of the screen's left and right edges for its own gestures:
+  they never reach the keyboard, and nothing the keyboard does changes that (FR-030).
 - Extension memory is limited (about 60-77 MB); typing data loads on demand and is measured on the
   phone. The system's hold-space cursor gesture isn't available to a custom keyboard, so the hold is
   free for the mode switch.

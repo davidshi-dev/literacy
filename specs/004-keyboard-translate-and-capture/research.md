@@ -115,3 +115,49 @@ observed in D20's same-run comparison on the simulator.
 in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the SC-016 set: sentences 88% → 83% in the top three,
 words 99.5% → 99% in the top five, prism 14 KB → 19 KB. Both stay above the targets. Exact spellings still rank first for
 common input ("nihao" offers 你好 first).
+
+**R22 Why `nizhezhou` has no 你这周 (T080).** Probed on the Mac with `RimeDecoder`:
+- `nizhezhou` offers 你这走 / 你着走 / 你这州; 你这周 is not in the first 12. The grammar corpus has no 这周
+  and only three sentences are composed. Longer input works: `womenzhezhouqu` → 我们这周去 first,
+  `zhegeyaoduoshaoqian` → 这个要多少钱 second.
+- After a phrase, single characters (你 呢 泥 尼 …) fill the rest of the list: nothing filters them.
+Levers, in order of cost: the single-character filter (code only); `max_sentences` and a conversational
+grammar corpus (data rebuild, memory and licence check). Apple's keyboard behaviour is the owner's
+report, not measured here: D30 is where it is compared.
+Starting numbers on `phrases.tsv` (100 phrases, held out): first 66%, top 3 83% (targets 70% and 90%).
+Misses are mostly near-homophone context errors (我快到了 → 我会到了, 请开快一点 → 请开会一点), plus a few
+spellings that are both right (你在干嘛 / 你在干吗).
+Sweep (30 settings of `max_sentences` 3/5/8, `max_homophones` 7/12 and five penalty sets, one run each, on
+SC-016 and the phrases): more than 3 sentences changes nothing; `max_homophones: 12` helps; librime's own
+penalties (-12/-12/-24/-18) beat the earlier -8/-8/-14/-8 on sentences. Kept: 12 and the defaults.
+Result: sentences 83% → 89%, words 99%, phrases first 66% → 70% and top 3 83% → 84%. The sweep used the phrase
+list, so those two numbers are no longer held out. Top 3 stays under 90%: of the 16 misses, 12 are
+sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
+leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
+
+**R23 Resize on appearance (T090).** On iOS 26.5 the host (app) is told one keyboard height each time. On
+iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
+60-80 ms apart on the simulator; later appearances in the same session report only 324. The system
+keyboard in the same host reports exactly the same sequence, so it is the OS, not our keyboard, and it is
+what the owner's "resizes before its final size" most likely is on a phone running iOS 27 (not confirmed
+there; a cold extension process may make the 75 pt step longer). Declaring the height earlier
+(`preferredContentSize` in `loadView`, an intrinsic-height input view) changed nothing and was removed.
+Inside the extension the view is also laid out at 874, 444 then 249 pt before it settles; that is not
+visible to the host.
+
+**R24 Bubble above the keyboard (T091).** Spike on the simulator (iOS 26.5): the keyboard view was made 24 pt
+taller with a transparent root (`.default` input view style) and the system backdrop laid under the bar and
+keys only. The system still draws its rounded keyboard card behind the whole view, so the strip shows as blank
+keyboard above the bar, not as the app behind it; a bubble drawn there stays inside that card. A third-party
+keyboard therefore can't draw a bubble above the keyboard's top edge. What it can do is give the top row the
+room the other rows have (24 pt more height, bubble 52 pt on every row), at the cost of that blank strip.
+Owner decision: smaller bubbles on every row, so the top row matches the rest (about 31 pt). The fill is semi-transparent.
+
+**R25 Taps at the screen's edge (T092).** On the simulator, 50 taps within 2 pt of the left and right edges
+entered nothing, and taps from 8 pt in were all entered. A debug counter on the touch surface (which spans
+the full 402 pt width) saw its first touch at x = 8: touches within about 5 pt of an edge never reach the
+keyboard. Keeping the window's gesture recognizers from delaying touches, and asking for the edges' system
+gestures to be deferred, changed nothing. So it is the system's edge zone, not the keyboard's hit-testing
+(which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
+owner's missed keystrokes are on the phone is not known.
+

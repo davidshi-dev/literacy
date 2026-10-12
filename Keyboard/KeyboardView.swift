@@ -10,6 +10,8 @@ struct KeyboardView: View {
     static let space = "keyboard"
     /// The suggestion bar's height; the keys start below it.
     static let barHeight: CGFloat = 36
+    /// The space above the first row of keys, inside the grid.
+    static let gridTopPadding: CGFloat = 5
     /// Bar 36 + top 5 + four rows of 43 + three gaps of 11 + bottom 3; the system adds space above.
     static let height: CGFloat = 249
 
@@ -46,7 +48,7 @@ struct KeyboardView: View {
                 }
                 // In the grid's space, which starts under the bar; reads only the bubbles, so a press
                 // redraws nothing else.
-                PopupLayer(state: presentation.popup, width: geometry.size.width, top: Self.barHeight)
+                PopupLayer(state: presentation.popup, width: geometry.size.width)
                     .padding(.top, Self.barHeight)
             }
             .coordinateSpace(name: Self.space)
@@ -85,7 +87,8 @@ private enum KeyColor {
     static let active = dynamic(light: .white, dark: UIColor(white: 0.9, alpha: 1))
     static let activeLabel = Color.black
     static let pressed = dynamic(light: .white, dark: UIColor(white: 0.34, alpha: 1))
-    static let popup = dynamic(light: .white, dark: UIColor(white: 0.26, alpha: 1))
+    /// Semi-transparent, as the system keyboard's: the keys and bar behind it show through (FR-055).
+    static let popup = dynamic(light: UIColor(white: 1, alpha: 0.82), dark: UIColor(white: 0.26, alpha: 0.82))
     static let shadow = dynamic(light: UIColor(white: 0, alpha: 0.15), dark: .clear)
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
@@ -393,7 +396,7 @@ private struct KeyGrid: View {
             bottomRow
         }
         .padding(.horizontal, 6)
-        .padding(.top, 5)
+        .padding(.top, KeyboardView.gridTopPadding)
         .padding(.bottom, 3)
         .overlayPreferenceValue(KeyFramePreference.self) { anchors in
             GeometryReader { proxy in
@@ -527,12 +530,10 @@ private struct KeyCap<Label: View>: View {
 private struct PopupLayer: View {
     let state: PopupState
     let width: CGFloat
-    /// The room above the grid, the bar's height.
-    let top: CGFloat
 
     var body: some View {
         ZStack {
-            ForEach(state.bubbles) { KeyPopup(key: $0, width: width, top: top) }
+            ForEach(state.bubbles) { KeyPopup(key: $0, width: width) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
@@ -544,12 +545,12 @@ private struct PopupLayer: View {
 private struct KeyPopup: View {
     let key: PressedKey
     let width: CGFloat
-    let top: CGFloat
 
     private let bubbleWidthExtra: CGFloat = 26
-    /// The top row has less room above it (the bar), so its bubble is shorter than the others'.
-    private var neck: CGFloat { key.frame.minY + top < 70 ? 8 : 14 }
-    private var bubbleHeight: CGFloat { min(52, key.frame.minY + top - neck - 2) }
+    private let neck: CGFloat = 8
+    /// Nothing can be drawn above the keyboard, so the room over the top row (the bar and the grid's top
+    /// padding) is the most any bubble has; every row's bubble is that size, so they all match (FR-055).
+    private var bubbleHeight: CGFloat { KeyboardView.barHeight + KeyboardView.gridTopPadding - neck - 2 }
 
     var body: some View {
         ZStack {
@@ -558,6 +559,12 @@ private struct KeyPopup: View {
                 .shadow(color: KeyColor.shadow, radius: 2, x: 0, y: 1)
             Text(key.text).font(.system(size: bubbleHeight * 0.65)).foregroundStyle(.primary)
                 .position(x: bubble.midX, y: bubble.midY)
+            #if DEBUG
+            // Where the bubble is, for the simulator flows (SC-026).
+            Color.clear.frame(width: bubble.width, height: bubble.height)
+                .position(x: bubble.midX, y: bubble.midY)
+                .accessibilityElement().accessibilityIdentifier("key-bubble")
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)

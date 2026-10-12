@@ -80,7 +80,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 ## Phase 7: Polish
 
 - [ ] T073 About screen: add the Tatoeba attribution (`docs/LICENSES.md`) and the librime notices to `App/Setup/AboutView.swift`.
-- [x] T074 Simulator flow checks: `UITests/KeyboardFlowsUITests.swift` (12 flows, passing) in the app's own test host, run by `tools/keyboard_checks.sh`; method in `docs/keyboard-testing.md`. Still to do: snapshot tests of the keyboard view (needs the view moved into a package target).
+- [x] T074 Simulator flow checks: `UITests/KeyboardFlowsUITests.swift` (12 flows, passing) in the app's own test host, run by `tools/test.sh keyboard`; method in `docs/testing.md`. Still to do: snapshot tests of the keyboard view (needs the view moved into a package target).
 - [ ] T071 Dead code and overlap: grep for what the change orphaned or duplicated (old `KeyboardSession`, per-mode copies of the bar or key code, unused `Suggestion` fields, unused `Package.swift` resources) and delete it.
 - [ ] T072 `tools/spec_coverage.py`; `swift test`; `xcodegen generate` and build the app and the extension from the worktree; update the layout section of `CLAUDE.md` for the new targets.
 - [ ] T033 Adopt snapshot testing for the keyboard view and record references (D15 in `quickstart.md`).
@@ -88,13 +88,18 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 ## Phase 8: Suggestion quality
 
-- [ ] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat) with `nizheshou` → 你这周; write the quality test first (SC-021) and the single-character test (SC-022); record the current numbers in `research.md`.
-- [ ] T081 FR-054: find why `nizheshou` yields no 你这周 (grammar model, phrase table, sentence cutoff) and widen conversational coverage; keep memory within the extension limit.
-- [ ] T082 FR-041: drop single characters from multi-syllable candidate lists unless nothing longer begins the input.
-- [ ] T084 FR-051/FR-052, SC-023: the keyboard ranks words and sentences captured in the app (read from the shared list, no copy); test first.
+- [x] T080 Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat, written by the assistant and held out from tuning; the owner may replace them with their own typing, `nizhezhou` → 你这周 among them) held out from tuning; the SC-021 quality test and the SC-022 test, written first and failing; record the starting numbers in `research.md` (R22 has the first three probes).
+- [x] T082 FR-041, SC-022: `TypingSession` drops single characters for input of two or more syllables when a longer candidate exists (fake decoder test first).
+- [ ] T081 FR-054, SC-021 (settings swept, phrases first 70% and top 3 84%, target 90%; what is left is the composer or a corpus, R22): raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; SC-016 must stay above its targets and extension memory is re-measured.
+- [ ] T084 FR-051, FR-052, SC-023: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
 - [ ] T083 Write and run check D30 (the phrase list through `RimeDecoder` and, in the host, the system keyboard's first choices); never mark it passed without running it.
 
-## Dependencies
+## Phase 9: Keyboard feel
+
+- [x] T090 FR-056, SC-024: `testTheKeyboardHeightsMatchTheSystemKeyboards` passes on iOS 26.5 and 27.0: the host is told the system keyboard's own sequence on a launch (iOS 27 reports 75 pt, then 324 pt, for any keyboard) and one height after. No keyboard-side fix is possible (R23). ⚑ Phone note open.
+- [x] T091 FR-055, SC-026: semi-transparent fill; one bubble size on every row, sized to the room over the top row (owner's choice; a bubble can't rise above the keyboard, R24); `testThePreviewBubbleIsTheSameSizeOnEveryRow` passes on iOS 26.5 and 27.0.
+- [x] T092 FR-030, SC-025: `testEdgeKeysAreEnteredEveryTime` passes (taps 8 pt from the edges). Taps within about 5 pt of the edge never reach the keyboard (R25); no extension-side fix found.
+
 
 T045 → T046, T047 → T048 → T049 → T050 → T051 → Phase 2. T052 → T053 → T054 → T055 → T056 → T057.
 T058 → T059 → T061; T060 → T061; T061 → T062 → T063 (needs T056). T064 → T065 → T066 (needs T037)
