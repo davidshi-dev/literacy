@@ -170,12 +170,13 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertEqual(fieldText, "", "nothing was inserted")
     }
 
-    func testHoldingSpaceWithLettersTypedSearchesForThem() {
+    func testHoldingSpaceWithLettersTypedClearsThem() {
         typeLetters("friend")
         waitFor(id("typed-line"), "typed as pinyin")
         text("space").press(forDuration: 0.9)
-        waitFor(text("朋友"), "the letters became the query")
-        XCTAssertEqual(id("typed-line").label, "friend")
+        waitFor(text("Search: type in your language"), "search is open")
+        XCTAssertFalse(id("typed-line").exists, "the typed letters were cleared, so the query is empty")
+        XCTAssertEqual(fieldText, "", "and nothing was inserted")
     }
 
     // MARK: Appearing again

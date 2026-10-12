@@ -54,14 +54,14 @@ struct KeyboardControllerTests {
         #expect(controller.items.map(\.text) == ["你", "泥"])
     }
 
-    @Test func aHeldSpaceOpensSearchWithTheLettersAlreadyTyped() {
+    @Test func aHeldSpaceClearsTheLettersAlreadyTyped() {
         let controller = controller()
         controller.type("n"); controller.type("i")
         controller.holdSpace()
         #expect(controller.mode == .search)
-        #expect(controller.composition == "ni", "the typed letters become the search query")
+        #expect(controller.composition.isEmpty, "search opens empty: the reading is not the query")
         controller.cancelSearch()
-        #expect(controller.composition.isEmpty, "and are not left behind in typing")
+        #expect(controller.composition.isEmpty, "and is not left behind in typing")
     }
 
     @Test func aHeldSpaceWithNothingTypedOpensSearchEmpty() {

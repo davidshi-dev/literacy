@@ -48,7 +48,7 @@ Independent test: `swift test` for `TypingSessionTests` and `RimeDecoderTests`; 
 Goal: hold space, type English, insert a suggestion, and land back in typing.
 Independent test: `KeyboardControllerTests`; D26.
 
-- [x] T064 [US2] `Tests/KeyboardKitTests/KeyboardControllerTests.swift` with fakes: the keyboard opens in typing mode whatever it was in (FR-005); a hold switches to search, the lift inserts no space, a tap is still FR-043 (FR-047); letters in the composition become the query (FR-048); search ends on insert, return or cancel and typing resumes empty (FR-049); typing candidates are never collected, search insertions are (FR-053).
+- [x] T064 [US2] `Tests/KeyboardKitTests/KeyboardControllerTests.swift` with fakes: the keyboard opens in typing mode whatever it was in (FR-005); a hold switches to search, the lift inserts no space, a tap is still FR-043 (FR-047); letters in the composition are cleared when search opens (FR-048); search ends on insert, return or cancel and typing resumes empty (FR-049); typing candidates are never collected, search insertions are (FR-053).
 - [x] T065 [US2] `Src/KeyboardKit/KeyboardController.swift`: current mode, key routing to the active session, `[BarItem]` and status for the view; replaces the stub from T056. `Keyboard/` shows a mode label on the bar and space bar and a cancel key in search.
 - [x] T066 [US2] The hold: after the touch surface exists (T037), a touch on space starts a 0.4 s timer in `Src/KeyboardCommon/` (pure timing, tested) that fires a haptic and calls the controller; lifting before it fires is a tap. (built as `KeyboardInput` hold with a 0.4 s timer; the haptic and label are in the extension)
 - [ ] T067 [US2] Write and run Sim checks D23–D26 and D28 in `quickstart.md`.
