@@ -14,7 +14,7 @@ A passage is a line, or the joined lines of one paragraph (Story 5): `text` is t
 | `relativeHeight` | `Double` | Box height ÷ median height of all lines on the screen. Default 1. |
 | `rejection` | `PassageRejection?` | nil = kept. Cleared when the owner taps the outline (Story 1). |
 
-`PassageRejection`: `.lowConfidence` (Story 1) · `.pictureLike` (Story 1). Raw values are the
+`PassageRejection`: `.lowConfidence` (Story 1) · `.pictureLike`. Raw values are the
 telemetry `reason` strings.
 
 ## LearningLanguage — changed

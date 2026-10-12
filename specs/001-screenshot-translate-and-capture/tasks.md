@@ -2,7 +2,7 @@
 
 The earlier implementation is done and tested. What remains is verification, one gap and the translation-speed work.
 
-- [ ] T001 Automate the open Sim and Unit rows of D1–D13 in `quickstart.md` (D1b, D2b, D5, D5b, D13); record results there and in the spec's Status column
+- [ ] T001 Automate the open Sim and Unit rows of D1–D13 in `quickstart.md` (D1b, D2b, D5, D5b, D13); record results there and in each story's status in `spec.md`
 - [ ] T002 ⚑ Collect 20 reference screenshots with the owner and run `ReferenceSetTests` (Stories 1, 3); tune paragraph grouping if under target
 - [ ] T003 Story 1: translation speed. Built by T005–T012; tick it only after T013 passes.
 
@@ -37,3 +37,45 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] T028 Story 1: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
 - [ ] T029 Story 4: measure UI-thread stalls on the simulator (hang detection, XCTHitchMetric) with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms.
 - [ ] T030 Write and run the Sim and Unit checks D14–D23 in `quickstart.md`; record results. Never mark one passed without running it.
+
+## Phase 1: Convergence
+
+What each open story still needs to be Met, found by assessing the code against the spec. Check ids (D1–D23) are in `quickstart.md`. T002 (reference screenshots) stays blocked on the owner until telemetry and reports are built; Stories 1 and 3 cannot be Met before it. Never mark a check passed without running it.
+
+**Stand-ins first** (`App/Testing/UITestProfile.swift`; none of these launch options exist yet, only translator, catalog, voice and fresh-setup do)
+
+- [ ] T031 Add `-uitest-no-collect` (collection skipped, so the view's own time can be read) and `-uitest-collect-delay <ms>` (collection held back) and list both in `docs/testing.md` per Stories 2 and 3 (missing)
+- [ ] T032 Add `-uitest-seed <n>`: store seeded with n entries and sightings before launch (10,000 for the scale checks; a fixture store of an earlier schema for the upgrade check) per Stories 2 and 4 (missing)
+- [ ] T033 Add `-uitest-reread changes`: the re-read returns different text for one passage, so the in-place change can be asserted per Story 1 (missing)
+- [ ] T034 Add `-uitest-intent translate-screen`: runs the Translate Screen intent's `perform` with the drawn screen as its screenshot per Story 1 (missing)
+- [ ] T035 Add a launch option that makes the store unreadable without touching the file on disk per Story 9 (missing)
+- [ ] T036 Give the debug timings line (and the first-shown and engine times it shows) stable identifiers so a flow can read them, and add a hang/hitch measuring helper for UI tests (`XCTHitchMetric` or hang detection) per Stories 1 and 4 (missing; finishes T029's harness)
+
+**Checks to write and run**
+
+- [ ] T037 Story 1, D14: a ≤ 20-passage drawn capture, then another screen without relaunch: passages within 1.5 s and ≤ 100 ms after recognition ends, the second capture's engine step ≤ 100 ms, translations stream in without the boxes redrawing more than every 100 ms (partial)
+- [ ] T038 Story 1, D5b: drawn screens captured cold, again, a mostly-known screen (≥ 60% already stored or single words; add the fixture) and a single-word screen, stand-in latency fixed at 30 ms; assert the repeat makes 0 translator calls, every passage within latency + 0.3 s on known screens, first translation < 1.5 s and all < 8 s on any ≤ 20-passage screen; record the numbers in `research.md` R4b; if a target fails, report the numbers and decide with the owner (partial; finishes T013)
+- [ ] T039 Story 1, D2b: run the Translate Screen intent (T034): the translated view opens with the stand-in's English over each passage; the toggle shows the original and back (missing)
+- [ ] T040 Story 1, D22: a re-read that changes a passage (T033): the overlay shows the new text and its translation in the same box and other passages do not redraw (missing)
+- [ ] T041 Story 2, D5: the same ~20-passage screen with and without collection (T031): the view appears within 0.1 s of the no-collection time and collection finishes within 2 s (missing)
+- [ ] T042 Story 2, D15 first half: seeded with 10,000 sightings (T032), capture a 70-passage screen: stored-translation lookup ≤ 50 ms, collection ≤ 1 s after the view appears, at most 4 crops at once; record the numbers in `research.md` (partial: the unit test covers lookup only)
+- [ ] T043 Story 2, D13: a unit test of 100 captures of the drawn screens through the pipeline with fakes: ≥ 30 words, stored size < 200 MB, no blocking failure; replaces "a week of use" (missing)
+- [ ] T044 Story 2, D21: `StoreMigrationTests` over a fixture store of each earlier schema, then the simulator half: the new build installed over the previous one with the fixture store keeps every entry and sighting and the list opens (partial)
+- [ ] T045 Story 3, D17: with collection held back (T031) tap a passage: merge and split are visible, disabled, with the reason (missing)
+- [ ] T046 Story 4, D10: open an entry and assert each sighting's passage, reading, translation (if any), crop (if any), origin and date, newest first (partial: fields not asserted)
+- [ ] T047 Story 4, D15 second half: seeded list (T032): search results appear ≤ 300 ms after typing pauses; with the hitch helper (T036) no UI stall > 100 ms during a 70-passage capture or while the list is searched and scrolled; fix whatever exceeds 100 ms and record in `research.md` (missing; finishes T029)
+- [ ] T048 Story 6, D20: delete 50 entries in a row, leaving the detail at once, and file a misread word report the same way: no crash, no fixed delay (missing)
+- [ ] T049 Story 7, D19: swipe a row to Know and to delete (delete asks); tap a capture's summary and Mark all Know (every new word Know in ≤ 2 taps); Undo restores; a row stays under a filter until the filter changes; the title shows "N of M" (missing)
+- [ ] T050 Story 8, D1b: setup's language-pack step with `-uitest-translator missing` asks for the download, then `installed` shows completion (missing)
+- [ ] T051 Story 9, D16: with `-uitest-translator failing`, assert the "N of M translated" banner and its retry, and that a rejected outline's failed accept says so and retries (partial: only "passages stay" is asserted)
+- [ ] T052 Story 9, D23: launch with the store unreadable (T035): a recovery screen with Retry and Report shows and the store file is byte-identical afterwards (missing)
+- [ ] T053 Story 10, D18: on a 30-passage drawn capture assert each passage is one accessibility element, in reading order, with truncation marked and text never below 11 pt at the default and largest text size (partial: only the audit runs)
+
+**Fix**
+
+- [ ] T054 Story 10: the To Learn list clips its text at the largest text size (the audit's expected failure in `test15`); fix the rows, then make that audit check strict (contradicts)
+
+**Close out**
+
+- [ ] T055 Story 2: owner-approved spec edit: move the "crop retention is decided later" line from the story to Assumptions, since a deferral can never be Met (partial)
+- [ ] T056 After T031–T054 pass, and T002 when the owner has supplied the screenshots: set each story's status and Open paragraph in `spec.md` from the results (Stories 1 and 3 stay Partly met until T002 runs), record results in `quickstart.md`, tick T001, T003, T013, T029 and T030, run `tools/spec_coverage.py` and `tools/test.sh`; report any target that missed instead of marking its story Met

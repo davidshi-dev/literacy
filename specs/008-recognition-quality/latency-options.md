@@ -33,7 +33,7 @@ Delete this file once the experiment below has been run and `research.md` R10 ho
 | Re-read 0.5–0.7 s on the phone | `001 research.md` R4c | Stated, source capture not in the repo: unverified |
 | Chinese re-read results on drawn screens | R10: "not yet measured"; D18 and D19 open (Sim) | Not measured |
 | Any pulled phone telemetry with a `reread` step | Pulled report snapshots in `backlog/inbox` (2026-09-28/29) | None: they predate the re-read (first commit 2026-09-30) |
-| Stories 3, 4 (benefit) and Story 4 (cost, was ≤ 300 ms) | `spec.md` | Built/open; the only cost numbers above (0.5–0.7 s) already exceed the old 300 ms; Story 4 is now "adds 0 ms to the first render" plus "corrections ≤ 1 s after it" |
+| The re-read story (benefit and cost; the old cost target was ≤ 300 ms) | `spec.md` | Built/open; the only cost numbers above (0.5–0.7 s) already exceed the old 300 ms; the target is now "adds 0 ms to the first render" plus "corrections ≤ 1 s after it" |
 
 Conclusion on benefit: there is no measured evidence on a Chinese screen on the phone that the
 re-read fixes more than it breaks. The cost is measured (about 0.5–0.6 s, sequential) and the

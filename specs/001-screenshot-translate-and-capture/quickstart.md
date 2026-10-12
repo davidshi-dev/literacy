@@ -46,6 +46,6 @@ Put 20 real screenshots and an `expected.json` (passage texts, word splits) in
 content). `swift test --filter ReferenceSetTests` reports recognition coverage (≥ 90%) and split
 accuracy (≥ 85%). Not run: the folder does not exist.
 
-## Unit-tested requirements
+## Unit-tested stories
 
 Stories 1–6 and 11 are covered by `swift test` (the speed, scale and upkeep tasks T014–T028 also have unit tests).

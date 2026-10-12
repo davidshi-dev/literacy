@@ -19,13 +19,13 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 
 ## Phase 3: Story 1 Photograph text in the app (P1)
 
-- [x] T009 [P] [Story 1] `App/BottomBar/BottomBar.swift` and `PhotoButton.swift`: bar with the photo button centred and larger than any other control, laid out so buttons added beside it do not move it (Story 1); camera icon or shutter by state (Story 1)
+- [x] T009 [P] [Story 1] `App/BottomBar/BottomBar.swift` and `PhotoButton.swift`: bar with the photo button centred and larger than any other control, laid out so buttons added beside it do not move it; camera icon or shutter by state
 - [x] T010 [P] [Story 1] `App/Camera/CameraModel.swift` (AVFoundation photo capture, permission), `CameraView.swift` (preview, close control), `CameraDeniedView.swift` (how to allow the camera); `NSCameraUsageDescription` in `project.yml`
-- [x] T011 [Story 1] `App/Capture/CaptureRouter.swift`: `.camera` state, `openCamera()`, `present(imageData:origin:)`; closing the camera or the translated view returns to `.none` (Story 1)
+- [x] T011 [Story 1] `App/Capture/CaptureRouter.swift`: `.camera` state, `openCamera()`, `present(imageData:origin:)`; closing the camera or the translated view returns to `.none`
 - [x] T012 [Story 1] `RootView` in `App/LiteracyApp.swift`: the bar under To Learn and under the camera; the photo button opens the camera, then takes the photo; record the capture mode `camera`
-- [x] T013 [Story 1] Setup explains the camera (`App/Setup/SetupView.swift`, Story 1); UI test for D2 and D7 in `UITests/CaptureFlowsUITests.swift`
-- [x] T014 [Story 1] "Open Camera" App Intent and Shortcut (`App/Capture/OpenCameraIntent.swift`), Setup steps for it (Story 1), floating glass bottom bar and polish of the camera and list (Story 1); check D22 (`-uitest-intent`)
-- [x] T015 [Story 1] Camera zoom, continuous and tap focus (`App/Camera/CameraModel.swift`, `CameraView.swift`, Story 1); check D23 (camera stand-in)
+- [x] T013 [Story 1] Setup explains the camera (`App/Setup/SetupView.swift`); UI test for D2 and D7 in `UITests/CaptureFlowsUITests.swift`
+- [x] T014 [Story 1] "Open Camera" App Intent and Shortcut (`App/Capture/OpenCameraIntent.swift`), Setup steps for it, floating glass bottom bar and polish of the camera and list; check D22 (`-uitest-intent`)
+- [x] T015 [Story 1] Camera zoom, continuous and tap focus (`App/Camera/CameraModel.swift`, `CameraView.swift`); check D23 (camera stand-in)
 - [ ] T016 [Story 1] Run D3–D6, D17, D19, D20 (camera stand-in `-uitest-camera`, `simctl privacy`); note results in `quickstart.md`
 
 ## Phase 4: Story 2 Share an image, PDF, text or link (P2)
@@ -45,6 +45,6 @@ Checks D1–D23 (Unit, Sim, Mac; none needs the phone) are in `quickstart.md`.
 
 ## Phase 5: Finish
 
-- [X] T029 Set the Status column of every FR and SC in `spec.md`, set its Status line, fix `docs/backlog.md` (remove the `share-sheet` entry) and `004-keyboard-translate-and-capture` (Story 1 built); run `tools/spec_coverage.py`
+- [X] T029 Set each story's status and Open paragraph in `spec.md`, set its Status line, fix `docs/backlog.md` (remove the `share-sheet` entry) and `004-keyboard-translate-and-capture` (Story 1 built); run `tools/spec_coverage.py`
 - [X] T030 Grep for what this left unused (private-store fallback, `VocabularyStore.local` callers, ternaries, unused parameters, fixtures) and delete it; `swift test` passes; list the Sim and Unit checks still open
 - [X] T031 Merge the branch into main, then remove the worktree and branch (`git branch --merged main`)
