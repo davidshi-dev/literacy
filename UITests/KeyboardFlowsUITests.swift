@@ -117,6 +117,23 @@ final class KeyboardFlowsUITests: XCTestCase {
         XCTAssertFalse(id("typed-line").exists, "every delete tap near the right edge was entered")
     }
 
+    /// SC-026, FR-055: the preview bubble is the same height on the top row as on the others.
+    func testThePreviewBubbleIsTheSameSizeOnEveryRow() {
+        var heights: [String: CGFloat] = [:]
+        for label in ["q", "g", "z"] {
+            let frame = text(label).frame
+            let c = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
+                heights[label] = id("key-bubble").frame.height
+                if label == "q" { shot("bubble-top-row") }
+            }
+            c.press(forDuration: 1.2)
+        }
+        XCTAssertEqual(heights.count, 3, "a bubble showed for each row: \(heights)")
+        XCTAssertGreaterThan(heights["q"] ?? 0, 20, "the bubble is big enough to read: \(heights)")
+        XCTAssertEqual(Set(heights.values).count, 1, "one bubble height on every row: \(heights)")
+    }
+
     func testSpaceInsertsTheFirstCandidateAndClearsTheBar() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidate")

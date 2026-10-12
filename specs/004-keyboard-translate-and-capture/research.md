@@ -151,7 +151,7 @@ keys only. The system still draws its rounded keyboard card behind the whole vie
 keyboard above the bar, not as the app behind it; a bubble drawn there stays inside that card. A third-party
 keyboard therefore can't draw a bubble above the keyboard's top edge. What it can do is give the top row the
 room the other rows have (24 pt more height, bubble 52 pt on every row), at the cost of that blank strip.
-Today the top-row bubble is about half the height of the others'. The bubble's fill is now semi-transparent.
+Owner decision: smaller bubbles on every row, so the top row matches the rest (about 31 pt). The fill is semi-transparent.
 
 **R25 Taps at the screen's edge (T092).** On the simulator, 50 taps within 2 pt of the left and right edges
 entered nothing, and taps from 8 pt in were all entered. A debug counter on the touch surface (which spans

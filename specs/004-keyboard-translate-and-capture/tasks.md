@@ -98,7 +98,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 ## Phase 9: Keyboard feel
 
 - [x] T090 FR-056, SC-024: `testTheKeyboardHeightsMatchTheSystemKeyboards` passes on iOS 26.5 and 27.0: the host is told the system keyboard's own sequence on a launch (iOS 27 reports 75 pt, then 324 pt, for any keyboard) and one height after. No keyboard-side fix is possible (R23). ⚑ Phone note open.
-- [ ] T091 FR-055, SC-026: bubble fill is semi-transparent (done). Rising above the keyboard's top edge is not possible for a keyboard extension (R24); the top-row bubble's size needs the owner's choice between a 24 pt taller keyboard (same bubble on every row), the current half-height bubble, or smaller bubbles everywhere.
+- [x] T091 FR-055, SC-026: semi-transparent fill; one bubble size on every row, sized to the room over the top row (owner's choice; a bubble can't rise above the keyboard, R24); `testThePreviewBubbleIsTheSameSizeOnEveryRow` passes on iOS 26.5 and 27.0.
 - [x] T092 FR-030, SC-025: `testEdgeKeysAreEnteredEveryTime` passes (taps 8 pt from the edges). Taps within about 5 pt of the edge never reach the keyboard (R25); no extension-side fix found.
 - [ ] T093 ⚑ Run the phone notes for SC-025 and SC-012 (edge-key speed, one-frame press); report them as open until the owner runs them.
 
