@@ -5,7 +5,6 @@ Edit **Status** (new → planned → done) and **Spec** by hand when triaging.
 
 | ID | Kind | Summary | Status | Spec | Filed |
 |----|------|---------|--------|------|-------|
-| `share-sheet` | 💡 feature | Capture from the Share Sheet (text / images from any app) | blocked | | 2026-09-28 |
 | `08682b41` | 💡 feature | Take screenshot before back tap detected appears | new | | 2026-09-28 |
 | `cad80bb9` | 🐞 bug | Some images are being picked up as text. Can the text filter be a bit stronger … | new | | 2026-09-28 |
 | `return-to-source` | 💡 feature | Closing the translated screen returns to the app the screenshot was taken in | done | 009 | 2026-09-28 |
@@ -32,15 +31,6 @@ button, which may not show the banner — measure first.
 **Update (2026-09-28):** the owner no longer triggers capture with Back Tap — Action button only.
 Re-check whether the Action button shows a banner before doing anything here.
 
-### `share-sheet` — Capture from the Share Sheet
-
-Share an image, PDF, text or link from any app (WeChat, Safari, Photos) into the translate → collect flow. Now
-specified in `002-viewing-capture` (FR-006–FR-008); the paid Developer Program membership is in
-place, and the To Learn store must move to the App Group first (`004-keyboard-translate-and-capture`
-FR-020). Chosen design: a native Share extension with its UI in the sheet (watch the ~120 MB
-extension memory limit). Rejected: extension that opens the main app (unsupported hand-off); interim
-Shortcut in the share sheet. Filed 2026-09-28.
-
 ### `cad80bb9` — Some images are being picked up as text. Can the text filte…
 
 Some images are being picked up as text. Can the text filter be a bit stronger / picky?
@@ -64,7 +54,7 @@ public API to switch back to the previous app (the private `suspend` selector on
 screen, and would fail review). Options to evaluate: (1) run the intent without foregrounding and
 show the translation as an App Intents interactive snippet over the source app — dismissing it
 leaves the owner where they were, but the snippet is far smaller than the full-screen overlay and
-has the extension-style memory limit (CC-CEDICT + translation model; see `share-sheet`); (2) keep the
+has the extension-style memory limit (CC-CEDICT + translation model; see `002-viewing-capture`); (2) keep the
 full-screen overlay and rely on the system's top-left "◀" back breadcrumb — check on device what it
 names after a Back Tap Shortcut (the source app, or Shortcuts); (3) a hybrid: snippet first, "Open
 in literacy" for the full view and word sheet.

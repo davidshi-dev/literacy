@@ -39,13 +39,6 @@ public struct ShareBatch: Sendable {
         case .text(let text): return .text(text)
         }
     }
-
-    /// Whether page `index` is an image or PDF page (Viewing) rather than text (Reading).
-    public func isPicture(at index: Int) -> Bool {
-        guard pages.indices.contains(index) else { return false }
-        if case .text = pages[index] { return false }
-        return true
-    }
 }
 
 public enum ShareIntake {
