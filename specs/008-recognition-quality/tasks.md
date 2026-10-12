@@ -6,13 +6,13 @@ Only open tasks remain; everything else is built and tested (`swift test`).
   icons; 5+ Chinese app screens) and `expected.json` to the gitignored
   `Tests/LiteracyKitTests/Fixtures/reference/` (research R3). Never commit them. Run `swift test`;
   record the SC-001/SC-002 results in `research.md`.
-- [ ] T020 Run device checks D1–D8 in `quickstart.md`; record each result there. Never mark one
+- [ ] T020 Write and run Sim checks D1–D8 in `quickstart.md`; record each result there. Never mark one
   passed without running it.
 - [ ] T021 D9: after a few days, pull telemetry, set `minimumRecognitionConfidence` and the FR-003
   numbers from the data, re-run T019, and record the final thresholds in `research.md` (spec
   first if a requirement changes, then code). Update `docs/backlog.md` `cad80bb9`.
-- [ ] T038 Run device checks D10–D17 in `quickstart.md`; record each result there.
-- [ ] T045 Run device checks D18–D19 in `quickstart.md`. Tune the re-read margin from the checks and
+- [ ] T038 Write and run Sim checks D10–D17 in `quickstart.md`; record each result there.
+- [ ] T045 Write and run Sim checks D18–D19 in `quickstart.md`. Tune the re-read margin from the checks and
   record it in `research.md`.
 
 **Re-read as a check after the first render** (FR-023, FR-026–FR-030, SC-013, SC-015). Tests first, with the fakes in `Tests/LiteracyKitTests`.
@@ -23,7 +23,7 @@ Only open tasks remain; everything else is built and tested (`swift test`).
 - [x] T049 [P] Tests in `CaptureSessionTests` (FR-028, FR-029, SC-015): a re-read change is applied with `VocabularyStore.replaceText` (words, reading, translation) only after collection has finished; a passage tapped, in an open word sheet, merged, split, corrected or reported is changed too and an open word sheet updates; a change to a text already stored removes the sighting.
 - [x] T050 Implement T046–T049: `CapturePipeline.updates` yields recognized passages, then runs the re-read task group capped at 4 beside translation; `Crop.padding` = 12; `CaptureSession` applies changes.
 - [ ] T051 Record the re-read's time and changed count as 007-telemetry-logging FR-024 and FR-025 describe; update research R10 with the decision and with the numbers from D19.
-- [ ] T052 Run device checks D18–D21 in `quickstart.md`; if SC-013 fails, tighten the gate before touching the target.
+- [ ] T052 Write and run Sim and Mac checks D18–D21 in `quickstart.md`; if SC-013 fails, tighten the gate before touching the target.
 
 **Paragraphs** (FR-031–FR-035, SC-016–SC-018; plan "Paragraphs", research R11). Work in the worktree `.worktrees/008-paragraph-join`; tests first, with the fakes in `Tests/LiteracyKitTests`.
 
@@ -35,4 +35,4 @@ Only open tasks remain; everything else is built and tested (`swift test`).
 - [x] T058 [US6] Implement T057: `Collector.occasions` splits by `language.sentences(in:)` and encodes the crop once; `CaptureSession` keeps the passage → occasion ids and translates the sentences in the background through the pipeline's translator; the pipeline checks stored sentence translations first (one query per capture).
 - [x] T059 [US6] Check what else assumes a passage is one line, and fix only what breaks: the overlay and card in `App/` (a translation laid out in a tall box, minimum font size, VoiceOver reading each paragraph once), `ReferenceSetTests` and `BacktestTests` (SC-002, "contains" matching, 0 regressions), word reports from a sighting (the sentence is the passage text), and the doc comments and `data-model.md` that still call a passage a line (`Passage.swift`, `CapturePipeline`). Report anything unrelated rather than fixing it.
 - [x] T060 Run `swift test` from `Packages/LiteracyKit`, then build the app from the worktree; record the results.
-- [ ] T061 Run device checks D22 and D23 in `quickstart.md` (and re-run D19 with paragraphs); record the `recognize` step time with and without joining (SC-017); tune the R11 values from the screens and record them in `research.md`. Say which checks are still open.
+- [ ] T061 Write and run Sim checks D22 and D23 in `quickstart.md` (and re-run D19 with paragraphs); record the `recognize` step time with and without joining (SC-017); tune the R11 values from the screens and record them in `research.md`. Say which checks are still open.

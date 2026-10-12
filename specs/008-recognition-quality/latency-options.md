@@ -31,7 +31,7 @@ Delete this file once the experiment below has been run and `research.md` R10 ho
 | The one real Chinese backtest case (`0CED819E`): first read already right on its crop, re-read worse until the longer-text guard; 0 gained, 0 regressed | R10, SC-011, SC-012 | n = 1, and the backtest replays the stored crop, not the whole screen the phone misread, so it cannot test the phone's failure. `backlog/inbox/backtest-results.json` says this case is `pass` while R10 says it still fails on the owner's correction: not reconciled |
 | 5 simulator captures of one 15-passage Chinese screen (`Telemetry/*.event.json`): re-read on 8 passages, 4 changed, step ended 560–600 ms after recognition (recognition ended at 0.70–0.91 s) | Simulator telemetry, this Mac | Measured, but one screen, Mac CPU, no translation pack, and text is not recorded, so whether the 4 changes were fixes is unknown. Changed/attempted is the step's `done`/`total` |
 | Re-read 0.5–0.7 s on the phone | `001 research.md` R4c | Stated, source capture not in the repo: unverified |
-| Chinese re-read results on the iPhone | R10: "not yet measured"; D18 and D19 open | Not measured |
+| Chinese re-read results on drawn screens | R10: "not yet measured"; D18 and D19 open (Sim) | Not measured |
 | Any pulled phone telemetry with a `reread` step | Pulled report snapshots in `backlog/inbox` (2026-09-28/29) | None: they predate the re-read (first commit 2026-09-30) |
 | SC-011, SC-012 (benefit) and SC-013 (cost, was ≤ 300 ms) | `spec.md` | Built/open; the only cost numbers above (0.5–0.7 s) already exceed the old 300 ms; SC-013 is now "adds 0 ms to the first render" plus "corrections ≤ 1 s after it" |
 

@@ -1,6 +1,6 @@
 # Research 002: Viewing Capture and Sharing
 
-Decisions in force. Numbers marked *to measure* are set here and checked on the phone.
+Decisions in force. Numbers marked *to measure* are set here and checked on the simulator (quickstart).
 
 - **R1 Camera.** A custom AVFoundation session (`AVCapturePhotoOutput`) with a preview, not the
   system camera sheet: the bottom bar's photo button has to be the shutter (FR-013), and the

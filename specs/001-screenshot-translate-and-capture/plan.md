@@ -49,7 +49,7 @@ looks for a translation without the engine and yields those at once, then sends 
 | I. On-device & private | ✅ | Screenshot in memory only; only words, passage text and crops persist; entry deletion removes orphaned crops |
 | II. iOS native, Apple first | ✅ | Vision, Translation, NaturalLanguage, SwiftData, SwiftUI, SQLite3; no third-party runtime code |
 | III. Shared core | ✅ | Pipeline, dictionary, segmentation, store, crops in LiteracyKit |
-| IV. Test-first core | ✅ 128 tests pass; device checklist open | `quickstart.md` |
+| IV. Test-first core | ✅ unit tests pass; Sim checks open (`quickstart.md`) | `quickstart.md` |
 | V. One channel at a time | ✅ | Later channels reuse `Occasion` and `collect` |
 | Licensing | ✅ | CC-CEDICT (CC BY-SA 4.0), attribution in About, `docs/LICENSES.md` |
 

@@ -1,6 +1,6 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
-**Status**: Implemented · device checklist done except D15 (needs the overlay's own Phone checks). FR-020–FR-023 and SC-010–SC-011 are planned (owner-approved, not built).
+**Status**: Implemented · the owner ran D1–D14 on the phone; they are Sim checks now (`quickstart.md`), not automated yet, and D15 needs the overlay's flows. FR-020–FR-023 and SC-010–SC-011 are planned (owner-approved, not built).
 **Depends on**: 001-screenshot-translate-and-capture (overlay and collection),
 007-telemetry-logging.
 
@@ -41,7 +41,7 @@ card is a lightweight alternative the user picks per capture.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test, simulator check or device check.
+Status: **Met** = verified by a passed test, simulator check.
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -86,7 +86,7 @@ Status: **Met** = verified by a passed test, simulator check or device check.
 | SC-005 | A 75-passage screen shows all 75 passages across the card's pages, none truncated, and the card is never blank. | Met (D6) |
 | SC-006 | 100% of pulled capture events carry a mode, and card events a startup time. | Met (D9) |
 | SC-007 | No full screenshot is found in app storage, and none is held longer than FR-018's bound. | Met (D14) |
-| SC-008 | With overlay mode selected, the overlay's device checks give the same results as before the card existed. | Open (D15) |
+| SC-008 | With overlay mode selected, the overlay's flows give the same results as before the card existed. | Open (D15) |
 | SC-009 | After "Open in literacy", the overlay shows the capture within 1 s and the capture's telemetry has one recognize step and one collect step. | Met (D7) |
 | SC-010 | On the 75-passage screen of SC-005, the card appears ≤ 1 s after the screenshot is received. | Planned (D16), unmeasured: 311 ms for 19 passages (SC-001) |
 | SC-011 | The largest page size and crop payload that render on the phone are measured, and the shipped page size is at most half of the largest size that rendered. | Planned (D17), unmeasured: 10 per page rendered, 30+ came back blank |

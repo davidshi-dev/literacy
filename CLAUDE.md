@@ -71,7 +71,7 @@ check covers.
    whenever you find them (see below).
 4. **Goal-driven execution.** Turn each task into a check you can run (a failing test first, then
    make it pass) and keep going until it passes. Report results as they are: failing tests,
-   skipped steps and unrun device checks included.
+   skipped steps and open checks included.
 
 ## Performance and UX come first
 

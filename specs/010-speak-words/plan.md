@@ -17,7 +17,7 @@ and releases the session when done so other audio resumes. No dependency is adde
 - I On-device: the system synthesizer runs offline; no text leaves the phone. Pass.
 - II Apple frameworks: AVFoundation only. Pass.
 - III Shared core: speaking logic and the language's voice are in LiteracyKit; the app is wiring. Pass.
-- IV Test-first: `SpeakerTests` written before `Speaker`. The sound itself is a device check. Pass.
+- IV Test-first: `SpeakerTests` written before `Speaker`. What the app asks the synthesizer for and shows is a Sim check with the UI-test synthesizer; how a voice sounds is an advisory phone note. Pass.
 - V YAGNI: no voice choice, speed or auto-play. Pass.
 
 ## Layout

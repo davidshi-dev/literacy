@@ -270,7 +270,7 @@ spec template's wording and over the generic guidance below.
   every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
   live once, in `001-screenshot-translate-and-capture`. A channel spec says only what it captures
   and what its sighting stores, and names that spec once, in its Status line.
-- **Status.** Keep the Status line current: Draft → Approved → Implemented; device checklist
+- **Status.** Keep the Status line current: Draft → Approved → Implemented; Sim and Unit checks
   open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test or simulator flow),
   **Built** (implemented, its check not yet written or passing, naming the check), **Not met** or **Unmeasured**
   (with the measured number or the reason). The owner approves the spec before any code is

@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: On-device telemetry (FR-001–FR-014) implemented; device checklist open. Automatic
+**Status**: On-device telemetry (FR-001–FR-014) implemented; Sim checklist partly automated (`quickstart.md`). Automatic
 delivery (FR-020–FR-022, SC-008, SC-009, SC-011) is Draft, awaiting owner approval and the server
 spec. FR-023–FR-025 and SC-012 are planned (owner-approved, not built).
 

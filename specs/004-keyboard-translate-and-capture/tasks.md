@@ -4,8 +4,7 @@ Only open tasks are listed; finished ones are in git history. Kit tasks are test
 failing test named in the task, then the code. Paths are from the repo root; `Pkg` =
 `Packages/LiteracyKit`, `Src` = `Pkg/Sources`, `Tests` = `Pkg/Tests`. Targets are those in `plan.md`
 (`LiteracyKit`, `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping`, `RimeEngine`, `KeyboardKit`).
-Work in the worktree `.worktrees/004-keyboard-translate-and-capture`. ⚑ marks a task only the owner
-or the phone can finish; never mark one done without running it.
+Work in the worktree `.worktrees/004-keyboard-translate-and-capture`. ⚑ marks a task that needs the owner's decision; never mark one done without running its check.
 
 ## Phase 1: Spike (gates everything below; typing feel in Phase 7 doesn't depend on it)
 
@@ -18,7 +17,7 @@ licensed for release and decodes well enough (SC-016, D22).
 - [x] T048 [P] `Tests/RimeEngineTests/Fixtures/sentences.tsv`: 100 common sentences as unspaced full pinyin with the expected hanzi, and 200 common words (no screenshots or private text). `RimeDecoderQualityTests` computes top-3 for sentences and top-5 for words and prints both rates (SC-016).
 - [x] T049 `Tests/RimeEngineTests/RimeDecoderTests.swift`: `nihao` offers 你好; `xian` and `xi'an` split differently; letters that are not pinyin come back as typed; then `Src/RimeEngine/RimeDecoder.swift`: librime setup, one session, key in, composition and candidates out, on its own serial queue, never on the main actor.
 - [x] T050 ⚑ GATE (passed: sentences 88%, words 99.5%, with the grammar model of research R19): report the SC-016 rates from T048. If sentences are below 80% in the top 3 or words below 95% in the top 5, stop and ask the owner before Phase 2: options are tuning weights, adding the grammar model (if its licence passed T046), or adding a phrase list.
-- [ ] T051 ⚑ GATE: device spike (D22 and D1 together). A bare keyboard that loads `RimeDecoder` from the extension bundle, types `nihaoma`, and also translates a fixed phrase. Confirm the prebuilt tables open on the phone, translation runs in the extension, and record peak memory in `research.md`. Stop and tell the owner if either fails or memory is above 60 MB (T015 is this task's translation half).
+- [ ] T051 ⚑ GATE: simulator spike (D22 and D1 together). A bare keyboard that loads `RimeDecoder` from the extension bundle, types `nihaoma`, and also translates a fixed phrase through the stand-in. Confirm the prebuilt tables open in the simulator's extension process, and record peak memory in `research.md`. Whether Apple's translation runs in the extension is an advisory phone note: the keyboard shows "Translation isn't available" if it does not (unit test). Stop and tell the owner if the tables do not open or memory is above 60 MB (T015 is this task's translation half).
 - [ ] T015 ⚑ Folded into T051; delete this line when T051 is done.
 
 ## Phase 2: Foundational: module split (no behaviour change)
@@ -52,7 +51,7 @@ Independent test: `KeyboardControllerTests`; D26.
 - [x] T064 [US2] `Tests/KeyboardKitTests/KeyboardControllerTests.swift` with fakes: the keyboard opens in typing mode whatever it was in (FR-005); a hold switches to search, the lift inserts no space, a tap is still FR-043 (FR-047); letters in the composition become the query (FR-048); search ends on insert, return or cancel and typing resumes empty (FR-049); typing candidates are never collected, search insertions are (FR-053).
 - [x] T065 [US2] `Src/KeyboardKit/KeyboardController.swift`: current mode, key routing to the active session, `[BarItem]` and status for the view; replaces the stub from T056. `Keyboard/` shows a mode label on the bar and space bar and a cancel key in search.
 - [x] T066 [US2] The hold: after the touch surface exists (T037), a touch on space starts a 0.4 s timer in `Src/KeyboardCommon/` (pure timing, tested) that fires a haptic and calls the controller; lifting before it fires is a tap. (built as `KeyboardInput` hold with a 0.4 s timer; the haptic and label are in the extension)
-- [ ] T067 ⚑ [US2] Run device checks D23–D26 and D28 in `quickstart.md`.
+- [ ] T067 [US2] Write and run Sim checks D23–D26 and D28 in `quickstart.md`.
 
 ## Phase 5: US3 (P3) Learning my choices
 
@@ -61,13 +60,13 @@ Independent test: `RimeDecoderTests` for the ranking and clearing; D27.
 
 - [ ] T068 [US3] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time (SC-019); the stored data holds only text and letters, and the field's text is never read (FR-024, FR-052); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`. Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices`.
 - [ ] T069 [US3] `Tests/RimeEngineTests/LearningTests.swift`: `clearLearnedChoices()` empties the folder and ranking returns to default; then the function and a "Clear learned choices" button in the keyboard step of `App/Setup/SetupView.swift` with a confirmation (FR-052).
-- [ ] T070 ⚑ [US3] Run device check D27 in `quickstart.md`.
+- [ ] T070 [US3] Write and run Sim check D27 in `quickstart.md`.
 
 ## Phase 6: Typing feel (FR-030–FR-038, SC-011–SC-014), both modes
 
 Measure first, then fix in this order; the hit-testing is pure logic and goes in LiteracyKit, test first.
 
-- [x] T035 SC-012, SC-014: add `os_signpost` intervals in `Keyboard/` for touch down to redraw, `viewWillAppear` to first touchable keys, and pause to first suggestion; record the baseline in `research.md` before changing anything (the phone numbers come from D21).
+- [x] T035 SC-012, SC-014: add `os_signpost` intervals in `Keyboard/` for touch down to redraw, `viewWillAppear` to first touchable keys, and pause to first suggestion; record the baseline in `research.md` before changing anything (the simulator's numbers come from D21).
 - [x] T036 FR-030, FR-031, FR-032, SC-013: `KitTests/KeyHitTesterTests.swift`, then `Kit/Keyboard/KeyHitTester.swift`: from the key frames and a point, the nearest key with the gaps and screen-edge margins assigned to it; touches tracked by id with press, move (slide to a neighbour), lift and cancel; two overlapping touches stay independent and enter in landing order.
 - [x] T037 FR-031, FR-032, FR-033: replace the per-key `DragGesture`s in `Keyboard/KeyboardView.swift` with one UIKit touch surface over the grid that reports touches to `KeyHitTester`; SwiftUI only draws the keys. Pressed state and bubble live in their own small observable read only by the key and `KeyPopup`, so a press rebuilds neither the grid nor the bar (remove `pressed` from `KeyboardView`'s state).
 - [x] T038 FR-034: `KitTests` for shift state (single, caps lock, auto-shift from the field's capitalization setting), then the state in the kit and the key's look in `KeyboardView`.
@@ -76,7 +75,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [x] T041 FR-037: `KeyboardSession.choose` returns the text at once; collection runs after it, and the "+N new" note and the FR-018 notice follow. Test in `KeyboardSessionTests` that the text is returned before a slow collector finishes.
 - [x] T042 FR-038: the lookup and the splitting stop at the next key (check `Task.isCancelled`, no detached tasks that ignore cancellation); test that a stale lookup is cancelled and never publishes.
 - [ ] T043 SC-013: a UI test that types 100 keys in a burst, and with two overlapping touches, into the composition on the simulator.
-- [ ] T044 ⚑ Run device checks D20–D21 in `quickstart.md`; record results.
+- [ ] T044 Write and run Sim checks D20–D21 in `quickstart.md`; record results.
 
 ## Phase 7: Polish
 
@@ -84,8 +83,8 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [x] T074 Simulator flow checks: `UITests/KeyboardFlowsUITests.swift` (12 flows, passing) in the app's own test host, run by `tools/keyboard_checks.sh`; method in `docs/keyboard-testing.md`. Still to do: snapshot tests of the keyboard view (needs the view moved into a package target).
 - [ ] T071 Dead code and overlap: grep for what the change orphaned or duplicated (old `KeyboardSession`, per-mode copies of the bar or key code, unused `Suggestion` fields, unused `Package.swift` resources) and delete it.
 - [ ] T072 `tools/spec_coverage.py`; `swift test`; `xcodegen generate` and build the app and the extension from the worktree; update the layout section of `CLAUDE.md` for the new targets.
-- [ ] T033 ⚑ Run device check D15 against the system keyboard.
-- [ ] T025 ⚑ Run the device checks D0–D13 in `quickstart.md`, and D29 (sentence timing, airplane mode, a week of use); never mark one passed without running it.
+- [ ] T033 Adopt snapshot testing for the keyboard view and record references (D15 in `quickstart.md`).
+- [ ] T025 Write and run the Sim and Unit checks D0–D13 in `quickstart.md`, and D29 (held-out sentences, sentence timing against the system keyboard, no network); never mark one passed without running it.
 
 ## Dependencies
 

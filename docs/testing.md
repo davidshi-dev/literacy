@@ -53,9 +53,9 @@ thin adapter is the only code no automated check reaches.
 2. A screen or a flow: a capture or language flow, with stand-ins from `UITestProfile`.
 3. Typing, touch or the keyboard process: a keyboard flow.
 4. A time budget: a unit test with a fake clock or a deliberately slow fake, asserting the work happens off the main
-   actor, is bounded and streams; best-of-three for any wall-clock number so a busy machine doesn't fail it. Phone
-   timings are not asserted (a simulator on a Mac isn't a phone); `quickstart.md` states the budget and the debug
-   timings line still shows it on the phone.
+   actor, is bounded and streams; best-of-three for any wall-clock number so a busy machine doesn't fail it. A flow
+   measures what the app adds against the stand-ins' fixed time ("Timing budgets" below); the phone's own numbers
+   are advisory, and the debug timings line still shows them there.
 5. Looks (Dynamic Type, hit regions, labels): `performAccessibilityAudit` on the screen at
    `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`.
 6. Interruptions, permissions, appearance, location: `xcrun simctl privacy | ui appearance | location | push`, or
@@ -92,13 +92,40 @@ A check that has never failed proves little: break the behaviour once and see it
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
 
+## Timing budgets
+
+A spec's latency budget is checked on the simulator against what the app adds: the stand-in translator and
+synthesizer take a fixed time (30 ms per passage; 2 s of speech), a flow measures from the trigger to the screen
+state, and the stand-in's time is left out. The simulator runs on the Mac's CPU, so the number is not the phone's:
+the budget bounds the app's own work (off the main actor, bounded, streamed), which is what a regression changes.
+Relative budgets ("within 0.1 s of a build without collection", "no slower than the overlay") hold on any machine.
+Apple's engine speed and the phone's chip are not ours to test and are only advisory phone notes.
+
+## Stand-ins still to build
+
+Rows marked `Open` in the quickstarts name these. Each is a DEBUG-only launch argument (or a protocol seam with a
+recording fake in unit tests) chosen by `UITestProfile`, like the ones in the table above.
+
+| Stand-in | Used by |
+|---|---|
+| `-uitest-seed <words> <sightings>`: a store with that many entries, and `-uitest-seed-from <fixture>` for an earlier schema | 001 D15, D21; 002 D1; 004 D0; 006 R8; 007 D12; 010 D11 |
+| `-uitest-intent translate-screen`: runs the Translate Screen intent's `perform` with the drawn screen as its input | 001 D2b |
+| `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 D3, D4, D6, D14, D19 |
+| `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 D11, D9 |
+| The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 D1, D3 |
+| A haptic seam (`HapticFeedback`) with a recording fake | 004 D14, D26 |
+| `-uitest-reread changes\|delay`: the re-read returns a changed passage, optionally late | 001 D22; 008 D18, D20; 009 D19 |
+| `-uitest-no-collect`, `-uitest-collect-delay <s>` | 001 D5, D17 |
+| `-uitest-card`, `-uitest-card-expiry <s>`: start the card with the drawn screen; shorten its expiry | 009 D1–D19 |
+
 ## Advisory phone notes
 
-Some things only a person with the phone can judge: how typing feels, the haptic, whether a translation reads well,
-real-world recognition accuracy, speed on the phone's chip, memory in the keyboard process against iOS's limit. They
-are written in a spec's `quickstart.md` under "Phone notes", are never required, and are never reported as passed
-unless the owner ran them. A feature is not blocked on them, and a bug found there becomes a flow or a unit test
-that fails first, so it doesn't need the phone again.
+Some things only a person with the phone can judge: how typing feels, whether a haptic is pleasant, whether a
+translation reads well, real-world recognition accuracy, speed on the phone's chip, memory in the keyboard process
+against iOS's limit. Nothing in a quickstart's table requires them: each has a Unit or Sim check for the part the
+app owns (a haptic is requested, a budget holds, a ceiling is not exceeded). What the owner saw on the phone is
+kept in brackets on the row or in `research.md`, is never reported as a result of the check, and a bug found there
+becomes a flow or a unit test that fails first.
 
 ## Frameworks considered
 

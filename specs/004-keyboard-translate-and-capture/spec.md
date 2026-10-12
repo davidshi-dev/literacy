@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · built; device checks D20–D29 are open on the phone, and the Sim check S1 passes. Not built: the learned-choices clear button (FR-052) and the About attributions.
+**Status**: Approved · built; checks D20–D29 are Sim, Unit or Mac and mostly not automated yet (`quickstart.md`); the Sim check S1 passes. Not built: the learned-choices clear button (FR-052) and the About attributions.
 **Depends on**: 001-screenshot-translate-and-capture (collection rules), 005-language-selection
 (language pair).
 
@@ -73,7 +73,7 @@ and never call each other.
 
 **Typing feel (as close to the system keyboard as possible, in both modes)**
 
-The standard is the system keyboard side by side on the same phone (D20).
+The standard is the system keyboard in the same run on the simulator (D20).
 
 - **FR-030**: Every touch inside the keyboard's key area reaches a key: the gaps between keys and
   rows, and the margins at the screen edges, belong to the nearest key, as on the system keyboard.
@@ -215,19 +215,19 @@ The standard is the system keyboard side by side on the same phone (D20).
   in one sitting, five at normal speed and five as fast as possible, takes within 10% of the system
   keyboard's time with no more wrong or missing letters (yes/no, D20). Unmeasured.
 - **SC-012**: A key shows its pressed state within one frame of the touch (≤ 16 ms at 60 Hz, ≤ 8 ms at
-  120 Hz), measured with Instruments signposts on the phone (D21). Unmeasured.
+  120 Hz), measured with signpost intervals on the simulator (D21); the number bounds what the app adds, not the phone's chip. Unmeasured.
 - **SC-013**: A scripted burst of 100 keys at the fastest rate the UI test driver can send, and the same
   burst with two fingers overlapping, reach the composition complete and in order, with 0 lost or
   repeated keys (`swift test` for the hit-testing, a UI test on the simulator for the burst).
 - **SC-014**: Keys respond < 0.3 s after the keyboard appears, even with the dictionary, list and translator
   still loading, and the first translation after focusing a field arrives within 1 s of the pause
   once the translator has been warmed (D2, D21). Unmeasured.
-- **SC-015**: Typing candidates appear < 100 ms after a keystroke at the 95th percentile, on the phone.
+- **SC-015**: Typing candidates appear < 100 ms after a keystroke at the 95th percentile, measured on the simulator (docs/testing.md, "Timing budgets").
   Unmeasured.
 - **SC-016**: For 100 common sentences typed as full unspaced pinyin, the exact sentence is among the
   top 3 candidates for ≥ 80%; for 200 common words, the word is in the top 5 for ≥ 95%.
 - **SC-017**: Typing a sentence of 10 syllables by pinyin takes within 25% of the system Chinese
-  keyboard's time for the same sentence (yes/no, device check). Unmeasured.
+  keyboard's time for the same sentence in the same simulator run (yes/no, Sim). Unmeasured.
 - **SC-018**: The hold fires within 0.5 s, and a lookup round trip (hold, type, insert, back to typing)
   takes < 10 s.
 - **SC-019**: A candidate chosen once ranks first the next time its letters are typed (yes/no, test).

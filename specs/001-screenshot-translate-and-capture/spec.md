@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · FR-041–FR-044 partly met; the Phone checks in `quickstart.md` (D5, D5b, D11b, D13) are open, SC-001 and SC-014 open (D5b), SC-002/SC-004 unmeasured; FR-045–FR-067 and SC-015–SC-021 planned (owner-approved, not built). **Depends on**: 005-language-selection.
+**Status**: Approved · FR-041–FR-044 partly met; the Sim and Unit checks in `quickstart.md` (D5, D5b, D13) are not automated yet, SC-001 and SC-014 open (D5b), SC-002/SC-004 unmeasured; FR-045–FR-067 and SC-015–SC-021 planned (owner-approved, not built). **Depends on**: 005-language-selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -41,8 +41,8 @@ Each story's checks are its requirements below.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test, simulator check (Sim) or device check; **Built** =
-implemented, its Phone check still open (`quickstart.md`);
+Status: **Met** = verified by a passed test, simulator check (Sim); **Built** =
+implemented, its Sim or Unit check not automated yet (`quickstart.md`);
 **Not met** / **Unmeasured** say why.
 
 **Capture & display**
@@ -60,10 +60,10 @@ implemented, its Phone check still open (`quickstart.md`);
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Partly met (D5b): works on the phone, could be faster |
-| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Partly met (D5b): works on the phone, could be faster |
-| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Partly met (D5b): works on the phone, could be faster |
-| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Partly met (D5b): works on the phone, could be faster |
+| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
+| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
+| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
+| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
 
 **Speed and scale**
 

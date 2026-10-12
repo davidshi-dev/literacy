@@ -28,5 +28,5 @@ Not planned in detail until the server spec exists: the sent state and automatic
 | I. On-device & private (4.2.0) | ✅ for now | Reports leave the phone only through the wired pull; delivery needs the server spec. A report sends exactly: description, telemetry, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014); all deleted from the phone once delivered. `backlog.py` never copies passage text into the committed backlog. |
 | II. Apple frameworks first | ✅ | Foundation only |
 | III. Shared core | ✅ | `FeedbackStore` in LiteracyKit; screens are adapters |
-| IV. Test-first core | ✅ `FeedbackStoreTests`; device checklist open | `quickstart.md` |
+| IV. Test-first core | ✅ `FeedbackStoreTests`; Sim checks open | `quickstart.md` |
 | V. One channel at a time | ✅ | No delivery code until specified |
