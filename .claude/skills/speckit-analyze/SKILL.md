@@ -101,7 +101,7 @@ Load only the minimal necessary context from each artifact:
 
 **From tasks.md:**
 
-- Task IDs
+- Descriptions
 - Descriptions
 - Phase grouping
 - Parallel markers [P]
@@ -187,8 +187,8 @@ Output a Markdown report (no file writes) with the following structure:
 
 **Coverage Summary Table:**
 
-| Requirement Key | Has Task? | Task IDs | Notes |
-|-----------------|-----------|----------|-------|
+| Requirement Key | Has Task? | Tasks (by description) | Notes |
+|-----------------|-----------|------------------------|-------|
 
 **Constitution Alignment Issues:** (if any)
 

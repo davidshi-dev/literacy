@@ -130,7 +130,7 @@ Load only the minimal necessary context from each artifact:
 
 **From tasks.md:**
 
-- Task IDs (to compute the next ID and next phase number)
+- Descriptions (to avoid repeating a task) and the next phase number
 - Descriptions, phase grouping, and referenced file paths
 
 **From constitution (if not an unfilled template):**
@@ -211,14 +211,13 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 Append to the **end** of `tasks.md`, per the append contract:
 
-1. Scan all existing task IDs; let `M` be the maximum. Determine the next phase number `N`
-   (highest existing phase + 1).
+1. Determine the next phase number `N` (highest existing phase + 1).
 2. Write a single new section header `## Phase N: Convergence`.
-3. Emit one checklist item per actionable finding, ordered CRITICAL/HIGH first, assigning
-   zero-padded IDs `T{M+1:03d}, T{M+2:03d}, …`:
+3. Emit one checklist item per actionable finding, ordered CRITICAL/HIGH first, with no
+   task numbers:
 
    ```markdown
-   - [ ] T042 <imperative description> per <source-ref> (<gap-type>)
+   - [ ] <imperative description> per <source-ref> (<gap-type>)
    ```
 
    `<source-ref>` traces the task to its origin: e.g. `Story 1`,
@@ -228,7 +227,7 @@ Append to the **end** of `tasks.md`, per the append contract:
 
    Constitution-violation tasks MUST be emitted first and described as
    `CRITICAL`.
-4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
+4. Never rewrite or reorder existing tasks. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
 
 **If there are no actionable findings** (`converged` outcome):

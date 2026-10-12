@@ -49,9 +49,9 @@ description: "Task list template for feature implementation"
 
 **Purpose**: Project initialization and basic structure
 
-- [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize [language] project with [framework] dependencies
-- [ ] T003 [P] Configure linting and formatting tools
+- [ ] Create project structure per implementation plan
+- [ ] Initialize [language] project with [framework] dependencies
+- [ ] [P] Configure linting and formatting tools
 
 ---
 
@@ -63,12 +63,12 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
-- [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management
+- [ ] Setup database schema and migrations framework
+- [ ] [P] Implement authentication/authorization framework
+- [ ] [P] Setup API routing and middleware structure
+- [ ] Create base models/entities that all stories depend on
+- [ ] Configure error handling and logging infrastructure
+- [ ] Setup environment configuration management
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -84,17 +84,17 @@ Examples of foundational tasks (adjust based on your project):
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T010 [P] [Story 1] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T011 [P] [Story 1] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] [P] [Story 1] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] [P] [Story 1] Integration test for [user journey] in tests/integration/test_[name].py
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [Story 1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T013 [P] [Story 1] Create [Entity2] model in src/models/[entity2].py
-- [ ] T014 [Story 1] Implement [Service] in src/services/[service].py (depends on T012, T013)
-- [ ] T015 [Story 1] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T016 [Story 1] Add validation and error handling
-- [ ] T017 [Story 1] Add logging for user story 1 operations
+- [ ] [P] [Story 1] Create [Entity1] model in src/models/[entity1].py
+- [ ] [P] [Story 1] Create [Entity2] model in src/models/[entity2].py
+- [ ] [Story 1] Implement [Service] in src/services/[service].py (depends on the two models above)
+- [ ] [Story 1] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] [Story 1] Add validation and error handling
+- [ ] [Story 1] Add logging for user story 1 operations
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -108,15 +108,15 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
 
-- [ ] T018 [P] [Story 2] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T019 [P] [Story 2] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] [P] [Story 2] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] [P] [Story 2] Integration test for [user journey] in tests/integration/test_[name].py
 
 ### Implementation for User Story 2
 
-- [ ] T020 [P] [Story 2] Create [Entity] model in src/models/[entity].py
-- [ ] T021 [Story 2] Implement [Service] in src/services/[service].py
-- [ ] T022 [Story 2] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T023 [Story 2] Integrate with User Story 1 components (if needed)
+- [ ] [P] [Story 2] Create [Entity] model in src/models/[entity].py
+- [ ] [Story 2] Implement [Service] in src/services/[service].py
+- [ ] [Story 2] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] [Story 2] Integrate with User Story 1 components (if needed)
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
@@ -130,14 +130,14 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
 
-- [ ] T024 [P] [Story 3] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T025 [P] [Story 3] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] [P] [Story 3] Contract test for [endpoint] in tests/contract/test_[name].py
+- [ ] [P] [Story 3] Integration test for [user journey] in tests/integration/test_[name].py
 
 ### Implementation for User Story 3
 
-- [ ] T026 [P] [Story 3] Create [Entity] model in src/models/[entity].py
-- [ ] T027 [Story 3] Implement [Service] in src/services/[service].py
-- [ ] T028 [Story 3] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] [P] [Story 3] Create [Entity] model in src/models/[entity].py
+- [ ] [Story 3] Implement [Service] in src/services/[service].py
+- [ ] [Story 3] Implement [endpoint/feature] in src/[location]/[file].py
 
 **Checkpoint**: All user stories should now be independently functional
 
