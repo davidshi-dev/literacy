@@ -9,10 +9,13 @@ import UIKit
 struct KeyboardTestHost: View {
     static let launchArgument = "-keyboard-test-host"
     @State private var text = ""
+    /// Bumped by Reset: the field is replaced by a new one, which the keyboard sees as another document.
+    @State private var generation = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForcedKeyboardField(text: $text)
+                .id(generation)
                 .frame(height: 44)
             Text(text.isEmpty ? " " : text)
                 .accessibilityIdentifier("host-text")
@@ -22,6 +25,12 @@ struct KeyboardTestHost: View {
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             }
             .accessibilityIdentifier("host-dismiss")
+            // Lets the flows share one launch: an empty, focused field in place of the old one.
+            Button("Reset") {
+                text = ""
+                generation += 1
+            }
+            .accessibilityIdentifier("host-reset")
             // What the system offers, so a test that gets another keyboard says which ones there were.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)
@@ -74,6 +83,12 @@ private struct ForcedKeyboardField: UIViewRepresentable {
     }
 
     private final class ForcedField: UITextField {
+        /// Focused as soon as it is on screen, so the keyboard is up without a tap.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { DispatchQueue.main.async { [weak self] in self?.becomeFirstResponder() } }
+        }
+
         override var textInputMode: UITextInputMode? {
             KeyboardTestHost.ourMode ?? super.textInputMode
         }

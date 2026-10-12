@@ -22,7 +22,7 @@ meets the language:
 - Possibly more channels later.
 
 Every channel feeds the one To Learn list (constitution III). This phase is mostly built; its
-device checklists are still open.
+some Sim checks are not automated yet.
 
 ## Phase 2: Learn
 

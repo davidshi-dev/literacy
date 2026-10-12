@@ -1,6 +1,6 @@
 # Spec 005: Language Selection (Learning & Native Language)
 
-**Status**: Implemented · not done: the Phone checks D3–D8 in `quickstart.md` are unrun, SC-001 and SC-005
+**Status**: Implemented · not done: the Sim and Unit checks D3–D8 in `quickstart.md` are not automated yet, SC-001 and SC-005
 unmeasured.
 
 The user chooses the language they are learning and the language translations are shown in. The
@@ -33,8 +33,8 @@ is offered today. Neither language is inferred from the phone's system language.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test, simulator check (Sim) or device check; **Built** = implemented, its
-Phone check still open (`quickstart.md`).
+Status: **Met** = verified by a passed test, simulator check (Sim); **Built** = implemented, its
+Sim or Unit check still open (`quickstart.md`).
 
 | ID | Requirement | Status |
 |---|---|---|

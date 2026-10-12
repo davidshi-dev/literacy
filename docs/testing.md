@@ -1,0 +1,140 @@
+# Testing
+
+Every behaviour is checked without the phone. `swift test` and `tools/test.sh all` passing is what "done" means.
+Checks that need the phone are advisory (see the end); they never gate a feature.
+
+## Commands
+
+```sh
+tools/test.sh            # = all: unit, then the simulator groups at once
+tools/test.sh unit       # LiteracyKit's tests; ~10 s
+tools/test.sh keyboard   # the keyboard's flows in the app's test host
+tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
+tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
+```
+
+Measured on the owner's Mac (10 cores): unit 10 s, whole simulator run about 3.5 min (the keyboard group and the
+capture group run on two simulators at the same time; each is about 3 min alone). Before this guide it was 4 min for
+the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
+
+## Layers, fastest first
+
+| Layer | Catches | Runs |
+|---|---|---|
+| Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
+| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
+| Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
+
+## What the phone gave us, and what stands in for it
+
+A device check exists because some OS service doesn't run in tests. Each one is put behind a protocol the code
+already depends on, and the app's DEBUG builds can swap in a stand-in (`App/Testing/UITestProfile.swift`, chosen by
+launch arguments). Screens, pipeline and collection run exactly as on the phone; only the OS service is replaced.
+
+| The phone provides | Stand-in | Launch argument | Tested in |
+|---|---|---|---|
+| Apple Translation and its language packs (not available on the simulator) | `FakeTranslator`: `installed`, `missing` (pack not downloaded), `failing` | `-uitest-translator <mode>` | capture flows; unit tests use the `PassageTranslating` fakes |
+| The list of translatable languages | `FakeCatalog` | `-uitest-catalog on` | language flows |
+| Speech and its voices | `FakeSynthesizer`: voice `present` or `absent` | `-uitest-voice <present\|absent>` | capture flows; `SpeakerTests` |
+| A screenshot from the Action button | the image a flow draws, passed as `LITERACY_DEBUG_CAPTURE`; the intent itself is called in code | environment variable | capture flows |
+| First run | forgets that setup completed | `-uitest-fresh-setup` | capture flows |
+| A phone set to Chinese | the app's own locale | `-AppleLanguages (zh-Hans)` | language flows |
+| Another app's text field | the app's keyboard test host | `-keyboard-test-host` | keyboard flows |
+| Time and size ("within 0.5 s", "no full screenshot", "no Han text in telemetry") | fake clocks and slow fakes in unit tests; a scan of the app's container after the capture flows | | unit; `tools/test.sh sim` |
+
+**Adding a service** (say, the camera): add a protocol in LiteracyKit if there isn't one, make the system
+implementation a thin adapter, add a stand-in in `UITestProfile`, and write the flow against the stand-in. The
+thin adapter is the only code no automated check reaches.
+
+## Where a new check goes
+
+1. Logic with no screen: a Swift Testing test in LiteracyKit, fakes through the initializer.
+2. A screen or a flow: a capture or language flow, with stand-ins from `UITestProfile`.
+3. Typing, touch or the keyboard process: a keyboard flow.
+4. A time budget: a unit test with a fake clock or a deliberately slow fake, asserting the work happens off the main
+   actor, is bounded and streams; best-of-three for any wall-clock number so a busy machine doesn't fail it. A flow
+   measures what the app adds against the stand-ins' fixed time ("Timing budgets" below); the phone's own numbers
+   are advisory, and the debug timings line still shows them there.
+5. Looks (Dynamic Type, hit regions, labels): `performAccessibilityAudit` on the screen at
+   `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`.
+6. Interruptions, permissions, appearance, location: `xcrun simctl privacy | ui appearance | location | push`, or
+   post the notification in a unit test (an audio interruption is a `Notification`).
+
+A check that has never failed proves little: break the behaviour once and see it fail.
+
+## How the keyboard and capture flows work
+
+- **The keyboard's host is the app itself** (`App/Testing/KeyboardTestHost.swift`, DEBUG, `-keyboard-test-host`):
+  one text field that asks for this keyboard by its input mode, a Reset button, and the field's text. Safari isn't
+  used: its start page, focus changes and relaunches failed the first tests for reasons unrelated to the keyboard.
+- **One launch per run.** `KeyboardHostTestCase` starts the app once and every test begins by pressing Reset, which
+  replaces the field with a new one (the keyboard sees another document, as in the system). A test that needs a
+  new process calls `relaunch()`. Waits are on conditions (an element, a frame that stopped moving), not sleeps.
+- **Elements have identifiers** (`typed-line`, `meaning`, `host-field`) and keys are found by label; tests tap by
+  coordinate, as a thumb would, after the keyboard finishes sliding up.
+- **The capture flows share one install and run in name order** (the list built by test02 is what later tests
+  use). `tools/test.sh` clears the list and telemetry first. Stored translations are shown without the engine, so a
+  test of a missing pack or a failing engine uses text no earlier test stored.
+- **A passage that is one dictionary word shows its gloss, not the translator's text.** Tests for translated
+  text use phrases that aren't dictionary words.
+- **A failing flow leaves evidence** in `/tmp/literacy-keyboard-shots`: `FAILED-<test>.png` and `.txt` (every element
+  on screen). Read the screenshot first.
+
+## Known limits
+
+- **Only the original "iPhone 17" simulator reliably offers the keyboard.** A clone or a new simulator often lists
+  it and never shows it, so the keyboard group always runs there and the capture group on "iPhone 17 2".
+  `tools/test.sh` prepares the first one (uninstall, install, enable the keyboard, restart: the order that makes
+  iOS offer it) only when the built app changed. With a Chinese system language iOS adds Apple's own zh-Hans
+  keyboard and ours is no longer offered, so the system language stays English.
+- **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
+  expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
+- A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
+
+## Timing budgets
+
+A spec's latency budget is checked on the simulator against what the app adds: the stand-in translator and
+synthesizer take a fixed time (30 ms per passage; 2 s of speech), a flow measures from the trigger to the screen
+state, and the stand-in's time is left out. The simulator runs on the Mac's CPU, so the number is not the phone's:
+the budget bounds the app's own work (off the main actor, bounded, streamed), which is what a regression changes.
+Relative budgets ("within 0.1 s of a build without collection", "no slower than the overlay") hold on any machine.
+Apple's engine speed and the phone's chip are not ours to test and are only advisory phone notes.
+
+## Stand-ins still to build
+
+Rows marked `Open` in the quickstarts name these. Each is a DEBUG-only launch argument (or a protocol seam with a
+recording fake in unit tests) chosen by `UITestProfile`, like the ones in the table above.
+
+| Stand-in | Used by |
+|---|---|
+| `-uitest-seed <words> <sightings>`: a store with that many entries, and `-uitest-seed-from <fixture>` for an earlier schema | 001 D15, D21; 002 D1; 004 D0; 006 R8; 007 D12; 010 D11 |
+| `-uitest-intent translate-screen`: runs the Translate Screen intent's `perform` with the drawn screen as its input | 001 D2b |
+| `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 D3, D4, D6, D14, D19 |
+| `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 D11, D9 |
+| The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 D1, D3 |
+| A haptic seam (`HapticFeedback`) with a recording fake | 004 D14, D26 |
+| `-uitest-reread changes\|delay`: the re-read returns a changed passage, optionally late | 001 D22; 008 D18, D20; 009 D19 |
+| `-uitest-no-collect`, `-uitest-collect-delay <s>` | 001 D5, D17 |
+| `-uitest-card`, `-uitest-card-expiry <s>`: start the card with the drawn screen; shorten its expiry | 009 D1–D19 |
+
+## Advisory phone notes
+
+Some things only a person with the phone can judge: how typing feels, whether a haptic is pleasant, whether a
+translation reads well, real-world recognition accuracy, speed on the phone's chip, memory in the keyboard process
+against iOS's limit. Nothing in a quickstart's table requires them: each has a Unit or Sim check for the part the
+app owns (a haptic is requested, a budget holds, a ceiling is not exceeded). What the owner saw on the phone is
+kept in brackets on the row or in `research.md`, is never reported as a result of the check, and a bug found there
+becomes a flow or a unit test that fails first.
+
+## Frameworks considered
+
+| | Verdict |
+|---|---|
+| XCUITest + `simctl` | Used. Drives the real app and the real keyboard process. |
+| `performAccessibilityAudit` (XCTest, iOS 17+) | Used for Dynamic Type, hit regions and element descriptions. |
+| Swift Testing | Used for LiteracyKit. |
+| [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) (MIT) | Not yet. Would catch layout regressions (dead space, clipped text, corner fit) in a second; needs the keyboard's SwiftUI view moved out of the extension into a package target and references recorded on a pinned simulator. The next step if layout regressions keep slipping through. |
+| `XCTHitchMetric`, `XCTMemoryMetric`, `XCTClockMetric` | Not yet. Useful for relative budgets (a scroll doesn't hitch more than last release); numbers from a Mac are not a phone's. |
+| [KeyboardExtAX](https://github.com/Nikitosina/KeyboardExtAX) | Not needed while the host sees the keyboard's elements. |
+| Maestro (YAML flows) | Not adopted: no advantage over XCUITest for a keyboard extension and a second tool to keep. |

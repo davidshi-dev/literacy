@@ -7,7 +7,7 @@ only ever 0.3 / 0.5 / 1.0 (research R1), so a size-and-isolation rule does most 
 ≤ 2-character passage ≥ 2.5× the screen's median line height, with no similar-sized neighbour and
 confidence below 1.0, is a picture (R2). Rejected passages travel with kept ones, are never
 translated or collected, show as tappable outlines in the overlay and are counted on the card.
-Per-passage numbers go into telemetry so thresholds are tuned on device.
+Per-passage numbers go into telemetry so thresholds are tuned on the reference set and backtest.
 
 **Word reports and backtest.** A word report (a new report kind, JSON, no migration) is filed from
 the word sheet or a To Learn sighting. One kit type applies the To Learn fix (remove the sighting,
@@ -75,7 +75,7 @@ are not translated again.
 | I On-device & private | ✅ Capture processing on-device (re-read crops live only in memory); telemetry is numbers only. Sent, via report delivery only (spec FR-012, FR-018): word, passage text and split, correction, note, filter numbers, language pair, and the capture's screen or the sighting's crop. Pulled reports stay in gitignored `backlog/inbox/`; `backlog.py` keeps word reports out of the committed backlog (R8). |
 | II Apple frameworks first | ✅ Vision only. Custom classifier rejected (R4). |
 | III LiteracyKit | ✅ Filter, pipeline, session, telemetry, reporter and store changes in the kit; `App/` only draws outlines and forms and forwards taps. |
-| IV Test-first | ✅ Filter, pipeline, session, reporter and re-read rule test-first; device checks in `quickstart.md`. |
+| IV Test-first | ✅ Filter, pipeline, session, reporter and re-read rule test-first; Sim and Mac checks in `quickstart.md`. |
 | V Simplicity | ✅ One filter type, one session method, one reporter; the backtest lives in the test target. One joiner, no new passage type or setting. |
 | VI Fewest Taps | ✅ A paragraph is one tap target and one word sheet entry instead of several. |
 
@@ -116,4 +116,4 @@ tools/backlog.py                       skips kind "word"
 - SC-001 and SC-002 can't be measured until the owner adds reference screenshots (R3).
 - SC-012 needs misread cases that have a full screen; only word reports filed from a capture
   qualify, so the backtest may show 0 gained until more arrive.
-- Starting thresholds come from one synthetic screen; tuning on device is expected to change them.
+- Starting thresholds come from one synthetic screen; tuning on the reference set is expected to change them.

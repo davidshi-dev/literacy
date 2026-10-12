@@ -2,54 +2,27 @@ import ObjectiveC
 import XCTest
 
 /// SC-013 on the simulator: a burst of 100 keys, and two fingers at once, reach the keyboard's composition
-/// complete. Needs the Chinese (Simplified) keyboard enabled in the simulator (`defaults write .GlobalPreferences
-/// AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji" "com.davidshi.literacy.keyboard"`,
-/// with the app installed by `simctl install`, then a reboot). Drives Safari's address field.
-
-@MainActor
-final class KeyboardTypingUITests: XCTestCase {
-    var safari: XCUIApplication!
-
-    override func setUp() {
-        continueAfterFailure = false
-        safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        safari.launch()
-        let url = safari.textFields.firstMatch
-        _ = url.waitForExistence(timeout: 10)
-        url.tap()
-        let hint = safari.staticTexts["Hold space to search by meaning"]
-        for _ in 0..<4 where !hint.waitForExistence(timeout: 5) {
-            // The system keyboard's globe is "Emoji" until a second keyboard is enabled.
-            let globe = safari.buttons.matching(NSPredicate(format: "label IN {'Next keyboard', 'Emoji'}")).firstMatch
-            if globe.exists { globe.tap() }
-        }
-        XCTAssertTrue(hint.exists, "the Literacy keyboard is showing")
-        // Let it finish sliding up before any key's position is read.
-        var last = CGRect.zero
-        for _ in 0..<60 {
-            Thread.sleep(forTimeInterval: 0.3)
-            let frame = hint.frame
-            if frame == last, frame.maxY < safari.frame.height { break }
-            last = frame
-        }
+/// complete. Runs in the app's keyboard test host like the other flows (`KeyboardHostTestCase`).
+final class KeyboardTouchUITests: KeyboardHostTestCase {
+    /// What the bar shows as typed, as letters only (the bar spaces the syllables).
+    private var typed: String {
+        id("typed-line").label.filter(\.isLetter)
     }
 
-    func centre(of letter: String) -> XCUICoordinate {
-        let frame = safari.staticTexts[letter].frame
-        return safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
-    }
-
+    /// 100 keys 30 ms apart, sent as one gesture: faster than the driver can tap, as a burst of typing is.
     func testBurst() throws {
         let letters = Array("qwertyuiopasdfghjklzxcvbnm")
-        let spots = Dictionary(uniqueKeysWithValues: letters.map { ($0, centre(of: String($0))) })
+        let spots = Dictionary(uniqueKeysWithValues: letters.map { ($0, point(of: String($0))) })
         var expected = ""
+        var fingers: [(point: CGPoint, down: TimeInterval, up: TimeInterval)] = []
         for index in 0..<100 {
             let letter = letters[(index * 7) % letters.count]
             expected.append(letter)
-            spots[letter]!.tap()
+            fingers.append((spots[letter]!, Double(index) * 0.03, Double(index) * 0.03 + 0.015))
         }
-        XCTAssertTrue(safari.staticTexts[expected].waitForExistence(timeout: 5),
-                      "all 100 keys, in order: \(expected)")
+        try touch(fingers)
+        waitFor(id("typed-line"), "something was typed")
+        XCTAssertEqual(typed, expected, "all 100 keys, in order")
     }
 
     /// Two fingers on the glass at once, which XCUITest's public API can't send: each finger is
@@ -83,11 +56,6 @@ final class KeyboardTypingUITests: XCTestCase {
         wait(for: [done], timeout: 10)
     }
 
-    func point(of letter: String) -> CGPoint {
-        let frame = safari.staticTexts[letter].frame
-        return CGPoint(x: frame.midX, y: frame.midY)
-    }
-
     /// Two thumbs land together and the second lifts first: every key is entered once, with none lost or
     /// doubled. Which of two fingers that land in the same instant is first is up to the driver, so the
     /// order inside a pair is not checked here; landing order is covered by `KeyHitTesterTests` and
@@ -99,13 +67,12 @@ final class KeyboardTypingUITests: XCTestCase {
         for pair in stride(from: 0, to: letters.count, by: 2) {
             try touch([(points[letters[pair]]!, 0, 0.14), (points[letters[pair + 1]]!, 0, 0.08)])
         }
-        let composed = safari.staticTexts.matching(NSPredicate(format: "label MATCHES '[a-z]{6,}'")).firstMatch
-        XCTAssertTrue(composed.waitForExistence(timeout: 5), "something was typed")
-        let typed = Array(composed.label)
-        XCTAssertEqual(typed.count, letters.count, "no key lost or doubled: \(composed.label)")
+        waitFor(id("typed-line"), "something was typed")
+        let composed = Array(typed)
+        XCTAssertEqual(composed.count, letters.count, "no key lost or doubled: \(typed)")
         for pair in stride(from: 0, to: letters.count, by: 2) {
-            XCTAssertEqual(Set(typed[pair...pair + 1]), Set(letters[pair...pair + 1].map { Character($0) }),
-                           "pair \(pair / 2) in order of the pairs: \(composed.label)")
+            XCTAssertEqual(Set(composed[pair...pair + 1]), Set(letters[pair...pair + 1].map { Character($0) }),
+                           "pair \(pair / 2) in order of the pairs: \(typed)")
         }
     }
 }

@@ -1,8 +1,7 @@
 # Spec 006: Error and Feature Reports
 
 **Status**: Approved. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
-their device check. FR-005 (both images and the text, always attached) and FR-014 are built; device
-checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
+the owner's phone check (R1, R2, R4; Sim versions not automated yet). FR-005 (both images and the text, always attached) and FR-014 are built; Sim checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
 server spec. FR-015 and SC-008 are planned (owner-approved, not built).
 **Depends on**: 007-telemetry-logging (telemetry attached to a report).
 

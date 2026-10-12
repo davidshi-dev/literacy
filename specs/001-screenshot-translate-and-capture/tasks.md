@@ -2,7 +2,7 @@
 
 The earlier implementation is done and tested. What remains is verification, one gap and the translation-speed work.
 
-- [ ] T001 ⚑ Run the device checklist D1–D13 in `quickstart.md`; record results there and in the spec's Status column
+- [ ] T001 Automate the open Sim and Unit rows of D1–D13 in `quickstart.md` (D1b, D2b, D5, D5b, D13); record results there and in the spec's Status column
 - [ ] T002 ⚑ Collect 20 reference screenshots with the owner and run `ReferenceSetTests` (SC-002, SC-004); tune paragraph grouping if under target
 - [ ] T003 SC-001, SC-014: translation speed. Built by T005–T012; tick it only after T013 passes.
 
@@ -16,7 +16,7 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] T010 Add `LocalTranslations`, a `PassageTranslating` wrapper in `Translation/`, taking the store lookup and `gloss`; use it in `CapturePipeline` for `updates` and `retranslate`, and pass the store when `AppServices` builds the pipeline.
 - [x] T011 FR-043: `CapturePipeline.updates` starts `translator.warmUp()` beside the availability check, and `AppleTranslator` becomes a class with one shared session (plan.md), and `AppServices` keeps one `CapturePipeline`, rebuilt on a language change. Add an `engine` telemetry step (ready time) in `Telemetry/TelemetryEvent.swift`; `AppServices.pipeline` must not build a new translator per read.
 - [x] T012 Delete what this leaves unused (a warm-up nobody reaches, a duplicate session) and run `swift test`.
-- [ ] T013 ⚑ Device check D5b on a release build (`quickstart.md`); record the times in `research.md` R4b. If SC-001 or SC-014 fails, report the numbers and decide with the owner.
+- [ ] T013 Sim check D5b (`quickstart.md`): the repeat, single-word and cold timings against the stand-in translator's fixed latency; record the numbers in `research.md` R4b. If SC-001 or SC-014 fails, report the numbers and decide with the owner.
 
 **Speed, scale and upkeep** (FR-045–FR-067, SC-015–SC-021; measure with debug mode's timings and a 10,000-word test list). Tests first in `Packages/LiteracyKit/Tests/LiteracyKitTests` where the kit holds the logic.
 
@@ -35,5 +35,5 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] T026 FR-062: store a sighting's reading when collected or first derived; remove `EntryDetailView.derivedReading`'s per-redraw segmentation.
 - [x] T027 FR-065, SC-021: replace the 400 ms sleeps in `EntryDetailView` (delete and word-report paths) by snapshotting the values the screen needs and acting after the screen has left; test with 50 rapid deletes.
 - [x] T028 FR-066: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
-- [ ] T029 SC-017: measure UI-thread stalls on the phone (Instruments hangs) with a 70-passage capture and a 10,000-word list, record in `research.md`; fix what exceeds 100 ms.
-- [ ] T030 ⚑ Run device checks D14–D23 in `quickstart.md`; record results. Never mark one passed without running it.
+- [ ] T029 SC-017: measure UI-thread stalls on the simulator (hang detection, XCTHitchMetric) with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms.
+- [ ] T030 Write and run the Sim and Unit checks D14–D23 in `quickstart.md`; record results. Never mark one passed without running it.

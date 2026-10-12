@@ -1,0 +1,221 @@
+#!/bin/sh
+# One entry point for every automated check. Nothing here needs the phone (docs/testing.md).
+#
+#     tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]
+#
+#   unit      LiteracyKit's tests (swift test), a few seconds
+#   keyboard  the keyboard's flows in the app's test host on the simulator
+#   sim       the capture, list, speech and language flows on the simulator, then the stored-image and
+#             telemetry scans of the app's container
+#   all       unit, then every simulator group at once (the default)
+#
+# The keyboard classes run on "iPhone 17" and the capture classes at the same time on "iPhone 17 2" (SIM_NAME
+# changes the base name); each is created on first use. The keyboard simulator's setup (uninstall, install,
+# enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
+# Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build
+WHAT="${1:-all}"
+ONLY="${2:-}"
+NAME="${SIM_NAME:-iPhone 17}"
+BUNDLE=com.davidshi.literacy
+status=0
+START=$(date +%s)
+elapsed() { echo $(( $(date +%s) - START )); }
+
+unit() {
+  echo "== unit"
+  if (cd Packages/LiteracyKit && swift test > ../../build/unit-tests.log 2>&1); then
+    grep -E "Test run with" build/unit-tests.log | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
+    echo "unit PASSED ($(elapsed) s)"
+  else
+    grep -E "error:|failed|Fatal" build/unit-tests.log | grep -v "CoreData:" | tail -15
+    echo "unit FAILED (full log: build/unit-tests.log)"; status=1
+  fi
+}
+
+# The simulator called $1, created on first use.
+simulator_id() {
+  id=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+  if [ -z "$id" ]; then
+    runtime=$(xcrun simctl list runtimes available | grep -E "^iOS 26" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*)$/\1/')
+    id=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+    echo "created simulator $1 ($id)" >&2
+  fi
+  echo "$id"
+}
+
+# Enables the keyboard in simulator $1, which needs the app installed before a restart. English only: with a
+# Chinese language set iOS adds Apple's own zh-Hans keyboard and ours is not offered. Skipped when the built
+# app is the one the simulator was prepared with.
+prepare() {
+  app=build/Build/Products/Debug-iphonesimulator/Literacy.app
+  stamp="build/.sim-$1"
+  now=$(find "$app" -type f -exec md5 -q {} + | sort | md5 -q)
+  booted=$(xcrun simctl list devices | grep -F "$1" | grep -c Booted || true)
+  if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$now" ] && [ "$booted" -gt 0 ]; then
+    return
+  fi
+  xcrun simctl boot "$1" 2>/dev/null || true
+  xcrun simctl bootstatus "$1" -b >/dev/null
+  xcrun simctl uninstall "$1" "$BUNDLE" 2>/dev/null || true
+  xcrun simctl install "$1" "$app"
+  xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleKeyboards -array \
+    "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji" "com.davidshi.literacy.keyboard"
+  xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLanguages -array en-US
+  xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLocale -string en_US
+  xcrun simctl shutdown "$1"
+  xcrun simctl boot "$1"
+  xcrun simctl bootstatus "$1" -b >/dev/null
+  pkill -f 'Literacy[K]eyboard' 2>/dev/null || true   # the old keyboard process otherwise keeps running stale code
+  sleep 1
+  echo "$now" > "$stamp"
+}
+
+# xcodebuild shuts a simulator down after a run; looking inside an install needs it booted.
+boot() {
+  xcrun simctl boot "$1" 2>/dev/null || true
+  xcrun simctl bootstatus "$1" -b >/dev/null
+}
+
+# The capture flows start from an empty list and no telemetry; the install itself is kept.
+wipe_data() {
+  boot "$1"
+  xcrun simctl terminate "$1" "$BUNDLE" 2>/dev/null || true
+  for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
+    find "$dir" -name 'Vocabulary.store*' -delete 2>/dev/null || true
+  done
+  data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
+  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry"
+  return 0
+}
+
+# The keyboard ranks what the user chose before first, and keeps that between runs; every run starts without it.
+forget_learned_choices() {
+  boot "$1"
+  pkill -f 'Literacy[K]eyboard' 2>/dev/null || true   # the engine is opened once per process
+  for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
+    rm -rf "$dir/rime/user"
+  done
+}
+
+# After the capture flows: no full screenshot is stored, and no captured text is in telemetry.
+scan_container() {
+  boot "$1"
+  data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data) || { echo "the app's container was not found"; return 1; }
+  groups=$(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true)
+  rc=0
+  # shellcheck disable=SC2086
+  tools/check_stored_images.py "$data" $groups || rc=1
+  telemetry="$data/Documents/Telemetry"
+  events=$(find "$telemetry" -name '*.event.json' 2>/dev/null | wc -l | tr -d ' ')
+  none=$(grep -l noLearnableText "$telemetry"/*.event.json 2>/dev/null | wc -l | tr -d ' ')
+  text=$(grep -lP '[\x{4e00}-\x{9fff}]' "$telemetry"/*.json 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$events" -gt 0 ] && [ "$none" -gt 0 ] && [ "$text" -eq 0 ]; then
+    echo "telemetry PASSED: $events events, $none for a screen with no text, no captured text stored"
+  else
+    echo "telemetry FAILED: $events events, $none no-text events, $text files with captured text"; rc=1
+  fi
+  return $rc
+}
+
+# One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...".
+# Writes build/group-TAG.status (0 or 1); every line it prints starts with [TAG].
+group() {
+  tag=$1; simname=$2; classes=$3
+  names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
+  sim=$(simulator_id "$simname")
+  # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
+  # or a new one (a keyboard that is listed there often never appears).
+  case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*) wipe_data "$sim" ;; esac
+  only=""
+  for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
+  log=build/ui-$tag.log
+  : > "$log"
+  # A run never hangs: XCTest cuts a test off after 90 s, this loop the whole group after the deadline, and
+  # xcodebuild is stopped 15 s after it prints its last line.
+  deadline=900
+  case "$ONLY" in */*) deadline=180 ;; esac
+  rm -rf "build/ui-$tag.xcresult"
+  # shellcheck disable=SC2086
+  xcodebuild test-without-building -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
+    $only -resultBundlePath "build/ui-$tag.xcresult" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 90 \
+    > "$log" 2>&1 &
+  pid=$!
+  t0=$(date +%s); seen=0; done_at=0; ok=0
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1
+    grep -E "Test Case .*(passed|failed)" "$log" \
+      | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' (passed|failed) \((.*) seconds\)\./[$tag]  \3  \1.\2 (\4 s)/" \
+      | sed -n "$((seen + 1)),\$p" > "build/.new-$tag"
+    seen=$((seen + $(wc -l < "build/.new-$tag"))); cat "build/.new-$tag"
+    now=$(date +%s)
+    if grep -qE "Test Suite '(Selected tests|All tests)' (passed|failed)" "$log"; then
+      [ "$done_at" -eq 0 ] && done_at=$now
+      if [ $((now - done_at)) -ge 15 ]; then
+        echo "[$tag] xcodebuild did not exit after the tests finished; stopping it"
+        pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null; break
+      fi
+    fi
+    if [ $((now - t0)) -ge "$deadline" ]; then
+      echo "[$tag] TIMED OUT after ${deadline}s; stopping xcodebuild" >&2
+      pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null; sleep 3; kill -KILL "$pid" 2>/dev/null
+      break
+    fi
+  done
+  wait "$pid" 2>/dev/null || true
+  grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
+  grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
+  rc=$((1 - ok))
+  case " $names " in *" CaptureFlowsUITests "*)
+    case "$ONLY" in */*) ;; *)
+      scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
+      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
+    esac ;;
+  esac
+  echo "$rc" > "build/group-$tag.status"
+  echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
+}
+
+# Builds once, then runs the groups at the same time, each on its own simulator.
+ui() {
+  echo "== simulator"
+  xcodegen generate >/dev/null
+  xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+    -only-testing:LiteracyUITests > build/test-build.log 2>&1 || { grep -E "error:" build/test-build.log | sort -u | head -10; status=1; return; }
+  rm -f build/group-*.status
+  rm -rf /tmp/literacy-keyboard-shots
+  if [ -n "$ONLY" ]; then
+    case "$ONLY" in Keyboard*) group one "$NAME" "$ONLY" ;; *) group one "$NAME 2" "$ONLY" ;; esac
+  else
+    # An explicit class/test: one group. Otherwise the groups below, longest first. The shared launch of the
+    # keyboard flows is per simulator, so keyboard classes can't share one.
+    case "$WHAT" in
+      keyboard) group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
+      sim)      group capture "$NAME 2" "CaptureFlowsUITests LanguagesUITests" ;;
+      *)        group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests" &
+                group capture "$NAME 2" "CaptureFlowsUITests" & ;;
+    esac
+    wait
+  fi
+  ran=0
+  for f in build/group-*.status; do
+    [ -e "$f" ] || continue
+    ran=1
+    [ "$(cat "$f")" = 0 ] || status=1
+  done
+  [ "$ran" -eq 1 ] || status=1
+  echo "simulator $([ $status -eq 0 ] && echo PASSED || echo FAILED) ($(elapsed) s)"
+}
+
+case "$WHAT" in
+  unit) unit ;;
+  keyboard|sim) ui ;;
+  all) unit; ui ;;
+  *) echo "usage: tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]" >&2; exit 2 ;;
+esac
+echo "$([ $status -eq 0 ] && echo ALL PASSED || echo FAILED) in $(elapsed) s"
+exit $status

@@ -81,7 +81,7 @@ private struct NativeLanguagePicker: View {
         .navigationTitle("My language")
         .task {
             options = await NativeLanguageOptions.load(learning: languages.language.locale,
-                                                       catalog: SystemTranslationCatalog())
+                                                       catalog: AppServices.catalog)
         }
     }
 }
