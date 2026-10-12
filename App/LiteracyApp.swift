@@ -109,6 +109,11 @@ struct RootView: View {
             }
         case .camera:
             CameraView(model: camera, onClose: { router.close() })
+                .task {
+                    guard router.autoShutter else { return }
+                    guard let data = await camera.captureWhenSteady() else { return }
+                    router.present(imageData: data, origin: .viewing, mode: "camera")
+                }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
             ToLearnListView(services: services, captureWords: router.listWords)

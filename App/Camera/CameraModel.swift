@@ -65,6 +65,25 @@ final class CameraModel: NSObject {
         }
     }
 
+    /// Takes the photo by itself once the camera is running and has stopped hunting for focus and exposure,
+    /// or after `steadyDeadline` regardless (FR-019). Nil if the camera never starts or fails.
+    func captureWhenSteady() async -> Data? {
+        let clock = ContinuousClock()
+        let begun = clock.now
+        while !Task.isCancelled, clock.now - begun < Self.steadyDeadline {
+            if access == .denied { return nil }
+            let settled = clock.now - begun >= Self.steadyMinimum
+            if settled, session.isRunning, let device, !device.isAdjustingFocus, !device.isAdjustingExposure { break }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        guard !Task.isCancelled, access == .allowed else { return nil }
+        return await capture()
+    }
+
+    /// Long enough for exposure to settle after the preview starts; the most the owner waits for focus.
+    private static let steadyMinimum = Duration.milliseconds(400)
+    private static let steadyDeadline = Duration.seconds(3)
+
     private func configure() -> Bool {
         // A device with several lenses switches between them as the zoom changes, so close text can use the wide one.
         guard let device = [AVCaptureDevice.DeviceType.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera,
