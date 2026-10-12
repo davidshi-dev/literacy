@@ -24,6 +24,8 @@ public final class TypingSession: InputMode {
     @ObservationIgnored private var waiting = ""
     /// The letters of a composition the decoder gave no candidate for; they are the only candidate.
     @ObservationIgnored private var rawFallback = false
+    /// For each item in the bar, the decoder's index of that candidate (some are left out, FR-041).
+    @ObservationIgnored private var decoderIndexes: [Int] = []
     /// What is known of a candidate: how it is read and what it means (found off the main thread).
     private struct Detail: Sendable {
         var reading: String?
@@ -132,7 +134,7 @@ public final class TypingSession: InputMode {
             return letters
         }
         guard let decoder else { return "" }
-        let state = decoder.choose(index)
+        let state = decoder.choose(decoderIndexes.indices.contains(index) ? decoderIndexes[index] : index)
         apply(state)
         return state.committed ?? item.text
     }
@@ -146,6 +148,7 @@ public final class TypingSession: InputMode {
         composition = ""
         items = []
         rawFallback = false
+        decoderIndexes = []
     }
 
     // MARK: State
@@ -170,11 +173,21 @@ public final class TypingSession: InputMode {
         composition = state.preedit
         rawFallback = !composition.isEmpty && state.candidates.isEmpty
         if rawFallback {
+            decoderIndexes = []
             items = [BarItem(text: rawLetters, reading: nil, gloss: nil, definitions: [], familiarity: nil)]
         } else {
-            items = state.candidates.map(item(for:))
+            decoderIndexes = Self.shown(state.candidates, preedit: state.preedit)
+            items = decoderIndexes.map { item(for: state.candidates[$0]) }
         }
         showDetails()
+    }
+
+    /// The candidates to show, by index (FR-041): with two or more syllables a single character is left out
+    /// as long as a longer candidate exists.
+    private static func shown(_ candidates: [String], preedit: String) -> [Int] {
+        let syllables = preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).count
+        guard syllables >= 2, candidates.contains(where: { $0.count > 1 }) else { return Array(candidates.indices) }
+        return candidates.indices.filter { candidates[$0].count > 1 }
     }
 
     private func item(for text: String) -> BarItem {

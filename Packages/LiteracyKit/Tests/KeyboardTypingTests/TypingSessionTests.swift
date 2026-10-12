@@ -9,11 +9,13 @@ import LiteracyKit
 final class FakeDecoder: ReadingDecoding, @unchecked Sendable {
     var candidates: [String: [String]] = [:]
     var covers: [String: Int] = [:]
+    /// The preedit a real decoder shows for letters, with syllables split; the letters themselves when absent.
+    var preedits: [String: String] = [:]
     private(set) var letters = ""
     private(set) var calls: [String] = []
 
     private func state(committed: String? = nil) -> DecodedState {
-        DecodedState(preedit: letters, candidates: candidates[letters] ?? [], committed: committed)
+        DecodedState(preedit: preedits[letters] ?? letters, candidates: candidates[letters] ?? [], committed: committed)
     }
 
     func type(_ text: String) -> DecodedState {
@@ -95,6 +97,40 @@ struct TypingSessionTests {
         session.type("n")
         session.type("i")
         #expect(session.composition == "ni")
+        #expect(session.items.map(\.text) == ["你", "泥"])
+    }
+
+    // FR-041, SC-022: with two or more syllables a single character is left out while a longer candidate exists.
+
+    @Test func singleCharactersAreLeftOutOfAMultiSyllableInput() {
+        decoder.candidates["nizhezhou"] = ["你这周", "你这走", "你", "呢"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        "nizhezhou".forEach { session.type(String($0)) }
+        #expect(session.items.map(\.text) == ["你这周", "你这走"])
+    }
+
+    @Test func choosingAfterTheFilterInsertsTheItemTappedNotTheOneAtItsPosition() throws {
+        decoder.candidates["nizhezhou"] = ["你", "你这周", "你这走"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        "nizhezhou".forEach { session.type(String($0)) }
+        let item = try #require(session.items.first { $0.text == "你这走" })
+        #expect(session.choose(item) == "你这走")
+        #expect(decoder.calls.last == "choose 2")
+    }
+
+    @Test func singleCharactersStayWhenNothingLongerBeginsTheInput() {
+        decoder.candidates["nizhe"] = ["你", "呢"]
+        decoder.preedits["nizhe"] = "ni zhe"
+        let session = session()
+        "nizhe".forEach { session.type(String($0)) }
+        #expect(session.items.map(\.text) == ["你", "呢"])
+    }
+
+    @Test func singleCharactersStayForOneSyllable() {
+        let session = session()
+        session.type("n"); session.type("i")
         #expect(session.items.map(\.text) == ["你", "泥"])
     }
 

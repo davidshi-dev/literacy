@@ -43,5 +43,15 @@ extension RimeSuites {
         print("SC-016 words top 5: \(Int((rate * 100).rounded()))% (\(misses.count) misses)\n" + misses.joined(separator: "\n"))
         #expect(rate >= 0.95)
     }
+    /// SC-021: everyday phrases, held out from tuning, are first for 70% and in the top 3 for 90%.
+    @Test func conversationalPhrasesAreFirstAndInTheTopThree() throws {
+        let (first, firstMisses) = try rate("phrases", top: 1)
+        let (three, threeMisses) = try rate("phrases", top: 3)
+        print("SC-021 phrases top 1: \(Int((first * 100).rounded()))%, top 3: \(Int((three * 100).rounded()))%\n"
+            + firstMisses.joined(separator: "\n"))
+        #expect(three >= 0.9)
+        #expect(first >= 0.7)
+        #expect(threeMisses.count <= firstMisses.count)
+    }
 }
 }

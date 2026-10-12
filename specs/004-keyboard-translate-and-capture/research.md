@@ -124,3 +124,7 @@ common input ("nihao" offers 你好 first).
 Levers, in order of cost: the single-character filter (code only); `max_sentences` and a conversational
 grammar corpus (data rebuild, memory and licence check). Apple's keyboard behaviour is the owner's
 report, not measured here: D30 is where it is compared.
+Starting numbers on `phrases.tsv` (100 phrases, held out): first 66%, top 3 83% (targets 70% and 90%).
+Misses are mostly near-homophone context errors (我快到了 → 我会到了, 请开快一点 → 请开会一点), plus a few
+spellings that are both right (你在干嘛 / 你在干吗).
+
