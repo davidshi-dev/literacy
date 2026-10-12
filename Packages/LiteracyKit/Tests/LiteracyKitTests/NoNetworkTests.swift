@@ -12,7 +12,7 @@ struct NoNetworkTests {
         let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var hits: [String] = []
-        for folder in ["App", "Keyboard", "Packages/LiteracyKit/Sources"] {
+        for folder in ["App", "Keyboard", "Share", "Packages/LiteracyKit/Sources"] {
             let root = repo.appending(path: folder)
             var scanned = 0
             let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))

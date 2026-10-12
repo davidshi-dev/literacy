@@ -43,13 +43,13 @@ images and PDF pages are Viewing; shared text and links are Reading.
   camera; with it open the same button shows a shutter and one tap takes the photo.
 - **FR-014**: A taken photo opens its translated view automatically, over the photo.
 - **FR-015**: The camera has a close control that leaves without taking a photo; closing the
-  camera or the translated view returns to the To Learn screen.
+  camera returns to the To Learn screen, and closing the translated view of a taken photo returns to the camera, ready for the next photo.
 - **FR-020**: The camera zooms by pinching, and shows the zoom level while it is not 1×.
 - **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
   refocuses where the user taps, showing where.
 - **FR-004**: Setup explains the camera, how to open it from a capture trigger and, once it exists, sharing.
-- **FR-019**: A capture trigger outside the app opens the app on the camera, ready for the shutter,
-  whatever the app was showing.
+- **FR-019**: A capture trigger outside the app opens the app on the camera, which counts down 3, 2, 1 on screen and then takes the photo by itself,
+  whatever the app was showing, and then shows its translated view.
 - **FR-005**: Photos are recognized upright however the device was held.
 - **FR-006**: The app appears in the share sheet of Photos and of any other app that shares
   images, PDFs, text or links, and shows the translated view there.
@@ -74,7 +74,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
 - **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
 - **SC-002**: 100% of a photo's, PDF page's or shared text's recognized dictionary words are collected with no further taps.
 - **SC-003**: From the To Learn screen, capturing a sign takes 2 taps of the photo button; from a
-  capture trigger, 1 tap (the shutter).
+  capture trigger, no taps.
 - **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
   learning language.
 - **SC-005**: Storage holds no full photo or page after any Viewing capture.
@@ -89,7 +89,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
 
 ## Platform Notes (iOS)
 
-- Capture trigger: an "Open Camera" App Intent, offered as a Shortcut that can be put on the Action button.
+- Capture trigger: a "Translate Photo" App Intent (a system limitation: a Shortcut cannot use the camera without the app on screen), offered as a Shortcut that can be put on the Action button.
 - Share sheet: a share extension (needs the paid Apple Developer membership and an App Group, so the extension can reach the
   To Learn list, dictionary and translation data); memory ceiling
   ~120 MB with the dictionary and translation model loaded. Safari can supply a page's text to the

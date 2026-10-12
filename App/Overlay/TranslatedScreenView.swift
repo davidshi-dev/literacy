@@ -23,16 +23,19 @@ struct TranslatedScreenView: View {
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
-    init(capture: CaptureRouter.Capture, services: AppServices, onClose: @escaping () -> Void,
-         onShowNew: @escaping ([String]) -> Void) {
+    /// Reports go to the owner from the app; the share extension has no way to deliver them.
+    private let reports: Bool
+
+    init(session: CaptureSession, receivedAt: ContinuousClock.Instant, mode: String, services: AppServices,
+         reports: Bool = true, onClose: @escaping () -> Void, onShowNew: @escaping ([String]) -> Void) {
         self.services = services
         self.onClose = onClose
         self.onShowNew = onShowNew
-        model = capture.session
-        receivedAt = capture.receivedAt
-        mode = capture.mode
+        self.reports = reports
+        model = session
+        self.receivedAt = receivedAt
+        self.mode = mode
     }
-
 
     var body: some View {
         NavigationStack {
@@ -62,8 +65,10 @@ struct TranslatedScreenView: View {
                             showOriginal.toggle()
                         }
                     }
-                    ToolbarItem(placement: .primaryAction) {
-                        ReportButton(screen: "Translated screen", capture: model)
+                    if reports {
+                        ToolbarItem(placement: .primaryAction) {
+                            ReportButton(screen: "Translated screen", capture: model)
+                        }
                     }
                 }
         }
@@ -82,7 +87,8 @@ struct TranslatedScreenView: View {
             withAnimation { showSummary = false }
         }
         .sheet(item: $selected) { passage in
-            WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView)
+            WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView,
+                          reports: reports)
                 .presentationDetents([.medium, .large])
         }
     }
