@@ -1,8 +1,7 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
-collection rules), 005-language-selection; sharing (US2) also needs the list in shared storage
-(004-keyboard-translate-and-capture FR-020).
+**Status**: Approved · camera, bottom bar, zoom/focus and the Open Camera Shortcut (US1) built and tried on the phone; the share extension (US2) is not built; the checks in `quickstart.md` other than D2 and D7 are open. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
+collection rules), 005-language-selection, 004-keyboard-translate-and-capture FR-020 (the list in shared storage, for sharing).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
