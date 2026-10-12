@@ -135,12 +135,15 @@ list, so those two numbers are no longer held out. Top 3 stays under 90%: of the
 sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
 leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
-**R23 Resize on appearance (T090).** On the simulator the app (host) is told one keyboard height on 11 of 11
-appearances, three after a relaunch, so the resize seen on the phone is not reproduced there. Inside the
-extension the view is laid out at 874, 444 and then 249 pt before it settles, even while in a window; making the
-view 249 pt tall from `loadView` with an intrinsic height did not change that and was removed. What the
-user sees depends on how the system presents it, which the simulator doesn't show. Next step if it recurs on
-the phone: record `keyboardWillChangeFrame` heights with the host debug line on the phone itself.
+**R23 Resize on appearance (T090).** On iOS 26.5 the host (app) is told one keyboard height each time. On
+iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
+60-80 ms apart on the simulator; later appearances in the same session report only 324. The system
+keyboard in the same host reports exactly the same sequence, so it is the OS, not our keyboard, and it is
+what the owner's "resizes before its final size" most likely is on a phone running iOS 27 (not confirmed
+there; a cold extension process may make the 75 pt step longer). Declaring the height earlier
+(`preferredContentSize` in `loadView`, an intrinsic-height input view) changed nothing and was removed.
+Inside the extension the view is also laid out at 874, 444 then 249 pt before it settles; that is not
+visible to the host.
 
 **R24 Bubble above the keyboard (T091).** Spike on the simulator (iOS 26.5): the keyboard view was made 24 pt
 taller with a transparent root (`.default` input view style) and the system backdrop laid under the bar and

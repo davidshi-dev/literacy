@@ -89,7 +89,8 @@ private struct ForcedKeyboardField: UIViewRepresentable {
 
     private final class ForcedField: UITextField {
         override var textInputMode: UITextInputMode? {
-            KeyboardTestHost.ourMode ?? super.textInputMode
+            // `-system-keyboard` asks for the system's own, to compare the heights the host is told (FR-056).
+            CommandLine.arguments.contains("-system-keyboard") ? super.textInputMode : (KeyboardTestHost.ourMode ?? super.textInputMode)
         }
     }
 }

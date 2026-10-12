@@ -30,11 +30,13 @@ xcrun simctl bootstatus "$SIM" -b >/dev/null
 # Every run: uninstall, install, enable the keyboard, restart the simulator. That is the order that makes iOS
 # offer the keyboard (it only does after it has seen the app at boot, and an install over the old one does not
 # register the extension again), and the restart also ends the old keyboard process. English only: with a
-# Chinese language set, iOS adds Apple's own zh-Hans keyboard and ours is not offered.
+# Chinese language set, iOS adds Apple's own zh-Hans keyboard and ours is not offered. iOS 27 also needs
+# AppleKeyboardsExpanded, or it never offers the extension to the host.
 xcrun simctl uninstall "$SIM" "$BUNDLE" 2>/dev/null || true
 xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/Literacy.app
 xcrun simctl spawn "$SIM" defaults write .GlobalPreferences AppleKeyboards -array \
   "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji" "com.davidshi.literacy.keyboard"
+xcrun simctl spawn "$SIM" defaults write .GlobalPreferences AppleKeyboardsExpanded -bool true
 xcrun simctl spawn "$SIM" defaults write .GlobalPreferences AppleLanguages -array en-US
 xcrun simctl spawn "$SIM" defaults write .GlobalPreferences AppleLocale -string en_US
 xcrun simctl shutdown "$SIM"
