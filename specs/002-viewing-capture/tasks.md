@@ -6,12 +6,12 @@ Device checks D1–D20 are in `quickstart.md`.
 ## Phase 1: Setup
 
 - [x] T001 Make the worktree: `git worktree add .worktrees/002-viewing-capture -b 002-viewing-capture`; symlink the gitignored build files from the main checkout (`git status --ignored`); run `swift test`, `xcodegen generate` and the `xcodebuild` build there before changing anything
-- [ ] T002 Blocked until `004-keyboard-translate-and-capture` is merged to main (its migration must ship with the App Group entitlement, or the list would appear empty). Then rebase this branch onto main, so the entitlement, `StoreMigration` and `VocabularyStore.groupStoreURL` come from 004
+- [X] T002 Blocked until `004-keyboard-translate-and-capture` is merged to main (its migration must ship with the App Group entitlement, or the list would appear empty). Then rebase this branch onto main, so the entitlement, `StoreMigration` and `VocabularyStore.groupStoreURL` come from 004
 - [ ] T003 Amend `.specify/memory/constitution.md` (owner approves; Sync Impact Report, next version after 004's 4.3.0): principle I keeps passages and crops from photos and shared content, not only screens, and full photos and PDF pages live in memory only like screenshots; principle V lists Viewing as a channel
 
 ## Phase 2: Foundation (blocks both stories)
 
-- [ ] T004 After the rebase: a test that the share extension's store opener returns nothing when no group store file exists (it never creates one), then that opener beside `StoreMigration` in `Packages/LiteracyKit/Sources/LiteracyKit/Vocabulary/`; superseded work on a private-store move was dropped because 004 already has a verified move that also carries the crops folder
+- [X] T004 After the rebase: a test that the share extension's store opener returns nothing when no group store file exists (it never creates one), then that opener beside `StoreMigration` in `Packages/LiteracyKit/Sources/LiteracyKit/Vocabulary/`; superseded work on a private-store move was dropped because 004 already has a verified move that also carries the crops folder
 - [x] T005 [P] `CaptureOriginTests` (titles Reading / Writing / Viewing; `screenshot` and `keyboard` raw values unchanged) then `CaptureOrigin.viewing`, `title`, `symbol` in `Vocabulary/VocabModels.swift`; use them in `App/ToLearn/EntryDetailView.swift` in place of the keyboard ternaries
 - [x] T006 [P] `UprightImageTests` (orientations 3 and 6 come out upright; long side capped at 3072 px; smaller images untouched; unreadable data → nil) then `Imaging/UprightImage.swift`; use it in `CaptureRouter.present(imageData:)` and in `TranslateScreenshotCardIntent.swift` (which decodes images itself) for screenshots too
 - [x] T007 Origin and mode through capture: `CollectorTests` and `CaptureSessionTests` (a session made with `.viewing` stores `.viewing` sightings) then `origin` on `Collector.occasions` and `CaptureSession`; `AppServices.captureSession(for:origin:)`

@@ -32,6 +32,7 @@ targets:
     dependencies:
       - package: LiteracyKit
       - target: LiteracyKeyboard
+      - target: LiteracyShare
     entitlements:
       path: App/Resources/Literacy.entitlements
       properties:
@@ -92,6 +93,43 @@ targets:
             IsASCIICapable: true
             PrimaryLanguage: zh-Hans
             RequestsOpenAccess: true
+
+  LiteracyShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - App/AppServices.swift
+      - App/AppVersion.swift
+      - App/Languages
+      - App/Speech
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: Share/LiteracyShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.share
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 10
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
 
   LiteracyUITests:
     type: bundle.ui-testing
