@@ -29,11 +29,18 @@ device checklists are still open.
 Once the list is worth learning from, get the user to learn it by fitting practice into daily
 routines. Ideas so far, none of them decided:
 
-- **Alarm clock**: the alarm stops when you solve problems built from your own To Learn words.
+- **Flashcards** (`specs/010-word-practice`): the shared practice engine every idea below uses.
+  Read in your own passage, write the reading, choose the meaning.
+- **Alarm clock** (`specs/011-alarm-practice`): the alarm stops when you answer cards built from
+  your own To Learn words.
+- **Conversation** (`specs/012-conversation-practice`): a 5-10 minute daily spoken conversation
+  with an AI voice tutor that uses your due words and corrects your tones.
+- **Watching** (`specs/013-watching-capture`): shows from your own media server (Plex) with
+  reading-aid and translated subtitles; also a capture channel.
+- **Doomscrolling alternative** (`specs/014-practice-feed`): a feed you can scroll endlessly that
+  teaches your words instead of wasting your time.
 - **Weekly competition**: players pay to enter. Rounds get progressively harder and the last
-  player standing takes the pool (money or "coins").
-- **Doomscrolling alternative**: a feed you can scroll endlessly that teaches your words instead
-  of wasting your time.
+  player standing takes the pool (money or "coins"). Not drafted: needs the legal review below.
 - More to come.
 
 Common thread: the material is always the user's own words, from Phase 1, so practice is
@@ -114,5 +121,5 @@ Not decided. A subscription is the fallback, not the plan.
 
 ## Next step
 
-Phase 2 is the next spec. Start with the smallest single idea (probably the alarm clock, since
-it needs no server) rather than all three at once.
+Approve and build 010-word-practice first; the other Phase 2 drafts reuse it. Then the alarm
+clock, since it needs no server.

@@ -10,7 +10,7 @@ This spec also owns the rules every capture channel follows (FR-021–FR-040).
 
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
 every channel is collected automatically, none chosen by hand; every sighting keeps passage text
-and crop; familiarity is set by hand until the learning phase.
+and crop; familiarity is set by hand and moved by practice answers (010-word-practice).
 
 ## User Stories
 
@@ -108,7 +108,7 @@ implemented, its Phone check still open (`quickstart.md`);
 | FR-031 | Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar; new entries start at 1. | Met |
 | FR-032 | Set it from the list row and from the detail. | Met (D8) |
 | FR-033 | Filter the list by familiarity. | Met (D9) |
-| FR-035 | Familiarity changes only when the user changes it. | Met |
+| FR-035 | Familiarity changes only when the user sets it or a practice answer moves it. | Built: hand changes Met; practice not built |
 
 **Frequency & removal**
 
@@ -151,7 +151,6 @@ implemented, its Phone check still open (`quickstart.md`);
 - Definitions are dictionary definitions, not context meanings.
 - Crops are one passage each, shared by the words in it; no storage cap or cleanup beyond deletion.
   No sync beyond device backup.
-- How familiarity and counts drive practice is the learning phase's spec.
 
 ## Platform Notes (iOS)
 

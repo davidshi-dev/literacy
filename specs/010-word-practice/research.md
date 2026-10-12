@@ -38,17 +38,17 @@ session. That is this app's angle.
 
 | Card | Prompt → answer | Checkable without honesty? | v1? |
 |---|---|---|---|
-| Recognise | word → meaning (self-graded reveal) | No | Yes |
+| Read | own passage, word highlighted → recall meaning (self-graded reveal) | No | Yes |
 | Choose meaning | word → pick 1 of 4 meanings | Yes | Yes (alarm needs it) |
 | Choose word | meaning → pick 1 of 4 words | Yes | Later |
-| Reading | word → pick or type its reading (pinyin) | Yes | Later |
+| Write the reading | word → type its reading (pinyin, tones as marks or digits) | Yes | Yes |
 | Cloze | own passage with the word blanked → pick the word | Yes | Later |
 | Listen | spoken word → pick the word | Yes | Later |
 | Write | meaning → handwrite the word | Partly | Later |
 
 Key insight for the alarm: a self-graded card can be dismissed by lying, so anything that must
 gate an action (stop the alarm, win a competition round) needs a **checked** answer. Both kinds
-live in the engine from the start; v1 ships one of each.
+live in the engine from the start; v1 ships one self-graded and two checked kinds.
 
 ### Scheduling
 
@@ -63,12 +63,9 @@ live in the engine from the start; v1 ships one of each.
 
 ### Familiarity
 
-001 has a 1-5 familiarity the user sets by hand. Options:
-- **A (proposed)**: practice results move familiarity; the user can still set it by hand, and a
-  hand-set value resets the word's schedule to match. One number the user understands.
-- B: keep familiarity manual and add a separate hidden memory state. Two numbers that disagree.
-
-"Fully familiar" (5) words are not practised: that is the user's "I know this, stop asking".
+Practice answers move the 1-5 familiarity from 001 (owner decision); a hand-set value resets the
+word's schedule. Rejected: a separate hidden memory score next to a manual familiarity, because
+the two would disagree. "Fully familiar" (5) words are not practised.
 
 ### Sessions and habit
 
@@ -77,13 +74,12 @@ live in the engine from the start; v1 ships one of each.
 - Mistakes come back once more at the end of the session (Duolingo).
 - Streaks, goals, reminders, XP: later, and never punishing (vision: the core is never locked).
 
-### Routines that reuse the engine (each its own spec)
+### Routines that reuse the engine (each its own draft spec)
 
-1. **Alarm clock** (next): ring → stop only after N checked cards right in a row. Must work
-   half-awake: big targets, matching or 4-choice, no typing. Fallbacks needed when the list is
-   empty or too small. Platform research: the phone's system alarm API for third-party apps
-   (iOS 26 AlarmKit) and whether a stop can be gated or must re-ring like Alarmy's wake-up check.
-2. **Doomscroll feed**: endless cards with the user's sightings as content.
-3. **Lock-screen / widget word**: one due word at a glance.
-4. **Competition**: needs server-provided words (constitution I), so not this engine's word list.
-
+1. **Alarm clock** (`011-alarm-practice`): stop only after N checked cards right. Half-awake:
+   big targets, no typing beyond the reading. Platform question: can a third-party alarm (iOS 26
+   AlarmKit) gate its stop button, or must it re-ring like Alarmy's wake-up check?
+2. **Conversation** (`012-conversation-practice`): spoken tutor using due words, tone feedback.
+3. **Watching** (`013-watching-capture`): media-server shows with reading-aid subtitles.
+4. **Feed** (`014-practice-feed`): endless cards and the user's own passages.
+5. **Competition**: needs server-provided words (constitution I) and legal review; not drafted.
