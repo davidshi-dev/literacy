@@ -1,11 +1,11 @@
 # Spec 007: Telemetry
 
-**Status**: On-device telemetry (FR-001–FR-014) implemented; device checklist open. Delivery to
-the server is specified in 010-server-delivery.
+**Status**: On-device telemetry (FR-001–FR-014) implemented; Sim checklist partly automated (`quickstart.md`). Delivery to
+the server is specified in 011-server-delivery. FR-023–FR-025 and SC-012 are planned (owner-approved, not built).
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is held on the phone only until it reaches
-the owner, as 010-server-delivery specifies. A wired pull tool is the interim route.
+the owner, as 011-server-delivery specifies. A wired pull tool is the interim route.
 
 **Decisions** (owner): a network connection is the normal case when sending, and being offline is
 a temporary gap to ride out, not a mode to design for.
@@ -17,6 +17,8 @@ a temporary gap to ride out, not a mode to design for.
   from the log without reproducing them.
 - **US3 (P2) Crash-adjacent errors are never lost**: FR-002, FR-003, FR-005. Caught errors,
   impossible states and stages that never finish are written durably with what the app was doing.
+- **US4 (P2) Judge whether a slow step earns its time**: FR-024, FR-025. Each step's cost and what
+  it changed are in the log, so the owner keeps, tightens or drops it from data.
 
 ## Edge Cases
 
@@ -42,6 +44,9 @@ a temporary gap to ride out, not a mode to design for.
 | FR-012 | Failing to save words or translations is an error entry. | Built (D3) |
 | FR-013 | A capture is saved as in progress at start and after each step; one left in progress is marked `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an error. | Met; Built (D7, D8) |
 | FR-014 | **Debug mode** (More → Debug mode, off by default, every build) gates the on-screen timing line and the translation benchmark in Setup; benchmark results go to telemetry. | Built (D9) |
+| FR-023 | Reading the most recent events for a report reads only the newest files by file date, off the UI thread, and never waits on pending writes on it. | Planned (D12) |
+| FR-024 | Every step records its duration (not only its end time), and the event records when the recognized passages were first shown, so a step that runs off the critical path still shows what it cost. | Planned (D13) |
+| FR-025 | For each passage the re-read considered, the event records, as numbers only: not attempted (with the reason), unchanged, changed or kept-first because a guard refused it; the confidence before and after; and the character counts before and after. | Planned (D13) |
 
 ### Key Entities
 
@@ -59,11 +64,12 @@ a temporary gap to ride out, not a mode to design for.
 | SC-003 | No measurable latency added to a capture. | Open (D5) |
 | SC-004 | Storage never exceeds its cap. | Met |
 | SC-005 | No event or entry contains an image or full sentence of captured text. | Met (D6) |
+| SC-012 | With 700 events stored, reading the 10 most recent takes ≤ 50 ms and decodes at most 10 files (yes/no). | Planned (D12), unmeasured |
 
 ## Assumptions
 
 - Sole owner/developer; no consent UI.
-- Until 010-server-delivery is built, the wired pull is the only route.
+- Until 011-server-delivery is built, the wired pull is the only route.
 - Telemetry is a separate store from bug reports because it is written automatically.
 
 ## Platform Notes (iOS)

@@ -19,7 +19,7 @@ the Mac. No network code.
 | I. On-device & private | ✅ | No network; no images or captured sentences (structural, research R3) |
 | II. Apple frameworks first | ✅ | Foundation, `os.Logger` |
 | III. Shared core | ✅ | Store and event types in LiteracyKit |
-| IV. Test-first core | ✅ `TelemetryStoreTests`; device checklist open | `quickstart.md` |
+| IV. Test-first core | ✅ `TelemetryStoreTests`; Sim checks partly automated | `quickstart.md` |
 | V. One channel at a time | ✅ | Delivery waits for the server spec |
 
 ## Layout

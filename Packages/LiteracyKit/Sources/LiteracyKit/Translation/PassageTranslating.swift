@@ -33,4 +33,11 @@ public protocol PassageTranslating: Sendable {
     func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error>
     /// Loads the model ahead of use (~1 s on first call after launch). No-op if unavailable.
     func warmUp() async
+    /// Translations found without the engine (001-screenshot-translate-and-capture FR-041, FR-042),
+    /// by passage id. The pipeline shows these at once and sends the engine only the other passages.
+    func localTranslations(for passages: [Passage]) async -> [UUID: String]
+}
+
+extension PassageTranslating {
+    public func localTranslations(for passages: [Passage]) async -> [UUID: String] { [:] }
 }

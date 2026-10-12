@@ -53,6 +53,39 @@ struct TelemetryStoreTests {
         #expect(events[0].steps.map(\.name) == [.recognize, .translate])
     }
 
+    /// 007-telemetry-logging FR-024: a step's duration and the first-shown time are kept; events written before them still decode.
+    @Test func keepsStepDurationsAndTheFirstShownTimeAndDecodesOlderEvents() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event()
+        e.steps = [TelemetryStep(.reread, .succeeded, at: .milliseconds(900), took: .milliseconds(540), done: 1, total: 4)]
+        e.firstShownMs = 310
+        try store.record(e)
+        let back = try #require(try store.events().first)
+        #expect(back.steps.first?.durationMs == 540 && back.firstShownMs == 310)
+
+        let old = #"{"name":"recognize","outcome":"succeeded","atMs":200,"done":3}"#
+        let step = try JSONDecoder().decode(TelemetryStep.self, from: Data(old.utf8))
+        #expect(step.durationMs == nil && step.atMs == 200)
+    }
+
+    /// 007-telemetry-logging FR-025: one record per passage, numbers only, and an event without them still decodes.
+    @Test func keepsRereadRecordsAsNumbersOnly() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var e = event()
+        e.rereads = [
+            .notAttempted(reason: "rejected", confidence: 0.3, characters: 4),
+            RereadRecord(outcome: .changed, reason: nil, confidenceBefore: 0.5, charactersBefore: 6,
+                         confidenceAfter: 1, charactersAfter: 5),
+        ]
+        try store.record(e)
+        let back = try #require(try store.events().first)
+        #expect(back.rereads == e.rereads)
+        let json = try String(contentsOf: #require(FileManager.default
+            .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first))
+        #expect(json.contains("\"charactersBefore\":6") && json.contains("\"reason\":\"rejected\""))
+        #expect(!json.contains("text"))
+    }
+
     @Test func recordsAndListsErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(errorEntry(at: 1, message: "old"))
@@ -120,15 +153,33 @@ struct TelemetryStoreTests {
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "\(e.id.uuidString).error.json").path))
     }
 
-    @Test func writerWritesInOrderOffTheCallersThread() throws {
+    @Test func writerWritesInOrderOffTheCallersThread() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let writer = TelemetryWriter(store: store)
         var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)", session: writer.session)
         writer.record(e)
         e.outcome = .succeeded
         writer.record(e)
-        writer.flush()
+        // Reading through the writer waits for the writes above without blocking this thread.
+        let recent = await writer.recent(5)
+        #expect(recent.count == 1 && recent[0].summary.hasPrefix("capture succeeded"))
         #expect(try store.events().map(\.outcome) == [.succeeded])
+    }
+
+    /// 007 FR-023, SC-012: the newest files by file date are the only ones decoded. The files' dates run
+    /// opposite to their `createdAt`, so decoding all and sorting by `createdAt` would pick other events.
+    @Test func recentDecodesOnlyTheNewestFilesByFileDate() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for i in 0..<700 {
+            let e = event(at: TimeInterval(1_000 - i), passages: i)
+            try store.record(e)
+            try age("event", by: i, of: e.id)
+        }
+        let start = ContinuousClock.now
+        let recent = try store.recent(10)
+        #expect(ContinuousClock.now - start < .milliseconds(50))
+        let counts = recent.compactMap { Int($0.summary.split(separator: " · ").first { $0.hasSuffix(" passages") }?.dropLast(9) ?? "") }
+        #expect(Set(counts) == Set(690..<700))
     }
 
     @Test func recentCombinesEventsAndErrorsNewestFirst() throws {

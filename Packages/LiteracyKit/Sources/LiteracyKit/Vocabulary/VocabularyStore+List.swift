@@ -1,0 +1,42 @@
+import Foundation
+import SwiftData
+
+/// Operations of the To Learn list and entry screens.
+extension VocabularyStore {
+    /// Entries in the list for `language` → `native`, before any filter.
+    public func count(language: String, native: String) throws -> Int {
+        try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native
+        }))
+    }
+
+    /// Sets several entries' familiarity in one save (001-screenshot-translate-and-capture FR-060), and
+    /// returns what each was before so the change can be undone (FR-064).
+    @discardableResult
+    public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {
+        let previous = entries.map { ($0, $0.familiarity) }
+        entries.forEach { $0.familiarity = level }
+        try context.save()
+        return previous
+    }
+
+    /// Restores levels returned by `setFamiliarity(_:for:)`.
+    public func restore(_ previous: [(entry: VocabEntry, was: Familiarity)]) throws {
+        previous.forEach { $0.entry.familiarity = $0.was }
+        try context.save()
+    }
+
+    /// Stores the reading of the entry's sightings that have none (001-screenshot-translate-and-capture
+    /// FR-062), so no screen derives it again. Sightings the language gives no reading for stay empty.
+    public func deriveMissingReadings(of entry: VocabEntry, language: any LearningLanguage) throws {
+        guard language.id == entry.language else { return }
+        var changed = false
+        for occasion in entry.occasions where occasion.reading == nil {
+            guard let reading = language.sentenceReading(of: occasion.text, words: language.segmenter.words(in: occasion.text))
+            else { continue }
+            occasion.reading = reading
+            changed = true
+        }
+        if changed { try context.save() }
+    }
+}

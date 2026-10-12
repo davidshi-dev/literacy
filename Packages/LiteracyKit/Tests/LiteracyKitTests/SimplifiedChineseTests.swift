@@ -1,4 +1,5 @@
 import Foundation
+import LiteracyDictionary
 import Testing
 @testable import LiteracyKit
 
@@ -14,6 +15,39 @@ struct SimplifiedChineseTests {
         #expect(chinese.dictionaryAttribution.contains("CC-CEDICT"))
         #expect(chinese.searchPrompt == "汉字, pinyin or English")
         #expect(chinese.containsLearnableText(chinese.sampleText))
+    }
+
+    /// 004-keyboard-translate-and-capture FR-039, FR-045: typed by pinyin, with its own punctuation.
+    @Test func isTypedByItsReadingWithItsOwnPunctuation() {
+        #expect(chinese.typesByReading)
+        #expect(chinese.punctuation(for: ",") == "，")
+        #expect(chinese.punctuation(for: ".") == "。")
+        #expect(chinese.punctuation(for: "?") == "？")
+        #expect(chinese.punctuation(for: "!") == "！")
+        #expect(chinese.punctuation(for: "7") == nil)
+        #expect(chinese.punctuation(for: "-") == nil)
+    }
+
+    /// 008-recognition-quality FR-032, FR-035.
+    @Test func joinsLinesWithoutASpaceAndSplitsSentences() {
+        #expect(chinese.lineSeparator == "")
+        #expect(chinese.sentences(in: "今天天气很好。我们去公园散步吧！你想喝咖啡吗？") ==
+                ["今天天气很好。", "我们去公园散步吧！", "你想喝咖啡吗？"])
+        #expect(chinese.sentences(in: "今天天气很好") == ["今天天气很好"])
+        #expect(chinese.sentences(in: "") == [])
+    }
+
+    @Test func glossIsTheFirstDefinitionOfExactlyOneWord() {
+        let en = Locale.Language(identifier: "en")
+        #expect(chinese.gloss(for: "天气", native: en) == "d-天气")
+        #expect(chinese.gloss(for: " 天气 ", native: en) == "d-天气")
+        #expect(chinese.gloss(for: "天气很好", native: en) == nil)
+        #expect(chinese.gloss(for: "天气 Hello", native: en) == nil)
+        #expect(chinese.gloss(for: "未知", native: en) == nil)
+    }
+
+    @Test func glossIsNilWhenNativeIsNotTheDefinitionLanguage() {
+        #expect(chinese.gloss(for: "天气", native: Locale.Language(identifier: "fr")) == nil)
     }
 
     @Test func segmentsWithItsDictionary() {
@@ -42,8 +76,8 @@ struct SimplifiedChineseTests {
     @Test func registryLoadsChineseAndRejectsUnknown() throws {
         #expect(LearningLanguages.supported == ["zh-Hans"])
         #expect(LearningLanguages.defaultID == "zh-Hans")
-        #expect(try LearningLanguages.load("zh-Hans").id == "zh-Hans")
-        #expect(throws: LearningLanguages.Error.self) { try LearningLanguages.load("ja") }
+        #expect(try LearningLanguages.load("zh-Hans", dictionary: BundledDictionary.url!).id == "zh-Hans")
+        #expect(throws: LearningLanguages.Error.self) { try LearningLanguages.load("ja", dictionary: BundledDictionary.url!) }
     }
 
     @Test func sentenceReadingIsWordGroupedPinyin() {

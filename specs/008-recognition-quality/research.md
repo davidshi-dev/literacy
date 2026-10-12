@@ -1,6 +1,6 @@
 # Research: Recognition Quality — Pictures Are Not Text
 
-Measured 2026-09-29 on the development Mac (macOS Vision, `RecognizeTextRequest`, `.accurate`,
+Measured on the development Mac (macOS Vision, `RecognizeTextRequest`, `.accurate`,
 `zh-Hans` + `en`, language correction on — the app's settings). iOS may differ slightly; device
 telemetry (FR-007) confirms.
 
@@ -71,7 +71,7 @@ Learn it attaches the sighting's crop (re-encoded as PNG so every report image i
 | Not text, crop only | crop | — | never judged: a crop on its own has no screen to compare size with; kept as training data, shown as "crop only" |
 | Misread | screen or crop | recognize | a kept passage contains the corrected text |
 | Wrong split | passage text | segment | learnable words equal the corrected split |
-| Pinyin/meaning | — | — | open: no expected answer is recorded yet |
+| Reading/meaning | — | — | open: no expected answer is recorded yet |
 
 ## R8 — Where cases and results live
 
@@ -110,5 +110,53 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
   first read's 0.3. The crop took in the logo and the English line. FR-025 now also rejects a
   re-read with more characters than the first. The case still fails only because the owner's
   correction kept `鹤` and `三`; 0 regressions, 0 gained (SC-011, SC-012).
-- Not yet measured: Chinese screens on the iPhone (D18–D19).
+- Five simulator captures of one 15-passage Chinese screen (Mac, no translation pack): the re-read
+  ran on 8 passages, changed 4, and took 0.56–0.60 s while the whole-screen read took 0.70–0.91 s.
+  What the changes were (fixes or breakage) is not recorded: telemetry holds no text. The phone's
+  re-read time is reported as 0.5–0.7 s (001-screenshot-translate-and-capture R4c). Not measured: the
+  re-read on drawn Chinese screens in the simulator with the results judged (D18–D19).
+- Decision: the re-read is a sanity check that runs after the first render, at most 4 at a time,
+  and corrects a changed passage in place (FR-023–FR-029). A changed passage is translated again,
+  costing about 0.3 s each (001-screenshot-translate-and-capture R4b). Only passages with
+  learning-language text are re-read; English-only passages never are, and a mixed passage is, with
+  the same recognition languages as the first read. The margin is 12 px, halved from the 24 px measured above, so
+  neighbour leakage should fall and stored crops get tighter (FR-030); the effect is unmeasured.
+- Built (2026-10-01): `CapturePipeline.updates` yields the recognized passages first; the re-read then
+  runs beside translation, at most 4 at a time (`BoundedConcurrency`, shared with the crops), and each
+  corrected passage is sent to translation at once while a translation of the old text is discarded. The
+  event records the re-read step's duration and changed/attempted counts, the first-shown time, and one
+  numbers-only `RereadRecord` per passage (not attempted with its reason, unchanged, changed, kept-first).
+  Still to fill in from the phone (D19): the re-read's time, the changed count over a day's captures, and
+  whether SC-013's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
+  changes almost nothing, drop the step (CLAUDE.md: keep an expensive step only while it earns its time).
 
+## R11 — When lines are one paragraph
+
+**Decision**: a pure `ParagraphJoiner` runs on the kept passages after the picture filter (FR-034).
+Line `b` can follow line `a` when all hold (starting values, in units of the lines' height `h`, the
+smaller of the two):
+
+| Test | Starting value |
+|---|---|
+| `b` is below `a` and overlaps it horizontally | yes |
+| Heights are similar | ratio 0.8–1.25 |
+| Same left edge or same right edge | within 1.0 h |
+| Gap between `a`'s bottom and `b`'s top | −0.2 h … 0.6 h |
+
+A line that ends a sentence (full stop, question or exclamation mark, colon, ignoring closing quotes) and
+stops more than 1.0 h short of the right edge of the lines in its column has no follower: it ends the
+paragraph. Real screens (report E02DB4BF, a speech with no gap or indent between paragraphs) need this;
+a short line that doesn't end a sentence (the next line starts with a long word) keeps going.
+Vision may drop a one- or two-character last line (`儿。`); that is the recognizer's, not the joiner's.
+
+Each line takes its nearest passing follower; a follower with several predecessors keeps the
+nearest; the resulting chains are the paragraphs. Any other line in the gap (an English line, a
+rejected line) makes the gap too large, so nothing is bridged.
+
+- Alternatives: Vision's own grouping (Vision returns lines, not paragraphs; no API for it);
+  joining neighbours in screen order (interleaves two columns); joining before the picture filter
+  (a logo line would be swallowed, and the filter's "no similar neighbour" test would see paragraphs
+  instead of lines).
+- Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
+  larger than 1.0 h and split the first line from the rest; tune on D22 before widening.
+- Tuning: SC-016 on the reference set and D22; record final values here.

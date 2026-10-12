@@ -68,6 +68,12 @@ public struct FeedbackStore: Sendable {
         try write(report)
     }
 
+    /// `add`, encoding the images as PNG first on a detached task, so a caller on the main actor
+    /// never waits for the encoding (006-error-and-feature-reports FR-015).
+    public func add(_ report: FeedbackReport, attachment: ReportImage?, translatedView: ReportImage?) async throws {
+        try add(report, attachment: await attachment?.png(), translatedView: await translatedView?.png())
+    }
+
     public func update(_ report: FeedbackReport) throws {
         try write(report)
     }

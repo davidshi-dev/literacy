@@ -1,6 +1,6 @@
 # Data Model
 
-## Persistent (SwiftData `SchemaV2`, `Vocabulary.store`)
+## Persistent (SwiftData `SchemaV3`, `Vocabulary.store`)
 
 **VocabEntry** (class `WordEntry`, aliased):
 
@@ -15,8 +15,8 @@
 | `sightingCount` | Equals `occasions.count`, kept by the store; the "Most seen" order |
 | `occasions` | Many-to-many with `Occasion.entries` |
 
-**Occasion**: `id` (unique; the `Passage.id`), `text`, `reading?`, `translation?`, `cropJPEG?`
-(external storage, ≤ 600 px long side, always set for screenshots), `originRaw`
+**Occasion**: `id` (unique; the `Passage.id`), `text` (indexed, FR-050; a lightweight migration), `reading?`, `translation?`, `cropJPEG?`
+(external storage, ≤ 600 px long side, set for screenshots; retention deferred, FR-052), `originRaw`
 (`screenshot` | `keyboard`), `capturedAt`, `entries`.
 
 **Reading**: `pinyin` (tone-marked), `pinyinPlain` (toneless, for search), `definitions`.
@@ -33,5 +33,5 @@ left with no entries; `collect` skips occasion ids already stored.
 
 ## Bundled dictionary (`cedict.sqlite`, read-only, committed)
 
-`entries(id, simplified, traditional, pinyin, pinyin_plain, definitions JSON)` indexed on
+`entries(id, simplified, traditional, pinyin, pinyin_plain, definitions JSON, frequency, sense_count)` indexed on
 `simplified`; `meta(key, value)` holds the CC-CEDICT release, build date and entry count.

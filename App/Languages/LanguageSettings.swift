@@ -6,7 +6,7 @@ import Observation
 /// Screens read names from here so nothing in the app says "Chinese" or "English" directly.
 @MainActor @Observable
 final class LanguageSettings {
-    private let store = LanguageSettingsStore(defaults: .standard)
+    private let store = LanguageSettingsStore(defaults: AppGroup.defaults)
     private(set) var pair: LanguagePair
     private(set) var language: any LearningLanguage
     /// The native language was unsupported and reset to English; shown once in Languages.
@@ -15,8 +15,16 @@ final class LanguageSettings {
     }
 
     init() throws {
+        store.adopt(from: .standard)
         pair = store.pair
-        language = try LearningLanguages.load(store.pair.learning)
+        // Neither the app nor the share extension carries a dictionary: both open the keyboard extension's copy,
+        // which sits in the app's PlugIns folder (the extension's own bundle is one of its entries).
+        let inExtension = Bundle.main.bundleURL.pathExtension == "appex"
+        let plugIns = inExtension ? Bundle.main.bundleURL.deletingLastPathComponent() : Bundle.main.builtInPlugInsURL
+        guard let dictionary = DictionaryFile.url(inPlugIns: plugIns) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary)
         fellBack = store.fellBack
     }
 
@@ -31,7 +39,7 @@ final class LanguageSettings {
     /// "French → Chinese (Simplified)": from the owner's language to the one being learned.
     var listName: String { "\(nativeName) → \(learningName)" }
 
-    /// Shown under definitions when they aren't in the owner's language (CC-CEDICT is English only).
+    /// Shown under definitions when they aren't in the owner's language (the bundled dictionary is English only).
     var definitionsNote: String? {
         guard language.definitionLanguage.languageCode != pair.native.languageCode else { return nil }
         return "Definitions in \(LanguageNames.englishShort(language.definitionLanguage))"

@@ -1,7 +1,7 @@
 import XCTest
 
-/// Spec 005 on a phone set to Chinese: app text and language names stay English, and the
-/// native language can be changed.
+/// Spec 005 on a phone set to Chinese (the app's own locale is set by launch arguments): app text and
+/// language names stay English, and the native language can be changed. The language list is the UI tests'.
 final class LanguagesUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -10,7 +10,7 @@ final class LanguagesUITests: XCTestCase {
     func testChooseNativeLanguageOnChinesePhone() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
-                                "-setupComplete", "YES", "-language.native", "en", "-language.fellBack", "NO"]
+                                "-setupComplete", "YES", "-uitest-catalog", "on", "-language.native", "en", "-language.fellBack", "NO"]
         app.launch()
 
         app.buttons["More"].tap()
@@ -22,11 +22,7 @@ final class LanguagesUITests: XCTestCase {
 
         app.buttons["My language, English"].tap()
         let french = app.buttons["French"]
-        if !french.waitForExistence(timeout: 10) {
-            XCTAssertTrue(text(app, "No languages available").exists, "an empty list says why")
-            attach(app, "My language (empty)")
-            throw XCTSkip("This simulator reports no translation languages; the picker is checked on device (quickstart D4).")
-        }
+        XCTAssertTrue(french.waitForExistence(timeout: 10), "French is offered")
         XCTAssertFalse(app.buttons["Chinese"].exists, "the learning language isn't offered")
         attach(app, "My language")
 

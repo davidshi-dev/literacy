@@ -257,6 +257,10 @@ spec template's wording and over the generic guidance below.
   `001-screenshot-translate-and-capture FR-024`, never "spec 001" or "001 FR-024", so a rename or
   renumber is one find-and-replace. Prefer moving the shared rule into one spec and having the
   others not mention it at all.
+  **Prose is for a human reader (owner decision):** the Status line, the intro and requirement
+  text name other specs and device checks in plain words ("screenshot capture", "the side-by-side
+  typing check"), never by folder name, FR/SC/D number or check code. IDs appear only as the
+  requirement's own label and in the User Stories → FR lists.
 - **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
   `tasks.md`, `quickstart.md`, code comments and tests in the same change. Don't renumber an
   FR/SC/story that something else cites; fill a gap by splitting a requirement.
@@ -270,9 +274,9 @@ spec template's wording and over the generic guidance below.
   every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
   live once, in `001-screenshot-translate-and-capture`. A channel spec says only what it captures
   and what its sighting stores, and names that spec once, in its Status line.
-- **Status.** Keep the Status line current: Draft → Approved → Implemented; device checklist
-  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test, simulator check or device check),
-  **Built** (implemented, device check open, naming the check), **Not met** or **Unmeasured**
+- **Status.** Keep the Status line current: Draft → Approved → Implemented; Sim and Unit checks
+  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test or simulator flow),
+  **Built** (implemented, its check not yet written or passing, naming the check), **Not met** or **Unmeasured**
   (with the measured number or the reason). The owner approves the spec before any code is
   written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
@@ -283,16 +287,16 @@ spec template's wording and over the generic guidance below.
   `research.md` keeps decisions still in force and measurements, not the story of how they were
   found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
   keeps only the open ones.
-- **Checks run where they can.** Each `quickstart.md` check says where it runs: **Sim** (the
-  simulator, set to Chinese, driven by `tools/simulator_checks.sh` with real screenshots of the
-  system's own screens) or **Phone** (needs the Action button or another trigger, translation packs,
-  airplane mode, real-device timing, background behaviour or long use). Prefer writing a check as
-  Sim; a Sim check is run by the agent and needs no manual pass, but note what it doesn't cover.
-  Result is Open, Sim ✓ or Phone ✓.
-- **Revisiting.** Every FR and SC must be checked by a unit test, a device check in `quickstart.md`
+- **Checks run without the phone.** Each `quickstart.md` check says where it runs: **Unit**
+  (`swift test`), **Sim** (a simulator flow, `tools/test.sh`; Apple Translation, voices and the
+  trigger are stood in for by `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or **Mac**
+  (a tool run on the Mac). Result is Open or ✓. A check that seems to need the phone gets a stand-in
+  behind its protocol instead. What only a person can judge (typing feel, haptics, translation
+  quality, speed on the chip) goes under "Phone notes": advisory, never a condition of done.
+- **Revisiting.** Every FR and SC must be checked by a unit test, a check in `quickstart.md`
   (which names the IDs it covers) or a task in `tasks.md`. `tools/spec_coverage.py` lists any that
   are not. When a spec changes, update the code with `/speckit-converge`; when the app changes,
-  re-run the device checklist and either fix the code or change the spec.
+  re-run `tools/test.sh` and either fix the code or change the spec.
 
 ## Quick Guidelines
 

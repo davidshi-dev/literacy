@@ -9,18 +9,35 @@ struct LiteracyApp: App {
     @State private var router = CaptureRouter.shared
 
     init() {
+        #if DEBUG
+        UITestProfile.applyLaunchArguments()
+        #endif
         // Reports already copied to the Mac: drop their screen images (constitution I).
         try? FeedbackStore.app.applyPulledManifest()
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(services: services, router: router)
-                .modelContainer(services.store.container)
-                #if DEBUG
-                .onAppear(perform: loadDebugCapture)
-                #endif
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains(KeyboardTestHost.launchArgument) {
+                KeyboardTestHost()
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
+    }
+}
+
+extension LiteracyApp {
+    private var root: some View {
+        RootView(services: services, router: router)
+            .modelContainer(services.store.container)
+            #if DEBUG
+            .onAppear(perform: loadDebugCapture)
+            #endif
     }
 }
 
@@ -29,7 +46,7 @@ extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
-            Task { _ = await TranslationBenchmark.runAndRecord() }
+            Task { _ = await TranslationBenchmark.runAndRecord(languages: services.languages) }
         }
         guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
         if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device
@@ -44,6 +61,7 @@ struct RootView: View {
     let router: CaptureRouter
     @AppStorage("setupComplete") private var setupComplete = false
     @Environment(\.scenePhase) private var scenePhase
+    @State private var camera = CameraModel()
 
     var body: some View {
         content
@@ -56,16 +74,23 @@ struct RootView: View {
             // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
+            .task { await camera.prepare() }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 while !Task.isCancelled {
-                    if isIdle { TelemetryWriter.app.maintain() }
+                    if isIdle { maintainTelemetry() }
                     try? await Task.sleep(for: .seconds(600))
                 }
             }
             .onChange(of: isIdle) { _, idle in
-                if idle { TelemetryWriter.app.maintain() }
+                if idle { maintainTelemetry() }
             }
+    }
+
+    /// The app's telemetry folder and the one the share extension writes to.
+    private func maintainTelemetry() {
+        TelemetryWriter.app.maintain()
+        TelemetryWriter.group.maintain()
     }
 
     private var isIdle: Bool {
@@ -73,18 +98,72 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if let error = services.storeError {
+            StoreRecoveryView(error: error, retry: services.retryStore)
+        } else {
+            capture
+        }
+    }
+
+    @ViewBuilder private var capture: some View {
         switch router.state {
         case .showing(let capture):
-            TranslatedScreenView(capture: capture, services: services, onClose: router.close)
+            TranslatedScreenView(session: capture.session, receivedAt: capture.receivedAt, mode: capture.mode,
+                                 services: services,
+                                 onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:
             ContentUnavailableView {
                 Label("Couldn't read that screenshot", systemImage: "photo.badge.exclamationmark")
             } actions: {
-                Button("Close", action: router.close)
+                Button("Close") { router.close() }
             }
+        case .camera:
+            CameraView(model: camera, onClose: { router.close() })
+                .task {
+                    guard router.autoShutter else { return }
+                    guard let data = await camera.captureAfterCountdown() else { return }
+                    router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
-            ToLearnListView(services: services)
+            ToLearnListView(services: services, captureWords: router.listWords)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: false) }
         }
+    }
+
+    /// One tap opens the camera, the next takes the photo and opens its translated view (002-viewing-capture FR-013, FR-014).
+    private func bar(cameraOpen: Bool) -> some View {
+        BottomBar(cameraOpen: cameraOpen) {
+            guard cameraOpen else { return router.openCamera() }
+            camera.cancelCountdown()
+            Task {
+                guard let data = await camera.capture() else { return }
+                router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
+            }
+        }
+    }
+}
+
+/// Shown when the To Learn list can't be opened at launch (001-screenshot-translate-and-capture FR-056). Nothing here deletes, resets or
+/// recreates the list; Retry opens it again and the report carries only the error text.
+struct StoreRecoveryView: View {
+    let error: String
+    let retry: () -> Void
+    @State private var draft: ReportDraft?
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Can't open your To Learn list", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text("Your words are still on this iPhone and nothing has been changed. Try again, or send a report.")
+        } actions: {
+            Button("Retry", action: retry).buttonStyle(.borderedProminent)
+            Button("Send a report") {
+                draft = ReportDraft(screen: "Launch: To Learn list", translatedView: nil, content: nil,
+                                    description: "The To Learn list couldn't be opened: \(error)")
+            }
+        }
+        .sheet(item: $draft) { ReportView(draft: $0) }
     }
 }

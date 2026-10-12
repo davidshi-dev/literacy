@@ -1,13 +1,12 @@
 # Spec 006: Error and Feature Reports
 
 **Status**: Approved. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
-their device check. FR-005 (both images and the text, always attached) and FR-014 are built; device
-checks R5–R7 are open. The sent state (FR-006) awaits 010-server-delivery.
-**Depends on**: 007-telemetry-logging (telemetry attached to a report), 010-server-delivery
+the owner's phone check (R1, R2, R4; Sim versions not automated yet). FR-005 (both images and the text, always attached) and FR-014 are built; Sim checks R5–R7 are open. The sent state (FR-006) awaits 011-server-delivery. FR-015 and SC-008 are planned (owner-approved, not built).
+**Depends on**: 007-telemetry-logging (telemetry attached to a report), 011-server-delivery
 (delivery).
 
 The owner can file a bug report or a feature idea from any screen, with the context needed to act
-on it already attached. Reports are held on the phone until they reach the owner, as 010-server-delivery
+on it already attached. Reports are held on the phone until they reach the owner, as 011-server-delivery
 specifies. A wired pull tool is the interim route.
 Word reports, filed from the word sheet and To Learn, are defined in 008-recognition-quality and
 delivered like the others.
@@ -23,6 +22,7 @@ temporary gap to ride out, not a mode to design for.
   capture is showing, its views and its text go with the report.
 - **US2 (P2) Reports carry their technical context**: FR-004. Recent telemetry is attached so the
   owner needn't type timings.
+- **US4 (P2) Reporting never slows the screen**: FR-015.
 
 ## Edge Cases
 
@@ -46,6 +46,8 @@ temporary gap to ride out, not a mode to design for.
 | FR-007 | Until automatic delivery exists, a tool copies all reports (with images) off the phone over a wired connection without foregrounding the app, and tells the phone which were copied so it deletes their images and marks them sent. | Built (R2) |
 | FR-013 | Reports are the only place a captured screenshot or recognized text may leave the phone, and only when attached under FR-005. | Built for the wired pull |
 | FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Built (R5) |
+| FR-015 | Tapping Report, or a passage to open its word sheet, opens the form or sheet at once; the translated view and original are kept as they were at the tap and encoded for the report after it is open, off the UI thread, and recent telemetry is read the same way. | Planned (R8) |
+| FR-016 | Removed (owner, 2026-10-01): no backup exclusion or age cap. Reports will be delivered as soon as the phone is online, so retention is handled by 011-server-delivery. | Removed |
 
 ### Key Entities
 
@@ -60,11 +62,13 @@ temporary gap to ride out, not a mode to design for.
 | SC-001 | Filing a report takes < 30 s. | Open (R3) |
 | SC-002 | A report filed after a failing capture includes that capture's telemetry with nothing typed. | Built (R1) |
 | SC-007 | A report filed with a capture showing carries the translated view, the original and the passages with nothing typed, and the form lists all three before saving (yes/no). | Built (R5) |
+| SC-008 | On a 70-passage capture with 700 stored telemetry events, the Report form and a passage's word sheet open ≤ 100 ms after the tap. | Planned (R8), unmeasured |
+| SC-009 | Removed with FR-016. | Removed |
 
 ## Assumptions
 
 - Sole owner/developer; no consent UI.
-- Until 010-server-delivery is built, the wired pull is the only route.
+- Until 011-server-delivery is built, the wired pull is the only route.
 - The report list is available in every build.
 
 ## Platform Notes (iOS)

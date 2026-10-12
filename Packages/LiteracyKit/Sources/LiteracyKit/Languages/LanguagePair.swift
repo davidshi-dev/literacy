@@ -31,6 +31,15 @@ public struct LanguageSettingsStore: @unchecked Sendable {
         self.defaults = defaults
     }
 
+    /// Copies the settings from `old` (the app's own defaults, before the keyboard shared them) when
+    /// this store has none yet (004-keyboard-translate-and-capture FR-005).
+    public func adopt(from old: UserDefaults) {
+        guard defaults.object(forKey: Key.native) == nil, defaults.object(forKey: Key.learning) == nil else { return }
+        for key in [Key.learning, Key.native, Key.fellBack] {
+            if let value = old.object(forKey: key) { defaults.set(value, forKey: key) }
+        }
+    }
+
     public var pair: LanguagePair {
         get {
             let learning = defaults.string(forKey: Key.learning)

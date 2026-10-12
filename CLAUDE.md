@@ -7,13 +7,13 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 ## Layout
 
 - `specs/NNN-name/`: one folder per feature (Spec Kit): `spec.md`, `plan.md`, `tasks.md`,
-  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (device checklist).
+  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (checklist: Unit, Sim, Mac; phone notes are advisory).
 - `Packages/LiteracyKit/`: all domain logic (recognition pipeline, segmentation, dictionary,
   vocabulary, telemetry). No UI code. Tested from the command line.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
-- `tools/`: dictionary build (`build_dict.py`), device pulls (`pull_feedback.sh`,
-  `pull_telemetry.sh`).
+- `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
+  (`pull_feedback.sh`, `pull_telemetry.sh`).
 - `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
 - Bugs and ideas are GitHub issues. `docs/LICENSES.md`: every bundled dataset and
   dependency.
@@ -24,6 +24,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 cd Packages/LiteracyKit && swift test        # core tests, no device
 xcodegen generate                              # from the repo root, after editing project.yml
 xcodebuild -scheme Literacy -destination 'generic/platform=iOS' -derivedDataPath build build
+tools/test.sh                                 # unit + every simulator flow (docs/testing.md); also: unit | keyboard | sim
 ```
 
 - Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard-translate-and-capture`).
@@ -43,8 +44,11 @@ Follow the Spec Kit flow with the `speckit-*` skills. Don't skip steps:
 3. `/speckit-tasks`, then `/speckit-analyze` to check spec, plan and tasks agree.
 4. `/speckit-implement`. Write LiteracyKit code test-first. Tick tasks off in `tasks.md` as you
    go.
-5. A feature is done only when `swift test` passes **and** its quickstart device checklist has
-   been run on the iPhone. Say which device checks are still open. Never claim they passed.
+5. A feature is done when `tools/test.sh` passes: unit tests and the simulator flows, with every
+   behaviour covered by one of them (`docs/testing.md`). Nothing needs the phone. What the simulator
+   lacks (Apple Translation, voices, the Action button) is stood in for behind its protocol
+   (`App/Testing/UITestProfile.swift`); a new behaviour that needs a new stand-in adds it. Phone notes in
+   a quickstart are advisory: report them as open, never as passed unless the owner ran them.
 
 Behaviour changes go into a spec first, then the code. Don't let code drift from its spec.
 
@@ -67,7 +71,33 @@ check covers.
    whenever you find them (see below).
 4. **Goal-driven execution.** Turn each task into a check you can run (a failing test first, then
    make it pass) and keep going until it passes. Report results as they are: failing tests,
-   skipped steps and unrun device checks included.
+   skipped steps and open checks included.
+
+## Performance and UX come first
+
+Speed and feel are requirements, not polish. The capture is triggered from the Action button and
+the owner is waiting on a screen they want to keep reading. Apply this to every feature.
+
+- **Time to first useful pixel.** Show what is known as soon as it is known (recognized text before
+  translations, the first page before the rest), then fill in. Never gate the first render on work
+  that only later steps need.
+- **The main actor is for UI.** No SwiftData fetch loops, image encoding, segmentation, dictionary
+  lookups or file scans on it. Batch store queries (one query per capture, not one per word) and
+  do heavy work off the main actor.
+- **Bound the work.** Limit concurrency (Vision requests, crops), coalesce redraws, and don't
+  resend whole arrays per update. Anything that grows with the list (occasions, crops, telemetry
+  files) needs an index, a cap or a cleanup, and must not slow the capture path.
+- **Never lose what the owner already sees.** An error after passages are shown adds a banner; it
+  doesn't replace the screen. A partial result is shown as partial, not silently left blank.
+- **Every feature states a latency budget** in its spec (a success criterion). A unit test holds the
+  shape of it (off the main actor, bounded, streamed) and the debug timings line shows the number on the
+  phone. Say so when the number is unmeasured on the phone.
+- **UX checks before done:** readable at default and large Dynamic Type (the flows run the
+  accessibility audit), VoiceOver labels on every control, each destructive action can be undone or
+  confirmed, a disabled control says why, and the list stays useful as it grows (triage actions,
+  counts that match what is shown).
+- **Measure, don't guess.** Keep an expensive step (like a second recognition pass) only while
+  telemetry shows it earns its time; record what it cost and what it changed.
 
 ## Modular, reusable code
 
@@ -104,6 +134,6 @@ check covers.
   layer in LiteracyKit, never in the pipeline or screens (005-language-selection SC-003).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
-  server, so don't design against that. The spec for that server will amend principle I.
+  server and are filed as issues in the private repo (011-server-delivery).
 - The `tools/pull_*.sh` scripts are stopgaps until that server exists. Keep them working, but don't
   polish them.

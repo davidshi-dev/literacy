@@ -10,7 +10,7 @@ public struct WordReporter {
         case missingCorrection
         /// A corrected split must use exactly the characters that were split.
         case splitChangesCharacters
-        /// Only pinyin/meaning can be reported without a screen sighting (e.g. a keyboard one).
+        /// Only reading/meaning can be reported without a screen sighting (e.g. a keyboard one).
         case needsScreenSighting
     }
 
@@ -27,12 +27,12 @@ public struct WordReporter {
     }
 
     /// `occasion`: the sighting being reported, nil for one without a screen image. `image`: the
-    /// capture's original screen or the sighting's crop, saved as PNG. Throws before changing
+    /// capture's original screen or the sighting's crop, saved as PNG (encoded here, off the main actor). Throws before changing
     /// anything if the report is incomplete. From a capture, `passages` and `translatedView` are the
     /// rest of what every report carries then (006-error-and-feature-reports FR-005).
-    public func file(_ report: WordReport, occasion: UUID?, image: Data?, appVersion: String,
+    public func file(_ report: WordReport, occasion: UUID?, image: ReportImage?, appVersion: String,
                      telemetry: [TelemetrySnapshotEntry]?, passages: [CapturedPassage]? = nil,
-                     translatedView: Data? = nil) throws {
+                     translatedView: ReportImage? = nil) async throws {
         let report = try check(report, occasion: occasion)
         let corrected = words(in: report)
 
@@ -62,7 +62,7 @@ public struct WordReporter {
                                    appVersion: appVersion, telemetry: telemetry)
         saved.word = report
         saved.passages = passages
-        try feedback.add(saved, attachment: image.flatMap(Crop.png), translatedView: translatedView)
+        try await feedback.add(saved, attachment: image, translatedView: translatedView)
     }
 
     /// The report as it will be filed, or why it can't be: lets a screen catch a mistake before it
@@ -100,7 +100,7 @@ public struct WordReporter {
         case .notText: "Not text: \(report.word)"
         case .misread: "Misread: \(report.passageText) → \(report.correctedText ?? "")"
         case .split: "Wrong split: \(report.split.joined(separator: " ")) → \((report.correctedSplit ?? []).joined(separator: " "))"
-        case .meaning: "Pinyin/meaning: \(report.word)" + (report.note.map { " — \($0)" } ?? "")
+        case .meaning: "Reading/meaning: \(report.word)" + (report.note.map { " — \($0)" } ?? "")
         }
     }
 }

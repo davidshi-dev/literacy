@@ -11,7 +11,7 @@ struct Backtest {
         case pass
         /// It still happens.
         case fail
-        /// No expected answer is recorded (pinyin/meaning).
+        /// No expected answer is recorded (reading/meaning).
         case open
         /// Not text with only a crop: there's no screen to judge the size rule against.
         case cropOnly
@@ -85,7 +85,7 @@ struct Backtest {
 
     private func keptTexts(in image: CGImage) async throws -> [String] {
         let first = try await recognizer.passages(in: image)
-        return await recognizer.reread(first, in: image).passages.filter(\.isKept).map { Self.normalized($0.text) }
+        return await recognizer.rereading(first, in: image).filter(\.isKept).map { Self.normalized($0.text) }
     }
 
     static func normalized(_ s: String) -> String { s.filter { !$0.isWhitespace } }
@@ -107,5 +107,16 @@ struct Backtest {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(raw).write(to: url, options: .atomic)
+    }
+}
+
+extension TextRecognizing {
+    /// `passages` with every change the re-read made applied, in the same order.
+    func rereading(_ passages: [Passage], in image: CGImage) async -> [Passage] {
+        var changed: [Passage.ID: Passage] = [:]
+        await reread(passages, in: image) { result in
+            if let passage = result.changed { changed[passage.id] = passage }
+        }
+        return passages.map { changed[$0.id] ?? $0 }
     }
 }

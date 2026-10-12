@@ -1,6 +1,6 @@
 # Spec 005: Language Selection (Learning & Native Language)
 
-**Status**: Implemented · not done: the Phone checks D3–D8 in `quickstart.md` are unrun, SC-001 and SC-005
+**Status**: Implemented · not done: the Sim and Unit checks D3–D8 in `quickstart.md` are not automated yet, SC-001 and SC-005
 unmeasured.
 
 The user chooses the language they are learning and the language translations are shown in. The
@@ -33,8 +33,8 @@ is offered today. Neither language is inferred from the phone's system language.
 
 ## Requirements
 
-Status: **Met** = verified by a passed test, simulator check (Sim) or device check; **Built** = implemented, its
-Phone check still open (`quickstart.md`).
+Status: **Met** = verified by a passed test, simulator check (Sim); **Built** = implemented, its
+Sim or Unit check still open (`quickstart.md`).
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -64,7 +64,7 @@ Phone check still open (`quickstart.md`).
 |---|---|---|
 | SC-001 | The reference set gives the same passages, translation language and splits with the phone set to the learning language as set to English. | Unmeasured: no reference set (D3 checks one screen) |
 | SC-002 | Switching between two installed native languages takes ≤ 3 taps and applies to the next capture. | Open (D5) |
-| SC-003 | No source outside a learning language's own implementation refers to that language's specific behaviour (its script, reading aid, dictionary or identifier), verified by searching the rest of the code for the implementation's terms. | Mostly met: the word-report title names a reading aid; the debug benchmark hard-codes the first language pair |
+| SC-003 | No source outside a learning language's own implementation refers to that language's specific behaviour (its script, reading aid, dictionary or identifier), verified by searching the rest of the code for the implementation's terms. | Met |
 | SC-004 | Core tests run the pipeline with a stand-in second learning language. | Met |
 | SC-005 | A week with the phone's system language set to Chinese has no language-related problem. | Open |
 
