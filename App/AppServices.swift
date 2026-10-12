@@ -10,7 +10,7 @@ final class AppServices {
     static let shared = AppServices(openStore: AppServices.openAppStore)
 
     /// The To Learn store. While `storeError` is set this is an empty in-memory stand-in that nothing
-    /// may save to; the recovery screen covers the app until a retry opens the real one (001 FR-056).
+    /// may save to; the recovery screen covers the app until a retry opens the real one.
     private(set) var store: VocabularyStore
     /// Why the To Learn store couldn't be opened, or nil when it is open.
     private(set) var storeError: String?
@@ -18,8 +18,8 @@ final class AppServices {
     /// Speaks words and passages in the learning language (010-speak-words).
     let speaker = Speaker(synthesizer: AppServices.synthesizer)
 
-    /// One pipeline, so the translation engine warmed at launch is the one captures use (001 FR-043).
-    /// Rebuilt when the language pair changes, so it applies to the next screenshot (005-language-selection FR-007).
+    /// One pipeline, so the translation engine warmed at launch is the one captures use.
+    /// Rebuilt when the language pair changes, so it applies to the next screenshot.
     var pipeline: CapturePipeline {
         if let built, built.pair == languages.pair { return built.pipeline }
         let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store,
@@ -37,7 +37,7 @@ final class AppServices {
                        native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
     }
 
-    /// A capture of shared text (002-viewing-capture FR-017).
+    /// A capture of shared text.
     func captureSession(forText text: String) -> CaptureSession {
         CaptureSession(text: text, pipeline: pipeline, language: languages.language,
                        native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry)
@@ -90,7 +90,7 @@ final class AppServices {
         Task { [pipeline] in await pipeline.warmUp() }
     }
 
-    /// The shared store, after moving the old one in (004-keyboard-translate-and-capture FR-020). If the move
+    /// The shared store, after moving the old one in. If the move
     /// can't be verified the old store stays in use and the move is tried again next launch. Opening
     /// never deletes, resets or recreates a store file.
     static func openAppStore() throws -> VocabularyStore {

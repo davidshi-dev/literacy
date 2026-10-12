@@ -1,8 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// Speaks `text` in the learning language, or stops it when it is already speaking
-/// (010-speak-words FR-001–FR-004, FR-007). `id` tells the speaker which control is playing.
+/// Speaks `text` in the learning language, or stops it when it is already speaking. `id` tells the speaker which control is playing.
 struct SpeakButton: View {
     let services: AppServices
     let text: String
@@ -24,7 +23,7 @@ struct SpeakButton: View {
     }
 }
 
-/// Says why the speak buttons are off (010-speak-words FR-010).
+/// Says why the speak buttons are off.
 struct NoVoiceNotice: View {
     let services: AppServices
 

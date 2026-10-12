@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the capture card splits a capture's kept passages into pages (009-capture-card FR-020, FR-021),
+/// How the capture card splits a capture's kept passages into pages,
 /// and when its first page can be shown.
 public struct CardPaging: Equatable, Sendable {
     /// Passages per page; a busy screen gets smaller pages and crops so the archived card stays small.
@@ -37,7 +37,7 @@ public struct CardPaging: Equatable, Sendable {
 }
 
 /// Which capture the card currently shows, so a card's Open and page buttons act on their own
-/// capture only (009-capture-card FR-022).
+/// capture only.
 public struct CardCaptureID: Equatable, Sendable {
     public enum Status: Equatable, Sendable { case current, replaced, expired }
 

@@ -1,8 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Decides which recognized passages are glyphs in pictures rather than text (008-recognition-quality FR-002,
-/// FR-003). Vision's confidence is coarse (008-recognition-quality research R1), so size and isolation do most of the work
+/// Decides which recognized passages are glyphs in pictures rather than text. Vision's confidence is coarse (008-recognition-quality research R1), so size and isolation do most of the work
 /// (R2): a passage of at most `maxCharacters` characters, at least `minRelativeHeight` times the
 /// screen's median line, with no similar-sized line near it, is picture-like unless the reading
 /// is fully confident.

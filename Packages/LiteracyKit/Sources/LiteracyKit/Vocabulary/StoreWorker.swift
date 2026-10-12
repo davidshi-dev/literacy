@@ -1,8 +1,7 @@
 import Foundation
 import SwiftData
 
-/// The store work that touches many rows, run on its own context off the main actor
-/// (001-screenshot-translate-and-capture FR-046, FR-049): collecting a capture and looking up stored translations.
+/// The store work that touches many rows, run on its own context off the main actor: collecting a capture and looking up stored translations.
 @ModelActor
 actor StoreWorker {
     /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
@@ -24,7 +23,7 @@ actor StoreWorker {
 
         var touched = Set<String>()
         var created = Set<String>()
-        // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
+        // A repeated screenshot passage is one sighting; every insertion by keyboard is one.
         for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
                                     cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)

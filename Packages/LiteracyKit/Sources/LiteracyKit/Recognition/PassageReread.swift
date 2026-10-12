@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// What the re-read did with one passage (008-recognition-quality FR-025, 007-telemetry-logging FR-025): the numbers for
+/// What the re-read did with one passage: the numbers for
 /// telemetry, and the passage with its new text when it took the re-read.
 public struct RereadResult: Sendable, Equatable {
     public let id: Passage.ID
@@ -11,7 +11,7 @@ public struct RereadResult: Sendable, Equatable {
 }
 
 /// Decides which passages to read again from a crop of their own box and whether the new reading
-/// replaces the first (008-recognition-quality FR-023–FR-025, research R10). Pure: the crop and the read itself
+/// replaces the first (research R10). Pure: the crop and the read itself
 /// are the recognizer's.
 struct PassageReread: Sendable {
     struct Reading: Sendable, Equatable {
@@ -44,7 +44,7 @@ struct PassageReread: Sendable {
 
     private static func length(_ text: String) -> Int { text.count { !$0.isWhitespace } }
 
-    /// FR-023: why a passage is not read again (kept, learnable and not fully confident are read),
+    /// Why a passage is not read again (kept, learnable and not fully confident are read),
     /// as the `RereadRecord` reason; nil when it is.
     func skipReason(_ passage: Passage) -> String? {
         if !passage.isKept { return "rejected" }
@@ -53,7 +53,7 @@ struct PassageReread: Sendable {
         return nil
     }
 
-    /// FR-024, FR-025: the passage with the re-read's text and confidence when it has learnable text,
+    /// The passage with the re-read's text and confidence when it has learnable text,
     /// is at least as confident and no longer (a longer one took in a neighbour); otherwise
     /// unchanged. Position, size and order never change.
     func choose(_ passage: Passage, reading: Reading?) -> Passage {
@@ -78,7 +78,7 @@ struct PassageReread: Sendable {
     }
 
     /// Hands `each` a result for every passage: at once for those not read again, then one per read as
-    /// it finishes, with at most `limit` reads running at a time (FR-027). A read that throws keeps
+    /// it finishes, with at most `limit` reads running at a time. A read that throws keeps
     /// its first text.
     func run(_ passages: [Passage], limit: Int = 4,
              read: @escaping @Sendable (Passage) async throws -> Reading?,

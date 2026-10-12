@@ -1,7 +1,6 @@
 import CoreGraphics
 
-/// Which key a touch is on, and what a set of fingers entered (004-keyboard-translate-and-capture
-/// FR-030–FR-032). Pure: the touch surface feeds it the fingers and draws what it reports.
+/// Which key a touch is on, and what a set of fingers entered. Pure: the touch surface feeds it the fingers and draws what it reports.
 ///
 /// - The gaps between keys and the margins at the edges belong to the nearest key, so no touch is lost.
 /// - A key is pressed when a finger lands on it and entered when the finger lifts, on the key under the

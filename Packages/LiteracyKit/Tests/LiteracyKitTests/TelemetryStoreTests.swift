@@ -53,7 +53,7 @@ struct TelemetryStoreTests {
         #expect(events[0].steps.map(\.name) == [.recognize, .translate])
     }
 
-    /// 007-telemetry-logging FR-024: a step's duration and the first-shown time are kept; events written before them still decode.
+    /// A step's duration and the first-shown time are kept; events written before them still decode.
     @Test func keepsStepDurationsAndTheFirstShownTimeAndDecodesOlderEvents() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         var e = event()
@@ -68,7 +68,7 @@ struct TelemetryStoreTests {
         #expect(step.durationMs == nil && step.atMs == 200)
     }
 
-    /// 007-telemetry-logging FR-025: one record per passage, numbers only, and an event without them still decodes.
+    /// One record per passage, numbers only, and an event without them still decodes.
     @Test func keepsRereadRecordsAsNumbersOnly() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         var e = event()
@@ -166,7 +166,7 @@ struct TelemetryStoreTests {
         #expect(try store.events().map(\.outcome) == [.succeeded])
     }
 
-    /// 007 FR-023, SC-012: the newest files by file date are the only ones decoded. The files' dates run
+    /// The newest files by file date are the only ones decoded. The files' dates run
     /// opposite to their `createdAt`, so decoding all and sorting by `createdAt` would pick other events.
     @Test func recentDecodesOnlyTheNewestFilesByFileDate() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -242,7 +242,7 @@ struct TelemetryOutcomeTests {
     }
 }
 
-/// 008-recognition-quality FR-007: per-passage numbers for tuning the picture filter, never the passage's text.
+/// Per-passage numbers for tuning the picture filter, never the passage's text.
 struct PassageRecordTests {
     let logo = Passage(text: "淘 宝", boundingBox: .zero, confidence: 0.5, relativeHeight: 4.5678, rejection: .pictureLike)
 

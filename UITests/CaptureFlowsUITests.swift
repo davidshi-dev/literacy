@@ -204,7 +204,7 @@ final class CaptureFlowsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 3), "stopped")
     }
 
-    /// 010 FR-010: without a voice the speakers are off and one notice says how to add it.
+    /// Without a voice the speakers are off and one notice says how to add it.
     func test14_noVoiceDisablesSpeakersAndSaysWhy() throws {
         let app = launch(capture: nil, voice: "absent")
         _ = listCount(app)

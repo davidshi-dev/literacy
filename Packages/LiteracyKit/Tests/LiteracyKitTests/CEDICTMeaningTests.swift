@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// Finding a word from its meaning (004-keyboard-translate-and-capture FR-006, FR-007, SC-002, SC-004).
+/// Finding a word from its meaning.
 struct CEDICTMeaningTests {
     let dictionary: CEDICTDictionary
 
@@ -51,7 +51,7 @@ struct CEDICTMeaningTests {
         #expect(words.allSatisfy { !$0.readings.isEmpty })
     }
 
-    /// SC-002: for 100 common English words and phrases, the expected word is in the top 5 for 90 percent.
+    /// For 100 common English words and phrases, the expected word is in the top 5 for 90 percent.
     @Test func expectedWordIsInTheTopFiveForMostCommonWords() {
         let misses = Self.common.filter { english, chinese in
             !dictionary.words(meaning: english, limit: 5).map(\.text).contains(chinese)
@@ -60,7 +60,7 @@ struct CEDICTMeaningTests {
         #expect(Double(Self.common.count - misses.count) / Double(Self.common.count) >= 0.9, "missed \(misses)")
     }
 
-    /// SC-004: candidates update within 0.2 s of a keystroke.
+    /// Candidates update within 0.2 s of a keystroke.
     @Test func everyQueryAnswersWithinTwoTenthsOfASecond() {
         for (english, _) in Self.common {
             let start = ContinuousClock.now

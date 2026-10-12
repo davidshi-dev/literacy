@@ -1,6 +1,6 @@
 import Foundation
 
-/// One recognized passage as a report carries it (006-error-and-feature-reports FR-014): its text and translation, whether the
+/// One recognized passage as a report carries it: its text and translation, whether the
 /// picture filter kept it, and for a kept passage its words with reading aid and definitions.
 public struct CapturedPassage: Codable, Hashable, Sendable {
     public let text: String
@@ -28,7 +28,7 @@ public struct CapturedWord: Codable, Hashable, Sendable {
     }
 }
 
-/// The capture-derived part of a report (006-error-and-feature-reports FR-005): the passages and the original screenshot.
+/// The capture-derived part of a report: the passages and the original screenshot.
 public struct ReportCapture: Sendable {
     public let passages: [CapturedPassage]
     public let original: ReportImage?

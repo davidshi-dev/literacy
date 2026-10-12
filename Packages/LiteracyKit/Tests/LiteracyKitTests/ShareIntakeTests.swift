@@ -5,7 +5,7 @@ import Testing
 import UniformTypeIdentifiers
 @testable import LiteracyKit
 
-/// 002-viewing-capture FR-006–FR-008, FR-016–FR-018: what a share becomes.
+/// What a share becomes.
 struct ShareIntakeTests {
     func png(width: Int = 40, height: Int = 30) throws -> Data {
         let ctx = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

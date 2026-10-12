@@ -7,12 +7,12 @@ public enum SharedPayload: Sendable {
     case pdf(Data)
     case text(String)
     /// A link; `pageText` is the page's text when the sharing app supplied it (Safari does). The link
-    /// itself is never loaded (002-viewing-capture FR-018).
+    /// itself is never loaded.
     case link(URL, pageText: String?)
     case unsupported
 }
 
-/// What a share becomes (002-viewing-capture FR-006–FR-008, FR-016–FR-018): up to 10 pages to read, how many
+/// What a share becomes: up to 10 pages to read, how many
 /// were skipped, and a message for each kind of item declined. Holds raw sources only; a page is
 /// decoded when it is shown, so ten photos are never in memory at once.
 public struct ShareBatch: Sendable {
@@ -42,7 +42,7 @@ public struct ShareBatch: Sendable {
 }
 
 public enum ShareIntake {
-    /// Most images and PDF pages read from one share (FR-007).
+    /// Most images and PDF pages read from one share.
     public static let pictureLimit = 10
     static let cantReadLink = "Couldn't read that link: literacy never opens links. Share the page from Safari, or select its text."
     static let cantReadPDF = "Couldn't read that PDF."

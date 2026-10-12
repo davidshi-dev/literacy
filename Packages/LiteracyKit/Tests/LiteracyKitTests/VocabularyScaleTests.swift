@@ -4,7 +4,7 @@ import SwiftData
 import Testing
 @testable import LiteracyKit
 
-/// 001-screenshot-translate-and-capture FR-046, FR-049, FR-050, SC-016: the store stays fast as the list grows, and
+/// The store stays fast as the list grows, and
 /// the stored-data change that allows it keeps the owner's data.
 @MainActor
 struct VocabularyScaleTests {
@@ -99,7 +99,7 @@ struct VocabularyScaleTests {
         let seen = try #require(entry.occasions.first { $0.text == "passage 3" })
         #expect(seen.translation == "t3" && seen.reading == "r" && seen.cropJPEG == Data([1, 2]) && seen.origin == .keyboard)
         #expect(try await store.translations(forPassages: ["passage 3"], language: "zh-Hans", native: "en") == ["passage 3": "t3"])
-        // SwiftData's lightweight migration does not create an index added in the new version (FR-050).
+        // SwiftData's lightweight migration does not create an index added in the new version.
         #expect(Self.indexNames(on: "ZOCCASION", at: url).contains("Z_Occasion_SwiftDataIndexOnBinarytext"))
         // Opening again changes nothing.
         _ = try VocabularyStore.local(at: url)

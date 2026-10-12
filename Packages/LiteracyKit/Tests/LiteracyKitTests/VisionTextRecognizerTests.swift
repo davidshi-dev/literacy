@@ -29,7 +29,7 @@ struct VisionTextRecognizerTests {
         #expect(passages.map(\.text) == ["你好"])
     }
 
-    /// 008-recognition-quality FR-003: a logo glyph comes back rejected; the text around it is kept.
+    /// A logo glyph comes back rejected; the text around it is kept.
     @Test func rejectsALogoGlyphAndKeepsTheText() async throws {
         let image = TextImage.render([
             ("今天天气很好，我们去公园散步吧", CGPoint(x: 40, y: 100)),
@@ -46,7 +46,7 @@ struct VisionTextRecognizerTests {
         #expect(text.allSatisfy { $0.isKept && $0.confidence > 0 })
     }
 
-    /// 008-recognition-quality FR-031, FR-033: the lines of a wrapped paragraph come back as one passage whose box
+    /// The lines of a wrapped paragraph come back as one passage whose box
     /// covers them all; a paragraph far below, and a logo beside the text, stay apart.
     @Test func joinsAWrappedParagraphIntoOnePassage() async throws {
         let image = TextImage.render([
@@ -65,7 +65,7 @@ struct VisionTextRecognizerTests {
         #expect(passages.contains { $0.text.contains("淘") && $0.rejection == .pictureLike })
     }
 
-    /// FR-023, FR-024, FR-032: a paragraph is re-read from its whole box and keeps its box; reading it with the
+    /// A paragraph is re-read from its whole box and keeps its box; reading it with the
     /// language's separator does not make an unchanged paragraph look changed.
     @Test func rereadOfAJoinedParagraphKeepsItsBoxAndReadsTheSameText() async throws {
         let image = TextImage.render([
@@ -88,7 +88,7 @@ struct VisionTextRecognizerTests {
         #expect(passages.contains { $0.text.contains("公园") && !$0.text.contains("限时") })
     }
 
-    /// 008-recognition-quality FR-023–FR-025: a re-read never moves a passage and keeps Chinese text readable.
+    /// A re-read never moves a passage and keeps Chinese text readable.
     @Test func rereadKeepsEveryBoxAndReadsTheTextFromItsCrop() async throws {
         let image = TextImage.render([
             ("今天天气很好，我们去公园散步吧", CGPoint(x: 40, y: 100)),
@@ -118,7 +118,7 @@ struct VisionTextRecognizerTests {
         #expect(passages.isEmpty)
     }
 
-    /// SC-004: the recognizer works for a learning language other than Chinese.
+    /// The recognizer works for a learning language other than Chinese.
     @Test func recognizesAStandInLearningLanguage() async throws {
         let recognizer = VisionTextRecognizer(language: StandInLanguage(), native: Locale.Language(identifier: "fr"))
         let image = TextImage.render([

@@ -75,7 +75,7 @@ private struct ReadingDictionary: DictionaryLookup {
     func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
-/// 004-keyboard-translate-and-capture US1: typing the learning language by its reading aid.
+/// Typing the learning language by its reading aid.
 @MainActor
 struct TypingSessionTests {
     let decoder = FakeDecoder()
@@ -106,7 +106,7 @@ struct TypingSessionTests {
         #expect(session.items.map(\.text) == ["你", "泥"])
     }
 
-    // FR-041, SC-022: with two or more syllables a single character is left out while a longer candidate exists.
+    // With two or more syllables a single character is left out while a longer candidate exists.
 
     @Test func singleCharactersAreLeftOutOfAMultiSyllableInput() {
         decoder.candidates["nizhezhou"] = ["你这周", "你这走", "你", "呢"]
@@ -140,7 +140,7 @@ struct TypingSessionTests {
         #expect(session.items.map(\.text) == ["你", "泥"])
     }
 
-    // FR-051, SC-023: words and sentences captured in the app are candidates and come first.
+    // Words and sentences captured in the app are candidates and come first.
 
     @Test func aCapturedPhraseForTheWholeInputIsOfferedFirstAndInsertedWithoutTheDecoder() throws {
         decoder.candidates["nizhezhou"] = ["你这走", "你这州"]

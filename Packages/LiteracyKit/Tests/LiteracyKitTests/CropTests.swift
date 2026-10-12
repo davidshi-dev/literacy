@@ -12,7 +12,7 @@ struct CropTests {
         return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
     }
 
-    /// 008-recognition-quality FR-030: the margin is 12 px, for the re-read crop and the stored crop.
+    /// The margin is 12 px, for the re-read crop and the stored crop.
     @Test func paddingIs12Pixels() {
         #expect(Crop.padding == 12)
     }
@@ -25,7 +25,7 @@ struct CropTests {
         #expect(crop.height == 50 + 2 * Crop.padding)
     }
 
-    /// The re-read (008-recognition-quality FR-023) reads this: the padded box at full resolution, no encoding.
+    /// The re-read reads this: the padded box at full resolution, no encoding.
     @Test func paddedRegionIsTheBoxWithPaddingAtFullResolution() throws {
         let box = CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025)
         let region = try Crop.padded(image, box: box)

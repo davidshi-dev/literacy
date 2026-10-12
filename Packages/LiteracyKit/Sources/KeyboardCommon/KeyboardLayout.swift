@@ -1,5 +1,4 @@
-/// The keyboard's pages and the keys that switch between them, as on the system keyboard
-/// (004-keyboard-translate-and-capture FR-003).
+/// The keyboard's pages and the keys that switch between them, as on the system keyboard.
 public enum KeyboardLayout {
     public enum Page: Sendable {
         case letters, numbers, symbols

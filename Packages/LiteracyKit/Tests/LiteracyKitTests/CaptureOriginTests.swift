@@ -1,7 +1,7 @@
 import Testing
 @testable import LiteracyKit
 
-/// 002-viewing-capture FR-001: sightings show as Reading, Writing or Viewing.
+/// Sightings show as Reading, Writing or Viewing.
 struct CaptureOriginTests {
     @Test func titlesFollowTheChannelNames() {
         #expect(CaptureOrigin.screenshot.title == "Reading")

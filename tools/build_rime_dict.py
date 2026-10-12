@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the pinyin typing data for the keyboard (004-keyboard-translate-and-capture FR-039-FR-043).
+"""Builds the pinyin typing data for the keyboard.
 
 Reads the bundled dictionary (CC-CEDICT readings, jieba frequencies), writes a Rime schema and
 dictionary into tools/.cache/rime-src, compiles them with the `rime-compile` tool and copies the
@@ -36,7 +36,7 @@ menu:
   page_size: 9
 """
 
-# Toneless full pinyin, v for ü (FR-040), apostrophe splits syllables. No fuzzy rules, no grammar model.
+# Toneless full pinyin, v for ü, apostrophe splits syllables. No fuzzy rules, no grammar model.
 SCHEMA_YAML = f"""\
 schema:
   schema_id: {SCHEMA_ID}
@@ -64,13 +64,13 @@ speller:
   delimiter: " '"
   algebra:
     - derive/^([nl])ve$/$1ue/
-    # Fuzzy pinyin, always on (FR-040): these pairs can be mixed up, either way round.
+    # Fuzzy pinyin, always on: these pairs can be mixed up, either way round.
     - derive/^([zcs])h/$1/
     - derive/^([zcs])([^h])/$1h$2/
     - derive/([aei])n$/$1ng/
     - derive/([aei])ng$/$1n/
 
-# librime's own penalties (-12/-24/-12/-18). Swept on the SC-016 sentences and the SC-021 phrases (research R22):
+# librime's own penalties (-12/-24/-12/-18). Swept on the sentence and phrase test lists (research R22):
 # milder values lifted first-place phrases a little and lowered sentences, so the defaults stay.
 grammar:
   language: zh-hans-literacy

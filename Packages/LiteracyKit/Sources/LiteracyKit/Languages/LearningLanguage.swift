@@ -16,14 +16,14 @@ public protocol WordSegmenting: Sendable {
 extension Segmenter: WordSegmenting {}
 
 /// Everything that differs between languages the app can teach. Code outside a conformer
-/// must not make language-specific decisions (005-language-selection FR-005, SC-003).
+/// must not make language-specific decisions.
 public protocol LearningLanguage: Sendable {
     /// BCP-47 id, stored with each saved word.
     var id: String { get }
     var locale: Locale.Language { get }
-    /// BCP-47 tag of the voice that reads this language aloud (010-speak-words FR-005, FR-009).
+    /// BCP-47 tag of the voice that reads this language aloud.
     var speechLanguage: String { get }
-    /// English, whatever the phone's language (005-language-selection FR-010).
+    /// English, whatever the phone's language.
     var displayName: String { get }
     /// Passed to Vision, before the native language.
     var recognitionLanguages: [Locale.Language] { get }
@@ -36,7 +36,7 @@ public protocol LearningLanguage: Sendable {
     /// A short phrase to translate when warming up the model.
     var sampleText: String { get }
     var segmenter: any WordSegmenting { get }
-    /// Passages the recognizer is less sure of than this are rejected (008-recognition-quality FR-002).
+    /// Passages the recognizer is less sure of than this are rejected.
     var minimumRecognitionConfidence: Float { get }
     /// Whether a recognized line is worth showing as a passage.
     func containsLearnableText(_ text: String) -> Bool
@@ -45,25 +45,23 @@ public protocol LearningLanguage: Sendable {
     /// To Learn search: `query` against a word and its readings.
     func matches(query: String, text: String, readings: [Reading]) -> Bool
     /// A short translation of `text` from the dictionary, when it is exactly one dictionary word and
-    /// the definitions are written in `native` (001-screenshot-translate-and-capture FR-042); else nil.
+    /// the definitions are written in `native`; else nil.
     func gloss(for text: String, native: Locale.Language) -> String?
     /// Words of this language whose definitions match `meaning` (written in `definitionLanguage`),
-    /// best first, at most `limit` (004-keyboard-translate-and-capture FR-006, FR-007).
+    /// best first, at most `limit`.
     func words(meaning: String, limit: Int) -> [WordToken]
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?
     /// Whether the language can be typed by its reading aid (pinyin for Chinese), so the keyboard opens
-    /// in typing mode (004-keyboard-translate-and-capture FR-039).
+    /// in typing mode.
     var typesByReading: Bool { get }
     /// The language's mark for a punctuation key on the keyboard (`，` for `,`), or nil to insert the key
-    /// as it is (FR-045).
+    /// as it is.
     func punctuation(for key: String) -> String?
-    /// Between the text of two lines of one paragraph: empty for a language written without spaces
-    /// (008-recognition-quality FR-032).
+    /// Between the text of two lines of one paragraph: empty for a language written without spaces.
     var lineSeparator: String { get }
-    /// `text` split into its sentences, in order, each with its closing punctuation
-    /// (008-recognition-quality FR-035).
+    /// `text` split into its sentences, in order, each with its closing punctuation.
     func sentences(in text: String) -> [String]
 }
 

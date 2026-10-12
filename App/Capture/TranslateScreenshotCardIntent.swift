@@ -23,15 +23,15 @@ struct TranslateScreenshotCardIntent: AppIntent {
     }
 
     /// Shows the card as a confirmation, so the system pins an Open button beside its dismiss
-    /// button (009-capture-card FR-014). Open closes the card and shows the capture in the overlay;
+    /// button. Open closes the card and shows the capture in the overlay;
     /// dismissing ends here: the cancellation is rethrown, since returning a result would show a
-    /// second sheet with its own close button (FR-005). Waiting for the owner also keeps Literacy running while the card
+    /// second sheet with its own close button. Waiting for the owner also keeps Literacy running while the card
     /// fills in.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let received = ContinuousClock.now
         guard AppServices.shared.storeError == nil else {
-            // The To Learn list can't be opened: don't collect words into a stand-in (001 FR-056).
+            // The To Learn list can't be opened: don't collect words into a stand-in.
             let id = CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
             try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
             return .result(dialog: "")
@@ -43,7 +43,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
         }
         let id = await CaptureCard.shared.show(AppServices.shared.captureSession(for: image), receivedAt: received)
         try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
-        // Open acts on this card's own capture only (FR-022): a newer capture or expiry opens nothing.
+        // Open acts on this card's own capture only: a newer capture or expiry opens nothing.
         guard let session = CaptureCard.shared.openable(id) else {
             return .result(dialog: "This capture was replaced or has expired. Capture the screen again.")
         }
@@ -54,7 +54,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
 }
 
 /// Redrawn by the system each time `reload()` is called. Carries the id of the capture its card
-/// shows, so a card replaced by a newer capture says so instead of showing the newer one (FR-022).
+/// shows, so a card replaced by a newer capture says so instead of showing the newer one.
 struct CaptureCardSnippetIntent: SnippetIntent {
     static let title: LocalizedStringResource = "Screenshot Translation"
     static let isDiscoverable = false
@@ -102,7 +102,7 @@ final class CaptureCard {
 
     /// The card is archived and sent to the system on every redraw, and a busy screen has 70+
     /// passages: page and crop sizes come from `CardPaging`, and redraws are few.
-    /// The card's screenshot is dropped after this, or when the next capture replaces it (FR-018).
+    /// The card's screenshot is dropped after this, or when the next capture replaces it.
     private static let keepFor = Duration.seconds(300)
     private static let redrawInterval = Duration.milliseconds(500)
 
@@ -128,7 +128,7 @@ final class CaptureCard {
     }
 
     /// Starts `session` and returns once recognition has finished and the first page's crops and
-    /// readings are prepared (FR-020); later pages, translation and collection carry on afterwards,
+    /// readings are prepared; later pages, translation and collection carry on afterwards,
     /// redrawing the card as they go. Returns the id of this card's capture.
     func show(_ session: CaptureSession, receivedAt: ContinuousClock.Instant) async -> UUID {
         let id = ids.begin()
@@ -199,7 +199,7 @@ final class CaptureCard {
         return thumbnail
     }
 
-    /// Recognition has finished and the first page's crops and readings are prepared (FR-020). Later
+    /// Recognition has finished and the first page's crops and readings are prepared. Later
     /// pages are prepared afterwards. Everything rejected as pictures has nothing to prepare (008-recognition-quality).
     private static func canShow(_ session: CaptureSession) -> Bool {
         switch session.state {
@@ -210,7 +210,7 @@ final class CaptureCard {
         }
     }
 
-    /// The card for capture `id`; a card whose capture was replaced or has expired says so (FR-022).
+    /// The card for capture `id`; a card whose capture was replaced or has expired says so.
     func view(for id: UUID?) -> CaptureCardView {
         switch ids.status(of: id) {
         case .replaced: return CaptureCardView(result: .failed("A newer capture replaced this one. Capture the screen again."))
@@ -228,7 +228,7 @@ final class CaptureCard {
         case .failed(let message):
             return CaptureCardView(result: .failed(message), stats: stats)
         case .ready(let all, let availability):
-            // Passages rejected as pictures aren't listed, only counted (008-recognition-quality FR-008).
+            // Passages rejected as pictures aren't listed, only counted.
             let passages = all.filter(\.isKept)
             let paging = CardPaging(passages: passages.count)
             cropLongSide = paging.cropLongSide
@@ -268,11 +268,11 @@ struct CaptureCardView: View {
 
     let result: Outcome
     var rows: [Row] = []
-    /// Passages rejected as pictures, shown in the overlay after Open (008-recognition-quality FR-008).
+    /// Passages rejected as pictures, shown in the overlay after Open.
     var hidden = 0
     var stats: String?
     var page: Page?
-    /// The capture this card shows; its page buttons carry it (FR-022).
+    /// The capture this card shows; its page buttons carry it.
     var captureID = ""
 
     var body: some View {

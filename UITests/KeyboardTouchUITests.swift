@@ -1,7 +1,7 @@
 import ObjectiveC
 import XCTest
 
-/// SC-013 on the simulator: a burst of 100 keys, and two fingers at once, reach the keyboard's composition
+/// On the simulator: a burst of 100 keys, and two fingers at once, reach the keyboard's composition
 /// complete. Runs in the app's keyboard test host like the other flows (`KeyboardHostTestCase`).
 final class KeyboardTouchUITests: KeyboardHostTestCase {
     /// What the bar shows as typed, as letters only (the bar spaces the syllables).

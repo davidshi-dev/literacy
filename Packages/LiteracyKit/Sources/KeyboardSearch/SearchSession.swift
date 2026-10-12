@@ -5,18 +5,18 @@ import Observation
 
 /// Search mode: what the keyboard does between key taps and the host field while the user types their
 /// own language to find a word: the composition, the translation suggested for it, and collecting what
-/// is inserted (004-keyboard-translate-and-capture FR-006–FR-010, FR-015–FR-019). It refers to no other
-/// mode (FR-050).
+/// is inserted. It refers to no other
+/// mode.
 @MainActor @Observable
 public final class SearchSession: InputMode {
     public enum Status: Equatable {
         case ready
-        /// From the first keystroke until the translation arrives (FR-006).
+        /// From the first keystroke until the translation arrives.
         case translating
         /// No translation: not installed, or it failed. Dictionary words may still be suggested, and
         /// the typed text can be inserted.
         case translationUnavailable
-        /// The last insertion wasn't saved (the list can't be opened, or the save failed); shown once per session (FR-018).
+        /// The last insertion wasn't saved (the list can't be opened, or the save failed); shown once per session.
         case notSaving
     }
 
@@ -31,11 +31,11 @@ public final class SearchSession: InputMode {
         case .ready, .translating: nil
         }
     }
-    /// Set by the last insertion that collected words, for the brief "new word" marker (FR-017).
+    /// Set by the last insertion that collected words, for the brief "new word" marker.
     public private(set) var lastCollection: CollectionSummary?
 
     /// Nil until `attach` gives them: the keys work from the first moment, suggestions and saving follow
-    /// when the dictionary, the translator and the list are loaded (FR-036).
+    /// when the dictionary, the translator and the list are loaded.
     private var language: (any LearningLanguage)?
     private var translator: (any TextTranslating)?
     private var collector: (any KeyboardCollecting)?
@@ -50,7 +50,7 @@ public final class SearchSession: InputMode {
     /// The save after the last `choose`; awaited by tests.
     private(set) var pendingCollection: Task<Void, Never>?
 
-    /// How long typing must pause before suggestions are asked for (FR-006).
+    /// How long typing must pause before suggestions are asked for.
     public nonisolated static let defaultDebounce = Duration.milliseconds(400)
 
     /// `translator` nil: dictionary words only. `collector` nil: the list can't be opened.
@@ -81,7 +81,7 @@ public final class SearchSession: InputMode {
         if !composition.isEmpty { refresh() }
     }
 
-    /// The list is open, or nil when it can't be opened (FR-018). Words chosen before
+    /// The list is open, or nil when it can't be opened. Words chosen before
     /// this are saved now.
     public func attach(collector: (any KeyboardCollecting)?) {
         self.collector = collector
@@ -98,7 +98,7 @@ public final class SearchSession: InputMode {
         refresh()
     }
 
-    /// Space extends the composition so phrases can be typed (FR-009); with nothing composed it is
+    /// Space extends the composition so phrases can be typed; with nothing composed it is
     /// an ordinary space.
     public func space() -> HostEdit? {
         guard !composition.isEmpty else { return .insert(" ") }
@@ -114,7 +114,7 @@ public final class SearchSession: InputMode {
         return nil
     }
 
-    /// Return inserts the typed text as it is, and collects nothing (FR-009).
+    /// Return inserts the typed text as it is, and collects nothing.
     public func returnKey() -> HostEdit {
         .insert(composition.isEmpty ? "\n" : commitTyped())
     }
@@ -128,7 +128,7 @@ public final class SearchSession: InputMode {
     }
 
     /// A tap: the text to insert, returned at once. Its words are collected afterwards, with the typed
-    /// text as the example (FR-015, FR-016, FR-037); if that fails the text was inserted anyway (FR-018).
+    /// text as the example; if that fails the text was inserted anyway.
     /// The result arrives in `lastCollection` or `status`.
     public func choose(_ item: BarItem) -> String {
         let occasion = language.map { Collector.occasion(inserting: item.text, typed: composition, language: $0) }
@@ -138,7 +138,7 @@ public final class SearchSession: InputMode {
         return item.text
     }
 
-    /// The definitions found with the suggestion (FR-008).
+    /// The definitions found with the suggestion.
     public func explain(_ item: BarItem) async -> [String] {
         item.definitions.isEmpty ? item.gloss.map { [$0] } ?? [] : item.definitions
     }
@@ -231,7 +231,7 @@ public final class SearchSession: InputMode {
     }
 
     /// Runs `work` off the main thread. Cancelling the caller cancels the work if it hasn't started, and
-    /// the result is nil then, so a stale lookup is skipped and never published (FR-038).
+    /// the result is nil then, so a stale lookup is skipped and never published.
     private static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T? {
         let task = Task.detached(priority: .userInitiated) { Task.isCancelled ? nil : work() }
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }

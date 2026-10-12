@@ -21,7 +21,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "LiteracyKit"),
-        // Keys, bar items, input, collection: what both keyboard modes share (004 FR-050).
+        // Keys, bar items, input, collection: what both keyboard modes share.
         .target(name: "KeyboardCommon", dependencies: ["LiteracyKit"]),
         // The two modes depend on the common parts and never on each other.
         .target(name: "KeyboardSearch", dependencies: ["KeyboardCommon", "LiteracyKit"]),

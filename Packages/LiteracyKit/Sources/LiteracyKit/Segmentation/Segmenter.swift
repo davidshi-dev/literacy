@@ -75,7 +75,7 @@ public struct Segmenter: Sendable {
     }
 }
 
-/// Each text is looked up once (001-screenshot-translate-and-capture FR-066): the dictionary is read-only, so answers
+/// Each text is looked up once: the dictionary is read-only, so answers
 /// are kept for the segmenter's lifetime, which covers every passage of a capture.
 private final class MemoizedDictionary: @unchecked Sendable {
     private let dictionary: DictionaryLookup

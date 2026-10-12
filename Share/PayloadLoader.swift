@@ -2,8 +2,8 @@ import Foundation
 import LiteracyKit
 import UniformTypeIdentifiers
 
-/// Reads what the share sheet hands over into `SharedPayload`s (002-viewing-capture FR-006, FR-016–FR-018).
-/// Everything is read into memory; nothing is copied into a container (FR-010).
+/// Reads what the share sheet hands over into `SharedPayload`s.
+/// Everything is read into memory; nothing is copied into a container.
 @MainActor
 enum PayloadLoader {
     /// The Safari preprocessing script's result key (`Share/PageText.js`).

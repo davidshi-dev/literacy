@@ -4,10 +4,8 @@ import KeyboardKit
 import LiteracyDictionary
 import LiteracyKit
 
-/// Loads what the `KeyboardController` needs without holding up the keys (004-keyboard-translate-and-capture
-/// FR-036): the dictionary and translator off the main thread, then the shared list. Called each time
-/// the keyboard appears, so a changed language pair applies the next time
-/// (FR-005); what is already loaded is reused, one translator per language pair.
+/// Loads what the `KeyboardController` needs without holding up the keys: the dictionary and translator off the main thread, then the shared list. Called each time
+/// the keyboard appears, so a changed language pair applies the next time; what is already loaded is reused, one translator per language pair.
 @MainActor
 enum KeyboardServices {
     private static let loaded = LoadedServices()
@@ -65,8 +63,7 @@ enum KeyboardServices {
         private var engineFailed = false
 
         /// The pinyin engine, opened once per process (librime keeps global state) over the tables in the
-        /// app bundle, with the learned choices in the shared group (004-keyboard-translate-and-capture
-        /// FR-051). The first lookup pages the tables in, so one is made here, off the main thread.
+        /// app bundle, with the learned choices in the shared group. The first lookup pages the tables in, so one is made here, off the main thread.
         func decoder() -> RimeReadingDecoder? {
             lock.withLock {
                 if let engine { return engine }

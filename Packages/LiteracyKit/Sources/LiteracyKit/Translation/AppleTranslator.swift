@@ -2,8 +2,7 @@ import Foundation
 import os
 import Translation
 
-/// What one translator knows about its engine for the rest of the session (001-screenshot-translate-and-capture
-/// FR-047): warmed once, and the availability check's "installed" answer reused, until a translation
+/// What one translator knows about its engine for the rest of the session: warmed once, and the availability check's "installed" answer reused, until a translation
 /// finds the pack missing.
 final class TranslatorReadiness: Sendable {
     private let lock = OSAllocatedUnfairLock(initialState: (warm: false, installed: false))
@@ -17,7 +16,7 @@ final class TranslatorReadiness: Sendable {
 /// One direction between two languages with Apple's on-device Translation framework: learning →
 /// native for captures, native → learning for the keyboard.
 /// Holds one session, made on first use and shared by `warmUp`, `translations` and `checkPack`,
-/// so the model `warmUp` loads is the one a capture translates with (FR-043).
+/// so the model `warmUp` loads is the one a capture translates with.
 /// `@unchecked Sendable`: `TranslationSession` isn't Sendable; the lock guards the only mutable state.
 public final class AppleTranslator: PassageTranslating, TextTranslating, @unchecked Sendable {
     let source: Locale.Language
@@ -47,7 +46,7 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
         self.sampleText = sampleText
     }
 
-    /// The availability check (~200 ms), not repeated once it has said "installed" (FR-047).
+    /// The availability check (~200 ms), not repeated once it has said "installed".
     public func availability() async -> TranslationAvailability {
         if readiness.knownInstalled { return .installed }
         let reported = await reportedAvailability()
@@ -114,7 +113,7 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
 
     /// Tried unless the pair is unsupported: the availability check can wrongly report an
     /// installed pack as downloadable, and a missing pack just fails quietly here. Once per pair
-    /// per session: later calls return at once (FR-047).
+    /// per session: later calls return at once.
     public func warmUp() async {
         guard !readiness.isWarm, await availability() != .unsupported else { return }
         if (try? await session.translate(sampleText)) != nil { readiness.markWarm() }

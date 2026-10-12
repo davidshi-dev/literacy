@@ -6,7 +6,7 @@ import SwiftUI
 /// the learning phase shows them less often.
 struct ToLearnListView: View {
     let services: AppServices
-    /// A capture's new words: the list shows only these, with "Mark all Know" (001 FR-060).
+    /// A capture's new words: the list shows only these, with "Mark all Know".
     let captureWords: [String]?
     @State private var scope: [String]?
     @State private var query = ""
@@ -68,8 +68,8 @@ struct ToLearnListView: View {
             }
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
             .navigationSubtitle(services.languages.listName)
-            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
-            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
+            // At the top, so the bottom belongs to the bar.
+            // At the top, so the bottom belongs to the bar.
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: services.languages.language.searchPrompt)
             .confirmationDialog("Delete \(pendingDelete?.text ?? "") and everywhere it was seen?",
@@ -105,10 +105,10 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
         }
-        // Coming back from a detail applies the filter again (FR-064); this also loads the list at first.
+        // Coming back from a detail applies the filter again; this also loads the list at first.
         .onAppear(perform: reload)
         .onDisappear { services.speaker.stop() }
-        // Typing waits for a pause (FR-061); clearing the search does not.
+        // Typing waits for a pause; clearing the search does not.
         .task(id: query) {
             guard query != loadedQuery else { return }
             if !query.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
@@ -117,13 +117,13 @@ struct ToLearnListView: View {
         .onChange(of: familiarity) { reload() }
         .onChange(of: sort) { reload() }
         .onChange(of: scope) { reload() }
-        // The keyboard adds words while the app is in the background (004-keyboard-translate-and-capture FR-022).
+        // The keyboard adds words while the app is in the background.
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
         .onChange(of: services.languages.pair) { reload() }
     }
 
-    /// The capture's new words, with the one-tap "Mark all Know" and its Undo (FR-060, FR-064).
+    /// The capture's new words, with the one-tap "Mark all Know" and its Undo.
     private var captureBanner: some View {
         Section {
             Text("New words from this capture").font(.subheadline.weight(.medium))
@@ -141,7 +141,7 @@ struct ToLearnListView: View {
     }
 
     /// Changes levels without refetching: a row that no longer matches the filter stays until the filter
-    /// or sort changes or the list is left (FR-064).
+    /// or sort changes or the list is left.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], offerUndo: Bool = false) {
         guard let previous = try? services.store.setFamiliarity(level, for: changed.map(\.entry)) else { return }
         patch(changed.map { ($0.id, level) })
@@ -181,7 +181,7 @@ private struct EntryRow: View {
             Spacer()
             SpeakButton(services: services, text: item.text, id: "entry:\(item.text)")
             Text("\(item.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            // Two taps from the list: open the menu, pick a level (spec SC-005).
+            // Two taps from the list: open the menu, pick a level.
             Menu {
                 Picker("Familiarity", selection: Binding(get: { item.familiarity }, set: setFamiliarity)) {
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue) · \($0.title)").tag($0) }

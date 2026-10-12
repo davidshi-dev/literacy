@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// Speaks with the phone's installed voices. Plays even with the silent switch on, because the
-/// user asked to hear it (010-speak-words FR-005), and works offline (FR-011).
+/// user asked to hear it, and works offline.
 @MainActor
 public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpeechSynthesizerDelegate {
     private var synthesizer = AVSpeechSynthesizer()

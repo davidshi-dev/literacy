@@ -1,7 +1,7 @@
 import Foundation
 
-/// A word the user says was read or split wrongly (008-recognition-quality US3, FR-010–FR-012). Kept with the
-/// report so the backtest (US4) can replay it; `word`, `passageText` and `split` are as captured.
+/// A word the user says was read or split wrongly. Kept with the
+/// report so the backtest can replay it; `word`, `passageText` and `split` are as captured.
 public struct WordReport: Codable, Sendable, Hashable {
     public enum Mistake: String, Codable, CaseIterable, Sendable {
         /// A glyph in a picture was read as text.
@@ -24,7 +24,7 @@ public struct WordReport: Codable, Sendable, Hashable {
     public var correctedText: String?
     public var correctedSplit: [String]?
     public var note: String?
-    /// The passage's picture-filter numbers (FR-007), known only from a capture.
+    /// The passage's picture-filter numbers, known only from a capture.
     public let numbers: PassageRecord?
     public let languagePairID: String
     public let source: Source

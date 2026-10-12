@@ -115,7 +115,7 @@ Load only the minimal necessary context from each artifact:
 
 Create internal representations (do not include raw artifacts in output):
 
-- **Requirements inventory**: For each Functional Requirement (FR-###) and Success Criterion (SC-###), record a stable key. Use the explicit FR-/SC- identifier as the primary key when present, and optionally also derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include only Success Criteria items that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%").
+- **Behaviour inventory**: For each user story, record its title and status and the behaviours and targets listed under it. Use the story's title (and number within its spec, "Story 2") as the key, and optionally derive an imperative-phrase slug for each behaviour for readability (e.g., "User can upload file" → `user-can-upload-file`). Include only targets that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%").
 - **User story/action inventory**: Discrete user actions with acceptance criteria
 - **Task coverage mapping**: Map each task to one or more requirements or stories (inference by keyword / explicit reference patterns like IDs or key phrases)
 - **Constitution rule set**: Extract principle names and MUST/SHOULD normative statements
@@ -153,9 +153,9 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 #### E2. Spec Style (literacy)
 
-- Run `tools/spec_coverage.py` and report every FR/SC in a non-Draft spec that no quickstart or tasks file covers
+- Run `tools/spec_coverage.py` and report every story in a non-Draft spec that no quickstart or tasks file covers, and any story with no status
 - Flag a spec whose behaviour an existing spec already covers or could hold (a second spec for the same area, pipeline stage or screen; a variant that should generalise an existing spec instead of copying it), per "Fewer, broader specs" in the `speckit-specify` skill
-- Flag spec text that breaks "Project Spec Style" in the `speckit-specify` skill: history wording ("amended by", "revised", "formerly", superseded stubs), Chinese-specific terms outside examples and Platform Notes, platform or implementation detail outside Platform Notes, requirements longer than one sentence, capture-channel specs that restate 001's collection rules instead of pointing at them
+- Flag spec text that breaks "Project Spec Style" in the `speckit-specify` skill: history wording ("amended by", "revised", "formerly", superseded stubs), Chinese-specific terms outside examples and Platform Notes, platform or implementation detail outside Platform Notes, behaviour lines longer than one sentence, FR-/SC- IDs or check codes in spec prose, a story without a status, capture-channel specs that restate 001's collection rules instead of pointing at them
 
 #### F. Inconsistency
 

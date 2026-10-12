@@ -15,7 +15,7 @@ enum Words {
         WordToken(text: text, readings: [Reading(pinyin: pinyin, pinyinPlain: plain, definitions: defs)])
     }
 
-    /// Without `text` each call is a different passage; pass the same `text` for a repeat capture (FR-040).
+    /// Without `text` each call is a different passage; pass the same `text` for a repeat capture.
     static func occasion(_ words: [WordToken], text: String? = nil, id: UUID = UUID(),
                          at t: TimeInterval = 1_000, reading: String? = nil) -> NewOccasion {
         NewOccasion(id: id, text: text ?? "passage \(id)", reading: reading, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
@@ -199,7 +199,7 @@ struct VocabularyStoreDiskTests {
     }
 }
 
-/// 008-recognition-quality US3: word reports fix To Learn (FR-014, FR-015).
+/// Word reports fix To Learn.
 @MainActor
 struct ReportFixTests {
     let store: VocabularyStore
@@ -267,7 +267,7 @@ struct ReportFixTests {
     }
 }
 
-/// 004-keyboard-translate-and-capture US2: keyboard sightings (FR-015, FR-016, FR-017).
+/// Keyboard sightings.
 @MainActor
 struct KeyboardSightingTests {
     let store: VocabularyStore

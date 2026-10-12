@@ -2,7 +2,7 @@
 
 Measured on the development Mac (macOS Vision, `RecognizeTextRequest`, `.accurate`,
 `zh-Hans` + `en`, language correction on — the app's settings). iOS may differ slightly; device
-telemetry (FR-007) confirms.
+telemetry (Story 1) confirms.
 
 ## R1 — Vision's confidence is coarse
 
@@ -11,9 +11,9 @@ across 48 lines of the `cad80bb9` screenshot and a synthetic Chinese screen. Rea
 three: "Apple", "Map" 0.3; "Calculator", "价格：¥99" 0.5; "今天天气很好…" 1.0. A synthetic logo
 (white 淘 on an orange square, tilted) scored 0.5.
 
-**Decision**: confidence can't separate pictures from text on its own. FR-002's threshold starts
+**Decision**: confidence can't separate pictures from text on its own. Story 1's threshold starts
 at 0.3, the lowest value seen, so it rejects nothing until device data says otherwise. The size
-and isolation rule (FR-003) does the work; confidence 1.0 exempts a passage from it.
+and isolation rule (Story 1) does the work; confidence 1.0 exempts a passage from it.
 
 **Alternatives**: a 0.5 threshold would drop real labels at 0.3. The second candidate's confidence
 (`topCandidates(2)`) adds nothing: it follows the same three levels.
@@ -24,7 +24,7 @@ and isolation rule (FR-003) does the work; confidence 1.0 exempts a passage from
 glyphs 0.094 (≈ 4.5× the median). Vision joined two side-by-side logos (淘, 文) into one line
 "淘文": 2 characters, 0.49 wide.
 
-**Decision**: FR-003 starts at: ≤ 2 characters (whitespace ignored), height ≥ 2.5× the median
+**Decision**: Story 1 starts at: ≤ 2 characters (whitespace ignored), height ≥ 2.5× the median
 height of **all** recognized lines on the screen (any language, so an English UI still sets the
 scale), isolated, confidence < 1.0. *Isolated* = no other line of similar height (0.5–2×) within
 one of its own heights, above, below or beside it. A label under an icon is far smaller, so it
@@ -37,7 +37,7 @@ doesn't count as a neighbour; a big heading beside other big text does.
 
 **Finding**: the backlog image is the translated overlay, not the original home screen (full
 screenshots are never kept, constitution I). `Fixtures/reference/` doesn't exist in any checkout,
-so SC-002's reference set isn't built yet.
+so Story 1's reference set isn't built yet.
 
 **Decision**: the owner takes ordinary system screenshots (not through literacy) of the home screen
 with the Taobao, Translate and Facebook icons and of 5+ Chinese app screens, and copies them to the
@@ -47,7 +47,7 @@ gitignored `Fixtures/reference/`. `expected.json` gains an optional `pictures` l
 ## R4 — A custom classifier is not needed yet
 
 **Decision**: no Core ML / Create ML model (spec Assumptions). Revisit only if R1–R2 can't meet
-SC-001 and SC-002 on the reference set.
+Story 1 on the reference set.
 
 ## R5 — Where rejected passages go
 
@@ -55,7 +55,7 @@ SC-001 and SC-002 on the reference set.
 so the overlay can outline them and telemetry can record them. The pipeline translates only kept
 passages; `CaptureSession` collects only kept passages and owns accepting one on tap (both screens
 share it, repo CLAUDE.md "one implementation per behaviour"). The card (009) lists only kept
-passages plus a count of hidden ones (008 FR-008).
+passages plus a count of hidden ones (Story 1).
 
 ## R6 — Backtests need the original screenshot, not the overlay
 
@@ -85,7 +85,7 @@ regression (passed before, fails now) from a mistake never fixed. `tools/backlog
 
 **Decision**: a kit type `WordReporter` applies the To Learn fix and saves the report; the word
 sheet and To Learn only collect the owner's choices (repo CLAUDE.md "one implementation per
-behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
+behaviour"). Split corrections reuse `VocabularyStore.correct` (001-screenshot-translate-and-capture Story 3).
 
 ## R10 — Why a selective re-read
 
@@ -93,7 +93,7 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
   deterministic for a given image. The phone's misread came from a different input, the whole screen.
 - Confidence is only 0.3, 0.5 or 1.0 (R1); on three Mac screens 70–85% of passages were below 1.0,
   so a confidence gate alone re-reads almost everything. Gating on learning-language text
-  (FR-023) should cut the re-reads to the passages the app collects.
+  (Story 4) should cut the re-reads to the passages the app collects.
 - Mac measurements, 1290×2796 English-heavy screens (not the target language):
 
 | Read | Time |
@@ -105,35 +105,35 @@ behaviour"). Split corrections reuse `VocabularyStore.correct` (001 FR-029).
 
 - About half the re-read passages read differently. Crops fixed `Lakoaway`→`takeaway`,
   `ed emelope-`→`Red envelope..`, `Zhangiiajie`→`Zhangjiajie`, and broke some: neighbour leakage
-  gave `volvcllclcc Ol the supermarket`. FR-025 keeps the first text in that case.
+  gave `volvcllclcc Ol the supermarket`. Story 4 keeps the first text in that case.
 - Backtest on the one real Chinese case (`0CED819E`, crop only): the first read was already
   `蜜雪冰城 | 汪氏皮影`; the re-read gave `汪氏皮影 室雪冰城 WANG'S SHADOW` at confidence 0.5, above the
-  first read's 0.3. The crop took in the logo and the English line. FR-025 now also rejects a
+  first read's 0.3. The crop took in the logo and the English line. Story 4 now also rejects a
   re-read with more characters than the first. The case still fails only because the owner's
-  correction kept `鹤` and `三`; 0 regressions, 0 gained (SC-011, SC-012).
+  correction kept `鹤` and `三`; 0 regressions, 0 gained (Stories 3, 4).
 - Five simulator captures of one 15-passage Chinese screen (Mac, no translation pack): the re-read
   ran on 8 passages, changed 4, and took 0.56–0.60 s while the whole-screen read took 0.70–0.91 s.
   What the changes were (fixes or breakage) is not recorded: telemetry holds no text. The phone's
   re-read time is reported as 0.5–0.7 s (001-screenshot-translate-and-capture R4c). Not measured: the
   re-read on drawn Chinese screens in the simulator with the results judged (D18–D19).
 - Decision: the re-read is a sanity check that runs after the first render, at most 4 at a time,
-  and corrects a changed passage in place (FR-023–FR-029). A changed passage is translated again,
+  and corrects a changed passage in place (Story 4). A changed passage is translated again,
   costing about 0.3 s each (001-screenshot-translate-and-capture R4b). Only passages with
   learning-language text are re-read; English-only passages never are, and a mixed passage is, with
   the same recognition languages as the first read. The margin is 12 px, halved from the 24 px measured above, so
-  neighbour leakage should fall and stored crops get tighter (FR-030); the effect is unmeasured.
+  neighbour leakage should fall and stored crops get tighter (Story 4); the effect is unmeasured.
 - Built (2026-10-01): `CapturePipeline.updates` yields the recognized passages first; the re-read then
   runs beside translation, at most 4 at a time (`BoundedConcurrency`, shared with the crops), and each
   corrected passage is sent to translation at once while a translation of the old text is discarded. The
   event records the re-read step's duration and changed/attempted counts, the first-shown time, and one
   numbers-only `RereadRecord` per passage (not attempted with its reason, unchanged, changed, kept-first).
   Still to fill in from the phone (D19): the re-read's time, the changed count over a day's captures, and
-  whether SC-013's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
+  whether Story 4's 1 s holds with the cap of 4 and the 12 px margin. If those numbers show the re-read
   changes almost nothing, drop the step (CLAUDE.md: keep an expensive step only while it earns its time).
 
 ## R11 — When lines are one paragraph
 
-**Decision**: a pure `ParagraphJoiner` runs on the kept passages after the picture filter (FR-034).
+**Decision**: a pure `ParagraphJoiner` runs on the kept passages after the picture filter (Story 5).
 Line `b` can follow line `a` when all hold (starting values, in units of the lines' height `h`, the
 smaller of the two):
 
@@ -160,4 +160,4 @@ rejected line) makes the gap too large, so nothing is bridged.
   instead of lines).
 - Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
   larger than 1.0 h and split the first line from the rest; tune on D22 before widening.
-- Tuning: SC-016 on the reference set and D22; record final values here.
+- Tuning: Story 5 on the reference set and D22; record final values here.

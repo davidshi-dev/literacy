@@ -4,7 +4,7 @@ import ImageIO
 
 /// Decodes image data the way the phone shows it: turned upright by its orientation tag, and reduced
 /// so its long side is at most `maxLongSide` pixels (the share extension has ~120 MB, 002-viewing-capture research R4).
-/// Every way an image enters the app goes through this, so a photo held sideways is read upright (FR-005).
+/// Every way an image enters the app goes through this, so a photo held sideways is read upright.
 public enum UprightImage {
     public static let defaultLongSide = 3072
 

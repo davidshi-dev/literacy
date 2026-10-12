@@ -6,7 +6,7 @@ Sync Impact Report (5.0.0 → 5.1.0, 2026-10-12, owner-approved, 002-viewing-cap
   never written to disk or Photos), and a sighting from them keeps its passage text and a cropped image like
   a screen sighting. A sighting from shared text or a page's text keeps the passage text and no image.
 - Principle V: Viewing (the in-app camera and the share sheet) is a capture channel.
-- Templates: none need changes. Specs citing it: 002-viewing-capture FR-009, FR-017.
+- Templates: none need changes. Specs citing it: 002-viewing-capture (photos and shares stay private; shared text).
 
 Sync Impact Report (4.5.0 → 5.0.0, 2026-10-12, owner-approved, test-speed)
 - Principle IV: no behaviour is verified only on a physical iPhone. What the simulator lacks is stood in
@@ -21,7 +21,7 @@ Sync Impact Report (4.4.0 → 4.5.0, 2026-10-07, owner-approved, 004-keyboard-tr
   candidates and the letters typed for it, with a count and last-used time. It exists only to rank
   the user's own choices first, stays on-device, and the user can clear it. Nothing else typed
   is persisted. Words typed this way are not collected into To Learn.
-- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture FR-051, FR-052.
+- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture (the keyboard learns my choices).
 
 Sync Impact Report (4.3.0 → 4.4.0, 2026-10-07, owner-approved, 009-capture-card)
 - Added principle VI, Fewest Taps: every action takes the least taps possible. Prompted by the
@@ -32,7 +32,7 @@ Sync Impact Report (4.2.0 → 4.3.0, 2026-09-30, owner-approved, 004-keyboard-tr
 - Principle I: a keyboard sighting keeps the text typed and the text inserted (with its reading); it
   kept only the typed text. The inserted text is what the user chose, and it is the example the To
   Learn list shows for the word. Nothing else typed is persisted.
-- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture FR-016, FR-024.
+- Templates: none need changes. Specs citing it: 004-keyboard-translate-and-capture (hold space to look a word up; nothing typed leaves the phone).
 
 Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-feature-reports)
 - Principle I: a report the user files (bug, feature or word) always carries the capture showing:
@@ -40,13 +40,13 @@ Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-f
   word breakdowns. The form lists what is attached; the user can no longer remove items (4.1.0
   allowed removing the screen). Filing is voluntary and the report exists to be as detailed as
   possible, so this is the sole exception to keeping captured content on-device.
-- Templates: none need changes. Specs citing removal: 006-error-and-feature-reports FR-005,
+- Templates: none need changes. Specs citing removal: 006-error-and-feature-reports (report a bug or idea from any screen),
   008-recognition-quality (check D17, task T033).
 
 Sync Impact Report (4.0.0 → 4.1.0, 2026-09-29, owner-approved, 008-recognition-quality word reports)
 - Principle I: a report filed while a capture is showing carries that screen automatically (the
-  user can remove it before saving), matching 006-error-and-feature-reports FR-005; it was "explicitly attached, off by
-  default". Deleted once delivered (pulled or sent), per 006-error-and-feature-reports FR-011.
+  user can remove it before saving), matching 006-error-and-feature-reports (report a bug or idea from any screen); it was "explicitly attached, off by
+  default". Deleted once delivered (pulled or sent), per 006-error-and-feature-reports (reports reach the owner).
 - Templates: none need changes.
 
 Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)

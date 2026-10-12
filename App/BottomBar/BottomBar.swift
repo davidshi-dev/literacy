@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The main screen's floating bottom bar (002-viewing-capture FR-012): a translucent capsule hovering over the
+/// The main screen's floating bottom bar: a translucent capsule hovering over the
 /// content. The photo button sits in the middle of its own layer, so buttons added to either side by
 /// later features never move it.
 struct BottomBar: View {

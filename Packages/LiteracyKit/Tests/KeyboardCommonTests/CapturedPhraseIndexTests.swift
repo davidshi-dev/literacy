@@ -9,8 +9,7 @@ private struct NoDictionary: DictionaryLookup {
     func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
-/// Words and sentences captured in the app, found by the letters that type them (004-keyboard-translate-and-capture
-/// FR-051, SC-023).
+/// Words and sentences captured in the app, found by the letters that type them.
 @MainActor
 struct CapturedPhraseIndexTests {
     @Test func aTextIsFoundByItsTonelessLettersWithoutSpacesOrTones() {

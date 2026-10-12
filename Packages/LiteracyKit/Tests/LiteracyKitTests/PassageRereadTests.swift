@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 008-recognition-quality FR-023–FR-025 on made-up passages and readings.
+/// The re-read on made-up passages and readings.
 struct PassageRereadTests {
     let reread = PassageReread(language: SimplifiedChinese(dictionary: FakeDictionary(words: [])))
     let box = CGRect(x: 0.1, y: 0.2, width: 0.5, height: 0.03)
@@ -58,7 +58,7 @@ struct PassageRereadTests {
         #expect(PassageReread.reading(from: [lines[2]], inside: region) == nil)
     }
 
-    /// 008-recognition-quality FR-032: the re-read of a paragraph joins its lines as the first read did, so an
+    /// The re-read of a paragraph joins its lines as the first read did, so an
     /// unchanged paragraph reads the same text.
     @Test func readingJoinsLinesWithTheLanguagesSeparator() throws {
         let region = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -77,7 +77,7 @@ struct PassageRereadTests {
         return results
     }
 
-    /// FR-023: only kept passages with learning-language text that are not fully confident are read.
+    /// Only kept passages with learning-language text that are not fully confident are read.
     @Test func rereadsOnlyKeptPassagesThatAreNotFullyConfident() async {
         let passages = [
             passage("一二三", confidence: 0.5),
@@ -100,7 +100,7 @@ struct PassageRereadTests {
         #expect(results.count == 4)
     }
 
-    /// FR-023: a passage mixing the learning language with another is read again.
+    /// A passage mixing the learning language with another is read again.
     @Test func aMixedPassageIsReread() async {
         let asked = Asked()
         _ = await run([passage("今天 weather 很好")]) { p in await asked.add(p.text); return nil }
@@ -119,7 +119,7 @@ struct PassageRereadTests {
         #expect(byID[passages[1].id]?.changed?.text == "改")
     }
 
-    /// FR-027: at most 4 reads at a time.
+    /// At most 4 reads at a time.
     @Test func atMostFourReadsRunAtOnce() async {
         let gauge = BoundedConcurrencyTests.Gauge()
         let passages = (0..<10).map { passage("一二三\($0)") }
@@ -127,7 +127,7 @@ struct PassageRereadTests {
         #expect(gauge.peak == 4 && results.count == 10)
     }
 
-    /// 007-telemetry-logging FR-025: numbers only, and each guard's refusal is told apart from an unchanged read.
+    /// Numbers only, and each guard's refusal is told apart from an unchanged read.
     @Test func recordsOutcomesAndCountsWithoutText() {
         let first = passage("蜜雪冰城 | 汪氏皮影", confidence: 0.3)
         let leaked = reread.result(for: first, reading: .init(text: "汪氏皮影 室雪冰城 WANG'S SHADOW", confidence: 0.5))

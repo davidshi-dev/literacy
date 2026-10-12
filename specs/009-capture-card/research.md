@@ -25,7 +25,7 @@ and untruncated text, are in the spec's Decisions.
 ## Card page size limit
 
 Cards of 30+ passages rendered blank and ~20 always rendered, so the page is 10 (spike above); the
-cause (archived size, passage count or redraw rate) is not known. FR-021 and SC-011 need it measured.
+cause (archived size, passage count or redraw rate) is not known. Story 5 need it measured.
 
 ### Notes: perf-capture-card branch
 
@@ -34,6 +34,6 @@ cause (archived size, passage count or redraw rate) is not known. FR-021 and SC-
 - T003 safe fallback only: `CardPaging` uses pages of 5 and crops of 300 px from 30 kept passages (`busyThreshold`).
   The phone spike (what actually rendered blank) is still open, so these are guesses, not measured limits, and
   a page exceeding the payload does not yet drop its crops.
-- FR-023: the card view reads passage text, translation and (via `prepared`) reading from session state on every
+- Story 2: the card view reads passage text, translation and (via `prepared`) reading from session state on every
   redraw, and the crop cache is keyed by passage id, so a re-read that changes them in state redraws through the
   existing coalesced `onUpdate` path. A re-read that changes a reading needs the pipeline to update `prepared`.

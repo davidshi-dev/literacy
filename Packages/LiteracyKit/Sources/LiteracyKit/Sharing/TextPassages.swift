@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Shared text as passages (002-viewing-capture FR-017, research R8): one per line; a line over
+/// Shared text as passages (research R8): one per line; a line over
 /// `longPassage` characters is split after each sentence ending; lines with no learning-language
 /// text are dropped, as the recognizer drops them. Passages have no position.
 public enum TextPassages {

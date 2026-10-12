@@ -7,12 +7,12 @@ The To Learn schema (`SchemaV2`) does not change. What is new is how a keyboard 
 | Field | Value |
 |---|---|
 | `origin` | `.keyboard` |
-| `text` | the inserted text (a word, phrase or sentence), FR-016 |
+| `text` | the inserted text (a word, phrase or sentence), Story 3 |
 | `reading` | `language.sentenceReading` of the inserted text |
-| `translation` | the text the user typed in the native language, FR-016 |
+| `translation` | the text the user typed in the native language, Story 3 |
 | `cropJPEG` | nil |
 | `capturedAt` | insertion time |
-| `entries` | one per dictionary word in `text` that the language finds learnable, FR-015 |
+| `entries` | one per dictionary word in `text` that the language finds learnable, Story 3 |
 
 Unlike a screenshot passage, an occasion whose text is already in the list is still recorded, so a
 repeat insertion adds a sighting (`VocabularyStore.collect` skips duplicate text only for
@@ -43,8 +43,8 @@ occasion counts with the legacy store before deleting the legacy files. States: 
 
 Not part of the To Learn schema. librime's user dictionary, kept in the App Group folder
 `rime/user`, one row per chosen phrase: the letters typed, the text chosen, a commit count and the
-last-used tick. Written only when a typing candidate is chosen (FR-051); never contains the field's
-text (FR-052). "Clear learned choices" deletes the folder.
+last-used tick. Written only when a typing candidate is chosen (Story 4); never contains the field's
+text (Story 4). "Clear learned choices" deletes the folder.
 
 ## Typing data (read only)
 

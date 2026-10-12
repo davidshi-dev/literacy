@@ -9,7 +9,7 @@ import UIKit
 struct KeyboardTestHost: View {
     static let launchArgument = "-keyboard-test-host"
     @State private var text = ""
-    /// The heights the system reported for the keyboard since it last appeared, in order (FR-056): what any
+    /// The heights the system reported for the keyboard since it last appeared, in order: what any
     /// app is told, so more than one is a resize the user can see.
     @State private var keyboardHeights: [Int] = []
     /// Bumped by Reset: the field is replaced by a new one, which the keyboard sees as another document.
@@ -104,7 +104,7 @@ private struct ForcedKeyboardField: UIViewRepresentable {
         }
 
         override var textInputMode: UITextInputMode? {
-            // `-system-keyboard` asks for the system's own, to compare the heights the host is told (FR-056).
+            // `-system-keyboard` asks for the system's own, to compare the heights the host is told.
             CommandLine.arguments.contains("-system-keyboard") ? super.textInputMode : (KeyboardTestHost.ourMode ?? super.textInputMode)
         }
     }

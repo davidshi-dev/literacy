@@ -25,7 +25,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         shot("typed")
     }
 
-    /// SC-025, FR-030: taps on q, p and delete as close to the edge as the system delivers them (8 pt in; the
+    /// Taps on q, p and delete as close to the edge as the system delivers them (8 pt in; the
     /// system keeps touches within about 5 pt of a screen edge for itself) are entered every time.
     func testEdgeKeysAreEnteredEveryTime() {
         let width = app.frame.width
@@ -45,7 +45,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertFalse(id("typed-line").exists, "every delete tap near the right edge was entered")
     }
 
-    /// SC-026, FR-055: the preview bubble is the same height on the top row as on the others.
+    /// The preview bubble is the same height on the top row as on the others.
     func testThePreviewBubbleIsTheSameSizeOnEveryRow() {
         var heights: [String: CGFloat] = [:]
         for label in ["q", "g", "z"] {
@@ -118,7 +118,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
     func testMeaningInTheListThenTheArrowKeepsWhatWasTyped() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidates")
-        // A word of the dictionary (single characters are left out of a longer input, FR-041); 你好 is among
+        // A word of the dictionary (single characters are left out of a longer input); 你好 is among
         // the candidates for "nihaoma" whatever was chosen before.
         let cell = text("你好")
         openList(showing: cell)
@@ -207,7 +207,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         }
     }
 
-    /// SC-024: the heights the app is told for the keyboard are the system keyboard's own sequence on a launch
+    /// The heights the app is told for the keyboard are the system keyboard's own sequence on a launch
     /// (iOS 27 reports the bottom bar's height first, then the keyboard's), and a single height every time the
     /// keyboard comes up again.
     func testTheKeyboardHeightsMatchTheSystemKeyboards() {

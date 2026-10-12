@@ -56,8 +56,8 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 
 The spec-writing rules live in the `speckit-specify` skill ("Project Spec Style"). Follow them
 whenever you write or edit a spec, whether or not you run the skill. `speckit-clarify` and
-`speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists requirements no
-check covers.
+`speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists stories no
+check covers and any story still unmet.
 
 ## How to work (Karpathy principles)
 
@@ -89,7 +89,7 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
   files) needs an index, a cap or a cleanup, and must not slow the capture path.
 - **Never lose what the owner already sees.** An error after passages are shown adds a banner; it
   doesn't replace the screen. A partial result is shown as partial, not silently left blank.
-- **Every feature states a latency budget** in its spec (a success criterion). A unit test holds the
+- **Every feature states a latency budget** in its spec (a target in the story it belongs to). A unit test holds the
   shape of it (off the main actor, bounded, streamed) and the debug timings line shows the number on the
   phone. Say so when the number is unmeasured on the phone.
 - **UX checks before done:** readable at default and large Dynamic Type (the flows run the
@@ -131,7 +131,7 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - Use system frameworks over third-party code. Any dependency needs a written reason in the plan
   and a licence entry in `docs/LICENSES.md`.
 - Keep language-specific behaviour (Han, pinyin, CC-CEDICT, `zh-Hans`) behind the learning-language
-  layer in LiteracyKit, never in the pipeline or screens (005-language-selection SC-003).
+  layer in LiteracyKit, never in the pipeline or screens (005-language-selection, story 3).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
   server, so don't design against that. The spec for that server will amend principle I.

@@ -6,15 +6,15 @@ Decisions still in force, and measurements. APIs were checked against the Xcode 
 
 `Occasion` holds one passage (text, reading, translation, one crop, origin, date);
 entry ↔ occasion is many-to-many and one link is one sighting. A line holds ~8 words, so a crop
-per word stores the image ~8× (~70 MB/week vs ~9 MB shared; SC-013). "One sighting per passage"
-(FR-024) is structural, and "this passage's sightings" is the natural key for corrections.
+per word stores the image ~8× (~70 MB/week vs ~9 MB shared; Story 2). "One sighting per passage"
+(Story 2) is structural, and "this passage's sightings" is the natural key for corrections.
 
 `sightingCount` is stored on the entry because a fetch cannot sort by a relationship's count.
 
 ## R2. Getting the screenshot in
 
 An App Intent with an image `IntentFile` and `supportedModes = .foreground` runs in the app
-process, so the image never touches disk (FR-006). Rejected: share extension (too many taps), URL
+process, so the image never touches disk (Story 11). Rejected: share extension (too many taps), URL
 scheme (size limits), App Group file handoff (writes the screenshot). A multi-step Shortcut cannot
 be installed programmatically, so setup gives instructions plus a link to Shortcuts.
 
@@ -49,7 +49,7 @@ app and arrives in < 1 s (D2).
 
 Cost is proportional to text and the engine is serial, so batching, joining, parallelism and
 strategy give ≤ 20%. Decision: warm the model at launch and stream translations line by line.
-Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. SC-001 is not met
+Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. Story 1 is not met
 for 12+ lines; the screen is usable from ~1.3 s.
 
 ### R4b. Translation time in real use (release build, 10 captures pulled from the phone)
@@ -60,11 +60,11 @@ for 12+ lines; the screen is usable from ~1.3 s.
 
 About 0.28–0.35 s per passage, serial, in a release build too. The 4-passage capture spent ~2 s on
 model load; the others show none, so the launch warm-up (or the process staying alive) works when the
-process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in parallel (FR-043) can save
+process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in parallel (Story 1) can save
 at most that. Reaching 3 s for all translations therefore needs ≥ 60% of a 20-passage screen
-answered without the engine (FR-041, FR-042); a screen of new multi-word passages needs ≥ 6 s.
+answered without the engine (Story 1); a screen of new multi-word passages needs ≥ 6 s.
 
-### R4c. After FR-041–FR-044 (release build on the phone)
+### R4c. After Story 1 (release build on the phone)
 
 | Capture | Passages | First translation | All translated |
 |---|---|---|---|
@@ -74,17 +74,17 @@ answered without the engine (FR-041, FR-042); a screen of new multi-word passage
 
 The engine step ends 0.2–1.6 s after the screenshot (1.6 s cold). Translation starts only after the
 re-read (0.5–0.7 s) ends, because the re-read can change a passage's text. No screen of ≤ 20
-passages was tried, so SC-014's 8 s is unmeasured (20 new passages should take ~6 s).
+passages was tried, so Story 1's 8 s is unmeasured (20 new passages should take ~6 s).
 
 ## R5. Recognition sample (simulator)
 
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled
-sample). SC-002/SC-004 need the owner's 20 labelled screenshots in
+sample). Stories 1, 3 need the owner's 20 labelled screenshots in
 `Tests/.../Fixtures/reference/` (gitignored); `ReferenceSetTests` is skipped until then.
 
 ## To Learn list performance and UX (T024–T027)
 
-- Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (FR-064, FR-061).
-- The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. SC-020 (10,000 entries) is unmeasured until D15.
+- Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (Stories 4, 7).
+- The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. Story 4 (10,000 entries) is unmeasured until D15.
 - `ToLearnListView(services:captureWords:)` opens the list limited to a capture's new words. Wiring the summary chip to it needs the new words' texts, which `CollectionSummary` does not carry yet, so T024 stays open.
-- FR-065: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.
+- Story 6: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.

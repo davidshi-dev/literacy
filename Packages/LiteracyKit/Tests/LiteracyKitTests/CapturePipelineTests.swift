@@ -181,7 +181,7 @@ struct CapturePipelineTests {
         ])
     }
 
-    /// 008-recognition-quality FR-026, FR-027: the corrected text is what gets translated, and the step is recorded.
+    /// The corrected text is what gets translated, and the step is recorded.
     @Test func translatesTheRereadTextAndRecordsTheRereadStep() async throws {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", delay: .milliseconds(30)),
                                        translator: FakeTranslator(status: .installed, delay: .milliseconds(20)))
@@ -195,7 +195,7 @@ struct CapturePipelineTests {
         #expect(reread.durationMs != nil)
     }
 
-    /// FR-026: a changed passage arrives as a later update, its old translation cleared, then translated again.
+    /// A changed passage arrives as a later update, its old translation cleared, then translated again.
     @Test func aChangedPassageIsClearedThenTranslatedAgain() async throws {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", delay: .milliseconds(100)),
                                        translator: FakeTranslator(status: .installed))
@@ -209,7 +209,7 @@ struct CapturePipelineTests {
         #expect(texts.last?.0 == "改了" && texts.last?.1 == "EN:改了")
     }
 
-    /// FR-026: a translation started for the old text is discarded.
+    /// A translation started for the old text is discarded.
     @Test func aTranslationOfTheOldTextIsDiscarded() async throws {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
                                        translator: FakeTranslator(status: .installed, delay: .milliseconds(150)))
@@ -222,7 +222,7 @@ struct CapturePipelineTests {
         #expect(shown.last == "EN:改了")
     }
 
-    /// 001-screenshot-translate-and-capture FR-045, 008-recognition-quality FR-027: nothing gates the first render.
+    /// Nothing gates the first render.
     @Test func theFirstReadyWaitsForNoLaterStep() async throws {
         let pipeline = CapturePipeline(
             recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
@@ -258,7 +258,7 @@ struct CapturePipelineTests {
         #expect(recognizer.cancelled.isSet)
     }
 
-    /// 007-telemetry-logging FR-024, FR-025: durations, the first-shown time and one reread record per passage.
+    /// Durations, the first-shown time and one reread record per passage.
     @Test func recordsDurationsFirstShownTimeAndRereadRecords() async throws {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
                                        translator: FakeTranslator(status: .installed, delay: .milliseconds(10)))
@@ -365,7 +365,7 @@ struct CapturePipelineTests {
         #expect(recorder.names == [.translate])
     }
 
-    // 008-recognition-quality FR-004: passages rejected as pictures are shown but never translated.
+    // Passages rejected as pictures are shown but never translated.
     var logo: Passage { Passage(text: "淘", boundingBox: .zero, confidence: 0.5, relativeHeight: 5, rejection: .pictureLike) }
 
     @Test func translatesOnlyKeptPassages() async throws {

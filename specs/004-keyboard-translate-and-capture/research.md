@@ -56,8 +56,8 @@ and memory-heavy for an extension. Decision: compile on the Mac in the build and
 tables; the phone only opens them. Unverified until the spike opens them on the phone.
 
 **R13 Learning.** librime's user dictionary already records the chosen phrase, its letters, a count and
-last use, which is exactly what the constitution allows (FR-051). Decision: use it, in the App Group,
-and clear it by deleting its folder (FR-052) instead of writing a second store.
+last use, which is exactly what the constitution allows (Story 4). Decision: use it, in the App Group,
+and clear it by deleting its folder (Story 4) instead of writing a second store.
 
 **R14 Module boundary.** The two modes share only keys, the bar, insertion and collection. Decision:
 separate package targets whose dependencies run one way (modes depend on `KeyboardCommon`, only
@@ -83,14 +83,14 @@ top 3 (target 80%). The misses are context errors a unigram model can't fix: 我
 喝水, 那里 for 哪里, 握 and 住 first for 我 and 祝. Weighting the same data (raw, ×length², ×length³,
 log, log×length) moved sentences between 39% and 41%, so weights are not the lever. librime keeps a
 chosen prefix inside its composition until all of it is chosen, so `RimeDecoder` hands the prefix to the
-field at once and strips it from the final commit (FR-042).
+field at once and strips it from the final commit (Story 1).
 
 **R19 Grammar model (T050).** Rime's own grammar data is LGPL-3.0, so a model is built from Tatoeba's
 Mandarin sentences (CC BY 2.0 FR, 88,949 sentences after leaving out the test sentences) by
 `tools/build_rime_grammar.py`: character n-gram counts (n = 2..4 plus a sentence-end marker, 1,004,324
 n-grams, 3.9 MB). librime-octagram reads a Darts double-array trie in librime's mapped-file container; no
 cmake or librime build is available here, so `tools/rime-gram/build_gram.cc` writes that format directly
-with darts-clone (checked by a native lookup and by librime loading it). Result on the SC-016 set:
+with darts-clone (checked by a native lookup and by librime loading it). Result on the Story 1 set:
 sentences in the top 3 rose from 41% to 88% (words stay at 99.5%). Three settings did the work; the
 first two had silently capped the earlier results at about 50%:
 - `translator/max_homophones: 7` (default 1): the sentence maker only saw the most frequent word per
@@ -112,7 +112,7 @@ The before and after figures come from D21. Which keys the system keyboard enter
 observed in D20's same-run comparison on the simulator.
 
 **R21 Fuzzy pinyin.** Always on, as spelling rules in the schema (`speller/algebra`): zh/z, ch/c, sh/s and the finals an/ang, en/eng,
-in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the SC-016 set: sentences 88% → 83% in the top three,
+in/ing (which also give ian/iang and uan/uang), each both ways. Cost on the Story 1 set: sentences 88% → 83% in the top three,
 words 99.5% → 99% in the top five, prism 14 KB → 19 KB. Both stay above the targets. Exact spellings still rank first for
 common input ("nihao" offers 你好 first).
 
@@ -128,7 +128,7 @@ Starting numbers on `phrases.tsv` (100 phrases, held out): first 66%, top 3 83% 
 Misses are mostly near-homophone context errors (我快到了 → 我会到了, 请开快一点 → 请开会一点), plus a few
 spellings that are both right (你在干嘛 / 你在干吗).
 Sweep (30 settings of `max_sentences` 3/5/8, `max_homophones` 7/12 and five penalty sets, one run each, on
-SC-016 and the phrases): more than 3 sentences changes nothing; `max_homophones: 12` helps; librime's own
+Story 1 and the phrases): more than 3 sentences changes nothing; `max_homophones: 12` helps; librime's own
 penalties (-12/-12/-24/-18) beat the earlier -8/-8/-14/-8 on sentences. Kept: 12 and the defaults.
 Result: sentences 83% → 89%, words 99%, phrases first 66% → 70% and top 3 83% → 84%. The sweep used the phrase
 list, so those two numbers are no longer held out. Top 3 stays under 90%: of the 16 misses, 12 are

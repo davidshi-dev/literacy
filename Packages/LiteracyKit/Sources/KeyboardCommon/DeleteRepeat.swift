@@ -1,4 +1,4 @@
-/// How held delete repeats (004-keyboard-translate-and-capture FR-035): after a short hold, then faster
+/// How held delete repeats: after a short hold, then faster
 /// the longer it is held, down to a limit. The figures are a first guess to be tuned against the system
 /// keyboard in D20.
 public enum DeleteRepeat {

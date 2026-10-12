@@ -1,15 +1,14 @@
 import Foundation
 import LiteracyKit
 
-/// Words and sentences captured in the app, looked up by the letters that type them
-/// (004-keyboard-translate-and-capture FR-051). Lookups are synchronous and in memory, so a key never waits.
+/// Words and sentences captured in the app, looked up by the letters that type them. Lookups are synchronous and in memory, so a key never waits.
 public protocol CapturedPhrases: Sendable {
     /// The captured texts whose toneless letters are exactly `letters`, newest first.
     func texts(forLetters letters: String) -> [String]
 }
 
 /// The in-memory index the keyboard builds from the shared list when it appears. Nothing is copied or
-/// stored (FR-052): it lives as long as the keyboard does.
+/// stored: it lives as long as the keyboard does.
 public struct CapturedPhraseIndex: CapturedPhrases {
     private let byLetters: [String: [String]]
 

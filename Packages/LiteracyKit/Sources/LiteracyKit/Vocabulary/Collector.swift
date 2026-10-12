@@ -2,13 +2,12 @@ import CoreGraphics
 import Foundation
 
 /// Prepares a capture's passages for `VocabularyStore.collect`: segmentation, the passage's
-/// reading, and one crop per passage, made at most `maxConcurrent` at a time (001-screenshot-translate-and-capture
-/// FR-051). Runs off the main actor (research R3). A passage whose area cannot be
+/// reading, and one crop per passage, made at most `maxConcurrent` at a time. Runs off the main actor (research R3). A passage whose area cannot be
 /// cropped keeps its words without an image, rather than failing the whole screen.
 public enum Collector {
     public static let maxConcurrent = 4
 
-    /// A passage as collected: one occasion per sentence (008-recognition-quality FR-035), the words of all of them, the
+    /// A passage as collected: one occasion per sentence, the words of all of them, the
     /// passage's reading, and the one crop every sentence shares.
     public struct CollectedPassage: Sendable {
         public let passage: Passage.ID
@@ -52,7 +51,7 @@ public enum Collector {
     }
 
     /// One keyboard insertion: the inserted text with its words and reading, and the native-language
-    /// text typed to find it, as the example (004-keyboard-translate-and-capture FR-015, FR-016).
+    /// text typed to find it, as the example.
     public static func occasion(inserting text: String, typed: String, language: any LearningLanguage,
                                 at date: Date = .now) -> NewOccasion {
         let (words, reading) = prepare(text, language: language)

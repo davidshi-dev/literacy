@@ -4,7 +4,7 @@ import ImageIO
 import Testing
 @testable import LiteracyKit
 
-/// 008-recognition-quality US3: a word report fixes To Learn at once and is saved as a report (FR-012–FR-017).
+/// A word report fixes To Learn at once and is saved as a report.
 @MainActor
 struct WordReporterTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["今天", "天气", "咖啡", "很", "好", "一个", "一", "个"]))
@@ -47,7 +47,7 @@ struct WordReporterTests {
         #expect(!r.description.isEmpty)
     }
 
-    /// 006-error-and-feature-reports FR-005: a word report from a capture carries the whole capture.
+    /// A word report from a capture carries the whole capture.
     @Test func aWordReportFromACaptureAlsoCarriesTheTranslatedViewAndPassages() async throws {
         let id = try await sighting("咖啡")
         let passage = CapturedPassage(text: "咖啡", translation: "coffee", rejection: nil, words: nil)

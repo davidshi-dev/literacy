@@ -32,7 +32,7 @@ struct FeedbackStoreTests {
         text: "今天天气很好", translation: "The weather is nice today.", rejection: nil,
         words: [CapturedWord(text: "天气", readings: [Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["weather"])])])
 
-    /// Spec 006 FR-005, FR-014: the original, the translated view and the passages travel together.
+    /// The original, the translated view and the passages travel together.
     @Test func storesTheCapturesViewsAndPassages() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         var r = report("wrong")
@@ -107,7 +107,7 @@ struct FeedbackStoreTests {
         try store.applyPulledManifest()
     }
 
-    // 008-recognition-quality US3: word reports.
+    // Word reports.
     @Test func storesAWordReportWithItsImage() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let word = WordReport(mistake: .misread, word: "大气", passageText: "今天大气很好", split: ["今天", "大气", "很", "好"],
@@ -134,7 +134,7 @@ struct FeedbackStoreTests {
     }
 }
 
-/// 006 FR-015: the images of a report are encoded when it is saved, and what is saved is the picture as it
+/// The images of a report are encoded when it is saved, and what is saved is the picture as it
 /// was at the tap.
 struct ReportImageTests {
     let pixels = TextImage.render([("好", CGPoint(x: 10, y: 10))], size: CGSize(width: 100, height: 100))

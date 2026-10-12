@@ -2,7 +2,6 @@ import Testing
 @testable import KeyboardCommon
 @testable import LiteracyKit
 
-/// 004-keyboard-translate-and-capture FR-034.
 struct ShiftStateTests {
     @Test func startsOff() {
         #expect(ShiftState().mode == .off)
@@ -70,7 +69,6 @@ struct ShiftStateTests {
     }
 }
 
-/// 004-keyboard-translate-and-capture FR-035.
 struct DeleteRepeatTests {
     @Test func repeatingStartsAfterAShortHold() {
         #expect(DeleteRepeat.delay(beforeRepeat: 0) == .milliseconds(400))

@@ -71,7 +71,7 @@ struct RootView: View {
                 SetupView(languages: services.languages, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
-            // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
+            // Telemetry cleanup runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
             .task { await camera.prepare() }
@@ -132,7 +132,7 @@ struct RootView: View {
         }
     }
 
-    /// One tap opens the camera, the next takes the photo and opens its translated view (002-viewing-capture FR-013, FR-014).
+    /// One tap opens the camera, the next takes the photo and opens its translated view.
     private func bar(cameraOpen: Bool) -> some View {
         BottomBar(cameraOpen: cameraOpen) {
             guard cameraOpen else { return router.openCamera() }
@@ -145,7 +145,7 @@ struct RootView: View {
     }
 }
 
-/// Shown when the To Learn list can't be opened at launch (001-screenshot-translate-and-capture FR-056). Nothing here deletes, resets or
+/// Shown when the To Learn list can't be opened at launch. Nothing here deletes, resets or
 /// recreates the list; Retry opens it again and the report carries only the error text.
 struct StoreRecoveryView: View {
     let error: String
