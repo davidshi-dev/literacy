@@ -142,3 +142,11 @@ view 249 pt tall from `loadView` with an intrinsic height did not change that an
 user sees depends on how the system presents it, which the simulator doesn't show. Next step if it recurs on
 the phone: record `keyboardWillChangeFrame` heights with the host debug line on the phone itself.
 
+**R24 Bubble above the keyboard (T091).** Spike on the simulator (iOS 26.5): the keyboard view was made 24 pt
+taller with a transparent root (`.default` input view style) and the system backdrop laid under the bar and
+keys only. The system still draws its rounded keyboard card behind the whole view, so the strip shows as blank
+keyboard above the bar, not as the app behind it; a bubble drawn there stays inside that card. A third-party
+keyboard therefore can't draw a bubble above the keyboard's top edge. What it can do is give the top row the
+room the other rows have (24 pt more height, bubble 52 pt on every row), at the cost of that blank strip.
+Today the top-row bubble is about half the height of the others'. The bubble's fill is now semi-transparent.
+

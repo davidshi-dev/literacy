@@ -85,7 +85,8 @@ private enum KeyColor {
     static let active = dynamic(light: .white, dark: UIColor(white: 0.9, alpha: 1))
     static let activeLabel = Color.black
     static let pressed = dynamic(light: .white, dark: UIColor(white: 0.34, alpha: 1))
-    static let popup = dynamic(light: .white, dark: UIColor(white: 0.26, alpha: 1))
+    /// Semi-transparent, as the system keyboard's: the keys and bar behind it show through (FR-055).
+    static let popup = dynamic(light: UIColor(white: 1, alpha: 0.82), dark: UIColor(white: 0.26, alpha: 0.82))
     static let shadow = dynamic(light: UIColor(white: 0, alpha: 0.15), dark: .clear)
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
