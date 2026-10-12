@@ -118,8 +118,9 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
     func testMeaningInTheListThenTheArrowKeepsWhatWasTyped() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidates")
-        // Any single character will do; which longer candidates the list holds depends on what was chosen before.
-        let cell = text("你")
+        // A word of the dictionary (single characters are left out of a longer input, FR-041); 你好 is among
+        // the candidates for "nihaoma" whatever was chosen before.
+        let cell = text("你好")
         openList(showing: cell)
         cell.press(forDuration: 1.0)
         waitFor(id("meaning"), "the meaning appears in the list")

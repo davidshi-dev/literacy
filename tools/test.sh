@@ -9,8 +9,8 @@
 #             telemetry scans of the app's container
 #   all       unit, then every simulator group at once (the default)
 #
-# The keyboard classes run on "iPhone 17" and the capture classes at the same time on "iPhone 17 2" (SIM_NAME
-# changes the base name); each is created on first use. The keyboard simulator's setup (uninstall, install,
+# Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and the capture classes at the same
+# time on "iPhone 17 iOS27 2" (SIM_NAME changes the base name); each is created on first use on the iOS 27 runtime. The keyboard simulator's setup (uninstall, install,
 # enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 WHAT="${1:-all}"
 ONLY="${2:-}"
-NAME="${SIM_NAME:-iPhone 17}"
+NAME="${SIM_NAME:-iPhone 17 iOS27}"
 BUNDLE=com.davidshi.literacy
 status=0
 START=$(date +%s)
@@ -39,7 +39,7 @@ unit() {
 simulator_id() {
   id=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
   if [ -z "$id" ]; then
-    runtime=$(xcrun simctl list runtimes available | grep -E "^iOS 26" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*)$/\1/')
+    runtime=$(xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*)$/\1/')
     id=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
     echo "created simulator $1 ($id)" >&2
   fi
