@@ -1,0 +1,151 @@
+@preconcurrency import AVFoundation
+import Observation
+
+/// The in-app camera (002-viewing-capture FR-003): asks for permission, runs a preview session and returns
+/// one photo's data. The photo button is the shutter, so this has no controls of its own. Photos
+/// are taken upright whichever way the phone is held (FR-005).
+@MainActor @Observable
+final class CameraModel: NSObject {
+    enum Access { case unknown, allowed, denied }
+
+    private(set) var access: Access = .unknown
+    /// Zoom as shown, 1 being the main lens (FR-020).
+    private(set) var zoom: CGFloat = 1
+    /// Where the owner last tapped to focus, in the preview's own coordinates (FR-021).
+    private(set) var focusMark: FocusMark?
+
+    struct FocusMark: Equatable {
+        let id = UUID()
+        let point: CGPoint
+    }
+
+    /// Farthest zoom offered, as a multiple of the main lens.
+    static let maxZoom: CGFloat = 10
+    let session = AVCaptureSession()
+    @ObservationIgnored private let output = AVCapturePhotoOutput()
+    @ObservationIgnored private let queue = DispatchQueue(label: "camera")
+    @ObservationIgnored private var device: AVCaptureDevice?
+    /// The device zoom factor that is 1× on screen: the main lens, which on a phone with several back
+    /// lenses is past the ultra-wide one the device starts on.
+    @ObservationIgnored private var baseFactor: CGFloat = 1
+    @ObservationIgnored private var subjectWatcher: Task<Void, Never>?
+    @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
+    @ObservationIgnored private var configured = false
+    @ObservationIgnored private var pending: CheckedContinuation<Data?, Never>?
+
+    /// Asks for camera access if needed, then starts the preview.
+    func start() async {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: access = .allowed
+        case .notDetermined: access = await AVCaptureDevice.requestAccess(for: .video) ? .allowed : .denied
+        default: access = .denied
+        }
+        guard access == .allowed else { return }
+        if !configured { configured = configure() }
+        guard configured else { access = .denied; return }
+        let session = session
+        queue.async { session.startRunning() }
+    }
+
+    func stop() {
+        subjectWatcher?.cancel()
+        let session = session
+        queue.async { session.stopRunning() }
+    }
+
+    /// The photo as encoded data, or nil if the camera failed.
+    func capture() async -> Data? {
+        guard configured, pending == nil else { return nil }
+        if let connection = output.connection(with: .video), let angle = rotation?.videoRotationAngleForHorizonLevelCapture {
+            connection.videoRotationAngle = angle
+        }
+        return await withCheckedContinuation { continuation in
+            pending = continuation
+            output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+        }
+    }
+
+    private func configure() -> Bool {
+        // A device with several lenses switches between them as the zoom changes, so close text can use the wide one.
+        guard let device = [AVCaptureDevice.DeviceType.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera,
+                            .builtInWideAngleCamera].lazy
+                .compactMap({ AVCaptureDevice.default($0, for: .video, position: .back) }).first,
+              let input = try? AVCaptureDeviceInput(device: device) else { return false }
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.sessionPreset = .photo
+        guard session.canAddInput(input), session.canAddOutput(output) else { return false }
+        session.addInput(input)
+        session.addOutput(output)
+        rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        self.device = device
+        baseFactor = device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1
+        resetFocus()
+        if (try? device.lockForConfiguration()) != nil {
+            device.videoZoomFactor = baseFactor
+            device.unlockForConfiguration()
+        }
+        zoom = 1
+        return true
+    }
+
+    /// Zoom to `factor` × the main lens, within what the camera offers (FR-020).
+    func setZoom(_ factor: CGFloat) {
+        guard let device else { return }
+        let lowest = device.minAvailableVideoZoomFactor / baseFactor
+        let highest = min(device.maxAvailableVideoZoomFactor / baseFactor, Self.maxZoom)
+        let clamped = min(max(factor, lowest), highest)
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        device.videoZoomFactor = clamped * baseFactor
+        device.unlockForConfiguration()
+        zoom = clamped
+    }
+
+    /// Focus and expose for the point the owner tapped (FR-021): `devicePoint` for the camera (0…1,
+    /// sensor space), `previewPoint` for the mark. Goes back to continuous focus when the scene changes.
+    func focus(devicePoint: CGPoint, previewPoint: CGPoint) {
+        guard let device, (try? device.lockForConfiguration()) != nil else { return }
+        if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.autoFocus) {
+            device.focusPointOfInterest = devicePoint
+            device.focusMode = .autoFocus
+        }
+        if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.autoExpose) {
+            device.exposurePointOfInterest = devicePoint
+            device.exposureMode = .autoExpose
+        }
+        device.isSubjectAreaChangeMonitoringEnabled = true
+        device.unlockForConfiguration()
+        focusMark = FocusMark(point: previewPoint)
+        subjectWatcher?.cancel()
+        subjectWatcher = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: AVCaptureDevice.subjectAreaDidChangeNotification) {
+                self?.resetFocus()
+                return
+            }
+        }
+    }
+
+    /// Continuous focus and exposure, nearest subjects first: the usual subject here is printed text.
+    private func resetFocus() {
+        guard let device, (try? device.lockForConfiguration()) != nil else { return }
+        if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+        if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .near }
+        if device.isSmoothAutoFocusSupported { device.isSmoothAutoFocusEnabled = true }
+        if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        device.isSubjectAreaChangeMonitoringEnabled = false
+        device.unlockForConfiguration()
+    }
+
+    fileprivate func finish(_ data: Data?) {
+        pending?.resume(returning: data)
+        pending = nil
+    }
+}
+
+extension CameraModel: AVCapturePhotoCaptureDelegate {
+    nonisolated func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
+                                 error: Error?) {
+        let data = error == nil ? photo.fileDataRepresentation() : nil
+        Task { @MainActor in self.finish(data) }
+    }
+}

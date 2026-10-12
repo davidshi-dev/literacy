@@ -11,8 +11,27 @@ public enum LearningStatus: String, Codable, Sendable {
     case new
 }
 
+/// Where a sighting came from. Stored values never change; `title` is what the app shows: screenshots
+/// and shared text are Reading, the keyboard is Writing, photos and shared images and PDFs are Viewing.
 public enum CaptureOrigin: String, Codable, Sendable {
-    case screenshot, keyboard
+    case screenshot, keyboard, viewing
+
+    public var title: String {
+        switch self {
+        case .screenshot: "Reading"
+        case .keyboard: "Writing"
+        case .viewing: "Viewing"
+        }
+    }
+
+    /// SF Symbol name.
+    public var symbol: String {
+        switch self {
+        case .screenshot: "text.viewfinder"
+        case .keyboard: "keyboard"
+        case .viewing: "camera"
+        }
+    }
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.

@@ -86,7 +86,11 @@ public final class CaptureSession {
     /// the first page needn't wait for the rest (009-capture-card FR-020).
     @ObservationIgnored public var prepareFirst: Int?
 
-    public let image: CGImage
+    public let source: CaptureSource
+    /// The picture, for a capture of one; nil for shared text.
+    public var image: CGImage? { source.image }
+    /// How the words are recorded: a screenshot is Reading, a photo is Viewing.
+    public let origin: CaptureOrigin
     /// Fixed at capture time, so a language change mid-capture can't mix languages (005-language-selection FR-007).
     public let language: any LearningLanguage
     /// BCP-47 id of the native language: with `language`, picks the To Learn list.
@@ -111,9 +115,24 @@ public final class CaptureSession {
     @ObservationIgnored private(set) var redraws = 0
     static let redrawInterval = Duration.milliseconds(100)
 
-    public init(image: CGImage, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
-                store: VocabularyStore, telemetry: CaptureTelemetry) {
-        self.image = image
+    public convenience init(image: CGImage, origin: CaptureOrigin = .screenshot, pipeline: CapturePipeline,
+                            language: any LearningLanguage, native: String, store: VocabularyStore,
+                            telemetry: CaptureTelemetry) {
+        self.init(source: .image(image), origin: origin, pipeline: pipeline, language: language, native: native,
+                  store: store, telemetry: telemetry)
+    }
+
+    /// Shared text (002-viewing-capture FR-017): Reading, like a screenshot.
+    public convenience init(text: String, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
+                            store: VocabularyStore, telemetry: CaptureTelemetry) {
+        self.init(source: .text(text), origin: .screenshot, pipeline: pipeline, language: language, native: native,
+                  store: store, telemetry: telemetry)
+    }
+
+    private init(source: CaptureSource, origin: CaptureOrigin, pipeline: CapturePipeline,
+                 language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry) {
+        self.source = source
+        self.origin = origin
         self.pipeline = pipeline
         self.language = language
         self.native = native
@@ -142,11 +161,7 @@ public final class CaptureSession {
             onUpdate?()
         }
         do {
-            for try await update in pipeline.updates(
-                on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
-                onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
-                onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
-            ) {
+            for try await update in updates() {
                 switch update {
                 case .noLearnableText: state = .noLearnableText
                 case .ready(let passages, let availability):
@@ -345,14 +360,14 @@ public final class CaptureSession {
     /// translation, after collection has finished so they exist (008-recognition-quality FR-028), whatever
     /// the owner has done with the passage since (FR-029). A sentence that did not change keeps its sighting.
     private func applyCorrection(_ passage: Passage) {
-        let (language, native, store, telemetry) = (language, native, store, telemetry)
+        let (language, origin, native, store, telemetry) = (language, origin, native, store, telemetry)
         let previous = collecting
         collecting = Task {
             await previous?.value
             let old = self.sentences[passage.id] ?? []
             let crop = self.prepared[passage.id]?.cropJPEG
             let fresh = await Task.detached(priority: .userInitiated) {
-                Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language)
+                Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin)
             }.value
             var now = old
             do {
@@ -397,11 +412,11 @@ public final class CaptureSession {
     /// What a report filed now carries from this capture (006-error-and-feature-reports FR-005, FR-014): the passages as
     /// they are (translation and words when ready) and the original screenshot (encoded when the report is saved).
     public func reportContent() -> ReportCapture {
-        guard case .ready(let passages, _) = state else { return ReportCapture(passages: [], original: .pixels(image)) }
+        guard case .ready(let passages, _) = state else { return ReportCapture(passages: [], original: image.map(ReportImage.pixels)) }
         return ReportCapture(passages: passages.map { passage in
             CapturedPassage(text: passage.text, translation: passage.translation, rejection: passage.rejection?.rawValue,
                             words: tokens[passage.id].map { $0.map { CapturedWord(text: $0.text, readings: $0.readings) } })
-        }, original: .pixels(image))
+        }, original: image.map(ReportImage.pixels))
     }
 
     /// The sighting holding `word` in a passage (008-recognition-quality FR-035): where a correction or a word report on it
@@ -452,6 +467,22 @@ public final class CaptureSession {
         tokens[passage.id] = corrected
     }
 
+    /// The pipeline's stream for this source: recognize a picture, or split shared text (002-viewing-capture FR-017).
+    private func updates() -> AsyncThrowingStream<CapturePipeline.Result, Error> {
+        let telemetry = telemetry
+        let onError: @Sendable (CapturePipeline.Stage?, Error) -> Void = { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
+        switch source {
+        case .image(let image):
+            return pipeline.updates(on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
+                                    onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
+                                    onError: onError)
+        case .text(let text):
+            return pipeline.updates(for: TextPassages.split(text, language: language), onStep: telemetry.add,
+                                    onFirstShown: telemetry.firstShown, onFirstTranslation: telemetry.firstTranslation,
+                                    onError: onError)
+        }
+    }
+
     /// Waits until collection into To Learn has finished (or returns at once if it never started).
     public func collection() async {
         await collecting?.value
@@ -461,14 +492,14 @@ public final class CaptureSession {
     /// recognized; segmentation and crops run off the main actor, then one store save (001-screenshot-translate-and-capture
     /// research R3). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
-        let (image, language, telemetry) = (image, language, telemetry)
+        let (image, language, origin, telemetry) = (image, language, origin, telemetry)
         telemetry.collectStarted()
         let previous = collecting
         collecting = Task {
             await previous?.value
             let preparing = telemetry.elapsed
             let collected = await Task.detached(priority: .userInitiated) {
-                await Collector.collect(passages, in: image, language: language)
+                await Collector.collect(passages, in: image, language: language, origin: origin)
             }.value
             let occasions = collected.flatMap(\.occasions)
             let crops = collected.count { $0.cropJPEG != nil }

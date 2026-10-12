@@ -17,9 +17,9 @@ struct CaptureSessionTests {
     }
 
     func session(_ passages: [Passage], translator: FakeTranslator = FakeTranslator(status: .installed),
-                 recognizer: TextRecognizing? = nil) -> CaptureSession {
+                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         let pipeline = CapturePipeline(recognizer: recognizer ?? FakeRecognizer(result: passages), translator: translator)
-        return CaptureSession(image: image, pipeline: pipeline, language: chinese, native: "en", store: store,
+        return CaptureSession(image: image, origin: origin, pipeline: pipeline, language: chinese, native: "en", store: store,
                               telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
                                                           writer: TelemetryWriter(store: telemetry)))
     }
@@ -42,6 +42,59 @@ struct CaptureSessionTests {
         #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "很", "好"])
         #expect(capture.summary?.words == 3)
         #expect(capture.translating == false)
+    }
+
+    @Test func aViewingCaptureStoresViewingSightings() async throws {
+        let capture = session([weather], origin: .viewing)
+
+        await capture.run(mode: "camera", startup: .zero)
+        await capture.collection()
+
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.origin == .viewing)
+    }
+
+    func textSession(_ text: String, translator: FakeTranslator = FakeTranslator(status: .installed)) -> CaptureSession {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []), translator: translator)
+        return CaptureSession(text: text, pipeline: pipeline, language: chinese, native: "en", store: store,
+                              telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
+                                                          writer: TelemetryWriter(store: telemetry)))
+    }
+
+    /// 002-viewing-capture FR-017: shared text is translated and collected like a capture, with no crop.
+    @Test func sharedTextIsTranslatedAndCollectedWithoutACrop() async throws {
+        let capture = textSession("天气很好\nHello\n好")
+
+        await capture.run(mode: "share", startup: .zero)
+        await capture.collection()
+
+        guard case .ready(let passages, .installed) = capture.state else {
+            Issue.record("state \(capture.state)"); return
+        }
+        #expect(passages.map(\.text) == ["天气很好", "好"])
+        #expect(passages.map(\.translation) == ["EN:天气很好", "EN:好"])
+        #expect(capture.image == nil)
+        #expect(capture.prepared.values.allSatisfy { $0.cropJPEG == nil })
+        #expect(capture.summary?.words == 3)
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.origin == .screenshot && seen.cropJPEG == nil && seen.translation == "EN:天气很好")
+    }
+
+    @Test func sharedTextWithoutTheLearningLanguageHasNothingToShow() async throws {
+        let capture = textSession("Hello there")
+
+        await capture.run(mode: "share", startup: .zero)
+
+        #expect(capture.state == .noLearnableText)
+    }
+
+    @Test func aReportFromSharedTextHasNoOriginalImage() async throws {
+        let capture = textSession("天气很好")
+        await capture.run(mode: "share", startup: .zero)
+        await capture.collection()
+
+        #expect(capture.reportContent().original == nil)
+        #expect(capture.reportContent().passages.map(\.text) == ["天气很好"])
     }
 
     // MARK: 008-recognition-quality FR-035, SC-018: a paragraph is one sighting per sentence.

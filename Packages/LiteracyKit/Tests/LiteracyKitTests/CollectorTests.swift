@@ -26,6 +26,12 @@ struct CollectorTests {
         #expect(decoded.width == 200 + 2 * Crop.padding)
     }
 
+    @Test func occasionsCarryTheGivenOrigin() async {
+        let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
+        let occasions = await Collector.collect([passage], in: image, language: chinese, origin: .viewing).flatMap(\.occasions)
+        #expect(occasions.allSatisfy { $0.origin == .viewing })
+    }
+
     /// 008-recognition-quality FR-035: a paragraph is one sighting per sentence, each holding its sentence, its words and
     /// reading, and the paragraph's crop; a one-sentence passage keeps its own id.
     @Test func makesOneOccasionPerSentenceSharingTheParagraphCrop() async throws {

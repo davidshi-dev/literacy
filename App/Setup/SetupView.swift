@@ -23,6 +23,10 @@ struct SetupView: View {
                 Section {
                     Text("Press one button on any screen with \(languages.learningName) to see it in \(languages.nativeName) and save words to learn. Change languages any time from More → Languages.")
                 }
+                Section("Photos") {
+                    Text("**Camera**: tap the camera button at the bottom of the list, then tap it again to photograph any \(languages.learningName) text. iPhone asks for camera access the first time. Photos are never saved.")
+                    Text("**Action button**: Settings → Action Button → Shortcut → choose Literacy's “Open Camera”, to open the camera with one press.")
+                }
                 Section {
                     step(done: shortcutCreated, title: "1. Create the “Translate Screen” shortcut") {
                         Text("In Shortcuts, tap +, add **Take Screenshot**, then add Literacy's **Translate Screenshot** and set its Screenshot to the result of the first action. Name it “Translate Screen”.")

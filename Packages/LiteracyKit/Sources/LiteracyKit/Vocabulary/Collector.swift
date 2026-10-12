@@ -18,11 +18,11 @@ public enum Collector {
         public let cropJPEG: Data?
     }
 
-    public static func collect(_ passages: [Passage], in image: CGImage, language: any LearningLanguage,
-                               at date: Date = .now) async -> [CollectedPassage] {
+    public static func collect(_ passages: [Passage], in image: CGImage?, language: any LearningLanguage,
+                               origin: CaptureOrigin = .screenshot, at date: Date = .now) async -> [CollectedPassage] {
         await BoundedConcurrency.map(passages, limit: maxConcurrent) { passage in
-            let crop = try? Crop.jpeg(from: image, box: passage.boundingBox)
-            let occasions = sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, at: date)
+            let crop = image.flatMap { try? Crop.jpeg(from: $0, box: passage.boundingBox) }
+            let occasions = sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin, at: date)
             return CollectedPassage(passage: passage.id, occasions: occasions, words: occasions.flatMap(\.words),
                                     reading: reading(of: passage.text, occasions, language: language), cropJPEG: crop)
         }
@@ -31,12 +31,12 @@ public enum Collector {
     /// One occasion per sentence of `text`, sharing `crop`. A one-sentence passage is one sighting under the
     /// passage's own `id`; the sentences of a longer one get ids of their own.
     public static func sentenceOccasions(of text: String, id: Passage.ID, crop: Data?, language: any LearningLanguage,
-                                         at date: Date = .now) -> [NewOccasion] {
+                                         origin: CaptureOrigin = .screenshot, at date: Date = .now) -> [NewOccasion] {
         let sentences = language.sentences(in: text)
         return (sentences.count > 1 ? sentences : [text]).map { sentence in
             let (words, reading) = prepare(sentence, language: language)
             return NewOccasion(id: sentences.count > 1 ? UUID() : id, text: sentence, reading: reading,
-                               cropJPEG: crop, origin: .screenshot, capturedAt: date, words: words)
+                               cropJPEG: crop, origin: origin, capturedAt: date, words: words)
         }
     }
 

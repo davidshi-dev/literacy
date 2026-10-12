@@ -58,6 +58,7 @@ struct RootView: View {
     let router: CaptureRouter
     @AppStorage("setupComplete") private var setupComplete = false
     @Environment(\.scenePhase) private var scenePhase
+    @State private var camera = CameraModel()
 
     var body: some View {
         content
@@ -106,8 +107,23 @@ struct RootView: View {
             } actions: {
                 Button("Close") { router.close() }
             }
+        case .camera:
+            CameraView(model: camera, onClose: { router.close() })
+                .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
             ToLearnListView(services: services, captureWords: router.listWords)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: false) }
+        }
+    }
+
+    /// One tap opens the camera, the next takes the photo and opens its translated view (002-viewing-capture FR-013, FR-014).
+    private func bar(cameraOpen: Bool) -> some View {
+        BottomBar(cameraOpen: cameraOpen) {
+            guard cameraOpen else { return router.openCamera() }
+            Task {
+                guard let data = await camera.capture() else { return }
+                router.present(imageData: data, origin: .viewing, mode: "camera")
+            }
         }
     }
 }

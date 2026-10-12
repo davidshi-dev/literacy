@@ -12,6 +12,7 @@ struct TranslatedScreenView: View {
     let onShowNew: ([String]) -> Void
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
+    private let mode: String
     @State private var showOriginal = false
     /// The summary chip is up for `summaryVisibleFor` after collection finishes (001 FR-027).
     @State private var showSummary = false
@@ -29,6 +30,7 @@ struct TranslatedScreenView: View {
         self.onShowNew = onShowNew
         model = capture.session
         receivedAt = capture.receivedAt
+        mode = capture.mode
     }
 
 
@@ -66,7 +68,7 @@ struct TranslatedScreenView: View {
                 }
         }
         .task {
-            await model.run(mode: "overlay", startup: .now - receivedAt)
+            await model.run(mode: mode, startup: .now - receivedAt)
         }
         // The system download prompt, from the banner's Download button; translates on success.
         .translationTask(downloadConfig) { session in
@@ -114,9 +116,38 @@ struct TranslatedScreenView: View {
         }
     }
 
-    private var screenshot: some View {
-        let image = Image(decorative: model.image, scale: 1)
-        let aspect = CGFloat(model.image.width) / CGFloat(model.image.height)
+    /// The picture with its passages drawn over it, or, for shared text, the passages one under another.
+    @ViewBuilder private var screenshot: some View {
+        if let picture = model.image { screenshot(of: picture) } else { sharedText }
+    }
+
+    /// Shared text (002-viewing-capture FR-017): each passage with its translation under it; tap for its words.
+    private var sharedText: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if case .ready(let passages, _) = model.state {
+                    ForEach(passages) { passage in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(passage.text).font(.title3)
+                            if !showOriginal, let translation = passage.translation {
+                                Text(translation).foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                        .onTapGesture { translatedView = ReportButton.snapshot(); selected = passage }
+                    }
+                }
+            }
+            .padding()
+            .padding(.top, 60)
+        }
+        .background(Color(.systemBackground))
+    }
+
+    private func screenshot(of picture: CGImage) -> some View {
+        let image = Image(decorative: picture, scale: 1)
+        let aspect = CGFloat(picture.width) / CGFloat(picture.height)
         return ScrollView {
             image
                 .resizable()

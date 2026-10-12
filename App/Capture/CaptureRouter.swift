@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import ImageIO
 import LiteracyKit
 import Observation
 
@@ -12,15 +11,18 @@ final class CaptureRouter {
 
     struct Capture: Identifiable {
         let id = UUID()
-        let image: CGImage
         /// Made once here, not in the view, so re-creating the view can't start a second run.
         let session: CaptureSession
         /// When the intent handed us the screenshot; the Shortcut's own time is before this.
         let receivedAt: ContinuousClock.Instant
+        /// How it arrived, for telemetry: "overlay" (the Shortcut) or "camera".
+        let mode: String
     }
 
     enum State {
         case none
+        /// The in-app camera (002-viewing-capture); the photo button takes the photo.
+        case camera
         case showing(Capture)
         case unreadable
     }
@@ -29,22 +31,25 @@ final class CaptureRouter {
     /// The words a closed capture asked To Learn to show alone (001 FR-060); nil shows the whole list.
     private(set) var listWords: [String]?
 
-    func present(imageData: Data) {
+    func openCamera() {
+        state = .camera
+    }
+
+    func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay") {
         let received = ContinuousClock.now
         listWords = nil
-        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        guard let image = UprightImage.make(from: imageData) else {
             state = .unreadable
             return
         }
-        state = .showing(Capture(image: image, session: AppServices.shared.captureSession(for: image),
-                                 receivedAt: received))
+        state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
+                                 receivedAt: received, mode: mode))
     }
 
     /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
     func show(_ session: CaptureSession) {
         listWords = nil
-        state = .showing(Capture(image: session.image, session: session, receivedAt: .now))
+        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
     }
 
     /// Closes the capture; `showing` opens To Learn with only these words.

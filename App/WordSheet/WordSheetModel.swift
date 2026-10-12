@@ -62,7 +62,7 @@ final class WordSheetModel {
         let sentence = capture.sentence(containing: token.text, in: passage.id)
         return WordReportDraft(word: token.text, passageText: sentence?.text ?? passage.text,
                         split: (sentence?.words ?? tokens).map(\.text),
-                        occasion: canCorrect ? sentence?.id ?? passage.id : nil, image: .pixels(capture.image),
+                        occasion: canCorrect ? sentence?.id ?? passage.id : nil, image: capture.image.map(ReportImage.pixels),
                         numbers: capture.record(for: passage.id), source: .capture,
                         languagePairID: capture.telemetry.languagePairID)
     }

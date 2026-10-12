@@ -62,16 +62,7 @@ public struct CapturePipeline: Sendable {
             let task = Task {
                 let run = Run(continuation: continuation, onStep: onStep,
                               onFirstTranslation: onFirstTranslation, onError: onError)
-                // The availability check (~200 ms on device) and the engine warm-up (~1 s) run
-                // alongside recognition (FR-043); both return at once when already known (FR-047).
-                let check = Task {
-                    let reported = await translator.availability()
-                    return (reported, run.elapsed)
-                }
-                let warm = Task {
-                    await translator.warmUp()
-                    onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed, took: run.elapsed))
-                }
+                let (check, warm) = startEngine(run, onStep: onStep)
                 defer { check.cancel(); warm.cancel() }
                 let passages: [Passage]
                 do {
@@ -105,6 +96,52 @@ public struct CapturePipeline: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// The same stream for passages that need no recognition or re-read, such as shared text
+    /// (002-viewing-capture FR-017): they are shown at once and translated exactly like recognized ones.
+    public func updates(for passages: [Passage],
+                        onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
+                        onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
+                        onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
+                        onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+        -> AsyncThrowingStream<Result, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                let run = Run(continuation: continuation, onStep: onStep,
+                              onFirstTranslation: onFirstTranslation, onError: onError)
+                let (check, warm) = startEngine(run, onStep: onStep)
+                defer { check.cancel(); warm.cancel() }
+                onFirstShown(run.elapsed)
+                guard !passages.isEmpty else {
+                    onStep(TelemetryStep(.translate, .skipped))
+                    continuation.yield(.noLearnableText)
+                    continuation.finish()
+                    return
+                }
+                continuation.yield(.ready(passages, translationAvailability: .installed))
+                let screen = Screen(passages, run: run)
+                await translateKept(screen, run, warm: warm, check: check)
+                await finish(screen, run)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// The availability check (~200 ms on device) and the engine warm-up (~1 s), started alongside
+    /// whatever produces the passages (FR-043); both return at once when already known (FR-047).
+    private func startEngine(_ run: Run, onStep: @escaping @Sendable (TelemetryStep) -> Void)
+        -> (check: Task<(TranslationAvailability, Duration), Never>, warm: Task<Void, Never>) {
+        let translator = translator
+        let check = Task {
+            let reported = await translator.availability()
+            return (reported, run.elapsed)
+        }
+        let warm = Task {
+            await translator.warmUp()
+            onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed, took: run.elapsed))
+        }
+        return (check, warm)
     }
 
     /// The translations of `sentences` for their sightings (008-recognition-quality FR-035), by id: stored and dictionary ones at

@@ -63,12 +63,15 @@ struct ToLearnListView: View {
                 if items.isEmpty {
                     ContentUnavailableView(query.isEmpty ? "No words yet" : "No matches",
                                            systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty ? "Press your Translate Screen shortcut on any \(services.languages.learningName) text — its words are added here automatically." : ""))
+                                           description: Text(query.isEmpty ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
             .navigationSubtitle(services.languages.listName)
-            .searchable(text: $query, prompt: services.languages.language.searchPrompt)
+            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
+            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: services.languages.language.searchPrompt)
             .confirmationDialog("Delete \(pendingDelete?.text ?? "") and everywhere it was seen?",
                                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                                 titleVisibility: .visible, presenting: pendingDelete) { item in

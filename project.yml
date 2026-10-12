@@ -52,6 +52,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
 
   LiteracyKeyboard:
     type: app-extension
