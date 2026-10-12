@@ -11,7 +11,8 @@ the server confirms receipt.
 
 **Decisions** (owner): the owner's server receives everything the phone sends, and is the only
 holder of the repository credential, so the app never has one. Each report becomes one repository
-issue with its images attached. Telemetry goes to the same server. The phone identifies itself with
+issue with its images attached to the issue itself, not committed to the repository. Voluntary
+submissions are exempt from keeping captured content on-device; the rest of privacy holds. Telemetry goes to the same server. The phone identifies itself with
 a per-install key, not an account. A network connection is the normal case; being offline is a
 temporary gap to ride out, not a mode to design for.
 
@@ -57,7 +58,7 @@ temporary gap to ride out, not a mode to design for.
 | FR-009 | Each report becomes exactly one issue in the project repository, titled from its kind and the first line of its description. | Not built |
 | FR-010 | The issue is labelled with the report's kind (bug, feature or word) and as filed from the app. | Not built |
 | FR-011 | The issue body holds the description, expected result, screen, app version and build, the telemetry snapshot, and the capture's passages with translations and word breakdowns (006-error-and-feature-reports FR-014). | Not built |
-| FR-012 | The translated view and the original screenshot are shown inline in the issue, stored apart from the repository's main history, and visible only to people with access to the repository. | Not built |
+| FR-012 | The translated view and the original screenshot are attached to the issue and shown inline in it; neither is committed to the repository. | Not built |
 | FR-013 | The server confirms a report once it holds it durably, then creates the issue within 5 minutes, retrying until it succeeds. | Not built |
 | FR-014 | Issue creation is idempotent per report id: retries never create a second issue. | Not built |
 | FR-018 | After confirmation, the report's images and data are removed from the phone and the report is marked sent (006-error-and-feature-reports FR-006). | Not built |
@@ -93,18 +94,15 @@ temporary gap to ride out, not a mode to design for.
 ## Assumptions
 
 - Sole owner/developer; no consent UI.
-- The repository is private. Sending passage text or images to it is a destination
-  `.specify/memory/constitution.md` principle I does not yet name; approving this spec includes
-  amending principle I to name the owner's private repository as a destination for reports.
-- Report images are kept until the owner deletes them; no report data is deleted automatically.
-  Deleting an issue does not delete its images; the owner removes them from the repository.
-- The wired pull tools (`tools/pull_feedback.sh`, `tools/pull_telemetry.sh`) and the backlog merge
-  in `tools/backlog.py` are removed when this spec is Met; the issue list is where reports are
-  triaged.
+- The repository is private.
+- Report images are kept as long as their issue; no report data is deleted automatically.
+- The issue list is where reports are triaged. The wired pull tools (`tools/pull_feedback.sh`,
+  `tools/pull_telemetry.sh`) are removed when this spec is Met.
 
 ## Platform Notes (iOS)
 
 - The server is a Cloudflare Worker with R2 object storage, used for telemetry and as the
-  holding area before an issue exists. It holds the repository credential as a secret and commits
-  report images to a dedicated orphan branch. The install key is a build setting; the install id is created on first launch.
+  holding area before an issue exists. It holds the repository credential as a secret. The
+  repository host has no public API for issue attachments, so how images are attached is a plan
+  decision (`plan.md`). The install key is a build setting; the install id is created on first launch.
 - Upload uses a background-capable session so items send when the app is not open.

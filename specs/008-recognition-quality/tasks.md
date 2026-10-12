@@ -123,7 +123,7 @@ pulled event lists every passage's numbers with no text.
   quickstart.md. Never mark one passed without running it.
 - [ ] T021 D9: after a few days, pull telemetry, set `minimumRecognitionConfidence` and the FR-003
   numbers from the data, re-run T018/T019, and record the final thresholds in spec.md FR-005 (spec
-  first, then code). Update spec Status to Implemented; update `docs/backlog.md` `cad80bb9`.
+  first, then code). Update spec Status to Implemented; update issue davidshi96/literacy#2.
 
 ---
 
@@ -166,8 +166,6 @@ Reports lists a word report with the crop (spec US3).
   sighting, attaching its crop; the list reflects the fix without relaunching (SC-006).
 - [x] T031 [US3] `App/Feedback/ReportsListView.swift` shows kind "word" (and the word) where it
   shows bug/feature.
-- [x] T032 [US3] `tools/backlog.py` skips reports whose kind is "word" (R8); check by running it on
-  a folder holding one word report and one bug report.
 - [x] T033 [US3] `App/Feedback/ReportButton.swift` attaches the capture's content and lists it
   (006-error-and-feature-reports FR-005).
 - [x] T034 [US3] `xcodegen generate` and the device build succeed.
@@ -245,7 +243,7 @@ fails the run (spec US4).
 ## Parallel opportunities
 
 - T002 ∥ T003 (different files). T005 ∥ T007 (recognizer vs pipeline tests). T014 ∥ T009–T013.
-- T022 ∥ T024; T031 ∥ T032 ∥ T033; T035 ∥ T028–T030.
+- T022 ∥ T024; T031 ∥ T033; T035 ∥ T028–T030.
 
 ## Strategy
 

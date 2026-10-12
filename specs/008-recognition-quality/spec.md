@@ -7,7 +7,7 @@ SC-011–SC-014): Approved (owner); code done, device checks D18–D19 open.
 (card). **Amends**: 009 FR-006/FR-007 for rejected passages only.
 
 Logos, icons and illustrations whose shapes look like characters were recognized as text and
-translated (backlog `cad80bb9`: the Taobao, Translate and Facebook icons came out as "Rinse out
+translated (issue davidshi96/literacy#2: the Taobao, Translate and Facebook icons came out as "Rinse out
 gravel, sand…", "Ch a…", "Thousand"). Passages that look like pictures are now rejected: not
 translated or collected, and shown as faint outlines the user can still tap. The system recognizer
 can't be trained, so every mistake the user reports while reviewing words becomes a backtest case:

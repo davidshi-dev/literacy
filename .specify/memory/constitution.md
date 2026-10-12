@@ -1,6 +1,12 @@
 # literacy Constitution
 
 <!--
+Sync Impact Report (4.2.0 → 4.3.0, 2026-10-12, owner-approved, 010-server-delivery)
+- Principle I: what the user voluntarily submits (a bug, feature or word report, with its capture)
+  may also go to the owner's private source repository as an issue. The rest of principle I holds:
+  nothing captured leaves the device unless the user chooses to submit it.
+- Templates: none need changes. Specs: 010-server-delivery FR-009–FR-012.
+
 Sync Impact Report (4.1.0 → 4.2.0, 2026-09-30, owner-approved, 006-error-and-feature-reports)
 - Principle I: a report the user files (bug, feature or word) always carries the capture showing:
   the translated view, the original screenshot and the recognized passages with translations and
@@ -31,7 +37,8 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   on-device, and deleted within a reasonable, stated time. The To Learn list (words, sightings,
   passages, crops, typed text) also stays on-device.
 - Data may leave the device only in these categories, sent to the owner's own server or a
-  payment provider once a spec adds them: telemetry and bug/feature reports; account identity;
+  payment provider once a spec adds them: telemetry and bug/feature reports (which may also be
+  filed as issues in the owner's private source repository); account identity;
   competition activity (entries, scores, answers to server-provided questions); payment
   references. Each spec MUST list exactly what it sends, and anything not listed stays on-device.
 - Accounts are for features that need other people or money. Gathering and local learning MUST
@@ -44,8 +51,10 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   must be as detailed as possible: the translated view, the original screenshot, and every
   recognized passage with its translation and word breakdown. The form MUST list what is
   attached; the user cannot remove items. The attached data stays in the app container until the
-  report is delivered (pulled to the development Mac or sent to the owner's server), then is
-  deleted from the phone. Nothing else leaves the device this way.
+  report is delivered (pulled to the development Mac, or sent to the owner's server and filed as
+  an issue in the owner's private source repository), then is deleted from the phone. Anything
+  the user voluntarily submits this way is exempt from keeping captured content on-device;
+  nothing else leaves the device this way.
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen sighting keeps its
@@ -62,7 +71,9 @@ the exception (v3.0.0, 009-capture-card). Owner decision 2026-09-29: accounts an
 will eventually be needed for competitions and payments; the line stays at private content, which
 never leaves the device (v4.0.0, docs/vision.md). Owner decision 2026-09-30: a report the user
 chooses to file is voluntary disclosure and always carries the whole capture, so the owner can
-diagnose it (v4.2.0, 006-error-and-feature-reports).
+diagnose it (v4.2.0, 006-error-and-feature-reports). Owner decision 2026-10-12: voluntary
+submissions may be filed as issues in the owner's private repository, captures included (v4.3.0,
+010-server-delivery).
 
 ### II. iOS Native, Apple Frameworks First
 
@@ -136,4 +147,4 @@ Rationale: small, finished increments beat a broad unfinished platform.
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 4.2.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-09-30
+**Version**: 4.3.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-12

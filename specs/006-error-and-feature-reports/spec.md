@@ -43,7 +43,7 @@ temporary gap to ride out, not a mode to design for.
 | FR-004 | Filing attaches recent telemetry, copied so the report stays meaningful after the telemetry is evicted. | Built (R1) |
 | FR-005 | When a capture is showing, the report always carries the translated view, the original screenshot and the capture's text (FR-014) as they were when Report was tapped, and the form lists them and warns they may show private content. | Built (R5, R6, R7) |
 | FR-006 | An in-app list to read and delete reports, and edit those not yet sent, each marked waiting or sent. | Built (R4); shows "pulled", not "sent" |
-| FR-007 | Until automatic delivery exists, a tool copies all reports (with images) off the phone over a wired connection without foregrounding the app, adds each to the backlog list without duplicates, and tells the phone which were copied so it deletes their images and marks them sent. | Built (R2) |
+| FR-007 | Until automatic delivery exists, a tool copies all reports (with images) off the phone over a wired connection without foregrounding the app, and tells the phone which were copied so it deletes their images and marks them sent. | Built (R2) |
 | FR-013 | Reports are the only place a captured screenshot or recognized text may leave the phone, and only when attached under FR-005. | Built for the wired pull |
 | FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Built (R5) |
 
@@ -69,6 +69,6 @@ temporary gap to ride out, not a mode to design for.
 
 ## Platform Notes (iOS)
 
-- Pull tools: `tools/pull_feedback.sh` (with `tools/backlog.py`) over USB via `xcrun devicectl`.
-  `backlog/inbox/` may hold private images and is gitignored; `docs/backlog.md` is committed.
+- Pull tool: `tools/pull_feedback.sh` over USB via `xcrun devicectl`. `backlog/inbox/` may hold
+  private images and is gitignored.
 - Reports are stored in `Documents/Feedback/` (JSON plus images).

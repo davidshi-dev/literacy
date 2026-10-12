@@ -19,6 +19,5 @@ Filing, listing, telemetry and the wired pull are done.
   attachments; no capture → no images or text. `ReportsListView` shows both images. The word sheet
   files with the same content; `TranslatedScreenView` snapshots the translated view when a passage
   is tapped.
-- [x] T008 `tools/backlog.py` mentions the translated image and never the passage text.
 - [ ] T009 Device checks R5–R7 in quickstart.md; record each result there. Never mark one passed
   without running it.

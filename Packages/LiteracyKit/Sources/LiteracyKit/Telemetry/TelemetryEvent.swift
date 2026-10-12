@@ -80,7 +80,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// Missing in events written before 008-recognition-quality.
     public var passages: [PassageRecord]?
     /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
-    /// snippet over the source app, backlog `return-to-source`). Absent in events before it.
+    /// snippet over the source app, 009-capture-card). Absent in events before it.
     public var mode: String?
     /// Milliseconds from the screenshot reaching the app to recognition starting: decoding, plus
     /// opening the view (overlay) or loading settings (card). Step times are after this.

@@ -13,9 +13,9 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: dictionary build (`build_dict.py`), device pulls (`pull_feedback.sh`,
-  `pull_telemetry.sh`), `backlog.py`.
+  `pull_telemetry.sh`).
 - `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
-- `docs/backlog.md`: triaged bugs and ideas. `docs/LICENSES.md`: every bundled dataset and
+- Bugs and ideas are GitHub issues. `docs/LICENSES.md`: every bundled dataset and
   dependency.
 
 ## Build & test
