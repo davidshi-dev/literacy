@@ -95,7 +95,13 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [ ] T084 FR-051, FR-052, SC-023: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
 - [ ] T083 ⚑ Run device check D30 side by side with the system Chinese keyboard; never mark it passed without running it.
 
-## Dependencies
+## Phase 9: Keyboard feel
+
+- [ ] T090 FR-056, SC-024: a simulator flow that relaunches the keyboard 50 times and samples its height each frame for the first second; red first, then find what resizes it (initial system height vs the 249 pt constraint, safe area, content size) and fix it.
+- [ ] T091 FR-055, SC-026: spike on the simulator whether a transparent strip above the bar lets the bubble rise above the keyboard; if it does, make the bubble one size on every row (`PopupLayer`), semi-transparent (material), and reserve the strip; screenshots per row as the check.
+- [ ] T092 FR-030, SC-025: an edge-key burst test (q, p, delete) in the simulator flows; stop the system's edge-gesture delay on the keyboard's window; instrument touch-began-to-press for edge versus centre keys.
+- [ ] T093 ⚑ Run the phone notes for SC-025 and SC-012 (edge-key speed, one-frame press); report them as open until the owner runs them.
+
 
 T045 → T046, T047 → T048 → T049 → T050 → T051 → Phase 2. T052 → T053 → T054 → T055 → T056 → T057.
 T058 → T059 → T061; T060 → T061; T061 → T062 → T063 (needs T056). T064 → T065 → T066 (needs T037)
