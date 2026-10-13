@@ -69,7 +69,9 @@ LiteracyKit code test-first.
 *Retention and limits*
 
 - [ ] [Story 3] Failing tests in `server/test/retention.test.ts` (stand-in GitHub): the cron records `closedAt` for a report whose issue is closed; images of a report closed more than 30 days ago are deleted from R2 and its files route answers 404; the issue gets one comment saying the images were removed; a reopened issue's images stay deleted; an open or recently closed issue keeps them.
+- [ ] [Story 3] Implement them in `server/src/retention.ts`, called from the `scheduled` handler after the issue retry.
 - [ ] [Story 3] Failing tests in `server/test/limits.test.ts`: the 21st report from one install in a UTC day gets 429, opens no issue and stores nothing; the phone keeps it waiting (not failed) and `DeliveryQueueTests` sends it again the next day. Uses `limits.ts` from `007-telemetry-logging`.
+- [ ] [Story 3] Use `limits.ts` in `reports.ts` before storing; `DeliveryQueueTests`: a 429 keeps the report waiting and sends no more reports until the next UTC day.
 
 *Clean-up*
 

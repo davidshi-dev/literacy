@@ -67,6 +67,10 @@ keeps data for three months and cannot be shortened, so the queryable copy can o
 by a day or two; both are gone within the 90 days the spec asks for. Free plan: 100,000 data points written and
 10,000 read queries a day, and at most 250 data points per request (batches are 100).
 
+Capacity: at the 1,000-entry daily cap, about 100 busy installs use the free plan's 100,000 data
+points. Past that the options are the paid Workers plan or a lower cap or sampling. Not decided
+until installs approach that; the Worker replies 5xx when a write fails, and the phone retries.
+
 ## R10. Querying: Analytics Engine and Grafana
 
 One data point per entry. Index: install id. Blobs: kind (`event`/`error`/`benchmark`), outcome,
@@ -93,5 +97,15 @@ secret; the owner's PC is never involved.
 A random 32-byte key generated once, stored in the gitignored `Config/Server.xcconfig` and in the
 Worker secret `INSTALL_KEYS` (comma-separated, so a new key can be added before the old is
 removed). It is in every build, so it stops casual and automated abuse, not a determined attacker
-with the binary; that is enough for one owner's telemetry and reports, and accounts replace it when
-a spec adds them.
+with the binary. Every install sends, so a stranger can read the key out of the app and use it. That
+is accepted: what bounds a stranger is the per-install daily limit (R13), which a stranger can sidestep
+by minting install ids, so the limit slows abuse and does not stop it. Per-device attestation is not
+planned. Accounts replace the key when a spec adds them.
+
+## R13. Daily limit counter
+
+A count that must not race needs one atomic owner per install id. KV is eventually consistent and R2
+has no atomic increment, so a Durable Object keyed by install id (SQLite-backed, one row per kind and
+UTC day) holds it. `limits.ts` asks the object to add n entries or one report and gets back whether it
+fits; an entry already stored is not added again. Limits: 1,000 telemetry entries and 20 reports per
+install per UTC day. Past a limit the Worker replies 429 and stores nothing.

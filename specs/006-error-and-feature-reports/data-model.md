@@ -41,16 +41,20 @@ types, so a report stays readable if the telemetry schema changes.
 | 400 `{"error"}` | no `report` part, the report JSON doesn't decode, its id isn't a UUID, an image part isn't a PNG | marks `failed` with the reason; records one telemetry error |
 | 401 | key missing or not in `INSTALL_KEYS` | keeps it waiting; resends later |
 | 413 `{"error"}` | body over 25 MB | as 400 |
-| 429, 5xx, no reply | | keeps it waiting; resends later |
+| 429 | an install's daily limit (20 reports) | keeps it waiting; no more reports are sent until the next UTC day |
+| 5xx, no reply | | keeps it waiting; resends later |
 
 ## Server storage
 
 | What | Where |
 |---|---|
-| report | R2 `reports/<id>/report.json`, metadata `installID`, `receivedAt`, `token`, `issue?` |
+| report | R2 `reports/<id>/report.json`, metadata `installID`, `receivedAt`, `token`, `issue?`, `closedAt?`, `imagesRemoved?` |
 | images | R2 `reports/<id>/original.png`, `reports/<id>/translated.png` |
 
-Kept as long as the issue; deleted by the owner, not automatically.
+Images are deleted 30 days after the issue is closed: the cron records `closedAt` in the report's
+metadata, removes `original.png` and `translated.png` once it is more than 30 days old, sets
+`imagesRemoved`, and comments once on the issue. A reopened issue's images are not restored.
+`report.json` and the issue stay until the owner deletes them.
 
 ## Issue
 

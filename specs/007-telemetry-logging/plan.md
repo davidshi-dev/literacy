@@ -76,9 +76,9 @@ A TypeScript Cloudflare Worker, deployed by a GitHub Action when `server/` chang
   telemetry entries and 20 reports. The phone counts what it has sent today (UTC day, in the
   group `UserDefaults`) and `DeliveryQueue.pending()` stops handing out telemetry at 1,000, so
   the server's limit is a backstop for a build that misbehaves. A count that must not race needs one atomic counter per
-  install id: a Durable Object keyed by install id (decide in `research.md` when built). Past the
-  limit the Worker replies 429 and stores nothing; the phone treats 429 like any retryable failure,
-  so the item stays unsent. A key shipped in the build is not secret, so the limit, not the key, is
+  install id: a Durable Object keyed by install id (R13). Past the
+  limit the Worker replies 429 and stores nothing; the phone keeps the item unsent and sends no
+  more of that kind until the next UTC day, so it does not hit the limit again on every trigger. A key shipped in the build is not secret, so the limit, not the key, is
   what bounds a stranger; per-device attestation is not planned.
 - **Privacy**: the Worker stores no IP address, no `CF-Connecting-IP` and no request headers
   besides the install id and app version; Workers Logs and Logpush stay off (`[observability]
@@ -140,8 +140,8 @@ FROM literacy_telemetry WHERE blob1 = 'error' AND $timeFilter GROUP BY stage, me
 | II. Apple frameworks first | ✅ | App: Foundation `URLSession` only. Server: Workers runtime; dev-only `wrangler`, `vitest`, `@cloudflare/vitest-plugin`, `typescript` (R11, `docs/LICENSES.md`). Nothing ships in the app. |
 | III. Shared core | ✅ | `DeliveryQueue` and `BackgroundTransport` in LiteracyKit; the app only wires triggers and the background-session callback |
 | IV. Test-first core | ✅ planned | `DeliveryQueueTests` with a fake transport; server tests in Miniflare; Sim flow with the recording stand-in (`tasks.md`) |
-| V. One channel at a time | ✅ | Delivery only; no new capture behaviour |
-| VI. Fewest taps | ✅ | Zero taps: nothing to start or confirm |
+| V. One channel at a time | ✅ | Delivery and the "what is sent" screen; no new capture behaviour |
+| VI. Fewest taps | ✅ | Sending takes zero taps; the "what is sent" screen is one tap from More |
 | Performance | ✅ | All sending is off the main actor; batches of 100; the background session uploads from files, so a capture never waits on the network; `maintain` stays a directory listing |
 
 ## Layout

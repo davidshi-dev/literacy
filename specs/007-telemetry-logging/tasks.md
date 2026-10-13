@@ -34,7 +34,7 @@ reports on top. LiteracyKit code test-first.
 
 *Setup*
 
-- [ ] [P] `server/`: `package.json` (dev-only `wrangler`, `vitest`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`, `typescript`, exact versions per research R11), `tsconfig.json`, `vitest.config.ts` using the `cloudflareTest` plugin, `wrangler.toml` with `name = "literacy-api"`, R2 binding `BUCKET` → `literacy-r2`, Analytics Engine binding `TELEMETRY` → dataset `literacy_telemetry`, cron `*/5 * * * *`, `[observability] enabled = false`, and a placeholder `src/index.ts` returning 404. `npm test` passes with no tests run. Add the tools to `docs/LICENSES.md` (dev-only, not shipped) (R11).
+- [ ] [P] `server/`: `package.json` (dev-only `wrangler`, `vitest`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`, `typescript`, exact versions per research R11), `tsconfig.json`, `vitest.config.ts` using the `cloudflareTest` plugin, `wrangler.toml` with `name = "literacy-api"`, R2 binding `BUCKET` → `literacy-r2`, Analytics Engine binding `TELEMETRY` → dataset `literacy_telemetry`, cron `*/5 * * * *`, `[observability] enabled = false`, and a placeholder `src/index.ts` returning 404. `npm test` passes with no tests run. Add the tools to `docs/LICENSES.md` (dev-only, not shipped) (R11). Also a Durable Object binding `LIMITS` (class `InstallLimits`, SQLite-backed, with its migration) in `wrangler.toml` (R13).
 - [ ] [P] `tools/test.sh`: a `server` group (`cd server && npm ci && npm test`), included in `all`; `docs/testing.md` names it.
 - [ ] [P] `Config/Server.xcconfig.example` with `LITERACY_API_URL` and `LITERACY_INSTALL_KEY` (empty); `Config/Server.xcconfig` gitignored; `project.yml` uses it as the app target's config file (optional include, so a fresh clone builds); `App/Resources/Info.plist` gains `LiteracyAPIURL` and `LiteracyInstallKey` from those settings (R12). `xcodegen generate` and the build pass with the file absent.
 
@@ -64,11 +64,11 @@ reports on top. LiteracyKit code test-first.
 
 - [ ] [Story 4] Failing tests in `server/test/limits.test.ts`: 1,000 entries from one install in a UTC day are stored and the 1,001st gets 429 with nothing stored; another install is unaffected; the count resets at UTC midnight; a resent entry already stored is not counted again.
 - [ ] [Story 4] Failing `DeliveryQueueTests`: with 1,200 unsent entries and a fake clock, `pending()` yields batches totalling 1,000 and then nothing for the rest of the UTC day; after midnight UTC it yields more; a send that fails does not count; the count survives a relaunch. Implement the counter in `DeliveryQueue` (clock and defaults injected).
-- [ ] [Story 4] Implement `server/src/limits.ts` and use it in `telemetry.ts`; `DeliveryQueueTests`: a 429 leaves the batch unsent and moves nothing to `Rejected/`.
+- [ ] [Story 4] Implement `server/src/limits.ts` and use it in `telemetry.ts`; `DeliveryQueueTests`: a 429 leaves the batch unsent, moves nothing to `Rejected/`, and the queue sends no more telemetry until the next UTC day (no retry on each trigger).
 
 *Story 5: what is sent*
 
-- [ ] [Story 5] Failing test in `LiteracyKitTests`: the list of fields the "what is sent" screen names equals the fields in `data-model.md`'s telemetry entry and report upload (one source for both the screen and the test).
+- [ ] [Story 5] Failing test in `LiteracyKitTests`: the screen's field list is one Swift constant, and a test checks it names every key of the telemetry event and error entry types (mirrored) plus the install id and app version.
 - [ ] [Story 5] More gains "What is sent": a plain-words screen listing telemetry fields, the install id and app version, that it is always on, and that a report sends the capture showing. One tap from More.
 - [ ] [Story 5] Simulator: More → What is sent → every listed field is present, large Dynamic Type passes the accessibility audit, each control has a label.
 

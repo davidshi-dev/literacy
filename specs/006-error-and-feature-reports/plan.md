@@ -57,6 +57,12 @@ specific to reports.
   oldest first, so a long outage drains over a few runs without hitting GitHub's rate limit.
 - **Images served** (`files.ts`): `image/png` or `application/json`, `Cache-Control: private,
   max-age=31536000, immutable`, `X-Robots-Tag: noindex`. A wrong id, token or name is the same 404.
+- **Retention.** The cron lists closed issues (`GET /repos/{repo}/issues?labels=from-app&state=closed&since=<last run>`),
+  records `closedAt` in the report's R2 metadata, and once it is more than 30 days old deletes the
+  two images, sets `imagesRemoved` and comments once on the issue. The files route then answers 404.
+  At most 20 reports are handled per run, like issue creation.
+- **Daily limit.** `limits.ts` (`007-telemetry-logging` plan, R13) refuses a report past 20 per install
+  per UTC day with 429 before storing anything; the phone holds reports until the next UTC day.
 - **Limits.** A report body over 25 MB is 413 (two full-screen PNGs are a few MB), which the phone
   shows as failed.
 

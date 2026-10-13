@@ -100,9 +100,8 @@ The owner reads captures and errors from a computer, with the phone untouched.
 - The owner can list telemetry events and errors from a computer, filtered by time, install, stage
   and outcome, without touching the phone.
 - The server deletes telemetry 90 days after receipt.
-- The phone sends at most 1,000 telemetry entries per day (counted by UTC day); the rest wait on
-  the phone, within its cap, and go the next day. The server also accepts at most 1,000 per install
-  per day and refuses any past that.
+- The phone sends at most 1,000 telemetry entries per UTC day and holds the rest for the next day;
+  the server enforces the same 1,000 per install as a backstop.
 - Targets: online, telemetry is queryable on the server within 1 minute of recording, over 20
   trials; telemetry recorded offline arrives within 1 minute of the connection returning, with none
   lost in 20 trials that include a force-quit; no duplicate entries across 20 sends whose
@@ -115,7 +114,8 @@ The owner reads captures and errors from a computer, with the phone untouched.
 ### Story 5: See what is sent (P2) · Not met
 
 - A screen reachable in one tap from More says in plain words what telemetry sends (counts,
-  timings, language ids, short error strings, the install id and app version), that it is always
+  timings, language ids, how the capture started, short error strings, the install id and app
+  version), that it is always
   on, and that a report sends the capture showing when it is filed.
 - Targets: every field the app sends is named on the screen (checked against the fields the app
   sends); the screen is readable at large Dynamic Type and every control has a VoiceOver label.

@@ -13,6 +13,7 @@ File-backed under `Documents/Telemetry/`, one `<uuid>.json` per instance, read a
 | `passageCount` | 0 for `noLearnableText` |
 | `outcome` | succeeded, partial, noLearnableText, failed, cancelled or interrupted; derived from the steps |
 | `appVersion` | same format as a report's |
+| `mode` | how the capture started: overlay, card or share |
 | collection | words collected and new |
 
 ## TelemetryErrorEntry (one per handled error)
@@ -58,7 +59,8 @@ Every request: `Authorization: Bearer <install key>`, `X-Install-ID: <uuid>`, `X
 | 400 `{"error"}` | not JSON, an unknown kind, an id that is not a UUID, a body that is not an object, a missing `X-Install-ID` | moves the batch to `Rejected/`, records one error entry |
 | 401 | key missing or not in `INSTALL_KEYS` | keeps the batch; resends later |
 | 413 `{"error"}` | more than 100 entries, or a body over 1 MB | as 400 |
-| 429, 5xx, no reply | | keeps the batch; resends later |
+| 429 | an install's daily limit (1,000 entries) | keeps the batch; sends no more telemetry until the next UTC day |
+| 5xx, no reply | | keeps the batch; resends later |
 
 ## Server storage
 
