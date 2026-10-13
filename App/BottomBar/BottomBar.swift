@@ -14,14 +14,12 @@ struct BottomBar: View {
     var body: some View {
         ZStack {
             PhotoButton(cameraOpen: cameraOpen, action: onPhoto)
-            if !cameraOpen {
-                HStack {
-                    PracticeButton(services: services, refresh: practiceRefresh, action: onPractice)
-                    Spacer()
-                }
-            }
         }
         .frame(minWidth: 240)
+        // Beside the photo button without widening the bar, so it never covers a screen's own buttons.
+        .overlay(alignment: .leading) {
+            if !cameraOpen { PracticeButton(services: services, refresh: practiceRefresh, action: onPractice) }
+        }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .glassEffect(.regular, in: .capsule)
