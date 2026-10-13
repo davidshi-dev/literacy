@@ -1,5 +1,6 @@
 #if DEBUG
 import Dispatch
+import LiteracyKit
 import os
 import Observation
 import SwiftUI
@@ -10,6 +11,9 @@ import SwiftUI
 ///   over 100 ms". A background timer asks the main queue to answer every 10 ms; the longest wait for an answer is
 ///   the longest stall. The button `stall-reset` clears it just before the action being measured.
 /// - `engine-passages` (value `<n>`): how many passages the stand-in translator has been asked for since launch.
+/// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n>`): what the stand-in server
+///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
+///   main thread. `han` counts recorded requests holding a Han character (captured text must never be sent).
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
@@ -45,7 +49,48 @@ final class StallMeter {
     func reset() { maxMs = 0 }
 }
 
-/// One-point elements top left: the longest stall since the last reset, its reset button and the engine count.
+/// The delivery probe's numbers, read from the stand-in server's folder and the telemetry stores.
+final class DeliveryProbe: @unchecked Sendable {
+    static let shared = DeliveryProbe()
+    private let state = OSAllocatedUnfairLock(initialState: "")
+    private var timer: DispatchSourceTimer?
+    private let queue = DispatchQueue(label: "delivery-probe", qos: .utility)
+
+    var value: String { state.withLock { $0 } }
+
+    func start() {
+        guard timer == nil else { return }
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now(), repeating: .milliseconds(500))
+        source.setEventHandler { [state] in
+            let scanned = Self.scan()
+            state.withLock { $0 = scanned }
+        }
+        source.resume()
+        timer = source
+    }
+
+    static func scan() -> String {
+        var ids: [String] = []
+        var han = 0
+        let folder = URL.documentsDirectory.appending(path: "UITestServer")
+        for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        where url.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            if let text = String(data: data, encoding: .utf8),
+               text.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { han += 1 }
+            if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let body = object["body"] as? [String: Any], let entries = body["entries"] as? [[String: Any]] {
+                ids += entries.compactMap { $0["id"] as? String }
+            }
+        }
+        let unsent = [TelemetryStore.app, TelemetryStore.group].reduce(0) { $0 + $1.unsent(limit: .max).count }
+        return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han)"
+    }
+}
+
+/// One-point elements top left: the longest stall since the last reset, its reset button, the engine count and the
+/// delivery numbers.
 struct StallMeterView: View {
     var meter = StallMeter.shared
 
@@ -56,13 +101,21 @@ struct StallMeterView: View {
                     .accessibilityIdentifier("engine-passages")
                     .accessibilityValue("\(FakeTranslator.passagesRequested.withLock { $0 })")
             }
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("delivery")
+                    .accessibilityValue(DeliveryProbe.shared.value)
+            }
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("stall-meter")
                 .accessibilityValue("max=\(meter.maxMs)")
             Button("·") { meter.reset() }.font(.system(size: 1))
                 .accessibilityIdentifier("stall-reset")
         }
-        .onAppear { meter.start() }
+        .onAppear {
+            meter.start()
+            DeliveryProbe.shared.start()
+        }
     }
 }
 #endif

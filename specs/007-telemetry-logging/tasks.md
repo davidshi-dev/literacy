@@ -40,7 +40,7 @@ reports on top. LiteracyKit code test-first.
 
 *Foundational: on the phone*
 
-- [x] Failing tests in `TelemetryStoreTests`: `markSent(ids)` moves `<id>.<kind>.json` into `Sent/`; `unsent()` lists only top-level files, oldest first by `createdAt`, skipping events `inProgress` in `currentSession`; `recent(_:)` reads both folders; `reject(ids)` moves them into `Rejected/`; `maintain` trims `Sent/` and `Rejected/` only and never removes an unsent file even past the cap (R6); with no server set up (`nil` config) `maintain` caps all files as today.
+- [x] Failing tests in `TelemetryStoreTests`: `markSent(ids)` moves `<id>.<kind>.json` into `Sent/`; `unsent()` lists only top-level files, oldest first by `createdAt`, skipping events still `inProgress`; `recent(_:)` reads both folders; `reject(ids)` moves them into `Rejected/`; `maintain` trims `Sent/` and `Rejected/` only and never removes an unsent file even past the cap (R6); with no server set up (`nil` config) `maintain` caps all files as today.
 - [x] Implement those tests in `Packages/LiteracyKit/Sources/LiteracyKit/Telemetry/TelemetryStore.swift`.
 - [x] [P] Failing tests, then `Delivery/InstallIdentity.swift`: the id is a UUID created on first read and stable after (stored in a `UserDefaults` passed in; the app passes the App Group suite); key and URL are read from a bundle info dictionary; empty key or URL → `nil` config.
 - [x] Failing `DeliveryQueueTests` with `Support/FakeTransport`: `pending()` returns telemetry batches of ≤ 100 entries from every store given (app and group), oldest first; `confirm(batch)` calls `markSent` on the right store; a 401, 429, 5xx or network failure changes nothing; a 400 or 413 calls `reject` and records one error entry with the reply's `error` text; a batch already in flight (per the transport's `inFlight()` ids) is not returned; a `nil` config returns nothing.
@@ -56,8 +56,8 @@ reports on top. LiteracyKit code test-first.
 
 - [x] [Story 4] Failing tests in `server/test/telemetry.test.ts`: a batch is stored as `telemetry/<kind>/<id>.json` with metadata `installID`, `receivedAt`, and one data point per new entry (index install id; blobs and doubles as in research R10); posting the same batch again stores and counts nothing new, both reply 200 `{"stored": n}`; more than 100 entries → 413; a malformed entry → 400 and nothing stored.
 - [x] [Story 4] Implement them in `server/src/telemetry.ts`: `head` before `put`, data point only for new keys.
-- [ ] [Story 4] App wiring: `AppServices` builds `InstallIdentity`, `BackgroundTransport` and one `DeliveryQueue` over `TelemetryStore.app` and `.group`; `LiteracyApp` calls `flush()` at launch and on each return to `.active`, and after a capture's event is final; an app delegate adaptor forwards `handleEventsForBackgroundURLSession` to the transport. No work on the main actor beyond starting the task.
-- [ ] [Story 4] `UITestProfile`: `-uitest-server recording` replaces the transport with one that writes each request to `Documents/UITestServer/` and replies 200; `-uitest-server offline` holds requests and never replies (the stand-in for the network the simulator can't drop).
+- [x] [Story 4] App wiring: `AppServices` builds `InstallIdentity`, `BackgroundTransport` and one `DeliveryQueue` over `TelemetryStore.app` and `.group`; `LiteracyApp` calls `flush()` at launch and on each return to `.active`, and after a capture's event is final; an app delegate adaptor forwards `handleEventsForBackgroundURLSession` to the transport. No work on the main actor beyond starting the task.
+- [x] [Story 4] `UITestProfile`: `-uitest-server recording` replaces the transport with one that writes each request to `Documents/UITestServer/` and replies 200; `-uitest-server offline` holds requests and never replies (the stand-in for the network the simulator can't drop).
 - [ ] [Story 4] `tools/pull_telemetry.sh` also reads `Sent/` and `Rejected/` (keep it working until delivery is built; no polish).
 
 *Story 4: daily limit*
@@ -68,9 +68,9 @@ reports on top. LiteracyKit code test-first.
 
 *Story 5: what is sent*
 
-- [ ] [Story 5] Failing test in `LiteracyKitTests`: the screen's field list is one Swift constant, and a test checks it names every key of the telemetry event and error entry types (mirrored) plus the install id and app version.
-- [ ] [Story 5] More gains "What is sent": a plain-words screen listing telemetry fields, the install id and app version, that it is always on, and that a report sends the capture showing. One tap from More.
-- [ ] [Story 5] Simulator: More → What is sent → every listed field is present, large Dynamic Type passes the accessibility audit, each control has a label.
+- [x] [Story 5] Failing test in `LiteracyKitTests`: the screen's field list is one Swift constant, and a test checks it names every key of the telemetry event and error entry types (mirrored) plus the install id and app version.
+- [x] [Story 5] More gains "What is sent": a plain-words screen listing telemetry fields, the install id and app version, that it is always on, and that a report sends the capture showing. One tap from More.
+- [x] [Story 5] Simulator: More → What is sent → every listed field is present, large Dynamic Type passes the accessibility audit, each control has a label.
 
 *Deploy and query*
 
@@ -81,10 +81,10 @@ reports on top. LiteracyKit code test-first.
 
 *Delivery checks still to automate* (Story 4)
 
-- [ ] Unit: `DeliveryQueueTests` with the fake transport → pending lists only unsent, finished entries from both stores, oldest first, 100 per batch; a 200 moves them to `Sent/`; a failure moves nothing; `maintain` never removes an unsent file; an event in progress this launch is held back.
-- [ ] Server (Miniflare): a malformed batch (bad kind, bad id, 101 entries) → 400 or 413 with an `error` reason, nothing stored.
-- [ ] Server (Miniflare): the same batch posted twice → one R2 object and one data point per entry; both replies 200.
-- [ ] Server (Miniflare): 5 requests with no key, a wrong key, a revoked key, an empty key and a valid key in the wrong header → 5 × 401; R2 and Analytics Engine untouched.
+- [x] Unit: `DeliveryQueueTests` with the fake transport → pending lists only unsent, finished entries from both stores, oldest first, 100 per batch; a 200 moves them to `Sent/`; a failure moves nothing; `maintain` never removes an unsent file; an event still in progress is held back.
+- [x] Server (Miniflare): a malformed batch (bad kind, bad id, 101 entries) → 400 or 413 with an `error` reason, nothing stored.
+- [x] Server (Miniflare): the same batch posted twice → one R2 object and one data point per entry; both replies 200.
+- [x] Server (Miniflare): 5 requests with no key, a wrong key, a revoked key, an empty key and a valid key in the wrong header → 5 × 401; R2 and Analytics Engine untouched.
 - [ ] Simulator: `-uitest-server offline`, capture 5 drawn screens, force-quit, relaunch with `-uitest-server recording` → all 5 events reach the recording within 1 minute, once each, with the install id and no Han characters. Run it 20 times for the none-lost target.
 - [ ] Mac, after the first deploy: `curl` a batch to the live Worker, then query it in Grafana by install, stage and outcome → queryable within 1 minute; a resend does not double it.
 - [ ] Mac: read the `literacy-r2` lifecycle rule → `telemetry/` deleted after 90 days.

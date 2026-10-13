@@ -23,6 +23,8 @@ import os
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall and how many passages the stand-in
 ///   translator was asked for (`UITestProbes.swift`).
+/// - `-uitest-server recording | offline`: telemetry goes to a stand-in server that records each request in
+///   `Documents/UITestServer/` or holds it, with a server identity the simulator build otherwise lacks (`UITestServer.swift`).
 /// - `-uitest-store unreadable`: the To Learn list can't be opened at launch, until Retry; the file on disk is untouched.
 ///
 /// Each stand-in sits behind the same protocol the system implementation does, so the screens, the
@@ -30,6 +32,7 @@ import os
 enum UITestProfile {
     /// Applied once at launch, before the first screen.
     static func applyLaunchArguments() {
+        if let identity = serverIdentity { InstallIdentity.main = identity }
         if ProcessInfo.processInfo.arguments.contains("-uitest-fresh-setup") {
             UserDefaults.standard.removeObject(forKey: "setupComplete")
         }

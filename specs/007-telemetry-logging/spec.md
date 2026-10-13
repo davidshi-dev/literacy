@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (0 of 5 stories met). On-device telemetry is implemented; its
+**Status**: Approved · Partly met (1 of 5 stories met). On-device telemetry is implemented; its
 simulator checks are partly written. Delivery to the owner's server, the daily limits and the
 "what is sent" screen are approved, not built.
 
@@ -109,9 +109,11 @@ The owner reads captures and errors from a computer, with the phone untouched.
   nothing; the phone sends no more than 1,000 entries in a UTC day, however many are recorded, and a
   server that is sent a 1,001st that day refuses it and keeps the first 1,000.
 
-**Open:** not built.
+**Open:** the phone side and the Worker are built and their unit, Worker and simulator checks pass. Not done:
+the deployed Worker with Grafana (the owner's one-time setup), the 1-minute and 20-trial targets against it, the
+install id and 90-day retention checked live, and removing the wired pull.
 
-### Story 5: See what is sent (P2) · Not met
+### Story 5: See what is sent (P2) · Met
 
 - A screen reachable in one tap from More says in plain words what telemetry sends (counts,
   timings, language ids, how the capture started, short error strings, the install id and app
@@ -119,8 +121,6 @@ The owner reads captures and errors from a computer, with the phone untouched.
   on, and that a report sends the capture showing when it is filed.
 - Targets: every field the app sends is named on the screen (checked against the fields the app
   sends); the screen is readable at large Dynamic Type and every control has a VoiceOver label.
-
-**Open:** not built.
 
 ## Edge Cases
 

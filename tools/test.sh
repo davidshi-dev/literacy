@@ -149,7 +149,7 @@ wipe_data() {
     find "$dir" -name 'Vocabulary.store*' -delete 2>/dev/null || true
   done
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
-  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry"
+  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer"
   return 0
 }
 
@@ -265,13 +265,13 @@ ui() {
     case "$WHAT" in
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
                 start group capture pool "CaptureFlowsUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 wait $PIDS
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
     esac

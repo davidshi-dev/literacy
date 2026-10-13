@@ -21,7 +21,7 @@ One queue carries telemetry and reports; `006-error-and-feature-reports` adds re
 - **Sent state is where the file lives** (R6). Unsent telemetry stays in `Telemetry/`; once the
   server confirms it, the file moves to `Telemetry/Sent/`. `maintain` trims only `Sent/`;
   `recent(_:)` reads both. Nothing is rewritten, so a crash mid-send leaves the item unsent and it
-  is sent again. Events still `inProgress` in this launch are not sent.
+  is sent again. An event still `inProgress` is never sent: it goes once it finishes, or once `maintain` marks it `interrupted`.
 - **No server in the build.** With no install key or URL (tests, a fresh clone, a build made before
   the server existed) `InstallIdentity` returns no config, the queue sends nothing, and `maintain`
   caps every file as it does today, so telemetry never grows without bound.
