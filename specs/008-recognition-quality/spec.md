@@ -1,7 +1,8 @@
 # Spec 008: Recognition Quality
 
 **Status**: Implemented · Partly met (0 of 5 stories met). Everything is built and merged; the
-simulator and Mac checks are mostly not written, and some tuning targets are unmeasured.
+simulator and Mac checks are mostly not written, and some tuning targets are unmeasured. The
+backtest taking its cases from the owner's server is approved, not built.
 **Depends on**: screenshot capture (recognition, collection), keyboard typing and capture, error and
 feature reports, telemetry and the capture card.
 
@@ -101,10 +102,18 @@ back.
 - A case that passed in a recorded run and then fails is a regression; any regression fails the run
   and names the case.
 - Cases and their images stay in the developer's private, uncommitted data.
+- A run first copies every word report the server has received and the developer's computer does
+  not yet have, with its image, into that private data, then replays every case there; with the
+  server unreachable it replays the cases already copied and says so.
+- The server lists and serves received word reports and their images only to the owner's own key,
+  never to an install key.
 - Targets: 100% of received word reports with an expected answer become cases with no hand editing;
-  a run over 500 cases finishes in under 5 minutes; adding the re-read causes 0 regressions.
+  a run over 500 cases finishes in under 5 minutes; adding the re-read causes 0 regressions; a word
+  report filed on the phone is a case in the next run once sent, with no cable and no script
+  (yes/no).
 
-**Open:** built; the Mac run is not automated as a check.
+**Open:** the replay is built; the Mac run is not automated as a check. Copying cases from the
+server is not built.
 
 ### Story 4: Uncertain text is checked from a closer look (P1) · Partly met
 
@@ -219,6 +228,7 @@ unmeasured.
 
 - The recognizer is Vision's text recognition; its per-observation confidence is the confidence
   value above.
-- The backtest runs with the kit's command-line tests on the Mac; images come from pulled reports.
+- The backtest runs with the kit's command-line tests on the Mac; cases come from the Worker
+  described by telemetry and are kept in the gitignored `backlog/inbox/`.
 - Each re-read is one Vision text request on the cropped image, with the same languages and level
   as the first.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Copy in-app feedback reports off the connected iPhone into backlog/inbox/, merge them into
-# docs/backlog.md, then tell the app which reports were pulled so it deletes their images.
+# Copy in-app feedback reports off the connected iPhone into backlog/inbox/ (gitignored), then tell
+# the app which reports were pulled so it deletes their images. Bugs and ideas are triaged as GitHub
+# issues.
 #
 #   tools/pull_feedback.sh [device-name-or-udid]
 set -euo pipefail
@@ -20,7 +21,16 @@ xcrun devicectl device copy from --quiet --device "$DEVICE" \
   --source Documents/Feedback --destination backlog/inbox 2>/dev/null \
   || { echo "No reports on the phone yet (or literacy isn't installed)."; exit 0; }
 
-python3 tools/backlog.py
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+inbox = Path("backlog/inbox")
+ids = [json.loads(p.read_text())["id"] for p in inbox.glob("*.json")
+       if p.name not in ("pulled.json", "backtest-results.json")]
+(inbox / "pulled.json").write_text(json.dumps(ids))
+print(f"{len(ids)} report(s) in backlog/inbox/")
+PY
 
 xcrun devicectl device copy to --quiet --device "$DEVICE" \
   --domain-type appDataContainer --domain-identifier "$BUNDLE" \
