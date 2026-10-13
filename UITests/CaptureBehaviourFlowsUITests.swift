@@ -173,6 +173,64 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "the row is Know")
     }
 
+    /// A swipe to delete asks first, and a row whose level no longer matches the filter stays until the filter changes.
+    func test12_swipeToDeleteAsksAndAFilteredRowStays() throws {
+        let app = launch(capture: nil, extra: ["-uitest-seed", "5"])
+        let start = listCount(app)
+        XCTAssertGreaterThanOrEqual(start, 5)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let label = word.label
+        word.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'everywhere it was seen'")).firstMatch
+            .waitForExistence(timeout: 5), "the swipe asks before deleting")
+        // The confirmation is a popover: tapping outside it cancels.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 5))
+        XCTAssertEqual(listCount(app), start, "dismissing it keeps the word")
+        XCTAssertTrue(app.buttons[label].exists, "and its row")
+        app.buttons[label].swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'everywhere it was seen'")).firstMatch
+            .waitForExistence(timeout: 5))
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(waitForCount(app, start - 1), "confirming deletes it")
+
+        // Under the Unfamiliar filter, setting a word to Know leaves its row in place.
+        app.segmentedControls.buttons["1"].firstMatch.tap()
+        let kept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 5))
+        let keptLabel = kept.label.components(separatedBy: ",").first ?? ""
+        kept.swipeRight()
+        app.buttons["Know"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", keptLabel + ",")).firstMatch
+            .waitForExistence(timeout: 5), "the row stays under the filter")
+    }
+
+    /// A word report filed from a word's detail leaves its sheet and the detail at once, and a word can be deleted right after.
+    func test13_aWordReportFromTheDetailThenDelete() throws {
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        let start = listCount(app)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let report = app.buttons["Report a mistake"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10), "the detail has a report button")
+        report.tap()
+        XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5), "the report sheet opens")
+        // "Not text" is the default: the word's only sighting goes, so the word does, and the detail leaves with it.
+        app.buttons["Save"].tap()
+        XCTAssertTrue(waitForCount(app, start - 1), "the report left the sheet and the detail at once; the word is gone")
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        app.buttons["Delete word"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(waitForCount(app, start - 2), "a word can be deleted right after a report")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is
     /// checked every ten deletes, not after each: a query between steps only slows the run.
     func test10_fiftyDeletesInARow() throws {

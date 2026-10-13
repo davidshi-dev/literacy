@@ -150,7 +150,7 @@ flow. The 85% split target is unmeasured: no reference set yet.
 - The list can be filtered by familiarity.
 - Familiarity changes only when the user changes it.
 
-### Story 6: See how often words turn up and remove a word (P4) · Partly met
+### Story 6: See how often words turn up and remove a word (P4) · Met
 
 - Rows show the sighting count.
 - The list sorts by "Newest" (first sighting, the default) or "Most seen".
@@ -159,10 +159,10 @@ flow. The 85% split target is unmeasured: no reference set yet.
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.
 
-**Open:** 50 deletes in a row leave the detail at once and nothing crashes (simulator flow). The word-report path
-is built but not in that flow.
+**Open:** met by simulator flows: 50 deletes in a row leave the detail at once and nothing crashes, and a word
+report filed from the detail leaves the sheet and the detail at once with a delete possible right after.
 
-### Story 7: Clear new words from the list quickly (P2) · Partly met
+### Story 7: Clear new words from the list quickly (P2) · Met
 
 - A list row swipes to set "Know" and to delete; the delete asks for the same confirmation as in the
   detail.
@@ -172,8 +172,8 @@ is built but not in that flow.
 - A row whose familiarity change no longer matches the active filter stays until the filter or sort
   changes or the list is left.
 
-**Open:** the summary, Mark all Know, Undo, the "N of M" title and the swipe to Know are met by a simulator flow.
-The swipe to delete with its confirmation and a row staying under a filter are built, not in a flow.
+**Open:** met by simulator flows: the summary, Mark all Know, Undo, the "N of M" title, the swipe to Know, the
+swipe to delete with its confirmation (dismissing it keeps the word), and a row staying under a filter.
 
 ### Story 8: First-run setup (P4) · Met
 
