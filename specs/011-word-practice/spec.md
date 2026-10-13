@@ -63,6 +63,7 @@ under **Open**.
   Chinese).
 - The answer is right if it matches any of the word's readings; tones may be typed as marks or
   digits, and case, spacing and the language's usual spelling variants (ü typed as v) are ignored.
+- A "Don't know" control shows the right reading and definitions and counts as a wrong answer.
 - After answering, the card shows the right reading, marks the wrong syllables and shows the
   definitions.
 - Targets:
@@ -89,7 +90,8 @@ under **Open**.
   of 0, 2: 2, 3: 3, 4: 5); setting 5 removes it from practice.
 - Every card offers "I know this", which sets familiarity 5 without grading. Undo is offered right
   after, until the session ends, and restores the word's previous familiarity and schedule.
-- Each answer is recorded with its time, card kind and result.
+- Each answer is recorded with its time, card kind and result. The repeat of a word answered wrong
+  is recorded but doesn't change its run or next due time.
 - Targets:
   - A simulated month of answers right 80% of the time keeps due words per day under 3× the
     new-word limit (yes/no).
