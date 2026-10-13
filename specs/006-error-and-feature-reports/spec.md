@@ -19,7 +19,8 @@ normal case when submitting, and being offline is a temporary gap to ride out, n
 for; the phone has no backup exclusion or age cap for reports. Each report becomes one issue in the
 project's private repository, created by the owner's server so the app never holds a repository
 credential, with its images shown inline from the owner's server through unguessable links and
-never committed to the repository, and deleted from the server 30 days after the issue is closed.
+never committed to the repository; a bug or feature report's images are deleted from the server 30
+days after the issue is closed, a word report's are kept.
 Reports come from every install. What the user voluntarily submits is exempt from keeping captured
 content on-device.
 
@@ -81,8 +82,8 @@ the repository.
 - The issue body holds the description, expected result, screen, app version and build, the
   telemetry snapshot, the capture's passages, and the translated view and original screenshot shown
   inline; neither image is committed to the repository.
-- The server deletes a report's images 30 days after its issue is closed, and the issue then shows
-  that they were removed; a reopened issue's images are not restored.
+- The server deletes a bug or feature report's images 30 days after its issue is closed, and the
+  issue then shows that they were removed; word reports keep theirs for the recognition backtest.
 - The server opens at most 20 issues per install per day; a report past that is refused, stays
   waiting on the phone, and is retried the next day.
 - Reports are the only place a captured screenshot or recognized text may leave the phone, only when
@@ -94,8 +95,8 @@ the repository.
   filed offline appears within 1 minute of the connection returning, with none lost in 20 trials that
   include a force-quit; no duplicate issues across 20 sends whose confirmation was dropped; no report
   images remain on the phone once sent; the owner can triage a report from its issue alone (yes/no);
-  the 21st report from one install in a day opens no issue and the first 20 do; a report's images
-  return 404 from 30 days after its issue is closed.
+  the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
+  return 404 from 30 days after its issue is closed, and a word report's do not.
 
 **Open:** the wired pull is built and seen on the phone. Sending, the sent state, the server's
 receipt and issue, the image retention, the daily limit and every target above are not built.

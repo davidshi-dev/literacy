@@ -53,7 +53,8 @@ types, so a report stays readable if the telemetry schema changes.
 
 Images are deleted 30 days after the issue is closed: the cron records `closedAt` in the report's
 metadata, removes `original.png` and `translated.png` once it is more than 30 days old, sets
-`imagesRemoved`, and comments once on the issue. A reopened issue's images are not restored.
+`imagesRemoved`, and comments once on the issue. Word reports are skipped: their images stay for the
+backtest.
 `report.json` and the issue stay until the owner deletes them.
 
 ## Issue
