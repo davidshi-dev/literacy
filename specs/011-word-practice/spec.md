@@ -29,9 +29,12 @@ under **Open**.
 - Practice is one tap from the main screen and shows how many words are due.
 - A session asks up to the chosen number of cards: due words first, most overdue first, then new
   words.
-- At most the chosen number of new words enter practice per day; a word is new until its first
-  answer. New words enter most-seen first, then by oldest first sighting.
+- At most the chosen number of new words enter practice per day (the day rolls over at local
+  midnight); a word is new until its first answer. New words enter most-seen first, then by oldest first sighting.
 - Words at familiarity 5 (Fully familiar) are never asked.
+- When nothing is due and today's new-word limit is used up, the practice screen says nothing is due
+  and when the next word is, and offers "Learn more new words": a session of new words beyond the
+  daily limit, answered and scheduled as usual.
 - Card kinds rotate through the enabled kinds; a word answered wrong is asked once more, as the same
   kind, before the session ends.
 - A session ends after its last card or when the user leaves, with no confirmation; every answer is
@@ -80,11 +83,12 @@ under **Open**.
 - Each word keeps a memory state and a next-due time, set by a published spaced-repetition model
   targeting 90% recall.
 - A right answer pushes the next due time later; a wrong one shortens the interval.
-- Familiarity 1–4 follows the memory state: the longer the word is expected to be remembered, the
-  higher the familiarity.
-- Setting familiarity by hand resets the word's schedule to match that level; setting 5 removes it
-  from practice.
-- Every card offers "I know this", which sets familiarity 5 without grading.
+- Familiarity 1–4 follows the word's run of consecutive right answers: 0–1 is 1, 2 is 2, 3–4 is 3,
+  5 or more is 4. A wrong answer ends the run (it starts again from 0).
+- Setting familiarity by hand resets the word's run and schedule to the start of that level (1: run
+  of 0, 2: 2, 3: 3, 4: 5); setting 5 removes it from practice.
+- Every card offers "I know this", which sets familiarity 5 without grading. Undo is offered right
+  after, until the session ends, and restores the word's previous familiarity and schedule.
 - Each answer is recorded with its time, card kind and result.
 - Targets:
   - A simulated month of answers right 80% of the time keeps due words per day under 3× the
@@ -129,7 +133,7 @@ under **Open**.
 ## Key Entities
 
 - **Memory state**: per To Learn entry: how well the word is expected to be remembered, its
-  difficulty, and its next due time.
+  difficulty, its run of consecutive right answers, and its next due time.
 - **Answer**: one card answered: entry, time, card kind, right or wrong.
 - **Practice preferences**: enabled card kinds, cards per session, new words per day.
 
