@@ -72,7 +72,7 @@ are not translated again.
 
 | Principle | Status |
 |---|---|
-| I On-device & private | ✅ Capture processing on-device (re-read crops live only in memory); telemetry is numbers only. Sent, via report delivery only (spec Story 2): word, passage text and split, correction, note, filter numbers, language pair, and the capture's screen or the sighting's crop. Pulled reports stay in gitignored `backlog/inbox/`; `backlog.py` keeps word reports out of the committed backlog (R8). |
+| I On-device & private | ✅ Capture processing on-device (re-read crops live only in memory); telemetry is numbers only. Sent, via report delivery only (spec Story 2): word, passage text and split, correction, note, filter numbers, language pair, and the capture's screen or the sighting's crop. Pulled reports stay in gitignored `backlog/inbox/` (R8). |
 | II Apple frameworks first | ✅ Vision only. Custom classifier rejected (R4). |
 | III LiteracyKit | ✅ Filter, pipeline, session, telemetry, reporter and store changes in the kit; `App/` only draws outlines and forms and forwards taps. |
 | IV Test-first | ✅ Filter, pipeline, session, reporter and re-read rule test-first; Sim and Mac checks in `quickstart.md`. |
@@ -98,7 +98,6 @@ App/
   Capture/TranslateScreenshotCardIntent  kept rows and "N hidden" line
   WordSheet/WordReportView (new), WordSheetView; ToLearn/EntryDetailView   Report word entry points
   Feedback/ReportButton, ReportsListView
-tools/backlog.py                       skips kind "word"
 ```
 
 ## Open items

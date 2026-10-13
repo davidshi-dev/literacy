@@ -78,8 +78,7 @@ Learn it attaches the sighting's crop (re-encoded as PNG so every report image i
 **Decision**: the backtest reads pulled reports straight from `backlog/inbox/` (gitignored; where
 `tools/pull_feedback.sh` already puts them), located from the test file's path. Results per case
 (`pass`/`fail`, never text) go to `backlog/inbox/backtest-results.json`, so a later run can tell a
-regression (passed before, fails now) from a mistake never fixed. `tools/backlog.py` skips kind
-"word": those reports hold private passage text and must not reach the committed backlog.
+regression (passed before, fails now) from a mistake never fixed.
 
 ## R9 — One place applies a report
 

@@ -10,7 +10,7 @@ Only open tasks remain; everything else is built and tested (`swift test`).
   passed without running it.
 - [ ] After a few days, pull telemetry, set `minimumRecognitionConfidence` and the Story 1
   numbers from the data, re-run the picture-filter check, and record the final thresholds in `research.md` (spec
-  first if a requirement changes, then code). Update `docs/backlog.md` `cad80bb9`.
+  first if a requirement changes, then code). Update issue davidshi96/literacy#2.
 - [ ] Write and run Story 2's and Story 3's Sim checks (see "Checks still to automate" below).
 - [ ] Write and run the re-read Sim checks (see "Checks still to automate" below). Tune the re-read margin from the checks and
   record it in `research.md`.
@@ -56,7 +56,8 @@ Each is a check written as a simulator flow, unit test or Mac run (stand-ins in 
 - [ ] [Story 2] Simulator: Report reading/meaning with a note → To Learn is unchanged.
 - [ ] [Story 2] Simulator: A keyboard sighting (`-uitest-seed`), open its word sheet → Only reading/meaning is offered.
 - [ ] [Story 2] Simulator: General Report while a drawn capture is showing → The form lists the translated view, the original and the passages, with no toggle (006-error-and-feature-reports Story 1).
-- [ ] [Story 3] Mac: `tools/pull_feedback.sh`, then `swift test --filter Backtest`; from a worktree set `BACKTEST_INBOX=/path/to/literacy/backlog/inbox` and use `--filter runsEveryPulledReport` → Every word report is a case with pass/fail/open/crop only; 500 cases < 5 minutes; `docs/backlog.md` gained no word reports.
+- [ ] [Story 3] The backtest copies word reports from the server: the server and backtest tasks are in `006-error-and-feature-reports/tasks.md`.
+- [ ] [Story 3] Mac: `tools/pull_feedback.sh`, then `swift test --filter Backtest`; from a worktree set `BACKTEST_INBOX=/path/to/literacy/backlog/inbox` and use `--filter runsEveryPulledReport` → Every word report is a case with pass/fail/open/crop only; 500 cases < 5 minutes.
 - [ ] [Story 3] Mac: Revert a fix that made a case pass, rerun → The run fails and names the case.
 - [ ] [Stories 3, 4] Mac: `swift test --filter Backtest` with the 12 px margin; compare results and the stored crops with the 24 px ones → 0 regressions; gained cases reported; stored crops are tighter but still show their passage.
 - [ ] [Story 4] Simulator: Drawn screens with small stylized Chinese text, English lines and Chinese-plus-English passages (the re-read stand-in `-uitest-reread` replaces the second pass where the drawn text reads the same twice); a build without the re-read as the baseline → After the first render, misread passages change in place (overlay and card) with a fresh translation; English-only passages never change; a mixed passage keeps its English words; none made worse. (`-uitest-reread` not built; the re-read rule is unit-tested)

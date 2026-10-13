@@ -79,7 +79,7 @@ if events:
         print(f"{e['createdAt']} [{e.get('languagePairID', '?')}]{mode} {e.get('outcome', '?')}: " + startup
               + " · ".join(steps) + words)
 
-    # Overlay vs card (backlog `return-to-source`), times from the screenshot reaching the app.
+    # Overlay vs card (009-capture-card), times from the screenshot reaching the app.
     # Overlay: the screenshot is on screen at startup, translations stream in until "translated".
     # Card: nothing is on screen until the card appears at "shown" (after translation and crops).
     def step_ms(e, name):
