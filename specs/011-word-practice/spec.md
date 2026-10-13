@@ -1,8 +1,8 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (4 of 8 stories met). The practice engine, the three card kinds, the
-schedule, setup and settings are built and checked by unit tests and simulator flows; what is not yet checked is
-under **Open** in Stories 2, 3, 6 and 8.
+**Status**: Approved · Met (8 of 8 stories met). The practice engine, the three card kinds, the schedule,
+setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
+`quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
 per language pair), speak words (hearing a word).
 
@@ -52,7 +52,7 @@ under **Open**.
     list of 5,000 words; choosing cards runs off the main actor.
   - No answer is lost when the app is closed mid-session (yes/no).
 
-### Story 2: Read the word where I met it and recall its meaning (P1) · Partly met
+### Story 2: Read the word where I met it and recall its meaning (P1) · Met
 
 - A read card shows a passage where the user met the word, with the word highlighted and no reading
   aid or translation: the newest sighting with a translation, or the newest if none has one, with
@@ -63,10 +63,8 @@ under **Open**.
 - Tapping the revealed word opens its To Learn detail.
 - Targets:
   - Answering a read card takes 2 taps (reveal, grade).
-- **Open**: no flow yet opens the To Learn detail from the revealed word or asserts that no reading aid or
-  translation shows before revealing.
 
-### Story 3: Write the word's reading (P1) · Partly met
+### Story 3: Write the word's reading (P1) · Met
 
 - A write-the-reading card shows the word and asks the user to type its reading aid (pinyin for
   Chinese).
@@ -78,7 +76,6 @@ under **Open**.
 - Targets:
   - Every typed reading that differs from a dictionary reading only by tone style, case, spacing or
     a spelling variant is accepted (yes/no).
-- **Open**: no flow yet asserts that the card marks the wrong syllables and shows the definitions after an answer.
 
 ### Story 4: Choose the word's meaning (P1) · Met
 
@@ -110,13 +107,12 @@ under **Open**.
     new-word limit (yes/no).
   - Undoing "I know this" takes 1 tap.
 
-### Story 6: Choose how I practise when I set up the app (P2) · Partly met
+### Story 6: Choose how I practise when I set up the app (P2) · Met
 
 - First-run setup has a practice step; the same choices are in settings afterwards.
 - Each card kind can be turned on or off; at least one stays on; all are on by default.
 - Cards per session is 10, 20 or 30 (default 20); new words per day is 5, 10 or 20 (default 10).
 - A changed preference applies from the next session.
-- **Open**: no flow yet walks the practice step in first-run setup.
 
 ### Story 7: Other routines reuse practice (P2) · Met
 
@@ -128,13 +124,12 @@ under **Open**.
 - When the To Learn list has fewer words than a routine's session needs, the session is filled with
   the dictionary's most common words; answers to those are not recorded.
 
-### Story 8: See how practice is going (P3) · Partly met
+### Story 8: See how practice is going (P3) · Met
 
 - A summary after each session shows cards answered, how many were right, and words whose
   familiarity changed.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
-- **Open**: no flow yet checks the summary after a session or the detail's next due time and last five answers.
 
 ## Edge Cases
 

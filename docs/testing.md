@@ -47,7 +47,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
-| A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting | `-uitest-seed <n>` | scale and practice flows |
+| A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting; `-uitest-reseed YES` replaces a list that is already there | `-uitest-seed <n>` | scale and practice flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
 | Numbers a flow reads (main-thread stall, passages asked of the engine; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |

@@ -5,8 +5,15 @@ extension VocabularyStore {
     /// A list of `count` words, each with one reading ("cè shì", meaning "test meaning N") and one sighting whose
     /// text ("passage N") and translation ("tN") are its own: what the simulator's `-uitest-seed` and the scale
     /// tests use to make the list large, and what practice's flows ask.
-    /// Does nothing when the list already holds the first of them, so a relaunch does not seed twice.
-    public func seed(_ count: Int, language: String, native: String) throws {
+    /// Does nothing when the list already holds the first of them, so a relaunch does not seed twice; with
+    /// `replacing`, the whole list (and its practice answers) is cleared first so a flow starts from the same words.
+    public func seed(_ count: Int, language: String, native: String, replacing: Bool = false) throws {
+        if replacing {
+            try context.delete(model: PracticeAnswer.self)
+            try context.delete(model: VocabEntry.self)
+            try context.delete(model: Occasion.self)
+            try context.save()
+        }
         guard try entry(for: "测试0", language: language, native: native) == nil else { return }
         for i in 0..<count {
             let reading = Reading(pinyin: "cè shì", pinyinPlain: "ceshi", definitions: ["test meaning \(i)"])

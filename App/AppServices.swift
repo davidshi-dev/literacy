@@ -86,7 +86,7 @@ final class AppServices {
         #if DEBUG
         if UITestProfile.seedCount > 0, storeError == nil {
             try? store.seed(UITestProfile.seedCount, language: languages.language.id,
-                            native: languages.native.minimalIdentifier)
+                            native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
         }
         #endif
         warmUp()

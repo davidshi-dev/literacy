@@ -62,6 +62,9 @@ enum UITestProfile {
 
     static var seedCount: Int { UserDefaults.standard.integer(forKey: "uitest-seed") }
 
+    /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
+    static var reseed: Bool { UserDefaults.standard.bool(forKey: "uitest-reseed") }
+
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")

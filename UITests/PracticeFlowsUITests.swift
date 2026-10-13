@@ -19,7 +19,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
     /// Story 1 and Story 2: one tap opens practice, one more shows the first card; a read card takes a reveal and a grade.
     func test01_theFirstCardIsTwoTapsAwayAndAReadCardTakesTwo() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
         openPractice(app)
         XCTAssertTrue(app.otherElements["practice-counts"].waitForExistence(timeout: 10)
                       || app.staticTexts["due now"].waitForExistence(timeout: 2), "the counts are shown")
@@ -36,7 +36,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
     /// Stories 3, 4 and 5: write the reading, choose a meaning, then "I know this" and undo.
     func test02_writeChooseAndKnowThisWithUndo() throws {
         executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
@@ -73,7 +73,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
     /// Story 1, 8: wrong answers show the right reading, "Don't know" counts wrong, and leaving ends the session with no confirmation.
     func test03_dontKnowThenLeave() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
@@ -93,7 +93,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
     /// Story 6: the card kinds can be turned off, and the last one cannot.
     func test04_theLastCardKindStaysOn() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
         openPractice(app)
         app.buttons["Settings"].tap()
         let read = app.switches["Read the word where you met it"]
@@ -120,7 +120,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
     /// Looks: practice at the largest text size.
     func test05_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES", "-UIPreferredContentSizeCategoryName",
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
         XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10))
@@ -128,5 +128,85 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         start(app)
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    // MARK: What the owner reads on each card
+
+    /// Story 2: the passage's translation is hidden until the answer is revealed, and the revealed word opens its detail.
+    func test06_theTranslationWaitsForTheRevealAndTheWordOpensItsDetail() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        start(app)
+        let translation = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "t[0-9]+")).firstMatch
+        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(translation.exists, "no translation before the answer is revealed")
+        XCTAssertFalse(app.staticTexts["practice-reading"].exists, "no reading before the answer is revealed")
+        app.buttons["practice-reveal"].tap()
+        XCTAssertTrue(translation.waitForExistence(timeout: 5), "revealing shows the passage's translation")
+        XCTAssertTrue(app.staticTexts["practice-reading"].exists, "and the word's reading")
+        app.buttons["practice-word"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+            .waitForExistence(timeout: 5), "the revealed word opens its To Learn detail")
+    }
+
+    /// Story 3: a wrong reading shows the right one and the word's definitions.
+    func test07_aWrongReadingShowsTheRightOneAndTheMeaning() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        start(app)
+        app.buttons["practice-reveal"].tap()
+        app.buttons["practice-knew"].tap()
+        let field = app.textFields["practice-reading-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("ce1 shi1")
+        app.buttons["practice-check"].tap()
+        XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["practice-right-reading"].label, "cè shì", "the right reading is shown")
+        XCTAssertTrue(app.staticTexts["practice-definitions"].label.hasPrefix("test meaning"),
+                      "with the word's definitions")
+    }
+
+    /// Story 6: first-run setup has the practice choices.
+    func test08_firstRunSetupHasThePracticeStep() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
+        for label in ["Cards per session", "New words per day"] {
+            let choice = app.staticTexts[label]
+            var scrolls = 0
+            while !choice.exists, scrolls < 10 {
+                app.swipeUp()
+                scrolls += 1
+            }
+            XCTAssertTrue(choice.exists, "setup lists \(label)")
+        }
+    }
+
+    /// Story 8: a finished session shows its summary, and the word's detail then shows when it is next due and the answer.
+    func test09_theSummaryAndTheWordsDetailShowTheSession() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        start(app)
+        app.buttons["practice-reveal"].tap()
+        XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
+        let word = app.buttons["practice-word"].label
+        app.buttons["practice-knew"].tap()
+        // The rest are marked known until the session ends (three words, so at most two more cards).
+        for _ in 0..<4 where !app.buttons["practice-done"].exists {
+            let know = app.buttons["practice-know"]
+            if know.waitForExistence(timeout: 3) { know.tap() }
+        }
+        XCTAssertTrue(app.otherElements["practice-summary"].waitForExistence(timeout: 5)
+                      || app.buttons["practice-done"].waitForExistence(timeout: 5), "the summary is shown")
+        XCTAssertTrue(app.staticTexts["Cards answered"].exists)
+        XCTAssertTrue(app.staticTexts["Familiarity changed"].exists, "the words set to known are listed")
+        app.buttons["practice-done"].tap()
+        let row = try XCTUnwrap(row(app, word), "the practised word is in the list")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Next due"].waitForExistence(timeout: 5), "the detail shows when the word is next due")
+        XCTAssertTrue(app.staticTexts["Read the word where you met it"].exists, "and the answer given")
     }
 }

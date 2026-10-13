@@ -136,6 +136,7 @@ private struct CardScreen: View {
             ForEach(card.readings, id: \.self) { reading in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reading.pronunciation).font(.headline)
+                        .accessibilityIdentifier("practice-reading")
                     Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                 }
             }
@@ -221,7 +222,11 @@ private struct CardScreen: View {
             .accessibilityIdentifier("practice-result")
         if card.kind == .writeReading, let right = result.right {
             Text(marked(right, wrong: Set(result.wrongSyllables))).font(.title2)
-            ForEach(card.readings, id: \.self) { Text($0.definitions.joined(separator: "; ")).foregroundStyle(.secondary) }
+                .accessibilityIdentifier("practice-right-reading")
+            ForEach(card.readings, id: \.self) {
+                Text($0.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("practice-definitions")
+            }
         } else if card.kind == .chooseMeaning, let right = result.right {
             Text(right).foregroundStyle(.secondary)
         }
