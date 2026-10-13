@@ -34,8 +34,9 @@ specific to reports.
   version. Unsent reports are never trimmed. A 400 or 413 marks the report failed with the server's reason
   and records a telemetry error; it waits for Retry or an edit. Deleting a report cancels its upload.
   With no server in the build nothing is sent.
-- **Screens.** The Reports list marks each report Waiting or Sent; the form's note says the
-  attachments stay on the phone until the report is sent. Nothing else changes.
+- **Screens.** The Reports list marks each report Waiting, Sent or Failed; a failed one shows the
+  server's reason and a Retry button (one tap), and editing it also resends. The form's note says
+  the attachments stay on the phone until the report is sent. Nothing else changes.
 - **On the server.** `POST /v1/reports` stores `reports/<id>/report.json` and the images in R2 and
   replies 200: that is the receipt. If the report is already stored it replies 200 and
   stores nothing. It then opens the issue in `ctx.waitUntil`, and a cron trigger every five
@@ -43,11 +44,21 @@ specific to reports.
   creating an issue the Worker lists issues labelled `from-app` since the report arrived and looks
   for the report id marker in their bodies, so a retry never opens a second one (R2). The issue
   number is then written to the report's R2 metadata.
-- **The issue**: title `Bug: <first line>` / `Feature: …` / `Word: …`;
-  labels `bug`/`feature`/`word` and `from-app`; body as in `data-model.md`. Images are shown inline
+- **The issue**: title `Bug: <first line>` / `Feature: …`, or for a word report `Word: <word>
+  (<mistake>)`; labels `bug`/`feature`/`word` and `from-app` (the Worker creates a missing label
+  once, ignoring "already exists"); body as in `data-model.md`. Images are shown inline
   through unguessable links served by the Worker from R2 (R3); nothing is committed to the
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
+- **GitHub calls** (REST, `GITHUB_TOKEN`, `User-Agent: literacy-api`): `POST /repos/{repo}/issues`;
+  `GET /repos/{repo}/issues?labels=from-app&state=all&since=<receivedAt>&per_page=100` for the marker
+  check; `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
+  leaves the report waiting for the cron, which retries it; each cron run handles at most 20 reports,
+  oldest first, so a long outage drains over a few runs without hitting GitHub's rate limit.
+- **Images served** (`files.ts`): `image/png` or `application/json`, `Cache-Control: private,
+  max-age=31536000, immutable`, `X-Robots-Tag: noindex`. A wrong id, token or name is the same 404.
+- **Limits.** A report body over 25 MB is 413 (two full-screen PNGs are a few MB), which the phone
+  shows as failed.
 
 - **Backtest** (`008-recognition-quality` Story 3): the Worker lists and serves word reports to
   the owner key only, and the backtest downloads missing ones into `backlog/inbox/` before it

@@ -113,6 +113,8 @@ The owner reads captures and errors from a computer, with the phone untouched.
 - Telemetry write fails → the app carries on normally.
 - No events yet → the tool says "no telemetry yet".
 - Server unreachable for a long time → all unsent telemetry stays on the phone until sent.
+- A batch the server rejects as malformed → set aside on the phone, recorded as an error entry, and
+  never resent.
 - The phone's clock is wrong → the server orders by its receipt time.
 - The install key is replaced in a new build → older builds are rejected until updated.
 

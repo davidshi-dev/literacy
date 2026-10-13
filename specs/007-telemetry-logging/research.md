@@ -79,9 +79,12 @@ would need a principle I amendment.
 
 ## R11. Server stack
 
-TypeScript Worker with `wrangler` for deploy and `vitest` with `@cloudflare/vitest-pool-workers`,
-which runs the Worker against local R2 and Analytics Engine stand-ins, so the server tests need no
-Cloudflare account or network. All three are dev-only (MIT or Apache-2.0) and none ships in the app.
+TypeScript Worker with `wrangler` for deploy and `vitest` with `@cloudflare/vitest-plugin` (the
+renamed `@cloudflare/vitest-pool-workers`, which no longer gets updates), which runs the Worker against local R2 and Analytics Engine stand-ins, so the server tests need no
+Cloudflare account or network. All are dev-only (MIT or Apache-2.0) and none ships in the app. Versions are pinned exactly, at
+least two weeks old when added, with `wrangler` at the version the plugin depends on. Outbound
+calls to GitHub and the Analytics Engine binding are stood in for in tests by passing a test `env`
+and a fake `fetch`, so no test touches the network.
 A GitHub Action runs the tests and then `wrangler deploy` with a `CLOUDFLARE_API_TOKEN` repository
 secret; the owner's PC is never involved.
 
