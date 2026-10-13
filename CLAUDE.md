@@ -7,7 +7,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 ## Layout
 
 - `specs/NNN-name/`: one folder per feature (Spec Kit): `spec.md`, `plan.md`, `tasks.md`,
-  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (the checks under each story and whether they are automated; phone notes are advisory).
+  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (only the phone-only checks, advisory).
 - `Packages/LiteracyKit/`: all domain logic (recognition pipeline, segmentation, dictionary,
   vocabulary, telemetry). No UI code. Tested from the command line.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).

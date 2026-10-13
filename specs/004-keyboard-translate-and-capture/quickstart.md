@@ -1,69 +1,11 @@
-# Checks
+# Phone checks
 
-Run `tools/test.sh` (unit tests plus every simulator flow; `docs/testing.md`). Each story below lists its checks and whether they are automated yet. Nothing needs the phone: what the owner saw there is history, and phone checks are advisory.
+Advisory. Everything the simulator and the Mac can check is automated or listed in `tasks.md` and run by
+`tools/test.sh`; this file holds only what needs a person with the phone. Never report one as passed unless the
+owner ran it.
 
-The keyboard runs in the app's test host on the simulator (`tools/test.sh keyboard`); translation comes from the UI-test translator, and Full Access, haptics and a secure field are stand-ins listed in `docs/testing.md`.
-
-Core logic is covered by `swift test` (`KeyboardSessionTests`, `CEDICTMeaningTests`, `StoreMigrationTests`, `KeyboardControllerTests`, `RimeEngineTests`).
-
-## Story 1: Type the learning language
-
-- Not automated (simulator): Change the native language in the app (`-uitest-catalog on`), return to the host → The keyboard follows the change.
-- Not automated (simulator): Snapshots of the keyboard in light and dark, idle, typing, search and list, against recorded references (swift-snapshot-testing, `docs/testing.md`); tapping the typed text in the bar inserts it as typed → Key shapes, spacing, colours, the preview bubble, the shift and delete keys and the bar match the reference; the bar tap inserts as typed. (snapshot testing not adopted; the keyboard view must move out of the extension first)
-- Not automated (simulator): In the host tap `123`, then `#+=`, type a few symbols, tap `123`, then `ABC` → `#+=` sits at the left of the bottom letter row on the numbers page; the symbols page shows `[ ] { } # % ^ * + =` / `_ \ | ~ < > € £ ¥ •` with `123` in its place; each symbol joins the text in the bar, `123` returns to the numbers page, `ABC` to the letters.
-- Partly automated (simulator): Type "friend", tap the arrow at the right of the bar (corners and edge of its 52 pt width, first time every time), scroll the list, tap a suggestion; open again and long-press one; tap the up arrow; clear the text while it is open → The list replaces the keys at the same keyboard height; the bar never scrolls sideways; a tap inserts and closes; long-press shows definitions; the up arrow restores the keys; clearing the text closes the list. (list, meaning, arrow and closing on empty are flows; the edge taps and the height are not)
-- Not automated (simulator): Tap letters, space, delete, shift and `123` slowly and as fast as the burst flow, in light and dark (`xcrun simctl ui appearance`) → Each key shows its pressed state while the finger is down, even on the quickest tap (a held touch in the flow); a letter shows a bubble above it, inside the keyboard on the top row too; the bubble goes when the finger lifts. (needs a held-touch assertion on the key's state)
-- Partly automated (simulator): The keyboard in the host loads the engine and types "nihaoma"; XCTMemoryMetric on the process → 你好吗 offered; the engine opens the prebuilt tables; peak memory recorded and under a ceiling set from the limit. (你好吗 is offered in the typing flow; memory not measured)
-- Not automated (simulator): Type `woxiangchifan`, `xian`, `xi'an`, `xyz`, `hello` → Sentence candidate first; `xian` and `xi'an` split differently; invalid letters stay as typed. (`RimeEngineTests` cover the decoding)
-- Partly automated (simulator): Type `nihaoma`, choose 你好, then space → 你好 is inserted at once; `ma` stays with new candidates; space inserts the first. (the partial-choice flow and the space flow)
-- Partly automated (simulator): Type `ni`, return; space and delete with nothing typed; `，。？！` → Letters inserted as typed; ordinary space and delete; Chinese punctuation. (return inserts the letters as typed; punctuation and bare space and delete not asserted)
-- Not automated (Mac): `swift test` over a held-out set of 100 new sentences through `RimeDecoder`; Sim: type 10-syllable sentences in the burst flow against the system keyboard's time in the same run; `NoNetworkTests` → Top 3 ≥ 80% on the held-out set; within 25% of the system keyboard; works with no network. (the held-out set is not written)
-- Not automated (Mac + simulator): Type the 100 conversational phrases (list in `Tests/RimeEngineTests/Fixtures/phrases.tsv`), `nizhezhou` first, through `RimeDecoder`; and in the host's system-keyboard field in the same run, note the system keyboard's first candidate → The phrase is first for ≥ 70% and in the top 3 for ≥ 90% (`swift test`); the system keyboard's first choice is first for ≥ 80% of the list, recorded as the comparison; no single character in the first 5 for a multi-syllable input.
-- Not automated (Mac): `swift test`: 100 sentences, 200 words and 100 conversational phrases through `RimeDecoder` → Sentences top 3 ≥ 80%, words top 5 ≥ 95%, phrases top 1 ≥ 70% and top 3 ≥ 90%; no single character in the first 5 of a multi-syllable input.
-- Automated (simulator): `tools/test.sh keyboard` (docs/testing.md): typing shows the line and candidates; space and return insert; delete; choosing the start keeps the rest; long press shows a meaning and keeps what was typed; the list, a meaning and the up arrow keep what was typed; hold space opens search and an insertion returns to typing; cancel; hold with letters typed; the keyboard is clear for another field → Each flow passes and leaves a screenshot in /tmp/literacy-keyboard-shots. (12 flows)
-
-## Story 2: Typing feels like the system keyboard
-
-- Partly automated (simulator): Burst and overlapping-touch flows; appearance time over 20 appearances; XCTMemoryMetric on the keyboard process → Appears in < 1 s; suggestions update < 0.2 s per key; no crash or blank keyboard; memory under a recorded ceiling. (`testBurst`, `testOverlappingTouches` and the appear-again flows pass; timings and memory not asserted)
-- Not automated (unit test + simulator): `KeyboardControllerTests`: one haptic per key and none when off (a recording stand-in for the generator); Sim: type a 10-word sentence and a long one in the burst flow → A tap per key and the click if on; a spinner (not text) while translating; no dropped keys; no taps when haptics are off. (needs a haptic seam; the burst flow drops no keys)
-- Partly automated (simulator): `KeyboardTouchUITests`: two thumbs, taps in gaps and at the edges (q, p, delete), a slide from one key to its neighbour before lifting, double-tap shift, hold delete; the same text typed in a system-keyboard field in the same run → No tap in a gap or at an edge is lost; overlapping thumbs enter every key in order; sliding changes the letter; double-tap shift turns caps lock on; held delete speeds up; time per key within 10% of the system keyboard's in the same run. (burst and overlapping touches pass; gaps, edges, slide, caps lock, held delete and the comparison to add; record in `research.md` which keys the system keyboard enters on landing or lifting)
-- Not automated (simulator): `XCTOSSignpostMetric` on the keyboard's signposts, and a unit test per interval's shape → Pressed state within one frame; keys respond < 0.3 s after the keyboard appears; no key waits for a suggestion, dictionary lookup or save; peak memory under a recorded ceiling. The numbers are the simulator's: the budgets bound what the app adds, not the phone's chip.
-- Automated (simulator): `testTheKeyboardHeightsMatchTheSystemKeyboards`: the host's reported keyboard heights on a launch against the system keyboard's, then six appearances → The same sequence as the system keyboard on a launch (iOS 27 reports 75 pt, then 324 pt for both), one height after. (iOS 26.5 and 27.0)
-- Automated (simulator): `testEdgeKeysAreEnteredEveryTime`: 25 taps each on q and p and 50 on delete, 8 pt from the screen edges → Every tap is entered; taps within about 5 pt of an edge never reach the keyboard (the system's edge zone). (iOS 26.5 and 27.0); one-frame press speed is a phone note
-- Automated (simulator): `testThePreviewBubbleIsTheSameSizeOnEveryRow`: hold q, g and z and read the bubble's height → One bubble height on every row; the keys behind it show through. (iOS 26.5 and 27.0)
-
-## Story 3: Hold space to look a word up by meaning, insert it and collect it
-
-- Not automated (simulator): Install the new build over the previous one with a seeded store (`-uitest-seed`); open To Learn → Every earlier word and its examples are there, counts unchanged. (`StoreMigrationTests` cover the move) (seen on the phone earlier)
-- Not automated (simulator): In the host with the translator stand-in, type "where is the station" → A translation with pinyin appears within the stand-in's latency + 0.3 s (the keyboard adds no wait) and is inserted on tap. (the keyboard's own translation path is not stood in yet; `-uitest-translator` reaches the app only) (seen on the phone earlier: Apple translation works inside the keyboard)
-- Not automated (simulator): Type "train station" with the translator stand-in; wait; tap 火车站; open the app → A spinner shows while typing and 火车站 with pinyin appears after the pause; it is in To Learn, the sighting shows the word, pinyin, "train station", keyboard marker. (needs the keyboard's translator stand-in; the keyboard and app share one store on the simulator)
-- Not automated (unit test): `KeyboardSessionTests`: insert a sentence translation → Its words are collected once each; one example lists them.
-- Partly automated (simulator): Type "friend", "eating", then "qzxvkj" in the host → 朋友 first, then other words for friend; "eating" finds 吃; the nonsense gets a translation or "Translation isn't available" and return inserts it as typed. (hold-space search for "friend" finds 朋友; "eating" and the nonsense case not asserted)
-- Partly automated (simulator): Long-press a candidate → All its definitions, nothing inserted. (the long press shows the meaning and keeps what was typed; a translation suggestion is not stood in)
-- Not automated (unit test): `KeyboardSessionTests`: insert the same word twice; delete the entry → Two sightings, one entry; deleting removes both.
-- Not automated (unit test + simulator): `KeyboardControllerTests`: one haptic per key and none when off (a recording stand-in for the generator); Sim: type a 10-word sentence and a long one in the burst flow → A tap per key and the click if on; a spinner (not text) while translating; no dropped keys; no taps when haptics are off. (needs a haptic seam; the burst flow drops no keys)
-- Not automated (simulator): In the host type "where is it", tap `?`, then `123` and `!`; tap return; repeat but tap a suggestion instead of return → Nothing reaches the field until return or a suggestion: the bar reads "where is it?!" and the field stays empty; with nothing typed, a symbol goes straight to the field.
-- Not automated (unit test): 100 keyboard insertions and 100 captures through the kit, then the stored size → ≥ 20 new words, no blocking failure. (replaces "a week of daily use")
-- Partly automated (simulator): Hold space with and without letters typed; insert a suggestion; try return and cancel → The mode label; no space inserted; typed letters are cleared and search opens empty; each exit returns to typing, empty. The haptic: a recording stand-in as in the haptic check above. (hold, insert, cancel and hold with letters pass; return and the haptic not asserted)
-- Not automated (simulator): Type words by pinyin; open To Learn; then insert a search suggestion → Typed words absent; the search word present. (the keyboard and app share the group container on the simulator)
-- Not automated (Mac): `swift test`: `KeyboardBoundaryTests` and per-mode builds → No mode imports the other; each builds alone.
-- Automated (simulator): `tools/test.sh keyboard` (docs/testing.md): typing shows the line and candidates; space and return insert; delete; choosing the start keeps the rest; long press shows a meaning and keeps what was typed; the list, a meaning and the up arrow keep what was typed; hold space opens search and an insertion returns to typing; cancel; hold with letters typed; the keyboard is clear for another field → Each flow passes and leaves a screenshot in /tmp/literacy-keyboard-shots. (12 flows)
-
-## Story 4: The keyboard learns my choices and what I capture
-
-- Not automated (simulator + unit test): Choose a rare phrase for its letters, retype them; clear learned choices; retype (`tools/test.sh` clears `rime/user` between runs, so the flow checks it within one run) → It ranks first next time, then not after clearing. (the clear button is not built, Story 4)
-- Not automated (Mac): `swift test`: capture a word and a sentence in the app, then type their letters → Each is in the top 3 without having been chosen on the keyboard.
-
-## Story 5: Keyboard setup
-
-- Not automated (simulator): Setup screen with `-uitest-fullaccess off`, then `on` → The step explains Full Access, shows complete once enabled, stays reachable. (needs `-uitest-fullaccess`)
-
-## Story 6: Nothing typed leaves the phone
-
-- Not automated (unit test): `NoNetworkTests`; the keyboard flows run with a translator that opens no connection; the stand-in's `missing` mode → Translation works if the pack is installed; the keyboard opens either way.
-- Partly automated (simulator): The keyboard in the host loads the engine and types "nihaoma"; XCTMemoryMetric on the process → 你好吗 offered; the engine opens the prebuilt tables; peak memory recorded and under a ceiling set from the limit. (你好吗 is offered in the typing flow; memory not measured)
-- Not automated (Mac): `swift test` over a held-out set of 100 new sentences through `RimeDecoder`; Sim: type 10-syllable sentences in the burst flow against the system keyboard's time in the same run; `NoNetworkTests` → Top 3 ≥ 80% on the held-out set; within 25% of the system keyboard; works with no network. (the held-out set is not written)
-
-## Edge cases and cross-cutting
-
-- Not automated (simulator): Host with a secure text field (`-keyboard-test-host-secure`) → The system keyboard is used. (iOS enforces it; needs the host field)
+- Typing feel: keys press within a frame, the preview bubble reads well, haptics are pleasant, hold-delete repeats at a good pace. Open.
+- Translation inside the keyboard works on the phone (Apple Translation in an extension) and the pack download step is understood. Seen working on the phone earlier; recheck after changes.
+- Keyboard memory stays under the extension's limit during a long session. Open.
+- Candidate quality on sentences you actually type (the held-out set is the measure). Open.
+- Taps at the very edge of the screen: taps within about 5 pt are never delivered by the system; confirm the feel is acceptable. Open.

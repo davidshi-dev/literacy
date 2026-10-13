@@ -2,7 +2,7 @@
 
 The earlier implementation is done and tested. What remains is verification, one gap and the translation-speed work.
 
-- [ ] Automate the open simulator and unit checks of Stories 1–8 in `quickstart.md`; record results there and in each story's status in `spec.md`
+- [ ] Automate the open simulator and unit checks of Stories 1–8; record results in each story's status in `spec.md`
 - [ ] ⚑ Collect 20 reference screenshots with the owner and run `ReferenceSetTests` (Stories 1, 3); tune paragraph grouping if under target
 - [ ] Story 1: translation speed. Built by the translation-speed tasks above; tick it only after the cold, repeat and single-word timing check passes.
 
@@ -16,7 +16,7 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] Add `LocalTranslations`, a `PassageTranslating` wrapper in `Translation/`, taking the store lookup and `gloss`; use it in `CapturePipeline` for `updates` and `retranslate`, and pass the store when `AppServices` builds the pipeline.
 - [x] Story 1: `CapturePipeline.updates` starts `translator.warmUp()` beside the availability check, and `AppleTranslator` becomes a class with one shared session (plan.md), and `AppServices` keeps one `CapturePipeline`, rebuilt on a language change. Add an `engine` telemetry step (ready time) in `Telemetry/TelemetryEvent.swift`; `AppServices.pipeline` must not build a new translator per read.
 - [x] Delete what this leaves unused (a warm-up nobody reaches, a duplicate session) and run `swift test`.
-- [ ] Simulator check of Story 1's timings (`quickstart.md`): the repeat, single-word and cold timings against the stand-in translator's fixed latency; record the numbers in `research.md` R4b. If either Story 1 speed target fails, report the numbers and decide with the owner.
+- [ ] Simulator check of Story 1's timings: the repeat, single-word and cold timings against the stand-in translator's fixed latency; record the numbers in `research.md` R4b. If either Story 1 speed target fails, report the numbers and decide with the owner.
 
 **Speed, scale and upkeep** (Stories 1, 2, 3, 4, 6, 7, 9, 10; measure with debug mode's timings and a 10,000-word test list). Tests first in `Packages/LiteracyKit/Tests/LiteracyKitTests` where the kit holds the logic.
 
@@ -36,11 +36,11 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] Story 6: replace the 400 ms sleeps in `EntryDetailView` (delete and word-report paths) by snapshotting the values the screen needs and acting after the screen has left; test with 50 rapid deletes.
 - [x] Story 1: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
 - [ ] Story 4: measure UI-thread stalls on the simulator (hang detection, XCTHitchMetric) with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms.
-- [ ] Write and run the remaining simulator and unit checks in `quickstart.md`; record results. Never mark one passed without running it.
+- [ ] Write and run the remaining simulator and unit checks; record results. Never mark one passed without running it.
 
 ## Phase 1: Convergence
 
-What each open story still needs to be Met, found by assessing the code against the spec. The checks are listed per story in `quickstart.md`. The reference-screenshot task stays blocked on the owner until telemetry and reports are built; Stories 1 and 3 cannot be Met before it. Never mark a check passed without running it.
+What each open story still needs to be Met, found by assessing the code against the spec. The reference-screenshot task stays blocked on the owner until telemetry and reports are built; Stories 1 and 3 cannot be Met before it. Never mark a check passed without running it.
 
 **Stand-ins first** (`App/Testing/UITestProfile.swift`; none of these launch options exist yet, only translator, catalog, voice and fresh-setup do)
 
@@ -78,4 +78,4 @@ What each open story still needs to be Met, found by assessing the code against 
 **Close out**
 
 - [x] Story 2: owner-approved spec edit: move the "crop retention is decided later" line from the story to Assumptions, since a deferral can never be Met (partial) **Done:** the deferral is in Assumptions.
-- [ ] After every task above passes, and the reference screenshots when the owner has supplied the screenshots: set each story's status and Open paragraph in `spec.md` from the results (Stories 1 and 3 stay Partly met until the reference screenshots run), record results in `quickstart.md`, tick the automate-the-open-rows, translation-speed, stall-measurement and run-the-checks tasks, run `tools/spec_coverage.py` and `tools/test.sh`; report any target that missed instead of marking its story Met
+- [ ] After every task above passes, and the reference screenshots when the owner has supplied the screenshots: set each story's status and Open paragraph in `spec.md` from the results (Stories 1 and 3 stay Partly met until the reference screenshots run), tick the automate-the-open-rows, translation-speed, stall-measurement and run-the-checks tasks, run `tools/spec_coverage.py` and `tools/test.sh`; report any target that missed instead of marking its story Met

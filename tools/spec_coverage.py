@@ -2,10 +2,10 @@
 """Check each spec's user stories: a status, a check, and no leftover FR-/SC- IDs.
 
 For each specs/NNN-name/spec.md, every "### Story N: Title (P1) · Met | Partly met | Not met" must carry
-one of the three statuses, and (in a non-Draft spec) be named in that spec's quickstart.md or tasks.md
+one of the three statuses, and, unless Met (in a non-Draft spec), be named in that spec's quickstart.md or tasks.md
 ("Story 2", "Stories 1, 3" or "Stories 1–3", also `*quickstart.md` / `*tasks.md` variants). Old
 requirement or success-criterion IDs (FR-001, SC-004) in a spec are reported: the spec no longer has any.
-Exit status is 1 if a story has no status or no check, or an old ID is left.
+Exit status is 1 if a story has no status or, unmet, no task, or an old ID is left.
 
     tools/spec_coverage.py            # all specs
     tools/spec_coverage.py 003 009    # only these
@@ -52,7 +52,7 @@ def main(only: list[str]) -> int:
                            for p in sorted(folder.glob(pattern)))
         if not draft:
             covered = mentioned(checks)
-            unchecked = [n for n, _, _ in stories if int(n) not in covered]
+            unchecked = [n for n, _, st in stories if st != "Met" and int(n) not in covered]
             if unchecked:
                 problems.append("no check or task: " + ", ".join(f"Story {n}" for n in unchecked))
         met = sum(1 for _, _, st in stories if st == "Met")

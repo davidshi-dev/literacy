@@ -113,7 +113,7 @@ Apple's engine speed and the phone's chip are not ours to test and are only advi
 
 ## Stand-ins still to build
 
-Checks marked "not automated" in the quickstarts name these. Each is a DEBUG-only launch argument (or a protocol seam with a
+Checks still to automate in each spec's `tasks.md` name these. Each is a DEBUG-only launch argument (or a protocol seam with a
 recording fake in unit tests) chosen by `UITestProfile`, like the ones in the table above.
 
 | Stand-in | Used by |
@@ -132,7 +132,7 @@ Some things only a person with the phone can judge: how typing feels, whether a 
 translation reads well, real-world recognition accuracy, speed on the phone's chip, memory in the keyboard process
 against iOS's limit. Nothing in a quickstart requires them: each has a Unit or Sim check for the part the
 app owns (a haptic is requested, a budget holds, a ceiling is not exceeded). What the owner saw on the phone is
-kept as a note on the check or in `research.md`, is never reported as a result of the check, and a bug found there
+kept in the spec's `quickstart.md` or in `research.md`, is never reported as a result of the check, and a bug found there
 becomes a flow or a unit test that fails first.
 
 ## Frameworks considered

@@ -291,25 +291,24 @@ spec template's wording and over the generic guidance below.
   or is not measured. A story is never Met on the owner's phone check alone. The owner approves the
   spec before any code is written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
-  `data-model.md`, `quickstart.md` (checks listed under each story; see below), `tasks.md`. No
+  `data-model.md`, `quickstart.md` (only what needs the phone; see below), `tasks.md`. No
   `checklists/` folder, no `contracts/` that copy signatures the code already holds (put
   responsibilities in `plan.md`), no prefixed second set of files. `plan.md` is an approach, a
   Constitution Check and a layout, without empty template fields, and never restates the spec.
   `research.md` keeps decisions still in force and measurements, not the story of how they were
   found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
   keeps only the open ones.
-- **Checks run without the phone.** `quickstart.md` has one heading per story ("## Story 2: Title")
-  and under it each check in plain words, with no codes. A check is marked automated, partly
-  automated or not automated, and says where it runs: a unit test (`swift test`), a simulator flow
+- **Checks run without the phone.** Checks are unit tests (`swift test`), simulator flows
   (`tools/test.sh`; Apple Translation, voices and the trigger are stood in for by
-  `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or a tool run on the Mac. Keep the
-  file short: the tests hold the detail, so the quickstart names a check only to say what it proves
-  or what is still missing. A check that seems to need the phone gets a stand-in
+  `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or tools run on the Mac. A check not yet
+  written is a task in `tasks.md`, never a row in `quickstart.md`. `quickstart.md` lists only what
+  needs a person with the phone, in plain words, each marked open or seen earlier; never a check
+  code. A check that seems to need the phone gets a stand-in
   behind its protocol instead. What only a person can judge (typing feel, haptics, translation
   quality, speed on the chip) goes under "Phone notes": advisory, never a condition of done.
-- **Revisiting.** Every story must be checked by a unit test, a check in `quickstart.md` (under the
-  story's heading, "Story 2") or a task in `tasks.md`. `tools/spec_coverage.py`
-  lists any story with no check or task, any story whose status is missing, and any leftover
+- **Revisiting.** Every story must be checked by a unit test, a task in `tasks.md` or a phone
+  note in `quickstart.md` ("Story 2"), unless it is Met. `tools/spec_coverage.py`
+  lists any unmet story with no task or phone note, any story whose status is missing, and any leftover
   FR-/SC- ID. When a spec changes, update the code with `/speckit-converge`; when the app changes,
   re-run `tools/test.sh` and either fix the code or change the spec.
 
