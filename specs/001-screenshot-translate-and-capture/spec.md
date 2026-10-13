@@ -193,7 +193,7 @@ swipe to delete with its confirmation (dismissing it keeps the word), and a row 
 **Open:** met by simulator flows: the banner with its count and Retry, the "couldn't add that one" message with a
 retry when a rejected outline fails to translate, and the recovery screen with Retry (which opens the list).
 
-### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
+### Story 10: Readable and usable with large text and a screen reader (P2) · Met
 
 - Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
   marks a truncated passage as truncated, and the full text stays one tap away.
@@ -201,9 +201,9 @@ retry when a rejected outline fails to translate, and the recovery screen with R
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
 
-**Open:** one element per passage, in reading order, is met by a simulator flow. The accessibility audit runs at the
-largest text size and finds clipped text in the To Learn list (to fix); the 11 pt floor and truncation marking are
-not asserted.
+**Open:** met: one element per passage in reading order (simulator flow), the accessibility audit at the largest text
+size with no clipped text (simulator flow, strict), and the 11 pt floor and the line limit (unit tests). A truncated
+passage is marked by the system's tail ellipsis once its line limit is reached; that mark itself is not asserted.
 
 ### Story 11: Captures stay on the device (P1) · Met
 
