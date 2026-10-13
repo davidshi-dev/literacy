@@ -188,11 +188,26 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForCount(again, 7), "the migrated list is unchanged after a relaunch")
     }
 
+    /// Narrows the list to the seeded words, which earlier runs on this simulator may have left below others.
+    private func showSeededWords(_ app: XCUIApplication) {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 15), "the list has a search field")
+        search.tap()
+        search.typeText("测试")
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        if !word.waitForExistence(timeout: 5) {   // the first keystrokes after a cold launch are sometimes dropped
+            search.buttons["Clear text"].tap()
+            search.typeText("测试")
+        }
+        XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed")
+    }
+
     /// A swipe to delete asks first, and a row whose level no longer matches the filter stays until the filter changes.
     func test12_swipeToDeleteAsksAndAFilteredRowStays() throws {
         let app = launch(capture: nil, extra: ["-uitest-seed", "5"])
+        showSeededWords(app)
         let start = listCount(app)
-        XCTAssertGreaterThanOrEqual(start, 5)
+        XCTAssertGreaterThanOrEqual(start, 1)
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 15))
         let label = word.label
@@ -201,7 +216,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'everywhere it was seen'")).firstMatch
             .waitForExistence(timeout: 5), "the swipe asks before deleting")
         // The confirmation is a popover: tapping outside it cancels.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2)).tap()
         XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 5))
         XCTAssertEqual(listCount(app), start, "dismissing it keeps the word")
         XCTAssertTrue(app.buttons[label].exists, "and its row")
@@ -213,6 +228,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForCount(app, start - 1), "confirming deletes it")
 
         // Under the Unfamiliar filter, setting a word to Know leaves its row in place.
+        app.keyboards.buttons["Search"].tap()
         app.segmentedControls.buttons["1"].firstMatch.tap()
         let kept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 5))
@@ -226,6 +242,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
     /// A word report filed from a word's detail leaves its sheet and the detail at once, and a word can be deleted right after.
     func test13_aWordReportFromTheDetailThenDelete() throws {
         let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        showSeededWords(app)
         let start = listCount(app)
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 15))

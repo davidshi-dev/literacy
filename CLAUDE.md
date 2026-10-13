@@ -99,6 +99,8 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - **The main actor is for UI.** No SwiftData fetch loops, image encoding, segmentation, dictionary
   lookups or file scans on it. Batch store queries (one query per capture, not one per word) and
   do heavy work off the main actor.
+- **A `@ModelActor` runs a job on the thread that enqueues it.** Awaiting it from the main actor runs its fetches on
+  the main thread. Call it through a detached task (`VocabularyStore.offMain`) and test that no job ran on main.
 - **Bound the work.** Limit concurrency (Vision requests, crops), coalesce redraws, and don't
   resend whole arrays per update. Anything that grows with the list (occasions, crops, telemetry
   files) needs an index, a cap or a cleanup, and must not slow the capture path.

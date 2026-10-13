@@ -105,7 +105,7 @@ The numbers bound what the app adds; the phone's are advisory.
 | Repeat of a screen: passages asked of the engine | 2–3 of 14 | 0 | **Not met**, see below |
 | Repeat: all translated after the view | 776 ms in the one failing output (the second read took 1.15 s) | ≤ stand-in latency + 0.3 s | **Not met**, see below |
 | Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
-| Longest main-thread stall, 70-passage capture, 10,000 words stored | 108–151 ms over six runs, once under 100 (first frame); revealing the boxes a dozen a frame did not change it | ≤ 100 ms | **Not met** (debug build; needs a profile) |
+| Longest main-thread stall, 70-passage capture, 10,000 words stored | 140–190 ms in three flow runs after the store work left the main thread (108–151 before; once under 100); a Time Profiler run shows no CPU burst over 41 ms in any 150 ms window, the rest being CoreAnimation's commit of a large picture in the simulator | ≤ 100 ms | **Not met** on the simulator; unmeasured on the phone |
 | 10,000-word list, search | no stall over 100 ms (asserted); under 0.6 s from the last keystroke in most runs, once 1.1 s on a loaded simulator (was 0.5–1.1 s with the match on the main thread) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Partly met |
 | 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
 | Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
@@ -124,6 +124,13 @@ actor (`VocabularyStore.listItems`) and only row values come back; a newer reloa
 **What a stall reading includes.** XCUITest's own accessibility queries stall the app for 100–400 ms each, so the
 flows ask the app nothing while a capture runs and read the meter once, before anything else. The stall meter
 restarts when the capture opens (four seconds after launch under `-uitest-probes`).
+
+**The store worker was on the main thread.** A Time Profiler run of a 70-passage capture (`xctrace record` attached to
+the app on the simulator, the fixture opened by `LITERACY_DEBUG_CAPTURE`) showed `StoreWorker.collect` and its SQLite
+fetches on the main thread. A `@ModelActor` runs each job on the thread that enqueued it, so every call made from the
+main actor ran there. `VocabularyStore` now calls the worker through a detached task (`offMain`), and a unit test counts
+jobs that ran on the main thread (`everyWorkerCallRunsOffTheMainThread`). Main-thread samples in the capture window
+fell from 564 to 246. The re-read's corrections (`replaceText`, `removeOccasion`) also moved to the worker.
 
 **Decoding.** A screenshot is decoded off the main actor and fully at that point (`CaptureRouter.present`,
 `UprightImage`): the decode was 115 ms on the main thread. The boxes over the picture are drawn one frame after
