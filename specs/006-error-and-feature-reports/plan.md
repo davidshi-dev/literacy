@@ -47,8 +47,9 @@ specific to reports.
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
 
-The backtest (008-recognition-quality FR-036, FR-037, Draft) fetches word reports from the Worker
-once FR-011 deletes them from the phone; it is planned once approved.
+- **Backtest** (008-recognition-quality FR-036, FR-037): the Worker lists and serves word reports to
+  the owner key only, and the backtest downloads missing ones into `backlog/inbox/` before it
+  replays (R5).
 
 ## Constitution Check
 
@@ -69,5 +70,7 @@ LiteracyKit Delivery/   reports in DeliveryQueue.pending(); multipart body (007-
 App Feedback/           ReportsListView: Waiting / Sent; ReportButton: the note's wording
 server/src/reports.ts   POST /v1/reports, issue creation, cron retry
 server/src/files.ts     GET /v1/files/<id>/<token>/<name>: images and passages for the issue
+server/src/owner.ts     GET /v1/word-reports (owner key only)
+Tests BacktestTests     downloads missing word reports before the run
 server/test/            reports, idempotency, issue body, links
 ```

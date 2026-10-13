@@ -27,11 +27,20 @@ the issue embeds those URLs, so the images show inline and nothing is committed 
 (FR-017). GitHub fetches the image through its own proxy, so the link is not exposed to whoever
 views the issue, but anyone given the URL can open it. Rejected: committing images to a branch
 (owner declined), GitHub's internal upload endpoint (undocumented, needs a browser session).
-Pending the owner's confirmation; switching later changes only `server/src/files.ts` and the
-issue body.
+Owner-confirmed. Switching later changes only `server/src/files.ts` and the issue body.
 
 ## R4. Sent replaces pulled
 
 `pulled` and `sent` mean the same thing: the owner has the report and the phone has dropped its
 contents. One `markSent` serves the wired pull and delivery; an old `pulled: true` decodes as sent.
 Keeping the kind, description and date lets the list still show what was filed.
+
+## R5. Backtest cases from the server
+
+008-recognition-quality FR-036, FR-037: `GET /v1/word-reports?since=<date>` lists word reports
+received after a date, and `GET /v1/word-reports/<id>` returns one as the same multipart body the
+phone sent. Both need `Authorization: Bearer <owner key>`, a separate Worker secret `OWNER_KEY` that
+no build carries; an install key gets 401. The backtest test downloads the missing ones into
+`backlog/inbox/` (`<id>.json` and `<id>.png`, the layout it reads today) before replaying, reading
+the key and URL from `LITERACY_OWNER_KEY` and `LITERACY_API_URL` in the environment; without them,
+or offline, it replays what is there and prints why.

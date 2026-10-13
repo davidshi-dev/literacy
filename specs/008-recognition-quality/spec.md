@@ -1,7 +1,7 @@
 # Spec 008: Recognition Quality
 
 **Status**: Implemented · Sim and Mac checks open (D1–D21). The re-read as a check after the first render that corrects in place (FR-023, FR-026–FR-030, SC-013, SC-015) is planned, owner-approved, not built. Paragraph joining (FR-031–FR-035, SC-016–SC-018) is built; Sim checks D22 and D23 are open. The
-backtest's cases from the owner's server (FR-036, FR-037, SC-019) are Draft, awaiting owner approval.
+backtest's cases from the owner's server (FR-036, FR-037, SC-019) are approved, not built.
 **Depends on**: 001-screenshot-translate-and-capture (recognition, collection),
 004-keyboard-translate-and-capture, 006-error-and-feature-reports, 007-telemetry-logging,
 009-capture-card.
@@ -119,8 +119,8 @@ Status: **Built** = implemented, Sim or Mac check open (named).
 | FR-020 | A run replays each case against the current recognition, picture filter, word splitting and dictionary, and reports pass / fail / open per case, grouped by kind. | Built (D15) |
 | FR-021 | A case that passed in a recorded run and then fails is a regression; any regression fails the run. | Built (D16) |
 | FR-022 | Cases and their images stay in the developer's private, uncommitted data. | Built (D15) |
-| FR-036 | A backtest run first copies every word report the server has received and the developer's computer does not yet have, with its image, into that private data, then replays every case there; with the server unreachable it replays the cases already copied and says so. | Draft |
-| FR-037 | The server lists and serves received word reports and their images only to the owner's own key, never to an install key. | Draft |
+| FR-036 | A backtest run first copies every word report the server has received and the developer's computer does not yet have, with its image, into that private data, then replays every case there; with the server unreachable it replays the cases already copied and says so. | Approved, not built |
+| FR-037 | The server lists and serves received word reports and their images only to the owner's own key, never to an install key. | Approved, not built |
 
 **Paragraphs**
 
@@ -167,7 +167,7 @@ Status: **Built** = implemented, Sim or Mac check open (named).
 | SC-016 | On the reference set, every wrapped paragraph on screen shows as one box and one translation, with ≤ 1 wrong join (two unrelated texts joined, or one paragraph split) per screenshot. | Built (D22) |
 | SC-017 | Joining adds < 50 ms to a capture (yes/no). | Built (D22) |
 | SC-018 | A paragraph of N sentences stores N sightings, each holding one sentence with its own translation once translated; collection and sentence translation add 0 ms to the first render and the paragraph's translation; capturing the same paragraph again makes 0 translation calls (yes/no). | Built (D23) |
-| SC-019 | A word report filed on the phone is a case in the next backtest run once sent, with no cable and no script (yes/no). | Draft |
+| SC-019 | A word report filed on the phone is a case in the next backtest run once sent, with no cable and no script (yes/no). | Approved, not built |
 
 ## Assumptions
 
