@@ -3,8 +3,13 @@ import Testing
 
 /// A captured screenshot never leaves the device.
 /// Nothing in the app, the keyboard or the kit may open a connection, so no capture path can send the image
-/// and the keyboard makes no network requests.
+/// and the keyboard makes no network requests. The one exception is the delivery transport, which sends telemetry
+/// (and, with 006-error-and-feature-reports, filed reports) to the owner's server (constitution principle I): the only
+/// file allowed `URLSession` and `URLRequest`.
 struct NoNetworkTests {
+    private static let deliveryTransport = "BackgroundTransport.swift"
+    private static let allowedInDeliveryTransport: Set<String> = ["URLSession", "URLRequest"]
+
     private static let networkAPIs = ["URLSession", "URLRequest", "NWConnection", "CFSocket", "CFStream",
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]
 
@@ -19,7 +24,9 @@ struct NoNetworkTests {
             for case let file as URL in files where file.pathExtension == "swift" {
                 scanned += 1
                 let source = try String(contentsOf: file, encoding: .utf8)
-                hits += Self.networkAPIs.filter(source.contains).map { "\(file.lastPathComponent): \($0)" }
+                let allowed = file.lastPathComponent == Self.deliveryTransport ? Self.allowedInDeliveryTransport : []
+                hits += Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
+                    .map { "\(file.lastPathComponent): \($0)" }
             }
             #expect(scanned > 0, "found sources in \(folder)")
         }

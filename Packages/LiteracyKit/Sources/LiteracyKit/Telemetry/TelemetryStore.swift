@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
 /// in one folder, which `tools/pull_telemetry.sh` copies off the device (007-telemetry-logging). Writes are
@@ -31,7 +32,7 @@ public struct TelemetryStore: Sendable {
 
     /// `Documents/Telemetry` in the app container.
     public static var app: TelemetryStore {
-        TelemetryStore(folder: URL.documentsDirectory.appending(path: "Telemetry"))
+        TelemetryStore(folder: URL.documentsDirectory.appending(path: "Telemetry"), delivering: InstallIdentity.main.server != nil)
     }
 
     /// `Telemetry` in the App Group container: where the share extension writes (002-viewing-capture), so the app
@@ -39,7 +40,7 @@ public struct TelemetryStore: Sendable {
     /// group isn't entitled.
     public static var group: TelemetryStore {
         let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) ?? .documentsDirectory
-        return TelemetryStore(folder: root.appending(path: "Telemetry"))
+        return TelemetryStore(folder: root.appending(path: "Telemetry"), delivering: InstallIdentity.main.server != nil)
     }
 
     public func record(_ event: TelemetryEvent) throws {
@@ -202,13 +203,35 @@ public final class TelemetryWriter: Sendable {
     /// This launch; see `TelemetryStore.maintain`.
     public let session = UUID()
     private let queue = DispatchQueue(label: "com.davidshi.literacy.telemetry", qos: .utility)
+    private let finished = OSAllocatedUnfairLock<(@Sendable () -> Void)?>(initialState: nil)
 
     public init(store: TelemetryStore) {
         self.store = store
     }
 
-    public func record(_ event: TelemetryEvent) { queue.async { [store] in try? store.record(event) } }
-    public func record(_ error: TelemetryErrorEntry) { queue.async { [store] in try? store.record(error) } }
+    /// Called after a finished event or an error entry is on disk, from the writer's queue: the app uses it to
+    /// start a delivery. An event still in progress doesn't call it.
+    public func onFinished(_ handler: @escaping @Sendable () -> Void) {
+        finished.withLock { $0 = handler }
+    }
+
+    private func notifyFinished() {
+        finished.withLock { $0 }?()
+    }
+
+    public func record(_ event: TelemetryEvent) {
+        queue.async { [store] in
+            try? store.record(event)
+            if event.outcome != .inProgress { self.notifyFinished() }
+        }
+    }
+
+    public func record(_ error: TelemetryErrorEntry) {
+        queue.async { [store] in
+            try? store.record(error)
+            self.notifyFinished()
+        }
+    }
     public func record(_ benchmark: TelemetryBenchmark) { queue.async { [store] in try? store.record(benchmark) } }
 
     /// See `TelemetryStore.maintain`. Queued behind any pending writes.
