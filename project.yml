@@ -38,6 +38,9 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.davidshi.literacy
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy
@@ -50,6 +53,8 @@ targets:
         CFBundleDisplayName: Literacy
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LiteracyAPIURL: $(LITERACY_API_URL)
+        LiteracyInstallKey: $(LITERACY_INSTALL_KEY)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

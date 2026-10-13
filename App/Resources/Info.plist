@@ -20,6 +20,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LiteracyAPIURL</key>
+	<string>$(LITERACY_API_URL)</string>
+	<key>LiteracyInstallKey</key>
+	<string>$(LITERACY_INSTALL_KEY)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>literacy uses the camera to photograph text you want to read and translate. Photos are not saved.</string>
 	<key>UILaunchScreen</key>

@@ -1,13 +1,14 @@
 #!/bin/sh
 # One entry point for every automated check. Nothing here needs the phone (docs/testing.md).
 #
-#     tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]
+#     tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]
 #
 #   unit      LiteracyKit's tests (swift test), a few seconds
 #   keyboard  the keyboard's flows in the app's test host on the simulator
 #   sim       the capture, list, speech and language flows on the simulator, then the stored-image and
 #             telemetry scans of the app's container
-#   all       unit, then every simulator group at once (the default)
+#   server    the Worker's tests (vitest in Miniflare), no simulator and no network
+#   all       unit, then every simulator group at once, then server (the default)
 #
 # Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and every other group on the first free
 # of "iPhone 17 iOS27 2" … "iPhone 17 iOS27 $SIM_POOL" (SIM_NAME changes the base name); each is created on first
@@ -70,6 +71,17 @@ bounded() {
   rc=0; wait "$pid" || rc=$?
   kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
   return $rc
+}
+
+server() {
+  echo "== server"
+  if (cd server && bounded 300 npm ci --no-audit --no-fund > ../build/server-tests.log 2>&1 && bounded 300 npm test >> ../build/server-tests.log 2>&1); then
+    grep -E "Tests " build/server-tests.log | tail -1
+    echo "server PASSED ($(elapsed) s)"
+  else
+    tail -15 build/server-tests.log
+    echo "server FAILED (full log: build/server-tests.log)"; status=1
+  fi
 }
 
 unit() {
@@ -279,9 +291,10 @@ ui() {
 
 case "$WHAT" in
   unit) unit ;;
+  server) server ;;
   keyboard|sim) ui ;;
-  all) unit; ui ;;
-  *) echo "usage: tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]" >&2; exit 2 ;;
+  all) unit; ui; server ;;
+  *) echo "usage: tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]" >&2; exit 2 ;;
 esac
 echo "$([ $status -eq 0 ] && echo ALL PASSED || echo FAILED) in $(elapsed) s"
 exit $status

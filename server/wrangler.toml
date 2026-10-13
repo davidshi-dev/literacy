@@ -1,0 +1,25 @@
+name = "literacy-api"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "literacy-r2"
+
+[[analytics_engine_datasets]]
+binding = "TELEMETRY"
+dataset = "literacy_telemetry"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "InstallLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["InstallLimits"]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = false

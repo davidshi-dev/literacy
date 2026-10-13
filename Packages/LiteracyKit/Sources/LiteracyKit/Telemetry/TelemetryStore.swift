@@ -7,16 +7,27 @@ import Foundation
 ///
 /// Writing never evicts: `maintain` caps storage and is run while the app is open but
 /// not capturing, so a capture never pays for cleanup.
+///
+/// Delivery to the server (007-telemetry-logging): a file's folder is its sent state. Unsent files stay in
+/// `folder`; once the server confirms one it moves to `Sent/`, and one the server will never accept moves to
+/// `Rejected/`. Nothing is rewritten, so a crash mid-send leaves the file unsent and it is sent again.
 public struct TelemetryStore: Sendable {
     public static let eventCap = 500
     public static let errorCap = 200
     public static let benchmarkCap = 50
 
     public let folder: URL
+    /// True in a build with a server to send to: unsent files are then never evicted. Without one (tests, a
+    /// fresh clone) every file is capped as before, so telemetry never grows without bound.
+    public let delivering: Bool
 
-    public init(folder: URL) {
+    public init(folder: URL, delivering: Bool = false) {
         self.folder = folder
+        self.delivering = delivering
     }
+
+    private var sentFolder: URL { folder.appending(path: "Sent") }
+    private var rejectedFolder: URL { folder.appending(path: "Rejected") }
 
     /// `Documents/Telemetry` in the app container.
     public static var app: TelemetryStore {
@@ -62,8 +73,9 @@ public struct TelemetryStore: Sendable {
     /// Feedback report. Picks the files by modification date and decodes only
     /// those, so it costs the same with 700 files stored as with 10.
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry] {
-        let newest = (dated(.event).map { ($0.url, $0.date, Kind.event) } + dated(.error).map { ($0.url, $0.date, Kind.error) })
-            .sorted { $0.1 > $1.1 }.prefix(limit)
+        let newest = [folder, sentFolder, rejectedFolder].flatMap { dir in
+            dated(.event, in: dir).map { ($0.url, $0.date, Kind.event) } + dated(.error, in: dir).map { ($0.url, $0.date, Kind.error) }
+        }.sorted { $0.1 > $1.1 }.prefix(limit)
         let decoder = JSONDecoder.telemetry
         let snapshots = newest.compactMap { url, _, kind -> TelemetrySnapshotEntry? in
             guard let data = try? Data(contentsOf: url) else { return nil }
@@ -85,12 +97,54 @@ public struct TelemetryStore: Sendable {
             event.outcome = .interrupted
             try? record(event)
         }
-        trim(.event, cap: Self.eventCap)
-        trim(.error, cap: Self.errorCap)
-        trim(.benchmark, cap: Self.benchmarkCap)
+        for dir in delivering ? [sentFolder, rejectedFolder] : [folder, sentFolder, rejectedFolder] {
+            trim(.event, cap: Self.eventCap, in: dir)
+            trim(.error, cap: Self.errorCap, in: dir)
+            trim(.benchmark, cap: Self.benchmarkCap, in: dir)
+        }
     }
 
-    enum Kind: String { case event, error, benchmark }
+    public enum Kind: String, CaseIterable, Sendable { case event, error, benchmark }
+
+    /// One unsent file as it is stored; `body` is the file's JSON, sent as it is.
+    public struct Item: Sendable, Equatable {
+        public let id: UUID
+        public let kind: Kind
+        public let body: Data
+    }
+
+    /// The oldest unsent files by file date, at most `limit`. The capture still in progress in this launch is
+    /// held back until it finishes. Reads and decodes no more files than it returns.
+    public func unsent(currentSession: UUID, limit: Int) -> [Item] {
+        let candidates = Kind.allCases.flatMap { kind in dated(kind, in: folder).map { ($0.url, $0.date, kind) } }
+            .sorted { $0.1 < $1.1 }
+        let decoder = JSONDecoder.telemetry
+        var items: [Item] = []
+        for (url, _, kind) in candidates {
+            guard items.count < limit else { break }
+            guard let id = UUID(uuidString: String(url.lastPathComponent.prefix(36))),
+                  let body = try? Data(contentsOf: url) else { continue }
+            if kind == .event, let event = try? decoder.decode(TelemetryEvent.self, from: body),
+               event.outcome == .inProgress, event.session == currentSession { continue }
+            items.append(Item(id: id, kind: kind, body: body))
+        }
+        return items
+    }
+
+    /// The server has them: out of the unsent folder, kept briefly for reports and the debug view.
+    public func markSent(_ items: [Item]) { move(items, to: sentFolder) }
+
+    /// The server will never accept them: set aside so nothing loops.
+    public func reject(_ items: [Item]) { move(items, to: rejectedFolder) }
+
+    private func move(_ items: [Item], to destination: URL) {
+        try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        for item in items {
+            let target = destination.appending(path: url(item.id, item.kind).lastPathComponent)
+            try? FileManager.default.removeItem(at: target)
+            try? FileManager.default.moveItem(at: url(item.id, item.kind), to: target)
+        }
+    }
 
     private func url(_ id: UUID, _ kind: Kind) -> URL {
         folder.appending(path: "\(id.uuidString).\(kind.rawValue).json")
@@ -101,9 +155,9 @@ public struct TelemetryStore: Sendable {
         try JSONEncoder.telemetry.encode(value).write(to: url(id, kind), options: .atomic)
     }
 
-    private func files(_ kind: Kind, keys: [URLResourceKey]? = nil) -> [URL] {
+    private func files(_ kind: Kind, in dir: URL? = nil, keys: [URLResourceKey]? = nil) -> [URL] {
         let suffix = ".\(kind.rawValue).json"
-        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+        let all = (try? FileManager.default.contentsOfDirectory(at: dir ?? folder, includingPropertiesForKeys: keys)) ?? []
         return all.filter { $0.lastPathComponent.hasSuffix(suffix) }
     }
 
@@ -113,15 +167,15 @@ public struct TelemetryStore: Sendable {
         return files(kind).compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
     }
 
-    private func dated(_ kind: Kind) -> [(url: URL, date: Date)] {
-        files(kind, keys: [.contentModificationDateKey]).map { url in
+    private func dated(_ kind: Kind, in dir: URL? = nil) -> [(url: URL, date: Date)] {
+        files(kind, in: dir, keys: [.contentModificationDateKey]).map { url in
             (url, (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast)
         }
     }
 
     /// Deletes the oldest files of one kind (by modification date) until at most `cap` remain.
-    private func trim(_ kind: Kind, cap: Int) {
-        let matching = dated(kind)
+    private func trim(_ kind: Kind, cap: Int, in dir: URL) {
+        let matching = dated(kind, in: dir)
         guard matching.count > cap else { return }
         for (url, _) in matching.sorted(by: { $0.date < $1.date }).prefix(matching.count - cap) {
             try? FileManager.default.removeItem(at: url)

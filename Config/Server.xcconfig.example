@@ -1,0 +1,4 @@
+// Copy to Server.xcconfig (gitignored). Empty values build an app that sends nothing.
+// The $() keeps xcconfig from reading // as a comment.
+LITERACY_API_URL = https:/$()/literacy-api.<subdomain>.workers.dev
+LITERACY_INSTALL_KEY =
