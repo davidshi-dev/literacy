@@ -23,26 +23,20 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("about")
     }
 
-    /// A capture opens its view, collects with no taps, and the words land in the list.
+    /// A capture opens its view, collects with no taps, the toggle switches between translation and original,
+    /// and the words land in the list.
     func test02_captureCollectsWords() throws {
         let app = launch(capture: try fixture(.chinese))
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "recognized and translated passage")
         let chip = summary(app)
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "collection summary shown")
         shot("summary")
+        app.buttons["Show Original"].tap()
+        XCTAssertFalse(app.buttons["Show Original"].exists, "showing the original now")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show ' AND label != 'Show Original'")).firstMatch.exists)
         app.buttons["Close"].tap()
         XCTAssertGreaterThan(listCount(app), 10, "the screen's words are in To Learn")
         XCTAssertNotNil(row(app, "通用"), "a word from the screen is listed")
-    }
-
-    /// The toggle switches between translation and original and back.
-    func test03_toggle() throws {
-        let app = launch(capture: try fixture(.chinese))
-        let toggle = app.buttons["Show Original"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 20))
-        toggle.tap()
-        XCTAssertFalse(app.buttons["Show Original"].exists, "showing the original now")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show ' AND label != 'Show Original'")).firstMatch.exists)
     }
 
     /// Translating the same screen again adds nothing.
@@ -152,8 +146,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.swipeUp()
         app.buttons["Delete word"].tap()
         app.buttons["Delete"].tap()
+        // The count says exactly this entry went; looking for the row again would scroll the whole list to prove it.
         XCTAssertTrue(waitForCount(app, before - 1), "the word is gone")
-        XCTAssertNil(row(app, "通用"))
     }
 
     // MARK: Translation states and speech

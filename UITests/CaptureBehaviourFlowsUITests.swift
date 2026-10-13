@@ -115,9 +115,10 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
 
     /// Scrolls the sheet up until `element` exists.
     private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        if element.waitForExistence(timeout: 3) { return true }
         for _ in 0..<8 {
-            if element.waitForExistence(timeout: 3) { return true }
             app.swipeUp()
+            if element.exists { return true }
         }
         return element.exists
     }
