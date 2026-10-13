@@ -16,7 +16,8 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 ## Phase 2: Foundational (blocks every story)
 
 - [ ] `KitTests/StoreMigrationTests.swift`: a V3 store opens as V4 with every entry, sighting and
-  familiarity intact, `run` 0, and every new field nil
+  familiarity intact, `run` 0, and every new field nil; a migrated word at familiarity 4 answered right
+  once stays at familiarity 4 (its run is seeded from familiarity on the first answer, data-model.md)
 - [ ] `SchemaV4` in `Kit/Vocabulary/VocabModels.swift` (V3 copied unchanged to its own file like
   `SchemaV2.swift`): `WordEntry` gains `stability: Double?`, `difficulty: Double?` ("FSRS difficulty,
   1–10"), `run: Int` ("Consecutive right answers, default 0"), `dueAt: Date?` (indexed; "nil = new or
@@ -56,13 +57,14 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 rotates kinds, repeats a wrong word once, never asks fully familiar words, and ends with nothing lost.
 
 - [ ] [Story 1] `KitTests/Practice/PracticeSessionTests.swift`: order (due, then new), the daily new-word limit
-  with the day rolling over at local midnight (fake clock), fully familiar never asked, kinds rotate
-  through the enabled ones, a wrong word asked once more as the same kind, the repeat saved but leaving
+  with the day rolling over at local midnight (fake clock), fully familiar never asked, a wrong word asked once more as the same kind, the repeat saved but leaving
   run and due time as the first answer set them (R2), every answer saved before the next card, leaving
   mid-session loses nothing, a word deleted or set by hand mid-session is skipped, no due and no new
   words ends with "nothing to practise"
 - [ ] [Story 1] `Kit/Practice/PracticeSession.swift` (`@MainActor @Observable`, built with a configuration, store,
-  language and `Clock`): queue, current card, `answers`, `answer(_:)`, `leave()`; the next card is
+  language and `Clock`): queue, current card, `answers`, `answer(_:)` (applies `Scheduler` to
+  the word's memory state and records the answer through the store; the repeat of a wrong word is
+  recorded only), `leave()`; the next card is
   fetched while the current one is answered and card choosing runs off the main actor
 - [ ] [Story 1] `Kit/Practice/CardBuilder.swift` with a test: the read card's passage is the newest sighting with
   a translation, else the newest, with its crop if it has one; typed-only sightings use the inserted
@@ -101,6 +103,8 @@ rotates kinds, repeats a wrong word once, never asks fully familiar words, and e
 - [ ] [Story 4] `CardBuilder` choose-meaning: wrong meanings from other list words' first definitions, else
   `commonWords`, never identical to the right one; 2 or 4 choices per configuration; test with fewer
   than four list words
+- [ ] [Story 4] Test in `PracticeSessionTests`: with all three kinds enabled, cards rotate through them
+  and a wrong word's repeat keeps its kind
 - [ ] [Story 4] `App/Practice/ChooseMeaningCardView.swift`: one tap answers, shows at once whether it was right
   and the right one
 
@@ -122,7 +126,8 @@ rotates kinds, repeats a wrong word once, never asks fully familiar words, and e
 
 - [ ] [Story 6] `App/Practice/PracticePreferencesView.swift` bound to `PracticePreferences`: kinds on/off with
   the last one disabled and saying why, cards per session, new words per day; a changed preference
-  applies from the next session
+  applies from the next session (a `PracticeSessionTests` case: a preference changed mid-session
+  leaves that session's configuration alone)
 - [ ] [Story 6] A practice step in `App/Setup/SetupView.swift` and the same view reachable from settings
 
 ## Phase 9: Story 7, other routines reuse practice (P2)
@@ -145,9 +150,10 @@ rotates kinds, repeats a wrong word once, never asks fully familiar words, and e
   needs it
 - [ ] `UITests/PracticeFlowsUITests.swift`: a practice flow on the seeded list covering the checks below,
   with the accessibility audit at the largest text size and each test under the 5-minute cap
+- [ ] Add FSRS's published default parameters and formulas (MIT-licensed open-spaced-repetition
+  project) to `docs/LICENSES.md`
 - [ ] Delete what this feature orphans (grep for unused `LearningStatus` handling, old familiarity
-  setter paths, unused fixtures) and update `docs/LICENSES.md` only if a dataset or dependency was added
-  (none planned: FSRS is written in the kit)
+  setter paths, unused fixtures) (no dependency is added: FSRS is written in the kit)
 - [ ] Run `tools/test.sh`; update `spec.md` story statuses and the Status line from the result
 
 ## Checks still to automate
@@ -161,7 +167,9 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [ ] [Story 3] Unit: every tone-style, case, spacing and `v`/`ü` variant of a dictionary reading is accepted
 - [ ] [Story 3] Simulator: "Don't know" → the right reading and definitions show and the answer is wrong
 - [ ] [Story 4] Simulator: tap a meaning → right or wrong shows at once, 1 tap
-- [ ] [Story 5] Simulator: tap "I know this", then undo → the word is back in practice at its old level
+- [ ] [Story 5] Simulator: tap "I know this", then undo → undo takes 1 tap and the word is back in practice at its old level
+- [ ] [Story 2] Unit: a word with several readings → the reveal shows every reading
+- [ ] [Story 1] Unit: words overdue by weeks → most overdue first, nothing reset
 - [ ] [Story 5] Unit: the simulated month stays under 3× the new-word limit
 - [ ] [Story 6] Simulator: turn off all but one kind → the last control is disabled and says why
 - [ ] [Story 7] Unit: a routine session ignores the preferences and the dictionary fill records nothing

@@ -17,6 +17,10 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Card kinds: read (recall the meaning in the user's own passage), write the reading, choose the
   meaning.
 - Practice preferences are chosen in first-run setup and can be changed in settings.
+- Familiarity follows the run of consecutive right answers, not the scheduler's memory estimate.
+- The practice day rolls over at local midnight.
+- "I know this" can be undone for the rest of the session.
+- When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -29,8 +33,9 @@ under **Open**.
 - Practice is one tap from the main screen and shows how many words are due.
 - A session asks up to the chosen number of cards: due words first, most overdue first, then new
   words.
-- At most the chosen number of new words enter practice per day (the day rolls over at local
-  midnight); a word is new until its first answer. New words enter most-seen first, then by oldest first sighting.
+- At most the chosen number of new words enter practice per day; the day rolls over at local
+  midnight, and a word is new until its first answer.
+- New words enter most-seen first, then by oldest first sighting.
 - Words at familiarity 5 (Fully familiar) are never asked.
 - When nothing is due and today's new-word limit is used up, the practice screen says nothing is due
   and when the next word is, and offers "Learn more new words": a session of new words beyond the
@@ -85,16 +90,20 @@ under **Open**.
   targeting 90% recall.
 - A right answer pushes the next due time later; a wrong one shortens the interval.
 - Familiarity 1–4 follows the word's run of consecutive right answers: 0–1 is 1, 2 is 2, 3–4 is 3,
-  5 or more is 4. A wrong answer ends the run (it starts again from 0).
+  5 or more is 4.
+- A wrong answer ends the run; it starts again from 0.
 - Setting familiarity by hand resets the word's run and schedule to the start of that level (1: run
   of 0, 2: 2, 3: 3, 4: 5); setting 5 removes it from practice.
-- Every card offers "I know this", which sets familiarity 5 without grading. Undo is offered right
-  after, until the session ends, and restores the word's previous familiarity and schedule.
-- Each answer is recorded with its time, card kind and result. The repeat of a word answered wrong
-  is recorded but doesn't change its run or next due time.
+- Every card offers "I know this", which sets familiarity 5 without grading; it is not counted as
+  an answer in the session summary, but the word counts as practised today and as changed.
+- Undo is offered right after "I know this", until the session ends, and restores the word's
+  previous familiarity and schedule.
+- Each answer is recorded with its time, card kind and result.
+- The repeat of a word answered wrong is recorded but doesn't change its run or next due time.
 - Targets:
   - A simulated month of answers right 80% of the time keeps due words per day under 3× the
     new-word limit (yes/no).
+  - Undoing "I know this" takes 1 tap.
 
 ### Story 6: Choose how I practise when I set up the app (P2) · Not met
 

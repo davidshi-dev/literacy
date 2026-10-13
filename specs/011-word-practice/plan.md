@@ -50,11 +50,12 @@ next due time and the last five answers.
 ## Layout
 
 - `Packages/LiteracyKit/Sources/LiteracyKit/Practice/`: `Scheduler.swift`, `PracticeSession.swift`,
-  `SessionConfiguration.swift`, `Card.swift`, `CardBuilder.swift`, `PracticePreferences.swift`.
+  `SessionConfiguration.swift`, `Card.swift`, `CardBuilder.swift`, `PracticePreferences.swift`,
+  `PracticeSummary.swift`; `Support/Clock.swift` (new: the kit has no clock yet).
 - `Vocabulary/VocabModels.swift`: `SchemaV4` (see `data-model.md`), lightweight migration from V3.
 - `Vocabulary/StoreWorker.swift`, `VocabularyStore+Practice.swift`: the practice queries and writes.
 - `Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`: `checkReading`, `commonWords`.
-- `App/Practice/`: `PracticeView`, `PracticeCardView`, `PracticeSummaryView`,
+- `App/Practice/`: `PracticeView`, `PracticeCardView`, `ReadCardView`, `WriteReadingCardView`, `ChooseMeaningCardView`, `PracticeSummaryView`,
   `PracticePreferencesView`; a bottom-bar button; a step in `App/Setup/SetupView.swift`.
 - `App/ToLearn/EntryDetailView.swift`: next due and last answers.
 - Tests: `Packages/LiteracyKit/Tests/LiteracyKitTests/Practice/`; `UITests/PracticeFlowsUITests.swift`.
