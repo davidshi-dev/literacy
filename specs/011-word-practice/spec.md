@@ -125,6 +125,8 @@ under **Open**.
 - To Learn list empty, or every word fully familiar → practice says there is nothing to practise
   and how words are collected; no session starts.
 - A word whose sightings are all typed → the read card uses the inserted text as its passage.
+- A word whose passage is no longer available → the read card shows the word alone, with no
+  passage, and works the same way.
 - Fewer than four words in the list → choose-meaning fills choices from the dictionary.
 - A word with several readings → reveals show every reading; any one is accepted when writing it.
 - A learning language with no reading aid → write-the-reading is not offered.
