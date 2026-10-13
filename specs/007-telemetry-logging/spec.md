@@ -90,7 +90,7 @@ The owner reads captures and errors from a computer, with the phone untouched.
 - Sending is idempotent: every telemetry entry and report has a stable id, and one sent twice arrives
   once.
 - Unsent telemetry is never evicted; the storage cap counts and evicts only entries the server has
-  confirmed.
+  confirmed. A build with no server set up sends nothing and keeps the usual cap on all telemetry.
 - The server accepts a request only if it carries a valid install key; any other request is rejected
   and nothing is stored.
 - Each install has a random id created on first launch and sent with everything; no account, name or

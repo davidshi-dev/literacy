@@ -41,8 +41,8 @@ saves; if a capture is showing, its views and its text go with the report.
 - The capture's text is every recognized passage's text and translation, marked kept or rejected,
   with each kept passage's word breakdown: every word with its reading aid and definition. A passage
   still without a translation is included without one.
-- An in-app list reads and deletes reports, and edits those not yet sent, each marked waiting or
-  sent.
+- An in-app list reads and deletes reports, and edits those not yet sent, each marked waiting, sent
+  or failed.
 - Targets: filing takes under 30 s; a report filed with a capture showing carries all three
   attachments with nothing typed and the form lists them before saving.
 
@@ -69,6 +69,8 @@ repository.
   sends.
 - Unsent reports are never evicted to make room. After confirmed receipt, a report's images, capture
   text and telemetry are removed from the phone; its kind, description and date stay, marked sent.
+- A report the server rejects is marked failed in the list with the server's reason, recorded as a
+  telemetry error, and not sent again until the owner retries or edits it.
 - The server confirms a report once it holds it durably, then opens its issue within 5 minutes,
   retrying until it succeeds; a retry never opens a second issue.
 - Each report becomes exactly one issue in the project's private repository, titled from its kind
@@ -105,15 +107,14 @@ receipt and issue, and every target above are not built.
 - Empty description → Save disabled.
 - A report is edited after it was sent → not allowed; file a new one.
 - A report is deleted in the app before it is sent → it is never sent; after → the issue stays.
-- A report is too large for the server → it stays on the phone, marked waiting, and the failure is a
-  telemetry error entry.
+- A report is too large for the server → it is rejected and marked failed (Story 3).
 - The repository host is down → the server keeps the report and opens the issue later.
 
 ## Key Entities
 
 - **Report**: id, created date, kind, description, expected result?, screen, app version,
   telemetry snapshot, translated image?, original image?, captured passages?, delivery state
-  (waiting / sent).
+  (waiting / sent / failed, with the server's reason).
 
 ## Assumptions
 
@@ -122,6 +123,7 @@ receipt and issue, and every target above are not built.
 - Report images are kept on the server as long as their issue; no report data is deleted there
   automatically.
 - Until delivery is built, the wired pull is the only route; the pull tool is removed once it is.
+- A build with no server set up sends nothing: reports stay on the phone, waiting.
 - The report list is available in every build.
 
 ## Platform Notes (iOS)

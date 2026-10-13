@@ -31,7 +31,9 @@ specific to reports.
   `applyPulledManifest` calls the same `markSent`, so there is one way to finish a report.
   `pulled` becomes `sent`; a stored `pulled: true` decodes as sent, so no migration step.
   Saving or editing a waiting report cancels any upload in flight for it and enqueues the new
-  version. Unsent reports are never trimmed.
+  version. Unsent reports are never trimmed. A 400 or 413 marks the report failed with the server's reason
+  and records a telemetry error; it waits for Retry or an edit. Deleting a report cancels its upload.
+  With no server in the build nothing is sent.
 - **Screens.** The Reports list marks each report Waiting or Sent; the form's note says the
   attachments stay on the phone until the report is sent. Nothing else changes.
 - **On the server.** `POST /v1/reports` stores `reports/<id>/report.json` and the images in R2 and

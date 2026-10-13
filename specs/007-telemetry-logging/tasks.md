@@ -39,7 +39,7 @@ reports on top. LiteracyKit code test-first.
 
 *Foundational: on the phone*
 
-- [ ] Failing tests in `TelemetryStoreTests`: `markSent(ids)` moves `<id>.<kind>.json` into `Sent/`; `unsent()` lists only top-level files, oldest first by `createdAt`, skipping events `inProgress` in `currentSession`; `recent(_:)` reads both folders; `maintain` trims `Sent/` only and never removes an unsent file even past the cap (R6).
+- [ ] Failing tests in `TelemetryStoreTests`: `markSent(ids)` moves `<id>.<kind>.json` into `Sent/`; `unsent()` lists only top-level files, oldest first by `createdAt`, skipping events `inProgress` in `currentSession`; `recent(_:)` reads both folders; `maintain` trims `Sent/` only and never removes an unsent file even past the cap (R6); with no server set up (`nil` config) `maintain` caps all files as today.
 - [ ] Implement those tests in `Packages/LiteracyKit/Sources/LiteracyKit/Telemetry/TelemetryStore.swift`.
 - [ ] [P] Failing tests, then `Delivery/InstallIdentity.swift`: the id is a UUID created on first read and stable after (stored in a `UserDefaults` passed in; the app passes the App Group suite); key and URL are read from a bundle info dictionary; empty key or URL → `nil` config.
 - [ ] Failing `DeliveryQueueTests` with `Support/FakeTransport`: `pending()` returns telemetry batches of ≤ 100 entries from every store given (app and group), oldest first; `confirm(batch)` calls `markSent` on the right store; a failed send changes nothing; a batch already in flight (per the transport's `inFlight()` ids) is not returned; a `nil` config returns nothing.

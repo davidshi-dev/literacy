@@ -19,6 +19,8 @@ and written by `FeedbackStore`.
 `TelemetrySnapshotEntry` is a small Codable projection of a telemetry event or error, not the full
 types, so a report stays readable if the telemetry schema changes.
 
+`failed` holds the server's reason when it rejected the report; cleared by a retry or an edit.
+
 `pulled` is `sent`: set once the server confirms receipt (or the wired pull copied it); the images,
 `passages` and `telemetry` are then removed and `kind`, `description` and `createdAt` kept. A stored
 `pulled` key decodes as `sent`.
@@ -33,7 +35,9 @@ types, so a report stays readable if the telemetry schema changes.
 | `original` | `<id>.png`, when present |
 | `translated` | `<id>-translated.png`, when present |
 
-200 once stored (or already stored). Any other status: the phone resends.
+200 once stored (or already stored). 400 or 413 with `{"error": "<reason>"}`: rejected, the report
+is marked `failed` with that reason and not resent until retried or edited. 401, 5xx or no reply: the
+phone resends.
 
 ## Server storage
 
