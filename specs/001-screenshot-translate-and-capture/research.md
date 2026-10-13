@@ -102,20 +102,20 @@ The numbers bound what the app adds; the phone's are advisory.
 | Cold capture, all 14 translated | under 8 s (asserted) | < 8 s | Met |
 | Collection after the view appears (14 passages; 70 passages with 10,000 words stored) | under 2 s; under 1 s (asserted) | ≤ 2 s; ≤ 1 s | Met |
 | View time with and without collection | within 100 ms (asserted) | ≤ 100 ms | Met |
-| Repeat of a screen: passages asked of the engine | 2–3 of 14 | 0 | **Not met**, see below |
-| Repeat: all translated after the view | 776 ms in the one failing output (the second read took 1.15 s) | ≤ stand-in latency + 0.3 s | **Not met**, see below |
+| Repeat of a screen: passages asked of the engine | 0 of 14 (asserted) | 0 | Met |
+| Repeat: all translated after the view | under 1 s (asserted); under 0.3 s in most runs, 360 ms in one under load | ≤ stand-in latency + 0.3 s | Partly met |
 | Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
 | Longest main-thread stall, 70-passage capture, 10,000 words stored | 140–190 ms in three flow runs after the store work left the main thread (108–151 before; once under 100); a Time Profiler run shows no CPU burst over 41 ms in any 150 ms window, the rest being CoreAnimation's commit of a large picture in the simulator | ≤ 100 ms | **Not met** on the simulator; unmeasured on the phone |
-| 10,000-word list, search | no stall over 100 ms (asserted); under 0.6 s from the last keystroke in most runs, once 1.1 s on a loaded simulator (was 0.5–1.1 s with the match on the main thread) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Partly met |
+| 10,000-word list, search | in isolation: no stall over 100 ms and under 0.6 s from the last keystroke (eleven of twelve runs); after the other scale flows: 430–620 ms stalls in three of four (was 0.5–1.1 s with the match on the main thread) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Partly met |
 | 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
 | Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
 
 **Repeat captures.** The second read runs after the first render and replaces a passage's text when it reads
-better, and what is stored is the corrected text. A repeat's first read finds nothing stored for those passages,
-asks the engine to translate them, and only then does the second read correct them again. So a repeat is not
-free: 2–3 passages in 14 on a drawn screen, later by the length of the second read. Options for the owner: look
-up a stored translation by the first read's text as well as the corrected text (a second stored text per
-sighting), or hold the translation of a passage the second read is about to correct (delays the first translation).
+better, and what is stored is the corrected text. A repeat's first read gives the uncorrected text again, which
+found nothing stored, so the engine was asked for 2–3 of 14 passages. The correction is now remembered
+(`ReadCorrections`, a bounded map of first read → corrected text in a small file beside the store, so the store's
+schema is untouched), and the stored-translation lookup tries the corrected text for a first read it knows.
+The repeat asks the engine for nothing.
 
 **Search.** The list used to fetch every entry on the main actor and match the query there, because the match
 needs the decoded readings. The fetch, the match and each row's decoded reading now run on the store's background

@@ -51,6 +51,7 @@ public final class VocabularyStore {
     static let schema = Schema(versionedSchema: SchemaV3.self)
 
     let worker: StoreWorker
+    let corrections: ReadCorrections
 
     /// Runs `work` on the store worker from a detached task. The worker's executor runs a job on the thread that
     /// enqueues it, so awaiting the worker straight from the main actor would run the fetches on the main thread.
@@ -63,6 +64,8 @@ public final class VocabularyStore {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)
+        corrections = ReadCorrections(url: configuration.isStoredInMemoryOnly ? nil
+            : configuration.url.deletingLastPathComponent().appending(path: "ReadCorrections.json"))
         if !configuration.isStoredInMemoryOnly { Self.ensureTextIndex(at: configuration.url) }
     }
 
@@ -178,7 +181,23 @@ public final class VocabularyStore {
     /// texts with no stored translation are absent.
     public func translations(forPassages texts: [String], language: String = defaultLanguage,
                              native: String = defaultNative) async throws -> [String: String] {
-        try await offMain { try await $0.translations(forPassages: texts, language: language, native: native) }
+        // A passage the second read corrected is stored under the corrected text; its first read maps to it.
+        let corrected = Dictionary(texts.compactMap { text in corrections.corrected(text).map { (text, $0) } },
+                                   uniquingKeysWith: { first, _ in first })
+        let wanted = Array(Set(texts).union(corrected.values))
+        let found = try await offMain { try await $0.translations(forPassages: wanted, language: language, native: native) }
+        var result = found.filter { texts.contains($0.key) }
+        for (text, fixed) in corrected where result[text] == nil {
+            if let translation = found[fixed] { result[text] = translation }
+        }
+        return result
+    }
+
+    /// The second read changed a passage's text from `first` to `corrected`: a later first read of `first` finds
+    /// the stored translation of `corrected`.
+    public func recordReadCorrection(first: String, corrected: String) {
+        let corrections = corrections
+        Task.detached(priority: .utility) { corrections.record(first: first, corrected: corrected) }
     }
 
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {

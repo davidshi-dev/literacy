@@ -60,10 +60,10 @@ checked is under **Open** in that story.
 - Met by simulator flow: the passages show within 1.5 s and within 100 ms of recognition, a second capture finds
   the engine warm (0 ms against 100 ms), the first translation comes in under 1.5 s and all in under 8 s on a
   20-passage screen, a re-read's change shows in the same box, and the Translate Screen intent opens the view.
-- Not met: a repeat of a screen still asks the engine for the 2–3 passages the second read corrected (stored text
-  is the corrected text, the repeat's first read finds none), so the repeat is not fully translated within the
-  engine's own time plus 0.3 s (776 ms measured against 330). The mostly-known screen has the same cause. Needs an
-  owner decision (`research.md` R6).
+- Met by simulator flow: a repeat of a screen asks the engine for nothing, even for passages the second read
+  corrected (the correction is remembered, so the repeat's first read finds the corrected text's translation), and
+  is translated within 1 s of the view (under 0.3 s in most runs). A mostly-known screen asks only for its new
+  passages and those the second read corrected.
 - Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
 - Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
 

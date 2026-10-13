@@ -344,7 +344,10 @@ public final class CaptureSession {
         }
         for passage in passages where previous[passage.id] != passage {
             staged[passage.id] = passage
-            if let old = previous[passage.id], old.text != passage.text { applyCorrection(passage) }
+            if let old = previous[passage.id], old.text != passage.text {
+                store.recordReadCorrection(first: old.text, corrected: passage.text)
+                applyCorrection(passage)
+            }
         }
         scheduleRedraw()
     }
