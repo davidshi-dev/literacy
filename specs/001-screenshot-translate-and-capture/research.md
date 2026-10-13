@@ -105,8 +105,8 @@ The numbers bound what the app adds; the phone's are advisory.
 | Repeat of a screen: passages asked of the engine | 2–3 of 14 | 0 | **Not met**, see below |
 | Repeat: all translated after the view | 776 ms in the one failing output (the second read took 1.15 s) | ≤ stand-in latency + 0.3 s | **Not met**, see below |
 | Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
-| Longest main-thread stall, 70-passage capture, 10,000 words stored | 116 ms (first frame) | ≤ 100 ms | **Not met** (debug build) |
-| 10,000-word list, search | under 0.6 s from the last keystroke including the 0.2 s typing pause, no stall over 100 ms (asserted; was 0.5–1.1 s before the match moved to the store's background actor) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Met |
+| Longest main-thread stall, 70-passage capture, 10,000 words stored | 108–151 ms over six runs, once under 100 (first frame); revealing the boxes a dozen a frame did not change it | ≤ 100 ms | **Not met** (debug build; needs a profile) |
+| 10,000-word list, search | no stall over 100 ms (asserted); under 0.6 s from the last keystroke in most runs, once 1.1 s on a loaded simulator (was 0.5–1.1 s with the match on the main thread) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Partly met |
 | 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
 | Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
 
