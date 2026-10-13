@@ -1,0 +1,314 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// One practice session (011-word-practice): chooses the cards, takes the answers, saves each at once and
+/// reports what the screen should show. Screens and routines render its state and call its actions.
+@MainActor
+@Observable
+public final class PracticeSession {
+    public enum State: Equatable, Sendable {
+        case loading
+        case asking
+        case finished
+        /// The list has nothing due, nothing new and nothing to fill with.
+        case nothingToPractise
+    }
+
+    /// What answering a card showed: for write and choose cards, the feedback before moving on.
+    public struct Result: Equatable, Sendable {
+        public let correct: Bool
+        /// Write cards: syllables of the right reading that were not typed right.
+        public let wrongSyllables: [Int]
+        public let right: String?
+    }
+
+    public private(set) var state = State.loading
+    public private(set) var card: Card?
+    /// Read cards: the card has been revealed and awaits its grade.
+    public private(set) var isRevealed = false
+    public private(set) var result: Result?
+    public private(set) var answers: [GivenAnswer] = []
+    /// A word set to fully familiar that `undoKnown()` can bring back.
+    public private(set) var canUndoKnown = false
+    /// Cards asked so far and the number planned (repeats of wrong words are added as they happen).
+    public private(set) var asked = 0
+    public private(set) var planned = 0
+
+    private let configuration: SessionConfiguration
+    private let store: VocabularyStore
+    private let language: any LearningLanguage
+    private let native: String
+    private let clock: any WallClock
+    private let shuffle: @Sendable ([String]) -> [String]
+
+    private var pending: [PracticeWord] = []
+    private var repeats: [(word: PracticeWord, kind: CardKind)] = []
+    private var cursor = 0
+    /// Words brought back by undo, asked before the rest.
+    private var front: [PracticeWord] = []
+    private var familiarities: [PersistentIdentifier: Familiarity] = [:]
+    private var originals: [PersistentIdentifier: (text: String, familiarity: Familiarity)] = [:]
+    private var lastKnown: (word: PracticeWord, snapshot: MemorySnapshot)?
+    private var prefetched: Task<Card?, Never>?
+    private var nextKindIndex = 0
+
+    public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
+                native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+        self.configuration = configuration
+        self.store = store
+        self.language = language
+        self.native = native
+        self.clock = clock
+        self.shuffle = shuffle
+    }
+
+    // MARK: Starting
+
+    /// Chooses the words and shows the first card. The store work runs on its worker, off the main actor.
+    public func start() async {
+        guard state == .loading else { return }
+        let words = (try? await chooseWords()) ?? []
+        guard !words.isEmpty else {
+            state = .nothingToPractise
+            return
+        }
+        for word in words {
+            guard let id = word.entryID else { continue }
+            familiarities[id] = word.familiarity
+            originals[id] = (word.text, word.familiarity)
+        }
+        pending = words
+        planned = words.count
+        await showNext()
+    }
+
+    private func chooseWords() async throws -> [PracticeWord] {
+        let id = language.id
+        var words: [PracticeWord]
+        switch configuration.order {
+        case .mostDue:
+            let counts = try await store.practiceCounts(language: id, native: native, newPerDay: configuration.newPerDay, clock: clock)
+            words = try await store.dueWords(language: id, native: native, limit: configuration.length, now: clock.now)
+            let room = configuration.length - words.count
+            let newLimit = configuration.beyondDailyLimit ? room : min(counts.newLeftToday, room)
+            if newLimit > 0 { words += try await store.newWords(language: id, native: native, limit: newLimit) }
+        case .bestKnownFirst:
+            words = try await store.bestKnownWords(language: id, native: native, limit: configuration.length)
+        }
+        let missing = configuration.length - words.count
+        if missing > 0, configuration.fillFromCommonWords {
+            let taken = Set(words.map(\.text))
+            words += language.commonWords(limit: missing, excluding: taken)
+                .map { PracticeWord(entryID: nil, text: $0.text, readings: $0.readings) }
+        }
+        return words
+    }
+
+    // MARK: Answering
+
+    /// Read cards: shows the answer side.
+    public func reveal() {
+        guard card?.kind == .read, result == nil else { return }
+        isRevealed = true
+    }
+
+    /// Read cards: the user's own grade after revealing.
+    public func grade(knew: Bool) async {
+        guard let card, card.kind == .read, isRevealed, result == nil else { return }
+        await finish(card, correct: knew, wrongSyllables: [], right: nil)
+    }
+
+    /// Write cards: checks `typed` against the word's readings.
+    public func submit(reading typed: String) async {
+        guard let card, card.kind == .writeReading, result == nil else { return }
+        let check = language.checkReading(typed, readings: card.word.readings)
+        await finish(card, correct: check?.isRight ?? false, wrongSyllables: check?.wrongSyllables ?? [],
+                     right: check?.reading?.pinyin ?? card.word.readings.first?.pinyin)
+    }
+
+    /// Write cards: the user can't type it; a wrong answer that shows the reading.
+    public func dontKnow() async {
+        guard let card, card.kind == .writeReading, result == nil else { return }
+        await finish(card, correct: false, wrongSyllables: [], right: card.word.readings.first?.pinyin)
+    }
+
+    /// Choose-meaning cards: the meaning the user tapped.
+    public func choose(_ meaning: String) async {
+        guard let card, card.kind == .chooseMeaning, result == nil else { return }
+        await finish(card, correct: meaning == card.rightChoice, wrongSyllables: [], right: card.rightChoice)
+    }
+
+    private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?) async {
+        let at = clock.now
+        let given = GivenAnswer(card: card, correct: correct, at: at)
+        answers.append(given)
+        result = Result(correct: correct, wrongSyllables: wrongSyllables, right: right)
+        if let id = card.word.entryID {
+            let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
+                                            updatesMemory: !card.isRepeat)
+            if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
+        }
+        if !correct, !card.isRepeat { repeats.append((card.word, card.kind)) }
+    }
+
+    /// Moves on from an answered card to the next one, or ends the session after the last.
+    public func advance() async {
+        guard result != nil else { return }
+        await showNext()
+    }
+
+    // MARK: Know this
+
+    /// "I know this": the word is set to fully familiar without grading, and the next card is shown.
+    public func knowThis() async {
+        guard let card, let id = card.word.entryID, result == nil,
+              let snapshot = try? await store.markKnown(card.word, at: clock.now) else { return }
+        familiarities[id] = .fullyFamiliar
+        lastKnown = (card.word, snapshot)
+        canUndoKnown = true
+        repeats.removeAll { $0.word.entryID == id }
+        await showNext()
+    }
+
+    /// Brings back the word last set to known, and asks it again next.
+    public func undoKnown() async {
+        guard let (word, snapshot) = lastKnown, canUndoKnown else { return }
+        guard (try? await store.restore(snapshot)) != nil else { return }
+        lastKnown = nil
+        canUndoKnown = false
+        familiarities[snapshot.entryID] = snapshot.familiarity
+        // The card on screen waits its turn again behind the word that came back.
+        if let card, result == nil { front.append(card.word) }
+        front.append(word)
+        await showNext()
+    }
+
+    // MARK: Ending
+
+    /// The user leaves. Every answer is already saved.
+    public func leave() {
+        prefetched?.cancel()
+        prefetched = nil
+        card = nil
+        state = .finished
+        canUndoKnown = false
+    }
+
+    public var summary: PracticeSummary {
+        let changes = originals.compactMap { id, original -> PracticeSummary.Change? in
+            guard let now = familiarities[id], now != original.familiarity else { return nil }
+            return PracticeSummary.Change(text: original.text, before: original.familiarity, after: now)
+        }.sorted { $0.text < $1.text }
+        return PracticeSummary(answered: answers.count, right: answers.filter(\.correct).count, changes: changes)
+    }
+
+    // MARK: Cards
+
+    private func showNext() async {
+        result = nil
+        isRevealed = false
+        if let word = front.popLast(), let ready = await build(word, kind: nil, isRepeat: false) {
+            present(ready)
+            return
+        }
+        if let ready = await takePrefetched() {
+            present(ready)
+            return
+        }
+        card = nil
+        state = .finished
+    }
+
+    private func present(_ next: Card) {
+        card = next
+        state = .asking
+        asked += 1
+        if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
+    }
+
+    private func takePrefetched() async -> Card? {
+        if let task = prefetched {
+            prefetched = nil
+            if let built = await task.value { return built }
+        }
+        return await buildNext()
+    }
+
+    /// The next card: the main words in order, then the repeats of wrong ones; words that were deleted or set by
+    /// hand since the session began are skipped.
+    private func buildNext() async -> Card? {
+        while true {
+            let word: PracticeWord
+            var kind: CardKind?
+            var isRepeat = false
+            if cursor < pending.count {
+                word = pending[cursor]
+                cursor += 1
+            } else if !repeats.isEmpty {
+                let again = repeats.removeFirst()
+                word = again.word
+                kind = again.kind
+                isRepeat = true
+                planned += 1
+            } else {
+                return nil
+            }
+            if let id = word.entryID {
+                guard let stored = try? await store.word(id: id), stored.familiarity == familiarities[id] else { continue }
+                if stored.familiarity == .fullyFamiliar { continue }
+            }
+            if let built = await build(word, kind: kind, isRepeat: isRepeat) { return built }
+        }
+    }
+
+    private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool) async -> Card? {
+        let kind = requested ?? nextKind(for: word)
+        switch kind {
+        case .read:
+            let passage = await store.passage(for: word)
+            return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
+        case .writeReading:
+            return Card(kind: .writeReading, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
+        case .chooseMeaning:
+            guard let right = word.readings.first?.definitions.first else {
+                return Card(kind: .read, word: word, passage: await store.passage(for: word), choices: [],
+                            rightChoice: nil, isRepeat: isRepeat)
+            }
+            let wrong = await wrongMeanings(for: word, right: right)
+            return Card(kind: .chooseMeaning, word: word, passage: nil, choices: shuffle(wrong + [right]),
+                        rightChoice: right, isRepeat: isRepeat)
+        }
+    }
+
+    /// The next enabled kind in rotation that this word can be asked as.
+    private func nextKind(for word: PracticeWord) -> CardKind {
+        let kinds = configuration.kinds.isEmpty ? [.read] : configuration.kinds
+        for offset in 0..<kinds.count {
+            let kind = kinds[(nextKindIndex + offset) % kinds.count]
+            if kind == .writeReading, word.readings.isEmpty || language.checkReading("", readings: word.readings) == nil { continue }
+            nextKindIndex = (nextKindIndex + offset + 1) % kinds.count
+            return kind
+        }
+        return .read
+    }
+
+    /// Other words' meanings from the list first, then the dictionary's common words; never the right one.
+    private func wrongMeanings(for word: PracticeWord, right: String) async -> [String] {
+        let wanted = max(1, configuration.meanings - 1)
+        var meanings: [String] = []
+        func add(_ candidates: [String]) {
+            for candidate in candidates where candidate != right && !meanings.contains(candidate) && meanings.count < wanted {
+                meanings.append(candidate)
+            }
+        }
+        let pool = (try? await store.meaningPool(language: language.id, native: native, excluding: word.entryID, limit: 40)) ?? []
+        add(shuffle(pool))
+        if meanings.count < wanted {
+            let common = language.commonWords(limit: 40, excluding: [word.text])
+            add(shuffle(common.compactMap { $0.readings.first?.definitions.first }))
+        }
+        return meanings
+    }
+}
