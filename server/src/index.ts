@@ -1,5 +1,6 @@
 import { authenticateInstall } from "./auth";
 import { errorResponse } from "./http";
+import { handleTelemetry } from "./telemetry";
 import type { InstallLimits } from "./limits";
 
 export { InstallLimits } from "./limits";
@@ -25,9 +26,7 @@ const routes: Route[] = [
   {
     method: "POST",
     path: "/v1/telemetry",
-    async handle() {
-      return errorResponse(501, "not implemented");
-    },
+    handle: handleTelemetry,
   },
 ];
 

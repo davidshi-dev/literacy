@@ -54,8 +54,8 @@ reports on top. LiteracyKit code test-first.
 
 *Story 4: telemetry*
 
-- [ ] [Story 4] Failing tests in `server/test/telemetry.test.ts`: a batch is stored as `telemetry/<kind>/<id>.json` with metadata `installID`, `receivedAt`, and one data point per new entry (index install id; blobs and doubles as in research R10); posting the same batch again stores and counts nothing new, both reply 200 `{"stored": n}`; more than 100 entries → 413; a malformed entry → 400 and nothing stored.
-- [ ] [Story 4] Implement them in `server/src/telemetry.ts`: `head` before `put`, data point only for new keys.
+- [x] [Story 4] Failing tests in `server/test/telemetry.test.ts`: a batch is stored as `telemetry/<kind>/<id>.json` with metadata `installID`, `receivedAt`, and one data point per new entry (index install id; blobs and doubles as in research R10); posting the same batch again stores and counts nothing new, both reply 200 `{"stored": n}`; more than 100 entries → 413; a malformed entry → 400 and nothing stored.
+- [x] [Story 4] Implement them in `server/src/telemetry.ts`: `head` before `put`, data point only for new keys.
 - [ ] [Story 4] App wiring: `AppServices` builds `InstallIdentity`, `BackgroundTransport` and one `DeliveryQueue` over `TelemetryStore.app` and `.group`; `LiteracyApp` calls `flush()` at launch and on each return to `.active`, and after a capture's event is final; an app delegate adaptor forwards `handleEventsForBackgroundURLSession` to the transport. No work on the main actor beyond starting the task.
 - [ ] [Story 4] `UITestProfile`: `-uitest-server recording` replaces the transport with one that writes each request to `Documents/UITestServer/` and replies 200; `-uitest-server offline` holds requests and never replies (the stand-in for the network the simulator can't drop).
 - [ ] [Story 4] `tools/pull_telemetry.sh` also reads `Sent/` and `Rejected/` (keep it working until delivery is built; no polish).
