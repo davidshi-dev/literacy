@@ -100,16 +100,21 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         let write = app.switches["Write the word's reading"]
         let choose = app.switches["Choose the word's meaning"]
         XCTAssertTrue(read.waitForExistence(timeout: 5))
-        write.tap()
-        choose.tap()
+        flip(write)
+        flip(choose)
         XCTAssertEqual(write.value as? String, "0", "Write is off")
         XCTAssertEqual(choose.value as? String, "0", "Choose is off")
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
         // Put them back for the next launch (the choices live in the shared defaults).
-        write.tap()
-        choose.tap()
+        flip(write)
+        flip(choose)
+    }
+
+    /// A form switch is turned by its control at the row's trailing edge; the middle of the row is its label.
+    private func flip(_ toggle: XCUIElement) {
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     }
 
     /// Looks: practice at the largest text size.
