@@ -51,16 +51,26 @@ public final class VocabularyStore {
     static let schema = Schema(versionedSchema: SchemaV4.self)
 
     let worker: StoreWorker
+    let corrections: ReadCorrections
+
+    /// Runs `work` on the store worker from a detached task. The worker's executor runs a job on the thread that
+    /// enqueues it, so awaiting the worker straight from the main actor would run the fetches on the main thread.
+    func offMain<T: Sendable>(_ work: @escaping @Sendable (StoreWorker) async throws -> T) async throws -> T {
+        let worker = worker
+        return try await Task.detached(priority: .userInitiated) { try await work(worker) }.value
+    }
 
     private init(_ configuration: ModelConfiguration) throws {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)
+        corrections = ReadCorrections(url: configuration.isStoredInMemoryOnly ? nil
+            : configuration.url.deletingLastPathComponent().appending(path: "ReadCorrections.json"))
         if !configuration.isStoredInMemoryOnly { Self.ensureIndexes(at: configuration.url) }
     }
 
     /// SwiftData's lightweight migration doesn't create an index that is new in a schema version, so a store
-    /// written before `Occasion.text` was indexed would never get it, nor one before `SchemaV4` the practice times..
+    /// written before `Occasion.text` was indexed would never get it, nor one before `SchemaV4` the practice times'.
     /// Created here under the name SwiftData gives it in a new store, so both kinds of store match. Idempotent,
     /// and a failure only costs speed: the index is an optimization.
     static func ensureIndexes(at url: URL) {
@@ -84,7 +94,7 @@ public final class VocabularyStore {
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
                         native: String) async throws -> CollectionSummary {
-        try await worker.collect(occasions, language: language, native: native)
+        try await offMain { try await $0.collect(occasions, language: language, native: native) }
     }
 
     /// Merge/split in the word sheet: this occasion's sightings move from `removing` to `adding`
@@ -93,34 +103,15 @@ public final class VocabularyStore {
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
                         reading: String? = nil, language: String = defaultLanguage,
                         native: String = defaultNative) throws {
-        guard let occasion = try occasion(id) else { return }
-        if let reading { occasion.reading = reading }
-        var unlinked: [VocabEntry] = []
-        for text in removing {
-            guard let entry = occasion.entries.first(where: { $0.text == text }) else { continue }
-            unlink(entry, occasion)
-            unlinked.append(entry)
-        }
-        for word in adding where !occasion.entries.contains(where: { $0.text == word.text }) {
-            let (entry, _) = try findOrCreate(word, language: language, native: native, at: occasion.capturedAt)
-            context.link(entry, occasion)
-        }
-        for entry in unlinked where entry.sightingCount == 0 {
-            context.delete(entry)
-        }
-        try context.save()
+        try context.correct(occasion: id, removing: removing, adding: adding, reading: reading, language: language,
+                            native: native)
     }
 
     /// A word report says this sighting was a picture, not text: it leaves every
     /// word it produced, words left with no sightings are removed, and the occasion
     /// and its crop are deleted. One save; an unknown occasion is a no-op.
     public func removeOccasion(_ id: UUID) throws {
-        guard let occasion = try occasion(id) else { return }
-        let entries = occasion.entries
-        for entry in entries { unlink(entry, occasion) }
-        for entry in entries where entry.sightingCount == 0 { context.delete(entry) }
-        context.delete(occasion)
-        try context.save()
+        try context.removeOccasion(id)
     }
 
     /// A word report corrects misread characters: the passage text becomes `text`
@@ -128,17 +119,22 @@ public final class VocabularyStore {
     /// A passage whose corrected text is already stored in this list is dropped instead.
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
-        guard let occasion = try occasion(id) else { return }
-        if text != occasion.text, try storedText(text, language: language, native: native) {
-            return try removeOccasion(id)
+        try context.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
+                                native: native)
+    }
+
+    /// `removeOccasion`, run on the store worker off the main actor: a capture's re-read corrects many passages.
+    public func removeOccasionInBackground(_ id: UUID) async throws {
+        try await offMain { try await $0.removeOccasion(id) }
+    }
+
+    /// `replaceText`, run on the store worker off the main actor.
+    public func replaceTextInBackground(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
+                                        language: String, native: String) async throws {
+        try await offMain {
+            try await $0.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
+                                     native: native)
         }
-        // The old text's translation no longer applies; the new one is saved when it arrives.
-        if text != occasion.text { occasion.translation = nil }
-        occasion.text = text
-        let new = Set(words.map(\.text))
-        let old = occasion.entries.map(\.text)
-        try correct(occasion: id, removing: old.filter { !new.contains($0) },
-                    adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
     }
 
     /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains.
@@ -164,8 +160,10 @@ public final class VocabularyStore {
     public func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
                           matching query: String? = nil, sort: EntrySort = .newest,
                           words: [String]? = nil) async throws -> [EntryListItem] {
-        try await worker.listItems(in: language, native: native, familiarity: familiarity, matching: query,
-                                   sort: sort, words: words)
+        try await offMain {
+            try await $0.listItems(in: language, native: native, familiarity: familiarity, matching: query, sort: sort,
+                                   words: words)
+        }
     }
 
     /// The stored words the list rows with these ids stand for, in one query; a word deleted since is absent.
@@ -188,7 +186,23 @@ public final class VocabularyStore {
     /// texts with no stored translation are absent.
     public func translations(forPassages texts: [String], language: String = defaultLanguage,
                              native: String = defaultNative) async throws -> [String: String] {
-        try await worker.translations(forPassages: texts, language: language, native: native)
+        // A passage the second read corrected is stored under the corrected text; its first read maps to it.
+        let corrected = Dictionary(texts.compactMap { text in corrections.corrected(text).map { (text, $0) } },
+                                   uniquingKeysWith: { first, _ in first })
+        let wanted = Array(Set(texts).union(corrected.values))
+        let found = try await offMain { try await $0.translations(forPassages: wanted, language: language, native: native) }
+        var result = found.filter { texts.contains($0.key) }
+        for (text, fixed) in corrected where result[text] == nil {
+            if let translation = found[fixed] { result[text] = translation }
+        }
+        return result
+    }
+
+    /// The second read changed a passage's text from `first` to `corrected`: a later first read of `first` finds
+    /// the stored translation of `corrected`.
+    public func recordReadCorrection(first: String, corrected: String) {
+        let corrections = corrections
+        Task.detached(priority: .utility) { corrections.record(first: first, corrected: corrected) }
     }
 
     /// Sets familiarity by hand; the word's practice run and schedule restart from that level.
@@ -221,34 +235,18 @@ public final class VocabularyStore {
         try context.storedTexts([text], language: language, native: native).contains(text)
     }
 
-    func occasion(_ id: UUID) throws -> Occasion? {
-        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return try context.fetch(descriptor).first
-    }
+    func occasion(_ id: UUID) throws -> Occasion? { try context.occasion(id) }
 
-    /// Existing entry for the word, or a new one inserted into the context.
     func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
                       familiarity: Familiarity = .unfamiliar) throws -> (VocabEntry, isNew: Bool) {
-        if let existing = try entry(for: word.text, language: language, native: native) { return (existing, false) }
-        let entry = VocabEntry(language: language, native: native, text: word.text, readings: word.readings,
-                               createdAt: date, familiarity: familiarity)
-        context.insert(entry)
-        return (entry, true)
+        try context.findOrCreate(word, language: language, native: native, at: date, familiarity: familiarity)
     }
 
-    func unlink(_ entry: VocabEntry, _ occasion: Occasion) {
-        entry.occasions.removeAll { $0.id == occasion.id }
-        entry.sightingCount -= 1
-    }
+    func unlink(_ entry: VocabEntry, _ occasion: Occasion) { context.unlink(entry, occasion) }
 
     public func entry(for text: String, language: String = defaultLanguage,
                       native: String = defaultNative) throws -> VocabEntry? {
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && $0.text == text
-        })
-        descriptor.fetchLimit = 1
-        return try context.fetch(descriptor).first
+        try context.wordEntry(for: text, language: language, native: native)
     }
 
     public func count() throws -> Int {

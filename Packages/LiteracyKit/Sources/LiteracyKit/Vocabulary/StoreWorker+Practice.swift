@@ -13,6 +13,7 @@ extension StoreWorker {
     }
 
     func practiceCounts(language: String, native: String, now: Date, dayStart: Date, newPerDay: Int) throws -> PracticeCounts {
+        noteThread()
         let context = ModelContext(modelContainer)
         let (farFuture, farPast) = (Date.distantFuture, Date.distantPast)
         let due = try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
@@ -36,6 +37,7 @@ extension StoreWorker {
     }
 
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {
+        noteThread()
         let context = ModelContext(modelContainer)
         let farFuture = Date.distantFuture
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
@@ -46,6 +48,7 @@ extension StoreWorker {
     }
 
     func newWords(language: String, native: String, limit: Int) throws -> [PracticeWord] {
+        noteThread()
         let context = ModelContext(modelContainer)
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.introducedAt == nil && $0.familiarityRaw != 5
@@ -56,6 +59,7 @@ extension StoreWorker {
 
     /// Words in practice, the best known (highest familiarity below 5) first.
     func bestKnownWords(language: String, native: String, limit: Int) throws -> [PracticeWord] {
+        noteThread()
         let context = ModelContext(modelContainer)
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5
@@ -65,11 +69,13 @@ extension StoreWorker {
     }
 
     func word(id: PersistentIdentifier) -> PracticeWord? {
+        noteThread()
         let context = ModelContext(modelContainer)
         return entry(id, in: context).map(PracticeWord.init)
     }
 
     func record(_ input: PracticeAnswerInput) throws -> AnswerOutcome {
+        noteThread()
         let context = ModelContext(modelContainer)
         guard let id = input.word.entryID, let entry = entry(id, in: context) else {
             throw PracticeError.wordGone
@@ -93,6 +99,7 @@ extension StoreWorker {
     }
 
     func markKnown(_ word: PracticeWord, at now: Date) throws -> MemorySnapshot {
+        noteThread()
         let context = ModelContext(modelContainer)
         guard let id = word.entryID, let entry = entry(id, in: context) else { throw PracticeError.wordGone }
         let snapshot = MemorySnapshot(entry)
@@ -102,6 +109,7 @@ extension StoreWorker {
     }
 
     func restore(_ snapshot: MemorySnapshot) throws {
+        noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(snapshot.entryID, in: context) else { throw PracticeError.wordGone }
         entry.memory = snapshot.memory
@@ -113,6 +121,7 @@ extension StoreWorker {
 
     /// The passage for a read card: the newest sighting with a translation, else the newest.
     func passage(for id: PersistentIdentifier) -> PracticePassage? {
+        noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
         let sightings = entry.occasions.sorted { $0.capturedAt > $1.capturedAt }
@@ -123,6 +132,7 @@ extension StoreWorker {
 
     /// First definitions of the list's most seen words other than `excluding`, for wrong choices.
     func meaningPool(language: String, native: String, excluding: PersistentIdentifier?, limit: Int) throws -> [String] {
+        noteThread()
         let context = ModelContext(modelContainer)
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native

@@ -103,6 +103,21 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["键盘与输入法"].waitForExistence(timeout: 10), "the passages are still there after it")
     }
 
+    /// A rejected outline that can't be translated says so and offers a retry; the other passages stay.
+    func test11_aFailedAcceptOfAnOutlineSaysSo() throws {
+        let app = launch(capture: try fixture(.outline), extra: ["-uitest-pictures", "first", "-uitest-fail-after", "2"])
+        let outline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Picture: '")).firstMatch
+        XCTAssertTrue(outline.waitForExistence(timeout: 20), "the first passage shows as an outline")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch
+            .waitForExistence(timeout: 10), "the other passages are translated")
+        outline.tap()
+        let message = app.staticTexts["Couldn't add that one"]
+        XCTAssertTrue(message.waitForExistence(timeout: 10), "a failed accept says so")
+        XCTAssertTrue(app.buttons["Retry"].exists, "and offers a retry")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch.exists,
+                      "the translated passages stay")
+    }
+
     /// A list that can't be opened shows the recovery screen; Retry opens it.
     func test07_anUnreadableListShowsRecoveryAndRetryOpensIt() throws {
         let app = launch(capture: nil, extra: ["-uitest-store", "unreadable"])
@@ -129,7 +144,11 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: try fixture(screen))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch
             .waitForExistence(timeout: 30))
-        let passages = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
+        // Translations arrive 30 ms apart: wait for all 30 before counting each once.
+        let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '"))
+        let deadline = Date().addingTimeInterval(10)
+        while all.count < 30, Date() < deadline { Thread.sleep(forTimeInterval: 0.2) }
+        let passages = all.allElementsBoundByIndex
         XCTAssertEqual(passages.count, 30, "each passage once")
         let tops = passages.map { $0.frame.minY }
         XCTAssertEqual(tops, tops.sorted(), "top to bottom")
@@ -157,6 +176,106 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         first.swipeRight()
         app.buttons["Know"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "the row is Know")
+    }
+
+    /// A store left by the previous schema is moved and migrated when the app opens: every word and sighting is there,
+    /// the list opens, and it is still the same after a relaunch.
+    func test14_aStoreFromTheEarlierSchemaOpensWithEveryWord() throws {
+        let app = launch(capture: nil, extra: ["-uitest-seed-from", "earlier"])
+        XCTAssertTrue(waitForCount(app, 7), "all 7 earlier words are listed")
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试3'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'passage 3'")).firstMatch
+            .waitForExistence(timeout: 10), "its sighting is there")
+        app.terminate()
+        let again = launch(capture: nil)
+        XCTAssertTrue(waitForCount(again, 7), "the migrated list is unchanged after a relaunch")
+    }
+
+    /// Whether `element` is gone within 5 s. (The list's title is not used here: while the search field is active the
+    /// bar can show the field instead of the title.)
+    private func disappears(_ element: XCUIElement) -> Bool {
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if !element.exists { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
+    }
+
+    /// Narrows the list to the seeded words, which earlier runs on this simulator may have left below others.
+    private func showSeededWords(_ app: XCUIApplication) {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 15), "the list has a search field")
+        search.tap()
+        search.typeText("测试")
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        if !word.waitForExistence(timeout: 5) {   // the first keystrokes after a cold launch are sometimes dropped
+            search.buttons["Clear text"].tap()
+            search.typeText("测试")
+        }
+        XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed")
+    }
+
+    /// A swipe to delete asks first, and a row whose level no longer matches the filter stays until the filter changes.
+    func test12_swipeToDeleteAsksAndAFilteredRowStays() throws {
+        let app = launch(capture: nil, extra: ["-uitest-seed", "5"])
+        showSeededWords(app)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let label = word.label
+        word.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'everywhere it was seen'")).firstMatch
+            .waitForExistence(timeout: 5), "the swipe asks before deleting")
+        // The confirmation is a popover: tapping outside it cancels.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2)).tap()
+        XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[label].exists, "dismissing it keeps the word")
+        XCTAssertTrue(app.buttons[label].exists, "and its row")
+        app.buttons[label].swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'everywhere it was seen'")).firstMatch
+            .waitForExistence(timeout: 5))
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(disappears(app.buttons[label]), "confirming deletes it")
+
+        // Under the Unfamiliar filter, setting a word to Know leaves its row in place.
+        app.searchFields.firstMatch.typeText("\n")   // submit: the keyboard goes, the search stays
+        app.segmentedControls.buttons["1"].firstMatch.tap()
+        let kept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 5))
+        let keptLabel = kept.label.components(separatedBy: ",").first ?? ""
+        kept.swipeRight()
+        app.buttons["Know"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", keptLabel + ",")).firstMatch
+            .waitForExistence(timeout: 5), "the row stays under the filter")
+    }
+
+    /// A word report filed from a word's detail leaves its sheet and the detail at once, and a word can be deleted right after.
+    func test13_aWordReportFromTheDetailThenDelete() throws {
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        showSeededWords(app)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let reported = word.label
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let report = app.buttons["Report a mistake"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10), "the detail has a report button")
+        report.tap()
+        XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5), "the report sheet opens")
+        // "Not text" is the default: the word's only sighting goes, so the word does, and the detail leaves with it.
+        app.buttons["Save"].tap()
+        XCTAssertTrue(disappears(app.buttons[reported]), "the report left the sheet and the detail at once; the word is gone")
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let deleted = next.label
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        app.buttons["Delete word"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(disappears(app.buttons[deleted]), "a word can be deleted right after a report")
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is

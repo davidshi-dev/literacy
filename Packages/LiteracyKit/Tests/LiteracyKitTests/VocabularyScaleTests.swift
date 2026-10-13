@@ -61,6 +61,18 @@ struct VocabularyScaleTests {
         #expect(stored < .milliseconds(50), "storedText took \(stored)")
     }
 
+    /// A `@ModelActor` runs a job on the thread that enqueues it, so the store must hop off the main actor itself.
+    @Test func everyWorkerCallRunsOffTheMainThread() async throws {
+        let store = try VocabularyStore.inMemory()
+        try await store.collect([Words.occasion([Words.weather], at: 1)])
+        _ = try await store.listItems(in: Words.chinese, native: "en", matching: "tian")
+        _ = try await store.translations(forPassages: ["x"], language: "zh-Hans", native: "en")
+        try await store.removeOccasionInBackground(UUID())
+        try await store.replaceTextInBackground(occasion: UUID(), with: "x", words: [], reading: nil,
+                                                language: "zh-Hans", native: "en")
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
+
     @Test func aStoreWrittenBeforeTheIndexOpensWithEveryEntryAndSighting() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "literacy-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }

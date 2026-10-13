@@ -27,6 +27,7 @@ struct PracticeScaleTests {
             slowest = max(slowest, ContinuousClock.now - before)
         }
         #expect(slowest < .milliseconds(300), "next card took \(slowest)")
+        #expect(await store.worker.mainThreadRuns == 0, "choosing cards ran store work on the main thread")
     }
 
     @Test func aMonthOfEightyPercentRightAnswersKeepsDueWordsUnderThreeTimesTheNewWordLimit() {

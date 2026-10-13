@@ -41,6 +41,8 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | Speech and its voices | `FakeSynthesizer`: voice `present` or `absent` | `-uitest-voice <present\|absent>` | capture flows; `SpeakerTests` |
 | A screenshot from the Action button | the image a flow draws, passed as `LITERACY_DEBUG_CAPTURE`; the intent itself is called in code | environment variable | capture flows |
 | First run | forgets that setup completed (every other flow starts with setup done) | `-uitest-fresh-setup` | capture flows |
+| A picture-like outline, which a clean drawn screen never produces | `FirstPassageRejected`: the first recognized passage is rejected as picture-like | `-uitest-pictures first` | behaviour flows |
+| An engine that works, then errors | `FakeTranslator` fails once it has been asked for n passages | `-uitest-fail-after <n>` | behaviour flows |
 | The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
@@ -125,7 +127,7 @@ recording fake in unit tests) chosen by `UITestProfile`, like the ones in the ta
 
 | Stand-in | Used by |
 |---|---|
-| `-uitest-seed-from <fixture>`: a store of an earlier schema | 001 (store migration); 002 (store move); 004 (store migration) |
+| `-uitest-seed-from earlier`: a store of the previous schema where the old app kept its own (built; `test14`) | 001 (store migration); 002 (store move); 004 (store migration) |
 | `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 (camera flows) |
 | `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 (Full Access step; secure field) |
 | The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 (translation in the keyboard) |

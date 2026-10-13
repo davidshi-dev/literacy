@@ -344,7 +344,10 @@ public final class CaptureSession {
         }
         for passage in passages where previous[passage.id] != passage {
             staged[passage.id] = passage
-            if let old = previous[passage.id], old.text != passage.text { applyCorrection(passage) }
+            if let old = previous[passage.id], old.text != passage.text {
+                store.recordReadCorrection(first: old.text, corrected: passage.text)
+                applyCorrection(passage)
+            }
         }
         scheduleRedraw()
     }
@@ -389,8 +392,8 @@ public final class CaptureSession {
                 var added: [NewOccasion] = []
                 if old.count == 1, fresh.count == 1 {
                     // One sentence before and after: the sighting stays and takes the new text.
-                    try store.replaceText(occasion: old[0].id, with: fresh[0].text, words: fresh[0].words,
-                                          reading: fresh[0].reading, language: language.id, native: native)
+                    try await store.replaceTextInBackground(occasion: old[0].id, with: fresh[0].text, words: fresh[0].words,
+                                                            reading: fresh[0].reading, language: language.id, native: native)
                     now = [Sentence(id: old[0].id, text: fresh[0].text, words: fresh[0].words)]
                 } else {
                     now = []
@@ -402,7 +405,7 @@ public final class CaptureSession {
                             now.append(Sentence(id: occasion.id, text: occasion.text, words: occasion.words))
                         }
                     }
-                    for gone in unused { try store.removeOccasion(gone.id) }
+                    for gone in unused { try await store.removeOccasionInBackground(gone.id) }
                     if !added.isEmpty { _ = try await store.collect(added, language: language, native: native) }
                 }
             } catch {

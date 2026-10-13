@@ -5,49 +5,51 @@ import SwiftData
 extension VocabularyStore {
     public func practiceCounts(language: String, native: String, newPerDay: Int,
                                clock: any WallClock) async throws -> PracticeCounts {
-        try await worker.practiceCounts(language: language, native: native, now: clock.now,
-                                        dayStart: clock.calendar.startOfDay(for: clock.now), newPerDay: newPerDay)
+        let now = clock.now, dayStart = clock.calendar.startOfDay(for: clock.now)
+        return try await offMain {
+            try await $0.practiceCounts(language: language, native: native, now: now, dayStart: dayStart, newPerDay: newPerDay)
+        }
     }
 
     public func dueWords(language: String, native: String, limit: Int, now: Date) async throws -> [PracticeWord] {
-        try await worker.dueWords(language: language, native: native, limit: limit, now: now)
+        try await offMain { try await $0.dueWords(language: language, native: native, limit: limit, now: now) }
     }
 
     public func newWords(language: String, native: String, limit: Int) async throws -> [PracticeWord] {
-        try await worker.newWords(language: language, native: native, limit: limit)
+        try await offMain { try await $0.newWords(language: language, native: native, limit: limit) }
     }
 
     public func bestKnownWords(language: String, native: String, limit: Int) async throws -> [PracticeWord] {
-        try await worker.bestKnownWords(language: language, native: native, limit: limit)
+        try await offMain { try await $0.bestKnownWords(language: language, native: native, limit: limit) }
     }
 
     /// The word as stored now; nil when it was deleted.
     public func word(id: PersistentIdentifier) async throws -> PracticeWord? {
-        await worker.word(id: id)
+        try await offMain { await $0.word(id: id) }
     }
 
     @discardableResult
     public func record(_ answer: PracticeAnswerInput) async throws -> AnswerOutcome {
-        try await worker.record(answer)
+        try await offMain { try await $0.record(answer) }
     }
 
     /// Sets the word to fully familiar (not asked again) and returns what it was, for `restore`.
     public func markKnown(_ word: PracticeWord, at now: Date) async throws -> MemorySnapshot {
-        try await worker.markKnown(word, at: now)
+        try await offMain { try await $0.markKnown(word, at: now) }
     }
 
     public func restore(_ snapshot: MemorySnapshot) async throws {
-        try await worker.restore(snapshot)
+        try await offMain { try await $0.restore(snapshot) }
     }
 
     public func passage(for word: PracticeWord) async -> PracticePassage? {
         guard let id = word.entryID else { return nil }
-        return await worker.passage(for: id)
+        return try? await offMain { await $0.passage(for: id) }
     }
 
     public func meaningPool(language: String, native: String, excluding: PersistentIdentifier?,
                             limit: Int) async throws -> [String] {
-        try await worker.meaningPool(language: language, native: native, excluding: excluding, limit: limit)
+        try await offMain { try await $0.meaningPool(language: language, native: native, excluding: excluding, limit: limit) }
     }
 
     /// A word's latest answers, newest first.

@@ -1,0 +1,82 @@
+import Foundation
+import SwiftData
+
+/// The edits a sighting's words and text go through, on whichever context runs them: the main one for the word
+/// sheet and reports, the store worker's for a capture's re-read, which corrects many passages.
+extension ModelContext {
+    func occasion(_ id: UUID) throws -> Occasion? {
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try fetch(descriptor).first
+    }
+
+    func wordEntry(for text: String, language: String, native: String) throws -> VocabEntry? {
+        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && $0.text == text
+        })
+        descriptor.fetchLimit = 1
+        return try fetch(descriptor).first
+    }
+
+    /// Existing entry for the word, or a new one inserted into the context.
+    func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
+                      familiarity: Familiarity = .unfamiliar) throws -> (VocabEntry, isNew: Bool) {
+        if let existing = try wordEntry(for: word.text, language: language, native: native) { return (existing, false) }
+        let entry = VocabEntry(language: language, native: native, text: word.text, readings: word.readings,
+                               createdAt: date, familiarity: familiarity)
+        insert(entry)
+        return (entry, true)
+    }
+
+    func unlink(_ entry: VocabEntry, _ occasion: Occasion) {
+        entry.occasions.removeAll { $0.id == occasion.id }
+        entry.sightingCount -= 1
+    }
+
+    /// See `VocabularyStore.correct`.
+    func correct(occasion id: UUID, removing: [String], adding: [WordToken], reading: String?, language: String,
+                 native: String) throws {
+        guard let occasion = try occasion(id) else { return }
+        if let reading { occasion.reading = reading }
+        var unlinked: [VocabEntry] = []
+        for text in removing {
+            guard let entry = occasion.entries.first(where: { $0.text == text }) else { continue }
+            unlink(entry, occasion)
+            unlinked.append(entry)
+        }
+        for word in adding where !occasion.entries.contains(where: { $0.text == word.text }) {
+            let (entry, _) = try findOrCreate(word, language: language, native: native, at: occasion.capturedAt)
+            link(entry, occasion)
+        }
+        for entry in unlinked where entry.sightingCount == 0 {
+            delete(entry)
+        }
+        try save()
+    }
+
+    /// See `VocabularyStore.removeOccasion`.
+    func removeOccasion(_ id: UUID) throws {
+        guard let occasion = try occasion(id) else { return }
+        let entries = occasion.entries
+        for entry in entries { unlink(entry, occasion) }
+        for entry in entries where entry.sightingCount == 0 { delete(entry) }
+        delete(occasion)
+        try save()
+    }
+
+    /// See `VocabularyStore.replaceText`.
+    func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
+                     native: String) throws {
+        guard let occasion = try occasion(id) else { return }
+        if text != occasion.text, try storedTexts([text], language: language, native: native).contains(text) {
+            return try removeOccasion(id)
+        }
+        // The old text's translation no longer applies; the new one is saved when it arrives.
+        if text != occasion.text { occasion.translation = nil }
+        occasion.text = text
+        let new = Set(words.map(\.text))
+        let old = occasion.entries.map(\.text)
+        try correct(occasion: id, removing: old.filter { !new.contains($0) },
+                    adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
+    }
+}
