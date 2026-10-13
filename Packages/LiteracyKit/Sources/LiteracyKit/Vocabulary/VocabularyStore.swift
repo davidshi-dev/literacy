@@ -48,7 +48,7 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, isStoredInMemoryOnly: true))
     }
 
-    static let schema = Schema(versionedSchema: SchemaV3.self)
+    static let schema = Schema(versionedSchema: SchemaV4.self)
 
     let worker: StoreWorker
 
@@ -56,19 +56,24 @@ public final class VocabularyStore {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)
-        if !configuration.isStoredInMemoryOnly { Self.ensureTextIndex(at: configuration.url) }
+        if !configuration.isStoredInMemoryOnly { Self.ensureIndexes(at: configuration.url) }
     }
 
-    /// SwiftData's lightweight migration doesn't create an index that is new in a schema version, so a
-    /// store written before `SchemaV3` would never get `Occasion.text`'s. Created here under
-    /// the name SwiftData gives it in a new store, so both kinds of store match. Idempotent, and a failure
-    /// only costs speed: the index is an optimization.
-    static func ensureTextIndex(at url: URL) {
+    /// SwiftData's lightweight migration doesn't create an index that is new in a schema version, so a store
+    /// written before `Occasion.text` was indexed would never get it, nor one before `SchemaV4` the practice times..
+    /// Created here under the name SwiftData gives it in a new store, so both kinds of store match. Idempotent,
+    /// and a failure only costs speed: the index is an optimization.
+    static func ensureIndexes(at url: URL) {
         var db: OpaquePointer?
         guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { sqlite3_close(db); return }
         defer { sqlite3_close(db) }
         sqlite3_busy_timeout(db, 5_000)
         sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_Occasion_SwiftDataIndexOnBinarytext ON ZOCCASION (ZTEXT COLLATE BINARY)",
+                     nil, nil, nil)
+        // Practice's due and first-answer times (`SchemaV4`), likewise missing from a migrated store.
+        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_WordEntry_SwiftDataIndexOnBinarydueAt ON ZWORDENTRY (ZDUEAT)",
+                     nil, nil, nil)
+        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_WordEntry_SwiftDataIndexOnBinaryintroducedAt ON ZWORDENTRY (ZINTRODUCEDAT)",
                      nil, nil, nil)
     }
 

@@ -87,4 +87,13 @@ struct SimplifiedChineseTests {
     @Test func readingPronunciationIsPinyin() {
         #expect(Reading(pinyin: "nǐ hǎo", pinyinPlain: "nihao", definitions: []).pronunciation == "nǐ hǎo")
     }
+
+    @Test func commonWordsAreDictionaryWordsThatSkipTheExcludedOnes() throws {
+        let language = try SimplifiedChinese.bundled()
+        let common = language.commonWords(limit: 40, excluding: ["的", "我"])
+        #expect(common.count == 40)
+        #expect(!common.map(\.text).contains("的") && !common.map(\.text).contains("我"))
+        #expect(common.allSatisfy { !$0.readings.isEmpty && language.isLearnable($0) })
+        #expect(Set(common.map(\.text)).count == 40)
+    }
 }
