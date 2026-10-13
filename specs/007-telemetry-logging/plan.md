@@ -78,7 +78,7 @@ App/
   Testing/UITestProfile  -uitest-server recording: a transport that writes requests to the container
 Config/Server.xcconfig   (gitignored) LITERACY_API_URL, LITERACY_INSTALL_KEY
 server/
-  wrangler.toml      name literacy-api; R2, Analytics Engine bindings; cron (006)
+  wrangler.toml      name literacy-api; R2 bucket literacy-r2, Analytics Engine dataset literacy_telemetry; cron (006)
   src/index.ts       routing and the install-key check
   src/telemetry.ts   POST /v1/telemetry
   test/              vitest in Miniflare
