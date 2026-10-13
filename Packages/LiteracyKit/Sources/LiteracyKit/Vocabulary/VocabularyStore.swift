@@ -191,8 +191,9 @@ public final class VocabularyStore {
         try await worker.translations(forPassages: texts, language: language, native: native)
     }
 
-    public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry) throws {
-        entry.familiarity = level
+    /// Sets familiarity by hand; the word's practice run and schedule restart from that level.
+    public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry, at now: Date = .now) throws {
+        entry.apply(level, at: now)
         try context.save()
     }
 

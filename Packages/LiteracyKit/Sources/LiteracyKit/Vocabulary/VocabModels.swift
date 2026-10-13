@@ -91,8 +91,9 @@ public enum SchemaV4: VersionedSchema {
             set { familiarityRaw = newValue.rawValue }
         }
 
-        public var learningStatus: LearningStatus {
-            LearningStatus(rawValue: learningStatusRaw) ?? .new
+        public internal(set) var learningStatus: LearningStatus {
+            get { LearningStatus(rawValue: learningStatusRaw) ?? .new }
+            set { learningStatusRaw = newValue.rawValue }
         }
 
         init(language: String, native: String, text: String, readings: [Reading], createdAt: Date,
