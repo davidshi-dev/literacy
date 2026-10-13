@@ -16,15 +16,15 @@ Build up the To Learn dictionary with as little effort as possible, from whereve
 meets the language:
 
 - Screenshot translate (001-screenshot-translate-and-capture), with automatic collection for every channel, and the capture card (009-capture-card).
-- Viewing: photos, taken in the app or shared to it (002-viewing-capture).
+- Viewing and sharing: photos from the in-app camera; images, PDFs, text and links from the share
+  sheet (002-viewing-capture).
 - Listening: speech turned into text (003-listening-capture).
 - Writing: the literacy keyboard (004-keyboard-translate-and-capture).
-- Sharing: text shared from any app (022-sharing-capture, draft).
 - Browsing: the reading aid and collection inside the web browser (023-browsing-capture, draft).
 - Possibly more channels later.
 
-Every channel feeds the one To Learn list (constitution III). This phase is mostly built; its
-some Sim checks are not automated yet.
+Every channel feeds the one To Learn list (constitution III). This phase is mostly built; some
+of its Sim checks are not automated yet.
 
 ## Phase 2: Learn
 
@@ -32,29 +32,29 @@ Once the list is worth learning from, get the user to learn it by fitting practi
 routines. Each idea below has a draft spec. Flashcards come first, since every other idea reuses
 them, and subtitled watching comes last (owner); the order in between is a proposal.
 
-- **Flashcards** (`specs/010-word-practice`): the shared practice engine. Read in your own
+- **Flashcards** (`specs/011-word-practice`): the shared practice engine. Read in your own
   passage, write the reading, choose the meaning. Answers move familiarity.
-- **Alarm clock** (`specs/011-alarm-practice`): stops after 5 cards answered right; each snooze
+- **Alarm clock** (`specs/012-alarm-practice`): stops after 5 cards answered right; each snooze
   adds a card; failing brings easier cards, never a give-up.
-- **Cards before distracting apps** (`specs/015-app-gate-practice`): opening a chosen app first
+- **Cards before distracting apps** (`specs/016-app-gate-practice`): opening a chosen app first
   asks a couple of cards, like the one sec app.
-- **Daily word** (`specs/016-daily-word`): a new word you haven't met, on the lock screen and home
+- **Daily word** (`specs/017-daily-word`): a new word you haven't met, on the lock screen and home
   screen each day.
-- **Watch taps** (`specs/018-watch-practice`): a few one-tap cards on the wrist through the day.
-- **Re-reading** (`specs/020-rereading-practice`): old captured passages with no help; tap only
+- **Watch taps** (`specs/019-watch-practice`): a few one-tap cards on the wrist through the day.
+- **Re-reading** (`specs/021-rereading-practice`): old captured passages with no help; tap only
   what you can't read.
-- **Character breakdown** (`specs/021-character-breakdown`): the parts of each character
+- **Character breakdown** (`specs/022-character-breakdown`): the parts of each character
   (氵 = water) and an on-device memory hook.
-- **Progress report** (`specs/019-progress-report`): familiarity growth over time and a weekly
+- **Progress report** (`specs/020-progress-report`): familiarity growth over time and a weekly
   summary notification.
-- **Audio practice** (`specs/017-audio-practice`): audiobook-style listening to your due words,
+- **Audio practice** (`specs/018-audio-practice`): audiobook-style listening to your due words,
   or a short story written from them.
-- **Conversation** (`specs/012-conversation-practice`): a 5-10 minute daily spoken conversation
+- **Conversation** (`specs/013-conversation-practice`): a 5-10 minute daily spoken conversation
   with an on-device AI tutor that uses your due words, corrects tones and asks you to repeat what
   you said poorly.
-- **Doomscrolling alternative** (`specs/014-practice-feed`): a feed you can scroll endlessly that
+- **Doomscrolling alternative** (`specs/015-practice-feed`): a feed you can scroll endlessly that
   teaches your words instead of wasting your time.
-- **Subtitled watching** (`specs/013-subtitled-watching`, lowest priority): shows from your own
+- **Subtitled watching** (`specs/014-subtitled-watching`, lowest priority): shows from your own
   media server (Plex) with reading-aid and translated subtitles; collects nothing. May not fit the
   app. Streaming services (Netflix, YouTube) would need the same subtitles over their players;
   neither offers an API for it on the phone, so they wait until this is built and proves useful.
@@ -145,5 +145,5 @@ Not decided. A subscription is the fallback, not the plan.
 
 ## Next step
 
-Approve and build 010-word-practice first; the other Phase 2 drafts reuse it. Then the alarm
+Approve and build 011-word-practice first; the other Phase 2 drafts reuse it. Then the alarm
 clock, since it needs no server.

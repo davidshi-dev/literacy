@@ -1,4 +1,4 @@
-# Research 010: Word Practice
+# Research 011: Word Practice
 
 Brainstorm and competitor survey behind `spec.md`. Nothing here is a requirement.
 
@@ -63,7 +63,7 @@ live in the engine from the start; v1 ships one self-graded and two checked kind
 
 ### Familiarity
 
-Practice answers move the 1-5 familiarity from 001 (owner decision); a hand-set value resets the
+Practice answers move the 1-5 familiarity of the To Learn list (owner decision); a hand-set value resets the
 word's schedule. Rejected: a separate hidden memory score next to a manual familiarity, because
 the two would disagree. "Fully familiar" (5) words are not practised.
 
@@ -76,6 +76,7 @@ the two would disagree. "Fully familiar" (5) words are not practised.
 
 ### Routines that reuse the engine
 
-Each has its own draft spec; `docs/vision.md` lists them in build order: alarm (011), app gate
-(015), watch (018), re-reading (020), audio (017), conversation (012), feed (014). The daily word
-(016) and character breakdown (021) add to cards without using sessions.
+Each has its own draft spec; `docs/vision.md` lists them in build order: alarm (012), app gate
+(016), daily word (017), watch (019), re-reading (021), character breakdown (022), progress (020),
+audio (018), conversation (013), feed (015), subtitled watching (014). The daily word and the
+character breakdown add to cards without running sessions.
