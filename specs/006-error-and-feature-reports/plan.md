@@ -47,9 +47,8 @@ specific to reports.
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
 
-Not covered here: the backtest (008-recognition-quality FR-019–FR-022) replays word reports pulled
-into `backlog/inbox/`. Once FR-011 deletes them from the phone after sending, the backtest needs to
-fetch word reports from the server instead; that needs a change to 008 before the pull tool goes.
+The backtest (008-recognition-quality FR-036, FR-037, Draft) fetches word reports from the Worker
+once FR-011 deletes them from the phone; it is planned once approved.
 
 ## Constitution Check
 
