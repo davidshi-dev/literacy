@@ -123,10 +123,8 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
         add(XCTAttachment(string: "10,000 words: search took \(waited) s with a longest stall of \(searching) ms; scrolling \(scrolling) ms"))
         // Matching a search is done on the main thread after the fetch: 0.5-1.1 s here (research.md, "UI-thread
         // stalls"). Expected until it moves off the main actor; not strict, so it passes without an edit once fixed.
-        XCTExpectFailure("searching 10,000 words blocks the main thread and takes over 0.6 s", strict: false) {
-            XCTAssertLessThan(waited, 0.6, "results within the typing pause (about 0.2 s) plus 0.3 s: took \(waited) s")
-            XCTAssertLessThanOrEqual(searching, 100, "no stall over 100 ms while searching")
-        }
+        XCTAssertLessThan(waited, 0.6, "results within the typing pause (about 0.2 s) plus 0.3 s: took \(waited) s")
+        XCTAssertLessThanOrEqual(searching, 100, "no stall over 100 ms while searching")
         XCTAssertLessThanOrEqual(scrolling, 100, "no stall over 100 ms while scrolling")
     }
 }

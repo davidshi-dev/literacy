@@ -137,9 +137,9 @@ flow. The 85% split target is unmeasured: no reference set yet.
 
 **Open:**
 - Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
-  stall over 100 ms.
-- Not met: searching 10,000 words takes 0.5–1.1 s and holds the main thread (the match runs there after the
-  fetch); a 70-passage capture's first frame stalls it for 116 ms in a debug build (`research.md` R6).
+  stall over 100 ms; searching 10,000 words returns within the typing pause plus 0.3 s with no stall over 100 ms.
+- Not met: a 70-passage capture's first frame stalls the main thread for 116–126 ms in a debug build
+  (`research.md` R6).
 
 ### Story 5: Rate familiarity (P3) · Met
 
