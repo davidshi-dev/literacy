@@ -1,5 +1,6 @@
 import { errorResponse } from "./http";
 import type { Env } from "./index";
+import { TELEMETRY_DAILY_CAP, takeDaily } from "./limits";
 
 const MAX_ENTRIES = 100;
 const MAX_BODY_BYTES = 1_000_000;
@@ -88,16 +89,25 @@ export async function handleTelemetry(request: Request, env: Env, installID: str
   const parsed = await parse(request);
   if (parsed instanceof Response) return parsed;
   const receivedAt = new Date().toISOString();
-  let added = 0;
+  // A resent entry is already stored and is not counted again.
+  const fresh: Entry[] = [];
+  const seen = new Set<string>();
   for (const entry of parsed.entries) {
-    const key = `telemetry/${entry.kind}/${entry.id}.json`;
-    if (await env.BUCKET.head(key)) continue;
-    await env.BUCKET.put(key, JSON.stringify(entry.body), {
+    if (seen.has(entryKey(entry))) continue;
+    seen.add(entryKey(entry));
+    if (!(await env.BUCKET.head(entryKey(entry)))) fresh.push(entry);
+  }
+  if (!(await takeDaily(env, installID, "telemetry", fresh.length, TELEMETRY_DAILY_CAP))) {
+    return errorResponse(429, "daily limit reached");
+  }
+  for (const entry of fresh) {
+    await env.BUCKET.put(entryKey(entry), JSON.stringify(entry.body), {
       httpMetadata: { contentType: "application/json" },
       customMetadata: { installID, receivedAt },
     });
     env.TELEMETRY.writeDataPoint(dataPoint(entry, installID));
-    added += 1;
   }
-  return Response.json({ stored: parsed.entries.length, new: added });
+  return Response.json({ stored: parsed.entries.length, new: fresh.length });
 }
+
+const entryKey = (entry: Entry): string => `telemetry/${entry.kind}/${entry.id}.json`;

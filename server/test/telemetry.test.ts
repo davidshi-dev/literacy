@@ -93,6 +93,13 @@ describe("POST /v1/telemetry", () => {
     expect(await bucketKeys(env)).toHaveLength(2);
   });
 
+  it("counts an entry that appears twice in one batch once", async () => {
+    const { env, points } = testEnv();
+    const response = await call(send([entry("error", error), entry("error", error)]), env);
+    expect(await response.json()).toEqual({ stored: 2, new: 1 });
+    expect(points.writeDataPoint).toHaveBeenCalledTimes(1);
+  });
+
   it("counts only the entries it had not seen in a partly repeated batch", async () => {
     const { env, points } = testEnv();
     await call(send([entry("event", event)]), env);

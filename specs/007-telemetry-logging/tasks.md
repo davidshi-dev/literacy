@@ -62,9 +62,9 @@ reports on top. LiteracyKit code test-first.
 
 *Story 4: daily limit*
 
-- [ ] [Story 4] Failing tests in `server/test/limits.test.ts`: 1,000 entries from one install in a UTC day are stored and the 1,001st gets 429 with nothing stored; another install is unaffected; the count resets at UTC midnight; a resent entry already stored is not counted again.
+- [x] [Story 4] Failing tests in `server/test/limits.test.ts`: 1,000 entries from one install in a UTC day are stored and the 1,001st gets 429 with nothing stored; another install is unaffected; the count resets at UTC midnight; a resent entry already stored is not counted again.
 - [x] [Story 4] Failing `DeliveryQueueTests`: with 1,200 unsent entries and a fake clock, `pending()` yields batches totalling 1,000 and then nothing for the rest of the UTC day; after midnight UTC it yields more; a send that fails does not count; the count survives a relaunch. Implement the counter in `DeliveryQueue` (clock and defaults injected).
-- [ ] [Story 4] Implement `server/src/limits.ts` and use it in `telemetry.ts`; `DeliveryQueueTests`: a 429 leaves the batch unsent, moves nothing to `Rejected/`, and the queue sends no more telemetry until the next UTC day (no retry on each trigger).
+- [x] [Story 4] Implement `server/src/limits.ts` and use it in `telemetry.ts`; `DeliveryQueueTests`: a 429 leaves the batch unsent, moves nothing to `Rejected/`, and the queue sends no more telemetry until the next UTC day (no retry on each trigger).
 
 *Story 5: what is sent*
 
