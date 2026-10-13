@@ -8,11 +8,6 @@ public enum RimeEngine {
         public let step: String
     }
 
-    /// The linked librime's version, for checking the binary is present and runs.
-    public static var version: String {
-        rime_get_api()?.pointee.get_version().map { String(cString: $0) } ?? ""
-    }
-
     /// Compiles the schema and dictionary found in `sharedDataDir` into `userDataDir/build`.
     /// Used by `tools/build_rime_dict.py` on the Mac; the phone only opens the result.
     public static func deploy(sharedDataDir: URL, userDataDir: URL) throws {

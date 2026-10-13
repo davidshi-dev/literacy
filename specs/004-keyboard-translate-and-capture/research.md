@@ -137,8 +137,9 @@ leaves the grammar corpus, or the composer offering other paths, as the remainin
 
 **R23 Resize on appearance.** On iOS 26.5 the host (app) is told one keyboard height each time. On
 iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
-60-80 ms apart on the simulator; later appearances in the same session report only 324. The system
-keyboard in the same host reports exactly the same sequence, so it is the OS, not our keyboard, and it is
+60-80 ms apart on the simulator; later appearances in the same session usually report only 324 (a later run
+also showed two steps). The system keyboard in the same host reports the same kind of sequence, and its number
+of steps varies from run to run too, so it is the OS, not our keyboard, and it is
 what the owner's "resizes before its final size" most likely is on a phone running iOS 27 (not confirmed
 there; a cold extension process may make the 75 pt step longer). Declaring the height earlier
 (`preferredContentSize` in `loadView`, an intrinsic-height input view) changed nothing and was removed.

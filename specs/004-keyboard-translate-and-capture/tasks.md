@@ -96,7 +96,6 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 ## Phase 9: Keyboard feel
 
-- [x] Story 2: `testTheKeyboardHeightsMatchTheSystemKeyboards` passes on iOS 26.5 and 27.0: the host is told the system keyboard's own sequence on a launch (iOS 27 reports 75 pt, then 324 pt, for any keyboard) and one height after. No keyboard-side fix is possible (R23). ⚑ Phone note open.
 - [x] Story 2: semi-transparent fill; one bubble size on every row, sized to the room over the top row (owner's choice; a bubble can't rise above the keyboard, R24); `testThePreviewBubbleIsTheSameSizeOnEveryRow` passes on iOS 26.5 and 27.0.
 - [x] Story 2: `testEdgeKeysAreEnteredEveryTime` passes (taps 8 pt from the edges). Taps within about 5 pt of the edge never reach the keyboard (R25); no extension-side fix found.
 

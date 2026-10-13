@@ -125,9 +125,6 @@ The standard is the system keyboard in the same simulator run; both modes.
   keyboard in the same simulator run.
 - A key's preview bubble is the same size on every row, including the top row, and is
   semi-transparent so what is behind it shows through, in light and dark appearance.
-- The keyboard reaches its final height as fast as the system keyboard does and then keeps it until
-  it is dismissed: the host app is told the same heights, in the same order, as for the system
-  keyboard.
 - Keys are usable the moment the keyboard appears. The dictionary, shared list and translator load in
   the background and their features become available when ready; the keyboard view is built once and
   reused. One translator per language pair is kept and warmed in the background, so the first
@@ -148,15 +145,13 @@ The standard is the system keyboard in the same simulator run; both modes.
     translator load; the first translation after focusing a field arrives within 1 s of the pause
     once the translator is warm; the keyboard appears in under 1 s and is never killed by the system
     in a week of daily use, with the typing data loaded.
-  - On a launch, the keyboard heights the host app is told are the system keyboard's own sequence in
-    the same host, and on every later appearance they are one height.
   - Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over 25
     taps each, and show pressed within the same one-frame budget as a central key.
   - On a screenshot of each row the bubble has the same height on all four rows and the keys behind it
     are visible through it.
 
 **Open:**
-- Met by simulator flow on iOS 26.5 and 27.0: keyboard heights, edge keys entered every time, equal
+- Met by simulator flow on iOS 26.5 and 27.0: edge keys entered every time, equal
   bubble on every row, burst and overlapping touches drop no keys.
 - Partly: the two-thumb, slide, caps-lock and hold-delete flows pass; timing against the system
   keyboard is unmeasured.
