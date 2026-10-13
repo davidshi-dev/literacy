@@ -1,0 +1,15 @@
+{
+  "originHash" : "20c795d6c623a790680edb99d6c13fce2e156de8dbfcc543dfe5774704b215b3",
+  "pins" : [
+    {
+      "identity" : "librime-xcframework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ghostflyby/librime-xcframework.git",
+      "state" : {
+        "revision" : "17539eb41629a669610add67cfe6a802bf577506",
+        "version" : "1.17.0-pack.9.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -17,9 +17,9 @@ struct CaptureSessionTests {
     }
 
     func session(_ passages: [Passage], translator: FakeTranslator = FakeTranslator(status: .installed),
-                 recognizer: TextRecognizing? = nil) -> CaptureSession {
+                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         let pipeline = CapturePipeline(recognizer: recognizer ?? FakeRecognizer(result: passages), translator: translator)
-        return CaptureSession(image: image, pipeline: pipeline, language: chinese, native: "en", store: store,
+        return CaptureSession(image: image, origin: origin, pipeline: pipeline, language: chinese, native: "en", store: store,
                               telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
                                                           writer: TelemetryWriter(store: telemetry)))
     }
@@ -42,6 +42,124 @@ struct CaptureSessionTests {
         #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "很", "好"])
         #expect(capture.summary?.words == 3)
         #expect(capture.translating == false)
+    }
+
+    @Test func aViewingCaptureStoresViewingSightings() async throws {
+        let capture = session([weather], origin: .viewing)
+
+        await capture.run(mode: "camera", startup: .zero)
+        await capture.collection()
+
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.origin == .viewing)
+    }
+
+    func textSession(_ text: String, translator: FakeTranslator = FakeTranslator(status: .installed)) -> CaptureSession {
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: []), translator: translator)
+        return CaptureSession(text: text, pipeline: pipeline, language: chinese, native: "en", store: store,
+                              telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
+                                                          writer: TelemetryWriter(store: telemetry)))
+    }
+
+    /// 002-viewing-capture FR-017: shared text is translated and collected like a capture, with no crop.
+    @Test func sharedTextIsTranslatedAndCollectedWithoutACrop() async throws {
+        let capture = textSession("天气很好\nHello\n好")
+
+        await capture.run(mode: "share", startup: .zero)
+        await capture.collection()
+
+        guard case .ready(let passages, .installed) = capture.state else {
+            Issue.record("state \(capture.state)"); return
+        }
+        #expect(passages.map(\.text) == ["天气很好", "好"])
+        #expect(passages.map(\.translation) == ["EN:天气很好", "EN:好"])
+        #expect(capture.image == nil)
+        #expect(capture.prepared.values.allSatisfy { $0.cropJPEG == nil })
+        #expect(capture.summary?.words == 3)
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.origin == .screenshot && seen.cropJPEG == nil && seen.translation == "EN:天气很好")
+    }
+
+    @Test func sharedTextWithoutTheLearningLanguageHasNothingToShow() async throws {
+        let capture = textSession("Hello there")
+
+        await capture.run(mode: "share", startup: .zero)
+
+        #expect(capture.state == .noLearnableText)
+    }
+
+    @Test func aReportFromSharedTextHasNoOriginalImage() async throws {
+        let capture = textSession("天气很好")
+        await capture.run(mode: "share", startup: .zero)
+        await capture.collection()
+
+        #expect(capture.reportContent().original == nil)
+        #expect(capture.reportContent().passages.map(\.text) == ["天气很好"])
+    }
+
+    // MARK: 008-recognition-quality FR-035, SC-018: a paragraph is one sighting per sentence.
+
+    let paragraph = Passage(text: "天气很好。好！", boundingBox: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.08))
+
+    func occasions(of word: String) throws -> [Occasion] {
+        try store.entry(for: word, language: chinese.id, native: "en")?.occasions.sorted { $0.text < $1.text } ?? []
+    }
+
+    @Test func aParagraphIsOneSightingPerSentenceEachWithItsOwnTranslation() async throws {
+        let capture = session([paragraph])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.map(\.translation) == ["EN:天气很好。好！"])
+        let weather = try occasions(of: "天气")
+        #expect(weather.map(\.text) == ["天气很好。"] && weather.map(\.translation) == ["EN:天气很好。"])
+        #expect(try occasions(of: "好").map(\.text).sorted() == ["好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "好").compactMap(\.translation).sorted() == ["EN:天气很好。", "EN:好！"].sorted())
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很", "好", "好"])
+        #expect(capture.prepared[paragraph.id]?.cropJPEG != nil)
+    }
+
+    @Test func aWordCorrectionMovesTheSightingOfItsOwnSentenceOnly() async throws {
+        let capture = session([paragraph])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        try capture.correct(paragraph, to: [WordToken(text: "天气", readings: []), WordToken(text: "很好", readings: []),
+                                            WordToken(text: "好", readings: [])])
+
+        #expect(try occasions(of: "很好").map(\.text) == ["天气很好。"])
+        #expect(try occasions(of: "很").isEmpty)
+        #expect(try occasions(of: "好").map(\.text) == ["好！"])
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很好", "好"])
+        #expect(capture.sentence(containing: "很好", in: paragraph.id)?.text == "天气很好。")
+    }
+
+    @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
+        let capture = session([paragraph])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(throws: CaptureSession.CorrectionError.acrossSentences) {
+            try capture.correct(paragraph, to: [WordToken(text: "天气", readings: []), WordToken(text: "很", readings: []),
+                                                WordToken(text: "好。好", readings: [])])
+        }
+    }
+
+    @Test func aRereadKeepsTheSightingsOfSentencesThatDidNotChange() async throws {
+        let capture = rereading([paragraph], to: "天气很好。很好！")
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(try occasions(of: "天气").map(\.text) == ["天气很好。"])
+        #expect(try occasions(of: "好").map(\.text).sorted() == ["很好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "很").map(\.text).sorted() == ["很好！", "天气很好。"].sorted())
+        #expect(try occasions(of: "天气").first?.translation == "EN:天气很好。")
+        #expect(capture.tokens[paragraph.id]?.map(\.text) == ["天气", "很", "好", "很", "好"])
     }
 
     @Test func savesTranslationsWithTheSightings() async throws {
@@ -73,6 +191,33 @@ struct CaptureSessionTests {
         await run.value
 
         #expect(preparedWhileTranslating)
+    }
+
+    @Test func preparesTheFirstPassagesBeforeTheRest() async throws {
+        let capture = session([weather, good])
+        capture.prepareFirst = 1
+        var snapshots: [Set<Passage.ID>] = []
+        capture.onUpdate = { snapshots.append(Set(capture.prepared.keys)) }
+
+        await capture.run(mode: "card", startup: .zero)
+        await capture.collection()
+
+        #expect(snapshots.contains([weather.id]))
+        #expect(Set(capture.prepared.keys) == [weather.id, good.id])
+        #expect(capture.collectError == nil && capture.summary != nil)
+    }
+
+    @Test func wordInBothCollectionBatchesIsCountedOnceAndListedAsNew() async throws {
+        let capture = session([weather, good])   // 好 is in both passages
+        capture.prepareFirst = 1                 // so the two passages are collected in two batches
+
+        await capture.run(mode: "card", startup: .zero)
+        await capture.collection()
+
+        let summary = try #require(capture.summary)
+        #expect(summary.wordTexts == ["天气", "很", "好"])
+        #expect(summary.newTexts == ["天气", "很", "好"])
+        #expect(summary.words == 3 && summary.new == 3)
     }
 
     @Test func secondRunIsANoOpSoOpeningTheCardInTheOverlayDoesntRedoIt() async throws {
@@ -115,7 +260,7 @@ struct CaptureSessionTests {
         let event = capture.telemetry.event
         #expect(event.mode == "card")
         #expect(event.startupMs == 42)
-        #expect(Set(event.steps.map(\.name)) == [.recognize, .availability, .translate, .crop, .collect])
+        #expect(Set(event.steps.map(\.name)) == [.recognize, .availability, .engine, .translate, .crop, .collect])
         #expect(event.outcome == .succeeded)
     }
 
@@ -172,7 +317,7 @@ struct CaptureSessionTests {
         #expect(kept.words?.first?.readings.first?.definitions == ["d-天气"])
         let rejected = content.passages[1]
         #expect(rejected.rejection == "pictureLike" && rejected.translation == nil && rejected.words == nil)
-        #expect(content.original == Crop.png(image))
+        #expect(await content.original?.png() == Crop.png(image))
     }
 
     @Test func reportContentBeforePassagesAreReadHasNoPassages() {
@@ -194,7 +339,7 @@ struct CaptureSessionTests {
         #expect(accepted.translation == "EN:好")
         #expect(passage(capture, weather.id)?.translation == "EN:天气很好")
         #expect(capture.hiddenCount == 0)
-        #expect(capture.summary?.words == 4)
+        #expect(capture.summary?.words == 3)   // 好 is in both passages and counts once
         #expect(capture.tokens[logo.id]?.map(\.text) == ["好"])
         #expect(try store.sightingCounts(for: ["好"], language: chinese.id, native: "en")["好"] == 2)
     }
@@ -246,7 +391,7 @@ struct CaptureSessionTests {
         #expect(availability == .downloadable)
         #expect(passage(capture, logo.id)?.isKept == true)
         #expect(passage(capture, logo.id)?.translation == nil)
-        #expect(capture.summary?.words == 4)
+        #expect(capture.summary?.words == 3)
     }
 
     // 008-recognition-quality FR-007.
@@ -261,5 +406,147 @@ struct CaptureSessionTests {
 
         await capture.accept(logo.id)
         #expect(capture.telemetry.event.passages?.map(\.accepted) == [nil, true])
+    }
+
+    // MARK: 008-recognition-quality FR-026, FR-028, FR-029, SC-015: a re-read's correction is applied in place.
+
+    func rereading(_ passages: [Passage], to corrected: String, delay: Duration = .milliseconds(30)) -> CaptureSession {
+        session(passages, recognizer: RereadingRecognizer(result: passages, corrected: corrected, delay: delay))
+    }
+
+    @Test func aRereadCorrectionUpdatesTheScreenTheWordsAndTheStoredSighting() async throws {
+        let capture = rereading([weather, good], to: "天气好")
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(passage(capture, weather.id)?.text == "天气好")
+        #expect(passage(capture, weather.id)?.translation == "EN:天气好")
+        #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "好"])
+        #expect(capture.prepared[weather.id]?.reading == "p-天气 p-好")
+        #expect(capture.prepared[weather.id]?.cropJPEG != nil)
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        #expect(seen.text == "天气好" && seen.translation == "EN:天气好")
+        #expect(try store.entry(for: "很", language: chinese.id, native: "en") == nil)
+        #expect(try store.sightingCounts(for: ["好"], language: chinese.id, native: "en")["好"] == 2)
+    }
+
+    /// FR-029: a manual merge/split on the passage is replaced by the new text's words.
+    @Test func aRereadReplacesAManualCorrectionOfTheSamePassage() async throws {
+        let capture = rereading([weather, good], to: "天气好", delay: .milliseconds(400))
+        let run = Task { await capture.run(mode: "overlay", startup: .zero) }
+        while capture.prepared[weather.id] == nil { try await Task.sleep(for: .milliseconds(5)) }
+        await capture.collection()
+        let merged = WordToken(text: "很好", readings: [])
+        capture.tokens[weather.id] = [merged]
+        try store.correct(occasion: weather.id, removing: ["很", "好"], adding: [merged], language: chinese.id, native: "en")
+
+        await run.value
+        await capture.collection()
+
+        #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "好"])
+        #expect(try store.entry(for: "很好", language: chinese.id, native: "en") == nil)
+        #expect(try store.entry(for: "天气", language: chinese.id, native: "en") != nil)
+    }
+
+    @Test func aCorrectionToATextAlreadyStoredRemovesTheSighting() async throws {
+        let earlier = session([Passage(text: "天气好", boundingBox: weather.boundingBox)])
+        await earlier.run(mode: "overlay", startup: .zero)
+        await earlier.collection()
+        #expect(try store.sightingCounts(for: ["天气"], language: chinese.id, native: "en")["天气"] == 1)
+
+        let capture = rereading([weather], to: "天气好")
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(passage(capture, weather.id)?.text == "天气好")
+        #expect(try store.sightingCounts(for: ["天气"], language: chinese.id, native: "en")["天气"] == 1)
+    }
+
+    // MARK: 001-screenshot-translate-and-capture FR-048: per-passage updates, coalesced.
+
+    @Test func everyPassageHasOneModelThatFollowsItsChanges() async throws {
+        let capture = session([weather, good])
+        await capture.run(mode: "overlay", startup: .zero)
+
+        #expect(capture.passageModels.map(\.id) == [weather.id, good.id])
+        #expect(capture.passageModels.map(\.passage.translation) == ["EN:天气很好", "EN:好"])
+        #expect(capture.passageModels.map(\.boundingBox) == [weather.boundingBox, good.boundingBox])
+    }
+
+    @Test func aBurstOfTranslationsRedrawsAtMostEvery100ms() async throws {
+        let passages = (0..<40).map { Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.02 * Double($0), width: 0.1, height: 0.01)) }
+        let capture = session(passages)
+        await capture.run(mode: "overlay", startup: .zero)
+
+        #expect(capture.passageModels.allSatisfy { $0.passage.translation == "EN:好" })
+        #expect(capture.redraws <= 3, "redraws: \(capture.redraws)")
+    }
+
+    @Test func aPassageChangeIsHandedToItsModelOnly() async throws {
+        let capture = rereading([weather, good], to: "天气好")
+        await capture.run(mode: "overlay", startup: .zero)
+
+        #expect(capture.passageModels[0].passage.text == "天气好")
+        #expect(capture.passageModels[1].passage.text == "好")
+    }
+
+    // MARK: FR-053, FR-054: an error never replaces what is shown.
+
+    @Test func aMidStreamErrorKeepsThePassagesAndAddsABannerWithARetry() async throws {
+        let translator = FakeTranslator(status: .installed, failAfter: 1, failures: 1)
+        let capture = session([weather, good], translator: translator)
+
+        await capture.run(mode: "overlay", startup: .zero)
+
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.map(\.translation) == ["EN:天气很好", nil])
+        #expect(capture.error != nil)
+        #expect(capture.translationProgress == (1, 2))
+
+        await capture.retranslate()
+
+        #expect(capture.error == nil)
+        #expect(capture.translationProgress == (2, 2))
+        #expect(passage(capture, weather.id)?.translation == "EN:天气很好")
+    }
+
+    @Test func aFailedAcceptIsShownAndRetried() async throws {
+        let translator = FakeTranslator(status: .installed, failAfter: 0)
+        let capture = session([weather, logo], translator: translator)
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        translator.failures.arm(1)
+
+        await capture.accept(logo.id)
+        #expect(capture.failedAccepts == [logo.id])
+        #expect(passage(capture, logo.id)?.isKept == true && passage(capture, logo.id)?.translation == nil)
+
+        await capture.accept(logo.id)
+        await capture.collection()
+        #expect(capture.failedAccepts.isEmpty)
+        #expect(passage(capture, logo.id)?.translation == "EN:好")
+        #expect(capture.summary?.words == 3)
+    }
+
+    @Test func aFailureBeforeAnythingIsShownIsStillFailed() async {
+        let capture = session([], recognizer: FailingRecognizer())
+        await capture.run(mode: "overlay", startup: .zero)
+        guard case .failed = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(capture.error == nil)
+    }
+
+    // 001-screenshot-translate-and-capture FR-045, 007-telemetry-logging FR-024, FR-025.
+    @Test func recordsFirstShownTimeDurationsAndRereadRecords() async throws {
+        let capture = rereading([weather, good], to: "天气好")
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        let event = capture.telemetry.event
+        #expect(event.firstShownMs != nil)
+        #expect(event.rereads?.map(\.outcome) == [.changed, .notAttempted])
+        for name in [TelemetryStep.Name.recognize, .reread, .translate, .crop, .collect] {
+            #expect(event.step(name)?.durationMs != nil, "\(name)")
+        }
     }
 }

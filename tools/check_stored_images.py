@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """List every image the app stored (files, and blobs inside its SQLite stores) and fail if any is
-larger than a crop: 600 px on the long side. Used by simulator_checks.sh for "no full screenshots
+larger than a crop: 600 px on the long side. Used by tools/test.sh for "no full screenshots
 are ever stored".
 
-    tools/check_stored_images.py <app data container>
+    tools/check_stored_images.py <container> [<container> ...]    # the app's data and group containers
 """
 import sqlite3
 import struct
@@ -47,9 +47,9 @@ def blobs(path: Path):
         return
 
 
-def main(root: Path) -> int:
+def main(roots: list[Path]) -> int:
     found = []
-    for path in root.rglob("*"):
+    for root, path in ((r, p) for r in roots for p in r.rglob("*")):
         if not path.is_file() or path.stat().st_size < 1024:
             continue
         head = path.read_bytes()
@@ -68,4 +68,4 @@ def main(root: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1])))
+    sys.exit(main([Path(a) for a in sys.argv[1:]]))

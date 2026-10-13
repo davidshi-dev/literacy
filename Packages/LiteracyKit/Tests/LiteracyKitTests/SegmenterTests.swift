@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import LiteracyKit
 
@@ -8,6 +9,7 @@ struct FakeDictionary: DictionaryLookup {
         words.contains(simplified) ? [Reading(pinyin: "p-\(simplified)", pinyinPlain: "p", definitions: ["d-\(simplified)"])] : []
     }
     func contains(_ simplified: String) -> Bool { words.contains(simplified) }
+    func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
 struct SegmenterTests {
@@ -58,5 +60,41 @@ struct SegmenterTests {
         #expect(split.map(\.text) == ["我", "咖", "啡"])
         #expect(split[1].readings.count == 1)
         #expect(split[2].readings.isEmpty)
+    }
+}
+
+/// Counts every dictionary call per text (001-screenshot-translate-and-capture FR-066).
+final class CountingDictionary: DictionaryLookup, @unchecked Sendable {
+    private let inner = FakeDictionary(words: ["天气", "很好", "今天", "咖啡"])
+    private let lock = NSLock()
+    private var readingCalls: [String: Int] = [:]
+    private var containsCalls: [String: Int] = [:]
+
+    /// The most times any one text was looked up, by either call.
+    var maxCallsPerText: Int { lock.withLock { max(readingCalls.values.max() ?? 0, containsCalls.values.max() ?? 0) } }
+
+    func readings(for simplified: String) -> [Reading] {
+        lock.withLock { readingCalls[simplified, default: 0] += 1 }
+        return inner.readings(for: simplified)
+    }
+
+    func contains(_ simplified: String) -> Bool {
+        lock.withLock { containsCalls[simplified, default: 0] += 1 }
+        return inner.contains(simplified)
+    }
+
+    func words(meaning: String, limit: Int) -> [WordToken] { inner.words(meaning: meaning, limit: limit) }
+}
+
+struct SegmenterLookupTests {
+    @Test func aSeventyPassageCaptureLooksEachTextUpOnce() {
+        let dictionary = CountingDictionary()
+        let segmenter = Segmenter(dictionary: dictionary)
+        let passages = (0..<70).map { _ in "今天天气很好咖啡" }
+        let results = passages.map { segmenter.words(in: $0).map(\.text) }
+        let first = results[0]
+        #expect(!first.isEmpty)
+        #expect(results.allSatisfy { $0 == first })
+        #expect(dictionary.maxCallsPerText == 1)
     }
 }

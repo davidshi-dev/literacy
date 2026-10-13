@@ -7,9 +7,9 @@ struct VocabularyQueryTests {
     let store: VocabularyStore
 
     /// 天气 first seen at 1 and seen 3×, 今天 at 2 (1×), 咖啡 at 3 (2×).
-    init() throws {
+    init() async throws {
         store = try VocabularyStore.inMemory()
-        try store.collect([
+        try await store.collect([
             Words.occasion([Words.weather], at: 1),
             Words.occasion([Words.today], at: 2),
             Words.occasion([Words.coffee], at: 3),
@@ -22,35 +22,35 @@ struct VocabularyQueryTests {
         try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, matching: query, sort: sort).map(\.text)
     }
 
-    @Test func listsNewestFirstByFirstSighting() throws {
+    @Test func listsNewestFirstByFirstSighting() async throws {
         #expect(try words() == ["咖啡", "今天", "天气"])
     }
 
-    @Test func sortsByMostSeenThenNewest() throws {
-        try store.collect([Words.occasion([Words.today], at: 6)])   // 今天 now 2×, like 咖啡
+    @Test func sortsByMostSeenThenNewest() async throws {
+        try await store.collect([Words.occasion([Words.today], at: 6)])   // 今天 now 2×, like 咖啡
         #expect(try words(sort: .mostSeen) == ["天气", "咖啡", "今天"])
     }
 
-    @Test func matchesCharacters() throws {
+    @Test func matchesCharacters() async throws {
         #expect(try words("天") == ["今天", "天气"])
     }
 
-    @Test func matchesPinyinWithOrWithoutTonesAndSpaces() throws {
+    @Test func matchesPinyinWithOrWithoutTonesAndSpaces() async throws {
         #expect(try words("tianqi") == ["天气"])
         #expect(try words("tiān qì") == ["天气"])
         #expect(try words("Tian Qi") == ["天气"])
     }
 
-    @Test func matchesEnglishCaseInsensitively() throws {
+    @Test func matchesEnglishCaseInsensitively() async throws {
         #expect(try words("COFFEE") == ["咖啡"])
         #expect(try words("present") == ["今天"])
     }
 
-    @Test func blankQueryMatchesAll() throws {
+    @Test func blankQueryMatchesAll() async throws {
         #expect(try words("  ").count == 3)
     }
 
-    @Test func setsAndFiltersByFamiliarity() throws {
+    @Test func setsAndFiltersByFamiliarity() async throws {
         try store.setFamiliarity(.know, for: try #require(try store.entry(for: "今天")))
         #expect(try store.entry(for: "今天")?.familiarity == .know)
         #expect(try words(familiarity: .know) == ["今天"])
@@ -58,8 +58,8 @@ struct VocabularyQueryTests {
         #expect(try words("coffee", familiarity: .know) == [])
     }
 
-    @Test func onlyListsTheGivenLanguage() throws {
-        try store.collect([Words.occasion([Words.weather])], language: StandInLanguage())
+    @Test func onlyListsTheGivenLanguage() async throws {
+        try await store.collect([Words.occasion([Words.weather])], language: StandInLanguage())
         #expect(try store.entries(in: StandInLanguage(), native: "en").map(\.text) == ["天气"])
         #expect(try store.entries(in: Words.chinese, native: "fr").isEmpty)
         #expect(try words().count == 3)
@@ -78,8 +78,8 @@ struct CorrectTests {
         store = try VocabularyStore.inMemory()
     }
 
-    @Test func mergeMovesThisPassagesSightingToTheMergedWord() throws {
-        try store.collect([Words.occasion([one, piece], id: id), Words.occasion([one], at: 2)])
+    @Test func mergeMovesThisPassagesSightingToTheMergedWord() async throws {
+        try await store.collect([Words.occasion([one, piece], id: id), Words.occasion([one], at: 2)])
         try store.correct(occasion: id, removing: ["一", "个"], adding: [oneOf])
         #expect(try store.entry(for: "一个")?.sightingCount == 1)
         #expect(try store.entry(for: "一个")?.occasions.first?.id == id)
@@ -87,35 +87,35 @@ struct CorrectTests {
         #expect(try store.entry(for: "个") == nil)                       // only sighting was here
     }
 
-    @Test func splitMovesSightingToEachCharacter() throws {
-        try store.collect([Words.occasion([oneOf], id: id)])
+    @Test func splitMovesSightingToEachCharacter() async throws {
+        try await store.collect([Words.occasion([oneOf], id: id)])
         try store.correct(occasion: id, removing: ["一个"], adding: [one, piece])
         #expect(try store.entry(for: "一个") == nil)
         #expect(try store.entry(for: "一")?.sightingCount == 1)
         #expect(try store.entry(for: "个")?.sightingCount == 1)
     }
 
-    @Test func userCreatedWordWithoutReadingsIsKept() throws {
-        try store.collect([Words.occasion([one, piece], id: id)])
+    @Test func userCreatedWordWithoutReadingsIsKept() async throws {
+        try await store.collect([Words.occasion([one, piece], id: id)])
         try store.correct(occasion: id, removing: ["一", "个"], adding: [WordToken(text: "小明", readings: [])])
         #expect(try store.entry(for: "小明")?.readings == [])
         #expect(try store.entry(for: "小明")?.sightingCount == 1)
     }
 
-    @Test func addingAWordAlreadyLinkedDoesNotDoubleCount() throws {
-        try store.collect([Words.occasion([one, piece], id: id)])
+    @Test func addingAWordAlreadyLinkedDoesNotDoubleCount() async throws {
+        try await store.collect([Words.occasion([one, piece], id: id)])
         try store.correct(occasion: id, removing: [], adding: [one])
         #expect(try store.entry(for: "一")?.sightingCount == 1)
     }
 
-    @Test func correctionRewritesReadingWhenGiven() throws {
-        try store.collect([Words.occasion([one, piece], id: id, reading: "yī gè")])
+    @Test func correctionRewritesReadingWhenGiven() async throws {
+        try await store.collect([Words.occasion([one, piece], id: id, reading: "yī gè")])
         try store.correct(occasion: id, removing: ["一", "个"], adding: [oneOf], reading: "yīgè")
         #expect(try store.entry(for: "一个")?.occasions.first?.reading == "yīgè")
     }
 
-    @Test func unknownOccasionIsANoOp() throws {
-        try store.collect([Words.occasion([one])])
+    @Test func unknownOccasionIsANoOp() async throws {
+        try await store.collect([Words.occasion([one])])
         try store.correct(occasion: UUID(), removing: ["一"], adding: [piece])
         #expect(try store.entry(for: "一")?.sightingCount == 1)
         #expect(try store.entry(for: "个") == nil)
@@ -130,12 +130,78 @@ struct DeleteTests {
         store = try VocabularyStore.inMemory()
     }
 
-    @Test func deletesEntryAndOccasionsOnlyItUsed() throws {
-        try store.collect([Words.occasion([Words.weather], text: "A"), Words.occasion([Words.weather, Words.today], text: "B")])
+    @Test func deletesEntryAndOccasionsOnlyItUsed() async throws {
+        try await store.collect([Words.occasion([Words.weather], text: "A"), Words.occasion([Words.weather, Words.today], text: "B")])
         try store.delete(try #require(try store.entry(for: "天气")))
         #expect(try store.entry(for: "天气") == nil)
         #expect(try store.occasionCount() == 1)                        // "B" still has 今天
         #expect(try store.entry(for: "今天")?.occasions.map(\.text) == ["B"])
         #expect(try store.entry(for: "今天")?.sightingCount == 1)
+    }
+}
+
+@MainActor
+struct ToLearnListStoreTests {
+    let store: VocabularyStore
+
+    init() async throws {
+        store = try VocabularyStore.inMemory()
+        try await store.collect([
+            Words.occasion([Words.weather, Words.today], at: 1),
+            Words.occasion([Words.coffee], at: 2),
+        ])
+    }
+
+    func entries(words: [String]? = nil, familiarity: Familiarity? = nil) throws -> [VocabEntry] {
+        try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, words: words)
+    }
+
+    @Test func limitsTheListToGivenWords() throws {
+        #expect(try entries(words: ["咖啡", "天气"]).map(\.text) == ["咖啡", "天气"])
+        #expect(try entries(words: []).isEmpty)
+        #expect(try entries(words: ["咖啡"], familiarity: .know).isEmpty)
+    }
+
+    @Test func countsTheWholeList() throws {
+        #expect(try store.count(language: Words.chinese.id, native: "en") == 3)
+        #expect(try store.count(language: Words.chinese.id, native: "fr") == 0)
+    }
+
+    @Test func marksManyKnownAndUndoes() throws {
+        let all = try entries()
+        try store.setFamiliarity(.recognize, for: [all[0]])
+        let previous = try store.setFamiliarity(.know, for: all)
+        #expect(try entries(familiarity: .know).count == 3)
+        try store.restore(previous)
+        #expect(try entries(familiarity: .know).isEmpty)
+        #expect(try entries(familiarity: .recognize).map(\.text) == [all[0].text])
+    }
+
+    @Test func rowSnapshotHoldsWhatTheRowShows() throws {
+        let item = EntryListItem(try #require(try store.entry(for: "天气")))
+        #expect(item.text == "天气")
+        #expect(item.pronunciation == "tiān qì")
+        #expect(item.gloss == "weather")
+        #expect(item.familiarity == .unfamiliar && item.sightingCount == 1)
+    }
+
+    @Test func fiftyDeletesInARowLeaveTheRestIntact() async throws {
+        let many = (0..<50).map { Words.token(String(UnicodeScalar(0x4E00 + $0)!)) }
+        try await store.collect(many.map { Words.occasion([$0], at: 10) })
+        for word in many { try store.delete(try #require(try store.entry(for: word.text))) }
+        #expect(try store.count() == 3)
+    }
+
+    @Test func derivesMissingReadingsOnceAndStoresThem() async throws {
+        let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
+        try await store.collect([Words.occasion([Words.token("茶")], text: "我喝茶")])
+        let entry = try #require(try store.entry(for: "茶"))
+        let occasion = try #require(entry.occasions.first)
+        #expect(occasion.reading == nil)
+        try store.deriveMissingReadings(of: entry, language: chinese)
+        #expect(occasion.reading != nil)
+        occasion.reading = "kept"
+        try store.deriveMissingReadings(of: entry, language: chinese)
+        #expect(occasion.reading == "kept")
     }
 }

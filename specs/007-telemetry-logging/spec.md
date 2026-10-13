@@ -1,8 +1,8 @@
 # Spec 007: Telemetry
 
-**Status**: On-device telemetry (FR-001–FR-014) implemented; device checklist open. Automatic
+**Status**: On-device telemetry (FR-001–FR-014) implemented; Sim checklist partly automated (`quickstart.md`). Automatic
 delivery (FR-020–FR-022, SC-008, SC-009, SC-011) is Draft, awaiting owner approval and the server
-spec.
+spec. FR-023–FR-025 and SC-012 are planned (owner-approved, not built).
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is held on the phone only until it reaches
@@ -19,6 +19,8 @@ a temporary gap to ride out, not a mode to design for.
   from the log without reproducing them.
 - **US3 (P2) Crash-adjacent errors are never lost**: FR-002, FR-003, FR-005. Caught errors,
   impossible states and stages that never finish are written durably with what the app was doing.
+- **US4 (P2) Judge whether a slow step earns its time**: FR-024, FR-025. Each step's cost and what
+  it changed are in the log, so the owner keeps, tightens or drops it from data.
 - **US5 (P2, planned) Telemetry reaches the owner automatically**: FR-020–FR-022.
 
 ## Edge Cases
@@ -49,6 +51,9 @@ a temporary gap to ride out, not a mode to design for.
 | FR-020 | Recorded telemetry is sent to the owner's server automatically when the phone is online. | Not built |
 | FR-021 | When offline, unsent telemetry stays on the phone, survives relaunch and force-quit, and is retried when the connection returns and when the app opens. | Not built |
 | FR-022 | Sending is idempotent: an entry sent twice arrives once. | Not built |
+| FR-023 | Reading the most recent events for a report reads only the newest files by file date, off the UI thread, and never waits on pending writes on it. | Planned (D12) |
+| FR-024 | Every step records its duration (not only its end time), and the event records when the recognized passages were first shown, so a step that runs off the critical path still shows what it cost. | Planned (D13) |
+| FR-025 | For each passage the re-read considered, the event records, as numbers only: not attempted (with the reason), unchanged, changed or kept-first because a guard refused it; the confidence before and after; and the character counts before and after. | Planned (D13) |
 
 ### Key Entities
 
@@ -69,6 +74,7 @@ a temporary gap to ride out, not a mode to design for.
 | SC-008 | Online, telemetry reaches the server within 1 minute of recording. | Not built |
 | SC-009 | Telemetry recorded offline arrives within 1 minute of the connection returning, with 0 lost in 20 trials that include a force-quit (within the FR-007 cap). | Not built |
 | SC-011 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
+| SC-012 | With 700 events stored, reading the 10 most recent takes ≤ 50 ms and decodes at most 10 files (yes/no). | Planned (D12), unmeasured |
 
 ## Assumptions
 

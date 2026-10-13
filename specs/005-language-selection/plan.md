@@ -20,7 +20,7 @@ parameter.
 | I. On-device & private | ✅ | Only the system's pack download; two setting strings persisted |
 | II. Apple frameworks first | ✅ | Translation, Vision, Foundation |
 | III. Shared core | ✅ | Language layer, settings and options in LiteracyKit; the app wires and renders |
-| IV. Test-first core | ✅ tests pass; device checklist open | `quickstart.md` |
+| IV. Test-first core | ✅ tests pass; Sim and Unit checks open | `quickstart.md` |
 | V. One channel at a time | ✅ | One language implemented; the protocol is a package boundary |
 
 ## Layout

@@ -19,9 +19,10 @@ public enum TelemetryOutcome: String, Codable, Sendable {
 }
 
 /// One step of a capture (007-telemetry-logging FR-001): recognize, reread (008-recognition-quality
-/// FR-027: `done` = passages changed of `total` re-read), availability, translate, crop, collect.
+/// FR-027: `done` = passages changed of `total` re-read), availability, engine (001-screenshot-translate-and-capture FR-043: when the translation
+/// engine was ready), translate, crop, collect.
 public struct TelemetryStep: Codable, Sendable, Equatable {
-    public enum Name: String, Codable, Sendable { case recognize, reread, availability, translate, crop, collect }
+    public enum Name: String, Codable, Sendable { case recognize, reread, availability, engine, translate, crop, collect }
 
     public enum Outcome: String, Codable, Sendable {
         case succeeded
@@ -37,6 +38,9 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
     public let outcome: Outcome
     /// When the step ended, in milliseconds from the start of recognition.
     public let atMs: Int?
+    /// How long the step itself took (007-telemetry-logging FR-024), so a step that runs beside others shows its cost.
+    /// Missing in events written before it.
+    public let durationMs: Int?
     /// Units the step handled, out of `total`: passages recognized or translated, crops made,
     /// words collected.
     public let done: Int?
@@ -45,11 +49,12 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
     /// `notInstalled`, an error type.
     public let note: String?
 
-    public init(_ name: Name, _ outcome: Outcome, at: Duration? = nil, done: Int? = nil, total: Int? = nil,
-                note: String? = nil) {
+    public init(_ name: Name, _ outcome: Outcome, at: Duration? = nil, took: Duration? = nil, done: Int? = nil,
+                total: Int? = nil, note: String? = nil) {
         self.name = name
         self.outcome = outcome
         atMs = at.map(\.milliseconds)
+        durationMs = took.map(\.milliseconds)
         self.done = done
         self.total = total
         self.note = note
@@ -71,6 +76,8 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// In the order they finished.
     public var steps: [TelemetryStep]
     public var passageCount: Int
+    /// Milliseconds from the start of recognition to the recognized passages first shown (007-telemetry-logging FR-024).
+    public var firstShownMs: Int?
     /// Milliseconds from the start of recognition to the first translation shown.
     public var firstTranslationMs: Int?
     /// Collection (001-screenshot-translate-and-capture): distinct words added to To Learn, and how many were new.
@@ -79,6 +86,9 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     /// Each recognized passage's numbers, for tuning the picture filter (008-recognition-quality FR-007).
     /// Missing in events written before 008-recognition-quality.
     public var passages: [PassageRecord]?
+    /// What the re-read did with each recognized passage, in the same order as `passages`
+    /// (007-telemetry-logging FR-025). Nil when no re-read ran.
+    public var rereads: [RereadRecord]?
     /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
     /// snippet over the source app, backlog `return-to-source`). Absent in events before it.
     public var mode: String?
@@ -151,6 +161,43 @@ public struct PassageRecord: Codable, Sendable, Hashable {
         self.init(confidence: passage.confidence, relativeHeight: (passage.relativeHeight * 100).rounded() / 100,
                   characters: passage.text.count { !$0.isWhitespace }, kept: passage.isKept,
                   reason: passage.rejection?.rawValue)
+    }
+}
+
+/// What the re-read did with one passage, as numbers only (008-recognition-quality FR-025, 007-telemetry-logging FR-025): never its text.
+public struct RereadRecord: Codable, Sendable, Hashable {
+    public enum Outcome: String, Codable, Sendable {
+        /// Not read again; `reason` says why.
+        case notAttempted
+        /// Read again; the first text stands (the same text, or nothing read).
+        case unchanged
+        /// Read again and took the new text.
+        case changed
+        /// Read again to a different text that a guard refused (FR-025).
+        case keptFirst
+    }
+
+    public let outcome: Outcome
+    /// `rejected`, `noLearnableText` or `confident` when not attempted.
+    public let reason: String?
+    public let confidenceBefore: Float
+    public let charactersBefore: Int
+    /// What the re-read read, when it read anything; characters exclude whitespace.
+    public let confidenceAfter: Float?
+    public let charactersAfter: Int?
+
+    public init(outcome: Outcome, reason: String?, confidenceBefore: Float, charactersBefore: Int,
+                confidenceAfter: Float? = nil, charactersAfter: Int? = nil) {
+        self.outcome = outcome
+        self.reason = reason
+        self.confidenceBefore = confidenceBefore
+        self.charactersBefore = charactersBefore
+        self.confidenceAfter = confidenceAfter
+        self.charactersAfter = charactersAfter
+    }
+
+    public static func notAttempted(reason: String, confidence: Float, characters: Int) -> RereadRecord {
+        RereadRecord(outcome: .notAttempted, reason: reason, confidenceBefore: confidence, charactersBefore: characters)
     }
 }
 

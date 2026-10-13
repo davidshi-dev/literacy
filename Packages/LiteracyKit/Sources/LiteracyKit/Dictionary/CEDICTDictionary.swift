@@ -1,21 +1,18 @@
 import Foundation
+import NaturalLanguage
 import SQLite3
 
 /// Read-only lookup over the bundled CC-CEDICT database (see tools/build_dict.py).
 ///
 /// `@unchecked Sendable`: the connection is opened with SQLITE_OPEN_FULLMUTEX (serialized
-/// mode), so SQLite itself serializes access, and statements are prepared per call.
+/// mode), and the two statements, prepared once (001-screenshot-translate-and-capture FR-066), are reset, bound and stepped under `lock`.
 public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
-    public enum Error: Swift.Error { case missingResource, open(String) }
+    public enum Error: Swift.Error { case open(String) }
 
     private let db: OpaquePointer
-
-    public static func bundled() throws -> CEDICTDictionary {
-        guard let url = Bundle.module.url(forResource: "cedict", withExtension: "sqlite") else {
-            throw Error.missingResource
-        }
-        return try CEDICTDictionary(url: url)
-    }
+    private let readingsStatement: OpaquePointer
+    private let containsStatement: OpaquePointer
+    private let lock = NSLock()
 
     public init(url: URL) throws {
         var handle: OpaquePointer?
@@ -26,22 +23,41 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
             throw Error.open(message)
         }
         db = handle
+        do {
+            readingsStatement = try Self.prepare(
+                "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
+            containsStatement = try Self.prepare("SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", on: handle)
+        } catch {
+            sqlite3_close(handle)   // init failed, so deinit will not run
+            throw error
+        }
     }
 
-    deinit { sqlite3_close(db) }
+    deinit {
+        sqlite3_finalize(readingsStatement)
+        sqlite3_finalize(containsStatement)
+        sqlite3_close(db)
+    }
+
+    private static func prepare(_ sql: String, on db: OpaquePointer) throws -> OpaquePointer {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+            sqlite3_finalize(statement)
+            throw Error.open(String(cString: sqlite3_errmsg(db)))
+        }
+        return statement
+    }
 
     public func readings(for simplified: String) -> [Reading] {
-        let sql = "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id"
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, simplified, -1, SQLITE_TRANSIENT)
-
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(readingsStatement)
+        sqlite3_bind_text(readingsStatement, 1, simplified, -1, SQLITE_TRANSIENT)
         var result: [Reading] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let pinyin = String(cString: sqlite3_column_text(statement, 0))
-            let plain = String(cString: sqlite3_column_text(statement, 1))
-            let json = Data(String(cString: sqlite3_column_text(statement, 2)).utf8)
+        while sqlite3_step(readingsStatement) == SQLITE_ROW {
+            let pinyin = String(cString: sqlite3_column_text(readingsStatement, 0))
+            let plain = String(cString: sqlite3_column_text(readingsStatement, 1))
+            let json = Data(String(cString: sqlite3_column_text(readingsStatement, 2)).utf8)
             let definitions = (try? JSONDecoder().decode([String].self, from: json)) ?? []
             result.append(Reading(pinyin: pinyin, pinyinPlain: plain, definitions: definitions))
         }
@@ -49,13 +65,80 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     }
 
     public func contains(_ simplified: String) -> Bool {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", -1, &statement, nil) == SQLITE_OK else {
-            return false
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(containsStatement)
+        sqlite3_bind_text(containsStatement, 1, simplified, -1, SQLITE_TRANSIENT)
+        return sqlite3_step(containsStatement) == SQLITE_ROW
+    }
+
+    public func words(meaning: String, limit: Int) -> [WordToken] {
+        guard limit > 0, let query = Self.normalized(meaning) else { return [] }
+        var forms = [query]
+        if let lemma = Self.lemma(of: query), lemma != query { forms.append(lemma) }
+
+        var found: [String] = []
+        func add(_ words: [String]) {
+            for word in words where !found.contains(word) && found.count < limit { found.append(word) }
         }
+        // Whole-definition matches first, then every other match; each group for every form of the
+        // query before the next, so "eating" ranks the whole-definition match "eat" first.
+        for form in forms { add(wholeDefinition(form, limit)) }
+        // One letter would match every sense that starts with it: too many rows, and no help.
+        for form in forms where form.count > 1 { add(otherMatches(form, limit)) }
+        return found.map { WordToken(text: $0, readings: readings(for: $0)) }
+    }
+
+    /// Lowercase, single-spaced, without a leading "to ", "a ", "an " or "the " (as `senses` in
+    /// tools/build_dict.py stores them); nil when nothing is left.
+    static func normalized(_ meaning: String) -> String? {
+        let query = meaning.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let bare = ["to ", "a ", "an ", "the "].first(where: query.hasPrefix).map { String(query.dropFirst($0.count)) }
+        let result = bare ?? query
+        return result.isEmpty ? nil : result
+    }
+
+    /// The base form of a single English word ("eating" → "eat"); nil for phrases.
+    static func lemma(of query: String) -> String? {
+        guard !query.contains(" ") else { return nil }
+        let tagger = NLTagger(tagSchemes: [.lemma])
+        tagger.string = query
+        tagger.setLanguage(.english, range: query.startIndex..<query.endIndex)
+        return tagger.tag(at: query.startIndex, unit: .word, scheme: .lemma).0?.rawValue.lowercased()
+    }
+
+    /// Words with a sense equal to `query`, common first.
+    private func wholeDefinition(_ query: String, _ limit: Int) -> [String] {
+        rows("WHERE sense_fts MATCH ?1 AND sense_fts.sense = ?3", match: "^" + Self.phrase(query), limit, exact: query)
+    }
+
+    /// Words with a sense that starts with `query`, or contains its words in order after stemming,
+    /// common first.
+    private func otherMatches(_ query: String, _ limit: Int) -> [String] {
+        rows("WHERE sense_fts MATCH ?1", match: Self.phrase(query) + " *", limit)
+    }
+
+    /// An FTS5 phrase; a following `*` makes its last word a prefix.
+    private static func phrase(_ query: String) -> String {
+        "\"" + query.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    private func rows(_ condition: String, match: String, _ limit: Int, exact: String? = nil) -> [String] {
+        let sql = """
+            SELECT entries.simplified FROM sense_fts JOIN entries ON entries.id = sense_fts.entry_id
+            \(condition) GROUP BY entries.simplified
+            ORDER BY MAX(entries.frequency * 1.0 / max(entries.sense_count, 1)) DESC, MAX(entries.frequency) DESC,
+                     length(entries.simplified), MIN(entries.id) LIMIT ?2
+            """
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, simplified, -1, SQLITE_TRANSIENT)
-        return sqlite3_step(statement) == SQLITE_ROW
+        sqlite3_bind_text(statement, 1, match, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_int(statement, 2, Int32(limit))
+        if let exact { sqlite3_bind_text(statement, 3, exact, -1, SQLITE_TRANSIENT) }
+        var result: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW { result.append(String(cString: sqlite3_column_text(statement, 0))) }
+        return result
     }
 
     /// CC-CEDICT has no frequency data, so file order often puts a rare reading first

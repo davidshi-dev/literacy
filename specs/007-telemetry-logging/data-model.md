@@ -9,7 +9,7 @@ File-backed under `Documents/Telemetry/`, one `<uuid>.json` per instance, read a
 |---|---|
 | `id`, `createdAt` | UUID (filename); ISO-8601 date |
 | `languagePairID` | e.g. `"zh-Hans>en"`; identifiers only |
-| steps | recognize, availability, translate, crop, collect: outcome, end time, done/total |
+| steps | recognize, availability, engine (ready time), translate, crop, collect: outcome, end time, done/total |
 | `passageCount` | 0 for `noLearnableText` |
 | `outcome` | succeeded, partial, noLearnableText, failed, cancelled or interrupted; derived from the steps |
 | `appVersion` | same format as a report's |

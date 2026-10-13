@@ -1,9 +1,8 @@
 # Spec 006: Error and Feature Reports
 
 **Status**: Approved. Filing, listing and the wired pull (FR-001–FR-004, FR-007) are built and passed
-their device check. FR-005 (both images and the text, always attached) and FR-014 are built; device
-checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
-server spec.
+the owner's phone check (R1, R2, R4; Sim versions not automated yet). FR-005 (both images and the text, always attached) and FR-014 are built; Sim checks R5–R7 are open. The sent state (FR-006) and automatic delivery (FR-008–FR-013) await the
+server spec. FR-015 and SC-008 are planned (owner-approved, not built).
 **Depends on**: 007-telemetry-logging (telemetry attached to a report).
 
 The owner can file a bug report or a feature idea from any screen, with the context needed to act
@@ -24,6 +23,7 @@ temporary gap to ride out, not a mode to design for.
 - **US2 (P2) Reports carry their technical context**: FR-004. Recent telemetry is attached so the
   owner needn't type timings.
 - **US3 (P2, planned) Reports reach the owner automatically**: FR-007–FR-013.
+- **US4 (P2) Reporting never slows the screen**: FR-015.
 
 ## Edge Cases
 
@@ -53,6 +53,8 @@ temporary gap to ride out, not a mode to design for.
 | FR-012 | Unsent reports are never evicted to make room. | Not built |
 | FR-013 | Reports are the only place a captured screenshot or recognized text may leave the phone, and only when attached under FR-005. | Built for the wired pull |
 | FR-014 | The capture's text is every recognized passage's text and translation, marked kept or rejected, with each kept passage's word breakdown: every word with its reading aid and definition. | Built (R5) |
+| FR-015 | Tapping Report, or a passage to open its word sheet, opens the form or sheet at once; the translated view and original are kept as they were at the tap and encoded for the report after it is open, off the UI thread, and recent telemetry is read the same way. | Planned (R8) |
+| FR-016 | Removed (owner, 2026-10-01): no backup exclusion or age cap. Reports will be delivered as soon as the phone is online, so retention is handled by the server spec. | Removed |
 
 ### Key Entities
 
@@ -71,6 +73,8 @@ temporary gap to ride out, not a mode to design for.
 | SC-005 | After delivery, 0 report images remain on the phone. | Not built |
 | SC-006 | 0 duplicates on the server across 20 sends whose confirmation was dropped. | Not built |
 | SC-007 | A report filed with a capture showing carries the translated view, the original and the passages with nothing typed, and the form lists all three before saving (yes/no). | Built (R5) |
+| SC-008 | On a 70-passage capture with 700 stored telemetry events, the Report form and a passage's word sheet open ≤ 100 ms after the tap. | Planned (R8), unmeasured |
+| SC-009 | Removed with FR-016. | Removed |
 
 ## Assumptions
 
