@@ -181,7 +181,7 @@ The swipe to delete with its confirmation and a row staying under a filter are b
   later from settings.
 - The dictionary's attribution is shown as its licence requires.
 
-### Story 9: A failure never takes away what is on screen (P2) · Partly met
+### Story 9: A failure never takes away what is on screen (P2) · Met
 
 - An error after passages are shown keeps them on screen and adds an error banner with a retry; it
   never replaces the view.
@@ -190,8 +190,8 @@ The swipe to delete with its confirmation and a row staying under a filter are b
 - When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and
   Report, and never deletes, resets or recreates the list.
 
-**Open:** the banner with its count and Retry, and the recovery screen with Retry (which opens the list), are met by
-simulator flows. The "couldn't add that one" message for a rejected outline is not in a flow.
+**Open:** met by simulator flows: the banner with its count and Retry, the "couldn't add that one" message with a
+retry when a rejected outline fails to translate, and the recovery screen with Retry (which opens the list).
 
 ### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
 

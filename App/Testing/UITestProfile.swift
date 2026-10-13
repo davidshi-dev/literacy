@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreGraphics
 import Foundation
 import LiteracyKit
 import os
@@ -21,6 +22,8 @@ import os
 /// - `-uitest-reread changes`: the second read changes the first kept passage (its text reversed).
 /// - `-uitest-intent translate-screen`: the debug capture (`LITERACY_DEBUG_CAPTURE`) is handed to the
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
+/// - `-uitest-pictures first`: the first recognized passage is rejected as picture-like, so it shows as an outline.
+/// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall and how many passages the stand-in
 ///   translator was asked for (`UITestProbes.swift`).
 /// - `-uitest-store unreadable`: the To Learn list can't be opened at launch, until Retry; the file on disk is untouched.
@@ -45,7 +48,13 @@ enum UITestProfile {
 
     static var seedCount: Int { UserDefaults.standard.integer(forKey: "uitest-seed") }
 
+    /// The number of passages after which the stand-in engine fails; nil = never.
+    static var failAfter: Int? {
+        UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
+    }
+
     static func recognizing(language: any LearningLanguage) -> ((any TextRecognizing) -> any TextRecognizing)? {
+        if UserDefaults.standard.string(forKey: "uitest-pictures") == "first" { return { FirstPassageRejected(base: $0) } }
         guard UserDefaults.standard.string(forKey: "uitest-reread") == "changes" else { return nil }
         return { ChangingRereadRecognizer(base: $0, language: language) }
     }
@@ -109,6 +118,9 @@ struct FakeTranslator: PassageTranslating {
                     case .missing: return continuation.finish(throwing: TranslationNotInstalled())
                     case .failing: return continuation.finish(throwing: Failure())
                     case .installed:
+                        if let limit = UITestProfile.failAfter, Self.passagesRequested.withLock({ $0 }) >= limit {
+                            return continuation.finish(throwing: Failure())
+                        }
                         Self.passagesRequested.withLock { $0 += 1 }
                         try? await Task.sleep(for: .milliseconds(30))
                         continuation.yield((passage.id, "EN: \(passage.text)"))
@@ -118,6 +130,21 @@ struct FakeTranslator: PassageTranslating {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+}
+
+/// Reads as the base does, then rejects the first passage as picture-like, so a flow can tap its outline.
+struct FirstPassageRejected: TextRecognizing {
+    let base: any TextRecognizing
+
+    func passages(in image: CGImage) async throws -> [Passage] {
+        var found = try await base.passages(in: image)
+        if !found.isEmpty { found[0].rejection = .pictureLike }
+        return found
+    }
+
+    func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
+        await base.reread(passages, in: image, each: each)
     }
 }
 

@@ -103,6 +103,21 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["键盘与输入法"].waitForExistence(timeout: 10), "the passages are still there after it")
     }
 
+    /// A rejected outline that can't be translated says so and offers a retry; the other passages stay.
+    func test11_aFailedAcceptOfAnOutlineSaysSo() throws {
+        let app = launch(capture: try fixture(.outline), extra: ["-uitest-pictures", "first", "-uitest-fail-after", "2"])
+        let outline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Picture: '")).firstMatch
+        XCTAssertTrue(outline.waitForExistence(timeout: 20), "the first passage shows as an outline")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch
+            .waitForExistence(timeout: 10), "the other passages are translated")
+        outline.tap()
+        let message = app.staticTexts["Couldn't add that one"]
+        XCTAssertTrue(message.waitForExistence(timeout: 10), "a failed accept says so")
+        XCTAssertTrue(app.buttons["Retry"].exists, "and offers a retry")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch.exists,
+                      "the translated passages stay")
+    }
+
     /// A list that can't be opened shows the recovery screen; Retry opens it.
     func test07_anUnreadableListShowsRecoveryAndRetryOpensIt() throws {
         let app = launch(capture: nil, extra: ["-uitest-store", "unreadable"])

@@ -162,6 +162,8 @@ struct CaptureFixture {
     static let chinese = CaptureFixture(name: "chinese", lines: [
         "通用", "主屏幕与 App资源库", "辅助功能", "相机", "墙纸", "屏幕使用时间", "搜索", "电池",
         "隐私与安全性", "显示与亮度", "控制中心", "语音控制", "通知", "声音与触感"])
+    static let outline: CaptureFixture = CaptureFixture(name: "outline", lines: [
+        "蓝牙键盘说明", "无线网络密码", "打印机队列清单"].map { $0 + runMark }, firstY: 500, step: 200)
     static let missingPack = CaptureFixture(name: "missingPack", lines: ["软件更新说明", "日期与时间设置"], firstY: 500, step: 200)
     static let failing = CaptureFixture(name: "failing", lines: ["键盘与输入法", "语言与地区设置"], firstY: 500, step: 200)
 
