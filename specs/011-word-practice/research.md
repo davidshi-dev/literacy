@@ -93,13 +93,33 @@ character breakdown add to cards without running sessions.
 - **Alternatives**: SM-2 (more reviews for the same recall); Duolingo's half-life regression (needs
   trained weights); fitting FSRS parameters per user (needs months of answers first).
 
-### R2 Familiarity from stability
+### R2 Familiarity from the run of right answers
 
-- **Decision**: familiarity 1–4 is a band of FSRS stability (days the word is expected to stay at
-  90% recall): < 1 day → 1, < 7 → 2, < 21 → 3, ≥ 21 → 4. Setting a level by hand sets stability to
-  that band's midpoint (0.5, 4, 14, 30 days) and the next due time from it; 5 clears the schedule.
-- **Rationale**: one number the user already knows, moved by evidence; bands match the review
-  intervals FSRS produces in the first month.
+- **Decision**: each word keeps a run of consecutive right answers beside its FSRS state; familiarity
+  1–4 is a band of the run (0–1 → 1, 2 → 2, 3–4 → 3, ≥ 5 → 4) and a wrong answer resets it to 0.
+  FSRS still sets the next due time. Setting a level by hand sets the run to the band's start
+  (0, 2, 3, 5), stability to that band's midpoint (0.5, 4, 14, 30 days) and the next due time from
+  it; 5 clears the schedule. The repeat of a word answered wrong is saved as an answer but leaves the
+  run, the FSRS state and the due time as the first answer set them.
+- **Rationale**: a count of right answers is something the user can see and predict (owner decision
+  in the spec); FSRS stability stays for what it does well, spacing.
+- **Alternatives**: bands of stability (hidden number, hard to predict, rejected by the owner).
+
+### R6 Day boundary and extra new words
+
+- **Decision**: "today" is the calendar day in the device's current calendar and time zone, from
+  its local midnight; the session reads time and calendar from the `Clock` it is given. New words
+  today = entries whose `introducedAt` is on today. "Learn more new words" is a session whose new-word
+  limit is the session length instead of what is left of the daily limit; those words still get
+  `introducedAt` today, so "new words left today" stays 0.
+- **Rationale**: one rule the tests can fix with a fake clock; no new store field.
+
+### R7 Undo of "I know this"
+
+- **Decision**: before setting familiarity 5 the session keeps the word's previous memory state
+  (stability, difficulty, run, due time, familiarity, learning status) in memory; undo writes it
+  back and puts the card back in the queue. It lasts until the session ends, one snapshot per word.
+- **Rationale**: nothing new is persisted; undo needs no confirmation step (constitution VI).
 
 ### R3 Reading answers
 
