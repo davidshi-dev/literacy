@@ -3,10 +3,10 @@ import Foundation
 /// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
 /// in one folder, which `tools/pull_telemetry.sh` copies off the device (007-telemetry-logging). Writes are
 /// atomic file writes; recording an event again with the same id replaces it, so a capture can
-/// be saved after every step and a crash mid-capture still leaves its trail (FR-003).
+/// be saved after every step and a crash mid-capture still leaves its trail.
 ///
-/// Writing never evicts: `maintain` caps storage (FR-007) and is run while the app is open but
-/// not capturing, so a capture never pays for cleanup (SC-003).
+/// Writing never evicts: `maintain` caps storage and is run while the app is open but
+/// not capturing, so a capture never pays for cleanup.
 public struct TelemetryStore: Sendable {
     public static let eventCap = 500
     public static let errorCap = 200
@@ -59,8 +59,8 @@ public struct TelemetryStore: Sendable {
     }
 
     /// The newest `limit` events and errors combined, newest first — for attaching to a
-    /// Feedback report (007-telemetry-logging FR-008). Picks the files by modification date and decodes only
-    /// those, so it costs the same with 700 files stored as with 10 (FR-023).
+    /// Feedback report. Picks the files by modification date and decodes only
+    /// those, so it costs the same with 700 files stored as with 10.
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry] {
         let newest = (dated(.event).map { ($0.url, $0.date, Kind.event) } + dated(.error).map { ($0.url, $0.date, Kind.error) })
             .sorted { $0.1 > $1.1 }.prefix(limit)
@@ -130,7 +130,7 @@ public struct TelemetryStore: Sendable {
 }
 
 /// Writes telemetry off the caller's thread, in the order it was handed over, and swallows
-/// failures (FR-004): telemetry must never slow or break a capture.
+/// failures: telemetry must never slow or break a capture.
 public final class TelemetryWriter: Sendable {
     public static let app = TelemetryWriter(store: .app)
     public static let group = TelemetryWriter(store: .group)
@@ -154,7 +154,7 @@ public final class TelemetryWriter: Sendable {
     }
 
     /// `TelemetryStore.recent`, read after every write handed over so far is on disk, without blocking the
-    /// caller: a report includes the capture that just finished and the UI thread never waits (007 FR-023).
+    /// caller: a report includes the capture that just finished and the UI thread never waits.
     public func recent(_ limit: Int) async -> [TelemetrySnapshotEntry] {
         await withCheckedContinuation { continuation in
             queue.async { [store] in continuation.resume(returning: (try? store.recent(limit)) ?? []) }

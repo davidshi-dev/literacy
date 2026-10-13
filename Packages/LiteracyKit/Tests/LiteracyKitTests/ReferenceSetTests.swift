@@ -4,7 +4,7 @@ import ImageIO
 import Testing
 @testable import LiteracyKit
 
-/// Measures SC-002 (≥ 90% of passages recognized) and SC-004 (≥ 85% of words split correctly)
+/// Measures recognition coverage (≥ 90% of passages recognized) and split accuracy (≥ 85% of words split correctly)
 /// against real screenshots in Fixtures/reference/ (gitignored: may contain private content).
 ///
 /// expected.json:
@@ -38,7 +38,7 @@ struct ReferenceSetTests {
         return try await recognizer.passages(in: image)
     }
 
-    /// Counts kept passages only: a real passage rejected as a picture is a miss (008-recognition-quality SC-002).
+    /// Counts kept passages only: a real passage rejected as a picture is a miss.
     @Test(.enabled(if: !cases.isEmpty, "no reference screenshots in Fixtures/reference/"))
     func recognitionCoverageMeetsTarget() async throws {
         var expected = 0, found = 0
@@ -54,7 +54,7 @@ struct ReferenceSetTests {
         #expect(coverage >= 0.9)
     }
 
-    /// 008-recognition-quality SC-001: every picture's text is rejected. SC-002: at most one real passage per
+    /// Every picture's text is rejected. At most one real passage per
     /// screenshot is.
     @Test(.enabled(if: !cases.isEmpty, "no reference screenshots in Fixtures/reference/"))
     func picturesAreRejectedAndTextIsNot() async throws {

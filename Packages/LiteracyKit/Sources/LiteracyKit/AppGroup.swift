@@ -1,6 +1,6 @@
 import Foundation
 
-/// The storage the app and the keyboard share (004-keyboard-translate-and-capture FR-020):
+/// The storage the app and the keyboard share:
 /// the To Learn store and the language settings.
 public enum AppGroup {
     public static let id = "group.com.davidshi.literacy"

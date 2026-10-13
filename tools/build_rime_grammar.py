@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the grammar model for the keyboard's pinyin typing (004-keyboard-translate-and-capture SC-016).
+"""Builds the grammar model for the keyboard's pinyin typing.
 
 A character n-gram model (n = 2..4, plus a sentence-end marker) counted over Tatoeba's Mandarin
 sentences (CC BY 2.0 FR), made simplified with CC-CEDICT's own character pairs, in the format
-librime's octagram plugin reads. Sentences that are test sentences (the SC-016 set) are left out so the
+librime's octagram plugin reads. Sentences that are test sentences (the sentence test set) are left out so the
 test measures the model, not memory.
 
     curl -L https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2 | bunzip2 > tools/.cache/corpora/cmn.tsv

@@ -6,20 +6,20 @@ Decisions still in force, and measurements. APIs were checked against the Xcode 
 
 `Occasion` holds one passage (text, reading, translation, one crop, origin, date);
 entry ↔ occasion is many-to-many and one link is one sighting. A line holds ~8 words, so a crop
-per word stores the image ~8× (~70 MB/week vs ~9 MB shared; SC-013). "One sighting per passage"
-(FR-024) is structural, and "this passage's sightings" is the natural key for corrections.
+per word stores the image ~8× (~70 MB/week vs ~9 MB shared; Story 2). "One sighting per passage"
+(Story 2) is structural, and "this passage's sightings" is the natural key for corrections.
 
 `sightingCount` is stored on the entry because a fetch cannot sort by a relationship's count.
 
 ## R2. Getting the screenshot in
 
 An App Intent with an image `IntentFile` and `supportedModes = .foreground` runs in the app
-process, so the image never touches disk (FR-006). Rejected: share extension (too many taps), URL
+process, so the image never touches disk (Story 11). Rejected: share extension (too many taps), URL
 scheme (size limits), App Group file handoff (writes the screenshot). A multi-step Shortcut cannot
 be installed programmatically, so setup gives instructions plus a link to Shortcuts.
 
 **Unverified on device**: that *Take Screenshot* from the Action button captures the underlying
-app and arrives in < 1 s (D2).
+app and arrives in < 1 s.
 
 ## R3. Recognition, segmentation, dictionary, crops
 
@@ -49,7 +49,7 @@ app and arrives in < 1 s (D2).
 
 Cost is proportional to text and the engine is serial, so batching, joining, parallelism and
 strategy give ≤ 20%. Decision: warm the model at launch and stream translations line by line.
-Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. SC-001 is not met
+Measured on 12 lines, cold launch: first English 1.1–1.5 s, all lines 4.4–4.7 s. Story 1 is not met
 for 12+ lines; the screen is usable from ~1.3 s.
 
 ### R4b. Translation time in real use (release build, 10 captures pulled from the phone)
@@ -60,11 +60,11 @@ for 12+ lines; the screen is usable from ~1.3 s.
 
 About 0.28–0.35 s per passage, serial, in a release build too. The 4-passage capture spent ~2 s on
 model load; the others show none, so the launch warm-up (or the process staying alive) works when the
-process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in parallel (FR-043) can save
+process is warm. Recognition ends at 0.4–1.1 s, so starting the engine in parallel (Story 1) can save
 at most that. Reaching 3 s for all translations therefore needs ≥ 60% of a 20-passage screen
-answered without the engine (FR-041, FR-042); a screen of new multi-word passages needs ≥ 6 s.
+answered without the engine (Story 1); a screen of new multi-word passages needs ≥ 6 s.
 
-### R4c. After FR-041–FR-044 (release build on the phone)
+### R4c. After Story 1 (release build on the phone)
 
 | Capture | Passages | First translation | All translated |
 |---|---|---|---|
@@ -74,17 +74,57 @@ answered without the engine (FR-041, FR-042); a screen of new multi-word passage
 
 The engine step ends 0.2–1.6 s after the screenshot (1.6 s cold). Translation starts only after the
 re-read (0.5–0.7 s) ends, because the re-read can change a passage's text. No screen of ≤ 20
-passages was tried, so SC-014's 8 s is unmeasured (20 new passages should take ~6 s).
+passages was tried, so Story 1's 8 s is unmeasured (20 new passages should take ~6 s).
 
 ## R5. Recognition sample (simulator)
 
 On a zh.wikipedia screenshot every Chinese line was found with aligned boxes (4/4 on a labelled
-sample). SC-002/SC-004 need the owner's 20 labelled screenshots in
+sample). Stories 1, 3 need the owner's 20 labelled screenshots in
 `Tests/.../Fixtures/reference/` (gitignored); `ReferenceSetTests` is skipped until then.
 
-## To Learn list performance and UX (T024–T027)
+## To Learn list performance and UX
 
-- Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (FR-064, FR-061).
-- The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. SC-020 (10,000 entries) is unmeasured until D15.
+- Rows render an `EntryListItem` snapshot taken at fetch time: no reading is decoded and no model is read while drawing, so a deleted entry's row is safe and a familiarity change is patched in place (Stories 4, 7).
+- The search text is still matched after the fetch, because `LearningLanguage.matches` needs the decoded readings (pinyin, definitions) and cannot be a SwiftData predicate. Familiarity and a capture's word list are in the predicate. Story 4 (10,000 entries) is unmeasured until D15.
 - `ToLearnListView(services:captureWords:)` opens the list limited to a capture's new words. Wiring the summary chip to it needs the new words' texts, which `CollectionSummary` does not carry yet, so T024 stays open.
-- FR-065: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.
+- Story 6: the detail runs its delete or report fix from `onDisappear`, after the screen has left, using values captured beforehand; no timer.
+
+## R6. Simulator timings and UI-thread stalls (`CaptureScaleFlowsUITests`)
+
+Measured on the simulator's debug build with the stand-in translator (30 ms per passage), nothing else running.
+The numbers bound what the app adds; the phone's are advisory.
+
+| What | Number | Target | Reading |
+|---|---|---|---|
+| First passages shown (14 passages) | under 1.5 s, and within 100 ms of recognition ending (asserted) | < 1.5 s; ≤ 100 ms after recognition | Met |
+| Second capture's engine step | ≤ 100 ms (asserted; 0 ms seen) | ≤ 100 ms | Met |
+| Cold capture, first translation | under 1.5 s (asserted) | < 1.5 s | Met |
+| Cold capture, all 14 translated | under 8 s (asserted) | < 8 s | Met |
+| Collection after the view appears (14 passages; 70 passages with 10,000 words stored) | under 2 s; under 1 s (asserted) | ≤ 2 s; ≤ 1 s | Met |
+| View time with and without collection | within 100 ms (asserted) | ≤ 100 ms | Met |
+| Repeat of a screen: passages asked of the engine | 2–3 of 14 | 0 | **Not met**, see below |
+| Repeat: all translated after the view | 776 ms in the one failing output (the second read took 1.15 s) | ≤ stand-in latency + 0.3 s | **Not met**, see below |
+| Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
+| Longest main-thread stall, 70-passage capture, 10,000 words stored | 116 ms (first frame) | ≤ 100 ms | **Not met** (debug build) |
+| 10,000-word list, search | 0.5–1.1 s to the result, main thread held for most of it | ≤ 0.3 s after typing pauses; no stall over 100 ms | **Not met** |
+| 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
+| Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
+
+**Repeat captures.** The second read runs after the first render and replaces a passage's text when it reads
+better, and what is stored is the corrected text. A repeat's first read finds nothing stored for those passages,
+asks the engine to translate them, and only then does the second read correct them again. So a repeat is not
+free: 2–3 passages in 14 on a drawn screen, later by the length of the second read. Options for the owner: look
+up a stored translation by the first read's text as well as the corrected text (a second stored text per
+sighting), or hold the translation of a passage the second read is about to correct (delays the first translation).
+
+**Search.** The list fetches every entry on the main actor and matches the query there, because the match needs
+the decoded readings. Moving the match (fetch the text and readings, match, return the ids) onto the store's
+background actor is the fix; not done.
+
+**What a stall reading includes.** XCUITest's own accessibility queries stall the app for 100–400 ms each, so the
+flows ask the app nothing while a capture runs and read the meter once, before anything else. The stall meter
+restarts when the capture opens (four seconds after launch under `-uitest-probes`).
+
+**Decoding.** A screenshot is decoded off the main actor and fully at that point (`CaptureRouter.present`,
+`UprightImage`): the decode was 115 ms on the main thread. The boxes over the picture are drawn one frame after
+the picture. That brought the first frame from about 330 ms to 116 ms.

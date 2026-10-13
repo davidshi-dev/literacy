@@ -17,8 +17,8 @@ struct WordReportDraft: Identifiable {
     let languagePairID: String
 }
 
-/// Report a wrongly read or split word (008-recognition-quality US3). Not text is the default, so a picture read
-/// as text takes one tap more than opening the form (SC-005). `onSave` receives the checked report
+/// Report a wrongly read or split word. Not text is the default, so a picture read
+/// as text takes one tap more than opening the form. `onSave` receives the checked report
 /// and the image to attach; the caller files it with `WordReporter`.
 struct WordReportView: View {
     let draft: WordReportDraft

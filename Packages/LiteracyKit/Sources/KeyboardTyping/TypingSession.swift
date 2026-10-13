@@ -3,10 +3,9 @@ import KeyboardCommon
 import LiteracyKit
 import Observation
 
-/// Typing mode: the user types the reading aid and gets the learning language (004-keyboard-translate-and-capture
-/// FR-039–FR-046). The letters stay in the bar as a composition with candidates beside it; the decoder
-/// supplies both. It refers to no other mode (FR-050) and collects nothing: words typed this way are not
-/// collected (FR-053).
+/// Typing mode: the user types the reading aid and gets the learning language. The letters stay in the bar as a composition with candidates beside it; the decoder
+/// supplies both. It refers to no other mode and collects nothing: words typed this way are not
+/// collected.
 @MainActor @Observable
 public final class TypingSession: InputMode {
     public private(set) var composition = ""
@@ -24,8 +23,8 @@ public final class TypingSession: InputMode {
     @ObservationIgnored private var waiting = ""
     /// The letters of a composition the decoder gave no candidate for; they are the only candidate.
     @ObservationIgnored private var rawFallback = false
-    /// Where each item in the bar came from: the decoder's candidate (some are left out, FR-041), or a word or
-    /// sentence captured in the app that covers the first `letters` letters of the input (FR-051).
+    /// Where each item in the bar came from: the decoder's candidate (some are left out), or a word or
+    /// sentence captured in the app that covers the first `letters` letters of the input.
     private enum Source { case decoder(Int), captured(letters: Int) }
     @ObservationIgnored private var sources: [Source] = []
     @ObservationIgnored private var captured: (any CapturedPhrases)?
@@ -47,7 +46,7 @@ public final class TypingSession: InputMode {
     /// The translation of the best candidate; awaited by tests.
     @ObservationIgnored private(set) var pendingTranslation: Task<Void, Never>?
 
-    /// How long typing must pause before the best candidate is translated, as in search (FR-006).
+    /// How long typing must pause before the best candidate is translated, as in search.
     public nonisolated static let defaultDebounce = Duration.milliseconds(400)
 
     public init(debounce: Duration = TypingSession.defaultDebounce) {
@@ -120,7 +119,7 @@ public final class TypingSession: InputMode {
     }
 
     /// Without letters typed, a mark goes in as the language writes it and anything else as it is. With
-    /// letters, an apostrophe splits a syllable (FR-040) and any other mark first inserts the first
+    /// letters, an apostrophe splits a syllable and any other mark first inserts the first
     /// candidate.
     public func symbol(_ text: String) -> [HostEdit] {
         let mark = language?.punctuation(for: text) ?? text
@@ -132,7 +131,7 @@ public final class TypingSession: InputMode {
         return (commitFirst().map { [HostEdit.insert($0)] } ?? []) + [.insert(mark)]
     }
 
-    /// A tap on a candidate: its text goes in now and the letters it doesn't cover stay (FR-042). An item
+    /// A tap on a candidate: its text goes in now and the letters it doesn't cover stay. An item
     /// that is no longer in the bar (the list changed under the finger) inserts nothing.
     public func choose(_ item: BarItem) -> String {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return "" }
@@ -201,8 +200,7 @@ public final class TypingSession: InputMode {
         showDetails()
     }
 
-    /// Captured words and sentences that spell the whole input or its start, whole input and longer ones first
-    /// (FR-051). A single syllable is not offered for the start of a longer input (FR-041).
+    /// Captured words and sentences that spell the whole input or its start, whole input and longer ones first. A single syllable is not offered for the start of a longer input.
     private func capturedPhrases(preedit: String) -> [(text: String, letters: Int)] {
         guard let captured else { return [] }
         let syllables = preedit.split(whereSeparator: { $0 == " " || $0 == "'" })
@@ -220,7 +218,7 @@ public final class TypingSession: InputMode {
     /// At most this many captured phrases lead the bar, so the decoder's best stay in view.
     private nonisolated static let capturedShown = 3
 
-    /// The candidates to show, by index (FR-041): with two or more syllables a single character is left out
+    /// The candidates to show, by index: with two or more syllables a single character is left out
     /// as long as a longer candidate exists.
     private static func shown(_ candidates: [String], preedit: String) -> [Int] {
         let syllables = preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).count
@@ -234,7 +232,7 @@ public final class TypingSession: InputMode {
                        definitions: detail?.definitions ?? [], familiarity: nil)
     }
 
-    /// What an item means (FR-008): the dictionary's definitions for a word, else a translation, asked for
+    /// What an item means: the dictionary's definitions for a word, else a translation, asked for
     /// now if it isn't known yet.
     public func explain(_ item: BarItem) async -> [String] {
         if !item.definitions.isEmpty { return item.definitions }

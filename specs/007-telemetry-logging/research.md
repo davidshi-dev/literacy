@@ -36,16 +36,16 @@ telemetry rather than a second log.
 
 A confirmed entry moves from `Telemetry/` to `Telemetry/Sent/`. A move is atomic, needs no decode
 or rewrite, and leaves "what is unsent" as a directory listing. The cap applies to `Sent/` only, so
-unsent telemetry is never evicted (FR-030). A `sent` field was rejected: it means rewriting every
+unsent telemetry is never evicted. A `sent` field was rejected: it means rewriting every
 file on confirmation and decoding every file to find what is pending.
 
 ## R7. A background URLSession, not foreground sends
 
 A background session's upload task is held by the system until the network returns and finishes
 with the app suspended or terminated by the system, which is what "retried when the connection
-returns" needs (FR-021) with no timer or reachability code. Uploads must come from a file, so each
+returns" needs with no timer or reachability code. Uploads must come from a file, so each
 batch is written to `Caches/Delivery/` first. The one gap is force-quit, which cancels the session's
-tasks; launch and foreground re-enqueue anything unsent and not in flight, which covers SC-009.
+tasks; launch and foreground re-enqueue anything unsent and not in flight.
 The task's `taskDescription` carries the ids it holds and survives relaunch, so the completion
 handler knows what to confirm. Success is all or nothing per batch: the server stores every entry
 idempotently before it replies 200. Rejected: `BGTaskScheduler` refresh (runs at the system's
@@ -56,7 +56,7 @@ app is closed).
 
 The R2 key is the entry's id (`telemetry/<kind>/<id>.json`). The Worker writes the Analytics Engine
 data point only when that key did not exist, so a batch resent after a dropped reply is stored and
-counted once (FR-022, SC-011). Two concurrent copies of the same batch could both miss the check;
+counted once. Two concurrent copies of the same batch could both miss the check;
 the queue never has the same batch in flight twice, and a rare double data point does not affect
 the raw R2 copy.
 
@@ -64,7 +64,7 @@ the raw R2 copy.
 
 R2 bucket lifecycle rule: delete objects under `telemetry/` 90 days after upload. Analytics Engine
 keeps data for three months and cannot be shortened, so the queryable copy can outlive the raw copy
-by a day or two; both are gone within FR-029's intent. Free plan: 100,000 data points written and
+by a day or two; both are gone within the 90 days the spec asks for. Free plan: 100,000 data points written and
 10,000 read queries a day, and at most 250 data points per request (batches are 100).
 
 ## R10. Querying: Analytics Engine and Grafana
@@ -72,7 +72,7 @@ by a day or two; both are gone within FR-029's intent. Free plan: 100,000 data p
 One data point per entry. Index: install id. Blobs: kind (`event`/`error`/`benchmark`), outcome,
 language pair, app version, mode, each step's outcome, error stage, error message. Doubles: passage
 count, words collected and new, each step's duration in ms, overall duration. That fits the 20 blob
-/ 20 double limit with room; per-passage re-read numbers (FR-025) stay in the R2 copy. Grafana Cloud
+/ 20 double limit with room; per-passage re-read numbers stay in the R2 copy. Grafana Cloud
 (free) reads it through the SQL API with a read-only Cloudflare token (Account Analytics: Read).
 Grafana Loki was rejected: 14-day retention on the free plan, and a second company holding telemetry
 would need a principle I amendment.

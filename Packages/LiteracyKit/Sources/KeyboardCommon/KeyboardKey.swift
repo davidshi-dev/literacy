@@ -1,4 +1,4 @@
-/// One key of the keyboard (004-keyboard-translate-and-capture FR-003).
+/// One key of the keyboard.
 public enum KeyboardKey: Hashable, Sendable {
     /// A letter, lowercase; shift decides what is typed.
     case letter(Character)
@@ -8,6 +8,6 @@ public enum KeyboardKey: Hashable, Sendable {
     /// Switches to the page.
     case page(KeyboardLayout.Page)
 
-    /// Delete and shift act the moment the finger lands; every other key when it lifts (FR-031).
+    /// Delete and shift act the moment the finger lands; every other key when it lifts.
     public var actsOnLanding: Bool { self == .delete || self == .shift }
 }

@@ -1,8 +1,7 @@
 import Foundation
 import SwiftData
 
-/// The store work that touches many rows, run on its own context off the main actor
-/// (001-screenshot-translate-and-capture FR-046, FR-049): collecting a capture and looking up stored translations.
+/// The store work that touches many rows, run on its own context off the main actor: collecting a capture and looking up stored translations.
 @ModelActor
 actor StoreWorker {
     /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
@@ -24,7 +23,7 @@ actor StoreWorker {
 
         var touched = Set<String>()
         var created = Set<String>()
-        // A repeated screenshot passage is one sighting (001 FR-040); every insertion by keyboard is one.
+        // A repeated screenshot passage is one sighting; every insertion by keyboard is one.
         for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
                                     cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
@@ -50,17 +49,28 @@ actor StoreWorker {
         return CollectionSummary(wordTexts: touched, newTexts: created)
     }
 
-    /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation only.
+    /// See `VocabularyStore.translations(forPassages:)`: reads each sighting's text and translation, then the list
+    /// each belongs to for the few that match by text. (A join on the entries inside the query costs more as the
+    /// list grows than reading the relationship of the matches.)
     func translations(forPassages texts: [String], language: String, native: String) throws -> [String: String] {
         let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
             occasion.translation != nil && texts.contains(occasion.text)
-                && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
         })
         var found: [String: String] = [:]
-        for occasion in try fetch(descriptor, only: [\.text, \.translation]) {
-            if let translation = occasion.translation { found[occasion.text] = translation }
+        for occasion in try fetch(descriptor) where occasion.translation != nil {
+            guard occasion.entries.contains(where: { $0.language == language && $0.native == native }) else { continue }
+            found[occasion.text] = occasion.translation
         }
         return found
+    }
+
+    /// See `VocabularyStore.listItems`.
+    func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity?, matching query: String?,
+                   sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
+        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
+                                                   sort: sort, words: words)
+        fetches += 1
+        return try modelContext.fetch(descriptor).matching(query, in: language).map(EntryListItem.init)
     }
 
     private func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>,

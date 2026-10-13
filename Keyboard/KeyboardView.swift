@@ -3,9 +3,9 @@ import KeyboardKit
 import LiteracyKit
 import SwiftUI
 
-/// The system keyboard's look (004-keyboard-translate-and-capture FR-028): the bar above the keys, the
+/// The system keyboard's look: the bar above the keys, the
 /// keys, and the bubble over a pressed letter. Shows `KeyboardController` and forwards taps; it decides
-/// nothing. Only the bar reads the controller, so a keystroke redraws it and not the keys (SC-004).
+/// nothing. Only the bar reads the controller, so a keystroke redraws it and not the keys.
 struct KeyboardView: View {
     static let space = "keyboard"
     /// The suggestion bar's height; the keys start below it.
@@ -87,7 +87,7 @@ private enum KeyColor {
     static let active = dynamic(light: .white, dark: UIColor(white: 0.9, alpha: 1))
     static let activeLabel = Color.black
     static let pressed = dynamic(light: .white, dark: UIColor(white: 0.34, alpha: 1))
-    /// Semi-transparent, as the system keyboard's: the keys and bar behind it show through (FR-055).
+    /// Semi-transparent, as the system keyboard's: the keys and bar behind it show through.
     static let popup = dynamic(light: UIColor(white: 1, alpha: 0.82), dark: UIColor(white: 0.26, alpha: 0.82))
     static let shadow = dynamic(light: UIColor(white: 0, alpha: 0.15), dark: .clear)
 
@@ -113,7 +113,7 @@ private final class SuggestionBarState {
         expanded = false
     }
 
-    /// The save finished, possibly after the insert (FR-037): note the words that were new.
+    /// The save finished, possibly after the insert: note the words that were new.
     func collected(_ summary: CollectionSummary?) {
         guard let summary, summary.new > 0 else { return }
         newWords = summary.new
@@ -125,8 +125,7 @@ private final class SuggestionBarState {
 }
 
 /// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is; an
-/// arrow at the right opens the list of all of them. With nothing typed the bar says how to look a word up
-/// (FR-004, FR-006, FR-008, FR-017, FR-029).
+/// arrow at the right opens the list of all of them. With nothing typed the bar says how to look a word up.
 private struct SuggestionBar: View {
     let session: KeyboardController
     let feedback: KeyFeedback
@@ -195,7 +194,7 @@ private struct SuggestionBar: View {
         }
     }
 
-    /// Leaves search with nothing inserted (FR-049).
+    /// Leaves search with nothing inserted.
     private var cancelSearch: some View {
         Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary)
             .frame(width: 44, height: KeyboardView.barHeight).touchable()
@@ -269,7 +268,7 @@ private struct SuggestionBar: View {
     }
 }
 
-/// Every suggestion, in place of the bar and the keys (FR-029): the first row is suggestions with the
+/// Every suggestion, in place of the bar and the keys: the first row is suggestions with the
 /// arrow at its right edge, as the bar was, and the rest follow in a grid that scrolls up and down.
 private struct SuggestionList: View {
     let session: KeyboardController
@@ -328,7 +327,7 @@ private struct SuggestionList: View {
 }
 
 /// One suggestion: its text, how familiar it is, and its reading and meaning. Taps insert it and a
-/// long-press shows its definitions (FR-008).
+/// long-press shows its definitions.
 private struct SuggestionCell: View {
     let suggestion: BarItem
     /// In the bar a cell is a fixed-height slot that cuts long text short; the first row of the list is
@@ -378,9 +377,9 @@ private struct KeyFramePreference: PreferenceKey {
     }
 }
 
-/// The keys (FR-003). They only draw: one `KeyTouchSurface` over them takes every touch, a key fires
+/// The keys. They only draw: one `KeyTouchSurface` over them takes every touch, a key fires
 /// as the system keyboard's does (letters when the finger lifts), and a key's pressed look is read
-/// from its own `PressHold`, so the grid isn't rebuilt by typing (SC-004, FR-033).
+/// from its own `PressHold`, so the grid isn't rebuilt by typing.
 private struct KeyGrid: View {
     let session: KeyboardController
     let input: KeyboardInput
@@ -549,7 +548,7 @@ private struct KeyPopup: View {
     private let bubbleWidthExtra: CGFloat = 26
     private let neck: CGFloat = 8
     /// Nothing can be drawn above the keyboard, so the room over the top row (the bar and the grid's top
-    /// padding) is the most any bubble has; every row's bubble is that size, so they all match (FR-055).
+    /// padding) is the most any bubble has; every row's bubble is that size, so they all match.
     private var bubbleHeight: CGFloat { KeyboardView.barHeight + KeyboardView.gridTopPadding - neck - 2 }
 
     var body: some View {
@@ -560,7 +559,7 @@ private struct KeyPopup: View {
             Text(key.text).font(.system(size: bubbleHeight * 0.65)).foregroundStyle(.primary)
                 .position(x: bubble.midX, y: bubble.midY)
             #if DEBUG
-            // Where the bubble is, for the simulator flows (SC-026).
+            // Where the bubble is, for the simulator flows.
             Color.clear.frame(width: bubble.width, height: bubble.height)
                 .position(x: bubble.midX, y: bubble.midY)
                 .accessibilityElement().accessibilityIdentifier("key-bubble")

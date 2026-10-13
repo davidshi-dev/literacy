@@ -1,7 +1,7 @@
 import Foundation
 
 /// Moves the To Learn list from the app's own container into shared storage the keyboard can
-/// reach (004-keyboard-translate-and-capture FR-020, SC-008). Files move, not rows: crops live in
+/// reach. Files move, not rows: crops live in
 /// a hidden support folder beside the store file, so a file move carries them too.
 public enum StoreMigration {
     public enum Outcome: Equatable, Sendable {

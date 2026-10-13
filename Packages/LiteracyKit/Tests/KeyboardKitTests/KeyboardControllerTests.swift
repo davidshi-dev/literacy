@@ -33,7 +33,7 @@ private struct EmptyDictionary: DictionaryLookup {
     func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
-/// 004-keyboard-translate-and-capture US1, US2: typing by default, search on a held space bar.
+/// Typing by default, search on a held space bar.
 @MainActor
 struct KeyboardControllerTests {
     func controller() -> KeyboardController {
@@ -84,7 +84,7 @@ struct KeyboardControllerTests {
         let controller = controller()
         controller.holdSpace()
         controller.type("a")
-        #expect(controller.space() == nil, "space extends the query in search (FR-009)")
+        #expect(controller.space() == nil, "space extends the query in search")
         #expect(controller.composition == "a ")
     }
 
@@ -145,7 +145,7 @@ private final class AnswerTranslator: TextTranslating, @unchecked Sendable {
     func translate(_ text: String) async throws -> String { answers[text] ?? "" }
 }
 
-/// 004-keyboard-translate-and-capture FR-008: the long press, and what it leaves alone.
+/// The long press, and what it leaves alone.
 @MainActor
 struct MeaningTests {
     func controller(translations: [String: String]? = nil) -> KeyboardController {

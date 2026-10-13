@@ -8,8 +8,7 @@ struct EntryDetailView: View {
     let onChange: () -> Void
     @State private var confirmDelete = false
     @State private var report: WordReportDraft?
-    /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing
-    /// (FR-065). It needs no delay and holds only what it snapshotted.
+    /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
     @Environment(\.dismiss) private var dismiss
 
@@ -23,7 +22,7 @@ struct EntryDetailView: View {
                     FamiliarityBadge(level: entry.familiarity)
                 }
                 Picker("Familiarity", selection: Binding(get: { entry.familiarity }, set: { level in
-                    // The list shows the change when it is next applied (FR-064).
+                    // The list shows the change when it is next applied.
                     try? services.store.setFamiliarity(level, for: entry)
                 })) {
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag($0) }
@@ -118,7 +117,7 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Word reports (008-recognition-quality US3), for words in the current learning language.
+    /// Word reports, for words in the current learning language.
     private var reporter: WordReporter? {
         let language = services.languages.language
         guard language.id == entry.language else { return nil }

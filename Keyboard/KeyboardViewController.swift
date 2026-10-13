@@ -7,7 +7,7 @@ import UIKit
 /// The system-facing half of the keyboard: hosts the SwiftUI view and writes edits to the host
 /// field. Everything else is `KeyboardController` and `KeyboardInput` (004-keyboard-translate-and-capture).
 /// The view is built once; each time the keyboard appears it only resets for the field and starts the
-/// background loading (FR-036).
+/// background loading.
 final class KeyboardViewController: UIInputViewController {
     private let session = KeyboardController()
     private let feedback = KeyFeedback(haptics: false)
@@ -81,7 +81,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     /// The host moved to another field (the keyboard isn't always shown again for it): what was composed
-    /// for the last one is dropped (FR-005). Our own insertions keep the same field.
+    /// for the last one is dropped. Our own insertions keep the same field.
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         // Without an identifier there is nothing to compare; the keyboard appearing resets it.

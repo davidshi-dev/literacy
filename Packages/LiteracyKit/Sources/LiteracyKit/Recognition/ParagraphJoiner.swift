@@ -1,10 +1,10 @@
 import CoreGraphics
 import Foundation
 
-/// Joins the kept lines of one paragraph into one passage (008-recognition-quality FR-031–FR-034, research R11).
+/// Joins the kept lines of one paragraph into one passage (research R11).
 /// Pure: runs after the picture filter, on the recognizer's lines, so everything downstream sees paragraphs.
 struct ParagraphJoiner: Sendable {
-    /// Between two lines' text: empty for a language written without spaces (FR-032).
+    /// Between two lines' text: empty for a language written without spaces.
     let separator: String
 
     /// Starting values, in units of the smaller line height; tuned on the reference set (R11).

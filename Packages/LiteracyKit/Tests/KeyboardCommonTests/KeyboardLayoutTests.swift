@@ -2,7 +2,7 @@ import Testing
 @testable import KeyboardCommon
 @testable import LiteracyKit
 
-/// 004-keyboard-translate-and-capture FR-003: the numbers and symbols pages.
+/// The numbers and symbols pages.
 struct KeyboardLayoutTests {
     @Test func numbersPageMatchesTheSystemKeyboard() {
         #expect(KeyboardLayout.Page.numbers.rows == ["1234567890", "-/:;()$&@\"", ".,?!'"])

@@ -3,7 +3,7 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// The one touch surface over the key grid (004-keyboard-translate-and-capture FR-030–FR-032): UIKit
+/// The one touch surface over the key grid: UIKit
 /// touches go straight to `KeyboardInput`, so every finger lands without waiting on SwiftUI's gesture
 /// system, and the grid underneath only draws. Its frame is the grid's, so a touch's position is in
 /// the same space as the key frames.

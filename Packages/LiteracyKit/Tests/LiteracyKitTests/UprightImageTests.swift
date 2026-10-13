@@ -5,7 +5,7 @@ import Testing
 import UniformTypeIdentifiers
 @testable import LiteracyKit
 
-/// 002-viewing-capture FR-005: photos are read upright however the phone was held; the share sheet's
+/// Photos are read upright however the phone was held; the share sheet's
 /// memory ceiling: large images are reduced on load.
 struct UprightImageTests {
     /// A JPEG `width`×`height` stored as given, tagged with an EXIF orientation. Left half white, right half black.

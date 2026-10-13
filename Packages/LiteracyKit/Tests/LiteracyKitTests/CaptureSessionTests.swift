@@ -17,11 +17,13 @@ struct CaptureSessionTests {
     }
 
     func session(_ passages: [Passage], translator: FakeTranslator = FakeTranslator(status: .installed),
-                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot) -> CaptureSession {
+                 recognizer: TextRecognizing? = nil, origin: CaptureOrigin = .screenshot,
+                 gate: CollectionGate = .open) -> CaptureSession {
         let pipeline = CapturePipeline(recognizer: recognizer ?? FakeRecognizer(result: passages), translator: translator)
         return CaptureSession(image: image, origin: origin, pipeline: pipeline, language: chinese, native: "en", store: store,
                               telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
-                                                          writer: TelemetryWriter(store: telemetry)))
+                                                          writer: TelemetryWriter(store: telemetry)),
+                              collectionGate: gate)
     }
 
     let weather = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
@@ -44,6 +46,30 @@ struct CaptureSessionTests {
         #expect(capture.translating == false)
     }
 
+    /// The simulator's `-uitest-no-collect`: the view and its timings can be read without collection.
+    @Test func aSkippedCollectionShowsTheViewAndStoresNothing() async throws {
+        let capture = session([weather, good], gate: .skip)
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.count == 2)
+        #expect(capture.summary == nil)
+        #expect(try store.entry(for: "天气", language: chinese.id, native: "en") == nil)
+    }
+
+    /// The simulator's `-uitest-collect-delay`: collection is held back while the view is already usable.
+    @Test func aDelayedCollectionStartsAfterTheDelayAndStillCompletes() async throws {
+        let capture = session([weather], gate: .delay(.milliseconds(300)))
+
+        await capture.run(mode: "overlay", startup: .zero)
+        #expect(capture.summary == nil, "still held back when translation has finished")
+        await capture.collection()
+
+        #expect(capture.summary?.words == 3)
+    }
+
     @Test func aViewingCaptureStoresViewingSightings() async throws {
         let capture = session([weather], origin: .viewing)
 
@@ -61,7 +87,7 @@ struct CaptureSessionTests {
                                                           writer: TelemetryWriter(store: telemetry)))
     }
 
-    /// 002-viewing-capture FR-017: shared text is translated and collected like a capture, with no crop.
+    /// Shared text is translated and collected like a capture, with no crop.
     @Test func sharedTextIsTranslatedAndCollectedWithoutACrop() async throws {
         let capture = textSession("天气很好\nHello\n好")
 
@@ -97,7 +123,7 @@ struct CaptureSessionTests {
         #expect(capture.reportContent().passages.map(\.text) == ["天气很好"])
     }
 
-    // MARK: 008-recognition-quality FR-035, SC-018: a paragraph is one sighting per sentence.
+    // MARK: a paragraph is one sighting per sentence.
 
     let paragraph = Passage(text: "天气很好。好！", boundingBox: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.08))
 
@@ -279,7 +305,7 @@ struct CaptureSessionTests {
         #expect(passages.first?.translation == "EN:天气很好")
     }
 
-    // 008-recognition-quality FR-004: a passage rejected as a picture isn't collected until the owner taps it.
+    // A passage rejected as a picture isn't collected until the owner taps it.
     let logo = Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.7, width: 0.2, height: 0.1),
                        confidence: 0.5, relativeHeight: 4, rejection: .pictureLike)
 
@@ -301,7 +327,7 @@ struct CaptureSessionTests {
         #expect(passage(capture, logo.id)?.rejection == .pictureLike)
     }
 
-    /// 006-error-and-feature-reports FR-005, FR-014: everything a report carries from a capture.
+    /// Everything a report carries from a capture.
     @Test func reportContentListsEveryPassageWithTranslationAndWords() async throws {
         let capture = session([weather, logo])
         await capture.run(mode: "overlay", startup: .zero)
@@ -394,7 +420,6 @@ struct CaptureSessionTests {
         #expect(capture.summary?.words == 3)
     }
 
-    // 008-recognition-quality FR-007.
     @Test func recordsEachPassagesNumbersAndTaps() async throws {
         let capture = session([weather, logo])
         await capture.run(mode: "overlay", startup: .zero)
@@ -408,7 +433,7 @@ struct CaptureSessionTests {
         #expect(capture.telemetry.event.passages?.map(\.accepted) == [nil, true])
     }
 
-    // MARK: 008-recognition-quality FR-026, FR-028, FR-029, SC-015: a re-read's correction is applied in place.
+    // MARK: a re-read's correction is applied in place.
 
     func rereading(_ passages: [Passage], to corrected: String, delay: Duration = .milliseconds(30)) -> CaptureSession {
         session(passages, recognizer: RereadingRecognizer(result: passages, corrected: corrected, delay: delay))
@@ -431,7 +456,7 @@ struct CaptureSessionTests {
         #expect(try store.sightingCounts(for: ["好"], language: chinese.id, native: "en")["好"] == 2)
     }
 
-    /// FR-029: a manual merge/split on the passage is replaced by the new text's words.
+    /// A manual merge/split on the passage is replaced by the new text's words.
     @Test func aRereadReplacesAManualCorrectionOfTheSamePassage() async throws {
         let capture = rereading([weather, good], to: "天气好", delay: .milliseconds(400))
         let run = Task { await capture.run(mode: "overlay", startup: .zero) }
@@ -463,7 +488,7 @@ struct CaptureSessionTests {
         #expect(try store.sightingCounts(for: ["天气"], language: chinese.id, native: "en")["天气"] == 1)
     }
 
-    // MARK: 001-screenshot-translate-and-capture FR-048: per-passage updates, coalesced.
+    // MARK: per-passage updates, coalesced.
 
     @Test func everyPassageHasOneModelThatFollowsItsChanges() async throws {
         let capture = session([weather, good])
@@ -491,7 +516,7 @@ struct CaptureSessionTests {
         #expect(capture.passageModels[1].passage.text == "好")
     }
 
-    // MARK: FR-053, FR-054: an error never replaces what is shown.
+    // MARK: an error never replaces what is shown.
 
     @Test func aMidStreamErrorKeepsThePassagesAndAddsABannerWithARetry() async throws {
         let translator = FakeTranslator(status: .installed, failAfter: 1, failures: 1)
@@ -536,7 +561,6 @@ struct CaptureSessionTests {
         #expect(capture.error == nil)
     }
 
-    // 001-screenshot-translate-and-capture FR-045, 007-telemetry-logging FR-024, FR-025.
     @Test func recordsFirstShownTimeDurationsAndRereadRecords() async throws {
         let capture = rereading([weather, good], to: "天气好")
         await capture.run(mode: "overlay", startup: .zero)

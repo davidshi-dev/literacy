@@ -7,7 +7,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 ## Layout
 
 - `specs/NNN-name/`: one folder per feature (Spec Kit): `spec.md`, `plan.md`, `tasks.md`,
-  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (checklist: Unit, Sim, Mac; phone notes are advisory).
+  `research.md`, `data-model.md`, `contracts/`, `quickstart.md` (only the phone-only checks, advisory).
 - `Packages/LiteracyKit/`: all domain logic (recognition pipeline, segmentation, dictionary,
   vocabulary, telemetry). No UI code. Tested from the command line.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
@@ -56,8 +56,8 @@ Behaviour changes go into a spec first, then the code. Don't let code drift from
 
 The spec-writing rules live in the `speckit-specify` skill ("Project Spec Style"). Follow them
 whenever you write or edit a spec, whether or not you run the skill. `speckit-clarify` and
-`speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists requirements no
-check covers.
+`speckit-analyze` enforce the same rules, and `tools/spec_coverage.py` lists stories no
+check covers and any story still unmet.
 
 ## How to work (Karpathy principles)
 
@@ -72,6 +72,21 @@ check covers.
 4. **Goal-driven execution.** Turn each task into a check you can run (a failing test first, then
    make it pass) and keep going until it passes. Report results as they are: failing tests,
    skipped steps and open checks included.
+
+## Bounded runs
+
+Nothing waits forever and nothing runs for more than 30 minutes. This binds every script, test, launch
+argument and command you write or start.
+
+- Every loop, poll and wait has a timeout and fails with a message when it passes. No `while true`, no
+  unbounded `sleep` loops, no `wait` on a process nothing will stop.
+- Every script has an overall deadline (`tools/test.sh` stops itself at 30 minutes; each simulator group at
+  10). macOS has no `timeout`: use the `bounded` helper in `tools/test.sh`.
+- Every UI test has its own time allowance, well under the 5-minute cap `tools/test.sh` sets. A flow that needs
+  more is split, or its repeated steps are made cheaper (don't query the screen between steps you don't assert).
+- Run anything that may take more than a couple of minutes in the background with a bound, and say what it is
+  waiting for. Don't re-run a slow suite to learn one thing: read the log or the failure artifacts first.
+- Test-only code in the app (`App/Testing/`) obeys the same rule: its waits are bounded.
 
 ## Performance and UX come first
 
@@ -89,7 +104,7 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
   files) needs an index, a cap or a cleanup, and must not slow the capture path.
 - **Never lose what the owner already sees.** An error after passages are shown adds a banner; it
   doesn't replace the screen. A partial result is shown as partial, not silently left blank.
-- **Every feature states a latency budget** in its spec (a success criterion). A unit test holds the
+- **Every feature states a latency budget** in its spec (a target in the story it belongs to). A unit test holds the
   shape of it (off the main actor, bounded, streamed) and the debug timings line shows the number on the
   phone. Say so when the number is unmeasured on the phone.
 - **UX checks before done:** readable at default and large Dynamic Type (the flows run the
@@ -131,7 +146,7 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - Use system frameworks over third-party code. Any dependency needs a written reason in the plan
   and a licence entry in `docs/LICENSES.md`.
 - Keep language-specific behaviour (Han, pinyin, CC-CEDICT, `zh-Hans`) behind the learning-language
-  layer in LiteracyKit, never in the pipeline or screens (005-language-selection SC-003).
+  layer in LiteracyKit, never in the pipeline or screens (005-language-selection, story 3).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
   server and are filed as issues in the private repo (006-error-and-feature-reports, 007-telemetry-logging).

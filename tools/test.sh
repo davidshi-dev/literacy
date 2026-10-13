@@ -24,9 +24,24 @@ status=0
 START=$(date +%s)
 elapsed() { echo $(( $(date +%s) - START )); }
 
+# Nothing here waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
+( sleep 1750; echo "tools/test.sh passed 30 minutes; stopping" >&2; pkill -TERM -P $$ 2>/dev/null; kill -TERM $$ 2>/dev/null ) &
+WATCHDOG=$!
+trap 'kill $WATCHDOG 2>/dev/null' EXIT
+
+# bounded SECONDS COMMAND...: runs the command and stops it after SECONDS (macOS has no timeout(1)).
+bounded() {
+  limit=$1; shift
+  "$@" & pid=$!
+  ( sleep "$limit"; echo "stopping '$*' after ${limit}s" >&2; kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null ) & dog=$!
+  rc=0; wait "$pid" || rc=$?
+  kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
+  return $rc
+}
+
 unit() {
   echo "== unit"
-  if (cd Packages/LiteracyKit && swift test > ../../build/unit-tests.log 2>&1); then
+  if (cd Packages/LiteracyKit && bounded 600 swift test > ../../build/unit-tests.log 2>&1); then
     grep -E "Test run with" build/unit-tests.log | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
     echo "unit PASSED ($(elapsed) s)"
   else
@@ -131,20 +146,20 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
   : > "$log"
   # A run never hangs: XCTest cuts a test off after 90 s, this loop the whole group after the deadline, and
   # xcodebuild is stopped 15 s after it prints its last line.
-  deadline=900
-  case "$ONLY" in */*) deadline=180 ;; esac
+  deadline=600   # a group never runs past 10 minutes; the script as a whole never past 30
+  case "$ONLY" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
   # shellcheck disable=SC2086
   xcodebuild test-without-building -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
     $only -resultBundlePath "build/ui-$tag.xcresult" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 90 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240 \
     > "$log" 2>&1 &
   pid=$!
   t0=$(date +%s); seen=0; done_at=0; ok=0
@@ -186,23 +201,35 @@ group() {
 ui() {
   echo "== simulator"
   xcodegen generate >/dev/null
-  xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+  bounded 600 xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
     -only-testing:LiteracyUITests > build/test-build.log 2>&1 || { grep -E "error:" build/test-build.log | sort -u | head -10; status=1; return; }
   rm -f build/group-*.status
   rm -rf /tmp/literacy-keyboard-shots
+  # Groups are waited for by pid: a bare `wait` would also wait for the 30-minute watchdog above.
+  PIDS=""; EXPECT=""
+  start() { EXPECT="$EXPECT $2"; "$@" & PIDS="$PIDS $!"; }
   if [ -n "$ONLY" ]; then
-    case "$ONLY" in Keyboard*) group one "$NAME" "$ONLY" ;; *) group one "$NAME 2" "$ONLY" ;; esac
+    case "$ONLY" in Keyboard*) EXPECT=one; group one "$NAME" "$ONLY" ;; *) EXPECT=one; group one "$NAME 2" "$ONLY" ;; esac
   else
     # An explicit class/test: one group. Otherwise the groups below, longest first. The shared launch of the
     # keyboard flows is per simulator, so keyboard classes can't share one.
     case "$WHAT" in
-      keyboard) group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
-      sim)      group capture "$NAME 2" "CaptureFlowsUITests LanguagesUITests" ;;
-      *)        group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests" &
-                group capture "$NAME 2" "CaptureFlowsUITests" & ;;
+      keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
+      sim)      start group capture "$NAME 2" "CaptureFlowsUITests LanguagesUITests"
+                start group behaviour "$NAME 3" "CaptureBehaviourFlowsUITests"
+                wait $PIDS
+                # Timings are read with nothing else running; the class also seeds 10,000 words.
+                EXPECT="$EXPECT scale"; group scale "$NAME 3" "CaptureScaleFlowsUITests" ;;
+      *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
+                start group capture "$NAME 2" "CaptureFlowsUITests"
+                start group behaviour "$NAME 3" "CaptureBehaviourFlowsUITests"
+                wait $PIDS
+                EXPECT="$EXPECT scale"; group scale "$NAME 3" "CaptureScaleFlowsUITests" ;;
     esac
-    wait
   fi
+  for tag in $EXPECT; do
+    [ -e "build/group-$tag.status" ] || { echo "[$tag] never finished"; status=1; }
+  done
   ran=0
   for f in build/group-*.status; do
     [ -e "$f" ] || continue

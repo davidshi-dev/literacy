@@ -10,7 +10,7 @@ literacy ships no third-party code. Bundled data:
 - **Source**: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
 - **Licence**: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
 - **Obligations**:
-  - Attribution shown in the app's About screen (FR-020):
+  - Attribution shown in the app's About screen:
     > Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0.
   - Share-alike applies to the dictionary data and adaptations of it (our SQLite conversion), not
     to the app's code. Before App Store release, make the converted database available under
@@ -21,7 +21,7 @@ literacy ships no third-party code. Bundled data:
 
 - **What**: the per-word counts in jieba's `dict.txt`, joined to dictionary entries by
   `tools/build_dict.py` as `entries.frequency` to rank keyboard suggestions
-  (004-keyboard-translate-and-capture FR-007). Only the counts are used; the word list is not shipped
+  (004-keyboard-translate-and-capture, hold space to look a word up). Only the counts are used; the word list is not shipped
   on its own.
 - **Source**: https://github.com/fxsjy/jieba (`jieba/dict.txt`)
 - **Licence**: MIT (Copyright (c) 2013 Sun Junyi).
@@ -31,7 +31,7 @@ literacy ships no third-party code. Bundled data:
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt
   `librime-xcframework` (`RimeStatic`) by `Packages/LiteracyKit` (target `RimeEngine`,
-  004-keyboard-translate-and-capture FR-039–FR-043).
+  004-keyboard-translate-and-capture, type the learning language).
 - **Source**: https://github.com/rime/librime (BSD-3-Clause), packaged by
   https://github.com/ghostflyby/librime-xcframework (BSD-3-Clause).
 - **Bundled with it** (statically merged; texts in the package's `THIRD_PARTY_NOTICES`):
@@ -47,8 +47,8 @@ literacy ships no third-party code. Bundled data:
 
 - **What**: about 89,000 Mandarin sentences, used only to count character sequences (2 to 4
   characters, plus sentence ends) for the keyboard's grammar model, built by
-  `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture FR-041,
-  SC-016). The sentences are not shipped; only the counts are. Traditional characters are made simplified
+  `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture, type the
+  learning language). The sentences are not shipped; only the counts are. Traditional characters are made simplified
   with CC-CEDICT's character pairs.
 - **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).

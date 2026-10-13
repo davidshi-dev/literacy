@@ -115,8 +115,8 @@ Load only the minimal necessary context from each artifact:
 
 **From spec.md:**
 
-- Functional Requirements (FR-###)
-- Success Criteria (SC-###) — include only items requiring buildable work; exclude
+- Each story's behaviours
+- Each story's targets — include only items requiring buildable work; exclude
   post-launch outcome metrics and business KPIs
 - User Stories and their Acceptance Scenarios
 - Edge Cases (if present)
@@ -130,7 +130,7 @@ Load only the minimal necessary context from each artifact:
 
 **From tasks.md:**
 
-- Task IDs (to compute the next ID and next phase number)
+- Descriptions (to avoid repeating a task) and the next phase number
 - Descriptions, phase grouping, and referenced file paths
 
 **From constitution (if not an unfilled template):**
@@ -141,8 +141,7 @@ Load only the minimal necessary context from each artifact:
 
 Create an internal model (do not echo raw artifacts):
 
-- **Requirements inventory**: one stable key per FR-### / SC-### / user-story acceptance
-  scenario (e.g. `US1/AC2`), plus the plan decisions and constitution principles that
+- **Requirements inventory**: one stable key per story behaviour or target (e.g. `Story 2 / third behaviour`), plus the plan decisions and constitution principles that
   impose buildable obligations.
 - **Code-scope map**: from the file paths named in `plan.md` and `tasks.md`, plus a keyword
   search for the concepts each requirement describes, derive the set of source files and
@@ -196,7 +195,7 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 | ID | Gap Type | Severity | Source | Evidence | Remaining Work |
 |----|----------|----------|--------|----------|----------------|
-| F1 | missing  | HIGH     | FR-008 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
+| F1 | missing  | HIGH     | Story 2 | Example: no append-only guard detected in path/to/module.py when writing tasks.md | Add append-only enforcement |
 
 **Summary metrics:**
 
@@ -212,24 +211,23 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 Append to the **end** of `tasks.md`, per the append contract:
 
-1. Scan all existing task IDs; let `M` be the maximum. Determine the next phase number `N`
-   (highest existing phase + 1).
+1. Determine the next phase number `N` (highest existing phase + 1).
 2. Write a single new section header `## Phase N: Convergence`.
-3. Emit one checklist item per actionable finding, ordered CRITICAL/HIGH first, assigning
-   zero-padded IDs `T{M+1:03d}, T{M+2:03d}, …`:
+3. Emit one checklist item per actionable finding, ordered CRITICAL/HIGH first, with no
+   task numbers:
 
    ```markdown
-   - [ ] T042 <imperative description> per <source-ref> (<gap-type>)
+   - [ ] <imperative description> per <source-ref> (<gap-type>)
    ```
 
-   `<source-ref>` traces the task to its origin: e.g. `FR-003`, `SC-002`,
-   `US1/AC2`, `plan: storage decision`, `Constitution II`.
+   `<source-ref>` traces the task to its origin: e.g. `Story 1`,
+   `Story 2 target`, `plan: storage decision`, `Constitution II`.
 
    `<gap-type>` is one of `missing`, `partial`, `contradicts`, `unrequested`.
 
    Constitution-violation tasks MUST be emitted first and described as
    `CRITICAL`.
-4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
+4. Never rewrite or reorder existing tasks. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
 
 **If there are no actionable findings** (`converged` outcome):

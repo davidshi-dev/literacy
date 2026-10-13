@@ -1,8 +1,8 @@
 import Foundation
 
-/// A bug or feature idea filed from inside the app (007-telemetry-logging US4).
+/// A bug or feature idea filed from inside the app.
 public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
-    /// `word`: a wrongly read or split word, filed from the word sheet or To Learn (008-recognition-quality US3).
+    /// `word`: a wrongly read or split word, filed from the word sheet or To Learn.
     public enum Kind: String, Codable, CaseIterable, Sendable { case bug, feature, word }
 
     public let id: UUID
@@ -11,17 +11,17 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public var expected: String?
     public let screen: String
     public let appVersion: String
-    /// Recent telemetry at the moment the report was filed (007-telemetry-logging FR-008), replacing the
+    /// Recent telemetry at the moment the report was filed, replacing the
     /// free-text timings line this field used to be.
     public let telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
-    /// Set for kind `word` (008-recognition-quality FR-012); absent in older reports.
+    /// Set for kind `word`; absent in older reports.
     public var word: WordReport?
-    /// The capture's passages when filed while one was showing (006-error-and-feature-reports FR-014). Cleared once the report is pulled.
+    /// The capture's passages when filed while one was showing. Cleared once the report is pulled.
     public var passages: [CapturedPassage]?
     /// `<id>.png` holds the capture's original screenshot (or a sighting's crop for a word report).
     public internal(set) var hasAttachment = false
-    /// `<id>-translated.png` holds the translated view (006-error-and-feature-reports FR-005).
+    /// `<id>-translated.png` holds the translated view.
     public internal(set) var hasTranslatedView = false
     public internal(set) var pulled = false
 
@@ -69,7 +69,7 @@ public struct FeedbackStore: Sendable {
     }
 
     /// `add`, encoding the images as PNG first on a detached task, so a caller on the main actor
-    /// never waits for the encoding (006-error-and-feature-reports FR-015).
+    /// never waits for the encoding.
     public func add(_ report: FeedbackReport, attachment: ReportImage?, translatedView: ReportImage?) async throws {
         try add(report, attachment: await attachment?.png(), translatedView: await translatedView?.png())
     }

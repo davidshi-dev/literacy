@@ -1,8 +1,8 @@
 import CoreGraphics
 
-/// Pure layout rules for the passages drawn over a capture (001-screenshot-translate-and-capture FR-057, FR-058).
+/// Pure layout rules for the passages drawn over a capture.
 public enum PassageOverlayLayout {
-    /// Translated text never shrinks below this many points (FR-057).
+    /// Translated text never shrinks below this many points.
     public static let minimumFontSize: CGFloat = 11
 
     /// The `minimumScaleFactor` that keeps text of `fontSize` points at or above `minimumFontSize`.
@@ -13,13 +13,13 @@ public enum PassageOverlayLayout {
     }
 
     /// How many lines a translation may use in a box `height` points tall: as many as fit at `fontSize`,
-    /// and at least two, so a longer passage still ends in "…" (001-screenshot-translate-and-capture FR-008).
+    /// and at least two, so a longer passage still ends in "…".
     public static func lineLimit(forHeight height: CGFloat, fontSize: CGFloat) -> Int {
         guard fontSize > 0 else { return 2 }
         return max(2, Int(height / (fontSize * 1.25)))
     }
 
-    /// Items in reading order: top to bottom, and left to right within a row (FR-058). An item belongs to
+    /// Items in reading order: top to bottom, and left to right within a row. An item belongs to
     /// a row when its vertical centre lies within the row's first item.
     /// Taking the box rather than a `Passage` lets the overlay order its per-passage models without reading them.
     public static func readingOrder<T>(_ items: [T], box: (T) -> CGRect) -> [T] {

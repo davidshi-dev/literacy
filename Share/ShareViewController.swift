@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// The share sheet's entry point (002-viewing-capture US2). Hosts the SwiftUI view; closing completes the request.
+/// The share sheet's entry point. Hosts the SwiftUI view; closing completes the request.
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()

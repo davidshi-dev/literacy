@@ -65,7 +65,7 @@ extension SimplifiedChinese {
 
     public func punctuation(for key: String) -> String? { Self.punctuation[key] }
 
-    /// Han text is written without spaces, so wrapped lines join with none (008-recognition-quality FR-032).
+    /// Han text is written without spaces, so wrapped lines join with none.
     public var lineSeparator: String { "" }
 
     /// Word-grouped pinyin: "你好，世界！" → "nǐhǎo， shìjiè！".

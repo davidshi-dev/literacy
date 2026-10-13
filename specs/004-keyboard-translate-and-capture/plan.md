@@ -5,23 +5,23 @@
 The keyboard has two modes, typing (default) and search, and one small coordinator between them.
 Logic lives in LiteracyKit; the extension draws keys and a bar and writes text to the host field.
 What the two modes need in common sits in one shared target, and the package's dependency arrows
-make a mode unable to reach the other (FR-050, SC-020).
+make a mode unable to reach the other (Story 3).
 
 ### Modules (Swift package targets in `Packages/LiteracyKit`)
 
 | Target | Holds | Depends on |
 |---|---|---|
 | `LiteracyKit` | Languages, dictionary, translation, vocabulary store, segmentation (unchanged) | none |
-| `KeyboardCommon` | `HostEdit`, `Composition` (letter buffer and delete), `KeyboardLayout`, `BarItem` (what the bar draws: text, detail, familiarity), shift state, key hit-testing and hold timing (FR-030–FR-035), `KeyboardCollecting` and its store adapter, `KeyboardSettingsStore` | `LiteracyKit` |
-| `KeyboardSearch` | `SearchSession`: debounce, translation, dictionary matches, choosing a suggestion, collecting it (FR-006–FR-010, FR-015–FR-019) | `KeyboardCommon` |
-| `KeyboardTyping` | `TypingSession`: syllable input, candidates, partial commit, space/return/delete (FR-039–FR-046) behind a `ReadingDecoder` protocol; no collector, so FR-053 can't be broken | `KeyboardCommon` |
+| `KeyboardCommon` | `HostEdit`, `Composition` (letter buffer and delete), `KeyboardLayout`, `BarItem` (what the bar draws: text, detail, familiarity), shift state, key hit-testing and hold timing (Story 2), `KeyboardCollecting` and its store adapter, `KeyboardSettingsStore` | `LiteracyKit` |
+| `KeyboardSearch` | `SearchSession`: debounce, translation, dictionary matches, choosing a suggestion, collecting it (Story 3) | `KeyboardCommon` |
+| `KeyboardTyping` | `TypingSession`: syllable input, candidates, partial commit, space/return/delete (Story 1) behind a `ReadingDecoder` protocol; no collector, so Story 3 can't be broken | `KeyboardCommon` |
 | `RimeEngine` | `RimeDecoder: ReadingDecoder`, a thin wrapper over librime's C API on its own serial queue, plus the prebuilt schema data | the librime binary |
-| `KeyboardKit` | `KeyboardController`: current mode, hold-space switch (FR-047–FR-049), routes keys to the active mode, exposes `[BarItem]` and status | `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping` |
+| `KeyboardKit` | `KeyboardController`: current mode, hold-space switch (Story 3), routes keys to the active mode, exposes `[BarItem]` and status | `KeyboardCommon`, `KeyboardSearch`, `KeyboardTyping` |
 
 The extension links `KeyboardKit` and `RimeEngine` and passes the decoder in. Tests of
 `KeyboardTyping` use a fake decoder, so only `RimeEngine` tests need librime (they run on the macOS
 slice, from the command line). `KeyboardBoundaryTests` fails if a mode's sources import the other
-mode, and each mode has its own test target that builds without the other (SC-020).
+mode, and each mode has its own test target that builds without the other (Story 3).
 
 ### Code audit: what overlaps today and what happens to it
 
@@ -30,7 +30,7 @@ mode, and each mode has its own test target that builds without the other (SC-02
    (common/typing/search) and `SearchSession`; `Status` messages stay with search.
 2. `KeyboardView.swift` (534 lines) mixes colours, bar, list, cells, keys, touch, delete and bubble.
    Split into `Keyboard/Keys/` (grid, key touch, bubble, colours, `touchable()`) and `Keyboard/Bar/`
-   (one bar, one list, one cell). The touch layer is replaced by the typing-feel work (FR-030–FR-032),
+   (one bar, one list, one cell). The touch layer is replaced by the typing-feel work (Story 2),
    so it is split, not polished.
 3. `KeyTouch` and `DeleteKey` repeat the same press, feedback and release code. Merged: delete is a
    key with a repeat.
@@ -52,7 +52,7 @@ mode, and each mode has its own test target that builds without the other (SC-02
   `tools/build_rime_dict.py` from the CC-CEDICT readings and jieba frequencies already licensed
   (`docs/LICENSES.md`). The data is compiled on the Mac and shipped prebuilt, so the phone never
   runs a deploy. The Rime-project dictionaries (LGPL-3) and rime-ice (GPL-3) are not bundled.
-- Learning (FR-051, FR-052): librime's user dictionary stores chosen phrase, its letters, a count
+- Learning (Story 4): librime's user dictionary stores chosen phrase, its letters, a count
   and last use. It lives in the App Group (Full Access is required). "Clear learned choices"
   in the app's keyboard setup deletes the folder.
 - Grammar model: a character n-gram model (2 to 4 characters) counted over Tatoeba's Mandarin sentences
@@ -60,47 +60,47 @@ mode, and each mode has its own test target that builds without the other (SC-02
   schema offers three sentences and sees seven words per span (research R19).
 - Off: Lua, prediction, fuzzy pinyin, double pinyin.
 - The language layer owns what is language-specific: `LearningLanguage` gains `readingInput`
-  (the schema, the punctuation for FR-045); nil means the keyboard opens in search (Edge Cases).
+  (the schema, the punctuation for Story 1); nil means the keyboard opens in search (Edge Cases).
 
 ### Keys and mode switch
 
 - One touch surface over the grid reports touches to the hit-tester. A touch on space starts a 0.4 s
   timer; when it fires the controller switches mode with a haptic, and the lift inserts nothing
-  (FR-047). A shorter touch is a tap on space (FR-043).
+  (Story 3). A shorter touch is a tap on space (Story 1).
 - Search ends on insert, return or the cancel key; the controller then returns to typing with an
-  empty composition (FR-049).
+  empty composition (Story 3).
 
-### Suggestion quality (FR-041, FR-054, FR-051/FR-052, SC-021–SC-023)
+### Suggestion quality (Stories 1, 4)
 
 Findings are in research R22. Three independent changes, each behind its own test:
 
-1. **Single characters (FR-041, SC-022)** live in `TypingSession`, not the decoder: after each decode, drop
+1. **Single characters (Story 1)** live in `TypingSession`, not the decoder: after each decode, drop
    one-character candidates when the preedit has two or more syllables and a longer candidate exists.
    Tested with the fake decoder; `RimeDecoder` is unchanged, so the list stays complete for the arrow list's
    fallback when nothing longer begins the input.
-2. **Conversational phrases (FR-054, SC-021)** are a data and schema change in `RimeEngine`:
+2. **Conversational phrases (Story 1)** are a data and schema change in `RimeEngine`:
    - More sentences offered (`max_sentences`) and a grammar corpus that contains everyday chat, not only
-     Tatoeba. Corpus is chosen in T081 against the licence rule in `docs/LICENSES.md`; the run is
-     rebuilt by `tools/build_rime_grammar.py` and measured on three sets: SC-016 sentences must stay ≥ 80%,
+     Tatoeba. Corpus is chosen against the licence rule in `docs/LICENSES.md`; the run is
+     rebuilt by `tools/build_rime_grammar.py` and measured on three sets: Story 1 sentences must stay ≥ 80%,
      words ≥ 95%, and the new `phrases.tsv` list.
    - The phrase list is written from the owner's own typing and held out from tuning (R19's lesson:
      the 100 sentences were tuned on).
-3. **Captured text (FR-051, FR-052, SC-023)**: `KeyboardTyping` gains a small `CapturedPhrases` protocol
+3. **Captured text (Story 4)**: `KeyboardTyping` gains a small `CapturedPhrases` protocol
    (letters in, matching texts out). `KeyboardCommon` supplies the adapter over `VocabularyStore`: words
    with their readings and the sentences of their occasions, indexed by toneless letters, built off the
-   main actor when the keyboard appears and capped (most recent N, N set in T084) so it never slows a key
-   (FR-036). `TypingSession` places a match among the first candidates by the same rule as learned
-   choices. Nothing is copied: the index lives in memory, and FR-052 holds.
+   main actor when the keyboard appears and capped (most recent N, N set in a task below) so it never slows a key
+   (Story 2). `TypingSession` places a match among the first candidates by the same rule as learned
+   choices. Nothing is copied: the index lives in memory, and Story 4 holds.
 
 ### Reused unchanged
 
 Collection (`Collector.occasion`, `VocabularyStore.collect`), translation (`TextTranslating`), the
-dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026).
+dictionary's meaning search, shared storage, setup step (Stories 3, 5).
 
 ## Constitution Check
 
 - I On-device: nothing leaves the phone. Captured words and sentences are read from the app's own list into
-  memory for ranking, never copied or written elsewhere (FR-052). Persisted: keyboard sightings as before, and learned choices
+  memory for ranking, never copied or written elsewhere (Story 4). Persisted: keyboard sightings as before, and learned choices
   (chosen text, its letters, a count, last use; 4.5.0), on-device and clearable. Typed text is never
   read from the host field. Sends nothing. Pass.
 - II Apple frameworks first: nothing in the system serves this. librime and its dependencies are
@@ -129,10 +129,10 @@ dictionary's meaning search, shared storage, setup step (FR-015–FR-022, FR-026
 ## Risks
 
 - Memory: librime's tables are memory-mapped, but the extension limit is about 60-77 MB. A spike
-  loads the engine in the extension and records peak memory before any UI work (D22).
-- Prebuilt data must open in the xcframework's librime in the extension process; the simulator spike (T051) checks it.
-- Candidate quality was tuned on the same 100 sentences that SC-016 uses (88%); the held-out set in D29 is the test.
+  loads the engine in the extension and records peak memory before any UI work.
+- Prebuilt data must open in the xcframework's librime in the extension process; the simulator spike checks it.
+- Candidate quality was tuned on the same 100 sentences that Story 1 uses (88%); the held-out set is the test.
 - librime keeps global state: one serial queue owns it, and every call stays off the main actor.
-- Translation inside a keyboard extension is unproven (research R2). D1 is run first; if it fails
+- Translation inside a keyboard extension is unproven (research R2). The translation check is run first; if it fails
   the keyboard falls back to word suggestions and the owner decides about sentences.
 - Full Access is required (owner decision), so the group container and the language pair are always readable (research R4).

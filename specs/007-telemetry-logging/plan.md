@@ -14,14 +14,14 @@ pipeline stays free of the language pair and the store. `TelemetryStore.recent(_
 snapshot entries for anything that attaches them. `tools/pull_telemetry.sh` copies the folder to
 the Mac.
 
-### Delivery (FR-020–FR-022, FR-026–FR-030)
+### Delivery (Story 4)
 
 The same queue carries telemetry and reports (006-error-and-feature-reports builds on it).
 
 - **Sent state is where the file lives** (R6). Unsent telemetry stays in `Telemetry/`; once the
-  server confirms it, the file moves to `Telemetry/Sent/`. `maintain` trims only `Sent/` (FR-030);
+  server confirms it, the file moves to `Telemetry/Sent/`. `maintain` trims only `Sent/`;
   `recent(_:)` reads both. Nothing is rewritten, so a crash mid-send leaves the item unsent and it
-  is sent again (FR-021). Events still `inProgress` in this launch are not sent.
+  is sent again. Events still `inProgress` in this launch are not sent.
 - **`DeliveryQueue`** (LiteracyKit `Delivery/`) owns no state of its own: `pending()` lists unsent
   telemetry from the app and group stores (oldest first, in batches of up to 100) and unsent
   reports; `confirm(_:)` moves or strips them. It takes a `DeliveryTransport` in its initializer.
@@ -31,7 +31,7 @@ The same queue carries telemetry and reports (006-error-and-feature-reports buil
   closed; on a 200 the delegate calls `confirm`. Force-quit cancels background tasks, so at launch
   and on every return to the foreground the queue asks the session for its tasks and enqueues
   whatever is unsent and not in flight. A batch is never sent while an identical one is in flight.
-- **Install identity** (FR-026, FR-027): a random UUID in the App Group's `UserDefaults` on first
+- **Install identity**: a random UUID in the App Group's `UserDefaults` on first
   launch; the install key and server URL come from the build (`Config/Server.xcconfig`,
   gitignored, read through Info.plist). With no key in the build the queue stays idle and
   everything waits, which is what the tests and a fresh clone get.
@@ -43,14 +43,14 @@ A TypeScript Cloudflare Worker, deployed by a GitHub Action when `server/` chang
 
 - Every request carries `Authorization: Bearer <install key>` and `X-Install-ID`; the Worker
   checks the key against the `INSTALL_KEYS` secret (a list, so a key can be rotated) before
-  reading the body (FR-026). Anything else gets 401 and nothing is stored.
+  reading the body. Anything else gets 401 and nothing is stored.
 - `POST /v1/telemetry` (R8): for each entry, writes `telemetry/<kind>/<id>.json` to R2 unless that
   key exists, and only then one Analytics Engine data point, so a resent entry is stored and
-  counted once (FR-022). Replies 200 once all are stored.
+  counted once. Replies 200 once all are stored.
 - R2 holds the raw JSON for 90 days through a bucket lifecycle rule; Analytics Engine keeps three
-  months (FR-029, R9).
+  months (R9).
 - The owner queries Analytics Engine from Grafana Cloud (R10) by time, install, stage and outcome
-  (FR-028), and reads full entries from R2.
+ , and reads full entries from R2.
 
 ## Constitution Check
 
@@ -62,7 +62,7 @@ A TypeScript Cloudflare Worker, deployed by a GitHub Action when `server/` chang
 | IV. Test-first core | ✅ planned | `DeliveryQueueTests` with a fake transport; server tests in Miniflare; Sim flow with the recording stand-in (`quickstart.md`) |
 | V. One channel at a time | ✅ | Delivery only; no new capture behaviour |
 | VI. Fewest taps | ✅ | Zero taps: nothing to start or confirm |
-| Performance | ✅ | All sending is off the main actor; batches of 100; the background session uploads from files, so a capture never waits on the network (FR-004) |
+| Performance | ✅ | All sending is off the main actor; batches of 100; the background session uploads from files, so a capture never waits on the network |
 
 ## Layout
 
@@ -86,4 +86,4 @@ server/
 tools/test.sh server           runs the server tests
 ```
 
-`tools/pull_telemetry.sh` reads `Sent/` as well, until it is removed once FR-020 is met.
+`tools/pull_telemetry.sh` reads `Sent/` as well, until it is removed once delivery is built.

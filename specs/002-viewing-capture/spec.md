@@ -1,7 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Implemented · camera, bottom bar, zoom/focus, the Translate Photo Shortcut and the share extension are built; the Sim checks in `quickstart.md` that are not automated yet are open. **Depends on**: 001-screenshot-translate-and-capture (translated view and the
-collection rules), 005-language-selection, 004-keyboard-translate-and-capture FR-020 (the list in shared storage, for sharing).
+**Status**: Approved · Partly met (0 of 3 stories met; everything is built, with simulator checks still to write). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -9,17 +8,83 @@ screenshot. The app also takes anything else worth reading from a share sheet: P
 links. Every word is collected under the capture rules.
 
 **Decisions** (owner): content comes in two ways, the app's own camera and the share sheet. The
-share sheet accepts images, PDFs, text and links; there is no in-app photo library picker. The main screen is the To Learn list. Its bottom bar has the photo button at the center, the
-bar's primary button; buttons for later features join the bar around it. The photo button is
-also the shutter: one tap opens the camera, the next takes the photo. A capture trigger outside
-the app (a Shortcut, so the phone's Action button) opens the camera too. Existing photos come in only by
-sharing from Photos or any other app; the app never browses the photo library itself. Shared
-images and PDF pages are Viewing; shared text and links are Reading.
+share sheet accepts images, PDFs, text and links; there is no in-app photo library picker. The main
+screen is the To Learn list. Its bottom bar has the photo button at the center, the bar's primary
+button; buttons for later features join the bar around it. The photo button is also the shutter: one
+tap opens the camera, the next takes the photo. A capture trigger outside the app (a Shortcut, so
+the phone's Action button) opens the camera too. Existing photos come in only by sharing from Photos
+or any other app; the app never browses the photo library itself. Shared images and PDF pages are
+Viewing; shared text and links are Reading.
+
+**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
+passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
+under **Open**.
 
 ## User Stories
 
-- **US1 (P1) Photograph text in the app and collect its words**: FR-001–FR-005, FR-009–FR-015, FR-019–FR-021.
-- **US2 (P2) Share an image, PDF, text or link into the app**: FR-006–FR-008, FR-016–FR-018.
+### Story 1: Photograph text in the app and collect its words (P1) · Partly met
+
+- The app has a camera that takes a photo and opens its translated view automatically, over the photo.
+- The To Learn screen has a floating, translucent bottom bar, not an edge-to-edge strip. Its center
+  button is the photo button, drawn as the primary control, and it stays centered as other buttons
+  are added.
+- With the camera closed the photo button shows a camera icon and one tap opens the camera; with it
+  open the same button shows a shutter and one tap takes the photo.
+- The camera has a close control that leaves without taking a photo and returns to the To Learn
+  screen. Closing the translated view of a taken photo returns to the camera, ready for the next one.
+- The camera zooms by pinching and shows the zoom level while it is not 1×. It focuses continuously,
+  favouring near subjects such as printed text, and refocuses where the user taps, showing where.
+- A capture trigger outside the app opens the app on the camera, which counts down 3, 2, 1 on screen,
+  takes the photo by itself whatever the app was showing, and shows its translated view.
+- Photos are recognized upright however the device was held.
+- Photos are collected under the capture rules and follow the chosen language pair. Sightings from
+  photos, shared images and PDF pages show as "Viewing".
+- Setup explains the camera, how to open it from a capture trigger and sharing.
+- Targets:
+  - Photo → translated view is at most 1 s slower than a screenshot of comparable text.
+  - 100% of a photo's recognized dictionary words are collected with no further taps.
+  - From the To Learn screen capturing a sign takes 2 taps of the photo button; from a capture
+    trigger, no taps.
+  - At least 90% of readable words are collected across 20 indoor photos of printed text.
+
+**Open:**
+- Met by simulator flow or unit test: the bottom bar, the photo/shutter button, the camera and
+  upright recognition. Collection under the capture rules is unit-tested for the viewing origin.
+- Built, simulator checks not written: the translated view over the photo, close behaviour, the
+  3-2-1 countdown trigger, zoom and focus, setup's camera text (the sharing text is not checked yet),
+  "Viewing" labels, and the 2-tap target.
+- Unmeasured: the 1 s slowdown and the 90% of 20 photos (no photo set yet).
+
+### Story 2: Share an image, PDF, text or link into the app (P2) · Partly met
+
+- The app appears in the share sheet of Photos and of any other app that shares images, PDFs, text
+  or links, and shows the translated view there.
+- Up to 10 images or PDF pages per share are processed, paged; beyond that the first 10 are
+  processed and a notice says the rest were skipped.
+- Videos are not accepted: the share sheet does not offer the app for a share of only videos. Other
+  unsupported items (other file types, a link with no page text) are declined with a message,
+  alongside any supported items in the same share. The original is never changed.
+- Each PDF page is read like a photo.
+- Shared text is one or more passages, translated and shown in the same view, with no crop; its
+  sightings keep passage text, reading and translation and show as "Reading".
+- A shared link is read as the page text the sharing app supplies; the app never loads the link itself.
+- 100% of a shared text's recognized dictionary words are collected with no further taps.
+
+**Open:** the intake rules (limits, declines, PDF pages, text, links) are met by unit tests; the
+share extension working end to end in the share sheet is built, with its simulator checks not
+written.
+
+### Story 3: Photos and shares stay private (P1) · Partly met
+
+- The full photo or page and its rendering are never persisted (nor saved to the photo library) and
+  are discarded on leaving the view. Viewing sightings keep passage text, reading, translation and
+  crop. Storage holds no full photo or page after any Viewing capture.
+- The app never modifies or deletes photos, files or text in the photo library or the source app.
+- A captured or shared image, PDF, text or link never leaves the device.
+
+**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit) and
+the stored-image scan covers the app and group containers; the discard-on-leaving and
+never-modifies behaviours are built, with their simulator checks not written.
 
 ## Edge Cases
 
@@ -28,78 +93,7 @@ images and PDF pages are Viewing; shared text and links are Reading.
 - Huge photo or dense page → still opens; the summary counts every passage.
 - A photo too big for the share sheet's memory is reduced before recognition, never refused.
 - A share with no learning-language text → the "language not detected" prompt; nothing is collected.
-- Very long shared text or a long PDF → still opens; only the first 10 PDF pages are read (FR-007).
-
-## Requirements
-
-- **FR-001**: Viewing is a capture origin; sightings from photos, shared images and PDF pages show
-  as "Viewing", and sightings from shared text and links show as "Reading".
-- **FR-002**: Photos and everything shared are collected under the capture rules and follow the chosen language pair.
-- **FR-003**: The app has a camera capture that takes a photo and opens its translated view.
-- **FR-012**: The To Learn screen has a floating, translucent bottom bar, not an edge-to-edge strip;
-  its center button is the photo button, drawn as the primary control, and it stays centered as other
-  buttons are added to the bar.
-- **FR-013**: With the camera closed the photo button shows a camera icon and one tap opens the
-  camera; with it open the same button shows a shutter and one tap takes the photo.
-- **FR-014**: A taken photo opens its translated view automatically, over the photo.
-- **FR-015**: The camera has a close control that leaves without taking a photo; closing the
-  camera returns to the To Learn screen, and closing the translated view of a taken photo returns to the camera, ready for the next photo.
-- **FR-020**: The camera zooms by pinching, and shows the zoom level while it is not 1×.
-- **FR-021**: The camera focuses continuously, favouring near subjects such as printed text, and
-  refocuses where the user taps, showing where.
-- **FR-004**: Setup explains the camera, how to open it from a capture trigger and, once it exists, sharing.
-- **FR-019**: A capture trigger outside the app opens the app on the camera, which counts down 3, 2, 1 on screen and then takes the photo by itself,
-  whatever the app was showing, and then shows its translated view.
-- **FR-005**: Photos are recognized upright however the device was held.
-- **FR-006**: The app appears in the share sheet of Photos and of any other app that shares
-  images, PDFs, text or links, and shows the translated view there.
-- **FR-007**: Up to 10 images or PDF pages per share, paged; beyond that the first 10 are processed
-  and a notice says the rest were skipped.
-- **FR-008**: Videos are not accepted: the share sheet does not offer the app for a share of only videos. Other
-  unsupported items (other file types, a link with no page text) are declined with a message, alongside any
-  supported items in the same share; the original is never changed.
-- **FR-009**: Viewing sightings keep passage text, reading, translation and crop; the full photo or
-  page and its rendering are never persisted (nor saved to the photo library) and are discarded on
-  leaving the view.
-- **FR-010**: The app never modifies or deletes photos, files or text in the photo library or the
-  source app.
-- **FR-011**: A captured or shared image, PDF, text or link never leaves the device.
-- **FR-016**: Each PDF page is read like a photo.
-- **FR-017**: Shared text is one or more passages, translated and shown in the same view, with no
-  crop; its sightings keep passage text, reading and translation.
-- **FR-018**: A shared link is read as the page text the sharing app supplies; the app never
-  loads the link itself.
-
-## Success Criteria
-
-- **SC-001**: Photo → translated view ≤ 1 s slower than a screenshot of comparable text.
-- **SC-002**: 100% of a photo's, PDF page's or shared text's recognized dictionary words are collected with no further taps.
-- **SC-003**: From the To Learn screen, capturing a sign takes 2 taps of the photo button; from a
-  capture trigger, no taps.
-- **SC-004**: ≥ 90% of readable words collected across 20 indoor photos of printed text in the
-  learning language.
-- **SC-005**: Storage holds no full photo or page after any Viewing capture.
-
-## Status of requirements
-
-Met: verified by a passed unit test or simulator check. Built: implemented; its check in `quickstart.md` is not automated yet.
-
-| ID | Status |
-|---|---|
-| FR-001, FR-002, FR-009, FR-010, FR-014, FR-015 | Built (D3, D4, D8, D11, D17) |
-| FR-003, FR-012, FR-013 | Met (simulator flow `test16_photoButtonAndSetup`) |
-| FR-004 | Built (D7; the sharing text is not checked yet) |
-| FR-005 | Met (`UprightImageTests`) |
-| FR-006 | Built (D8) |
-| FR-007, FR-008, FR-016, FR-017, FR-018 | Met (`ShareIntakeTests`, `PDFPagesTests`, `TextPassagesTests`); the extension end to end is Built (D9–D13) |
-| FR-011 | Met (`NoNetworkTests` scans app, keyboard, share extension and kit) |
-| FR-019 | Built (D22) |
-| FR-020, FR-021 | Built (D23) |
-| SC-001 | Unmeasured (D19) |
-| SC-002 | Met (`CaptureSessionTests`, text and viewing origin) |
-| SC-003 | Built (D3, D22) |
-| SC-004 | Unmeasured (D20) |
-| SC-005 | Met (`tools/test.sh` stored-image check over the app and group containers) |
+- Very long shared text or a long PDF → still opens; only the first 10 PDF pages are read.
 
 ## Assumptions
 
@@ -111,10 +105,12 @@ Met: verified by a passed unit test or simulator check. Built: implemented; its 
 
 ## Platform Notes (iOS)
 
-- Capture trigger: a "Translate Photo" App Intent (a system limitation: a Shortcut cannot use the camera without the app on screen), offered as a Shortcut that can be put on the Action button.
-- Share sheet: a share extension (needs the paid Apple Developer membership and an App Group, so the extension can reach the
-  To Learn list, dictionary and translation data); memory ceiling
-  ~120 MB with the dictionary and translation model loaded. Safari can supply a page's text to the
-  extension, so a shared page needs no download.
-- In-app camera: needs camera permission and a usage description. On phones with several back cameras the camera
-  switches lenses as the zoom changes, so close text can be photographed with the wide lens.
+- Capture trigger: a "Translate Photo" App Intent (a system limitation: a Shortcut cannot use the
+  camera without the app on screen), offered as a Shortcut that can be put on the Action button.
+- Share sheet: a share extension (needs the paid Apple Developer membership and an App Group, so the
+  extension can reach the To Learn list, dictionary and translation data); memory ceiling ~120 MB
+  with the dictionary and translation model loaded. Safari can supply a page's text to the extension,
+  so a shared page needs no download.
+- In-app camera: needs camera permission and a usage description. On phones with several back
+  cameras the camera switches lenses as the zoom changes, so close text can be photographed with the
+  wide lens.

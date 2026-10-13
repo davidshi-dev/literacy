@@ -3,8 +3,7 @@ import Foundation
 import LiteracyKit
 import Observation
 
-/// The screenshot currently being shown. Held in memory only and never written to disk
-/// (spec FR-006); a new capture replaces the old one, closing releases it.
+/// The screenshot currently being shown. Held in memory only and never written to disk; a new capture replaces the old one, closing releases it.
 @MainActor @Observable
 final class CaptureRouter {
     static let shared = CaptureRouter()
@@ -28,10 +27,10 @@ final class CaptureRouter {
     }
 
     private(set) var state: State = .none
-    /// The words a closed capture asked To Learn to show alone (001 FR-060); nil shows the whole list.
+    /// The words a closed capture asked To Learn to show alone; nil shows the whole list.
     private(set) var listWords: [String]?
 
-    /// The camera takes the photo itself when it is ready (a trigger outside the app, FR-019).
+    /// The camera takes the photo itself when it is ready (a trigger outside the app).
     private(set) var autoShutter = false
 
     func openCamera(autoShutter: Bool = false) {
@@ -39,17 +38,27 @@ final class CaptureRouter {
         state = .camera
     }
 
+    /// Shows the capture once the image is decoded, which runs off the main actor: a screenshot is millions of
+    /// pixels and decoding it here would hold the screen still. A newer capture replaces one still decoding.
     func present(imageData: Data, origin: CaptureOrigin = .screenshot, mode: String = "overlay",
                  fillingAspect: CGFloat? = nil) {
         let received = ContinuousClock.now
         listWords = nil
-        guard let image = UprightImage.make(from: imageData, fillingAspect: fillingAspect) else {
-            state = .unreadable
-            return
+        decoding?.cancel()
+        decoding = Task {
+            let image = await Task.detached(priority: .userInitiated) {
+                UprightImage.make(from: imageData, fillingAspect: fillingAspect)
+            }.value
+            guard !Task.isCancelled else { return }
+            guard let image else {
+                state = .unreadable
+                return
+            }
+            state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
+                                     receivedAt: received, mode: mode))
         }
-        state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
-                                 receivedAt: received, mode: mode))
     }
+    @ObservationIgnored private var decoding: Task<Void, Never>?
 
     /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
     func show(_ session: CaptureSession) {
@@ -57,7 +66,7 @@ final class CaptureRouter {
         state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
     }
 
-    /// Closes a capture's translated view: a photo returns to the camera for the next one (002-viewing-capture FR-015).
+    /// Closes a capture's translated view: a photo returns to the camera for the next one.
     func close(_ capture: Capture) {
         if capture.mode == "camera" { openCamera() } else { close() }
     }

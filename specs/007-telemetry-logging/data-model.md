@@ -28,7 +28,7 @@ succeeded"` or `"error @translate: <message>"`.
 Cap: at most 500 events and 200 errors; the oldest of a kind is evicted first.
 
 Sent entries live in `Telemetry/Sent/` (same file names). The cap applies to `Sent/` only; unsent
-files are never evicted (FR-030).
+files are never evicted.
 
 ## Install identity
 

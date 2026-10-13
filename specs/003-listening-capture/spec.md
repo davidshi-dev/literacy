@@ -1,7 +1,7 @@
 # Spec 003: Listening Capture (Speech)
 
-**Status**: Draft. Do not implement until the gate in Dependencies is met. **Depends on**:
-001-screenshot-translate-and-capture (collection rules), 005-language-selection.
+**Status**: Draft · Not met (nothing built). Do not implement until the gate in Dependencies is met.
+**Depends on**: screenshot capture (the collection rules) and language selection.
 
 Listening is the capture channel for the user's own speech. The user speaks their native language;
 a transcription source turns it into text (short snippets, or a recap of the day); the app
@@ -12,12 +12,37 @@ origin "listening".
 **Decisions** (owner): speech is in the native language (English) and is translated into the
 learning language (Chinese); the reverse is out of scope.
 
+**How to read the story.** Each story is **Met**, **Partly met** or **Not met**.
+
 ## User Stories
 
-- **US1 (P3) Learn the learning-language phrase for what I said today**: FR-001–FR-012. The user
-  sends a snippet ("Could you tell me where the train station is?") or the day's recap; each
-  phrase is translated (请问火车站在哪里？) and its words collected, with the original kept as the
-  example. Lowest priority only because no source yet hands text to apps.
+### Story 1: Learn the learning-language phrase for what I said today (P3) · Not met
+
+The user sends a snippet ("Could you tell me where the train station is?") or the day's recap; each
+phrase is translated (请问火车站在哪里？) and its words collected, with the original kept as the
+example. Lowest priority only because no source yet hands text to apps.
+
+- Snippets and recaps are accepted from a supported transcription source through the hand-off it
+  offers third-party apps. Listening sightings show as "Listening".
+- Text is split into phrases (a snippet, or each recap sentence), and each native-language phrase is
+  translated into the learning language on-device.
+- Every dictionary word of each translation is collected under the capture rules, following the
+  chosen language pair.
+- A sighting keeps the translated phrase as its passage, its reading, the original phrase in place of
+  the translation, the source (snippet or recap) and the time heard (or received). No image.
+- Listening sightings are marked machine-translated.
+- Text already collected creates no duplicate sightings. Non-native-language phrases are skipped and
+  counted.
+- Without translation data, received text is kept until translated (the download is offered), then
+  discarded.
+- No audio is recorded, received or stored. The app's processing stays on-device; how the source
+  makes its text is outside the app's control and is disclosed in setup.
+- A confirmation with phrase, word and new-word counts ("3 phrases · 14 words · 5 new") shows
+  without opening the list.
+- Targets:
+  - A snippet reaches To Learn in under 5 s and at most 2 taps; a full day's recap in under 30 s.
+  - Each sighting shows the original, translated phrase and reading on one screen.
+  - Storage holds no audio after any Listening capture.
 
 ## Edge Cases
 
@@ -26,35 +51,6 @@ learning language (Chinese); the reverse is out of scope.
 - Recap sentences are third-person summaries → collected as written.
 - Other people's speech in the text is collected; speakers aren't attributed.
 - Transcription unsupported or off → setup explains; other channels unaffected.
-
-## Requirements
-
-- **FR-001**: Listening is a capture origin; its sightings show as "Listening".
-- **FR-002**: Accept snippets and recaps from a supported transcription source through the hand-off
-  it offers third-party apps.
-- **FR-003**: Split text into phrases (a snippet, or each recap sentence) and translate each
-  native-language phrase into the learning language on-device.
-- **FR-004**: Collect every dictionary word of each translation under the capture rules, following
-  the chosen language pair.
-- **FR-005**: A sighting keeps the translated phrase as its passage, its reading, the original
-  phrase in place of the translation, source (snippet/recap) and time heard (or received). No
-  image.
-- **FR-006**: Listening sightings are marked machine-translated.
-- **FR-007**: Text already collected creates no duplicate sightings.
-- **FR-008**: Non-native-language phrases are skipped and counted.
-- **FR-009**: Without translation data, received text is kept until translated (the download is
-  offered), then discarded.
-- **FR-010**: No audio is recorded, received or stored.
-- **FR-011**: Show a confirmation with phrase, word and new-word counts ("3 phrases · 14 words · 5
-  new") without opening the list.
-- **FR-012**: The app's processing stays on-device; how the source makes its text is outside the
-  app's control and is disclosed in setup.
-
-## Success Criteria
-
-- **SC-001**: Snippet → words in To Learn in < 5 s and ≤ 2 taps; a full day's recap < 30 s.
-- **SC-002**: Each sighting shows the original, translated phrase and reading on one screen.
-- **SC-003**: Storage holds no audio after any Listening capture.
 
 ## Assumptions
 

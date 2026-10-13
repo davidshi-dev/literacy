@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 008-recognition-quality FR-031, FR-034 on made-up boxes (research R11): body lines 0.02 tall, 0.026 apart.
+/// Paragraph joining on made-up boxes (research R11): body lines 0.02 tall, 0.026 apart.
 struct ParagraphJoinerTests {
     let joiner = ParagraphJoiner(separator: "")
 

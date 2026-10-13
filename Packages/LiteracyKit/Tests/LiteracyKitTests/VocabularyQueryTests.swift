@@ -177,6 +177,16 @@ struct ToLearnListStoreTests {
         #expect(try entries(familiarity: .recognize).map(\.text) == [all[0].text])
     }
 
+    @Test func rowsBuiltOffTheMainActorMatchTheMainActorList() async throws {
+        let rows = try await store.listItems(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen)
+        let onMain = try store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).map(\.text)
+        #expect(rows.map(\.text) == onMain)
+        let ids = try store.entries(withIDs: rows.map(\.id)).map(\.text)
+        #expect(Set(ids) == Set(rows.map(\.text)))
+        let first = try #require(try store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).first)
+        #expect(rows.first?.sightingCount == first.sightingCount && rows.first?.pronunciation == EntryListItem(first).pronunciation)
+    }
+
     @Test func rowSnapshotHoldsWhatTheRowShows() throws {
         let item = EntryListItem(try #require(try store.entry(for: "天气")))
         #expect(item.text == "天气")

@@ -83,9 +83,7 @@ struct LanguagePackRow: View {
 
     private func refresh() async {
         check = nil
-        let translator = AppleTranslator(source: languages.language.locale, target: languages.native,
-                                         sampleText: languages.language.sampleText)
-        let result = await translator.checkPack()
+        let result = await AppServices.checkPack(languages)
         check = result
         if case .working = result { installed = true } else { installed = false }
     }

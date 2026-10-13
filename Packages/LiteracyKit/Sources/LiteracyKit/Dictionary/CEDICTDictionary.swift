@@ -5,7 +5,7 @@ import SQLite3
 /// Read-only lookup over the bundled CC-CEDICT database (see tools/build_dict.py).
 ///
 /// `@unchecked Sendable`: the connection is opened with SQLITE_OPEN_FULLMUTEX (serialized
-/// mode), and the two statements, prepared once (001-screenshot-translate-and-capture FR-066), are reset, bound and stepped under `lock`.
+/// mode), and the two statements, prepared once, are reset, bound and stepped under `lock`.
 public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     public enum Error: Swift.Error { case open(String) }
 

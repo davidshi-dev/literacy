@@ -12,7 +12,7 @@ Workers accept bodies up to 100 MB; a report with two full screenshots is a few 
 The phone's confirmation cannot wait on GitHub, so the Worker replies once R2 holds the report and
 opens the issue afterwards in `ctx.waitUntil`. A cron trigger every five minutes picks up any report
 stored more than two minutes ago without an issue number (GitHub down, a token expired), which
-bounds FR-018's five minutes. To avoid a second issue when the first call succeeded but its number
+bounds the five minutes the spec allows. To avoid a second issue when the first call succeeded but its number
 was never saved, the Worker first lists issues labelled `from-app` updated since the report arrived
 and looks for the hidden marker `<!-- report:<id> -->` in their bodies. Listing is used instead of
 search because the search index lags. A Durable Object lock was rejected: one owner's report rate
@@ -23,8 +23,8 @@ result anyway.
 
 GitHub has no public API for issue attachments. The Worker keeps the images in R2 and serves them
 at `/v1/files/<report id>/<token>/<name>`, where the token is 128 random bits stored with the report;
-the issue embeds those URLs, so the images show inline and nothing is committed to the repository
-(FR-017). GitHub fetches the image through its own proxy, so the link is not exposed to whoever
+the issue embeds those URLs, so the images show inline and nothing is committed to the repository.
+GitHub fetches the image through its own proxy, so the link is not exposed to whoever
 views the issue, but anyone given the URL can open it. Rejected: committing images to a branch
 (owner declined), GitHub's internal upload endpoint (undocumented, needs a browser session).
 Owner-confirmed. Switching later changes only `server/src/files.ts` and the issue body.
@@ -37,7 +37,7 @@ Keeping the kind, description and date lets the list still show what was filed.
 
 ## R5. Backtest cases from the server
 
-008-recognition-quality FR-036, FR-037: `GET /v1/word-reports?since=<date>` lists word reports
+Recognition quality's backtest (`008-recognition-quality`, Story 3): `GET /v1/word-reports?since=<date>` lists word reports
 received after a date, and `GET /v1/word-reports/<id>` returns one as the same multipart body the
 phone sent. Both need `Authorization: Bearer <owner key>`, a separate Worker secret `OWNER_KEY` that
 no build carries; an install key gets 401. The backtest test downloads the missing ones into

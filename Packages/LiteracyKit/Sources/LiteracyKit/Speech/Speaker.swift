@@ -19,7 +19,7 @@ public final class Speaker {
     public private(set) var speakingID: String?
     @ObservationIgnored private let synthesizer: any SpeechSynthesizing
     @ObservationIgnored private var generation = 0
-    /// Voice availability per speech language (010-speak-words FR-013). Not observed: filling it while a
+    /// Voice availability per speech language. Not observed: filling it while a
     /// view draws must not invalidate that view. `voicesEpoch` is what views observe.
     @ObservationIgnored private var voices: [String: Bool] = [:]
     @ObservationIgnored private let notifications: NotificationCenter

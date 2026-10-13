@@ -3,7 +3,7 @@ import Foundation
 import LiteracyKit
 import Observation
 
-/// Turns fingers on the key area into typing (004-keyboard-translate-and-capture FR-030–FR-035): which
+/// Turns fingers on the key area into typing: which
 /// key each finger is on (`KeyHitTester`), shift, the page, held delete, and what the receiving
 /// mode is told. The touch surface only passes the touches in and draws what the callbacks say.
 @MainActor @Observable
@@ -19,7 +19,7 @@ public final class KeyboardInput {
     @ObservationIgnored public var onRelease: (KeyboardKey) -> Void = { _ in }
     /// Held delete repeated once more: give feedback.
     @ObservationIgnored public var onRepeat: () -> Void = {}
-    /// The space bar was held long enough to switch mode (004-keyboard-translate-and-capture FR-047); the
+    /// The space bar was held long enough to switch mode; the
     /// lift then inserts no space.
     @ObservationIgnored public var onHoldSpace: () -> Void = {}
 
@@ -35,7 +35,7 @@ public final class KeyboardInput {
     @ObservationIgnored private let nextKeyboard: () -> Void
     @ObservationIgnored private let now: () -> TimeInterval
 
-    /// How long the space bar is held before it switches mode (FR-047).
+    /// How long the space bar is held before it switches mode.
     public nonisolated static let defaultHoldDuration = Duration.milliseconds(400)
 
     public init(session: any KeyEntering, apply: @escaping (HostEdit) -> Void,

@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 004-keyboard-translate-and-capture FR-027.
 struct KeyboardSettingsStoreTests {
     @Test func hapticsAreOnUntilTurnedOffAndTheChoiceIsKept() {
         let suite = "KeyboardSettingsStoreTests.\(UUID().uuidString)"

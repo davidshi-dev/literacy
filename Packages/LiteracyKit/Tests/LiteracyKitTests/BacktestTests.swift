@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 008-recognition-quality US4: replay word reports and catch mistakes that come back (FR-019–FR-021, R7).
+/// Replay word reports and catch mistakes that come back (R7).
 struct BacktestTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "backtest-\(UUID().uuidString)")
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["一个", "一", "个", "今天", "天气", "很", "好"]))
@@ -61,7 +61,7 @@ struct BacktestTests {
         #expect(results.allSatisfy { !$0.regression })
     }
 
-    /// FR-020: a replay runs the re-read a capture runs, so a misread it fixes passes.
+    /// A replay runs the re-read a capture runs, so a misread it fixes passes.
     @Test func aReplayIncludesTheReread() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let id = try add(.misread, "今天大气很好", correctedText: "今天天气很好", image: screen("今天大气很好"))
@@ -96,8 +96,8 @@ struct BacktestTests {
         #expect(Backtest.load(folder.appending(path: "missing.json")).isEmpty)
     }
 
-    // The real run over pulled reports (FR-020, FR-021). Reports stay in the gitignored
-    // backlog/inbox/ (FR-022); `BACKTEST_INBOX` points elsewhere, e.g. from a worktree to the main
+    // The real run over pulled reports. Reports stay in the gitignored
+    // backlog/inbox/; `BACKTEST_INBOX` points elsewhere, e.g. from a worktree to the main
     // checkout's inbox.
     static var inbox: URL {
         if let path = ProcessInfo.processInfo.environment["BACKTEST_INBOX"] { return URL(filePath: path) }

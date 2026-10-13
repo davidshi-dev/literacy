@@ -1,7 +1,7 @@
 import Testing
 @testable import LiteracyKit
 
-/// 002-viewing-capture FR-017, research R8: shared text becomes passages.
+/// Shared text becomes passages (research R8).
 struct TextPassagesTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["天气", "很", "好"]))
 

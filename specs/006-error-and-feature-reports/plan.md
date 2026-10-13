@@ -9,7 +9,7 @@ Built: `FeedbackStore` (LiteracyKit `Feedback/`, one JSON file per report plus i
 `tools/pull_feedback.sh`. Filing copies `TelemetryStore.app.recent(10)` into
 the report as a snapshot, so a report stays meaningful after the telemetry store evicts entries.
 
-Capture content (FR-005, FR-014): a report filed while a capture is showing always carries three
+Capture content (Story 1): a report filed while a capture is showing always carries three
 things, and the form only lists them. `CaptureSession.reportContent()` builds the passages (text,
 translation, kept or rejected, and each kept passage's words with readings and definitions from the
 session's tokens) and the original screenshot as PNG. The screen's window snapshot is the translated
@@ -19,35 +19,35 @@ optional field of the report JSON, so old reports still decode. `ReportButton` t
 `CaptureSession` instead of a flag and loses the attach toggle; the word sheet files its report with
 the same content, taking the translated snapshot when the passage is tapped, before the sheet covers it.
 
-### Delivery and issues (FR-006, FR-008–FR-012, FR-017, FR-018)
+### Delivery and issues (Stories 1 and 3)
 
-Reports ride the queue, transport and server of 007-telemetry-logging (its plan); this adds what is
+Reports ride the queue, transport and server of `007-telemetry-logging` (its plan); this adds what is
 specific to reports.
 
 - **On the phone.** `DeliveryQueue.pending()` also lists reports not yet sent. Each is one upload: a
   multipart file in `Caches/Delivery/` with the report JSON and its two images (R1). On a 200,
   `FeedbackStore.markSent(_:)` deletes the images, passages and telemetry snapshot and sets `sent`,
-  keeping the kind, description and date for the list (FR-011). The wired pull's
+  keeping the kind, description and date for the list. The wired pull's
   `applyPulledManifest` calls the same `markSent`, so there is one way to finish a report.
   `pulled` becomes `sent`; a stored `pulled: true` decodes as sent, so no migration step.
   Saving or editing a waiting report cancels any upload in flight for it and enqueues the new
-  version (FR-006). Unsent reports are never trimmed (FR-012).
+  version. Unsent reports are never trimmed.
 - **Screens.** The Reports list marks each report Waiting or Sent; the form's note says the
   attachments stay on the phone until the report is sent. Nothing else changes.
 - **On the server.** `POST /v1/reports` stores `reports/<id>/report.json` and the images in R2 and
-  replies 200: that is the receipt (FR-018). If the report is already stored it replies 200 and
-  stores nothing (FR-022). It then opens the issue in `ctx.waitUntil`, and a cron trigger every five
+  replies 200: that is the receipt. If the report is already stored it replies 200 and
+  stores nothing. It then opens the issue in `ctx.waitUntil`, and a cron trigger every five
   minutes retries any report stored more than two minutes ago with no issue yet (R2). Before
   creating an issue the Worker lists issues labelled `from-app` since the report arrived and looks
   for the report id marker in their bodies, so a retry never opens a second one (R2). The issue
   number is then written to the report's R2 metadata.
-- **The issue** (FR-009, FR-010, FR-017): title `Bug: <first line>` / `Feature: …` / `Word: …`;
+- **The issue**: title `Bug: <first line>` / `Feature: …` / `Word: …`;
   labels `bug`/`feature`/`word` and `from-app`; body as in `data-model.md`. Images are shown inline
   through unguessable links served by the Worker from R2 (R3); nothing is committed to the
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
 
-- **Backtest** (008-recognition-quality FR-036, FR-037): the Worker lists and serves word reports to
+- **Backtest** (`008-recognition-quality` Story 3): the Worker lists and serves word reports to
   the owner key only, and the backtest downloads missing ones into `backlog/inbox/` before it
   replays (R5).
 
@@ -55,7 +55,7 @@ specific to reports.
 
 | Principle | Status | Evidence |
 |---|---|---|
-| I. On-device & private (5.2.0) | ✅ | Voluntary submission. A report sends exactly: kind, description, expected result, screen, app version, telemetry snapshot, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014), plus the install id. It goes to the owner's Worker and R2, and becomes an issue in the owner's private repository with the images linked from R2. All but the kind, description and date are deleted from the phone once the server confirms receipt (FR-011). |
+| I. On-device & private (5.2.0) | ✅ | Voluntary submission. A report sends exactly: kind, description, expected result, screen, app version, telemetry snapshot, the translated view, the original screenshot, and the passages with translations and word breakdowns, plus the install id. It goes to the owner's Worker and R2, and becomes an issue in the owner's private repository with the images linked from R2. All but the kind, description and date are deleted from the phone once the server confirms receipt. |
 | II. Apple frameworks first | ✅ | Foundation only; the server's dev tools are in 007-telemetry-logging's plan |
 | III. Shared core | ✅ | `FeedbackStore` in LiteracyKit; screens are adapters |
 | IV. Test-first core | ✅ `FeedbackStoreTests`, `DeliveryQueueTests`; server tests in Miniflare; Sim checks open | `quickstart.md` |

@@ -1,16 +1,11 @@
 import Foundation
 import Rime
 
-/// The pinyin engine behind the keyboard's typing mode (004-keyboard-translate-and-capture FR-039).
+/// The pinyin engine behind the keyboard's typing mode.
 /// librime keeps process-wide state, so everything here is called from one place at a time.
 public enum RimeEngine {
     public struct Failure: Error, Equatable {
         public let step: String
-    }
-
-    /// The linked librime's version, for checking the binary is present and runs.
-    public static var version: String {
-        rime_get_api()?.pointee.get_version().map { String(cString: $0) } ?? ""
     }
 
     /// Compiles the schema and dictionary found in `sharedDataDir` into `userDataDir/build`.

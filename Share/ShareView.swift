@@ -1,7 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// The share sheet's screen (002-viewing-capture US2): each shared page in the same translated view the camera
+/// The share sheet's screen: each shared page in the same translated view the camera
 /// uses, one at a time, with paging and a note for anything skipped or declined.
 struct ShareView: View {
     let items: [NSExtensionItem]

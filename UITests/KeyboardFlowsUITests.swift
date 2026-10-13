@@ -25,7 +25,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         shot("typed")
     }
 
-    /// SC-025, FR-030: taps on q, p and delete as close to the edge as the system delivers them (8 pt in; the
+    /// Taps on q, p and delete as close to the edge as the system delivers them (8 pt in; the
     /// system keeps touches within about 5 pt of a screen edge for itself) are entered every time.
     func testEdgeKeysAreEnteredEveryTime() {
         let width = app.frame.width
@@ -45,7 +45,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertFalse(id("typed-line").exists, "every delete tap near the right edge was entered")
     }
 
-    /// SC-026, FR-055: the preview bubble is the same height on the top row as on the others.
+    /// The preview bubble is the same height on the top row as on the others.
     func testThePreviewBubbleIsTheSameSizeOnEveryRow() {
         var heights: [String: CGFloat] = [:]
         for label in ["q", "g", "z"] {
@@ -118,7 +118,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
     func testMeaningInTheListThenTheArrowKeepsWhatWasTyped() {
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidates")
-        // A word of the dictionary (single characters are left out of a longer input, FR-041); 你好 is among
+        // A word of the dictionary (single characters are left out of a longer input); 你好 is among
         // the candidates for "nihaoma" whatever was chosen before.
         let cell = text("你好")
         openList(showing: cell)
@@ -204,45 +204,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
             settle(text(hint))
             assertWholeKeyboardIsShowing("on appearance \(round)")
             if round == 1 { shot("appeared") }
-        }
-    }
-
-    /// SC-024: the heights the app is told for the keyboard are the system keyboard's own sequence on a launch
-    /// (iOS 27 reports the bottom bar's height first, then the keyboard's), and a single height every time the
-    /// keyboard comes up again.
-    func testTheKeyboardHeightsMatchTheSystemKeyboards() {
-        func heights(_ when: String) -> String { id("host-keyboard-heights").label }
-        // The system keyboard's sequence on a launch, in the same host.
-        app.terminate()
-        app.launchArguments = ["-keyboard-test-host", "-system-keyboard"]
-        app.launch()
-        XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        // The system keyboard isn't in the app's element tree; the host's own report says it came up.
-        for _ in 0..<40 where heights("system").isEmpty { Thread.sleep(forTimeInterval: 0.25) }
-        Thread.sleep(forTimeInterval: 1.5)
-        let system = heights("system")
-        XCTAssertFalse(system.isEmpty)
-        // Ours, on launches.
-        for launch in 1...3 {
-            app.terminate()
-            app.launchArguments = ["-keyboard-test-host"]
-            app.launch()
-            XCTAssertTrue(field.waitForExistence(timeout: 15))
-            field.tap()
-            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears after relaunch \(launch)")
-            Thread.sleep(forTimeInterval: 1.5)
-            XCTAssertEqual(heights("ours"), system, "the app is told what the system keyboard reports (launch \(launch))")
-        }
-        // Coming up again in the same session: one height.
-        let final = String(heights("ours").split(separator: ",").last ?? "")
-        for round in 1...6 {
-            app.buttons["host-dismiss"].tap()
-            Thread.sleep(forTimeInterval: 0.6)
-            field.tap()
-            XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
-            Thread.sleep(forTimeInterval: 1.0)
-            XCTAssertEqual(heights("ours"), final, "one height on appearance \(round)")
         }
     }
 

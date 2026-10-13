@@ -62,7 +62,7 @@ struct CameraDeniedView: View {
     }
 }
 
-/// The live preview: pinch to zoom, tap to focus (002-viewing-capture FR-020, FR-021).
+/// The live preview: pinch to zoom, tap to focus.
 private struct CameraPreview: View {
     let model: CameraModel
     @State private var startZoom: CGFloat = 1
