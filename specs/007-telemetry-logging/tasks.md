@@ -49,8 +49,8 @@ reports on top. LiteracyKit code test-first.
 
 *Foundational: server*
 
-- [ ] Failing tests in `server/test/auth.test.ts`: no header, wrong key, a key not in `INSTALL_KEYS`, an empty key and the key in another header → 401, nothing written to R2 or Analytics Engine; a key in the comma-separated list → passes to the route.
-- [ ] Implement the auth tests in `server/src/index.ts`: routing, the key check before the body is read, `X-Install-ID` required (400 without).
+- [x] Failing tests in `server/test/auth.test.ts`: no header, wrong key, a key not in `INSTALL_KEYS`, an empty key and the key in another header → 401, nothing written to R2 or Analytics Engine; a key in the comma-separated list → passes to the route.
+- [x] Implement the auth tests in `server/src/index.ts`: routing, the key check before the body is read, `X-Install-ID` required (400 without).
 
 *Story 4: telemetry*
 
