@@ -19,14 +19,56 @@ optional field of the report JSON, so old reports still decode. `ReportButton` t
 `CaptureSession` instead of a flag and loses the attach toggle; the word sheet files its report with
 the same content, taking the translated snapshot when the passage is tapped, before the sheet covers it.
 
-Not planned in detail until the server spec exists: the sent state and automatic delivery.
+### Delivery and issues (FR-006, FR-008–FR-012, FR-017, FR-018)
+
+Reports ride the queue, transport and server of 007-telemetry-logging (its plan); this adds what is
+specific to reports.
+
+- **On the phone.** `DeliveryQueue.pending()` also lists reports not yet sent. Each is one upload: a
+  multipart file in `Caches/Delivery/` with the report JSON and its two images (R1). On a 200,
+  `FeedbackStore.markSent(_:)` deletes the images, passages and telemetry snapshot and sets `sent`,
+  keeping the kind, description and date for the list (FR-011). The wired pull's
+  `applyPulledManifest` calls the same `markSent`, so there is one way to finish a report.
+  `pulled` becomes `sent`; a stored `pulled: true` decodes as sent, so no migration step.
+  Saving or editing a waiting report cancels any upload in flight for it and enqueues the new
+  version (FR-006). Unsent reports are never trimmed (FR-012).
+- **Screens.** The Reports list marks each report Waiting or Sent; the form's note says the
+  attachments stay on the phone until the report is sent. Nothing else changes.
+- **On the server.** `POST /v1/reports` stores `reports/<id>/report.json` and the images in R2 and
+  replies 200: that is the receipt (FR-018). If the report is already stored it replies 200 and
+  stores nothing (FR-022). It then opens the issue in `ctx.waitUntil`, and a cron trigger every five
+  minutes retries any report stored more than two minutes ago with no issue yet (R2). Before
+  creating an issue the Worker lists issues labelled `from-app` since the report arrived and looks
+  for the report id marker in their bodies, so a retry never opens a second one (R2). The issue
+  number is then written to the report's R2 metadata.
+- **The issue** (FR-009, FR-010, FR-017): title `Bug: <first line>` / `Feature: …` / `Word: …`;
+  labels `bug`/`feature`/`word` and `from-app`; body as in `data-model.md`. Images are shown inline
+  through unguessable links served by the Worker from R2 (R3); nothing is committed to the
+  repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
+  JSON the same way.
+
+Not covered here: the backtest (008-recognition-quality FR-019–FR-022) replays word reports pulled
+into `backlog/inbox/`. Once FR-011 deletes them from the phone after sending, the backtest needs to
+fetch word reports from the server instead; that needs a change to 008 before the pull tool goes.
 
 ## Constitution Check
 
 | Principle | Status | Evidence |
 |---|---|---|
-| I. On-device & private (4.2.0) | ✅ for now | Reports leave the phone only through the wired pull until delivery (FR-008) is built. A report sends exactly: description, telemetry, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014); all deleted from the phone once delivered. |
-| II. Apple frameworks first | ✅ | Foundation only |
+| I. On-device & private (5.2.0) | ✅ | Voluntary submission. A report sends exactly: kind, description, expected result, screen, app version, telemetry snapshot, the translated view, the original screenshot, and the passages with translations and word breakdowns (FR-005, FR-014), plus the install id. It goes to the owner's Worker and R2, and becomes an issue in the owner's private repository with the images linked from R2. All but the kind, description and date are deleted from the phone once the server confirms receipt (FR-011). |
+| II. Apple frameworks first | ✅ | Foundation only; the server's dev tools are in 007-telemetry-logging's plan |
 | III. Shared core | ✅ | `FeedbackStore` in LiteracyKit; screens are adapters |
-| IV. Test-first core | ✅ `FeedbackStoreTests`; Sim checks open | `quickstart.md` |
-| V. One channel at a time | ✅ | No delivery code until specified |
+| IV. Test-first core | ✅ `FeedbackStoreTests`, `DeliveryQueueTests`; server tests in Miniflare; Sim checks open | `quickstart.md` |
+| V. One channel at a time | ✅ | Delivery only |
+| VI. Fewest taps | ✅ | Save is the last tap; sending needs none |
+
+## Layout
+
+```
+LiteracyKit Feedback/   FeedbackStore.markSent (shared by the pull and delivery), FeedbackReport.sent
+LiteracyKit Delivery/   reports in DeliveryQueue.pending(); multipart body (007-telemetry-logging plan)
+App Feedback/           ReportsListView: Waiting / Sent; ReportButton: the note's wording
+server/src/reports.ts   POST /v1/reports, issue creation, cron retry
+server/src/files.ts     GET /v1/files/<id>/<token>/<name>: images and passages for the issue
+server/test/            reports, idempotency, issue body, links
+```
