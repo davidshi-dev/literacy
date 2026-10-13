@@ -1,7 +1,8 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (0 of 4 stories met). On-device telemetry is implemented; its
-simulator checks are partly written. Delivery to the owner's server is approved, not built.
+**Status**: Approved · Partly met (0 of 5 stories met). On-device telemetry is implemented; its
+simulator checks are partly written. Delivery to the owner's server, the daily limits and the
+"what is sent" screen are approved, not built.
 
 The app records what it did on every capture (timings, outcomes, stats, errors and their details)
 so problems can be diagnosed after the fact. Telemetry is sent on its own to the owner's server,
@@ -10,7 +11,8 @@ wired pull tool is the interim route.
 
 **Decisions** (owner): a network connection is the normal case when sending, and being offline is
 a temporary gap to ride out, not a mode to design for. The owner's server receives telemetry and
-reports; the phone identifies itself with a per-install key, not an account.
+reports; the phone identifies itself with a per-install key, not an account. Every install sends
+telemetry, always on, with no consent step and no off switch; the app states what is sent.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -98,11 +100,25 @@ The owner reads captures and errors from a computer, with the phone untouched.
 - The owner can list telemetry events and errors from a computer, filtered by time, install, stage
   and outcome, without touching the phone.
 - The server deletes telemetry 90 days after receipt.
+- The phone sends at most 1,000 telemetry entries per day (counted by UTC day); the rest wait on
+  the phone, within its cap, and go the next day. The server also accepts at most 1,000 per install
+  per day and refuses any past that.
 - Targets: online, telemetry is queryable on the server within 1 minute of recording, over 20
   trials; telemetry recorded offline arrives within 1 minute of the connection returning, with none
   lost in 20 trials that include a force-quit; no duplicate entries across 20 sends whose
   confirmation was dropped; 5 of 5 requests without a valid install key are rejected and store
-  nothing.
+  nothing; the phone sends no more than 1,000 entries in a UTC day, however many are recorded, and a
+  server that is sent a 1,001st that day refuses it and keeps the first 1,000.
+
+**Open:** not built.
+
+### Story 5: See what is sent (P2) · Not met
+
+- A screen reachable in one tap from More says in plain words what telemetry sends (counts,
+  timings, language ids, short error strings, the install id and app version), that it is always
+  on, and that a report sends the capture showing when it is filed.
+- Targets: every field the app sends is named on the screen (checked against the fields the app
+  sends); the screen is readable at large Dynamic Type and every control has a VoiceOver label.
 
 **Open:** not built.
 
@@ -117,6 +133,7 @@ The owner reads captures and errors from a computer, with the phone untouched.
   never resent.
 - The phone's clock is wrong → the server orders by its receipt time.
 - The install key is replaced in a new build → older builds are rejected until updated.
+- An install is over its daily limit → nothing is lost; the phone holds the rest until the next UTC day.
 
 ## Key Entities
 
@@ -127,7 +144,8 @@ The owner reads captures and errors from a computer, with the phone untouched.
 
 ## Assumptions
 
-- Sole owner/developer; no consent UI.
+- Every install sends telemetry, the owner's and everyone else's. There is no account and no
+  consent step; Story 5 says what is sent.
 - Until delivery is built, the wired pull is the only route; the pull tools are removed once it is.
 - Telemetry is a separate store from bug reports because it is written automatically.
 

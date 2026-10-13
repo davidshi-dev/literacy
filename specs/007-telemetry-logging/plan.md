@@ -72,6 +72,14 @@ A TypeScript Cloudflare Worker, deployed by a GitHub Action when `server/` chang
   once all are stored.
 - **Retention**: R2 deletes `telemetry/` 90 days after upload through a bucket lifecycle rule;
   Analytics Engine keeps three months (R9).
+- **Daily limits** (`limits.ts`, used by telemetry and reports): per install and UTC day, 1,000
+  telemetry entries and 20 reports. The phone counts what it has sent today (UTC day, in the
+  group `UserDefaults`) and `DeliveryQueue.pending()` stops handing out telemetry at 1,000, so
+  the server's limit is a backstop for a build that misbehaves. A count that must not race needs one atomic counter per
+  install id: a Durable Object keyed by install id (decide in `research.md` when built). Past the
+  limit the Worker replies 429 and stores nothing; the phone treats 429 like any retryable failure,
+  so the item stays unsent. A key shipped in the build is not secret, so the limit, not the key, is
+  what bounds a stranger; per-device attestation is not planned.
 - **Privacy**: the Worker stores no IP address, no `CF-Connecting-IP` and no request headers
   besides the install id and app version; Workers Logs and Logpush stay off (`[observability]
   enabled = false`).

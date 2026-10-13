@@ -4,6 +4,7 @@ All on-device telemetry is implemented.
 
 - [ ] Write and run the not-yet-automated Sim checks (Stories 1 and 2) (see "Checks still to automate" below) and record results
 - [ ] Delivery (Story 4): the "Delivery" section below.
+- [ ] "What is sent" screen (Story 5): the "Story 5" section below.
 
 **Cost and benefit fields, and cheap reads** (Story 3)
 
@@ -58,6 +59,18 @@ reports on top. LiteracyKit code test-first.
 - [ ] [Story 4] App wiring: `AppServices` builds `InstallIdentity`, `BackgroundTransport` and one `DeliveryQueue` over `TelemetryStore.app` and `.group`; `LiteracyApp` calls `flush()` at launch and on each return to `.active`, and after a capture's event is final; an app delegate adaptor forwards `handleEventsForBackgroundURLSession` to the transport. No work on the main actor beyond starting the task.
 - [ ] [Story 4] `UITestProfile`: `-uitest-server recording` replaces the transport with one that writes each request to `Documents/UITestServer/` and replies 200; `-uitest-server offline` holds requests and never replies (the stand-in for the network the simulator can't drop).
 - [ ] [Story 4] `tools/pull_telemetry.sh` also reads `Sent/` and `Rejected/` (keep it working until delivery is built; no polish).
+
+*Story 4: daily limit*
+
+- [ ] [Story 4] Failing tests in `server/test/limits.test.ts`: 1,000 entries from one install in a UTC day are stored and the 1,001st gets 429 with nothing stored; another install is unaffected; the count resets at UTC midnight; a resent entry already stored is not counted again.
+- [ ] [Story 4] Failing `DeliveryQueueTests`: with 1,200 unsent entries and a fake clock, `pending()` yields batches totalling 1,000 and then nothing for the rest of the UTC day; after midnight UTC it yields more; a send that fails does not count; the count survives a relaunch. Implement the counter in `DeliveryQueue` (clock and defaults injected).
+- [ ] [Story 4] Implement `server/src/limits.ts` and use it in `telemetry.ts`; `DeliveryQueueTests`: a 429 leaves the batch unsent and moves nothing to `Rejected/`.
+
+*Story 5: what is sent*
+
+- [ ] [Story 5] Failing test in `LiteracyKitTests`: the list of fields the "what is sent" screen names equals the fields in `data-model.md`'s telemetry entry and report upload (one source for both the screen and the test).
+- [ ] [Story 5] More gains "What is sent": a plain-words screen listing telemetry fields, the install id and app version, that it is always on, and that a report sends the capture showing. One tap from More.
+- [ ] [Story 5] Simulator: More → What is sent → every listed field is present, large Dynamic Type passes the accessibility audit, each control has a label.
 
 *Deploy and query*
 

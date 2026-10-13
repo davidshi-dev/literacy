@@ -66,6 +66,11 @@ LiteracyKit code test-first.
 - [ ] [Story 3] Failing tests, then `server/src/owner.ts`: `GET /v1/word-reports?since=<ISO date>` lists word report ids and dates; `GET /v1/word-reports/<id>` returns the stored report as multipart; both need `Authorization: Bearer <OWNER_KEY>`; an install key, a wrong key or none → 401 (R5).
 - [ ] [Story 3] `BacktestTests.runsEveryPulledReport`: before the run, with `LITERACY_API_URL` and `LITERACY_OWNER_KEY` in the environment, download the word reports not yet in `backlog/inbox/` as `<id>.json` and `<id>.png`; without them or offline, replay what is there and print why; test the download step with a `URLProtocol` stub (`008-recognition-quality` Story 3). The test is enabled when the inbox has cases or the variables are set.
 
+*Retention and limits*
+
+- [ ] [Story 3] Failing tests in `server/test/retention.test.ts` (stand-in GitHub): the cron records `closedAt` for a report whose issue is closed; images of a report closed more than 30 days ago are deleted from R2 and its files route answers 404; the issue gets one comment saying the images were removed; a reopened issue's images stay deleted; an open or recently closed issue keeps them.
+- [ ] [Story 3] Failing tests in `server/test/limits.test.ts`: the 21st report from one install in a UTC day gets 429, opens no issue and stores nothing; the phone keeps it waiting (not failed) and `DeliveryQueueTests` sends it again the next day. Uses `limits.ts` from `007-telemetry-logging`.
+
 *Clean-up*
 
 - [ ] ⚑ Owner, once: Worker secret `OWNER_KEY` = `openssl rand -hex 32`, kept in the password manager and exported as `LITERACY_OWNER_KEY` on the Mac. Add the step to `007-telemetry-logging/plan.md` "Server setup".
