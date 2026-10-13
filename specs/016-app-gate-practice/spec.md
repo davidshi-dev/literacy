@@ -15,7 +15,7 @@ under **Open**.
 
 ### Story 1: Choose which apps are gated (P1) · Not met
 
-- The user picks gated apps and app categories from the system's app picker.
+- The user picks gated apps from the system's app picker.
 - The user picks cards per gate (1–5, default 2) and the open window (5, 15 or 30 minutes, default
   15); gating can be paused for the rest of the day.
 
@@ -39,7 +39,7 @@ under **Open**.
 
 - To Learn list empty → the gate shows today's daily word for 5 s instead of cards.
 - Several gated apps opened in a row → one passed gate covers all of them for the open window.
-- Gating permission withdrawn in system settings → the app says gating is off and how to restore it.
+- The gate's automation turned off in system settings → that app is simply not gated.
 
 ## Assumptions
 
@@ -47,6 +47,6 @@ under **Open**.
 
 ## Platform Notes (iOS)
 
-- The Screen Time API (Family Controls) shields chosen apps. A shield cannot show cards itself, so its
-  button hands off to literacy; research the exact flow before planning. Family Controls needs an
-  Apple entitlement for distribution.
+- The gate is started by a Shortcuts personal automation ("When <app> is opened → Answer cards"),
+  which setup explains, because the Screen Time shield has no supported way to open literacy. The
+  app picker is the automation's own.

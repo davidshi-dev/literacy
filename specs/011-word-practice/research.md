@@ -80,3 +80,45 @@ Each has its own draft spec; `docs/vision.md` lists them in build order: alarm (
 (016), daily word (017), watch (019), re-reading (021), character breakdown (022), progress (020),
 audio (018), conversation (013), feed (015), subtitled watching (014). The daily word and the
 character breakdown add to cards without running sessions.
+
+## Planning decisions
+
+### R1 Scheduler: FSRS, written in the kit
+
+- **Decision**: implement the published FSRS model (FSRS-6 formulas: difficulty, stability,
+  retrievability; two grades used, "again" for wrong and "good" for right) in LiteracyKit, with the
+  published default parameters and desired retention 0.9. No per-user parameter fitting in v1.
+- **Rationale**: the formulas are short (about 100 lines), public and benchmarked; a dependency
+  would add a package for a few functions (constitution II).
+- **Alternatives**: SM-2 (more reviews for the same recall); Duolingo's half-life regression (needs
+  trained weights); fitting FSRS parameters per user (needs months of answers first).
+
+### R2 Familiarity from stability
+
+- **Decision**: familiarity 1–4 is a band of FSRS stability (days the word is expected to stay at
+  90% recall): < 1 day → 1, < 7 → 2, < 21 → 3, ≥ 21 → 4. Setting a level by hand sets stability to
+  that band's midpoint (0.5, 4, 14, 30 days) and the next due time from it; 5 clears the schedule.
+- **Rationale**: one number the user already knows, moved by evidence; bands match the review
+  intervals FSRS produces in the first month.
+
+### R3 Reading answers
+
+- **Decision**: the language checks a typed reading (`LearningLanguage.checkReading`). For Chinese,
+  both sides become per-syllable (letters, tone) pairs: tone marks and digits 1–5 parse to the same
+  tone, a missing digit means neutral, `v` and `u:` mean `ü`, case and spaces are dropped. Right
+  means every syllable and tone matches one of the word's readings; the result also lists which
+  syllables were wrong, for the card.
+- **Rationale**: keeps pinyin rules behind the language layer (005-language-selection, story 3).
+
+### R4 Choosing cards off the main actor
+
+- **Decision**: the store worker answers "next due" and "next new" with indexed, limited fetches
+  (`dueAt` index; new words sorted by sighting count then first sighting), and the session asks for
+  the next card while the user answers the current one.
+- **Rationale**: a 5,000-word list must not be scanned per card (target: next card in 0.3 s).
+
+### R5 Common words
+
+- **Decision**: `LearningLanguage.commonWords(limit:excluding:)` reads the dictionary's frequency
+  column (jieba counts, already bundled). Practice uses it for wrong meanings and for routines that
+  need more words than the list has; the daily word reuses it.

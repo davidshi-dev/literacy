@@ -101,8 +101,11 @@ under **Open**.
 
 - Write-the-reading and choose-meaning are checked kinds: the app, not the user, decides whether the
   answer was right.
-- A routine can run a session with its own length, card kinds and number of meanings to choose from
-  (2 or 4), independent of the practice preferences, and learns whether each answer was right.
+- A routine can run a session with its own length, card kinds, number of meanings to choose from
+  (2 or 4) and word order (most due first, or best known first), independent of the practice
+  preferences, and learns whether each answer was right.
+- When the To Learn list has fewer words than a routine's session needs, the session is filled with
+  the dictionary's most common words; answers to those are not recorded.
 
 ### Story 8: See how practice is going (P3) · Not met
 

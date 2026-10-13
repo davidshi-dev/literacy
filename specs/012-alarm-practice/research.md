@@ -1,0 +1,34 @@
+# Research 012: Alarm Practice
+
+## R1 Ringing through silent mode: AlarmKit
+
+- **Decision**: schedule each alarm with the system alarm service for third-party apps (AlarmKit,
+  iOS 26): fixed time or weekly repeat, the user's sound, an alert with "Stop" and a secondary
+  "Answer" button whose custom behaviour opens literacy on the challenge.
+- **Rationale**: it is the only supported way for a third-party alarm to sound through silent mode,
+  focus modes and a restart without the app running.
+- **Alternatives**: local notifications with a 30-second sound (silenced by silent mode and focus);
+  keeping the app alive with audio in the background (killed by the system, rejected by review).
+
+## R2 The challenge gates stopping: re-ring until met
+
+- **Decision**: AlarmKit's system "Stop" cannot be held back. So every ring also schedules a
+  follow-up alarm one minute later; only meeting the challenge cancels it. Pressing "Stop" without
+  the challenge therefore silences the alarm for at most a minute. Snooze schedules the follow-up 9
+  minutes out and adds one card (stored with the ring).
+- **Rationale**: matches the spec ("no path stops the alarm without meeting the challenge") within
+  what the platform allows; Alarmy's "wake-up check" works the same way.
+- **To verify first** (a spike task): the custom "Answer" button opens the app on the challenge
+  from the lock screen; a follow-up alarm scheduled in the alert's intent survives the original being
+  stopped; a crash between the two cannot leave no alarm (schedule the follow-up before anything
+  else, cancel it last).
+
+## R3 Easier cards
+
+- **Decision**: `AlarmChallenge` keeps a difficulty step 0–3. Three wrong answers in a row move one
+  step: 1 = choose-meaning only, 2 = best-known words first, 3 = two meanings. A right answer resets
+  the wrong-answer count but keeps the step. Each step is a new `SessionConfiguration` for the next
+  cards (word practice, story 7).
+- **Measurement to hold**: a unit test with a seeded random answerer runs 1,000 challenges; ≥ 95%
+  finish within 30 answers. At step 3 a random answer is right half the time, so 5 right answers need
+  about 10 more answers on average.
