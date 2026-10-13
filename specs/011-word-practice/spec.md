@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Draft · Not met (0 of 8 stories met)
+**Status**: Approved · Not met (0 of 8 stories met)
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
 per language pair), speak words (hearing a word).
 
