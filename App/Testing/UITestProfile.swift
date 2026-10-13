@@ -24,6 +24,8 @@ import os
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
 /// - `-uitest-pictures first`: the first recognized passage is rejected as picture-like, so it shows as an outline.
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
+/// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
+///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall and how many passages the stand-in
 ///   translator was asked for (`UITestProbes.swift`).
 /// - `-uitest-store unreadable`: the To Learn list can't be opened at launch, until Retry; the file on disk is untouched.
@@ -44,6 +46,18 @@ enum UITestProfile {
         if isSet("-uitest-no-collect") { return .skip }
         let delay = UserDefaults.standard.integer(forKey: "uitest-collect-delay")
         return delay > 0 ? .delay(.milliseconds(delay)) : .open
+    }
+
+    /// Replaces the app's stores with an earlier build's: see `-uitest-seed-from`.
+    @MainActor static func installEarlierStore(legacy: URL, group: URL) throws {
+        guard UserDefaults.standard.string(forKey: "uitest-seed-from") == "earlier" else { return }
+        for url in [legacy, group] {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+            }
+        }
+        try VocabularyStore.writeEarlierSchemaStore(at: legacy, count: 7, language: VocabularyStore.defaultLanguage,
+                                                    native: VocabularyStore.defaultNative)
     }
 
     static var seedCount: Int { UserDefaults.standard.integer(forKey: "uitest-seed") }

@@ -67,7 +67,7 @@ checked is under **Open** in that story.
 - Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
 - Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
 
-### Story 2: Every word from any capture is collected (P1) · Partly met
+### Story 2: Every word from any capture is collected (P1) · Met
 
 - When a capture yields passages, every learnable dictionary word in every passage is added without
   any action by the user.
@@ -104,8 +104,9 @@ checked is under **Open** in that story.
 - Met by flow or test: the view within 0.1 s of its time without collection, collection within 2 s of the view,
   70 passages collected within 1 s of the view with 10,000 words stored, the stored-translation lookup under 50 ms
   with 10,000 sightings, and 100 captures collecting at least 30 words in under 200 MB with no failure.
-- Not yet checked: an upgrade over an earlier version's store keeps every entry and sighting. There is no fixture
-  store of an earlier schema, and the simulator half needs the previous build.
+- Met by test and flow: an upgrade over an earlier version's store keeps every entry and sighting (a unit test over
+  a store written in the previous schema, and a simulator flow that puts such a store where the old app kept its
+  own, opens the app, and reads the list before and after a relaunch).
 
 ### Story 3: See a passage's words and correct a wrong split (P2) · Partly met
 

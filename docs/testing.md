@@ -120,7 +120,7 @@ recording fake in unit tests) chosen by `UITestProfile`, like the ones in the ta
 
 | Stand-in | Used by |
 |---|---|
-| `-uitest-seed-from <fixture>`: a store of an earlier schema | 001 (store migration); 002 (store move); 004 (store migration) |
+| `-uitest-seed-from earlier`: a store of the previous schema where the old app kept its own (built; `test14`) | 001 (store migration); 002 (store move); 004 (store migration) |
 | `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 (camera flows) |
 | `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 (Full Access step; secure field) |
 | The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 (translation in the keyboard) |
