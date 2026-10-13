@@ -72,7 +72,7 @@ extension RimeSuites {
         #expect(state.preedit.replacingOccurrences(of: " ", with: "") == "niha")
     }
 
-    // MARK: Fuzzy pinyin, always on (004-keyboard-translate-and-capture FR-040)
+    // MARK: Fuzzy pinyin, always on
 
     /// Whether the candidates for the letters, all of them, include the word.
     private func offers(_ letters: String, _ expected: String) throws -> Bool {

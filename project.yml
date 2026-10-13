@@ -132,7 +132,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
             NSExtensionJavaScriptPreprocessingFile: PageText
-            # Offered for images, PDFs, text and links, but not for a share of only videos or other files (FR-008).
+            # Offered for images, PDFs, text and links, but not for a share of only videos or other files.
             NSExtensionActivationRule: >-
               SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment,
               ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"

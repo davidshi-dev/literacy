@@ -1,12 +1,12 @@
 import Foundation
 
 /// What the field asks for at the start of a sentence: the host's capitalization setting. The text
-/// itself is never read (004-keyboard-translate-and-capture FR-024).
+/// itself is never read.
 public enum KeyboardCapitalization: Sendable {
     case none, words, sentences, allCharacters
 }
 
-/// The shift key as on the system keyboard (FR-034): one tap shifts the next letter, a double tap turns
+/// The shift key as on the system keyboard: one tap shifts the next letter, a double tap turns
 /// caps lock on, a tap turns it off, and the keyboard starts shifted when the field asks for capitals.
 public struct ShiftState: Equatable, Sendable {
     public enum Mode: Equatable, Sendable { case off, shifted, capsLock }

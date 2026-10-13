@@ -25,7 +25,7 @@ struct LoggingEngine: PassageTranslating {
     func warmUp() async { warmed?.add(["warm"]) }
 }
 
-/// FR-041–FR-044, FR-045: translations found without the engine (in the update after the first render), and the engine getting the rest in order.
+/// Translations found without the engine (in the update after the first render), and the engine getting the rest in order.
 struct TranslationSpeedTests {
     let image = TextImage.render([], size: CGSize(width: 10, height: 10))
     let stored = Passage(text: "存的", boundingBox: .zero)
@@ -54,7 +54,7 @@ struct TranslationSpeedTests {
     @Test func storedAndSingleWordAreInTheFirstReadyAndTheEngineGetsTheRestInOrder() async throws {
         let log = EngineLog()
         let states = try await run(local(log), [plain1, stored, word, plain2])
-        #expect(translations(states[0]) == [nil, nil, nil, nil])   // FR-045: before the stored lookup
+        #expect(translations(states[0]) == [nil, nil, nil, nil])   // Before the stored lookup
         #expect(translations(states[1]) == [nil, "stored", "word", nil])
         #expect(log.calls == [["一句话", "另一句话"]])
         #expect(translations(try #require(states.last)) == ["EN:一句话", "stored", "word", "EN:另一句话"])
@@ -92,7 +92,7 @@ struct TranslationSpeedTests {
         #expect(translations(states[1]) == ["mine"])
     }
 
-    /// 008-recognition-quality FR-035: a paragraph whose sentences are all stored is translated by joining them, with no
+    /// A paragraph whose sentences are all stored is translated by joining them, with no
     /// engine call; one with a sentence missing is left to the engine. One stored lookup covers the capture.
     @Test func aParagraphWithEverySentenceStoredIsTranslatedWithoutTheEngine() async throws {
         let log = EngineLog()

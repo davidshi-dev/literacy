@@ -2,7 +2,7 @@ import KeyboardCommon
 import LiteracyKit
 import SwiftUI
 
-/// What the keys look like while fingers are on them (FR-031, FR-033): each key's pressed colour and
+/// What the keys look like while fingers are on them: each key's pressed colour and
 /// the preview bubbles. Each lives in its own small observable that only that key, or the bubble
 /// layer, reads, so a press redraws nothing else. The wiring from `KeyboardInput`'s callbacks is all
 /// there is.

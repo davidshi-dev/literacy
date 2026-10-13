@@ -10,7 +10,7 @@ private struct NoDictionary: DictionaryLookup {
     func words(meaning: String, limit: Int) -> [WordToken] { [] }
 }
 
-/// The store-backed collector the extension uses (004-keyboard-translate-and-capture FR-015, FR-017).
+/// The store-backed collector the extension uses.
 @MainActor
 struct StoreKeyboardCollectorTests {
     @Test func collectsIntoTheListAndReportsFamiliarity() async throws {

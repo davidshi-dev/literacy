@@ -14,7 +14,7 @@ enum SchemaV2: VersionedSchema {
 
         /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
-        /// BCP-47 native-language id: each (learning, native) pair is its own list (005-language-selection FR-007a).
+        /// BCP-47 native-language id: each (learning, native) pair is its own list.
         public private(set) var nativeRaw: String
         public private(set) var text: String
         public private(set) var readings: [Reading]

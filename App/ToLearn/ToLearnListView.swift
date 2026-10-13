@@ -6,7 +6,7 @@ import SwiftUI
 /// the learning phase shows them less often.
 struct ToLearnListView: View {
     let services: AppServices
-    /// A capture's new words: the list shows only these, with "Mark all Know" (001 FR-060).
+    /// A capture's new words: the list shows only these, with "Mark all Know".
     let captureWords: [String]?
     @State private var scope: [String]?
     @State private var query = ""
@@ -15,6 +15,7 @@ struct ToLearnListView: View {
     @State private var sort: EntrySort = .newest
     @State private var items: [EntryListItem] = []
     @State private var total = 0
+    @State private var loading: Task<Void, Never>?
     @State private var undo: [(entry: VocabEntry, was: Familiarity)]?
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
@@ -46,7 +47,9 @@ struct ToLearnListView: View {
 
                 ForEach(items) { item in
                     NavigationLink {
-                        EntryDetailView(entry: item.entry, services: services, onChange: reload)
+                        if let entry = try? services.store.entries(withIDs: [item.id]).first {
+                            EntryDetailView(entry: entry, services: services, onChange: reload)
+                        }
                     } label: {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item]) }
                     }
@@ -68,15 +71,17 @@ struct ToLearnListView: View {
             }
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
             .navigationSubtitle(services.languages.listName)
-            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
-            // At the top, so the bottom belongs to the bar (002-viewing-capture FR-012).
+            // At the top, so the bottom belongs to the bar.
+            // At the top, so the bottom belongs to the bar.
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: services.languages.language.searchPrompt)
             .confirmationDialog("Delete \(pendingDelete?.text ?? "") and everywhere it was seen?",
                                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                                 titleVisibility: .visible, presenting: pendingDelete) { item in
                 Button("Delete", role: .destructive) {
-                    try? services.store.delete(item.entry)
+                    if let entry = try? services.store.entries(withIDs: [item.id]).first {
+                        try? services.store.delete(entry)
+                    }
                     reload()
                 }
             }
@@ -105,10 +110,10 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
         }
-        // Coming back from a detail applies the filter again (FR-064); this also loads the list at first.
+        // Coming back from a detail applies the filter again; this also loads the list at first.
         .onAppear(perform: reload)
         .onDisappear { services.speaker.stop() }
-        // Typing waits for a pause (FR-061); clearing the search does not.
+        // Typing waits for a pause; clearing the search does not.
         .task(id: query) {
             guard query != loadedQuery else { return }
             if !query.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
@@ -117,13 +122,13 @@ struct ToLearnListView: View {
         .onChange(of: familiarity) { reload() }
         .onChange(of: sort) { reload() }
         .onChange(of: scope) { reload() }
-        // The keyboard adds words while the app is in the background (004-keyboard-translate-and-capture FR-022).
+        // The keyboard adds words while the app is in the background.
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
         .onChange(of: services.languages.pair) { reload() }
     }
 
-    /// The capture's new words, with the one-tap "Mark all Know" and its Undo (FR-060, FR-064).
+    /// The capture's new words, with the one-tap "Mark all Know" and its Undo.
     private var captureBanner: some View {
         Section {
             Text("New words from this capture").font(.subheadline.weight(.medium))
@@ -141,9 +146,10 @@ struct ToLearnListView: View {
     }
 
     /// Changes levels without refetching: a row that no longer matches the filter stays until the filter
-    /// or sort changes or the list is left (FR-064).
+    /// or sort changes or the list is left.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], offerUndo: Bool = false) {
-        guard let previous = try? services.store.setFamiliarity(level, for: changed.map(\.entry)) else { return }
+        guard let entries = try? services.store.entries(withIDs: changed.map(\.id)),
+              let previous = try? services.store.setFamiliarity(level, for: entries) else { return }
         patch(changed.map { ($0.id, level) })
         if offerUndo { undo = previous }
     }
@@ -153,13 +159,19 @@ struct ToLearnListView: View {
         for index in items.indices { if let level = byID[items[index].id] { items[index].familiarity = level } }
     }
 
+    /// Fetches, matches and builds the rows off the main actor; a newer reload replaces one still running.
     private func reload() {
         let language = services.languages.language
         let native = services.languages.native.minimalIdentifier
         loadedQuery = query
-        items = ((try? services.store.entries(in: language, native: native, familiarity: familiarity,
-                                              matching: query, sort: sort, words: scope)) ?? []).map(EntryListItem.init)
-        total = (try? services.store.count(language: language.id, native: native)) ?? 0
+        loading?.cancel()
+        loading = Task {
+            let found = try? await services.store.listItems(in: language, native: native, familiarity: familiarity,
+                                                            matching: query, sort: sort, words: scope)
+            guard !Task.isCancelled else { return }
+            items = found ?? []
+            total = (try? services.store.count(language: language.id, native: native)) ?? 0
+        }
     }
 }
 
@@ -167,30 +179,55 @@ private struct EntryRow: View {
     let item: EntryListItem
     let services: AppServices
     let setFamiliarity: (Familiarity) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// At accessibility sizes the word, its reading and its meaning each get a line, and the controls move
+    /// under them, so nothing is clipped (the audit checks this at the largest size).
+    private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
+        if large {
+            VStack(alignment: .leading, spacing: 8) {
+                words
+                HStack { controls }
+            }
+        } else {
+            HStack {
+                words
+                Spacer()
+                controls
+            }
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if large {
+                Text(item.text).font(.title2)
+                Text(item.pronunciation).foregroundStyle(.secondary)
+            } else {
                 HStack(alignment: .firstTextBaseline) {
                     Text(item.text).font(.title2)
                     Text(item.pronunciation).foregroundStyle(.secondary)
                 }
-                Text(item.gloss ?? "no definition")
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer()
-            SpeakButton(services: services, text: item.text, id: "entry:\(item.text)")
-            Text("\(item.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            // Two taps from the list: open the menu, pick a level (spec SC-005).
-            Menu {
-                Picker("Familiarity", selection: Binding(get: { item.familiarity }, set: setFamiliarity)) {
-                    ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue) · \($0.title)").tag($0) }
-                }
-            } label: {
-                FamiliarityBadge(level: item.familiarity)
-            }
-            .buttonStyle(.borderless)
+            Text(item.gloss ?? "no definition")
+                .font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? nil : 1)
         }
+    }
+
+    @ViewBuilder private var controls: some View {
+        SpeakButton(services: services, text: item.text, id: "entry:\(item.text)")
+        Text("\(item.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        // Two taps from the list: open the menu, pick a level.
+        Menu {
+            Picker("Familiarity", selection: Binding(get: { item.familiarity }, set: setFamiliarity)) {
+                ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue) · \($0.title)").tag($0) }
+            }
+        } label: {
+            FamiliarityBadge(level: item.familiarity)
+        }
+        .buttonStyle(.borderless)
     }
 }
 

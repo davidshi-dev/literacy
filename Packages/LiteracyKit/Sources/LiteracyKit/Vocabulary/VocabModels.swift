@@ -49,7 +49,7 @@ public enum SchemaV3: VersionedSchema {
 
         /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
-        /// BCP-47 native-language id: each (learning, native) pair is its own list (005-language-selection FR-007a).
+        /// BCP-47 native-language id: each (learning, native) pair is its own list.
         public private(set) var nativeRaw: String
         public private(set) var text: String
         public private(set) var readings: [Reading]
@@ -145,7 +145,7 @@ public struct NewOccasion: Sendable {
     }
 }
 
-/// What a collection touched, as word texts so a list can be filtered to them (001 FR-060). The counts
+/// What a collection touched, as word texts so a list can be filtered to them. The counts
 /// are derived, so merging two summaries by union never counts a word twice.
 public struct CollectionSummary: Equatable, Sendable {
     /// Every distinct word the collection linked to a sighting.

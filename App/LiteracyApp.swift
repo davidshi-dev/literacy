@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 import LiteracyKit
@@ -37,6 +38,9 @@ extension LiteracyApp {
             .modelContainer(services.store.container)
             #if DEBUG
             .onAppear(perform: loadDebugCapture)
+            .overlay(alignment: .topLeading) {
+                if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView() }
+            }
             #endif
     }
 }
@@ -48,10 +52,40 @@ extension LiteracyApp {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
             Task { _ = await TranslationBenchmark.runAndRecord(languages: services.languages) }
         }
-        guard var path = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
-        if !path.hasPrefix("/") { path = URL.documentsDirectory.appending(path: path).path }   // on device
-        guard let data = FileManager.default.contents(atPath: path) else { return }
-        router.present(imageData: data)
+        guard let paths = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
+        // Several paths joined with ":" open one after another, each when the one before is closed, so a flow can
+        // time a second capture without relaunching.
+        let files = paths.split(separator: ":").map { path in
+            path.hasPrefix("/") ? String(path) : URL.documentsDirectory.appending(path: String(path)).path   // on device
+        }
+        let probes = ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument)
+        Task { @MainActor in
+            // With the probes on, the first capture waits so a flow can get ready before it runs.
+            if probes { try? await Task.sleep(for: .seconds(4)) }
+            StallMeter.shared.reset()
+            for (index, path) in files.enumerated() {
+                guard let data = FileManager.default.contents(atPath: path) else { continue }
+                if index > 0 {   // wait for the one before to show (it decodes first), then for its Close; 10 minutes at most
+                    var polls = 0
+                    var shown = false
+                    while polls < 6_000 {
+                        let idle: Bool
+                        if case .none = router.state { idle = true } else { idle = false }
+                        if !idle { shown = true } else if shown { break }
+                        try? await Task.sleep(for: .milliseconds(100))
+                        polls += 1
+                    }
+                    guard polls < 6_000 else { return }
+                }
+                if UITestProfile.capturesThroughTheIntent {
+                    var intent = TranslateScreenshotIntent()
+                    intent.screenshot = IntentFile(data: data, filename: "screenshot.png", type: .png)
+                    _ = try? await intent.perform()
+                } else {
+                    router.present(imageData: data)
+                }
+            }
+        }
     }
 }
 #endif
@@ -71,7 +105,7 @@ struct RootView: View {
                 SetupView(languages: services.languages, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
-            // Telemetry cleanup (007-telemetry-logging FR-007) runs while the app is open, never during a
+            // Telemetry cleanup runs while the app is open, never during a
             // capture, so no capture pays for it: on opening, every 10 minutes, and after closing
             // a capture.
             .task { await camera.prepare() }
@@ -132,7 +166,7 @@ struct RootView: View {
         }
     }
 
-    /// One tap opens the camera, the next takes the photo and opens its translated view (002-viewing-capture FR-013, FR-014).
+    /// One tap opens the camera, the next takes the photo and opens its translated view.
     private func bar(cameraOpen: Bool) -> some View {
         BottomBar(cameraOpen: cameraOpen) {
             guard cameraOpen else { return router.openCamera() }
@@ -145,7 +179,7 @@ struct RootView: View {
     }
 }
 
-/// Shown when the To Learn list can't be opened at launch (001-screenshot-translate-and-capture FR-056). Nothing here deletes, resets or
+/// Shown when the To Learn list can't be opened at launch. Nothing here deletes, resets or
 /// recreates the list; Retry opens it again and the report carries only the error text.
 struct StoreRecoveryView: View {
     let error: String

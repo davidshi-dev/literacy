@@ -1,7 +1,7 @@
 import Foundation
 import Rime
 
-/// The pinyin engine behind the keyboard's typing mode (004-keyboard-translate-and-capture FR-039).
+/// The pinyin engine behind the keyboard's typing mode.
 /// librime keeps process-wide state, so everything here is called from one place at a time.
 public enum RimeEngine {
     public struct Failure: Error, Equatable {

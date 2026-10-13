@@ -1,21 +1,21 @@
 @preconcurrency import AVFoundation
 import Observation
 
-/// The in-app camera (002-viewing-capture FR-003): asks for permission, runs a preview session and returns
+/// The in-app camera: asks for permission, runs a preview session and returns
 /// one photo's data. The photo button is the shutter, so this has no controls of its own. Photos
-/// are taken upright whichever way the phone is held (FR-005).
+/// are taken upright whichever way the phone is held.
 @MainActor @Observable
 final class CameraModel: NSObject {
     enum Access { case unknown, allowed, denied }
 
     private(set) var access: Access = .unknown
-    /// Zoom as shown, 1 being the main lens (FR-020).
+    /// Zoom as shown, 1 being the main lens.
     private(set) var zoom: CGFloat = 1
     /// The number showing during the trigger's countdown (3, 2, 1), or nil.
     private(set) var countdown: Int?
     /// Width ÷ height of the preview on screen, so a photo can be cut to what was shown.
     @ObservationIgnored var previewAspect: CGFloat?
-    /// Where the owner last tapped to focus, in the preview's own coordinates (FR-021).
+    /// Where the owner last tapped to focus, in the preview's own coordinates.
     private(set) var focusMark: FocusMark?
 
     struct FocusMark: Equatable {
@@ -95,7 +95,7 @@ final class CameraModel: NSObject {
     }
 
     /// Counts 3, 2, 1 once the preview is running, then takes the photo, unless `cancelCountdown` was called
-    /// or the task was cancelled (FR-019). Nil if nothing was taken.
+    /// or the task was cancelled. Nil if nothing was taken.
     func captureAfterCountdown() async -> Data? {
         let clock = ContinuousClock()
         let begun = clock.now
@@ -150,7 +150,7 @@ final class CameraModel: NSObject {
                      baseFactor: base)
     }
 
-    /// Zoom to `factor` × the main lens, within what the camera offers (FR-020).
+    /// Zoom to `factor` × the main lens, within what the camera offers.
     func setZoom(_ factor: CGFloat) {
         guard let device else { return }
         let lowest = device.minAvailableVideoZoomFactor / baseFactor
@@ -162,7 +162,7 @@ final class CameraModel: NSObject {
         zoom = clamped
     }
 
-    /// Focus and expose for the point the owner tapped (FR-021): `devicePoint` for the camera (0…1,
+    /// Focus and expose for the point the owner tapped: `devicePoint` for the camera (0…1,
     /// sensor space), `previewPoint` for the mark. Goes back to continuous focus when the scene changes.
     func focus(devicePoint: CGPoint, previewPoint: CGPoint) {
         guard let device, (try? device.lockForConfiguration()) != nil else { return }

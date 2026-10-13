@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""List spec requirements (FR-/SC-) that no check or task mentions.
+"""Check each spec's user stories: a status, a check, and no leftover FR-/SC- IDs.
 
-For each specs/NNN-name/spec.md, every "**FR-xxx**" / "**SC-xxx**" it defines should appear in that
-spec's quickstart.md (device checklist) or tasks.md (also `collection-` files). Ranges such as "FR-010–FR-014" and
-"FR-013/013a" count for every ID they span. Draft specs are skipped. Exit status is 1 if anything is uncovered.
+For each specs/NNN-name/spec.md, every "### Story N: Title (P1) · Met | Partly met | Not met" must carry
+one of the three statuses, and, unless Met (in a non-Draft spec), be named in that spec's quickstart.md or tasks.md
+("Story 2", "Stories 1, 3" or "Stories 1–3", also `*quickstart.md` / `*tasks.md` variants). Old
+requirement or success-criterion IDs (FR-001, SC-004) in a spec are reported: the spec no longer has any.
+Exit status is 1 if a story has no status or, unmet, no task, or an old ID is left.
 
     tools/spec_coverage.py            # all specs
     tools/spec_coverage.py 003 009    # only these
@@ -13,43 +15,52 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ID = re.compile(r"\b(FR|SC)-(\d+)([a-z]?)\b")
-DEFINED = re.compile(r"^(?:- \*\*|\| )((?:FR|SC)-\d+[a-z]?)(?:\*\*| \|)", re.M)
-KEY = lambda i: (i[:2], int(re.match(r"\w+-(\d+)", i).group(1)), i[-1] if i[-1].isalpha() else "")
+STORY = re.compile(r"^### Story (\d+): (.+?)(?: · (Met|Partly met|Not met))?\s*$", re.M)
+OLD_ID = re.compile(r"\b(?:FR|SC)-\d{3}[a-z]?\b")
 
 
-def mentioned(text: str, defined: list[str]) -> set[str]:
-    found = {f"{k}-{n}{s}" for k, n, s in ID.findall(text)}
-    # "FR-010–FR-014" spans every defined ID between the two.
-    for a, b in re.findall(r"((?:FR|SC)-\d+[a-z]?)\s*[–-]\s*(?:(?:FR|SC)-)?(\d+[a-z]?)", text):
-        end = f"{a[:2]}-{b}"
-        if a in defined and end in defined:
-            found |= {i for i in defined if KEY(a) <= KEY(i) <= KEY(end)}
-    # "FR-013/013a/013b"
-    for m in re.finditer(r"\b((?:FR|SC)-)(\d+[a-z]?)((?:/\d+[a-z]?)+)", text):
-        found |= {m.group(1) + p for p in [m.group(2)] + m.group(3).strip("/").split("/")}
+def mentioned(text: str) -> set[int]:
+    """Story numbers named in a quickstart or tasks file."""
+    found = {int(n) for n in re.findall(r"\bStor(?:y|ies)\s+(\d+)\b", text)}
+    for lst in re.findall(r"\bStories\s+((?:\d+\s*(?:[,–-]|and|&)?\s*)+)", text):
+        nums = [int(n) for n in re.findall(r"\d+", lst)]
+        found |= set(nums)
+        for a, b in re.findall(r"(\d+)\s*[–-]\s*(\d+)", lst):
+            found |= set(range(int(a), int(b) + 1))
     return found
 
 
 def main(only: list[str]) -> int:
-    missing_any = False
+    failed = False
     for spec in sorted(ROOT.glob("specs/*/spec.md")):
         folder = spec.parent
         if only and not any(folder.name.startswith(o) for o in only):
             continue
         text = spec.read_text()
-        if re.search(r"^\*\*Status\*\*: Draft", text, re.M):
-            print(f"{folder.name}: draft, skipped")
-            continue
-        defined = sorted(set(DEFINED.findall(text)), key=KEY)
+        draft = bool(re.search(r"^\*\*Status\*\*: Draft", text, re.M))
+        stories = STORY.findall(text)
+        problems = []
+        if not stories:
+            problems.append("no stories")
+        no_status = [n for n, _, st in stories if not st]
+        if no_status:
+            problems.append("no status: " + ", ".join(f"Story {n}" for n in no_status))
+        old = sorted(set(OLD_ID.findall(text)))
+        if old:
+            problems.append("old IDs left: " + ", ".join(old))
         checks = "\n".join(p.read_text() for pattern in ("*quickstart.md", "*tasks.md")
                            for p in sorted(folder.glob(pattern)))
-        covered = mentioned(checks, defined)
-        missing = [i for i in defined if i not in covered]
-        print(f"{folder.name}: {len(defined) - len(missing)}/{len(defined)} covered"
-              + (f"; not in a quickstart or tasks file: {', '.join(missing)}" if missing else ""))
-        missing_any |= bool(missing)
-    return 1 if missing_any else 0
+        if not draft:
+            covered = mentioned(checks)
+            unchecked = [n for n, _, st in stories if st != "Met" and int(n) not in covered]
+            if unchecked:
+                problems.append("no check or task: " + ", ".join(f"Story {n}" for n in unchecked))
+        met = sum(1 for _, _, st in stories if st == "Met")
+        print(f"{folder.name}: {met}/{len(stories)} stories met"
+              + (" (draft)" if draft else "")
+              + ("; " + "; ".join(problems) if problems else ""))
+        failed |= bool(problems)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

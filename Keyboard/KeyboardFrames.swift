@@ -3,7 +3,7 @@ import LiteracyKit
 import os
 import QuartzCore
 
-/// Signposted intervals that end on a screen frame (SC-012, SC-014): the work is done when the next
+/// Signposted intervals that end on a screen frame: the work is done when the next
 /// frame is shown, which a display link marks.
 @MainActor
 enum KeyboardFrames {

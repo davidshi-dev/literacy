@@ -1,8 +1,7 @@
 import Foundation
 
 /// What a decoder shows after a key: the letters typed so far (split into syllables), the candidates best
-/// first, and the text a key just committed to the field, if any (004-keyboard-translate-and-capture
-/// FR-039–FR-043).
+/// first, and the text a key just committed to the field, if any.
 public struct DecodedState: Equatable, Sendable {
     public let preedit: String
     public let candidates: [String]

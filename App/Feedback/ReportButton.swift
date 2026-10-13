@@ -4,7 +4,7 @@ import UIKit
 
 /// Ladybug toolbar button: opens the report form. With a capture showing it also snapshots the
 /// translated view and gathers the capture's original and passages, which the report always
-/// carries (006-error-and-feature-reports FR-005, FR-014).
+/// carries.
 struct ReportButton: View {
     let screen: String
     var capture: CaptureSession?
@@ -13,7 +13,7 @@ struct ReportButton: View {
     var body: some View {
         Button("Report", systemImage: "ladybug") {
             // The form opens at once: the view and original are kept as they are now and encoded when
-            // the report is saved; telemetry is read off the main thread (006 FR-015).
+            // the report is saved; telemetry is read off the main thread.
             draft = ReportDraft(screen: screen, translatedView: capture == nil ? nil : Self.snapshot(),
                                 content: capture?.reportContent())
         }

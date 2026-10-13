@@ -1,8 +1,7 @@
 import Foundation
 import Testing
 
-/// The two keyboard modes share only `KeyboardCommon` and never refer to each other (004-keyboard-translate-and-capture
-/// FR-050, SC-020). The package's dependencies already make that a build error; this keeps a mention in a
+/// The two keyboard modes share only `KeyboardCommon` and never refer to each other. The package's dependencies already make that a build error; this keeps a mention in a
 /// comment, a string or a moved file from creeping back, and guards the dependency list itself.
 struct KeyboardBoundaryTests {
     private static let sources = URL(fileURLWithPath: #filePath)
@@ -32,7 +31,7 @@ struct KeyboardBoundaryTests {
     }
 
     @Test func typingNeverCollectsWords() throws {
-        // FR-053: only search insertions are collected, so the typing target has nothing to collect with.
+        // Only search insertions are collected, so the typing target has nothing to collect with.
         for file in try swiftFiles(in: "KeyboardTyping") {
             #expect(!file.text.contains("VocabularyStore"), "\(file.name) reaches the list")
             #expect(!file.text.contains("NewOccasion"), "\(file.name) builds a sighting")

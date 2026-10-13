@@ -145,8 +145,8 @@ Execution steps:
     - Present EXACTLY ONE question at a time.
     - **Question writing quality (applies to every question, MC or short-answer):**
        - Lead with `**Question:**` followed by a full interrogative that ends with `?`. The question text before the `?` must make sense on its own.
-       - NEVER use a topic label, section heading, or requirement id as the question itself. For example, `Acceptance device/runtime matrix (FR-023)` is INVALID — it is a label, not a question.
-       - After the `?`, the only permitted suffix is an optional parenthesized requirement/question id. Exact format: `**Question:** <interrogative>?` or `**Question:** <interrogative>? (FR-023)`. Never put the id before the `?`, and never use the id (alone or with a topic label) as the whole prompt.
+       - NEVER use a topic label or section heading as the question itself. For example, `Acceptance device/runtime matrix` is INVALID — it is a label, not a question.
+       - After the `?`, the only permitted suffix is an optional parenthesized story, in plain words: `**Question:** <interrogative>?` or `**Question:** <interrogative>? (Story 2)`. Never put the story before the `?`, and never use it (alone or with a topic label) as the whole prompt.
        - Immediately after the question line, add one plain-language "Why it matters" sentence (the stake for acceptance or shipping) before the recommendation/options.
        - Use everyday wording; introduce jargon only if defined in the same sentence. Self-check: a reader who does not know Spec Kit must be able to answer from the Question line alone. Terse is fine; cryptic labels are not.
     - For multiple‑choice questions:
@@ -186,7 +186,7 @@ Execution steps:
 6. Integration after EACH accepted answer (incremental update approach). Follow "Project Spec Style" in the `speckit-specify` skill: the spec keeps no history, so there is no `## Clarifications` section and no Q/A log.
     - Maintain in-memory representation of the spec (loaded once at start) plus the raw file contents.
     - Apply the answer immediately to the most appropriate section(s), as plain current behaviour:
-       - Functional ambiguity → Update or add a requirement (one testable sentence).
+       - Functional ambiguity → Update or add a behaviour in the story it belongs to (one testable sentence).
        - User interaction / actor distinction → Update User Stories with the clarified role, constraint, or check.
        - Data shape / entities → Update Key Entities (fields, relationships, constraints) succinctly.
        - Non-functional constraint → Add/modify a measurable Success Criterion (convert a vague adjective to a metric or yes/no check).

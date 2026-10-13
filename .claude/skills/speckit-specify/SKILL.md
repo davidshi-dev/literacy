@@ -64,18 +64,19 @@ The text the user typed after `/speckit-specify` in the triggering message **is*
 Given that feature description, do this:
 
 0. **Fit check: prefer changing a spec over adding one.** Before creating a folder, list `specs/`
-   and read the Status line and requirements of every spec that could own the behaviour (same
+   and read the Status line and stories of every spec that could own the behaviour (same
    user-facing area, same pipeline stage, same screen or channel). A new spec is the last resort.
    Choose, in this order, and tell the owner which you chose and why in one line:
    1. **Edit an existing spec in place**: the behaviour belongs to a spec's area. Add or change its
-      FRs/SCs (Project Spec Style: no history wording, fill gaps by splitting, never renumber), and
-      set its Status back to Draft if it was Approved or Implemented.
+      stories and behaviour lines (Project Spec Style: no history wording), and set the status of
+      each story you touched back to Not met or Partly met, and the spec's Status line to Draft if it
+      was Approved or Implemented.
    2. **Generalise an existing spec**: two specs would now say similar things (a second language, a
       second trigger, a second channel). Widen the existing wording and put the difference in one
       place, as the "Capture channels" rule does for 001. Never copy.
-   3. **New spec**: only when the behaviour has its own user story, its own success criteria and
-      no existing spec can hold it without becoming unfocused or past ~150 lines. Say which specs
-      you considered and why each didn't fit.
+   3. **New spec**: only when the behaviour has its own user story and no existing spec can hold it
+      without becoming unfocused or past ~150 lines. Say which specs you considered and why each
+      didn't fit.
    Ask the owner (one question, options with the implication of each) only if two options both
    fit. When editing or generalising, skip steps 1-3 below (no new folder, no new number), keep
    the spec's folder, and continue from step 4.
@@ -148,15 +149,14 @@ Given that feature description, do this:
          - No reasonable default exists
        - **LIMIT: Maximum 3 [NEEDS CLARIFICATION] markers total**
        - Prioritize clarifications by impact: scope > security/privacy > user experience > technical details
-    4. Fill User Scenarios & Testing section
+    4. Fill the User Stories section
        If no clear user flow: ERROR "Cannot determine user scenarios"
-    5. Generate Functional Requirements
-       Each requirement must be testable
+    5. Write each story's behaviours
+       One testable sentence per behaviour, in the story it belongs to
        Use reasonable defaults for unspecified details (document assumptions in Assumptions section)
-    6. Define Success Criteria
-       Create measurable, technology-agnostic outcomes
-       Include both quantitative metrics (time, performance, volume) and qualitative measures (user satisfaction, task completion)
-       Each criterion must be verifiable without implementation details
+    6. Write each story's targets
+       Measurable, technology-agnostic outcomes (time, performance, volume, yes/no), inline in the
+       story whose behaviour they measure, each verifiable without implementation details
     7. Identify Key Entities (if data involved)
     8. Return: SUCCESS (spec ready for planning)
 
@@ -165,9 +165,10 @@ Given that feature description, do this:
 8. **Specification Quality Validation**: Review the spec against these before reporting. Fix
    failures (max 3 passes); do not write a checklist file.
    - No implementation details; focused on user value; every mandatory section present.
-   - No `[NEEDS CLARIFICATION]` left; requirements testable and unambiguous; success criteria
-     measurable and technology-agnostic; edge cases and scope stated.
-   - No duplicated requirement, no history wording, within the length budget.
+   - No `[NEEDS CLARIFICATION]` left; behaviours testable and unambiguous; targets measurable and
+     technology-agnostic; edge cases and scope stated.
+   - Every story has a status; no FR-/SC- IDs or check codes in the prose; no duplicated behaviour,
+     no history wording, within the length budget.
 
    If `[NEEDS CLARIFICATION]` markers remain (max 3, ranked scope > privacy > UX > technical),
    ask them together as short options (A/B/C/custom) with the implication of each, wait for the
@@ -236,66 +237,79 @@ spec template's wording and over the generic guidance below.
 - **Language-agnostic.** Say "learning language", "native language", "reading aid" (pinyin for
   Chinese, phonetics or another aid elsewhere) and "word". Chinese and English appear only as
   examples and in the stated v1 scope (English native, Simplified Chinese learning).
-- **Concise.** Say each thing once. Each requirement is one testable sentence. No quoted
+- **Concise.** Say each thing once. Each behaviour is one testable sentence. No quoted
   requests, no story-telling, no "Independent Test" lines, no rationale in the spec (that is
-  `research.md`). Every success criterion has a number or a yes/no check. Budget: a spec is about
-  150 lines or fewer; if it grows past that, split the feature or cut.
-- **No duplication.** A user story is one line of intent plus the FR IDs that check it. It never
-  restates them as Given/When/Then. Edge cases list only what no FR already says. Don't repeat a
-  requirement in a success criterion, an assumption or a platform note.
+  `research.md`). Every target has a number or a yes/no check, written inline in the story it
+  measures under a "Targets" bullet. Budget: a spec is about 150 lines or fewer; if it grows past
+  that, split the feature or cut.
+- **One unit: the user story.** A spec is a list of user stories. Each story is a title with its
+  priority and status, an optional line of intent, and the behaviours that make it true, written as
+  plain sentences. There are no separate requirement or success-criterion lists, no IDs to
+  cross-reference, and no Given/When/Then. A story is **Met**, **Partly met** or **Not met**, and
+  nothing finer.
+- **No duplication.** Say each behaviour once, in the story it belongs to. Edge cases list only what
+  no story already says. Don't repeat a behaviour in a target, an assumption or a platform note.
 - **Rebuildable.** The spec is enough to rebuild the feature on another platform without reading
   the code.
 - **Written as if for the first time.** Describe current behaviour only. No history: no "amended
   by", "revised", "formerly", "replaces the earlier…", "merged from…", no superseded stubs, no
-  migration or ID-map notes. When a decision changes a requirement, edit it in place; delete
-  removed requirements, stories and success criteria outright. When specs merge, rewrite the
+  migration or ID-map notes. When a decision changes a behaviour, edit it in place; delete
+  removed behaviours, targets and stories outright. When specs merge, rewrite the
   result from scratch as one spec.
 - **No dates.** Specs carry no dates: not in Decisions, Status, results or measurements. Git has
   them.
-- **Few cross-references, full names.** Reference another spec only when this one truly depends on
-  its behaviour, never to restate, explain or credit it. Write the folder's full name and the ID,
-  `001-screenshot-translate-and-capture FR-024`, never "spec 001" or "001 FR-024", so a rename or
+- **No cross-references.** Never cite a requirement, criterion or check by number: there are none.
+  A spec names another spec only when it truly depends on its behaviour, never to restate, explain
+  or credit it, and names it in plain words ("screenshot capture", "the capture card") in the Status
+  line or the story; where a folder name is needed (companion files, code comments), write the
+  folder's full name, `001-screenshot-translate-and-capture`, never "spec 001", so a rename or
   renumber is one find-and-replace. Prefer moving the shared rule into one spec and having the
-  others not mention it at all.
-  **Prose is for a human reader (owner decision):** the Status line, the intro and requirement
-  text name other specs and device checks in plain words ("screenshot capture", "the side-by-side
-  typing check"), never by folder name, FR/SC/D number or check code. IDs appear only as the
-  requirement's own label and in the User Stories → FR lists.
-- **Update what cites it.** When a spec changes, fix the references in other specs, `plan.md`,
-  `tasks.md`, `quickstart.md`, code comments and tests in the same change. Don't renumber an
-  FR/SC/story that something else cites; fill a gap by splitting a requirement.
-- **Layout.** Title `# Spec NNN: Name`; a Status line (status, depends on); 2-4 sentences of what
-  and why; **Decisions** (owner decisions only, undated, no change history); `## User Stories` (as
-  above); `## Edge Cases`; `## Requirements` (FR- tables grouped, with a Status column once
-  built); `## Success Criteria` (SC- table, same); `## Assumptions`; `## Platform Notes (iOS)`.
-  Background, spike findings and measurements go in `research.md`.
+  others not mention it at all. The prose is for a human reader: it never uses check codes (D5, R3) or
+  task numbers (T014) either; a story's **Open** line says in words which check is missing.
+- **Update what cites it.** When a spec changes, fix what names it: other specs' Status lines,
+  `plan.md`, `tasks.md`, `quickstart.md`, code comments and tests, in the same change. A story is
+  cited as "Story N" in the same spec's companion files (`tasks.md`, `quickstart.md`); when stories
+  are added, removed or reordered, fix those, and fill a gap by adding a story at the end rather than
+  renumbering.
+- **Layout.** Title `# Spec NNN: Name`; a Status line (spec status, how many stories are met,
+  depends on); 2-4 sentences of what and why; **Decisions** (owner decisions only, undated, no
+  change history); `## User Stories` (`### Story N: Title (P1) · Met | Partly met | Not met`, then
+  the behaviour bullets, a "Targets" bullet with nested numbers, and an **Open** paragraph);
+  `## Edge Cases`; `## Key Entities` when data is involved; `## Assumptions`;
+  `## Platform Notes (iOS)`. Background, spike findings and measurements go in `research.md`.
 - **Capture channels.** Each way of collecting words (reading, viewing, listening, writing) is its
   own spec, named `NNN-<channel>-capture` (001 and 004 are `…-translate-and-capture`). The rules
   every channel follows (collect every word, sightings, familiarity, correction, the To Learn list)
   live once, in `001-screenshot-translate-and-capture`. A channel spec says only what it captures
   and what its sighting stores, and names that spec once, in its Status line.
-- **Status.** Keep the Status line current: Draft → Approved → Implemented; Sim and Unit checks
-  open → Done. Once code exists, every FR and SC row carries a status: **Met** (verified by a passed unit test or simulator flow),
-  **Built** (implemented, its check not yet written or passing, naming the check), **Not met** or **Unmeasured**
-  (with the measured number or the reason). The owner approves the spec before any code is
-  written; record confirmed decisions under Decisions.
+- **Status.** Keep the Status line current: Draft → Approved → Implemented, with "N of M stories
+  met". Every story carries one of three statuses: **Met** (a passed unit test or simulator flow
+  covers every behaviour and target in it), **Partly met** (some behaviours or targets are
+  verified; the rest are built but unchecked, or unmeasured, or not built) or **Not met** (nothing
+  verified). The **Open** paragraph says in plain words what stops a story being Met: what is not
+  built, what is built but has no passing check yet, and any measured number that misses its target
+  or is not measured. A story is never Met on the owner's phone check alone. The owner approves the
+  spec before any code is written; record confirmed decisions under Decisions.
 - **Folder.** One set of files per spec: `spec.md`, and only as needed `plan.md`, `research.md`,
-  `data-model.md`, `quickstart.md` (checklist with a Where and a Result column; see below), `tasks.md`. No
+  `data-model.md`, `quickstart.md` (only what needs the phone; see below), `tasks.md`. No
   `checklists/` folder, no `contracts/` that copy signatures the code already holds (put
   responsibilities in `plan.md`), no prefixed second set of files. `plan.md` is an approach, a
   Constitution Check and a layout, without empty template fields, and never restates the spec.
   `research.md` keeps decisions still in force and measurements, not the story of how they were
   found. `data-model.md` describes the current model only. Once every task is done, `tasks.md`
   keeps only the open ones.
-- **Checks run without the phone.** Each `quickstart.md` check says where it runs: **Unit**
-  (`swift test`), **Sim** (a simulator flow, `tools/test.sh`; Apple Translation, voices and the
-  trigger are stood in for by `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or **Mac**
-  (a tool run on the Mac). Result is Open or ✓. A check that seems to need the phone gets a stand-in
+- **Checks run without the phone.** Checks are unit tests (`swift test`), simulator flows
+  (`tools/test.sh`; Apple Translation, voices and the trigger are stood in for by
+  `App/Testing/UITestProfile.swift`, see `docs/testing.md`) or tools run on the Mac. A check not yet
+  written is a task in `tasks.md`, never a row in `quickstart.md`. `quickstart.md` lists only what
+  needs a person with the phone, in plain words, each marked open or seen earlier; never a check
+  code. A check that seems to need the phone gets a stand-in
   behind its protocol instead. What only a person can judge (typing feel, haptics, translation
   quality, speed on the chip) goes under "Phone notes": advisory, never a condition of done.
-- **Revisiting.** Every FR and SC must be checked by a unit test, a check in `quickstart.md`
-  (which names the IDs it covers) or a task in `tasks.md`. `tools/spec_coverage.py` lists any that
-  are not. When a spec changes, update the code with `/speckit-converge`; when the app changes,
+- **Revisiting.** Every story must be checked by a unit test, a task in `tasks.md` or a phone
+  note in `quickstart.md` ("Story 2"), unless it is Met. `tools/spec_coverage.py`
+  lists any unmet story with no task or phone note, any story whose status is missing, and any leftover
+  FR-/SC- ID. When a spec changes, update the code with `/speckit-converge`; when the app changes,
   re-run `tools/test.sh` and either fix the code or change the spec.
 
 ## Quick Guidelines
@@ -336,9 +350,9 @@ When creating this spec from a user prompt:
 - Authentication method: Standard session-based or OAuth2 for web apps
 - Integration patterns: Use project-appropriate patterns (REST/GraphQL for web services, function calls for libraries, CLI args for tools, etc.)
 
-### Success Criteria Guidelines
+### Target Guidelines
 
-Success criteria must be:
+Targets (the numbers inside a story) must be:
 
 1. **Measurable**: Include specific metrics (time, percentage, count, rate)
 2. **Technology-agnostic**: No mention of frameworks, languages, databases, or tools
@@ -361,6 +375,6 @@ Success criteria must be:
 
 ## Done When
 
-- [ ] Specification written to `SPEC_FILE` and reviewed against the validation list
+- [ ] Specification written to `SPEC_FILE` and reviewed against the validation list (every story has a status)
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with feature directory, spec file path, and validation result

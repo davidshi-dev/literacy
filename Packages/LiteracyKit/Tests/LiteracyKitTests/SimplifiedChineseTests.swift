@@ -17,7 +17,7 @@ struct SimplifiedChineseTests {
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }
 
-    /// 004-keyboard-translate-and-capture FR-039, FR-045: typed by pinyin, with its own punctuation.
+    /// Typed by pinyin, with its own punctuation.
     @Test func isTypedByItsReadingWithItsOwnPunctuation() {
         #expect(chinese.typesByReading)
         #expect(chinese.punctuation(for: ",") == "，")
@@ -28,7 +28,6 @@ struct SimplifiedChineseTests {
         #expect(chinese.punctuation(for: "-") == nil)
     }
 
-    /// 008-recognition-quality FR-032, FR-035.
     @Test func joinsLinesWithoutASpaceAndSplitsSentences() {
         #expect(chinese.lineSeparator == "")
         #expect(chinese.sentences(in: "今天天气很好。我们去公园散步吧！你想喝咖啡吗？") ==

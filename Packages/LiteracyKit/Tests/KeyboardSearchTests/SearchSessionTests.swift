@@ -118,7 +118,6 @@ final class SlowKeyboardCollector: KeyboardCollecting {
     func familiarities(for words: [String]) -> [String: Familiarity] { [:] }
 }
 
-/// 004-keyboard-translate-and-capture US1, US2.
 @MainActor
 struct SearchSessionTests {
     let language: SimplifiedChinese
@@ -192,7 +191,7 @@ struct SearchSessionTests {
         #expect(collector.collected.isEmpty)
     }
 
-    // MARK: Loading in the background (FR-036)
+    // MARK: Loading in the background
 
     @Test func keysWorkBeforeTheLanguageIsLoadedAndSuggestionsFollowWhenItIs() async throws {
         translator.answers["friend"] = "朋友"

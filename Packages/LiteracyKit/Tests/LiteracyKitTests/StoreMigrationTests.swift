@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 004-keyboard-translate-and-capture FR-020, SC-008: the list moves into shared storage intact.
+/// The list moves into shared storage intact.
 @MainActor
 struct StoreMigrationTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "migration-\(UUID().uuidString)")

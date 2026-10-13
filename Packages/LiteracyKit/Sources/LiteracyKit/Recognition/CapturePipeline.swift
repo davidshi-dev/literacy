@@ -21,13 +21,16 @@ public struct CapturePipeline: Sendable {
     }
 
     /// Vision + Apple Translation for a language pair, with translations already in `store`'s list
-    /// and single-word glosses shown without the engine (001-screenshot-translate-and-capture FR-041, FR-042).
-    /// `engine` replaces Apple Translation, which doesn't run on the simulator (the app's UI tests pass a fake).
+    /// and single-word glosses shown without the engine.
+    /// `engine` replaces Apple Translation, which doesn't run on the simulator (the app's UI tests pass a fake);
+    /// `recognizing` wraps the Vision recognizer (the UI tests make the second read change a passage).
     public init(language: any LearningLanguage, native: Locale.Language, store: VocabularyStore,
-                engine: PassageTranslating? = nil) {
+                engine: PassageTranslating? = nil,
+                recognizing: ((any TextRecognizing) -> any TextRecognizing)? = nil) {
         let nativeID = native.minimalIdentifier
         let engine = engine ?? AppleTranslator(source: language.locale, target: native, sampleText: language.sampleText)
-        self.init(recognizer: VisionTextRecognizer(language: language, native: native),
+        let vision = VisionTextRecognizer(language: language, native: native)
+        self.init(recognizer: recognizing?(vision) ?? vision,
                   translator: LocalTranslations(
                     engine: engine,
                     stored: { texts in
@@ -44,10 +47,10 @@ public struct CapturePipeline: Sendable {
     /// Yields `.noLearnableText`, or `.ready` with the recognized passages the moment recognition and
     /// the picture filter finish, then one `.ready` per change: a translation received, or a passage
     /// whose text the re-read corrected (its old translation cleared, the new text translated).
-    /// Nothing else gates the first `.ready` (001-screenshot-translate-and-capture FR-045).
-    /// `onStep` receives each step as it ends (007-telemetry-logging FR-001, FR-024);
+    /// Nothing else gates the first `.ready`.
+    /// `onStep` receives each step as it ends;
     /// `onError` receives the stage and error of an unexpected failure, once, right before it is
-    /// re-thrown (FR-002). Closing the view cancels the stream, and with it the re-read and
+    /// re-thrown. Closing the view cancels the stream, and with it the re-read and
     /// translation: that is reported as a cancelled step, never as an error.
     ///
     /// Translation is attempted even when the availability check says the pack is downloadable:
@@ -100,8 +103,7 @@ public struct CapturePipeline: Sendable {
         }
     }
 
-    /// The same stream for passages that need no recognition or re-read, such as shared text
-    /// (002-viewing-capture FR-017): they are shown at once and translated exactly like recognized ones.
+    /// The same stream for passages that need no recognition or re-read, such as shared text: they are shown at once and translated exactly like recognized ones.
     public func updates(for passages: [Passage],
                         onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
                         onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
@@ -131,7 +133,7 @@ public struct CapturePipeline: Sendable {
     }
 
     /// The availability check (~200 ms on device) and the engine warm-up (~1 s), started alongside
-    /// whatever produces the passages (FR-043); both return at once when already known (FR-047).
+    /// whatever produces the passages; both return at once when already known.
     private func startEngine(_ run: Run, onStep: @escaping @Sendable (TelemetryStep) -> Void)
         -> (check: Task<(TranslationAvailability, Duration), Never>, warm: Task<Void, Never>) {
         let translator = translator
@@ -146,7 +148,7 @@ public struct CapturePipeline: Sendable {
         return (check, warm)
     }
 
-    /// The translations of `sentences` for their sightings (008-recognition-quality FR-035), by id: stored and dictionary ones at
+    /// The translations of `sentences` for their sightings, by id: stored and dictionary ones at
     /// once, the engine for the rest. A sentence that can't be translated is missing; nothing throws.
     public func translations(of sentences: [Passage]) -> AsyncStream<(UUID, String)> {
         AsyncStream { continuation in
@@ -290,7 +292,7 @@ public struct CapturePipeline: Sendable {
         }
     }
 
-    /// The re-read (008-recognition-quality FR-023–FR-029): runs beside translation, sends each corrected
+    /// The re-read: runs beside translation, sends each corrected
     /// passage to `changed` to be translated again, and reports what it did with every passage.
     private func reread(_ passages: [Passage], in image: CGImage, _ screen: Screen, _ run: Run,
                         changed: AsyncStream<Passage>.Continuation,
@@ -313,9 +315,8 @@ public struct CapturePipeline: Sendable {
                                  total: attempted))
     }
 
-    /// Translates the kept passages; ones rejected as pictures are shown untranslated (008-recognition-quality
-    /// FR-004). Translations found without the engine come first; the engine gets only the other
-    /// passages, in recognition order (FR-044), once `warm` has finished.
+    /// Translates the kept passages; ones rejected as pictures are shown untranslated. Translations found without the engine come first; the engine gets only the other
+    /// passages, in recognition order, once `warm` has finished.
     private func translateKept(_ screen: Screen, _ run: Run, warm: Task<Void, Never>?,
                                check: Task<(TranslationAvailability, Duration), Never>?) async {
         let kept = await screen.kept

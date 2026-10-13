@@ -12,7 +12,7 @@ public struct LanguagePair: Equatable, Sendable {
     }
 
     /// Never derived from the phone's language: the owner's phone may be set to the learning
-    /// language itself (005-language-selection FR-002).
+    /// language itself.
     public static let initial = LanguagePair(learning: LearningLanguages.defaultID,
                                              native: Locale.Language(identifier: "en"))
 }
@@ -32,7 +32,7 @@ public struct LanguageSettingsStore: @unchecked Sendable {
     }
 
     /// Copies the settings from `old` (the app's own defaults, before the keyboard shared them) when
-    /// this store has none yet (004-keyboard-translate-and-capture FR-005).
+    /// this store has none yet.
     public func adopt(from old: UserDefaults) {
         guard defaults.object(forKey: Key.native) == nil, defaults.object(forKey: Key.learning) == nil else { return }
         for key in [Key.learning, Key.native, Key.fellBack] {

@@ -8,18 +8,20 @@ import Translation
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
-    /// Closes the capture and shows To Learn with only these new words (001 FR-060).
+    /// Closes the capture and shows To Learn with only these new words.
     let onShowNew: ([String]) -> Void
     private let model: CaptureSession
     private let receivedAt: ContinuousClock.Instant
     private let mode: String
     @State private var showOriginal = false
-    /// The summary chip is up for `summaryVisibleFor` after collection finishes (001 FR-027).
+    /// The summary chip is up for `summaryVisibleFor` after collection finishes.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
+    /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
+    @State private var overlaysShown = false
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
@@ -52,6 +54,8 @@ struct TranslatedScreenView: View {
                         Text(model.timings).font(.caption2.monospaced()).padding(8)
                             .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
                             .foregroundStyle(.white).padding()
+                            .accessibilityIdentifier("timings")
+                            .accessibilityValue(model.figures)
                     }
                 }
                 .navigationBarTitleDisplayMode(.inline)
@@ -93,8 +97,8 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// "12 words · 3 new" for 8 s once collection finishes (001 FR-027). A tap in that time opens To Learn with the
-    /// new words (FR-060, SC-019). Taps elsewhere pass through its margin.
+    /// "12 words · 3 new" for 8 s once collection finishes. A tap in that time opens To Learn with the
+    /// new words. Taps elsewhere pass through its margin.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
@@ -127,7 +131,7 @@ struct TranslatedScreenView: View {
         if let picture = model.image { screenshot(of: picture) } else { sharedText }
     }
 
-    /// Shared text (002-viewing-capture FR-017): each passage with its translation under it; tap for its words.
+    /// Shared text: each passage with its translation under it; tap for its words.
     private var sharedText: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -160,9 +164,10 @@ struct TranslatedScreenView: View {
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
                     // Each passage is its own model, so a translation or a correction redraws that
-                    // passage only, and its box is worked out once per layout (001-screenshot-translate-and-capture FR-048).
+                    // passage only, and its box is worked out once per layout. The boxes follow the picture by
+                    // one frame, so a long screen's first frame is not the picture and its boxes together.
                     GeometryReader { geo in
-                        ForEach(PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox)) { item in
+                        ForEach(overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []) { item in
                             let rect = Geometry.rect(item.boundingBox, in: geo.size)
                             PassageOverlay(model: item, height: rect.height, debug: debugMode, showOriginal: showOriginal)
                                 .frame(width: rect.width, height: rect.height)
@@ -174,9 +179,13 @@ struct TranslatedScreenView: View {
                 }
         }
         .background(.black)
+        .task {
+            await Task.yield()
+            overlaysShown = true
+        }
     }
 
-    /// What went wrong after passages were shown (001-screenshot-translate-and-capture FR-053, FR-054): they stay, the
+    /// What went wrong after passages were shown: they stay, the
     /// banner says what is missing and offers a retry.
     @ViewBuilder private var problem: some View {
         let (done, total) = model.translationProgress
@@ -200,7 +209,7 @@ struct TranslatedScreenView: View {
         .background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
     }
 
-    /// A picture-like outline is kept on tap (008-recognition-quality FR-004).
+    /// A picture-like outline is kept on tap.
     private func open(_ passage: Passage) {
         if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { Task { await model.accept(passage.id) } }
     }
@@ -246,11 +255,11 @@ private struct PassageOverlay: View {
     /// The box's height, which sets how many lines a paragraph's translation may use.
     let height: CGFloat
     private var passage: Passage { model.passage }
-    /// Debug mode: label a rejected outline with why (008-recognition-quality FR-006).
+    /// Debug mode: label a rejected outline with why.
     let debug: Bool
-    /// The original is showing: nothing is drawn or tappable, but a screen reader still reads each passage (FR-058).
+    /// The original is showing: nothing is drawn or tappable, but a screen reader still reads each passage.
     let showOriginal: Bool
-    /// Translated text starts at the system text size (FR-057).
+    /// Translated text starts at the system text size.
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
 
     var body: some View {
@@ -258,7 +267,7 @@ private struct PassageOverlay: View {
             if showOriginal {
                 Color.clear
             } else if !passage.isKept {
-                // Looks like a picture (008-recognition-quality FR-004): outlined, untranslated, tap to keep.
+                // Looks like a picture: outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .overlay(alignment: .topLeading) {
@@ -268,7 +277,7 @@ private struct PassageOverlay: View {
                 Text(translation)
                     .font(.system(size: fontSize))
                     .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
-                    .lineLimit(PassageOverlayLayout.lineLimit(forHeight: height, fontSize: fontSize))   // a longer passage ends in "…"; its word sheet shows it in full (FR-008)
+                    .lineLimit(PassageOverlayLayout.lineLimit(forHeight: height, fontSize: fontSize))   // a longer passage ends in "…"; its word sheet shows it in full
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))

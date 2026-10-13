@@ -3,7 +3,6 @@ import Testing
 @testable import KeyboardCommon
 @testable import LiteracyKit
 
-/// 004-keyboard-translate-and-capture FR-030–FR-032, SC-013.
 struct KeyHitTesterTests {
     typealias Event = KeyHitTester.Event
 

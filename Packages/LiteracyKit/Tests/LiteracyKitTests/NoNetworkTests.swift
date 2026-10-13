@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-/// 001-screenshot-translate-and-capture FR-007: a captured screenshot never leaves the device.
+/// A captured screenshot never leaves the device.
 /// Nothing in the app, the keyboard or the kit may open a connection, so no capture path can send the image
-/// and the keyboard makes no network requests (004-keyboard-translate-and-capture FR-023).
+/// and the keyboard makes no network requests.
 struct NoNetworkTests {
     private static let networkAPIs = ["URLSession", "URLRequest", "NWConnection", "CFSocket", "CFStream",
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]

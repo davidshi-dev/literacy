@@ -15,13 +15,13 @@
 | `sightingCount` | Equals `occasions.count`, kept by the store; the "Most seen" order |
 | `occasions` | Many-to-many with `Occasion.entries` |
 
-**Occasion**: `id` (unique; the `Passage.id`), `text` (indexed, FR-050; a lightweight migration), `reading?`, `translation?`, `cropJPEG?`
-(external storage, ≤ 600 px long side, set for screenshots; retention deferred, FR-052), `originRaw`
+**Occasion**: `id` (unique; the `Passage.id`), `text` (indexed, Story 2; a lightweight migration), `reading?`, `translation?`, `cropJPEG?`
+(external storage, ≤ 600 px long side, set for screenshots; retention deferred, Story 2), `originRaw`
 (`screenshot` | `keyboard`), `capturedAt`, `entries`.
 
 **Reading**: `pinyin` (tone-marked), `pinyinPlain` (toneless, for search), `definitions`.
 
-Rules: an entry with no occasions does not exist (FR-030); deleting an entry deletes occasions
+Rules: an entry with no occasions does not exist (Story 3); deleting an entry deletes occasions
 left with no entries; `collect` skips occasion ids already stored.
 
 ## Transient
@@ -29,7 +29,7 @@ left with no entries; `collect` skips occasion ids already stored.
 - **Passage**: `id`, `text`, normalized top-left `boundingBox`, `translation?`.
 - **WordToken**: `text`, `readings`.
 - **NewOccasion**: a prepared passage (id, text, reading, crop, origin, date, words).
-- **CollectionSummary**: `words`, `new` (FR-027).
+- **CollectionSummary**: `words`, `new` (Story 2).
 
 ## Bundled dictionary (`cedict.sqlite`, read-only, committed)
 

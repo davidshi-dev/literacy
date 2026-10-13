@@ -15,14 +15,14 @@ public protocol KeyEntering: AnyObject {
     func reset()
 }
 
-/// Something the bar says besides candidates (004-keyboard-translate-and-capture FR-006, FR-018).
+/// Something the bar says besides candidates.
 public enum BarNotice: Equatable, Sendable {
     case translationUnavailable
     case notSaving
 }
 
 /// One keyboard mode: typing by reading aid, or search by meaning. A mode owns its composition and the
-/// candidates for it, and the bar and list draw them. A mode never refers to another mode (FR-050).
+/// candidates for it, and the bar and list draw them. A mode never refers to another mode.
 @MainActor
 public protocol InputMode: KeyEntering {
     var composition: String { get }
@@ -31,7 +31,7 @@ public protocol InputMode: KeyEntering {
     /// Work for the composition is still running: the bar shows a spinner.
     var isWorking: Bool { get }
     var notice: BarNotice? { get }
-    /// Set by an insertion that collected words, for the brief "new word" marker (FR-017).
+    /// Set by an insertion that collected words, for the brief "new word" marker.
     var lastCollection: CollectionSummary? { get }
     /// A tap on an item: the text to insert now. The rest of the composition stays (typing) or is
     /// cleared (search).
@@ -41,7 +41,7 @@ public protocol InputMode: KeyEntering {
     func explain(_ item: BarItem) async -> [String]
 }
 
-/// What a long press on a candidate or suggestion found (004-keyboard-translate-and-capture FR-008).
+/// What a long press on a candidate or suggestion found.
 public enum Meaning: Equatable, Sendable {
     /// The translation is being asked for.
     case lookingUp

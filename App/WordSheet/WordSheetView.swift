@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The tapped passage broken into words, all already in To Learn. Fix bad splits with merge
 /// (join with next) and split (into characters); the passage's sightings move with them. Swipe a
-/// word to report it as wrongly read (008-recognition-quality US3).
+/// word to report it as wrongly read.
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings
@@ -47,7 +47,7 @@ struct WordSheetView: View {
                                     }
                                     .tint(.red)
                                 }
-                                // Visible but disabled, with the reason, until collection finishes (FR-055).
+                                // Visible but disabled, with the reason, until collection finishes.
                                 if token.text.count > 1 {
                                     Button(model.canCorrect ? "Split" : "Split (still collecting)") { model.split(at: index) }
                                         .tint(.orange).disabled(!model.canCorrect)

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// An image a report will carry, kept as it was at the tap and encoded as PNG only when the report is
-/// saved, off the main actor (006-error-and-feature-reports FR-015).
+/// saved, off the main actor.
 public enum ReportImage: Sendable {
     /// Pixels kept as they were: a capture's screenshot or a snapshot of the screen.
     case pixels(CGImage)

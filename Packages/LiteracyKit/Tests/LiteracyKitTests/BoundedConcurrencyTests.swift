@@ -3,7 +3,7 @@ import os
 import Testing
 @testable import LiteracyKit
 
-/// 001-screenshot-translate-and-capture FR-051, 008-recognition-quality FR-027: crops and re-reads run at most 4 at a time.
+/// Crops and re-reads run at most 4 at a time.
 struct BoundedConcurrencyTests {
     /// Counts how many workers run at once.
     final class Gauge: Sendable {

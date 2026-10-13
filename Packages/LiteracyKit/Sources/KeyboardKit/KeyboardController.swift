@@ -5,16 +5,16 @@ import KeyboardTyping
 import LiteracyKit
 import Observation
 
-/// The keyboard's two modes and the switch between them (004-keyboard-translate-and-capture FR-047–FR-049):
+/// The keyboard's two modes and the switch between them:
 /// typing by reading aid, which is the default, and search by meaning, opened by holding the space bar.
-/// It sends each key to the mode on show and holds nothing of either mode's logic (FR-050). The extension
+/// It sends each key to the mode on show and holds nothing of either mode's logic. The extension
 /// draws what it exposes and writes the edits it returns.
 @MainActor @Observable
 public final class KeyboardController: InputMode {
     public enum Mode: Equatable, Sendable { case typing, search }
 
     public private(set) var mode = Mode.typing
-    /// What a long press found, shown until anything else is done (FR-008). Showing it changes nothing about
+    /// What a long press found, shown until anything else is done. Showing it changes nothing about
     /// what is typed or offered.
     public private(set) var meaning: Meaning?
 
@@ -51,18 +51,18 @@ public final class KeyboardController: InputMode {
         if !typesByReading { mode = .search }
     }
 
-    /// The list is open, or nil when it can't be opened. Only search collects (FR-053).
+    /// The list is open, or nil when it can't be opened. Only search collects.
     public func attach(collector: (any KeyboardCollecting)?) { search.attach(collector: collector) }
 
     /// The pinyin engine is loaded; letters typed meanwhile are replayed.
     public func attach(decoder: any ReadingDecoding) { typing.attach(decoder: decoder) }
 
-    /// Words and sentences captured in the app, which typing offers first (FR-051).
+    /// Words and sentences captured in the app, which typing offers first.
     public func attach(captured: any CapturedPhrases) { typing.attach(captured: captured) }
 
     // MARK: Modes
 
-    /// The space bar was held (FR-047): search opens with an empty query, and letters already typed are cleared (FR-048).
+    /// The space bar was held: search opens with an empty query, and letters already typed are cleared.
     public func holdSpace() {
         guard mode == .typing else { return }
         dismissMeaning()
@@ -70,7 +70,7 @@ public final class KeyboardController: InputMode {
         mode = .search
     }
 
-    /// Leaves search without inserting anything (FR-049).
+    /// Leaves search without inserting anything.
     public func cancelSearch() {
         guard mode == .search else { return }
         dismissMeaning()
@@ -84,7 +84,7 @@ public final class KeyboardController: InputMode {
 
     // MARK: Long press
 
-    /// A long press on an item (FR-008): its definitions at once, or "looking up" until its translation
+    /// A long press on an item: its definitions at once, or "looking up" until its translation
     /// arrives. A translation for an item that is no longer the one explained is dropped.
     public func showMeaning(of item: BarItem) {
         pendingMeaning?.cancel()
@@ -134,7 +134,7 @@ public final class KeyboardController: InputMode {
 
     public func explain(_ item: BarItem) async -> [String] { await active.explain(item) }
 
-    /// Return ends a search too (FR-049).
+    /// Return ends a search too.
     public func returnKey() -> HostEdit {
         dismissMeaning()
         let edit = active.returnKey()
@@ -142,7 +142,7 @@ public final class KeyboardController: InputMode {
         return edit
     }
 
-    /// A tap on an item. A suggestion inserted from search ends the search (FR-049); a candidate inserted
+    /// A tap on an item. A suggestion inserted from search ends the search; a candidate inserted
     /// while typing leaves the typing mode as it is.
     public func choose(_ item: BarItem) -> String {
         dismissMeaning()
@@ -151,7 +151,7 @@ public final class KeyboardController: InputMode {
         return text
     }
 
-    /// The keyboard appears for a field: it always opens in typing mode (FR-005).
+    /// The keyboard appears for a field: it always opens in typing mode.
     public func reset() {
         dismissMeaning()
         typing.reset()

@@ -1,12 +1,12 @@
 import Foundation
 
-/// Files a word report (008-recognition-quality US3): applies its fix to To Learn at once (FR-014–FR-017), then
-/// saves it as a report of kind `word` with its image (FR-012, FR-013). The word sheet and To Learn
+/// Files a word report: applies its fix to To Learn at once, then
+/// saves it as a report of kind `word` with its image. The word sheet and To Learn
 /// both use this; neither changes the store itself.
 @MainActor
 public struct WordReporter {
     public enum Error: Swift.Error, Equatable {
-        /// Misread needs the corrected characters, split the corrected words (FR-011).
+        /// Misread needs the corrected characters, split the corrected words.
         case missingCorrection
         /// A corrected split must use exactly the characters that were split.
         case splitChangesCharacters
@@ -29,7 +29,7 @@ public struct WordReporter {
     /// `occasion`: the sighting being reported, nil for one without a screen image. `image`: the
     /// capture's original screen or the sighting's crop, saved as PNG (encoded here, off the main actor). Throws before changing
     /// anything if the report is incomplete. From a capture, `passages` and `translatedView` are the
-    /// rest of what every report carries then (006-error-and-feature-reports FR-005).
+    /// rest of what every report carries then.
     public func file(_ report: WordReport, occasion: UUID?, image: ReportImage?, appVersion: String,
                      telemetry: [TelemetrySnapshotEntry]?, passages: [CapturedPassage]? = nil,
                      translatedView: ReportImage? = nil) async throws {

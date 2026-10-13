@@ -19,7 +19,6 @@ public protocol DictionaryLookup: Sendable {
     func contains(_ simplified: String) -> Bool
     /// Words whose definitions match `meaning`, best first, at most `limit`: a whole definition
     /// first, then one that starts with it, then one that contains it as whole words (stemmed, so
-    /// "eating" finds "eat"); within each, common words before rare ones
-    /// (004-keyboard-translate-and-capture FR-007).
+    /// "eating" finds "eat"); within each, common words before rare ones.
     func words(meaning: String, limit: Int) -> [WordToken]
 }

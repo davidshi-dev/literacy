@@ -1,7 +1,7 @@
 import Foundation
 import Rime
 
-/// Pinyin in, hanzi candidates out (004-keyboard-translate-and-capture FR-039–FR-043), over one librime
+/// Pinyin in, hanzi candidates out, over one librime
 /// session. Calls are synchronous and one at a time (a lock), so a key knows its result before the next
 /// key; each takes well under a millisecond once the tables are paged in. librime keeps process-wide
 /// state: create one decoder at a time.
@@ -25,7 +25,7 @@ public final class RimeDecoder: @unchecked Sendable {
 
     private let session: RimeSessionId
     private let lock = NSLock()
-    /// Text of the composition already handed to the field (FR-042). librime keeps a chosen prefix
+    /// Text of the composition already handed to the field. librime keeps a chosen prefix
     /// inside its composition until everything is chosen, so it is cut off here and on the final commit.
     private var handedOut = ""
 

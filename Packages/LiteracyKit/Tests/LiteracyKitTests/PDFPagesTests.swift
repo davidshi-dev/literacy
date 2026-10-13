@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 002-viewing-capture FR-016: each PDF page is read like a photo.
+/// Each PDF page is read like a photo.
 struct PDFPagesTests {
     /// A PDF with pages of the given sizes in points.
     func pdf(_ sizes: [CGSize]) throws -> Data {

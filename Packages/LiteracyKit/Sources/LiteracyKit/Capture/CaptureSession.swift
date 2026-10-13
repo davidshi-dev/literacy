@@ -3,8 +3,16 @@ import Foundation
 import Observation
 import os
 
-/// One passage as the overlay draws it (001-screenshot-translate-and-capture FR-048): its own observable value, so a
-/// translation or a correction redraws this passage only. Its box never changes (008-recognition-quality FR-024).
+/// When collection starts. Always `.open` in the app; the simulator's stand-ins hold it back or skip it so a flow
+/// can time the view on its own (docs/testing.md).
+public enum CollectionGate: Sendable {
+    case open
+    case skip
+    case delay(Duration)
+}
+
+/// One passage as the overlay draws it: its own observable value, so a
+/// translation or a correction redraws this passage only. Its box never changes.
 @MainActor @Observable
 public final class PassageModel: Identifiable {
     public nonisolated let id: Passage.ID
@@ -20,8 +28,8 @@ public final class PassageModel: Identifiable {
 
 /// One screenshot from capture to To Learn, shared by every way of showing it (the full-screen
 /// overlay and the card over the source app): recognize and translate (streamed), prepare each
-/// passage (crop, reading, words), collect every word into To Learn (001-screenshot-translate-and-capture FR-021), save the
-/// translations with their sightings (001-screenshot-translate-and-capture FR-026), and record telemetry (007-telemetry-logging).
+/// passage (crop, reading, words), collect every word into To Learn, save the
+/// translations with their sightings, and record telemetry (007-telemetry-logging).
 @MainActor @Observable
 public final class CaptureSession {
     public enum State: Equatable {
@@ -37,7 +45,7 @@ public final class CaptureSession {
         public let reading: String?
     }
 
-    /// One stored sighting of a passage: a sentence and the words collected from it (008-recognition-quality FR-035).
+    /// One stored sighting of a passage: a sentence and the words collected from it.
     /// A one-sentence passage has one, under the passage's own id.
     public struct Sentence: Sendable {
         public let id: UUID
@@ -52,19 +60,19 @@ public final class CaptureSession {
 
     public private(set) var state: State = .loading
     /// One model per recognized passage, made when they are first shown; a change redraws only its
-    /// passage, at most every 100 ms (001-screenshot-translate-and-capture FR-048). `state` holds the same passages.
+    /// passage, at most every 100 ms. `state` holds the same passages.
     public private(set) var passageModels: [PassageModel] = []
     /// True while translations are still streaming in.
     public private(set) var translating = false
     /// Set once every word on the screen has been collected into To Learn.
     public private(set) var summary: CollectionSummary?
     public private(set) var collectError: String?
-    /// Translation stopped with an error after passages were shown (FR-053): they stay on screen.
+    /// Translation stopped with an error after passages were shown: they stay on screen.
     /// `retranslate()` is the retry. Cleared when a retry starts.
     public private(set) var error: String?
-    /// Passages the owner tapped to keep whose translation failed (FR-054); `accept(_:)` retries.
+    /// Passages the owner tapped to keep whose translation failed; `accept(_:)` retries.
     public private(set) var failedAccepts: Set<Passage.ID> = []
-    /// Kept passages translated out of all kept passages, for "12 of 15 translated" (FR-054).
+    /// Kept passages translated out of all kept passages, for "12 of 15 translated".
     public var translationProgress: (done: Int, total: Int) {
         guard case .ready(let passages, _) = state else { return (0, 0) }
         let kept = passages.filter(\.isKept)
@@ -75,7 +83,9 @@ public final class CaptureSession {
     public var tokens: [Passage.ID: [WordToken]] = [:]
     /// Debug mode's timing line: startup, each step, and the total so far.
     public private(set) var timings = ""
-    /// Passages rejected as pictures and not tapped (008-recognition-quality FR-008).
+    /// The same times as exact milliseconds (`TelemetryEvent.figures`), for UI flows.
+    public private(set) var figures = ""
+    /// Passages rejected as pictures and not tapped.
     public var hiddenCount: Int {
         guard case .ready(let passages, _) = state else { return 0 }
         return passages.count { !$0.isKept }
@@ -83,7 +93,7 @@ public final class CaptureSession {
     /// Called after every change, for a view that isn't observing (the card's redraw).
     @ObservationIgnored public var onUpdate: (@MainActor () -> Void)?
     /// When set, this many kept passages are prepared first, on their own, so a view showing only
-    /// the first page needn't wait for the rest (009-capture-card FR-020).
+    /// the first page needn't wait for the rest.
     @ObservationIgnored public var prepareFirst: Int?
 
     public let source: CaptureSource
@@ -91,7 +101,7 @@ public final class CaptureSession {
     public var image: CGImage? { source.image }
     /// How the words are recorded: a screenshot is Reading, a photo is Viewing.
     public let origin: CaptureOrigin
-    /// Fixed at capture time, so a language change mid-capture can't mix languages (005-language-selection FR-007).
+    /// Fixed at capture time, so a language change mid-capture can't mix languages.
     public let language: any LearningLanguage
     /// BCP-47 id of the native language: with `language`, picks the To Learn list.
     public let native: String
@@ -99,13 +109,14 @@ public final class CaptureSession {
 
     private let pipeline: CapturePipeline
     private let store: VocabularyStore
+    private let collectionGate: CollectionGate
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
     @ObservationIgnored private var sentencePass: Task<Void, Never>?
-    /// Each collected passage's sightings (008-recognition-quality FR-035).
+    /// Each collected passage's sightings.
     @ObservationIgnored private var sentences: [Passage.ID: [Sentence]] = [:]
     @ObservationIgnored private var started = false
-    /// Passages the owner tapped to keep (008-recognition-quality FR-004), re-applied to every streamed update.
+    /// Passages the owner tapped to keep, re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
     @ObservationIgnored private var models: [Passage.ID: PassageModel] = [:]
     @ObservationIgnored private var staged: [Passage.ID: Passage] = [:]
@@ -117,20 +128,23 @@ public final class CaptureSession {
 
     public convenience init(image: CGImage, origin: CaptureOrigin = .screenshot, pipeline: CapturePipeline,
                             language: any LearningLanguage, native: String, store: VocabularyStore,
-                            telemetry: CaptureTelemetry) {
+                            telemetry: CaptureTelemetry, collectionGate: CollectionGate = .open) {
         self.init(source: .image(image), origin: origin, pipeline: pipeline, language: language, native: native,
-                  store: store, telemetry: telemetry)
+                  store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
-    /// Shared text (002-viewing-capture FR-017): Reading, like a screenshot.
+    /// Shared text: Reading, like a screenshot.
     public convenience init(text: String, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
-                            store: VocabularyStore, telemetry: CaptureTelemetry) {
+                            store: VocabularyStore, telemetry: CaptureTelemetry,
+                            collectionGate: CollectionGate = .open) {
         self.init(source: .text(text), origin: .screenshot, pipeline: pipeline, language: language, native: native,
-                  store: store, telemetry: telemetry)
+                  store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
     private init(source: CaptureSource, origin: CaptureOrigin, pipeline: CapturePipeline,
-                 language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry) {
+                 language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry,
+                 collectionGate: CollectionGate) {
+        self.collectionGate = collectionGate
         self.source = source
         self.origin = origin
         self.pipeline = pipeline
@@ -183,7 +197,7 @@ public final class CaptureSession {
     }
 
     /// Translates the sentences of each translated multi-sentence passage for their sightings, once collection
-    /// has finished (008-recognition-quality FR-035). Never delays `run`: a pass of its own that `sentenceTranslation()` awaits.
+    /// has finished. Never delays `run`: a pass of its own that `sentenceTranslation()` awaits.
     private func startSentenceTranslation() {
         guard !Task.isCancelled else { return }
         let (pipeline, store, telemetry) = (pipeline, store, telemetry)
@@ -206,7 +220,7 @@ public final class CaptureSession {
     }
 
     /// Translates the kept passages that have no translation: after the language pack has been
-    /// downloaded, or as the retry of a translation that stopped or left some out (FR-053, FR-054).
+    /// downloaded, or as the retry of a translation that stopped or left some out.
     /// Recorded as another translate step of the same capture.
     public func retranslate() async {
         guard case .ready(let passages, _) = state else { return }
@@ -235,9 +249,9 @@ public final class CaptureSession {
         }
     }
 
-    /// Keeps a passage that was rejected as a picture (008-recognition-quality FR-004): translates it and adds its
+    /// Keeps a passage that was rejected as a picture: translates it and adds its
     /// words to To Learn, for this capture only. Does nothing for a kept or unknown passage, except
-    /// to translate again one whose translation failed (FR-054).
+    /// to translate again one whose translation failed.
     public func accept(_ id: Passage.ID) async {
         guard case .ready(let passages, let availability) = state,
               let index = passages.firstIndex(where: { $0.id == id }) else { return }
@@ -273,7 +287,7 @@ public final class CaptureSession {
         recordTranslations()
     }
 
-    /// Translation stopped with `error`: what is on screen stays, with a banner (FR-053); before
+    /// Translation stopped with `error`: what is on screen stays, with a banner; before
     /// anything was shown, the capture has failed.
     private func fail(_ error: Error) {
         guard !Task.isCancelled, !(error is CancellationError) else { return }
@@ -313,8 +327,8 @@ public final class CaptureSession {
     }
 
     /// Makes `passages` the state. Only passages that differ are handed to their models, at most every
-    /// 100 ms (FR-048); one whose text differs is a re-read's correction and is applied to To Learn
-    /// once collection has finished (008-recognition-quality FR-026, FR-028).
+    /// 100 ms; one whose text differs is a re-read's correction and is applied to To Learn
+    /// once collection has finished.
     private func show(_ passages: [Passage], _ availability: TranslationAvailability) {
         let previous: [Passage.ID: Passage]
         if case .ready(let current, _) = state {
@@ -357,8 +371,8 @@ public final class CaptureSession {
     }
 
     /// A re-read changed this passage's text: its sightings get the new text, words, reading and
-    /// translation, after collection has finished so they exist (008-recognition-quality FR-028), whatever
-    /// the owner has done with the passage since (FR-029). A sentence that did not change keeps its sighting.
+    /// translation, after collection has finished so they exist, whatever
+    /// the owner has done with the passage since. A sentence that did not change keeps its sighting.
     private func applyCorrection(_ passage: Passage) {
         let (language, origin, native, store, telemetry) = (language, origin, native, store, telemetry)
         let previous = collecting
@@ -402,14 +416,14 @@ public final class CaptureSession {
         }
     }
 
-    /// A passage's picture-filter numbers as recorded (008-recognition-quality FR-007), for a word report.
+    /// A passage's picture-filter numbers as recorded, for a word report.
     public func record(for id: Passage.ID) -> PassageRecord? {
         guard case .ready(let passages, _) = state, let index = passages.firstIndex(where: { $0.id == id }),
               let records = telemetry.event.passages, records.indices.contains(index) else { return nil }
         return records[index]
     }
 
-    /// What a report filed now carries from this capture (006-error-and-feature-reports FR-005, FR-014): the passages as
+    /// What a report filed now carries from this capture: the passages as
     /// they are (translation and words when ready) and the original screenshot (encoded when the report is saved).
     public func reportContent() -> ReportCapture {
         guard case .ready(let passages, _) = state else { return ReportCapture(passages: [], original: image.map(ReportImage.pixels)) }
@@ -419,7 +433,7 @@ public final class CaptureSession {
         }, original: image.map(ReportImage.pixels))
     }
 
-    /// The sighting holding `word` in a passage (008-recognition-quality FR-035): where a correction or a word report on it
+    /// The sighting holding `word` in a passage: where a correction or a word report on it
     /// applies. Nil before collection or when no sentence has the word.
     public func sentence(containing word: String, in passage: Passage.ID) -> Sentence? {
         sentences[passage]?.first { $0.words.contains { $0.text == word } }
@@ -434,8 +448,7 @@ public final class CaptureSession {
     }
 
     /// The owner merged or split words in the word sheet: `corrected` is the passage's words as they now read.
-    /// Each sentence's sighting moves from the words that left it to those that arrived
-    /// (001-screenshot-translate-and-capture FR-029); a word that stays in the sentence keeps its sighting.
+    /// Each sentence's sighting moves from the words that left it to those that arrived; a word that stays in the sentence keeps its sighting.
     public func correct(_ passage: Passage, to corrected: [WordToken]) throws {
         let current = sentences[passage.id] ?? [Sentence(id: passage.id, text: passage.text, words: tokens[passage.id] ?? [])]
         // Words are in text order, so each belongs to the first sentence that has it after the previous word.
@@ -467,7 +480,7 @@ public final class CaptureSession {
         tokens[passage.id] = corrected
     }
 
-    /// The pipeline's stream for this source: recognize a picture, or split shared text (002-viewing-capture FR-017).
+    /// The pipeline's stream for this source: recognize a picture, or split shared text.
     private func updates() -> AsyncThrowingStream<CapturePipeline.Result, Error> {
         let telemetry = telemetry
         let onError: @Sendable (CapturePipeline.Stage?, Error) -> Void = { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
@@ -492,10 +505,13 @@ public final class CaptureSession {
     /// recognized; segmentation and crops run off the main actor, then one store save (001-screenshot-translate-and-capture
     /// research R3). Not tied to the caller's lifetime, so a started collection always completes.
     private func collect(_ passages: [Passage]) {
+        if case .skip = collectionGate { return }
         let (image, language, origin, telemetry) = (image, language, origin, telemetry)
+        let gate = collectionGate
         telemetry.collectStarted()
         let previous = collecting
         collecting = Task {
+            if case .delay(let wait) = gate { try? await Task.sleep(for: wait) }
             await previous?.value
             let preparing = telemetry.elapsed
             let collected = await Task.detached(priority: .userInitiated) {
@@ -541,14 +557,15 @@ public final class CaptureSession {
         timings = (["startup \(event.startupMs ?? 0)ms", TelemetrySnapshotEntry(event).summary,
                     "total \(Self.format(.now - created))"])
             .joined(separator: " · ")
+        figures = event.figures
         Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
     }
 
-    /// Saves the translation of every translated passage with its sighting (001-screenshot-translate-and-capture FR-026). Called
+    /// Saves the translation of every translated passage with its sighting. Called
     /// after collection and again when translation ends, whichever order they finish in.
     private func recordTranslations() {
         guard summary != nil, case .ready(let passages, _) = state else { return }
-        // A paragraph's translation belongs to no single sentence; its sightings get their own (FR-035).
+        // A paragraph's translation belongs to no single sentence; its sightings get their own.
         let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
             (sentences[passage.id]?.count ?? 1) == 1 ? passage.translation.map { (passage.id, $0) } : nil
         })

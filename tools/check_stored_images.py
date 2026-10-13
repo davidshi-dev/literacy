@@ -61,9 +61,9 @@ def main(roots: list[Path]) -> int:
     for where, size in big:
         print(f"full-size image stored: {where} {size[0]}x{size[1]}")
     if found and not big:
-        print(f"D12 passed: {len(found)} stored images, all {LIMIT} px or less")
+        print(f"Stored-image check passed: {len(found)} stored images, all {LIMIT} px or less")
         return 0
-    print(f"D12 failed: {len(found)} stored images, {len(big)} over {LIMIT} px")
+    print(f"Stored-image check failed: {len(found)} stored images, {len(big)} over {LIMIT} px")
     return 1
 
 

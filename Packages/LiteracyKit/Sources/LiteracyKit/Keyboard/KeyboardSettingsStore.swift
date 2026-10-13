@@ -1,7 +1,6 @@
 import Foundation
 
-/// The keyboard's settings, kept in the shared defaults so the app can change them
-/// (004-keyboard-translate-and-capture FR-027).
+/// The keyboard's settings, kept in the shared defaults so the app can change them.
 /// `@unchecked Sendable`: `UserDefaults` is thread-safe.
 public struct KeyboardSettingsStore: @unchecked Sendable {
     public static let hapticsKey = "keyboard.haptics"

@@ -16,7 +16,7 @@ struct PassageOverlayLayoutTests {
         #expect(order == ["d", "b", "a", "c"])
     }
 
-    /// 008-recognition-quality FR-033: a paragraph's box is tall, so its translation gets as many lines as fit; a line
+    /// A paragraph's box is tall, so its translation gets as many lines as fit; a line
     /// keeps two.
     @Test func linesFollowTheBoxHeight() {
         #expect(PassageOverlayLayout.lineLimit(forHeight: 20, fontSize: 17) == 2)

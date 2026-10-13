@@ -32,7 +32,7 @@ struct CollectorTests {
         #expect(occasions.allSatisfy { $0.origin == .viewing })
     }
 
-    /// 008-recognition-quality FR-035: a paragraph is one sighting per sentence, each holding its sentence, its words and
+    /// A paragraph is one sighting per sentence, each holding its sentence, its words and
     /// reading, and the paragraph's crop; a one-sentence passage keeps its own id.
     @Test func makesOneOccasionPerSentenceSharingTheParagraphCrop() async throws {
         let paragraph = Passage(text: "天气很好。好！天气好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.4, height: 0.1))
@@ -74,7 +74,7 @@ struct CollectorTests {
         #expect(occasions.count == 1)
     }
 
-    /// 001-screenshot-translate-and-capture FR-051: many passages still come back one occasion each, in screen order.
+    /// Many passages still come back one occasion each, in screen order.
     @Test func manyPassagesKeepTheirOrder() async {
         let passages = (0..<11).map { Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.05 * Double($0), width: 0.1, height: 0.02)) }
         let occasions = await Collector.collect(passages, in: image, language: chinese).flatMap(\.occasions)
@@ -84,7 +84,6 @@ struct CollectorTests {
     }
 }
 
-/// 004-keyboard-translate-and-capture FR-015, FR-016.
 struct KeyboardCollectorTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["火车", "站", "在", "哪里"]))
 

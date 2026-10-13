@@ -1,14 +1,14 @@
 import CoreGraphics
 import Foundation
 
-/// A line of recognized text containing the learning language, or the joined lines of one paragraph (008-recognition-quality FR-031). Transient: lives only while a capture is shown.
+/// A line of recognized text containing the learning language, or the joined lines of one paragraph. Transient: lives only while a capture is shown.
 public struct Passage: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let text: String
     /// Normalized 0…1, top-left origin.
     public let boundingBox: CGRect
     public var translation: String?
-    /// The recognizer's confidence in its reading (008-recognition-quality FR-001).
+    /// The recognizer's confidence in its reading.
     public let confidence: Float
     /// Box height ÷ the median height of every line on the screen (008-recognition-quality research R2).
     public let relativeHeight: Double
@@ -31,9 +31,9 @@ public struct Passage: Identifiable, Hashable, Sendable {
 
 /// Why a recognized passage isn't treated as text (008-recognition-quality). Raw values are telemetry reasons.
 public enum PassageRejection: String, Codable, Sendable {
-    /// Below the learning language's confidence threshold (FR-002).
+    /// Below the learning language's confidence threshold.
     case lowConfidence
-    /// Short, oversized and isolated, like a glyph in a logo (FR-003).
+    /// Short, oversized and isolated, like a glyph in a logo.
     case pictureLike
 }
 
@@ -44,7 +44,7 @@ public protocol TextRecognizing: Sendable {
 
     /// Reads each passage that might be misread again from a crop of its own box, at most 4 at a
     /// time, handing `each` a result per passage as it is known: at once for ones not read again,
-    /// then each read as it finishes (008-recognition-quality FR-023–FR-027). Positions never change. Returns when all are done.
+    /// then each read as it finishes. Positions never change. Returns when all are done.
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async
 }
 

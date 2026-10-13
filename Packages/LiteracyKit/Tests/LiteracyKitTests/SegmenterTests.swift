@@ -63,7 +63,7 @@ struct SegmenterTests {
     }
 }
 
-/// Counts every dictionary call per text (001-screenshot-translate-and-capture FR-066).
+/// Counts every dictionary call per text.
 final class CountingDictionary: DictionaryLookup, @unchecked Sendable {
     private let inner = FakeDictionary(words: ["天气", "很好", "今天", "咖啡"])
     private let lock = NSLock()

@@ -13,7 +13,7 @@ final class WordSheetModel {
     private let capture: CaptureSession
     private let services: AppServices
 
-    /// The translated view as it was when this sheet opened (006-error-and-feature-reports FR-005).
+    /// The translated view as it was when this sheet opened.
     private let translatedView: ReportImage?
 
     init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?) {
@@ -36,8 +36,7 @@ final class WordSheetModel {
         apply(capture.language.segmenter.split(tokens, at: index))
     }
 
-    /// Moves this passage's sightings from words that disappeared to words that appeared
-    /// (001-screenshot-translate-and-capture FR-029), sentence by sentence (008-recognition-quality FR-035).
+    /// Moves this passage's sightings from words that disappeared to words that appeared, sentence by sentence.
     private func apply(_ corrected: [WordToken]) {
         do {
             try capture.correct(passage, to: corrected)
@@ -54,9 +53,9 @@ final class WordSheetModel {
         WordReporter(store: services.store, feedback: .app, language: capture.language, native: capture.native)
     }
 
-    /// A word report on `token` (008-recognition-quality US3), with the capture's original screen: what the
+    /// A word report on `token`, with the capture's original screen: what the
     /// recognizer saw, not the translated overlay (008-recognition-quality research R6). The report is about the
-    /// word's sentence (FR-035). Before collection finishes there is no stored sighting yet, so only
+    /// word's sentence. Before collection finishes there is no stored sighting yet, so only
     /// reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         let sentence = capture.sentence(containing: token.text, in: passage.id)

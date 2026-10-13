@@ -2,14 +2,13 @@ import Foundation
 import KeyboardTyping
 import RimeEngine
 
-/// librime behind `ReadingDecoding`: the typing mode never sees the engine (004-keyboard-translate-and-capture
-/// FR-039–FR-043).
+/// librime behind `ReadingDecoding`: the typing mode never sees the engine.
 public final class RimeReadingDecoder: ReadingDecoding, @unchecked Sendable {
     private let engine: RimeDecoder
 
     public init(engine: RimeDecoder) { self.engine = engine }
 
-    /// The tables shipped with the package; `userDataDir` holds the learned choices (FR-051).
+    /// The tables shipped with the package; `userDataDir` holds the learned choices.
     public static func bundled(userDataDir: URL) throws -> RimeReadingDecoder {
         RimeReadingDecoder(engine: try RimeDecoder.bundled(userDataDir: userDataDir))
     }

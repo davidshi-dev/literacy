@@ -32,7 +32,7 @@ final class FakeEntry: KeyEntering {
     func reset() { composition = "" }
 }
 
-/// What the touch surface does with fingers (004-keyboard-translate-and-capture FR-031–FR-035, SC-013).
+/// What the touch surface does with fingers.
 @MainActor
 struct KeyboardInputTests {
     final class Log {
@@ -219,7 +219,7 @@ struct KeyboardInputTests {
         #expect(session.composition == "qw")
     }
 
-    // MARK: Hold space (FR-047)
+    // MARK: Hold space
 
     @Test func holdingSpaceFiresOnceAndTheLiftInsertsNoSpace() async throws {
         input.touchBegan(1, at: centre(.space))

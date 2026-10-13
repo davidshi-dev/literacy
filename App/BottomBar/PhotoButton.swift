@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bar's primary button (002-viewing-capture FR-013): a camera icon while the camera is closed,
+/// The bar's primary button: a camera icon while the camera is closed,
 /// a shutter while it is open.
 struct PhotoButton: View {
     let cameraOpen: Bool

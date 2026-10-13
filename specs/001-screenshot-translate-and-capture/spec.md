@@ -1,218 +1,247 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · FR-041–FR-044 partly met; the Sim and Unit checks in `quickstart.md` (D5, D5b, D13) are not automated yet, SC-001 and SC-014 open (D5b), SC-002/SC-004 unmeasured; FR-045–FR-067 and SC-015–SC-021 planned (owner-approved, not built). **Depends on**: 005-language-selection.
+**Status**: Approved · Partly met (2 of 11 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
 "To Learn" list, each with the sentence and a crop of where it was met. The screenshot is discarded.
 
-This spec also owns the rules every capture channel follows (FR-021–FR-040).
+This spec also owns the rules every capture channel follows: collection, sightings, familiarity,
+correction and the To Learn list.
 
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
 every channel is collected automatically, none chosen by hand; every sighting keeps passage text
 and its crop; familiarity is set by hand and moved by practice answers.
 
+**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
+passed unit test or simulator flow covers every behaviour listed. Anything not yet true or not yet
+checked is under **Open** in that story.
+
 ## User Stories
 
-Each story's checks are its requirements below.
+### Story 1: Read any screen in your native language with one press (P1) · Partly met
 
-- **US1 (P1) Read any screen in your native language with one press**: FR-001–FR-005a, FR-041–FR-044.
-- **US5 (P1) Every word from any capture is collected**: FR-011, FR-012, FR-021–FR-027, FR-040.
-- **US2 (P2) Word breakdown for a passage**: FR-008, FR-009, FR-028.
-- **US6 (P2) Correct a wrong word split**: FR-029, FR-030.
-- **US3 (P3) Browse and search the To Learn list**: FR-014, FR-015, FR-038.
-- **US7 (P3) Rate familiarity**: FR-031–FR-033, FR-035.
-- **US4 (P4) First-run setup**: FR-019, FR-020.
-- **US8 (P4) See how often words turn up, remove a word**: FR-036, FR-037, FR-039.
-- **US9 (P2) Stay fast, readable and recoverable as the list grows**: FR-045–FR-067.
+- A screenshot from the capture trigger opens straight to its translated view.
+- Learning-language text is recognized as passages with on-screen positions, and each passage is
+  translated into the native language and drawn over its position.
+- The user can toggle between translated and original.
+- Recognition, translation, word splitting and lookup work offline after setup.
+- When no learning-language text is recognized, a "language not detected" prompt shows instead of a
+  translated view.
+- The recognized passages show as soon as recognition and the picture filter finish; nothing else
+  gates that first render (translation, re-reading, the language-pack check, the stored-translation
+  lookup, engine warm-up, crops, collection). Translations then stream in, each updating only its own
+  passage, with box geometry computed once per capture and a burst of updates redrawn at most every
+  100 ms.
+- A passage whose text already has a translation stored in the list shows that translation without
+  being translated again. The lookup runs off the UI thread and reads only each sighting's text and
+  translation.
+- A passage that is a single dictionary word shows its dictionary definition instead of going to the
+  translation engine.
+- The engine starts getting ready when the capture is received, in parallel with recognition, and is
+  warmed once per language pair per session: a capture repeats neither the warm-up nor a language-pack
+  check whose last result was "installed". Passages that need the engine are translated in reading
+  order, top to bottom.
+- Dictionary lookups and word splitting do no repeated work: a given text is looked up once per capture.
+- When a passage's text changes after it is shown (by a re-read), the overlay shows the new text,
+  words, reading and translation for that passage only, in the same box.
+- Targets:
+  - On a screen of 20 passages or fewer where at least 60% are already translated or single words,
+    every passage is translated and shown less than 3 s after the screenshot is received.
+  - On any screen of 20 passages or fewer, the first translation shows in under 1.5 s and all in
+    under 8 s.
+  - On such a screen the recognized passages show in under 1.5 s, and within 100 ms of recognition and
+    the picture filter finishing.
+  - From the second capture of a session, the engine step ends within 100 ms of the screenshot being
+    received.
+  - At least 90% of visible passages are recognized on a 20-screenshot reference set.
+
+**Open:**
+- Met by simulator flow: the passages show within 1.5 s and within 100 ms of recognition, a second capture finds
+  the engine warm (0 ms against 100 ms), the first translation comes in under 1.5 s and all in under 8 s on a
+  20-passage screen, a re-read's change shows in the same box, and the Translate Screen intent opens the view.
+- Not met: a repeat of a screen still asks the engine for the 2–3 passages the second read corrected (stored text
+  is the corrected text, the repeat's first read finds none), so the repeat is not fully translated within the
+  engine's own time plus 0.3 s (776 ms measured against 330). The mostly-known screen has the same cause. Needs an
+  owner decision (`research.md` R6).
+- Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
+- Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
+
+### Story 2: Every word from any capture is collected (P1) · Partly met
+
+- When a capture yields passages, every learnable dictionary word in every passage is added without
+  any action by the user.
+- Collection neither waits for translation nor delays the view.
+- A new word becomes an entry with its readings, definitions, familiarity 1, learning status "new"
+  and one sighting.
+- A known word gains one sighting per new passage; its familiarity is unchanged.
+- A word is stored at most once per list, with no limit on its sightings.
+- A sighting stores the passage text, its crop (if any), origin and date, and the passage's reading
+  (one group per word as segmented, other text as is; none for a language without a reading aid),
+  updated on merge or split. It stores the passage's translation once available; that is optional.
+- The view shows, unobtrusively, for 8 s after collection finishes, how many words were collected and
+  how many are new; a tap in that time opens the new words.
+- A passage whose text is already stored in the list is not collected again: no new sighting, no new
+  crop, and it counts toward neither the collected nor the new words. Correcting a passage's text to
+  one already stored removes that sighting instead.
+- Collection looks up existing words and stored passages in one query per capture (not one per
+  passage or word), adds a sighting without loading the word's other sightings, and runs off the UI
+  thread. Finding a stored passage by its text stays fast as the list grows, and the data change that
+  allows it keeps every existing entry and sighting.
+- Crops are made at most 4 at a time.
+- One stored list is shared by every capture channel and the learning phase.
+- Targets:
+  - 100% of a screen's dictionary words are collected with zero taps.
+  - A word seen N times shows exactly N sightings.
+  - With 10,000 sightings stored, the stored-translation lookup for 70 passages takes at most 50 ms
+    and collecting that screen finishes within 1 s of the view appearing.
+  - The view appears within 0.1 s of the time it takes without collection, on the same screen.
+  - Collection for 20 passages or fewer finishes within 2 s of the view appearing.
+  - A week of real use collects at least 30 words with no blocking failure and stores under 200 MB of
+    sightings.
+
+**Open:**
+- Met by flow or test: the view within 0.1 s of its time without collection, collection within 2 s of the view,
+  70 passages collected within 1 s of the view with 10,000 words stored, the stored-translation lookup under 50 ms
+  with 10,000 sightings, and 100 captures collecting at least 30 words in under 200 MB with no failure.
+- Not yet checked: an upgrade over an earlier version's store keeps every entry and sighting. There is no fixture
+  store of an earlier schema, and the simulator half needs the previous build.
+
+### Story 3: See a passage's words and correct a wrong split (P2) · Partly met
+
+- Tapping a passage shows it, its translation, and its words with reading aids and bundled-dictionary
+  definitions.
+- The word sheet has no selection, Save or Add-all controls; rows show "new" or "seen N times".
+- The user can merge adjacent words, or split a word into its smallest units, and lookups refresh.
+- A merge or split moves that passage's sightings to the resulting words; an entry left with no
+  sightings is removed.
+- Merge and split show disabled, with the reason, while collection is still running.
+- At least 85% of reference-set words are split correctly without correction.
+
+**Open:** merge and split showing disabled with the reason while collection is held back is met by a simulator
+flow. The 85% split target is unmeasured: no reference set yet.
+
+### Story 4: Browse and search the To Learn list (P3) · Partly met
+
+- Opening the app without a screenshot shows the list, newest first.
+- Search finds words by the word, its reading aid (tone marks optional where the language has them)
+  and its definition.
+- The title shows the number of entries, and when a filter or search is active also how many match
+  ("12 of 340").
+- Typing in search does not refetch the whole list per keystroke: results appear once typing pauses.
+- A sighting's reading is computed once and kept; no screen derives it again on redraw.
+- A word's detail lists its sightings newest first: passage, reading, translation (if any), crop (if
+  any), origin, date.
+- With 10,000 entries, search results appear within 300 ms of typing pausing, and there is no UI
+  stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled.
+
+**Open:**
+- Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
+  stall over 100 ms.
+- Not met: searching 10,000 words takes 0.5–1.1 s and holds the main thread (the match runs there after the
+  fetch); a 70-passage capture's first frame stalls it for 116 ms in a debug build (`research.md` R6).
+
+### Story 5: Rate familiarity (P3) · Partly met
+
+- Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar;
+  new entries start at 1.
+- Familiarity is set from the list row and from the detail, in at most 2 taps from the list.
+- The list can be filtered by familiarity.
+- Familiarity changes only when the user sets it or a practice answer moves it.
+
+**Open:** practice answers moving familiarity are not built (word practice); setting it by hand is
+met.
+
+### Story 6: See how often words turn up and remove a word (P4) · Partly met
+
+- Rows show the sighting count.
+- The list sorts by "Newest" (first sighting, the default) or "Most seen".
+- A word can be deleted with its sightings from its detail, after confirmation.
+- Deleting an entry, and any fix that removes or rewrites a sighting, is safe whatever instant the
+  screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
+  no crashes.
+
+**Open:** 50 deletes in a row leave the detail at once and nothing crashes (simulator flow). The word-report path
+is built but not in that flow.
+
+### Story 7: Clear new words from the list quickly (P2) · Partly met
+
+- A list row swipes to set "Know" and to delete; the delete asks for the same confirmation as in the
+  detail.
+- Tapping a capture's summary opens the list showing only that capture's new words, with a "Mark all
+  Know" action that offers Undo. Every new word of a capture is marked Know in at most 2 taps from its
+  summary.
+- A row whose familiarity change no longer matches the active filter stays until the filter or sort
+  changes or the list is left.
+
+**Open:** the summary, Mark all Know, Undo, the "N of M" title and the swipe to Know are met by a simulator flow.
+The swipe to delete with its confirmation and a row staying under a filter are built, not in a flow.
+
+### Story 8: First-run setup (P4) · Met
+
+- Setup covers the capture trigger and translation data, with completion state, and is reachable
+  later from settings.
+- The dictionary's attribution is shown as its licence requires.
+
+### Story 9: A failure never takes away what is on screen (P2) · Partly met
+
+- An error after passages are shown keeps them on screen and adds an error banner with a retry; it
+  never replaces the view.
+- When only some passages were translated, or accepting a tapped picture outline fails, the view
+  says so ("12 of 15 translated", "couldn't add that one") and offers a retry.
+- When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and
+  Report, and never deletes, resets or recreates the list.
+
+**Open:** the banner with its count and Retry, and the recovery screen with Retry (which opens the list), are met by
+simulator flows. The "couldn't add that one" message for a rejected outline is not in a flow.
+
+### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
+
+- Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
+  marks a truncated passage as truncated, and the full text stays one tap away.
+- A screen reader visits each overlay passage once, in reading order (top to bottom, left to right),
+  reading its translation (its original when toggled) and opening its word sheet; a picture outline
+  is announced as one.
+
+**Open:** one element per passage, in reading order, is met by a simulator flow. The accessibility audit runs at the
+largest text size and finds clipped text in the To Learn list (to fix); the 11 pt floor and truncation marking are
+not asserted.
+
+### Story 11: Captures stay on the device (P1) · Met
+
+- The full screenshot or its rendering is never persisted nor saved to the photo library, and is
+  discarded on close or replace; app storage holds zero full screenshots after use.
+- A captured screenshot never leaves the device. Recognized text and translations may be sent, and
+  reports may include a screenshot the user attaches.
+- The whole flow works in airplane mode after setup.
 
 ## Edge Cases
 
-- The learning language is not on screen → FR-005a; nothing is collected.
-- Translation data missing → original shown, passages tappable, word sheet works, a banner offers
-  the download; collection still happens.
+- The learning language is not on screen → nothing is collected.
+- Translation data missing → the original is shown, passages are tappable, the word sheet works, a
+  banner offers the download; collection still happens.
 - Long translations shrink, then truncate; the full text is in the word sheet.
 - Mixed-language passages: only words of the learning language are words.
-- Same screen translated twice → FR-040; nothing is added the second time.
 - A word without a dictionary entry is not collected (unless the user made it by merging) and shows
   "no definition".
 - View closed mid-collection → what was collected stays; nothing half-written.
-- Private content on screen has its passages and crops stored (accepted, constitution I).
+- Private content on screen has its passages and crops stored (accepted, constitution principle I).
 
-## Requirements
+## Key Entities
 
-Status: **Met** = verified by a passed test, simulator check (Sim); **Built** =
-implemented, its Sim or Unit check not automated yet (`quickstart.md`);
-**Not met** / **Unmeasured** say why.
-
-**Capture & display**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-001 | Accept a screenshot from the capture trigger and open straight to its translated view. | Met (D2, D2b) |
-| FR-002 | Recognize learning-language text as passages with on-screen positions. | Met |
-| FR-003 | Translate each passage into the native language and draw it over its position. | Met (D2, D2b) |
-| FR-004 | Toggle between translated and original. | Met (D3, D2b) |
-| FR-005 | Recognition, translation, segmentation and lookup work offline after setup. | Met (D4) |
-| FR-005a | When no learning-language text is recognized, show a "language not detected" prompt, not a translated view. | Met (D11) |
-
-**Translation speed**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-041 | A passage whose text already has a translation stored in this list is shown that translation without being translated again. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
-| FR-042 | A passage that is a single dictionary word is translated with its dictionary definition, not by the translation engine. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
-| FR-043 | Getting the translation engine ready starts when the capture is received, in parallel with recognition, not after it. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
-| FR-044 | Passages that need the engine are translated in reading order, top to bottom. | Partly met (D5b): works on the phone (owner-observed), could be faster; the Sim timing is not automated |
-
-**Speed and scale**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-045 | The recognized passages are shown as soon as recognition and the picture filter finish; nothing else gates that first render (translation, re-reading, the language-pack check, the stored-translation lookup, engine warm-up, crops, collection), and translations then stream in. | Planned |
-| FR-046 | Looking up stored translations (FR-041) runs off the UI thread and reads only each sighting's text and translation, never its words. | Planned |
-| FR-047 | The translation engine is warmed once per language pair per app session and reused: a capture repeats neither the warm-up nor a language-pack check whose last result was "installed". | Planned |
-| FR-048 | A streamed translation updates only its own passage on the overlay, box geometry is computed once per capture, and a burst of updates redraws at most every 100 ms. | Planned |
-| FR-049 | Collection looks up existing words and stored passages in one query per capture (not one per passage or word), adds a sighting without loading the word's other sightings, and runs off the UI thread. | Planned |
-| FR-050 | Finding a stored passage by its text stays fast as the list grows (SC-016), and the stored-data change that allows it keeps every existing entry and sighting. | Planned |
-| FR-051 | Crops are made at most 4 at a time. | Planned (the cap is unmeasured) |
-| FR-052 | Retention of stored crops (a cap, pruning) is decided later, with file storage; until then crops are kept and removed only by deletion. | Deferred (owner, 2026-10-01) |
-| FR-066 | Dictionary lookups and word splitting do no repeated work: a given text is looked up once per capture. | Planned |
-| FR-067 | When a passage's text changes after it is shown (008-recognition-quality FR-026), the overlay shows the new text, words, reading and translation for that passage only, in the same box. | Planned |
-
-**Failure visibility**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-053 | An error after passages are shown keeps them on screen and adds an error banner with a retry; it never replaces the view. | Planned |
-| FR-054 | When only some passages were translated, or accepting a tapped picture outline fails, the view says so ("12 of 15 translated", "couldn't add that one") and offers a retry. | Planned |
-| FR-055 | Merge and split are shown disabled, with the reason, while collection is still running. | Planned |
-| FR-056 | When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and Report, and never deletes, resets or recreates the list. | Planned |
-
-**Readable and accessible**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-057 | Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting, marks a truncated passage as truncated, and the full text stays one tap away (FR-008). | Planned |
-| FR-058 | A screen reader visits each overlay passage once, in reading order (top to bottom, left to right), reading its translation (its original when toggled) and opening its word sheet; a picture outline is announced as one. | Planned |
-
-**List triage and upkeep**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-059 | A list row swipes to set "Know" (FR-031) and to delete, the delete asking for FR-039's confirmation. | Planned |
-| FR-060 | Tapping a capture's summary (FR-027) opens the list showing only that capture's new words, with a "Mark all Know" action. | Planned |
-| FR-061 | Typing in search does not refetch the whole list per keystroke: results appear once typing pauses, within SC-020. | Planned |
-| FR-062 | A sighting's reading is computed once and kept; no screen derives it again on redraw. | Planned |
-| FR-063 | The list title shows the number of entries in the list, and when a filter or search is active also how many match ("12 of 340"). | Planned |
-| FR-064 | A row whose familiarity change no longer matches the active filter stays until the filter or sort changes or the list is left; "Mark all Know" (FR-060) offers Undo. | Planned |
-| FR-065 | Deleting an entry, and any fix that removes or rewrites a sighting (008-recognition-quality FR-014, FR-015), is safe whatever instant the screen closes, and uses no fixed delay. | Planned |
-
-**Privacy**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-006 | Never persist the full screenshot or its rendering, nor save to the photo library; discard on close or replace. | Met (D12) |
-| FR-007 | Never send a captured screenshot off the device; recognized text and translations may be sent, and reports may include a screenshot the user attaches. | Met (`NoNetworkTests`: no source opens a connection or shares an image) |
-
-**Words**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-008 | Tapping a passage shows it, its translation, and its words with reading aids and bundled-dictionary definitions. | Met (D7) |
-| FR-009 | Merge adjacent words / split a word into its smallest units, lookups refreshed. | Met (D7) |
-| FR-011 | A word stores its readings and definitions and its sightings; a sighting stores passage text, crop (if any), origin, date. No per-word limit. | Met |
-| FR-012 | A word is stored at most once per list. | Met |
-
-**To Learn list**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-014 | Opening without a screenshot shows the list, newest first. | Met |
-| FR-015 | Search by word, reading aid (tone marks optional where the language has them) and definition. | Met |
-| FR-017 | One stored list is shared by every capture channel and the learning phase. | Built (overlay and card share it; keyboard channel not built) |
-
-**Setup & attribution**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-019 | First-run setup covers the capture trigger and translation data, with completion state; reachable later from settings. | Met (D1, D1b) |
-| FR-020 | Show the dictionary's attribution as its licence requires. | Met (D1) |
-
-**Collection (every capture channel)**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-021 | When a capture yields passages, add every learnable dictionary word in every passage without user action. | Met (D2) |
-| FR-022 | Collection neither waits for translation nor delays the view. | Met; timing open (D5) |
-| FR-023 | A new word becomes an entry: readings, definitions, familiarity 1, learning status "new", one sighting. | Met |
-| FR-024 | A known word gains one sighting per new passage; familiarity unchanged. | Met |
-| FR-025 | A sighting records the passage's reading (one group per word as segmented, other text as is), updated on merge/split; none for a language without a reading aid. | Met |
-| FR-026 | A sighting records the passage's translation once available; it is optional. | Met |
-| FR-027 | The view shows, unobtrusively and for 8 s after collection finishes, words collected and how many are new; a tap on it in that time opens the new words (FR-060). | Met (D2); the 8 s is planned |
-| FR-028 | The word sheet has no selection, Save or Add-all controls; rows show "new" or "seen N times". | Met (D7) |
-| FR-029 | Merge/split moves this passage's sightings to the resulting words. | Met |
-| FR-030 | An entry with no sightings is removed. | Met |
-
-**Familiarity**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-031 | Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar; new entries start at 1. | Met |
-| FR-032 | Set it from the list row and from the detail. | Met (D8) |
-| FR-033 | Filter the list by familiarity. | Met (D9) |
-| FR-035 | Familiarity changes only when the user sets it or a practice answer moves it. | Met for hand changes; practice changes Planned |
-
-**Frequency & removal**
-
-| ID | Requirement | Status |
-|---|---|---|
-| FR-036 | Rows show sighting count. | Met (D9) |
-| FR-037 | Sort by "Newest" (first sighting, default) or "Most seen". | Met |
-| FR-038 | Detail lists sightings newest first: passage, reading, translation (if any), crop (if any), origin, date. | Met (D10) |
-| FR-039 | Delete an entry and its sightings from the detail, after confirmation. | Met (D10) |
-| FR-040 | A passage whose text is already stored in this list is not collected again: no new sighting, no new crop, and it counts toward neither the collected nor the new words. Correcting a passage's text to one already stored in this list removes that sighting instead. | Met (D6) |
-
-### Key Entities
-
-- **To Learn Entry**: one word in one language pair's list: word (unique per list), readings,
+- **To Learn entry**: one word in one language pair's list: word (unique per list), readings,
   definitions, familiarity, learning status (reserved), first-seen date, sightings.
 - **Sighting**: one occasion a word was met, shared by every word in that sentence of a passage (a
-  passage of one sentence is one sighting; 008-recognition-quality FR-035): sentence text,
-  reading, translation?, crop?, origin (reading, writing, viewing, listening), date.
+  passage of one sentence is one sighting): sentence text, reading, translation?, crop?, origin
+  (reading, writing, viewing, listening), date.
 - **Passage** (transient): recognized text, position, translation; lives while the view is open.
-
-## Success Criteria
-
-| ID | Criterion | Status |
-|---|---|---|
-| SC-001 | On a screen of ≤ 20 passages where at least 60% are already translated or single words, every passage is translated and shown < 3 s after the screenshot is received. | Built, open (D5b): a repeat of a 29-passage screen took 1.23 s; a mostly-known other screen not tried |
-| SC-002 | ≥ 90% of visible passages recognized on a 20-screenshot reference set. | Unmeasured: no reference set yet |
-| SC-004 | ≥ 85% of reference-set words split correctly without correction. | Unmeasured: same |
-| SC-005 | App storage holds zero full screenshots after use. | Met (D12) |
-| SC-006 | The whole flow works in airplane mode after setup. | Met (D4) |
-| SC-007 | A week of real use collects ≥ 30 words with no blocking failure. | Open (D13) |
-| SC-008 | 100% of a screen's dictionary words are collected with zero taps. | Met (D2) |
-| SC-009 | The view appears within 0.1 s of its time without collection, same screen. | Open (D5) |
-| SC-010 | Collection for ≤ 20 passages finishes within 2 s of the view appearing. | Open (D5) |
-| SC-011 | A word seen N times shows exactly N sightings. | Met |
-| SC-012 | Setting familiarity takes ≤ 2 taps from the list. | Met (D8) |
-| SC-013 | A week of normal use stores < 200 MB of sightings. | Open (D13) |
-| SC-014 | On any screen of ≤ 20 passages, the first translation is shown < 1.5 s and all < 8 s after the screenshot is received. | Built, open (D5b): first 1.10–1.23 s warm, 1.76 s cold (accepted); all < 8 s not tried on a ≤ 20-passage screen |
-| SC-015 | On a screen of ≤ 20 passages, the recognized passages are shown < 1.5 s after the screenshot is received and ≤ 100 ms after recognition and the picture filter finish. | Planned (D14): real recognition ended at 0.4–1.1 s (`research.md` R4b); the 100 ms is unmeasured |
-| SC-016 | With 10,000 sightings stored, the stored-translation lookup for 70 passages takes ≤ 50 ms and collecting that screen finishes ≤ 1 s after the view appears. | Planned (D15), unmeasured: 64 passages collected in about 0.35 s on a small list |
-| SC-017 | No UI-thread stall longer than 100 ms while a 70-passage capture runs, or while a 10,000-word list is searched or scrolled. | Planned (D15), unmeasured |
-| SC-018 | On the second and later captures in a session, the engine step ends ≤ 100 ms after the screenshot is received. | Planned (D14): 0.2–1.6 s today (`research.md` R4c) |
-| SC-019 | Every new word of a capture is marked Know in ≤ 2 taps from its summary. | Planned (D19) |
-| SC-020 | With 10,000 entries, search results appear ≤ 300 ms after typing pauses. | Planned (D15), unmeasured |
-| SC-021 | 50 deletes in a row, each leaving the detail at once, cause 0 crashes. | Planned (D20) |
 
 ## Assumptions
 
 - Single owner on their own phone.
 - Definitions are dictionary definitions, not context meanings.
-- Crops are one passage each, shared by the words in it; file-storage retention (FR-052) is decided
-  later and until then they are cleaned only by deletion. No sync beyond device backup.
+- Crops are one passage each, shared by the words in it. Retention of stored crops (a cap, pruning) is decided later with file storage; until then they are kept and removed only by deletion. No sync beyond device backup.
+- How familiarity and counts drive practice is the learning phase's spec.
 
 ## Platform Notes (iOS)
 

@@ -2,7 +2,7 @@ import Foundation
 import LiteracyKit
 
 /// Where the keyboard saves the words it inserts. The session has none when the keyboard lacks
-/// sharing permission (004-keyboard-translate-and-capture FR-018).
+/// sharing permission.
 @MainActor
 public protocol KeyboardCollecting {
     /// One occasion per insertion. Throws when it can't be saved.
