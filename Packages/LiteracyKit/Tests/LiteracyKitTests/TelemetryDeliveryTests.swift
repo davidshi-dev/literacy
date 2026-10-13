@@ -17,7 +17,7 @@ struct TelemetryDeliveryTests {
 
     func delivery(_ transport: FakeTransport, replies: ReplyCapture = ReplyCapture()) -> TelemetryDelivery {
         TelemetryDelivery(stores: [TelemetryStore(folder: folder, delivering: true)], server: server, installID: UUID(),
-                          appVersion: "1", session: UUID(), defaults: UserDefaults(suiteName: defaultsName)!) { onReply in
+                          appVersion: "1", defaults: UserDefaults(suiteName: defaultsName)!) { onReply in
             replies.onReply = onReply
             return transport
         }

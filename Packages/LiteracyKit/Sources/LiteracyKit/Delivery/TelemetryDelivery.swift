@@ -12,12 +12,12 @@ public final class TelemetryDelivery: @unchecked Sendable {
 
     /// `makeTransport` receives the reply handler to give the transport, which routes every reply to the queue.
     public init(stores: [TelemetryStore], server: InstallIdentity.Server?, installID: UUID, appVersion: String,
-                session: UUID, defaults: UserDefaults,
+                defaults: UserDefaults,
                 makeTransport: (@escaping @Sendable ([TelemetryStore.Item], DeliveryReply) -> Void) -> DeliveryTransport) {
         let holder = QueueHolder()
         let transport = makeTransport { [holder] items, reply in holder.queue?.complete(items, reply: reply) }
         let queue = DeliveryQueue(stores: stores, server: server, installID: installID, appVersion: appVersion,
-                                  session: session, transport: transport, defaults: defaults)
+                                  transport: transport, defaults: defaults)
         holder.queue = queue
         self.transport = transport
         self.queue = queue

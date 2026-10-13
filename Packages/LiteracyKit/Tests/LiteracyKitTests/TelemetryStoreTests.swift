@@ -309,36 +309,37 @@ extension TelemetryStoreTests {
                 let x = errorEntry(at: TimeInterval(i)); try store.record(x); try age("error", by: 10 - i, of: x.id); ids.append(x.id)
             }
         }
-        let all = store.unsent(currentSession: session, limit: 100)
+        let all = store.unsent(limit: 100)
         #expect(all.map(\.id) == ids.reversed())
         #expect(all.first?.kind == .event)
-        #expect(store.unsent(currentSession: session, limit: 2).map(\.id) == Array(ids.reversed().prefix(2)))
+        #expect(store.unsent(limit: 2).map(\.id) == Array(ids.reversed().prefix(2)))
         // The body is the file as stored.
         let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: all[0].body)
         #expect(decoded.id == all[0].id)
     }
 
-    @Test func unsentHoldsBackTheCurrentLaunchsCaptureStillInProgress() throws {
+    @Test func unsentHoldsBackEveryCaptureStillInProgressUntilItFinishesOrIsMarkedInterrupted() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let mine = event(at: 1, session: session, outcome: .inProgress)
-        let earlier = event(at: 2, session: UUID(), outcome: .interrupted)
+        let other = event(at: 2, session: UUID(), outcome: .inProgress)
         try store.record(mine)
-        try store.record(earlier)
-        #expect(store.unsent(currentSession: session, limit: 100).map(\.id) == [earlier.id])
-        // Once it finishes it goes.
+        try store.record(other)
+        #expect(store.unsent(limit: 100).isEmpty)
+        // Finishing releases it; so does maintain marking an earlier launch's capture interrupted.
         var done = mine; done.outcome = .succeeded
         try store.record(done)
-        #expect(Set(store.unsent(currentSession: session, limit: 100).map(\.id)) == [mine.id, earlier.id])
+        store.maintain(currentSession: session)
+        #expect(Set(store.unsent(limit: 100).map(\.id)) == [mine.id, other.id])
     }
 
     @Test func markSentMovesTheFilesToSentAndOutOfUnsent() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let e = event(at: 1), x = errorEntry(at: 2), keep = event(at: 3)
         try store.record(e); try store.record(x); try store.record(keep)
-        let items = store.unsent(currentSession: session, limit: 100)
+        let items = store.unsent(limit: 100)
         store.markSent(items.filter { $0.id != keep.id })
         #expect(names("Sent") == ["\(e.id.uuidString).event.json", "\(x.id.uuidString).error.json"].sorted())
-        #expect(store.unsent(currentSession: session, limit: 100).map(\.id) == [keep.id])
+        #expect(store.unsent(limit: 100).map(\.id) == [keep.id])
         #expect(try store.events().map(\.id) == [keep.id])
     }
 
@@ -346,16 +347,16 @@ extension TelemetryStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let e = event(at: 1)
         try store.record(e)
-        store.reject(store.unsent(currentSession: session, limit: 100))
+        store.reject(store.unsent(limit: 100))
         #expect(names("Rejected") == ["\(e.id.uuidString).event.json"])
-        #expect(store.unsent(currentSession: session, limit: 100).isEmpty)
+        #expect(store.unsent(limit: 100).isEmpty)
     }
 
     @Test func recentReadsSentAndRejectedFilesToo() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let old = event(at: 1, passages: 1), mid = event(at: 2, passages: 2), new = event(at: 3, passages: 3)
         for (i, e) in [old, mid, new].enumerated() { try store.record(e); try age("event", by: i + 1, of: e.id) }
-        let items = store.unsent(currentSession: session, limit: 100)
+        let items = store.unsent(limit: 100)
         store.markSent(items.filter { $0.id == old.id })
         store.reject(items.filter { $0.id == mid.id })
         let recent = try store.recent(3)
@@ -371,11 +372,11 @@ extension TelemetryStoreTests {
             try store.record(x); try age("error", by: i, of: x.id)
         }
         // Send the oldest 3 + cap; 2 stay unsent beyond the cap of the unsent folder.
-        let items = delivering.unsent(currentSession: session, limit: total)
+        let items = delivering.unsent(limit: total)
         delivering.markSent(Array(items.prefix(TelemetryStore.errorCap + 3)))
         delivering.maintain(currentSession: session)
         #expect(names("Sent").count == TelemetryStore.errorCap)
-        #expect(delivering.unsent(currentSession: session, limit: total).count == 2)
+        #expect(delivering.unsent(limit: total).count == 2)
     }
 
     @Test func whileDeliveringUnsentFilesSurviveEvenPastTheCap() throws {

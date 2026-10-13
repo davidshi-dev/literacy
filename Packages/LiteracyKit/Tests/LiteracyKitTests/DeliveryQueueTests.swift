@@ -27,7 +27,7 @@ struct DeliveryQueueTests {
     func queue(server: InstallIdentity.Server? = nil, clock: Clock? = nil, stores: [TelemetryStore]? = nil) -> DeliveryQueue {
         let clock = clock ?? Clock(noon)
         return DeliveryQueue(stores: stores ?? [appStore, groupStore], server: server ?? self.server, installID: UUID(),
-                             appVersion: "0.1.0 (1)", session: session, transport: transport, defaults: defaults,
+                             appVersion: "0.1.0 (1)", transport: transport, defaults: defaults,
                              now: { clock.now })
     }
 
@@ -124,7 +124,7 @@ struct DeliveryQueueTests {
     @Test func noServerSendsNothing() async throws {
         defer { cleanUp() }
         try record(appStore, count: 2)
-        let q = DeliveryQueue(stores: [appStore], server: nil, installID: UUID(), appVersion: "v", session: session,
+        let q = DeliveryQueue(stores: [appStore], server: nil, installID: UUID(), appVersion: "v",
                               transport: transport, defaults: defaults)
         #expect(await q.pending().isEmpty)
         await q.flush()
@@ -138,11 +138,13 @@ struct DeliveryQueueTests {
         #expect(transport.sent.map(\.entries.count) == [100, 50])
     }
 
-    @Test func theCurrentCapturesInProgressEventIsHeldBack() async throws {
+    @Test func aCaptureStillInProgressIsHeldBackWhateverLaunchWroteIt() async throws {
         defer { cleanUp() }
-        var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "v", session: session)
-        e.outcome = .inProgress
-        try appStore.record(e)
+        for launch in [session, UUID()] {
+            var e = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "v", session: launch)
+            e.outcome = .inProgress
+            try appStore.record(e)
+        }
         #expect(await queue().pending().isEmpty)
     }
 

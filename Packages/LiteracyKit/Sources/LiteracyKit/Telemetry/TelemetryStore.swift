@@ -123,9 +123,10 @@ public struct TelemetryStore: Sendable {
         }
     }
 
-    /// The oldest unsent files by file date, at most `limit`. The capture still in progress in this launch is
-    /// held back until it finishes. Reads and decodes no more files than it returns.
-    public func unsent(currentSession: UUID, limit: Int) -> [Item] {
+    /// The oldest unsent files by file date, at most `limit`. A capture still in progress is held back until it
+    /// finishes, or until `maintain` marks it interrupted, so the server never keeps an unfinished copy. Reads and
+    /// decodes no more files than it returns.
+    public func unsent(limit: Int) -> [Item] {
         let candidates = Kind.allCases.flatMap { kind in dated(kind, in: folder).map { ($0.url, $0.date, kind) } }
             .sorted { $0.1 < $1.1 }
         let decoder = JSONDecoder.telemetry
@@ -135,7 +136,7 @@ public struct TelemetryStore: Sendable {
             guard let id = UUID(uuidString: String(url.lastPathComponent.prefix(36))),
                   let body = try? Data(contentsOf: url) else { continue }
             if kind == .event, let event = try? decoder.decode(TelemetryEvent.self, from: body),
-               event.outcome == .inProgress, event.session == currentSession { continue }
+               event.outcome == .inProgress { continue }
             items.append(Item(id: id, kind: kind, body: body, date: date))
         }
         return items

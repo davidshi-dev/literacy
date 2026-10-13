@@ -11,7 +11,6 @@ public final class DeliveryQueue: @unchecked Sendable {
     private let server: InstallIdentity.Server?
     private let installID: UUID
     private let appVersion: String
-    private let session: UUID
     private let transport: DeliveryTransport
     private let defaults: UserDefaults
     private let now: @Sendable () -> Date
@@ -19,13 +18,12 @@ public final class DeliveryQueue: @unchecked Sendable {
 
     /// `stores` are the app's and the group's; the first also receives the error entry for a rejected batch.
     public init(stores: [TelemetryStore], server: InstallIdentity.Server?, installID: UUID, appVersion: String,
-                session: UUID, transport: DeliveryTransport, defaults: UserDefaults,
+                transport: DeliveryTransport, defaults: UserDefaults,
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.stores = stores
         self.server = server
         self.installID = installID
         self.appVersion = appVersion
-        self.session = session
         self.transport = transport
         self.defaults = defaults
         self.now = now
@@ -44,7 +42,7 @@ public final class DeliveryQueue: @unchecked Sendable {
 
         var candidates: [(item: TelemetryStore.Item, store: TelemetryStore)] = []
         for store in stores {
-            candidates += store.unsent(currentSession: session, limit: budget + flying.count).map { ($0, store) }
+            candidates += store.unsent(limit: budget + flying.count).map { ($0, store) }
         }
         let chosen = candidates.sorted { $0.item.date < $1.item.date }.filter { !flying.contains($0.item.id) }.prefix(budget)
 
