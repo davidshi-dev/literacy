@@ -1,9 +1,8 @@
 import SwiftData
 
 /// What a To Learn row shows, read once when the list is fetched: drawing a row decodes no readings and touches no model, so a row stays safe after its
-/// entry is deleted and a familiarity change can be shown without refetching.
-public struct EntryListItem: Identifiable {
-    public let entry: VocabEntry
+/// entry is deleted, it can be built off the main actor, and a familiarity change can be shown without refetching.
+public struct EntryListItem: Identifiable, Sendable {
     public let id: PersistentIdentifier
     public let text: String
     public let pronunciation: String
@@ -12,7 +11,6 @@ public struct EntryListItem: Identifiable {
     public var familiarity: Familiarity
 
     public init(_ entry: VocabEntry) {
-        self.entry = entry
         id = entry.persistentModelID
         text = entry.text
         let reading = entry.readings.first

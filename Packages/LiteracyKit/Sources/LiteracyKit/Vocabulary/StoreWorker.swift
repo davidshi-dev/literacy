@@ -64,6 +64,15 @@ actor StoreWorker {
         return found
     }
 
+    /// See `VocabularyStore.listItems`.
+    func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity?, matching query: String?,
+                   sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
+        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
+                                                   sort: sort, words: words)
+        fetches += 1
+        return try modelContext.fetch(descriptor).matching(query, in: language).map(EntryListItem.init)
+    }
+
     private func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>,
                                            only properties: [PartialKeyPath<T>] = []) throws -> [T] {
         var descriptor = descriptor

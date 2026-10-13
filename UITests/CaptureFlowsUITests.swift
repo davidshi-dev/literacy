@@ -209,8 +209,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
             .waitForExistence(timeout: 10))
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        // Found by this audit: the To Learn list's text is clipped at this size (when its rows are long
-        // enough). Expected until fixed; not strict, because it depends on which words the list holds.
+        // Still found by this audit at this size, after the rows were laid out vertically; expected until
+        // fixed. Not strict, because it depends on which words the list holds.
         XCTExpectFailure("To Learn rows clip their text at the largest text size", strict: false) {
             try? app.performAccessibilityAudit(for: .textClipped)
         }

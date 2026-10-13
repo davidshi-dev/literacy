@@ -149,23 +149,23 @@ public final class VocabularyStore {
     public func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
                         matching query: String? = nil, sort: EntrySort = .newest,
                         words: [String]? = nil) throws -> [VocabEntry] {
-        let id = language.id
-        let raw = familiarity?.rawValue ?? 0
-        let texts = words ?? []
-        let limited = words != nil
-        // One predicate for every filter; 0 and nil mean "any". `query` needs the language's readings, so it
-        // filters the fetched rows.
-        let predicate = #Predicate<VocabEntry> {
-            $0.languageRaw == id && $0.nativeRaw == native && (raw == 0 || $0.familiarityRaw == raw)
-                && (!limited || texts.contains($0.text))
-        }
-        let order: [SortDescriptor<VocabEntry>] = switch sort {
-        case .newest: [SortDescriptor(\.createdAt, order: .reverse)]
-        case .mostSeen: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
-        }
-        let entries = try context.fetch(FetchDescriptor(predicate: predicate, sortBy: order))
-        guard let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return entries }
-        return entries.filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
+        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
+                                                   sort: sort, words: words)
+        return try context.fetch(descriptor).matching(query, in: language)
+    }
+
+    /// The rows of the To Learn list, built off the main actor: the fetch, the search match and each row's
+    /// decoded reading all happen on the store's own context, and only values come back.
+    public func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
+                          matching query: String? = nil, sort: EntrySort = .newest,
+                          words: [String]? = nil) async throws -> [EntryListItem] {
+        try await worker.listItems(in: language, native: native, familiarity: familiarity, matching: query,
+                                   sort: sort, words: words)
+    }
+
+    /// The stored words the list rows with these ids stand for, in one query; a word deleted since is absent.
+    public func entries(withIDs ids: [PersistentIdentifier]) throws -> [VocabEntry] {
+        try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
     }
 
     /// Records translations of stored occasions, in the native language of the
@@ -251,5 +251,32 @@ public final class VocabularyStore {
 
     func occasionCount() throws -> Int {
         try context.fetchCount(FetchDescriptor<Occasion>())
+    }
+}
+
+extension VocabEntry {
+    /// One predicate for every filter; 0 and nil mean "any".
+    static func listDescriptor(language id: String, native: String, familiarity: Familiarity?, sort: EntrySort,
+                               words: [String]?) -> FetchDescriptor<VocabEntry> {
+        let raw = familiarity?.rawValue ?? 0
+        let texts = words ?? []
+        let limited = words != nil
+        let predicate = #Predicate<VocabEntry> {
+            $0.languageRaw == id && $0.nativeRaw == native && (raw == 0 || $0.familiarityRaw == raw)
+                && (!limited || texts.contains($0.text))
+        }
+        let order: [SortDescriptor<VocabEntry>] = switch sort {
+        case .newest: [SortDescriptor(\.createdAt, order: .reverse)]
+        case .mostSeen: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
+        }
+        return FetchDescriptor(predicate: predicate, sortBy: order)
+    }
+}
+
+extension Array where Element == VocabEntry {
+    /// The entries `language` says match `query` (it needs the decoded readings, so this cannot be a predicate).
+    func matching(_ query: String?, in language: any LearningLanguage) -> [VocabEntry] {
+        guard let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return self }
+        return filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 }
