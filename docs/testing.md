@@ -94,8 +94,15 @@ A check that has never failed proves little: break the behaviour once and see it
 
 ## Known limits
 
-- **The checks run on iOS 27 only.** The keyboard group runs on "iPhone 17 iOS27" and the capture group on
-  "iPhone 17 iOS27 2". iOS 27 offers the extension to the host only once `AppleKeyboardsExpanded` is set, which
+- **Several worktrees can run `tools/test.sh` at once.** A simulator is leased for the length of a group
+  (`/tmp/literacy-sim-locks`, one directory per simulator holding the owner's pid; a dead owner's lease is taken over),
+  so two runs never share one. The keyboard group always needs "iPhone 17 iOS27", so keyboard runs from different
+  worktrees take turns (about 90 s each); every other group takes the first free of "iPhone 17 iOS27 2" to
+  "iPhone 17 iOS27 `$SIM_POOL`" (default 7), waiting up to 20 minutes for one. The scale group's timings are read
+  with nothing else running in *this* run, not across worktrees: rerun it alone if a budget fails while another
+  run was going.
+- **The checks run on iOS 27 only.** The keyboard group runs on "iPhone 17 iOS27" and the other groups on the
+  numbered ones. iOS 27 offers the extension to the host only once `AppleKeyboardsExpanded` is set, which
   `tools/test.sh` does. A new simulator can list the keyboard and never show it; boot it once and rerun.
   `tools/test.sh` prepares the first one (uninstall, install, enable the keyboard, restart: the order that makes
   iOS offer it) only when the built app changed. With a Chinese system language iOS adds Apple's own zh-Hans

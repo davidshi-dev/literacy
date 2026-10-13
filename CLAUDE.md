@@ -13,9 +13,9 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
-  (`pull_feedback.sh`, `pull_telemetry.sh`), `backlog.py`.
+  (`pull_feedback.sh`, `pull_telemetry.sh`).
 - `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
-- `docs/backlog.md`: triaged bugs and ideas. `docs/LICENSES.md`: every bundled dataset and
+- Bugs and ideas are GitHub issues. `docs/LICENSES.md`: every bundled dataset and
   dependency.
 
 ## Build & test
@@ -151,6 +151,6 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
   layer in LiteracyKit, never in the pipeline or screens (005-language-selection, story 3).
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
-  server, so don't design against that. The spec for that server will amend principle I.
+  server and are filed as issues in the private repo (006-error-and-feature-reports, 007-telemetry-logging).
 - The `tools/pull_*.sh` scripts are stopgaps until that server exists. Keep them working, but don't
   polish them.

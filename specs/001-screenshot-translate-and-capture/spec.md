@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (3 of 11 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (2 of 11 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -11,7 +11,7 @@ correction and the To Learn list.
 
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
 every channel is collected automatically, none chosen by hand; every sighting keeps passage text
-and its crop; familiarity is set by hand until the learning phase.
+and its crop; familiarity is set by hand and moved by practice answers.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed. Anything not yet true or not yet
@@ -143,13 +143,16 @@ flow. The 85% split target is unmeasured: no reference set yet.
   profile shows no CPU burst over 41 ms (`research.md` R6): the rest is CoreAnimation committing a large picture. Search results usually arrive within the typing pause plus 0.3 s but once took 1.1 s on a
   loaded simulator: the 10,000 rows' readings are decoded on each reload.
 
-### Story 5: Rate familiarity (P3) · Met
+### Story 5: Rate familiarity (P3) · Partly met
 
 - Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar;
   new entries start at 1.
 - Familiarity is set from the list row and from the detail, in at most 2 taps from the list.
 - The list can be filtered by familiarity.
-- Familiarity changes only when the user changes it.
+- Familiarity changes only when the user sets it or a practice answer moves it.
+
+**Open:** practice answers moving familiarity are not built (word practice); setting it by hand is
+met.
 
 ### Story 6: See how often words turn up and remove a word (P4) · Met
 

@@ -9,9 +9,12 @@
 #             telemetry scans of the app's container
 #   all       unit, then every simulator group at once (the default)
 #
-# Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and the capture classes at the same
-# time on "iPhone 17 iOS27 2" (SIM_NAME changes the base name); each is created on first use on the iOS 27 runtime. The keyboard simulator's setup (uninstall, install,
+# Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and every other group on the first free
+# of "iPhone 17 iOS27 2" … "iPhone 17 iOS27 $SIM_POOL" (SIM_NAME changes the base name); each is created on first
+# use on the iOS 27 runtime. The keyboard simulator's setup (uninstall, install,
 # enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
+# Several worktrees can run this at once: a simulator is leased for the length of a group, so two runs never
+# share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside).
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
 cd "$(dirname "$0")/.."
@@ -27,7 +30,37 @@ elapsed() { echo $(( $(date +%s) - START )); }
 # Nothing here waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
 ( sleep 1750; echo "tools/test.sh passed 30 minutes; stopping" >&2; pkill -TERM -P $$ 2>/dev/null; kill -TERM $$ 2>/dev/null ) &
 WATCHDOG=$!
-trap 'kill $WATCHDOG 2>/dev/null' EXIT
+LOCKS=/tmp/literacy-sim-locks   # shared by every worktree: one directory per leased simulator, holding the owner's pid
+POOL="${SIM_POOL:-7}"
+mkdir -p "$LOCKS"
+release_all() { for d in "$LOCKS"/lease-*; do [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && rm -rf "$d"; done; return 0; }
+trap 'kill $WATCHDOG 2>/dev/null; release_all' EXIT
+
+# try_lease "SIMULATOR NAME": takes it unless another live run holds it; a dead owner's lease is taken over.
+try_lease() {
+  dir="$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
+  if mkdir "$dir" 2>/dev/null; then echo $$ > "$dir/pid"; return 0; fi
+  owner=$(cat "$dir/pid" 2>/dev/null || true)
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -rf "$dir"; return 1; fi   # next try gets it
+  return 1
+}
+
+# lease_wait [NAME]: that simulator, or (no argument) the first free numbered one. Waits at most 20 minutes.
+lease_wait() {
+  t=$(date +%s)
+  while :; do
+    if [ -n "${1:-}" ]; then
+      try_lease "$1" && { echo "$1"; return 0; }
+    else
+      n=2
+      while [ "$n" -le "$POOL" ]; do try_lease "$NAME $n" && { echo "$NAME $n"; return 0; }; n=$((n + 1)); done
+    fi
+    [ $(( $(date +%s) - t )) -ge 1200 ] && { echo "no free simulator after 20 minutes (see $LOCKS)" >&2; return 1; }
+    sleep 2
+  done
+}
+
+release() { rm -rf "$LOCKS/lease-$(echo "$1" | tr ' ' '_')"; }
 
 # bounded SECONDS COMMAND...: runs the command and stops it after SECONDS (macOS has no timeout(1)).
 bounded() {
@@ -66,7 +99,7 @@ simulator_id() {
 # app is the one the simulator was prepared with.
 prepare() {
   app=build/Build/Products/Debug-iphonesimulator/Literacy.app
-  stamp="build/.sim-$1"
+  stamp="$LOCKS/stamp-$1"
   now=$(find "$app" -type f -exec md5 -q {} + | sort | md5 -q)
   booted=$(xcrun simctl list devices | grep -F "$1" | grep -c Booted || true)
   if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$now" ] && [ "$booted" -gt 0 ]; then
@@ -137,11 +170,14 @@ scan_container() {
   return $rc
 }
 
-# One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...".
-# Writes build/group-TAG.status (0 or 1); every line it prints starts with [TAG].
+# One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...". A SIMULATOR
+# NAME of "pool" takes whichever numbered simulator is free. Writes build/group-TAG.status (0 or 1); every line it
+# prints starts with [TAG].
 group() {
-  tag=$1; simname=$2; classes=$3
+  tag=$1; want=$2; classes=$3
   names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
+  if [ "$want" = pool ]; then simname=$(lease_wait) || simname=""; else simname=$(lease_wait "$want") || simname=""; fi
+  if [ -z "$simname" ]; then echo "[$tag] FAILED: no simulator"; echo 1 > "build/group-$tag.status"; return 0; fi
   sim=$(simulator_id "$simname")
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
@@ -194,6 +230,7 @@ group() {
     esac ;;
   esac
   echo "$rc" > "build/group-$tag.status"
+  release "$simname"
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
 }
 
@@ -209,22 +246,22 @@ ui() {
   PIDS=""; EXPECT=""
   start() { EXPECT="$EXPECT $2"; "$@" & PIDS="$PIDS $!"; }
   if [ -n "$ONLY" ]; then
-    case "$ONLY" in Keyboard*) EXPECT=one; group one "$NAME" "$ONLY" ;; *) EXPECT=one; group one "$NAME 2" "$ONLY" ;; esac
+    case "$ONLY" in Keyboard*) EXPECT=one; group one "$NAME" "$ONLY" ;; *) EXPECT=one; group one pool "$ONLY" ;; esac
   else
     # An explicit class/test: one group. Otherwise the groups below, longest first. The shared launch of the
     # keyboard flows is per simulator, so keyboard classes can't share one.
     case "$WHAT" in
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
-      sim)      start group capture "$NAME 2" "CaptureFlowsUITests LanguagesUITests"
-                start group behaviour "$NAME 3" "CaptureBehaviourFlowsUITests"
+      sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
-                EXPECT="$EXPECT scale"; group scale "$NAME 3" "CaptureScaleFlowsUITests" ;;
+                EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
-                start group capture "$NAME 2" "CaptureFlowsUITests"
-                start group behaviour "$NAME 3" "CaptureBehaviourFlowsUITests"
+                start group capture pool "CaptureFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests"
                 wait $PIDS
-                EXPECT="$EXPECT scale"; group scale "$NAME 3" "CaptureScaleFlowsUITests" ;;
+                EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
     esac
   fi
   for tag in $EXPECT; do

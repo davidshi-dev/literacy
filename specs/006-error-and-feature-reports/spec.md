@@ -2,20 +2,27 @@
 
 **Status**: Approved · Partly met (0 of 4 stories met). Filing, listing, the captured views and text,
 and the wired pull are built and passed the owner's phone check; their simulator checks are not
-written. Automatic delivery waits for the server spec.
-**Depends on**: telemetry (recent telemetry is attached to a report).
+written. Delivery to the server and the repository, image retention and the daily limit are
+approved, not built.
+**Depends on**: telemetry (recent telemetry is attached to a report; the server and how sending
+works).
 
-The owner can file a bug report or a feature idea from any screen, with the context needed to act
-on it already attached. Reports are held on the phone until they reach the owner: automatically
-when the phone is online, staged on the phone until then. A wired pull tool is the interim route.
-Word reports, filed from the word sheet and To Learn, are defined in recognition quality and
-delivered like the others.
+A user can file a bug report or a feature idea from any screen, with the context needed to act
+on it already attached. A saved report is sent on its own and becomes an issue in the project's
+private repository, so the owner triages it there with no cable or script. Reports are held on the
+phone until the server confirms receipt; a wired pull tool is the interim route. Word reports, filed
+from the word sheet and To Learn, are defined in recognition quality and delivered like the others.
 
 **Decisions** (owner): a report always carries the translated view, the untranslated view and the
 text of the capture, and the form only tells the user what is attached; a network connection is the
 normal case when submitting, and being offline is a temporary gap to ride out, not a mode to design
-for. Reports are delivered as soon as the phone is online, so the server spec handles retention: the
-phone has no backup exclusion or age cap.
+for; the phone has no backup exclusion or age cap for reports. Each report becomes one issue in the
+project's private repository, created by the owner's server so the app never holds a repository
+credential, with its images shown inline from the owner's server through unguessable links and
+never committed to the repository; a bug or feature report's images are deleted from the server 30
+days after the issue is closed, a word report's are kept.
+Reports come from every install. What the user voluntarily submits is exempt from keeping captured
+content on-device.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -25,7 +32,7 @@ under **Open**.
 
 ### Story 1: Report a bug or idea from any screen (P2) · Partly met
 
-The owner taps Report, picks Bug or Feature, describes it (plus the expected result for a bug), and
+The user taps Report, picks Bug or Feature, describes it (plus the expected result for a bug), and
 saves; if a capture is showing, its views and its text go with the report.
 
 - A Report entry point is on the translated view and the To Learn list.
@@ -37,14 +44,14 @@ saves; if a capture is showing, its views and its text go with the report.
 - The capture's text is every recognized passage's text and translation, marked kept or rejected,
   with each kept passage's word breakdown: every word with its reading aid and definition. A passage
   still without a translation is included without one.
-- An in-app list reads and deletes reports, and edits those not yet sent, each marked waiting or
-  sent.
+- An in-app list reads and deletes reports, and edits those not yet sent, each marked waiting, sent
+  or failed.
 - Targets: filing takes under 30 s; a report filed with a capture showing carries all three
   attachments with nothing typed and the form lists them before saving.
 
 **Open:**
 - Built and seen on the phone; the simulator checks for the attachments and the form are not written.
-- The list shows "pulled", not "sent", until delivery exists.
+- The list shows "pulled", not "waiting" or "sent", until delivery is built.
 - Filing time is unmeasured.
 
 ### Story 2: Reports carry their technical context (P2) · Partly met
@@ -55,25 +62,44 @@ saves; if a capture is showing, its views and its text go with the report.
 
 **Open:** built and seen on the phone; the simulator check is not written.
 
-### Story 3: Reports reach the owner (P2) · Partly met
+### Story 3: A filed report becomes an issue (P1) · Partly met
 
-- Until automatic delivery exists, a tool copies all reports (with images) off the phone over a
-  wired connection without foregrounding the app, adds each to the backlog list without duplicates,
-  and tells the phone which were copied so it deletes their images and marks them sent.
-- Reports are the only place a captured screenshot or recognized text may leave the phone, and only
-  when attached by the owner as above.
-- A saved report is sent to the owner's server automatically when the phone is online.
-- When offline, unsent reports stay on the phone, survive relaunch and force-quit, and are retried
-  when the connection returns and when the app opens. Unsent reports are never evicted to make room.
-- Sending is idempotent: a report sent twice arrives once. After confirmed receipt, a report's images
-  and data are removed from the phone and it is marked sent.
-- Targets: online, a report arrives within 1 minute of saving; one filed offline arrives within 1
-  minute of the connection returning, with none lost in 20 trials that include a force-quit; no
-  duplicates across 20 sends whose confirmation was dropped; no report images remain on the phone
-  after delivery.
+A user saves, and the owner later finds the issue with its images, telemetry and capture text in
+the repository.
 
-**Open:** the wired pull is built and seen on the phone. Automatic delivery, the sent state and
-every target above are not built; they wait for the server spec.
+- A saved report is sent to the owner's server automatically when the phone is online, with no user
+  action; it waits, retries and is never doubled as telemetry describes for everything the phone
+  sends.
+- Unsent reports are never evicted to make room. After confirmed receipt, a report's images, capture
+  text and telemetry are removed from the phone; its kind, description and date stay, marked sent.
+- A report the server rejects is marked failed in the list with the server's reason, recorded as a
+  telemetry error, and not sent again until the owner retries or edits it.
+- The server confirms a report once it holds it durably, then opens its issue within 5 minutes,
+  retrying until it succeeds; a retry never opens a second issue.
+- Each report becomes exactly one issue in the project's private repository, titled from its kind
+  and the first line of its description, and labelled with its kind (bug, feature or word) and as
+  filed from the app.
+- The issue body holds the description, expected result, screen, app version and build, the
+  telemetry snapshot, the capture's passages, and the translated view and original screenshot shown
+  inline; neither image is committed to the repository.
+- The server deletes a bug or feature report's images 30 days after its issue is closed, and the
+  issue then shows that they were removed; word reports keep theirs for the recognition backtest.
+- The server opens at most 20 issues per install per day; a report past that is refused, stays
+  waiting on the phone, and is retried the next day.
+- Reports are the only place a captured screenshot or recognized text may leave the phone, only when
+  attached as in Story 1, and only to the owner's server and the issue it opens.
+- Until delivery is built, a tool copies all reports (with images) off the phone over a wired
+  connection without foregrounding the app, and tells the phone which were copied so it removes
+  them as after receipt.
+- Targets: online, 95% of reports appear as issues within 1 minute of saving over 20 trials; a report
+  filed offline appears within 1 minute of the connection returning, with none lost in 20 trials that
+  include a force-quit; no duplicate issues across 20 sends whose confirmation was dropped; no report
+  images remain on the phone once sent; the owner can triage a report from its issue alone (yes/no);
+  the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
+  return 404 from 30 days after its issue is closed, and a word report's do not.
+
+**Open:** the wired pull is built and seen on the phone. Sending, the sent state, the server's
+receipt and issue, the image retention, the daily limit and every target above are not built.
 
 ### Story 4: Reporting never slows the screen (P2) · Partly met
 
@@ -89,24 +115,31 @@ every target above are not built; they wait for the server spec.
 
 - Empty description → Save disabled.
 - A report is edited after it was sent → not allowed; file a new one.
-- Server unreachable for a long time → reports stay until sent and are never dropped to make room.
+- A report is deleted in the app before it is sent → it is never sent; after → the issue stays.
+- A report is too large for the server → it is rejected and marked failed (Story 3).
+- The repository host is down → the server keeps the report and opens the issue later.
+- A report is refused for the daily limit → it shows as waiting, not failed, and goes next day.
 
 ## Key Entities
 
 - **Report**: id, created date, kind, description, expected result?, screen, app version,
   telemetry snapshot, translated image?, original image?, captured passages?, delivery state
-  (waiting / sent).
+  (waiting / sent / failed, with the server's reason).
 
 ## Assumptions
 
-- Sole owner/developer; no consent UI.
-- The server, its API, retention and authentication are specified separately, and that spec amends
-  constitution principle I where needed. Until then the wired pull is the only route.
+- Every install can file reports, the owner's and everyone else's. There is no account; the form's
+  list of attachments is the disclosure, and telemetry's "what is sent" screen repeats it.
+- The repository is private, and its issue list is where reports are triaged.
+- A report's text and metadata stay on the server with its issue; only its images expire.
+- Until delivery is built, the wired pull is the only route; the pull tool is removed once it is.
+- A build with no server set up sends nothing: reports stay on the phone, waiting.
 - The report list is available in every build.
 
 ## Platform Notes (iOS)
 
-- Pull tools: `tools/pull_feedback.sh` (with `tools/backlog.py`) over USB via `xcrun devicectl`.
-  `backlog/inbox/` may hold private images and is gitignored; `docs/backlog.md` is committed.
+- Pull tool: `tools/pull_feedback.sh` over USB via `xcrun devicectl`. `backlog/inbox/` may hold
+  private images and is gitignored.
 - Reports are stored in `Documents/Feedback/` (JSON plus images).
-- Automatic delivery needs a background-capable upload so reports send when the app isn't open.
+- The server is the Cloudflare Worker described by telemetry; it holds the GitHub credential as a
+  secret. GitHub has no public API for issue attachments, so the images are served from R2.
