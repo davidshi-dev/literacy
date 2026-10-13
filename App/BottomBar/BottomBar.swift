@@ -4,12 +4,22 @@ import SwiftUI
 /// content. The photo button sits in the middle of its own layer, so buttons added to either side by
 /// later features never move it.
 struct BottomBar: View {
+    let services: AppServices
     let cameraOpen: Bool
+    /// Changes when practice closes, so the due count is read again.
+    let practiceRefresh: Bool
     let onPhoto: () -> Void
+    let onPractice: () -> Void
 
     var body: some View {
         ZStack {
             PhotoButton(cameraOpen: cameraOpen, action: onPhoto)
+            if !cameraOpen {
+                HStack {
+                    PracticeButton(services: services, refresh: practiceRefresh, action: onPractice)
+                    Spacer()
+                }
+            }
         }
         .frame(minWidth: 240)
         .padding(.horizontal, 20)

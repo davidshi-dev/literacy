@@ -1,0 +1,245 @@
+import LiteracyKit
+import SwiftData
+import SwiftUI
+import UIKit
+
+/// Renders one `PracticeSession`: the card, its feedback, "I know this" with undo, and the summary at the end.
+/// The session decides everything; this only draws it and forwards taps.
+struct PracticeSessionView: View {
+    let session: PracticeSession
+    let services: AppServices
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            switch session.state {
+            case .loading:
+                ProgressView().frame(maxHeight: .infinity)
+            case .nothingToPractise:
+                ContentUnavailableView("Nothing to practise", systemImage: "checkmark.circle",
+                                       description: Text("Every word is fully familiar or has no card to ask."))
+                    .frame(maxHeight: .infinity)
+            case .asking:
+                if let card = session.card {
+                    CardScreen(session: session, card: card, services: services)
+                        .id(card.id)
+                }
+            case .finished:
+                PracticeSummaryView(summary: session.summary, onDone: onClose)
+            }
+            if session.canUndoKnown { undoBar }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Leave") {
+                    session.leave()
+                    onClose()
+                }
+                .accessibilityIdentifier("practice-leave")
+            }
+            ToolbarItem(placement: .principal) {
+                if session.state == .asking {
+                    Text("Card \(session.asked) of \(session.planned)").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if session.state == .asking, session.result == nil {
+                    Button("I know this", systemImage: "checkmark.seal") { Task { await session.knowThis() } }
+                        .accessibilityIdentifier("practice-know")
+                }
+            }
+        }
+        .navigationBarBackButtonHidden()
+    }
+
+    private var undoBar: some View {
+        HStack {
+            Text("Marked as known").foregroundStyle(.secondary)
+            Spacer()
+            Button("Undo") { Task { await session.undoKnown() } }
+                .accessibilityIdentifier("practice-undo")
+        }
+        .padding()
+        .background(.bar)
+    }
+}
+
+/// One card and what follows answering it.
+private struct CardScreen: View {
+    let session: PracticeSession
+    let card: Card
+    let services: AppServices
+    @State private var typed = ""
+    @State private var detail: VocabEntry?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                switch card.kind {
+                case .read: read
+                case .writeReading: write
+                case .chooseMeaning: choose
+                }
+                if let result = session.result { feedback(result) }
+            }
+            .padding()
+        }
+        // A right answer moves on by itself; a wrong one waits, so its answer can be read.
+        .task(id: session.result) {
+            guard session.result?.correct == true else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            if !Task.isCancelled { await session.advance() }
+        }
+        .sheet(item: $detail) { entry in
+            NavigationStack {
+                EntryDetailView(entry: entry, services: services, onChange: {})
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detail = nil } } }
+            }
+        }
+    }
+
+    // MARK: Read
+
+    @ViewBuilder private var read: some View {
+        if let passage = card.passage {
+            if let crop = passage.cropJPEG, let image = UIImage(data: crop) {
+                Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 160).clipShape(.rect(cornerRadius: 8))
+                    .accessibilityHidden(true)
+            }
+            Text(highlighted(passage.text, word: card.word.text)).font(.title3)
+        } else {
+            Text(card.word.text).font(.system(size: 56))
+        }
+        if session.isRevealed {
+            revealed
+            HStack {
+                Button("Forgot") { grade(false) }.buttonStyle(.bordered).tint(.red)
+                    .accessibilityIdentifier("practice-forgot")
+                Button("Knew") { grade(true) }.buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("practice-knew")
+            }
+            .controlSize(.large).frame(maxWidth: .infinity)
+        } else {
+            Button("Show answer") { session.reveal() }
+                .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("practice-reveal")
+        }
+    }
+
+    private var revealed: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Button { open() } label: { Text(card.word.text).font(.largeTitle) }
+                    .accessibilityIdentifier("practice-word")
+                SpeakButton(services: services, text: card.word.text, id: "practice:\(card.word.text)")
+            }
+            ForEach(card.readings, id: \.self) { reading in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(reading.pronunciation).font(.headline)
+                    Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
+                }
+            }
+            if let translation = card.passage?.translation {
+                Text(translation).font(.subheadline).padding(.top, 4)
+            }
+        }
+    }
+
+    private func grade(_ knew: Bool) {
+        Task {
+            await session.grade(knew: knew)
+            await session.advance()
+        }
+    }
+
+    private func open() {
+        guard let id = card.word.entryID else { return }
+        detail = try? services.store.entries(withIDs: [id]).first
+    }
+
+    private func highlighted(_ text: String, word: String) -> AttributedString {
+        var attributed = AttributedString(text)
+        if let range = attributed.range(of: word) {
+            attributed[range].backgroundColor = .yellow.opacity(0.45)
+            attributed[range].font = .title3.bold()
+        }
+        return attributed
+    }
+
+    // MARK: Write
+
+    @ViewBuilder private var write: some View {
+        Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
+        if session.result == nil {
+            TextField("Type its reading", text: $typed)
+                .textFieldStyle(.roundedBorder).font(.title2)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.done)
+                .onSubmit(submit)
+                .accessibilityIdentifier("practice-reading-field")
+            HStack {
+                Button("Don't know") { Task { await session.dontKnow() } }
+                    .buttonStyle(.bordered).accessibilityIdentifier("practice-dont-know")
+                Button("Check", action: submit)
+                    .buttonStyle(.borderedProminent).accessibilityIdentifier("practice-check")
+                    .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .controlSize(.large).frame(maxWidth: .infinity)
+        }
+    }
+
+    private func submit() {
+        guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        Task { await session.submit(reading: typed) }
+    }
+
+    // MARK: Choose
+
+    @ViewBuilder private var choose: some View {
+        Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
+        ForEach(card.choices, id: \.self) { meaning in
+            Button { Task { await session.choose(meaning) } } label: {
+                Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .tint(tint(for: meaning))
+            .disabled(session.result != nil)
+        }
+    }
+
+    private func tint(for meaning: String) -> Color {
+        guard session.result != nil else { return .accentColor }
+        return meaning == card.rightChoice ? .green : .gray
+    }
+
+    // MARK: Feedback
+
+    @ViewBuilder private func feedback(_ result: PracticeSession.Result) -> some View {
+        Divider()
+        Label(result.correct ? "Right" : "Not quite", systemImage: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+            .font(.headline).foregroundStyle(result.correct ? .green : .red)
+            .accessibilityIdentifier("practice-result")
+        if card.kind == .writeReading, let right = result.right {
+            Text(marked(right, wrong: Set(result.wrongSyllables))).font(.title2)
+            ForEach(card.readings, id: \.self) { Text($0.definitions.joined(separator: "; ")).foregroundStyle(.secondary) }
+        } else if card.kind == .chooseMeaning, let right = result.right {
+            Text(right).foregroundStyle(.secondary)
+        }
+        if !result.correct {
+            Button("Continue") { Task { await session.advance() } }
+                .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("practice-continue")
+        }
+    }
+
+    /// The right reading with the syllables that were typed wrong in red.
+    private func marked(_ reading: String, wrong: Set<Int>) -> AttributedString {
+        var output = AttributedString()
+        for (index, syllable) in reading.split(separator: " ").enumerated() {
+            var piece = AttributedString(index == 0 ? String(syllable) : " " + syllable)
+            if wrong.contains(index) { piece.foregroundColor = .red }
+            output += piece
+        }
+        return output
+    }
+}
