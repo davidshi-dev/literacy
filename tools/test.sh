@@ -34,7 +34,8 @@ LOCKS=/tmp/literacy-sim-locks   # shared by every worktree: one directory per le
 POOL="${SIM_POOL:-7}"
 mkdir -p "$LOCKS"
 release_all() { for d in "$LOCKS"/lease-*; do [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && rm -rf "$d"; done; return 0; }
-trap 'kill $WATCHDOG 2>/dev/null; release_all' EXIT
+# The watchdog's `sleep` is its child: stop it too, or it outlives the script holding the caller's output open.
+trap 'pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null; release_all' EXIT
 
 # try_lease "SIMULATOR NAME": takes it unless another live run holds it; a dead owner's lease is taken over.
 try_lease() {
@@ -68,7 +69,7 @@ bounded() {
   "$@" & pid=$!
   ( sleep "$limit"; echo "stopping '$*' after ${limit}s" >&2; kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null ) & dog=$!
   rc=0; wait "$pid" || rc=$?
-  kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
+  pkill -P "$dog" 2>/dev/null; kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
   return $rc
 }
 

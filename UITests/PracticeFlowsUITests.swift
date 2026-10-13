@@ -47,12 +47,14 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         field.tap()
         field.typeText("ce4 shi4")
         app.buttons["practice-check"].tap()
-        XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 5), "a reading typed with tone digits is right")
+        // A right answer moves on by itself; a wrong one would wait on Continue.
 
         let meaning = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning'")).firstMatch
         XCTAssertTrue(meaning.waitForExistence(timeout: 5), "a choose-meaning card follows")
+        XCTAssertFalse(app.buttons["practice-continue"].exists, "a reading typed with tone digits was right")
         meaning.tap()
-        XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 3) || app.staticTexts["Not quite"].exists,
+        let result = app.staticTexts["practice-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 3) || app.buttons["practice-reveal"].waitForExistence(timeout: 3),
                       "a tap says at once whether it was right")
         if app.buttons["practice-continue"].exists { app.buttons["practice-continue"].tap() }
 
@@ -100,6 +102,9 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(read.waitForExistence(timeout: 5))
         write.tap()
         choose.tap()
+        XCTAssertEqual(write.value as? String, "0", "Write is off")
+        XCTAssertEqual(choose.value as? String, "0", "Choose is off")
+        XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
         // Put them back for the next launch (the choices live in the shared defaults).
