@@ -182,7 +182,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" PracticeFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
@@ -254,12 +254,14 @@ ui() {
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
                 start group capture pool "CaptureFlowsUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
     esac
