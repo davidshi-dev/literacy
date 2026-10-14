@@ -60,7 +60,9 @@ under **Open**.
   - With no voice installed, 0 controls start speech and every screen with a speak control says why.
   - Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none.
 
-**Open:** working offline and in airplane mode is a phone note. That speech opens no connection is covered
+**Open:** working offline and in airplane mode is a phone note. The word sheet with the no-voice notice passes the
+accessibility audit's description and hit-region checks at the largest text size; its text-clipped check flags the
+passage text although it draws fully wrapped, so that check is not run there. That speech opens no connection is covered
 by the no-network source scan.
 
 ## Edge Cases

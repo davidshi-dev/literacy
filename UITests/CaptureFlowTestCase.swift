@@ -39,14 +39,41 @@ class CaptureFlowTestCase: XCTestCase {
 
     // MARK: the To Learn list
 
-    /// The list row whose label starts with `word`, scrolling to find it.
+    /// The list row whose label starts with `word`, scrolled to the middle of the screen and settled, so a
+    /// tap on it is not under the home indicator or the navigation bar. Bounded: at most 12 drags, each
+    /// followed by a wait of at most 1 s for the row to stop moving. A row that cannot scroll that far (the
+    /// end of a short list) is returned where it is, if it is hittable.
     func row(_ app: XCUIApplication, _ word: String) -> XCUIElement? {
         let match = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
-        for _ in 0..<10 {
-            if match.exists, match.isHittable { return match }
-            app.swipeUp()
+        let height = app.frame.height
+        for _ in 0..<12 {
+            if match.exists, match.isHittable {
+                let y = match.frame.midY
+                if y > height * 0.25, y < height * 0.65 { return match }
+                // Drag the row towards the middle, by at most a third of the screen.
+                let delta = min(max(y - height * 0.45, -height / 3), height / 3)
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5 + delta / height / 2))
+                let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5 - delta / height / 2))
+                let before = match.frame
+                from.press(forDuration: 0.05, thenDragTo: to)
+                settle(match)
+                if match.frame == before { return match }   // the list is at its end: it cannot go further
+            } else {
+                app.swipeUp()
+            }
         }
-        return nil
+        return match.exists && match.isHittable ? match : nil
+    }
+
+    /// Waits (at most 1 s) until `element` has stopped moving.
+    private func settle(_ element: XCUIElement) {
+        var last = element.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.1)
+            let now = element.frame
+            if now == last { return }
+            last = now
+        }
     }
 
     /// A short drag from the row's right edge, which reveals its trailing swipe actions without
