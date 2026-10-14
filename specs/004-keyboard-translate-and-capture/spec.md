@@ -203,18 +203,20 @@ The standard is the system keyboard in the same simulator run; both modes.
     at least 90%.
   - A translation appears within 1.4 s of typing pausing (the 0.4 s wait included).
   - After the list moves to shared storage, every earlier word and example is present.
-  - A week of daily use collects at least 20 new words with no blocking failure.
+  - A hundred keyboard insertions and a hundred captures collect at least 20 new words with no blocking failure.
   - Removing either mode's code leaves the other building and its tests passing.
 
 **Open:**
 - Met by simulator flow: hold space opens search, insert returns to typing, cancel, hold with letters
   typed, hold-search finds 朋友 for "friend".
+- Met by unit tests: a sentence insertion collects each word once into the real list with one example
+  that lists them; the same word inserted twice is two sightings of one entry and deleting it removes
+  both; a hundred keyboard insertions and a hundred captures add at least 20 words with no failure.
 - Built, checks not written: the translation path in the keyboard (needs a keyboard translator
-  stand-in), collection into the shared list and its example record, symbols joining the composition,
-  inflected queries, the haptic, the once-per-session save-failure note.
-- Unmeasured: the lookup top-5 hit rate, the 1.4 s translation time, the week-of-use target (to be
-  replaced by a 100-insertion unit test). The migration of earlier words to shared storage is covered
-  by unit tests; its simulator half needs the previous build.
+  stand-in), symbols joining the composition on the simulator, inflected queries, the haptic, the
+  once-per-session save-failure note on the simulator.
+- Unmeasured: the lookup top-5 hit rate, the 1.4 s translation time. The migration of earlier words to
+  shared storage is covered by unit tests; its simulator half needs the previous build.
 
 ### Story 4: The keyboard learns my choices and what I capture (P3) · Partly met
 
