@@ -33,6 +33,7 @@ struct WordSheetView: View {
                     if let translation = model.passage.translation {
                         Text(translation).foregroundStyle(.secondary)
                     }
+                    NoVoiceNotice(services: services)
                 }
                 Section {
                     if model.tokens.isEmpty {
@@ -63,7 +64,6 @@ struct WordSheetView: View {
                 } footer: {
                     if let note = languages.definitionsNote { Text(note) }
                 }
-                NoVoiceNotice(services: services)
                 if let error = model.error {
                     Text(error).foregroundStyle(.red)
                 }

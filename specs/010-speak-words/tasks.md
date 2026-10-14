@@ -40,6 +40,6 @@ Never tick a check without running it. Each simulator flow keeps its own time al
 
 ### Story 3 remainder
 
-- [ ] [Story 3] Unit, test first: speech is asked for at the voice's normal pace, with no rate, pitch or volume override. Check it where the request is built (`SpeakerTests` if `Speaker` builds it; else a source scan of `App/Speech` with the shared `SourceScan` helper).
-- [ ] [Story 3] Simulator (`CaptureFlowsUITests`, `-uitest-voice absent`): capture a drawn screen and open a passage's word sheet, then open a word's detail → on each screen every speak control is disabled and exactly one notice says why and where to install a voice.
-- [ ] Run `tools/test.sh unit` and `tools/test.sh sim CaptureFlowsUITests`; set Story 3's status and Open paragraph in `spec.md` from the results.
+- [x] [Story 3] Unit, test first: speech is asked for at the voice's normal pace, with no rate, pitch or volume override. Check it where the request is built (`SpeakerTests` if `Speaker` builds it; else a source scan of `App/Speech` with the shared `SourceScan` helper).
+- [x] [Story 3] Simulator (`CaptureFlowsUITests`, `-uitest-voice absent`): capture a drawn screen and open a passage's word sheet, then open a word's detail → on each screen every speak control is disabled and exactly one notice says why and where to install a voice.
+- [x] Run `tools/test.sh unit` and `tools/test.sh sim CaptureFlowsUITests`; set Story 3's status and Open paragraph in `spec.md` from the results.

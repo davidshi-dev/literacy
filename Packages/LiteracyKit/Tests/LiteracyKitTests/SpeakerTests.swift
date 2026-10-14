@@ -147,4 +147,19 @@ struct SpeakerTests {
         center.post(name: Speaker.interrupted, object: nil, userInfo: interruption(0, resume: true))
         #expect(speaker.speakingID == "a")
     }
+
+    /// Speech is asked for at the voice's normal pace: no speech source sets an utterance's rate, pitch or volume.
+    @Test func speechSourcesDoNotOverrideRatePitchOrVolume() throws {
+        let speechFiles: Set = ["Speaker.swift", "SystemSpeechSynthesizer.swift", "SpeakButton.swift"]
+        let overrides = ["utterance.rate", ".pitchMultiplier", ".volume", "AVSpeechUtteranceMaximumSpeechRate",
+                         "AVSpeechUtteranceMinimumSpeechRate", "AVSpeechUtteranceDefaultSpeechRate"]
+        var seen: Set<String> = []
+        let hits = try SourceScan.hits { name, source in
+            guard speechFiles.contains(name) else { return [] }
+            seen.insert(name)
+            return overrides.filter { source.contains($0) }
+        }
+        #expect(seen == speechFiles, "the scan reached the speech sources")
+        #expect(hits.isEmpty, "no pace, pitch or volume override: \(hits)")
+    }
 }
