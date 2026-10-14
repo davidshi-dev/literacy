@@ -12,8 +12,9 @@ struct ReadingCheckTests {
 
     func isRight(_ typed: String, _ readings: [Reading]) -> Bool { Pinyin.check(typed, against: readings).isRight }
 
-    @Test func acceptsTheMarkedReadingAndEveryToneStyleOfIt() {
-        for typed in ["tiān qì", "tiānqì", "tian1 qi4", "tian1qi4", "TIAN1 QI4", "  Tiān   Qì ", "tiān qi4", "tian1 qì"] {
+    @Test func acceptsTheLettersWithAnyTonesOrNone() {
+        for typed in ["tiān qì", "tiānqì", "tian1 qi4", "tian1qi4", "TIAN1 QI4", "  Tiān   Qì ", "tiān qi4", "tian qi",
+                      "tianqi", "tian2 qi3", "Tian Qi"] {
             #expect(isRight(typed, [weather]), "\(typed)")
         }
     }
@@ -23,18 +24,14 @@ struct ReadingCheckTests {
         for typed in ["lǜ sè", "lv4 se4", "lü4se4"] { #expect(isRight(typed, [green]), "\(typed)") }
     }
 
-    @Test func aMissingToneDigitMeansNeutralAndNeutralCanBeTypedAsFive() {
-        #expect(isRight("de", [particle]))
-        #expect(isRight("de5", [particle]))
-        #expect(!isRight("de4", [particle]))
-        #expect(!isRight("tian qi", [weather]))
+    @Test func toneDigitsAndMarksOnANeutralSyllableAreAccepted() {
+        for typed in ["de", "de5", "de4", "dé"] { #expect(isRight(typed, [particle]), "\(typed)") }
     }
 
-    @Test func aWrongToneOrLetterIsWrongAndNamesTheSyllable() {
-        #expect(Pinyin.check("tian2 qi4", against: [weather]).wrongSyllables == [0])
-        #expect(Pinyin.check("tian1 qi3", against: [weather]).wrongSyllables == [1])
+    @Test func aWrongLetterIsWrongAndNamesTheSyllable() {
         #expect(Pinyin.check("tian1 xi4", against: [weather]).wrongSyllables == [1])
         #expect(!Pinyin.check("tian1 xi4", against: [weather]).isRight)
+        #expect(Pinyin.check("tien qi", against: [weather]).wrongSyllables == [0, 1])
     }
 
     @Test func aMissingOrExtraSyllableIsWrong() {
@@ -46,13 +43,13 @@ struct ReadingCheckTests {
     @Test func anyOneOfSeveralReadingsIsRight() {
         #expect(isRight("zhong1", several))
         #expect(isRight("zhòng", several))
-        #expect(!isRight("zhong3", several))
+        #expect(!isRight("zhang", several))
     }
 
     @Test func theReadingThatMatchedOrCameClosestIsReported() {
-        let result = Pinyin.check("zhong4", against: several)
+        let result = Pinyin.check("zhong", against: several)
         #expect(result.isRight)
-        #expect(result.reading?.pinyin == "zhòng")
-        #expect(Pinyin.check("zhong3", against: several).reading?.pinyin == "zhōng")
+        #expect(result.reading?.pinyin == "zhōng")
+        #expect(Pinyin.check("zhang", against: several).reading?.pinyin == "zhōng")
     }
 }

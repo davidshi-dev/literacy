@@ -23,6 +23,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - The practice day rolls over at local midnight.
 - "I know this" can be undone for the rest of the session.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
+- Writing a reading is checked by its letters only; the tones are not checked.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -68,14 +69,15 @@ under **Open**.
 
 - A write-the-reading card shows the word and asks the user to type its reading aid (pinyin for
   Chinese).
-- The answer is right if it matches any of the word's readings; tones may be typed as marks or
-  digits, and case, spacing and the language's usual spelling variants (ü typed as v) are ignored.
+- The answer is right if its letters match any of the word's readings; tones are not checked (typed
+  or left out, as marks or digits), and case, spacing and the language's usual spelling variants (ü
+  typed as v) are ignored.
 - A "Don't know" control shows the right reading and definitions and counts as a wrong answer.
 - After answering, the card shows the right reading, marks the wrong syllables and shows the
   definitions.
 - Targets:
-  - Every typed reading that differs from a dictionary reading only by tone style, case, spacing or
-    a spelling variant is accepted (yes/no).
+  - Every typed reading that differs from a dictionary reading only by tones, case, spacing or a
+    spelling variant is accepted (yes/no).
 
 ### Story 4: Choose the word's meaning (P1) · Met
 

@@ -216,7 +216,7 @@ struct PracticeSessionTests {
         await session.submit(reading: "YI1")
         #expect(session.result?.correct == true)
         await session.advance()
-        await session.submit(reading: "er3")
+        await session.submit(reading: "ar")
         #expect(session.result?.correct == false && session.result?.wrongSyllables == [0])
         #expect(session.result?.right == "èr")
     }

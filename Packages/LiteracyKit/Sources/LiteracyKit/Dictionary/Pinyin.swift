@@ -45,13 +45,13 @@ public struct ReadingCheck: Equatable, Sendable {
 }
 
 extension Pinyin {
-    /// Checks `typed` against every reading of a word (research R3). Tones are marks or digits 1-5 (5 and a
-    /// missing digit are neutral), `v`, `u:` and `ü` are the same, and case and spaces are ignored.
+    /// Checks `typed` against every reading of a word (research R3). Only the letters count: tones, as marks or
+    /// digits or left out, are ignored, as are case and spaces, and `v`, `u:` and `ü` are the same.
     public static func check(_ typed: String, against readings: [Reading]) -> ReadingCheck {
-        let tokens = typedTokens(typed)
+        let letters = typedLetters(typed)
         var best: ReadingCheck?
         for reading in readings {
-            let wrong = mismatches(tokens, against: syllables(of: reading.pinyin))
+            let wrong = mismatches(letters, against: syllables(of: reading.pinyin))
             if best == nil || wrong.count < best!.wrongSyllables.count {
                 best = ReadingCheck(isRight: wrong.isEmpty, reading: reading, wrongSyllables: wrong)
             }
@@ -60,87 +60,40 @@ extension Pinyin {
         return best ?? ReadingCheck(isRight: false, reading: nil, wrongSyllables: [])
     }
 
-    private enum Token: Equatable {
-        case letter(Character)
-        case mark(Int)
-        case digit(Int)
-    }
-
-    private struct Syllable {
-        var letters: [Character]
-        var tone: Int
-    }
-
-    private static func typedTokens(_ text: String) -> [Token] {
-        var tokens: [Token] = []
+    /// The letters of `text`, lowercase, with ü as `v` and tone marks, digits, spaces and the rest dropped.
+    private static func typedLetters(_ text: String) -> [Character] {
+        var letters: [Character] = []
         let scalars = Array(text.lowercased().decomposedStringWithCanonicalMapping.unicodeScalars)
         var i = 0
         while i < scalars.count {
             let scalar = scalars[i]
             i += 1
-            switch scalar.value {
-            case 0x61...0x7A:
-                if scalar == "u", i < scalars.count, scalars[i] == ":" || scalars[i].value == 0x308 {
-                    tokens.append(.letter("v"))
-                    i += 1
-                } else {
-                    tokens.append(.letter(Character(scalar)))
-                }
-            case 0x304: tokens.append(.mark(1))
-            case 0x301: tokens.append(.mark(2))
-            case 0x30C: tokens.append(.mark(3))
-            case 0x300: tokens.append(.mark(4))
-            case 0x31...0x35: tokens.append(.digit(Int(scalar.value) - 0x30))
-            default: continue
+            guard (0x61...0x7A).contains(scalar.value) else { continue }
+            if scalar == "u", i < scalars.count, scalars[i] == ":" || scalars[i].value == 0x308 {
+                letters.append("v")
+                i += 1
+            } else {
+                letters.append(Character(scalar))
             }
         }
-        return tokens
+        return letters
     }
 
-    /// A dictionary reading's syllables: letters with ü as `v`, and the tone (5 when unmarked).
-    private static func syllables(of pinyin: String) -> [Syllable] {
-        pinyin.split(separator: " ").compactMap { word in
-            var letters: [Character] = []
-            var tone = 5
-            for token in typedTokens(String(word)) {
-                switch token {
-                case .letter(let c): letters.append(c)
-                case .mark(let t), .digit(let t): tone = t
-                }
-            }
-            return letters.isEmpty ? nil : Syllable(letters: letters, tone: tone)
-        }
+    /// A dictionary reading's syllables as letters (ü as `v`).
+    private static func syllables(of pinyin: String) -> [[Character]] {
+        pinyin.split(separator: " ").map { typedLetters(String($0)) }.filter { !$0.isEmpty }
     }
 
-    /// Positions of expected syllables the typed tokens don't spell, each with its tone.
-    private static func mismatches(_ tokens: [Token], against expected: [Syllable]) -> [Int] {
+    /// Positions of expected syllables the typed letters don't spell: from the first one that differs, or all
+    /// after the typed text ends; letters left over mark the last syllable.
+    private static func mismatches(_ typed: [Character], against expected: [[Character]]) -> [Int] {
         var position = 0
         for (index, syllable) in expected.enumerated() {
-            var tone = 5
-            for letter in syllable.letters {
-                while position < tokens.count, case .mark(let t) = tokens[position] {
-                    tone = t
-                    position += 1
-                }
-                guard position < tokens.count, tokens[position] == .letter(letter) else { return Array(index..<expected.count) }
+            for letter in syllable {
+                guard position < typed.count, typed[position] == letter else { return Array(index..<expected.count) }
                 position += 1
             }
-            while position < tokens.count, case .mark(let t) = tokens[position] {
-                tone = t
-                position += 1
-            }
-            if position < tokens.count, case .digit(let t) = tokens[position] {
-                tone = t
-                position += 1
-            }
-            if tone != syllable.tone { return Array([index] + wrongAfter(index, tokens, position, expected)) }
         }
-        return position == tokens.count ? [] : [expected.count - 1]
-    }
-
-    /// After a syllable with the wrong tone the rest is still checked, so every wrong syllable is marked.
-    private static func wrongAfter(_ index: Int, _ tokens: [Token], _ position: Int, _ expected: [Syllable]) -> [Int] {
-        let rest = Array(expected.dropFirst(index + 1))
-        return mismatches(Array(tokens.dropFirst(position)), against: rest).map { $0 + index + 1 }
+        return position == typed.count ? [] : [expected.count - 1]
     }
 }

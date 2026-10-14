@@ -34,8 +34,8 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
   sets run 0/2/3/5 with stability 0.5/4/14/30 days and its due time (R2)
 - [x] [P] `KitTests/Practice/ReadingCheckTests.swift`, then `LearningLanguage.checkReading(_:readings:)`
   in `Kit/Languages/LearningLanguage.swift` (default nil) and `Kit/Languages/SimplifiedChinese.swift`
-  (R3): marks and digits 1–5 are the same tone, a missing digit is neutral, `v` and `u:` are `ü`,
-  case and spaces dropped, any one of several readings accepted, wrong syllables listed
+  (R3): tone marks and digits are accepted and ignored, `v` and `u:` are `ü`, case and spaces
+  dropped, any one of several readings accepted, wrong syllables listed
 - [x] [P] `KitTests/SimplifiedChineseTests.swift`, then `LearningLanguage.commonWords(limit:excluding:)`
   in `Kit/Languages/` from the dictionary frequency column (R5)
 - [x] `KitTests/Practice/PracticeStoreTests.swift`, then `Kit/Vocabulary/VocabularyStore+Practice.swift`
@@ -164,7 +164,7 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [x] [Story 1] Unit: first card ≤ 0.5 s, next ≤ 0.3 s on 5,000 words, off the main actor
 - [x] [Story 1] Unit: close the app mid-session → every answer given is saved
 - [x] [Story 2] Simulator: reveal, then "Knew" → 2 taps; the detail opens from the revealed word
-- [x] [Story 3] Unit: every tone-style, case, spacing and `v`/`ü` variant of a dictionary reading is accepted
+- [x] [Story 3] Unit: every tone (any or none), case, spacing and `v`/`ü` variant of a dictionary reading is accepted
 - [x] [Story 3] Simulator: "Don't know" → the right reading and definitions show and the answer is wrong
 - [x] [Story 4] Simulator: tap a meaning → right or wrong shows at once, 1 tap
 - [x] [Story 5] Simulator: tap "I know this", then undo → undo takes 1 tap and the word is back in practice at its old level

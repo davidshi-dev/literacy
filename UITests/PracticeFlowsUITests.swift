@@ -161,7 +161,7 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         let field = app.textFields["practice-reading-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("ce1 shi1")
+        field.typeText("ce shu")
         app.buttons["practice-check"].tap()
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["practice-right-reading"].label, "cè shì", "the right reading is shown")
