@@ -30,6 +30,12 @@ public struct ShareBatch: Sendable {
 
     public var count: Int { pages.count }
 
+    /// What the owner is told about the pictures skipped and the items declined; nil when there is nothing to say.
+    public var notice: String? {
+        let lines = (skipped > 0 ? ["Read the first \(ShareIntake.pictureLimit); skipped \(skipped)."] : []) + declined
+        return lines.isEmpty ? nil : lines.joined(separator: " ")
+    }
+
     /// What to read on page `index`; nil if an image cannot be decoded.
     public func source(at index: Int) -> CaptureSource? {
         guard pages.indices.contains(index) else { return nil }

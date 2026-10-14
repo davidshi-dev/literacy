@@ -57,17 +57,17 @@ Each is a check written as a simulator flow, unit test or Mac run (stand-ins in 
 - [ ] [Story 1] Simulator: With the camera stand-in: tap its close control; then take a photo and close the translated view → Closing the camera returns to To Learn; closing the translated view returns to the camera, without taking another photo by itself. (needs `-uitest-camera`)
 - [ ] [Story 1] Unit test: `UprightImageTests`: a drawn sign rotated by each orientation value, then recognized → Text is recognized and shown upright. (Sim half: camera stand-in with a rotated fixture)
 - [ ] [Stories 1, 2] Unit test: `TextPassagesTests` with shared text; Sim: select text in Notes and share → Passages with translations, no crop; the sightings show "Reading".
-- [ ] [Stories 1, 3] Unit test: `CollectorTests`: a page of printed text → Passage, reading, translation and crop are kept; sightings show "Viewing".
+- [x] [Stories 1, 3] Unit test: `CollectorTests`: a page of printed text → Passage, reading, translation and crop are kept; sightings show "Viewing".
 - [ ] [Story 1] Simulator: 5 camera-stand-in photos and 5 screenshots of the same drawn text, photo to translated view, translator latency fixed → Photos are ≤ 1 s slower on average. (relative, so it holds on the simulator)
 - [ ] [Story 1] Mac: `ReferenceSetTests` style: 20 photographed pieces of printed text in `Fixtures/reference/` → ≥ 90% of readable words are collected. (needs the photos; not committed)
 - [ ] [Story 1] Unit test + Simulator: `OpenCameraIntent.perform` (the "Translate Photo" Shortcut) from the Home Screen, from inside the app on To Learn, and while a capture is showing (`-uitest-intent open-camera`); the Action-button binding is a system setting the app does not own → The app opens on the camera each time, shows a 3, 2, 1 countdown, takes the photo (camera stand-in) and shows the translated view; no tap needed. (needs `-uitest-intent`)
 - [ ] [Story 1] Simulator: With the camera stand-in: pinch to zoom, tap on the text, then take the photo → Zoom follows the pinch and shows its level; a square marks the tapped point; the photo carries the preview's zoom and focus (unit test on the capture settings). (needs `-uitest-camera`; sharpness is a phone-only judgement, advisory)
 - [ ] [Stories 2, 3] Simulator: `simctl addmedia` a drawn photo; Photos → Share → literacy → The translated view shows in the sheet; the photo in Photos is unchanged. (share extension not built)
-- [ ] [Story 2] Unit test: `ShareIntakeTests` with 12 images → The first 10 are paged and a notice says 2 were skipped. (confirm the notice is asserted)
+- [x] [Story 2] Unit test: `ShareIntakeTests` with 12 images → The first 10 are paged and a notice says 2 were skipped. (confirm the notice is asserted)
 - [ ] [Story 2] Unit test: `PDFPagesTests` with a generated 3-page PDF; Sim: share it from Files → Each page opens as a translated view, paged.
-- [ ] [Story 2] Unit test: `ShareIntakeTests`: a page URL's text, a bare link → The page's text is translated; the bare link is declined with a message and nothing is loaded.
-- [ ] [Story 2] Unit test: `ShareIntakeTests`: an image with a video, a non-PDF file → The unsupported item is declined with a message; the image is still read.
-- [ ] [Story 3] Unit test: `NoNetworkTests`; the camera and share flows run with a translator that opens no connection → Both work and translate.
+- [x] [Story 2] Unit test: `ShareIntakeTests`: a page URL's text, a bare link → The page's text is translated; the bare link is declined with a message and nothing is loaded.
+- [x] [Story 2] Unit test: `ShareIntakeTests`: an image with a video, a non-PDF file → The unsupported item is declined with a message; the image is still read.
+- [x] [Story 3] Unit test: `NoNetworkTests`; the camera and share flows run with a translator that opens no connection → Both work and translate.
 - [ ] [Story 3] Simulator: Run `tools/test.sh sim` after a debug-loaded photo and a share → No stored image larger than a crop in the app or group container.
 - [ ] Simulator: `xcrun simctl privacy <udid> revoke camera`, then tap the photo button → A message explains how to allow it; nothing is collected.
 - [ ] Simulator: Share and photograph (camera stand-in) a drawn image with no learning-language text → The "language not detected" prompt; nothing collected.
