@@ -168,6 +168,7 @@ struct EntryDetailView: View {
             do {
                 try await reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
                                         telemetry: await TelemetryWriter.app.recent(10))
+                AppServices.shared.reportChanged()
             } catch {
                 TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error,
                                                                languagePairID: draft.languagePairID,

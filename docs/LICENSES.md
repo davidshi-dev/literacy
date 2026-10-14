@@ -57,6 +57,15 @@ literacy ships no third-party code. Bundled data:
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
   https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
 
+## Server development tools (not shipped)
+
+- **What**: `wrangler`, `vitest`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types` and
+  `typescript`, pinned exactly in `server/package.json`. They build, test and deploy the Worker in
+  `server/` (007-telemetry-logging); none is in the app or the Worker's own bundle beyond what the
+  Workers runtime provides.
+- **Licence**: MIT or Apache-2.0 each.
+- **Obligations**: none for the app.
+
 ## FSRS-6 scheduling parameters
 
 - **What**: the published FSRS-6 formulas and default parameters (21 numbers), implemented in

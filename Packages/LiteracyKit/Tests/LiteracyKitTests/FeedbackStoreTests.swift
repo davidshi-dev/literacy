@@ -68,7 +68,7 @@ struct FeedbackStoreTests {
         try store.delete(deleted)
 
         let saved = try #require(try store.all().first)
-        #expect(saved.pulled && !saved.hasAttachment && !saved.hasTranslatedView && saved.passages == nil)
+        #expect(saved.sent && !saved.hasAttachment && !saved.hasTranslatedView && saved.passages == nil)
         #expect(store.translatedView(for: pulled) == nil)
         #expect(store.translatedView(for: deleted) == nil && store.attachment(for: deleted) == nil)
     }
@@ -95,10 +95,10 @@ struct FeedbackStoreTests {
         try store.applyPulledManifest()
 
         let all = try store.all()
-        #expect(all.first { $0.id == pulled.id }?.pulled == true)
+        #expect(all.first { $0.id == pulled.id }?.sent == true)
         #expect(all.first { $0.id == pulled.id }?.hasAttachment == false)
         #expect(store.attachment(for: pulled) == nil)
-        #expect(all.first { $0.id == kept.id }?.pulled == false)
+        #expect(all.first { $0.id == kept.id }?.sent == false)
         #expect(store.attachment(for: kept) == Data([2]))
     }
 
@@ -131,6 +131,88 @@ struct FeedbackStoreTests {
                               encoding: .utf8)
         #expect(!json.contains("\"word\""))
         #expect(try store.all().first?.word == nil)
+    }
+}
+
+/// Delivery states (006-error-and-feature-reports Story 3): waiting, sent, failed.
+extension FeedbackStoreTests {
+    @Test func markSentDeletesImagesAndContentButKeepsKindDescriptionAndDate() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var r = report("crash", at: 5, kind: .feature)
+        r.passages = [passage]
+        let withTelemetry = FeedbackReport(id: r.id, kind: .feature, description: "crash", expected: "fine", screen: "To Learn",
+                                           appVersion: "1", telemetry: [TelemetrySnapshotEntry(createdAt: .now, summary: "s")],
+                                           createdAt: r.createdAt)
+        var filed = withTelemetry
+        filed.passages = [passage]
+        try store.add(filed, attachment: Data([1]), translatedView: Data([2]))
+
+        try store.markSent([filed.id])
+
+        let saved = try #require(try store.all().first)
+        #expect(saved.sent && !saved.hasAttachment && !saved.hasTranslatedView)
+        #expect(saved.passages == nil && saved.telemetry == nil)
+        #expect(saved.kind == .feature && saved.description == "crash" && saved.createdAt == r.createdAt)
+        #expect(store.attachment(for: saved) == nil && store.translatedView(for: saved) == nil)
+    }
+
+    @Test func theWiredPullDoesTheSameThroughMarkSent() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var r = report("x")
+        r.passages = [passage]
+        try store.add(r, attachment: Data([1]), translatedView: Data([2]))
+        try JSONEncoder().encode([r.id]).write(to: folder.appending(path: FeedbackStore.pulledManifest))
+        try store.applyPulledManifest()
+        let saved = try #require(try store.all().first)
+        #expect(saved.sent && saved.passages == nil && !saved.hasAttachment)
+    }
+
+    @Test func aReportStoredWithThePulledKeyReadsAsSent() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let r = report("old")
+        try store.add(r, attachment: nil)
+        let url = folder.appending(path: "\(r.id.uuidString).json")
+        let legacy = try String(contentsOf: url, encoding: .utf8).replacingOccurrences(of: "\"sent\" : false", with: "\"pulled\" : true")
+        try legacy.write(to: url, atomically: true, encoding: .utf8)
+        #expect(try store.all().first?.sent == true)
+    }
+
+    @Test func unsentListsWaitingReportsOldestFirstAndSkipsSentAndFailed() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let a = report("a", at: 3), b = report("b", at: 1), c = report("c", at: 2), d = report("d", at: 4)
+        for r in [a, b, c, d] { try store.add(r, attachment: nil) }
+        try store.markSent([c.id])
+        try store.markFailed(d.id, reason: "body over 25 MB")
+        #expect(try store.unsent().map(\.description) == ["b", "a"])
+    }
+
+    @Test func aFailedReportKeepsItsReasonUntilRetriedOrEdited() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var r = report("big")
+        try store.add(r, attachment: Data([1]))
+        try store.markFailed(r.id, reason: "body over 25 MB")
+        #expect(try store.all().first?.failed == "body over 25 MB")
+        #expect(try store.unsent().isEmpty)
+
+        try store.retry(r.id)
+        #expect(try store.all().first?.failed == nil)
+        #expect(try store.unsent().count == 1)
+
+        try store.markFailed(r.id, reason: "again")
+        r.description = "smaller"
+        try store.update(r)
+        #expect(try store.all().first?.failed == nil)
+        #expect(try store.unsent().map(\.description) == ["smaller"])
+    }
+
+    @Test func markSentClearsAFailure() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let r = report("r")
+        try store.add(r, attachment: nil)
+        try store.markFailed(r.id, reason: "x")
+        try store.markSent([r.id])
+        let saved = try #require(try store.all().first)
+        #expect(saved.sent && saved.failed == nil)
     }
 }
 

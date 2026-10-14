@@ -1,0 +1,193 @@
+import { reset } from "cloudflare:test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
+import { call, settle, testContext, testEnv } from "./helpers";
+import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
+
+const github = { GITHUB_TOKEN: "ghp_test", GITHUB_REPO: "owner/repo" };
+const T0 = Date.UTC(2026, 9, 13, 12, 0, 0);
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const install = (n: number) => `9a8b7c6d-5e4f-4a3b-8c2d-${String(n).padStart(12, "0")}`;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0);
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  await reset();
+});
+
+/** One cron run at `at` (minute 0 of the hour unless a test says otherwise). */
+async function cron(env: ReturnType<typeof testEnv>["env"], at: number) {
+  vi.setSystemTime(at);
+  const ctx = testContext();
+  await worker.scheduled!({ scheduledTime: at, cron: "*/5 * * * *", noRetry() {} } as ScheduledController, env, ctx);
+  await settle(ctx);
+}
+
+async function file(env: ReturnType<typeof testEnv>["env"], n = 1, kind = "bug", installID?: string) {
+  const ctx = testContext();
+  const headers: Record<string, string> = installID ? { "X-Install-ID": installID } : {};
+  await call(reportRequest({ report: bugReport({ id: reportID(n), kind }), original: PNG, translated: PNG }, headers), env, ctx);
+  await settle(ctx);
+}
+
+const issueOf = async (env: ReturnType<typeof testEnv>["env"], n = 1) =>
+  (await env.BUCKET.head(`reports/${reportID(n)}/report.json`))?.customMetadata?.issue;
+
+describe("issue retry", () => {
+  it("opens the issue on the next run when GitHub was down at filing", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await issueOf(env)).toBeUndefined();
+    gh.answer(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+    expect(gh.created()).toHaveLength(1);
+  });
+
+  it("leaves a report stored under two minutes ago to its own request", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    gh.answer(0);
+    await cron(env, T0 + 1 * MINUTE);
+    expect(await issueOf(env)).toBeUndefined();
+  });
+
+  it("adopts an issue whose number was never saved, without opening a second", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    gh.issues.push({ number: 42, body: `x\n\n<!-- report:${reportID()} -->`, state: "open", closed_at: null });
+    gh.answer(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("42");
+    expect(gh.created()).toHaveLength(0);
+  });
+
+  it("opens at most 20 issues per run, oldest first, and the rest on the next run", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    for (let n = 1; n <= 25; n += 1) {
+      vi.setSystemTime(T0 + n * 1000);
+      await file(env, n, "bug", install(n));
+    }
+    gh.answer(0);
+    await cron(env, T0 + 10 * MINUTE);
+    expect(gh.created()).toHaveLength(20);
+    expect(await issueOf(env, 1)).toBeDefined();
+    expect(await issueOf(env, 20)).toBeDefined();
+    expect(await issueOf(env, 21)).toBeUndefined();
+    await cron(env, T0 + 15 * MINUTE);
+    expect(gh.created()).toHaveLength(25);
+    expect(await issueOf(env, 25)).toBeDefined();
+  });
+
+  it.each([401, 403])("leaves reports for the next run when GitHub answers %i", async (code) => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    gh.answer(code);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBeUndefined();
+    gh.answer(0);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+});
+
+describe("image retention", () => {
+  async function filedAndOpened(kind = "bug") {
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env, 1, kind);
+    return { gh, env };
+  }
+  const hasImages = async (env: ReturnType<typeof testEnv>["env"]) =>
+    (await env.BUCKET.list({ prefix: `reports/${reportID()}/` })).objects.map((o) => o.key.split("/").pop());
+
+  it("records when the issue was closed and keeps the images until 30 days later", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    await cron(env, T0 + 2 * DAY);
+    const meta = (await env.BUCKET.head(`reports/${reportID()}/report.json`))!.customMetadata!;
+    expect(meta.closedAt).toBe(new Date(T0 + 1 * DAY).toISOString());
+    expect(await hasImages(env)).toContain("original.png");
+    await cron(env, T0 + 30 * DAY);
+    expect(await hasImages(env)).toContain("original.png");
+  });
+
+  it("deletes the images 30 days after the close and comments once on the issue", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    await cron(env, T0 + 2 * DAY);
+    await cron(env, T0 + 32 * DAY);
+    expect((await hasImages(env)).sort()).toEqual(["report.json"]);
+    expect(gh.comments()).toHaveLength(1);
+    expect(gh.comments()[0].url).toContain("/issues/100/comments");
+    expect(String(gh.comments()[0].body?.body)).toMatch(/images were removed/);
+    const meta = (await env.BUCKET.head(`reports/${reportID()}/report.json`))!.customMetadata!;
+    expect(meta.imagesRemoved).toBe("true");
+    await cron(env, T0 + 33 * DAY);
+    expect(gh.comments()).toHaveLength(1);
+  });
+
+  it("answers 404 for a removed image through its link", async () => {
+    const { gh, env } = await filedAndOpened();
+    const token = (await env.BUCKET.head(`reports/${reportID()}/report.json`))!.customMetadata!.token!;
+    gh.close(100, new Date(T0).toISOString());
+    await cron(env, T0 + 1 * DAY);
+    await cron(env, T0 + 31 * DAY);
+    const response = await call(new Request(`https://api.test/v1/files/${reportID()}/${token}/original.png`), env);
+    expect(response.status).toBe(404);
+  });
+
+  it("keeps the images of an issue reopened within the 30 days", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    await cron(env, T0 + 2 * DAY);
+    gh.reopen(100);
+    await cron(env, T0 + 3 * DAY);
+    await cron(env, T0 + 40 * DAY);
+    expect(await hasImages(env)).toContain("original.png");
+    const meta = (await env.BUCKET.head(`reports/${reportID()}/report.json`))!.customMetadata!;
+    expect(meta.closedAt).toBeUndefined();
+  });
+
+  it("keeps the images of an issue that is still open", async () => {
+    const { env } = await filedAndOpened();
+    await cron(env, T0 + 60 * DAY);
+    expect(await hasImages(env)).toContain("original.png");
+  });
+
+  it("keeps a word report's images and comments nothing", async () => {
+    const { gh, env } = await filedAndOpened("word");
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    await cron(env, T0 + 2 * DAY);
+    await cron(env, T0 + 60 * DAY);
+    expect(await hasImages(env)).toContain("original.png");
+    expect(gh.comments()).toHaveLength(0);
+  });
+
+  it("runs the sweep once an hour, not every five minutes", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0).toISOString());
+    const before = gh.calls.length;
+    await cron(env, T0 + 1 * DAY + 10 * MINUTE); // minute 10: no sweep
+    expect(gh.calls.filter((c) => c.url.includes("state=closed"))).toHaveLength(0);
+    await cron(env, T0 + 1 * DAY + 60 * MINUTE);
+    expect(gh.calls.filter((c) => c.url.includes("state=closed")).length).toBeGreaterThan(0);
+    expect(gh.calls.length).toBeGreaterThan(before);
+  });
+});

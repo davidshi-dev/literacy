@@ -1,5 +1,6 @@
 #if DEBUG
 import Dispatch
+import LiteracyKit
 import os
 import Observation
 import SwiftUI
@@ -14,6 +15,12 @@ import SwiftUI
 ///   synthesizer was asked to say since launch. `speech-asked-at` is `ProcessInfo.systemUptime` of the latest request
 ///   `voice-lookups` (value `<n>`) how many times it was asked whether a voice is installed, and `speech-active`
 ///   (value `1` or `0`) whether it is speaking now.
+/// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n> reports=<n> reportParts=<names>
+///   feedbackImages=<n>`): what the stand-in server
+///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
+///   main thread. `han` counts recorded requests holding a Han character in telemetry (captured text must never be
+///   sent); `reports` counts recorded report requests, `reportParts` names their parts (the last one's), and
+///   `feedbackImages` counts report images still on the phone.
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
@@ -49,7 +56,60 @@ final class StallMeter {
     func reset() { maxMs = 0 }
 }
 
-/// One-point elements top left: the longest stall since the last reset, its reset button and the engine count.
+/// The delivery probe's numbers, read from the stand-in server's folder and the telemetry stores.
+final class DeliveryProbe: @unchecked Sendable {
+    static let shared = DeliveryProbe()
+    private let state = OSAllocatedUnfairLock(initialState: "")
+    private var timer: DispatchSourceTimer?
+    private let queue = DispatchQueue(label: "delivery-probe", qos: .utility)
+
+    var value: String { state.withLock { $0 } }
+
+    func start() {
+        guard timer == nil else { return }
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now(), repeating: .milliseconds(500))
+        source.setEventHandler { [state] in
+            let scanned = Self.scan()
+            state.withLock { $0 = scanned }
+        }
+        source.resume()
+        timer = source
+    }
+
+    static func scan() -> String {
+        var ids: [String] = []
+        var han = 0
+        var reports = 0
+        var reportParts: [String] = []
+        let folder = URL.documentsDirectory.appending(path: "UITestServer")
+        for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        where url.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: url) else { continue }
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let body = object["body"] as? [String: Any] else { continue }
+            if body["report"] != nil {
+                reports += 1
+                reportParts = (body["parts"] as? [String]) ?? []
+                continue
+            }
+            if let text = String(data: data, encoding: .utf8),
+               text.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { han += 1 }
+            if let entries = body["entries"] as? [[String: Any]] {
+                ids += entries.compactMap { $0["id"] as? String }
+            }
+        }
+        let unsent = [TelemetryStore.app, TelemetryStore.group].reduce(0) { $0 + $1.unsent(limit: .max).count }
+        let images = ((try? FileManager.default.contentsOfDirectory(
+            at: URL.documentsDirectory.appending(path: "Feedback"), includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "png" }.count
+        return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han) "
+            + "reports=\(reports) reportParts=\(reportParts.sorted().joined(separator: ",")) feedbackImages=\(images)"
+    }
+}
+
+/// One-point elements top left: the longest stall since the last reset, its reset button, the engine count and the
+/// delivery numbers.
 struct StallMeterView: View {
     var meter = StallMeter.shared
 
@@ -73,13 +133,21 @@ struct StallMeterView: View {
                     .accessibilityIdentifier("speech-active")
                     .accessibilityValue(SpeechRecorder.isSpeaking ? "1" : "0")
             }
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("delivery")
+                    .accessibilityValue(DeliveryProbe.shared.value)
+            }
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("stall-meter")
                 .accessibilityValue("max=\(meter.maxMs)")
             Button("·") { meter.reset() }.font(.system(size: 1))
                 .accessibilityIdentifier("stall-reset")
         }
-        .onAppear { meter.start() }
+        .onAppear {
+            meter.start()
+            DeliveryProbe.shared.start()
+        }
     }
 }
 #endif

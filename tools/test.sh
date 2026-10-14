@@ -1,13 +1,14 @@
 #!/bin/sh
 # One entry point for every automated check. Nothing here needs the phone (docs/testing.md).
 #
-#     tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]
+#     tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]
 #
 #   unit      LiteracyKit's tests (swift test), a few seconds
 #   keyboard  the keyboard's flows in the app's test host on the simulator
 #   sim       the capture, list, speech and language flows on the simulator, then the stored-image and
 #             telemetry scans of the app's container
-#   all       unit, then every simulator group at once (the default)
+#   server    the Worker's tests (vitest in Miniflare), no simulator and no network
+#   all       unit, then every simulator group at once, then server (the default)
 #
 # Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and every other group on the first free
 # of "iPhone 17 iOS27 2" … "iPhone 17 iOS27 $SIM_POOL" (SIM_NAME changes the base name); each is created on first
@@ -86,6 +87,17 @@ bounded() {
   return $rc
 }
 
+server() {
+  echo "== server"
+  if (cd server && bounded 300 npm ci --no-audit --no-fund > ../build/server-tests.log 2>&1 && bounded 300 npm test >> ../build/server-tests.log 2>&1); then
+    grep -E "Tests " build/server-tests.log | tail -1
+    echo "server PASSED ($(elapsed) s)"
+  else
+    tail -15 build/server-tests.log
+    echo "server FAILED (full log: build/server-tests.log)"; status=1
+  fi
+}
+
 unit() {
   echo "== unit"
   if (cd Packages/LiteracyKit && bounded 600 swift test > ../../build/unit-tests.log 2>&1); then
@@ -151,7 +163,7 @@ wipe_data() {
     find "$dir" -name 'Vocabulary.store*' -delete 2>/dev/null || true
   done
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
-  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry"
+  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer" "$data/Documents/Feedback"
   return 0
 }
 
@@ -196,7 +208,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" PracticeFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
@@ -267,14 +279,14 @@ ui() {
     case "$WHAT" in
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
                 start group capture pool "CaptureFlowsUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
@@ -295,9 +307,10 @@ ui() {
 
 case "$WHAT" in
   unit) unit ;;
+  server) server ;;
   keyboard|sim) ui ;;
-  all) unit; ui ;;
-  *) echo "usage: tools/test.sh [unit|keyboard|sim|all] [UITestClass[/testName]]" >&2; exit 2 ;;
+  all) unit; ui; server ;;
+  *) echo "usage: tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]" >&2; exit 2 ;;
 esac
 echo "$([ $status -eq 0 ] && echo ALL PASSED || echo FAILED) in $(elapsed) s"
 exit $status

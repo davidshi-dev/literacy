@@ -2,10 +2,23 @@ import AppIntents
 import SwiftData
 import SwiftUI
 import LiteracyKit
+import UIKit
 import os
+
+/// Wakes the app for a finished background upload (007-telemetry-logging).
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        nonisolated(unsafe) let done = completionHandler
+        guard identifier == BackgroundTransport.sessionIdentifier,
+              let transport = AppServices.shared.delivery.transport as? BackgroundTransport else { return done() }
+        transport.handleEvents { DispatchQueue.main.async { done() } }
+    }
+}
 
 @main
 struct LiteracyApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var services = AppServices.shared
     @State private var router = CaptureRouter.shared
 
@@ -113,6 +126,8 @@ struct RootView: View {
             .task { await camera.prepare() }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
+                let delivery = services.delivery
+                Task.detached(priority: .utility) { await delivery.flush() }
                 while !Task.isCancelled {
                     if isIdle { maintainTelemetry() }
                     try? await Task.sleep(for: .seconds(600))

@@ -6,10 +6,11 @@ Checks that need the phone are advisory (see the end); they never gate a feature
 ## Commands
 
 ```sh
-tools/test.sh            # = all: unit, then the simulator groups at once
+tools/test.sh            # = all: unit, then the simulator groups at once, then server
 tools/test.sh unit       # LiteracyKit's tests; ~10 s
 tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
+tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~10 s
 tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
 ```
 

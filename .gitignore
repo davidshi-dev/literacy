@@ -17,6 +17,9 @@ backlog/inbox/
 
 # xcodebuild -derivedDataPath output
 build/
+# The server's dev tools, and the build's server URL and install key (Config/Server.xcconfig.example)
+server/node_modules/
+Config/Server.xcconfig
 # ...but not the keyboard's prebuilt pinyin tables, which librime reads from a folder named build
 !Packages/LiteracyKit/Sources/RimeEngine/Resources/rime/build/
 # Orchestrator state (main checkout only)

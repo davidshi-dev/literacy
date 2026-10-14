@@ -1,0 +1,2 @@
+// Optional: a fresh clone has no Server.xcconfig and builds an app that sends nothing.
+#include? "Server.xcconfig"

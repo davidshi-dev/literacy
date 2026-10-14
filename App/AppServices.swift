@@ -69,9 +69,19 @@ final class AppServices {
     /// Where capture telemetry goes: the app's folder, or the group's for the share extension.
     private let telemetry: TelemetryWriter
 
+    /// Sends telemetry to the owner's server (007-telemetry-logging). Without a server in the build it sends nothing.
+    let delivery: TelemetryDelivery
+
     init(telemetry: TelemetryWriter = .app, openStore: @escaping @MainActor () throws -> VocabularyStore) {
         self.telemetry = telemetry
         self.openStore = openStore
+        let delivery = TelemetryDelivery(
+            stores: [.app, .group], feedback: .app, server: InstallIdentity.main.server, installID: InstallIdentity.main.id,
+            appVersion: AppVersion.current, defaults: Self.deliveryDefaults
+        ) { onReply in Self.deliveryTransport(onReply: onReply) }
+        self.delivery = delivery
+        TelemetryWriter.app.onFinished { Task.detached(priority: .utility) { await delivery.flush() } }
+        Task.detached(priority: .utility) { await delivery.flush() }
         do {
             store = try openStore()
         } catch {
@@ -162,6 +172,34 @@ final class AppServices {
         #else
         nil
         #endif
+    }
+
+    /// A report was saved, edited or deleted: send what is waiting now, off the main actor. An upload in flight for
+    /// `id` is cancelled first, so an edited report goes again with its new content.
+    func reportChanged(_ id: UUID? = nil) {
+        let delivery = delivery
+        Task.detached(priority: .utility) {
+            if let id { await delivery.requeue(id) }
+            await delivery.flush()
+        }
+    }
+
+    /// Where the delivery keeps its daily count: the group's defaults, or the UI tests' own.
+    private static var deliveryDefaults: UserDefaults {
+        #if DEBUG
+        if let fake = UITestProfile.deliveryDefaults { return fake }
+        #endif
+        return AppGroup.defaults
+    }
+
+    /// The background session, or the UI tests' stand-in server.
+    private static func deliveryTransport(
+        onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void
+    ) -> DeliveryTransport {
+        #if DEBUG
+        if let fake = UITestProfile.serverTransport(onReply: onReply) { return fake }
+        #endif
+        return BackgroundTransport(onReply: onReply)
     }
 
     /// The simulator's `-uitest-store unreadable`.

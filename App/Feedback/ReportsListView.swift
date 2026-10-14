@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// Reports filed on this iPhone. `tools/pull_feedback.sh` copies them off the phone.
+/// Reports filed on this iPhone, each waiting, sent or failed (006-error-and-feature-reports).
 struct ReportsListView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var reports: [FeedbackReport] = []
@@ -19,19 +19,29 @@ struct ReportsListView: View {
                                 Label(report.kind.title, systemImage: report.kind.symbol)
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(report.kind.color)
-                                if report.pulled {
-                                    Text("Pulled").font(.caption).foregroundStyle(.green)
-                                }
+                                status(of: report)
                                 Spacer()
                                 Text(report.createdAt, format: .dateTime.day().month().hour().minute())
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Text(report.description).lineLimit(2)
+                            if let reason = report.failed {
+                                Text(reason).font(.caption).foregroundStyle(.red)
+                            }
+                        }
+                    }
+                    .swipeActions(edge: .leading) {
+                        if report.failed != nil {
+                            Button("Retry", systemImage: "arrow.clockwise") { retry(report) }.tint(.blue)
                         }
                     }
                 }
                 .onDelete { offsets in
-                    for index in offsets { try? FeedbackStore.app.delete(reports[index]) }
+                    for index in offsets {
+                        let report = reports[index]
+                        try? FeedbackStore.app.delete(report)
+                        AppServices.shared.reportChanged(report.id)   // cancels its upload in flight
+                    }
                     reload()
                 }
             }
@@ -45,6 +55,26 @@ struct ReportsListView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .onAppear(perform: reload)
+    }
+
+    @ViewBuilder private func status(of report: FeedbackReport) -> some View {
+        if report.sent {
+            Label("Sent", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.green)
+        } else if report.failed != nil {
+            Button { retry(report) } label: {
+                Label("Failed · Retry", systemImage: "exclamationmark.triangle").font(.caption)
+            }
+            .buttonStyle(.borderless).foregroundStyle(.red)
+            .accessibilityLabel("Failed. Retry sending this report")
+        } else {
+            Label("Waiting", systemImage: "clock").font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+    private func retry(_ report: FeedbackReport) {
+        try? FeedbackStore.app.retry(report.id)
+        AppServices.shared.reportChanged()
+        reload()
     }
 
     private func reload() {
@@ -112,7 +142,10 @@ private struct ReportDetailView: View {
         }
         .navigationTitle(report.kind.title)
         .onDisappear {
+            // A sent report is final; one waiting or failed is saved and goes again.
+            guard !report.sent else { return }
             try? FeedbackStore.app.update(report)
+            AppServices.shared.reportChanged(report.id)
             onChange()
         }
     }

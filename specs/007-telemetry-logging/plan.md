@@ -21,7 +21,7 @@ One queue carries telemetry and reports; `006-error-and-feature-reports` adds re
 - **Sent state is where the file lives** (R6). Unsent telemetry stays in `Telemetry/`; once the
   server confirms it, the file moves to `Telemetry/Sent/`. `maintain` trims only `Sent/`;
   `recent(_:)` reads both. Nothing is rewritten, so a crash mid-send leaves the item unsent and it
-  is sent again. Events still `inProgress` in this launch are not sent.
+  is sent again. An event still `inProgress` is never sent: it goes once it finishes, or once `maintain` marks it `interrupted`.
 - **No server in the build.** With no install key or URL (tests, a fresh clone, a build made before
   the server existed) `InstallIdentity` returns no config, the queue sends nothing, and `maintain`
   caps every file as it does today, so telemetry never grows without bound.
@@ -44,6 +44,16 @@ One queue carries telemetry and reports; `006-error-and-feature-reports` adds re
   install key and server URL come from the build (`Config/Server.xcconfig`, gitignored, read
   through Info.plist).
 - **Triggers**: launch, foreground, and after each recorded capture or saved report. No timers.
+
+### Event library (Stories 6 and 7)
+
+Declarations live in LiteracyKit next to the recorder; a declaration is a name and an ordered list of typed
+fields (number, flag, choice, id). Recording validates against it, writes the event JSON through
+`TelemetryStore` (so the folders, caps and delivery are unchanged) and returns at once. The "what is sent"
+screen reads the same declarations. On the server, `telemetry.ts` keeps the raw event in R2 and passes each
+new event to a `Backend` (`write(event, installID)`); Analytics Engine is the first, filling its columns from
+fields in declaration order. A ClickHouse or InfluxDB adapter implements the same interface, so the choice
+is a Worker change, never an app release.
 
 ### Server (`server/`, Worker `literacy-api`)
 

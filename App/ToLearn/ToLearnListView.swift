@@ -20,6 +20,7 @@ struct ToLearnListView: View {
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
     @State private var showAbout = false
+    @State private var showWhatIsSent = false
     @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -101,6 +102,7 @@ struct ToLearnListView: View {
                         Button("Reports", systemImage: "ladybug") { showReports = true }
                         Button("Languages", systemImage: "globe") { showLanguages = true }
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
+                        Button("What is sent", systemImage: "arrow.up.circle") { showWhatIsSent = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
                         Toggle("Debug mode", systemImage: "hammer", isOn: $debugMode)
                     }
@@ -110,6 +112,7 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, onDone: { showSetup = false }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
+            .sheet(isPresented: $showWhatIsSent) { WhatIsSentView() }
         }
         // Coming back from a detail applies the filter again; this also loads the list at first.
         .onAppear(perform: reload)
