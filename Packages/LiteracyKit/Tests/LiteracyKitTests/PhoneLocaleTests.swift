@@ -8,9 +8,20 @@ import Testing
 /// a hundred captures with the learning language injected give the same result every time.
 @MainActor
 struct PhoneLocaleTests {
-    /// Every way to ask the system for the phone's language or region.
+    /// Every way to ask the system for the phone's language or region, directly or by an API that uses the current
+    /// locale without being told.
     static let localeReaders = ["Locale.current", "Locale.autoupdatingCurrent", "NSLocale.current", "Locale()",
-                                "currentLocale", "preferredLanguages", "preferredLocalizations", "AppleLanguages"]
+                                "currentLocale", "preferredLanguages", "preferredLocalizations", "AppleLanguages",
+                                "localizedCaseInsensitiveContains", "localizedStandardContains",
+                                "localizedStandardCompare", "localizedCompare", "localizedLowercase",
+                                "localizedUppercase", "localizedCapitalized", ".formatted("]
+
+    /// Files where a reader only shows a number or date in the phone's own format, which changes no capture result.
+    static let harmlessDisplayFormatting: [String: Set<String>] = [
+        "CameraView.swift": [".formatted("],
+        "TranslatedScreenView.swift": [".formatted("],
+        "ReportsListView.swift": [".formatted("],
+    ]
 
     static func readers(in source: String) -> [String] { localeReaders.filter { source.contains($0) } }
 
@@ -19,22 +30,12 @@ struct PhoneLocaleTests {
             #expect(Self.readers(in: "let x = \(reader)").contains(reader), "\(reader)")
         }
         #expect(Self.readers(in: "Locale(identifier: \"en\")").isEmpty)
+        #expect(Self.readers(in: "text.range(of: q, options: [.caseInsensitive])").isEmpty)
     }
 
     @Test func noSourceReadsThePhoneLocale() throws {
-        let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        var hits: [String] = []
-        for folder in ["App", "Keyboard", "Share", "Packages/LiteracyKit/Sources"] {
-            var scanned = 0
-            let files = try #require(FileManager.default.enumerator(at: repo.appending(path: folder),
-                                                                    includingPropertiesForKeys: nil))
-            for case let file as URL in files where file.pathExtension == "swift" {
-                scanned += 1
-                hits += Self.readers(in: try String(contentsOf: file, encoding: .utf8))
-                    .map { "\(file.lastPathComponent): \($0)" }
-            }
-            #expect(scanned > 0, "found sources in \(folder)")
+        let hits = try SourceScan.hits { name, source in
+            Self.readers(in: source).filter { !(Self.harmlessDisplayFormatting[name]?.contains($0) ?? false) }
         }
         #expect(hits.isEmpty, "\(hits)")
     }
