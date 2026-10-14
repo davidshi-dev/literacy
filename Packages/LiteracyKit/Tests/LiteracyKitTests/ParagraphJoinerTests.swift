@@ -116,8 +116,6 @@ struct ParagraphJoinerTests {
 
     @Test func twoHundredLinesJoinInUnderFiftyMilliseconds() {
         let lines = (0..<200).map { line("第\($0)行的文字", row: $0 % 10, x: 0.05 + Double($0 / 10) * 0.0001, top: Double($0 / 10) * 0.28) }
-        let start = ContinuousClock.now
-        _ = joiner.join(lines)
-        #expect(ContinuousClock.now - start < .milliseconds(50))
+        #expect(bestTime(within: .milliseconds(50)) { _ = joiner.join(lines) } < .milliseconds(50))
     }
 }

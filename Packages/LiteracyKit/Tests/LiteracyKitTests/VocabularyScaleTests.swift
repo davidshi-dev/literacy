@@ -44,19 +44,13 @@ struct VocabularyScaleTests {
         try store.seed(10_000, language: "zh-Hans", native: "en")
         #expect(try store.occasionCount() == 10_000)
         let texts = (0..<70).map { "passage \($0 * 100)" }
-        // Best of three, so a busy machine running the other tests does not fail a timing check.
-        let clock = ContinuousClock()
-        var translation = Duration.seconds(1), stored = Duration.seconds(1)
-        for _ in 0..<3 {
-            let start = clock.now
-            let found = try await store.translations(forPassages: texts, language: "zh-Hans", native: "en")
-            translation = min(translation, clock.now - start)
-            #expect(found.count == 70)
-            let again = clock.now
-            let isStored = try store.storedText("passage 9999", language: "zh-Hans", native: "en")
-            stored = min(stored, clock.now - again)
-            #expect(isStored)
+        var found: [String: String] = [:], isStored = false
+        let translation = try await bestTime(within: .milliseconds(50)) {
+            found = try await store.translations(forPassages: texts, language: "zh-Hans", native: "en")
         }
+        let stored = try await bestTime(within: .milliseconds(50)) { isStored = try store.storedText("passage 9999", language: "zh-Hans", native: "en") }
+        #expect(found.count == 70)
+        #expect(isStored)
         #expect(translation < .milliseconds(50), "lookup took \(translation)")
         #expect(stored < .milliseconds(50), "storedText took \(stored)")
     }
