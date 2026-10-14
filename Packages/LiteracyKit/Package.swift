@@ -51,7 +51,7 @@ let package = Package(
         ),
         .testTarget(
             name: "LiteracyKitTests",
-            dependencies: ["LiteracyKit", "LiteracyDictionary"],
+            dependencies: ["LiteracyKit", "LiteracyDictionary", "KeyboardCommon"],
             resources: [.copy("Fixtures")]
         ),
     ]

@@ -416,16 +416,49 @@ struct SearchSessionTests {
         #expect(session.lastCollection?.words ?? 0 > 0)
     }
 
-    @Test func aSentenceCollectsEveryWordInOneOccasion() async throws {
-        translator.answers["where is the train station"] = "火车站在哪里"
-        let session = session()
-        type("where is the train station", into: session)
+    /// A session whose collector is the real list (an in-memory store), as in the keyboard.
+    func sessionOverStore(_ store: VocabularyStore) -> SearchSession {
+        session(collector: StoreKeyboardCollector(store: store, language: language, native: "en"))
+    }
+
+    func insert(_ typed: String, into session: SearchSession) async throws {
+        type(typed, into: session)
         await session.pendingSuggestions?.value
         _ = session.choose(try #require(session.items.first))
         await session.pendingCollection?.value
-        #expect(collector.collected.count == 1)
-        #expect(collector.collected[0].translation == "where is the train station")
-        #expect(collector.collected[0].words.count >= 3)
+    }
+
+    @Test func aSentenceCollectsEachWordOnceAndOneExampleListsThem() async throws {
+        translator.answers["where is the train station"] = "火车站在哪里"
+        let store = try VocabularyStore.inMemory()
+        try await insert("where is the train station", into: sessionOverStore(store))
+
+        let entries = try store.entries(in: language, native: "en")
+        #expect(entries.count >= 3)
+        #expect(Set(entries.map(\.text)).count == entries.count, "one entry per word")
+        #expect(entries.allSatisfy { $0.sightingCount == 1 && $0.occasions.count == 1 })
+        #expect(try store.occasionCount() == 1)
+        let example = try #require(entries.first?.occasions.first)
+        #expect(Set(example.entries.map(\.text)) == Set(entries.map(\.text)), "the one example lists every word")
+        #expect(example.text == "火车站在哪里")
+        #expect(example.translation == "where is the train station")
+        #expect(example.origin == .keyboard)
+    }
+
+    @Test func theSameWordTwiceIsTwoSightingsOfOneEntryAndDeletingItRemovesBoth() async throws {
+        translator.answers["friend"] = "朋友"
+        let store = try VocabularyStore.inMemory()
+        let session = sessionOverStore(store)
+        try await insert("friend", into: session)
+        try await insert("friend", into: session)
+
+        let entry = try #require(try store.entry(for: "朋友", language: language.id, native: "en"))
+        #expect(try store.count() == 1)
+        #expect(entry.sightingCount == 2)
+        #expect(entry.occasions.count == 2)
+        try store.delete(entry)
+        #expect(try store.count() == 0)
+        #expect(try store.occasionCount() == 0, "both sightings go with the entry")
     }
 
     @Test func withNoListItInsertsDoesNotCollectAndSaysSoOncePerSession() async throws {
