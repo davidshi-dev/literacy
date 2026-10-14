@@ -1,7 +1,8 @@
-import { authenticateInstall } from "./auth";
+import { authenticateInstall, authenticateOwner } from "./auth";
 import { runScheduled } from "./cron";
 import { handleFile } from "./files";
 import { errorResponse } from "./http";
+import { getWordReport, listWordReports } from "./owner";
 import { handleReport } from "./reports";
 import { handleTelemetry } from "./telemetry";
 import type { InstallLimits } from "./limits";
@@ -26,8 +27,8 @@ interface Route {
   method: string;
   /** An exact path, or a prefix ending in `/` for a route with parts in it. */
   path: string;
-  /** False for a route whose link is its credential (the report images). */
-  install?: boolean;
+  /** Who may call it: an install (default), anyone holding the link (report images), or the owner. */
+  access?: "install" | "link" | "owner";
   handle(request: Request, env: Env, installID: string, ctx: ExecutionContext): Promise<Response>;
 }
 
@@ -46,9 +47,11 @@ const routes: Route[] = [
   {
     method: "GET",
     path: "/v1/files/",
-    install: false,
+    access: "link",
     handle: (request, env) => handleFile(request, env),
   },
+  { method: "GET", path: "/v1/word-reports", access: "owner", handle: (request, env) => listWordReports(request, env) },
+  { method: "GET", path: "/v1/word-reports/", access: "owner", handle: (request, env) => getWordReport(request, env) },
 ];
 
 export default {
@@ -60,7 +63,11 @@ export default {
         (r.path.endsWith("/") ? url.pathname.startsWith(r.path) : r.path === url.pathname),
     );
     if (!route) return errorResponse(404, "not found");
-    if (route.install === false) return route.handle(request, env, "", ctx);
+    if (route.access === "link") return route.handle(request, env, "", ctx);
+    if (route.access === "owner") {
+      if (!(await authenticateOwner(request, env.OWNER_KEY))) return errorResponse(401, "unauthorized");
+      return route.handle(request, env, "", ctx);
+    }
     const auth = await authenticateInstall(request, env.INSTALL_KEYS);
     if (auth instanceof Response) return auth;
     return route.handle(request, env, auth.installID, ctx);

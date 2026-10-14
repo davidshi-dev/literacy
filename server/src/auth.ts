@@ -23,6 +23,11 @@ function bearer(request: Request): string {
   return header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
 }
 
+/** True when the request carries `key` as its bearer token. An unset or empty key never matches. */
+export async function authenticateOwner(request: Request, ownerKey: string | undefined): Promise<boolean> {
+  return matches(bearer(request), ownerKey ? [ownerKey] : []);
+}
+
 /**
  * An install route needs a key from `INSTALL_KEYS` (comma-separated, so a new key can go in before the old one
  * comes out) and an `X-Install-ID` UUID. The key is checked first and the body is never read here. Returns the
