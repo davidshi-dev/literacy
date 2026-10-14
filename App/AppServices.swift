@@ -62,7 +62,7 @@ final class AppServices {
         self.telemetry = telemetry
         self.openStore = openStore
         let delivery = TelemetryDelivery(
-            stores: [.app, .group], server: InstallIdentity.main.server, installID: InstallIdentity.main.id,
+            stores: [.app, .group], feedback: .app, server: InstallIdentity.main.server, installID: InstallIdentity.main.id,
             appVersion: AppVersion.current, defaults: Self.deliveryDefaults
         ) { onReply in Self.deliveryTransport(onReply: onReply) }
         self.delivery = delivery
@@ -157,6 +157,16 @@ final class AppServices {
         #endif
     }
 
+    /// A report was saved, edited or deleted: send what is waiting now, off the main actor. An upload in flight for
+    /// `id` is cancelled first, so an edited report goes again with its new content.
+    func reportChanged(_ id: UUID? = nil) {
+        let delivery = delivery
+        Task.detached(priority: .utility) {
+            if let id { await delivery.requeue(id) }
+            await delivery.flush()
+        }
+    }
+
     /// Where the delivery keeps its daily count: the group's defaults, or the UI tests' own.
     private static var deliveryDefaults: UserDefaults {
         #if DEBUG
@@ -167,7 +177,7 @@ final class AppServices {
 
     /// The background session, or the UI tests' stand-in server.
     private static func deliveryTransport(
-        onReply: @escaping @Sendable ([TelemetryStore.Item], DeliveryReply) -> Void
+        onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void
     ) -> DeliveryTransport {
         #if DEBUG
         if let fake = UITestProfile.serverTransport(onReply: onReply) { return fake }

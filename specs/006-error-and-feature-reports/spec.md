@@ -53,7 +53,8 @@ saves; if a capture is showing, its views and its text go with the report.
 
 **Open:**
 - Built and seen on the phone; the simulator checks for the attachments and the form are not written.
-- The list shows "pulled", not "waiting" or "sent", until delivery is built.
+- The list's waiting, sent and failed states are built and one flow covers waiting then sent; failed and
+  Retry have no simulator check yet.
 - Filing time is unmeasured.
 
 ### Story 2: Reports carry their technical context (P2) · Partly met
@@ -100,8 +101,11 @@ the repository.
   the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
   return 404 from 30 days after its issue is closed, and a word report's do not.
 
-**Open:** the wired pull is built and seen on the phone. Sending, the sent state, the server's
-receipt and issue, the image retention, the daily limit and every target above are not built.
+**Open:** built and checked without the network: the phone's upload, sent and failed states, the Worker's
+storage, issue creation, retry, image links, retention and daily limit, and a simulator flow in which a
+report filed offline survives a force-quit and arrives once with its images deleted afterwards. Not done:
+the deployed Worker with its GitHub token, the 1-minute and 20-trial targets against it, live checks of
+the issue and its inline images, and removing the wired pull.
 
 ### Story 4: Reporting never slows the screen (P2) · Partly met
 

@@ -87,7 +87,7 @@ struct ReportView: View {
                     } header: {
                         Text("Attached")
                     } footer: {
-                        Text("These are always included and may show private content. They stay on this iPhone until the report is pulled to your Mac, then they're deleted.")
+                        Text("These are always included and may show private content. They stay on this iPhone until the report is sent, then they're deleted.")
                     }
                 }
                 Section {
@@ -121,6 +121,7 @@ struct ReportView: View {
         report.passages = draft.content?.passages
         do {
             try await FeedbackStore.app.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
+            AppServices.shared.reportChanged()
             dismiss()
         } catch {
             self.error = "Couldn't save: \(error.localizedDescription)"

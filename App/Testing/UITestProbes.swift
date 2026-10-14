@@ -11,9 +11,12 @@ import SwiftUI
 ///   over 100 ms". A background timer asks the main queue to answer every 10 ms; the longest wait for an answer is
 ///   the longest stall. The button `stall-reset` clears it just before the action being measured.
 /// - `engine-passages` (value `<n>`): how many passages the stand-in translator has been asked for since launch.
-/// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n>`): what the stand-in server
+/// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n> reports=<n> reportParts=<names>
+///   feedbackImages=<n>`): what the stand-in server
 ///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
-///   main thread. `han` counts recorded requests holding a Han character (captured text must never be sent).
+///   main thread. `han` counts recorded requests holding a Han character in telemetry (captured text must never be
+///   sent); `reports` counts recorded report requests, `reportParts` names their parts (the last one's), and
+///   `feedbackImages` counts report images still on the phone.
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
@@ -73,19 +76,31 @@ final class DeliveryProbe: @unchecked Sendable {
     static func scan() -> String {
         var ids: [String] = []
         var han = 0
+        var reports = 0
+        var reportParts: [String] = []
         let folder = URL.documentsDirectory.appending(path: "UITestServer")
         for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         where url.pathExtension == "json" {
             guard let data = try? Data(contentsOf: url) else { continue }
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let body = object["body"] as? [String: Any] else { continue }
+            if body["report"] != nil {
+                reports += 1
+                reportParts = (body["parts"] as? [String]) ?? []
+                continue
+            }
             if let text = String(data: data, encoding: .utf8),
                text.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { han += 1 }
-            if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let body = object["body"] as? [String: Any], let entries = body["entries"] as? [[String: Any]] {
+            if let entries = body["entries"] as? [[String: Any]] {
                 ids += entries.compactMap { $0["id"] as? String }
             }
         }
         let unsent = [TelemetryStore.app, TelemetryStore.group].reduce(0) { $0 + $1.unsent(limit: .max).count }
-        return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han)"
+        let images = ((try? FileManager.default.contentsOfDirectory(
+            at: URL.documentsDirectory.appending(path: "Feedback"), includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "png" }.count
+        return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han) "
+            + "reports=\(reports) reportParts=\(reportParts.sorted().joined(separator: ",")) feedbackImages=\(images)"
     }
 }
 

@@ -53,7 +53,7 @@ LiteracyKit code test-first.
 - [x] [Story 3] Failing tests in `DeliveryQueueTests`: `pending()` also yields one item per unsent report, after telemetry; its body is `multipart/form-data` with parts `report` (the JSON as stored), `original` and `translated` (only when present); `confirm` calls `markSent`; `requeue(report id)` cancels an in-flight upload for it (the fake transport records the cancel) and returns the new version on the next `pending()` (R1).
 - [x] [Story 3] Failing tests, then a rejected report: a reply of 400 or 413 marks it `failed` with the reply's `error` text, records one telemetry error entry, and `pending()` skips it until `retry(id)` or an edit; 401, 5xx and network errors leave it waiting. Deleting a report cancels its upload in flight.
 - [x] [Story 3] Implement them: `DeliveryQueue` takes the `FeedbackStore`; `DeliveryItem` gains the report kind; `Delivery/Multipart.swift` builds the body; `BackgroundTransport` posts reports to `/v1/reports` and implements `cancel(id)`.
-- [ ] [P] [Story 1] App: `ReportsListView` shows "Waiting", "Sent" or "Failed" with the server's reason and a Retry button (replacing "Pulled"); `ReportButton`'s note reads "These are always included and may show private content. They stay on this iPhone until the report is sent, then they're deleted."; saving or editing a report calls `DeliveryQueue.requeue` and `flush()` off the main actor; editing is offered while waiting or failed.
+- [x] [P] [Story 1] App: `ReportsListView` shows "Waiting", "Sent" or "Failed" with the server's reason and a Retry button (replacing "Pulled"); `ReportButton`'s note reads "These are always included and may show private content. They stay on this iPhone until the report is sent, then they're deleted."; saving or editing a report calls `DeliveryQueue.requeue` and `flush()` off the main actor; editing is offered while waiting or failed.
 
 *On the server*
 
@@ -81,8 +81,8 @@ LiteracyKit code test-first.
 
 *Delivery checks still to automate* (Stories 1 and 3)
 
-- [ ] Unit: `FeedbackStoreTests`/`DeliveryQueueTests` → a confirmed report keeps kind, description and date and loses images, passages and telemetry; a failed send changes nothing; unsent reports survive `maintain`; an old `pulled` report reads as sent; editing a waiting report re-enqueues it.
-- [ ] Server (Miniflare, stand-in GitHub): post a bug with both images → one issue: title, labels, body with telemetry, inline image links that serve the PNGs, passages collapsed, marker.
-- [ ] Server (Miniflare): post the same report twice; then a report whose first issue call succeeds but whose number is not saved, and run the cron → one issue each. Run 20 times for the no-duplicates target.
-- [ ] Server (Miniflare): stand-in GitHub down for the first call; run the cron → the phone got 200 at once; the issue appears on the cron run.
+- [x] Unit: `FeedbackStoreTests`/`DeliveryQueueTests` → a confirmed report keeps kind, description and date and loses images, passages and telemetry; a failed send changes nothing; unsent reports survive `maintain`; an old `pulled` report reads as sent; editing a waiting report re-enqueues it.
+- [x] Server (Miniflare, stand-in GitHub): post a bug with both images → one issue: title, labels, body with telemetry, inline image links that serve the PNGs, passages collapsed, marker.
+- [x] Server (Miniflare): post the same report twice; then a report whose first issue call succeeds but whose number is not saved, and run the cron → one issue each. Run 20 times for the no-duplicates target.
+- [x] Server (Miniflare): stand-in GitHub down for the first call; run the cron → the phone got 200 at once; the issue appears on the cron run.
 - [ ] Simulator: `-uitest-server offline`; file a bug from a drawn capture; force-quit; relaunch with `-uitest-server recording` → one upload with both images within 1 minute; the list shows Waiting, then Sent; no report images left in the container. Run 20 times for the none-lost target.

@@ -72,6 +72,7 @@ final class WordSheetModel {
             try await reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
                                     telemetry: await TelemetryWriter.app.recent(10),
                               passages: capture.reportContent().passages, translatedView: translatedView)
+            AppServices.shared.reportChanged()
             if let occasion {
                 capture.update(occasion, in: passage.id, text: report.correctedText, words: reporter.words(in: report))
             }

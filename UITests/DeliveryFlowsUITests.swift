@@ -6,15 +6,21 @@ import XCTest
 @MainActor
 final class DeliveryFlowsUITests: CaptureFlowTestCase {
     private struct Numbers {
-        var recorded = -1, unsent = -1, duplicates = -1, han = -1
+        var recorded = -1, unsent = -1, duplicates = -1, han = -1, reports = -1, feedbackImages = -1
+        var reportParts = ""
     }
 
     private func numbers(_ app: XCUIApplication) -> Numbers {
         let probe = app.descendants(matching: .any).matching(identifier: "delivery").firstMatch
         guard probe.waitForExistence(timeout: 10) else { return Numbers() }
         let parsed = Self.parse(probe.value as? String ?? "")
-        return Numbers(recorded: parsed["recorded"] ?? -1, unsent: parsed["unsent"] ?? -1,
-                       duplicates: parsed["duplicates"] ?? -1, han: parsed["han"] ?? -1)
+        var result = Numbers(recorded: parsed["recorded"] ?? -1, unsent: parsed["unsent"] ?? -1,
+                             duplicates: parsed["duplicates"] ?? -1, han: parsed["han"] ?? -1,
+                             reports: parsed["reports"] ?? -1, feedbackImages: parsed["feedbackImages"] ?? -1)
+        let text = probe.value as? String ?? ""
+        result.reportParts = text.components(separatedBy: " ").first { $0.hasPrefix("reportParts=") }
+            .map { String($0.dropFirst("reportParts=".count)) } ?? ""
+        return result
     }
 
     /// Waits at most `timeout` seconds for the probe to satisfy `done`; returns the last numbers read.
@@ -77,5 +83,34 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 5), "and Done goes back")
+    }
+
+    /// A report filed offline, from a drawn capture, stays on the phone with its images through a force-quit, then
+    /// goes out once with its JSON and both images, is shown as sent, and no image remains on the phone.
+    func test03_aReportFiledOfflineIsSentOnceAndItsImagesAreDeleted() throws {
+        let screen = try fixture(CaptureFixture.custom("reportdelivery", ["蓝牙键盘连接说明"]))
+        let offline = launch(capture: screen, extra: ["-uitest-server", "offline", "-uitest-probes"])
+        XCTAssertTrue(offline.buttons["EN: 蓝牙键盘连接说明"].waitForExistence(timeout: 30), "translated")
+        let before = wait(offline, timeout: 10) { $0.recorded >= 0 }
+
+        offline.buttons["Report"].firstMatch.tap()
+        let description = offline.textFields["Describe it"].firstMatch
+        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
+        description.tap()
+        description.typeText("Delivery flow report")
+        offline.buttons["Save"].tap()
+        let held = wait(offline, timeout: 15) { $0.feedbackImages >= 2 }
+        XCTAssertGreaterThanOrEqual(held.feedbackImages, 2, "both images are on the phone while it waits")
+        XCTAssertEqual(held.reports, before.reports, "offline, no report reached the server")
+        offline.terminate()
+
+        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes"])
+        let sent = wait(online, timeout: 60) { $0.reports >= before.reports + 1 && $0.feedbackImages == 0 }
+        XCTAssertEqual(sent.reports, before.reports + 1, "the report arrived exactly once")
+        XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")
+        XCTAssertEqual(sent.feedbackImages, 0, "no report image is left on the phone")
+
+        openMore(online, "Reports")
+        XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
 }

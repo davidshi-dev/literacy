@@ -149,7 +149,7 @@ wipe_data() {
     find "$dir" -name 'Vocabulary.store*' -delete 2>/dev/null || true
   done
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
-  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer"
+  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer" "$data/Documents/Feedback"
   return 0
 }
 
@@ -194,7 +194,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
