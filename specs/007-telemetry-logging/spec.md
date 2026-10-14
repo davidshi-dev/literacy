@@ -1,18 +1,19 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (1 of 5 stories met). On-device telemetry is implemented; its
-simulator checks are partly written. Delivery to the owner's server, the daily limits and the
-"what is sent" screen are approved, not built.
+**Status**: Draft · Partly met (0 of 7 stories met). Capture telemetry, delivery to the server and the
+"what is sent" screen are built on dedicated types; the general event library and feature-usage events are not.
 
-The app records what it did on every capture (timings, outcomes, stats, errors and their details)
-so problems can be diagnosed after the fact. Telemetry is sent on its own to the owner's server,
-where the owner queries it, and is held on the phone only until the server confirms receipt. A
-wired pull tool is the interim route.
+Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
+at the place it happens. Recorded events are kept on the phone until the server confirms them, then stored
+by a swappable backend where the owner queries them. The same mechanism records what a capture did, what
+failed, how long each step took and which features are used, so a new thing to measure is one declaration.
 
-**Decisions** (owner): a network connection is the normal case when sending, and being offline is
-a temporary gap to ride out, not a mode to design for. The owner's server receives telemetry and
-reports; the phone identifies itself with a per-install key, not an account. Every install sends
-telemetry, always on, with no consent step and no off switch; the app states what is sent.
+**Decisions** (owner): a network connection is the normal case when sending, and being offline is a
+temporary gap to ride out, not a mode to design for. The owner's server receives events; the phone
+identifies itself with a per-install key, not an account. Every install sends telemetry, always on, with
+no consent step and no off switch; the app states what is sent. The backend sits behind the server, never
+in the app, and is replaceable without an app release. Events are declared with typed fields, not
+free-form dictionaries.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -25,134 +26,149 @@ under **Open**.
 Every capture silently records stage timings, language pair and failures, so the owner spots
 patterns from the log without reproducing them.
 
-- An event is recorded for every capture: timestamp, language pair, passage count, and a result per
-  step (recognize, availability with the status the system reported, translate, crop, collect), each
-  with outcome (succeeded / partial / failed / skipped / cancelled), end time and units done out of
-  total. The overall outcome (succeeded / partial / noLearnableText / failed / cancelled /
+- One event is recorded for every capture: language pair, passage count, how it started, and a result per
+  step (recognize, re-read, availability with the status the system reported, engine, translate, crop,
+  collect), each with outcome (succeeded / partial / failed / skipped / cancelled), end time and units
+  done out of total. The overall outcome (succeeded / partial / noLearnableText / failed / cancelled /
   interrupted) is derived from the steps.
-- The event includes collection: crop and collect results, words collected and new.
+- The event includes collection: words collected and new.
 - A capture is saved as in progress at start and after each step; one left in progress is marked
-  `interrupted` on next launch. Closing the screen mid-capture is `cancelled`, not an error.
-- Recording never blocks, delays or fails a capture; its own failures are swallowed.
-- Until automatic delivery exists, a tool copies all telemetry off the phone over a wired connection
-  without foregrounding the app and prints a summary. The pulled output is structured: filterable by
-  stage, outcome and time.
-- Storage is capped by count per kind, oldest evicted first, while the app is open and idle, never
-  while recording.
-- Targets: a week's pull contains every capture and handled error with no gaps; a reported problem
-  can be diagnosed from the pull alone in under 5 minutes; no measurable latency is added to a
-  capture; storage never exceeds its cap.
+  `interrupted` on next launch and an event in progress is never sent. Closing the screen mid-capture is
+  `cancelled`, not an error.
+- Until automatic delivery is verified, a tool copies all telemetry off the phone over a wired connection
+  without foregrounding the app and prints a summary, filterable by stage, outcome and time.
+- Targets: every capture and handled error in a week appears with no gaps; a reported problem can be
+  diagnosed from the log alone in under 5 minutes; no measurable latency is added to a capture.
 
-**Open:** the event, collection data, in-progress marking and cap are met by unit tests; the pull
-tool and structured output are built, with their simulator checks not written. The no-latency, week
-and 5-minute targets are open.
+**Open:** built and unit-tested on a dedicated capture type, not yet on the event library. The pull tool's
+simulator checks, and the no-latency, week and 5-minute targets, are not written or measured.
 
 ### Story 2: Errors are never lost (P2) · Partly met
 
-Caught errors, impossible states and stages that never finish are written durably with what the app
-was doing.
+- An error event is recorded for every handled error or unexpected condition in the pipeline: the
+  operation or stage and a short message. Failing to save words or translations is an error event.
+- Events are durable: a crash right after one keeps it.
+- Events hold only counts, timings, ids, choices and short error strings, never images or captured text.
 
-- An error entry is recorded for every handled error or unexpected condition in the pipeline:
-  operation/stage and a short message. Failing to save words or translations is an error entry.
-- Telemetry is durable: a crash right after an event keeps it.
-- Telemetry holds only counts, timings, language ids and short error strings, with no images and no
-  full sentences of captured text.
-
-**Open:** the error entries, durability and no-text rule are met (the types cannot hold text; a
-simulator scan confirms no image or sentence is stored). The failing-to-save entry is built, its
-simulator check not written.
+**Open:** met by unit tests and a simulator scan on the capture types; the failing-to-save entry's
+simulator check is not written.
 
 ### Story 3: Judge whether a slow step earns its time (P2) · Partly met
 
-Each step's cost and what it changed are in the log, so the owner keeps, tightens or drops it from
-data.
-
-- Every step records its duration (not only its end time), and the event records when the
-  recognized passages were first shown, so a step off the critical path still shows what it cost.
-- For each passage the re-read considered, the event records, as numbers only: not attempted (with
-  the reason), unchanged, changed or kept-first because a guard refused it; the confidence before and
-  after; and the character counts before and after.
-- Reading the most recent events for a report reads only the newest files by file date, off the UI
-  thread, and never waits on pending writes on it. With 700 events stored, reading the 10 most recent
-  takes at most 50 ms and decodes at most 10 files.
+- Every step records its duration, and the capture event records when the recognized passages were
+  first shown and when the first translation was, so a step off the critical path still shows its cost.
+- For each passage the re-read considered, the event records, as numbers only: not attempted (with the
+  reason), unchanged, changed or kept-first; the confidence before and after; and the character counts
+  before and after.
 - **Debug mode** (More → Debug mode, off by default, every build) gates the on-screen timing line and
-  the translation benchmark in Setup; benchmark results go to telemetry.
+  the translation benchmark in Setup; benchmark results are recorded as events.
+- Targets: with 700 events stored, reading the 10 most recent takes at most 50 ms and never waits on
+  pending writes on the UI thread.
 
 **Open:** built and unit-tested; the simulator checks, including the debug-mode toggle and the 50 ms
 read, are not written or measured.
 
-### Story 4: Telemetry arrives without pulling (P1) · Not met
+### Story 4: Events arrive without pulling, in any backend (P1) · Partly met
 
-The owner reads captures and errors from a computer, with the phone untouched.
+The owner reads events from a computer with the phone untouched.
 
-- Recorded telemetry is sent to the owner's server automatically when the phone is online, in
-  batches.
-- When offline, unsent telemetry and reports stay on the phone, survive relaunch and force-quit, and
-  are retried when the connection returns and when the app opens.
-- Sending is idempotent: every telemetry entry and report has a stable id, and one sent twice arrives
-  once.
-- Unsent telemetry is never evicted; the storage cap counts and evicts only entries the server has
-  confirmed. A build with no server set up sends nothing and keeps the usual cap on all telemetry.
-- The server accepts a request only if it carries a valid install key; any other request is rejected
-  and nothing is stored.
-- Each install has a random id created on first launch and sent with everything; no account, name or
+- Recorded events are sent to the server automatically when the phone is online, in batches, with no more
+  than 1,000 per UTC day; the server enforces the same 1,000 per install and refuses the rest, which the
+  phone holds for the next day.
+- When offline, unsent events stay on the phone, survive relaunch and force-quit, and are retried when
+  the connection returns and when the app opens; unsent events are never evicted.
+- Sending is idempotent: every event has a stable id, and one sent twice arrives once.
+- A build with no server set up sends nothing and keeps the usual cap on all stored events.
+- The server accepts a request only with a valid install key; any other request is rejected and
+  nothing is stored.
+- Each install has a random id created on first launch and sent with every event; no account, name or
   device identifier is sent.
-- The owner can list telemetry events and errors from a computer, filtered by time, install, stage
-  and outcome, without touching the phone.
-- The server deletes telemetry 90 days after receipt.
-- The phone sends at most 1,000 telemetry entries per UTC day and holds the rest for the next day;
-  the server enforces the same 1,000 per install as a backstop.
-- Targets: online, telemetry is queryable on the server within 1 minute of recording, over 20
-  trials; telemetry recorded offline arrives within 1 minute of the connection returning, with none
-  lost in 20 trials that include a force-quit; no duplicate entries across 20 sends whose
-  confirmation was dropped; 5 of 5 requests without a valid install key are rejected and store
-  nothing; the phone sends no more than 1,000 entries in a UTC day, however many are recorded, and a
-  server that is sent a 1,001st that day refuses it and keeps the first 1,000.
+- The server hands each accepted event to one storage backend through one interface; replacing the
+  backend changes no app code and no event declaration.
+- The owner can list events, filtered by event name, field value, install and time, without touching the
+  phone, and the server deletes events 90 days after receipt.
+- Targets: online, an event is queryable within 1 minute of recording, over 20 trials; events recorded
+  offline arrive within 1 minute of the connection returning with none lost in 20 trials that include a
+  force-quit; no duplicates across 20 sends whose confirmation was dropped; 5 of 5 requests without a valid
+  key are rejected and store nothing; the phone sends no more than 1,000 events in a UTC day.
 
-**Open:** the phone side and the Worker are built and their unit, Worker and simulator checks pass. Not done:
-the deployed Worker with Grafana (the owner's one-time setup), the 1-minute and 20-trial targets against it, the
-install id and 90-day retention checked live, and removing the wired pull.
+**Open:** the phone side, the Worker and the first backend are built; their unit, Worker and simulator checks
+pass. Not done: the live 1-minute and 20-trial targets, the 90-day retention checked live, a second
+backend proving the interface, and removing the wired pull.
 
-### Story 5: See what is sent (P2) · Met
+### Story 5: See what is sent (P2) · Partly met
 
-- A screen reachable in one tap from More says in plain words what telemetry sends (counts,
-  timings, language ids, how the capture started, short error strings, the install id and app
-  version), that it is always
-  on, and that a report sends the capture showing when it is filed.
-- Targets: every field the app sends is named on the screen (checked against the fields the app
-  sends); the screen is readable at large Dynamic Type and every control has a VoiceOver label.
+- A screen reachable in one tap from More says in plain words what events send (their names, values,
+  the install id and app version), that telemetry is always on, and that a report sends the capture
+  showing when it is filed.
+- The screen is built from the event declarations, so a new event or field appears on it with no other
+  change.
+- Targets: every declared event and field is named on the screen; the screen is readable at large
+  Dynamic Type and every control has a VoiceOver label.
+
+**Open:** the screen and its field check pass on the capture types; building it from declarations needs
+the event library.
+
+### Story 6: Record any event with named values (P1) · Not met
+
+The developer defines what to measure in one place and records it where it happens.
+
+- An event is declared once: a name and a list of named fields, each a number, a flag, a choice (one of a
+  declared list) or an id (at most 64 characters, a language or entry id). There is no free-text type;
+  an error's message, cut at 200 characters, is the one text value.
+- Recording is one call that names the event and gives its values; the time, install id and app version
+  are added automatically.
+- An event with a field its declaration lacks, a value of the wrong type or a choice not in its list is
+  dropped whole, and an error event names the declaration and field.
+- Recording never blocks, delays or fails the caller; its own failures are swallowed.
+- Targets: recording one event adds under 1 ms on the calling thread; an event with an undeclared field or
+  an over-long id is dropped in 100% of 100 trials.
+
+### Story 7: Know which features are used (P2) · Not met
+
+The owner sees how often each action happens, per install and over time, with no content.
+
+- Word sheet and speech: a word sheet opened, a word or passage spoken (word or passage), a passage
+  merged, a passage split, a rejected passage accepted.
+- To Learn list: a search run (with the result count), a filter applied (the familiarity), an entry
+  opened, an entry deleted, a triage action taken (which one).
+- Keyboard and settings: a keyboard session (suggestions shown and used), a language changed (the
+  language ids), setup completed, debug mode toggled (on or off), a report filed (its kind).
+- Each carries only counts, choices, flags and ids, never a word, a passage or typed text.
+- Targets: each listed action, performed once in a simulator flow, produces exactly one event of that
+  name (yes/no).
 
 ## Edge Cases
 
-- Log grows between pulls or sends → capped; oldest sent entries dropped first.
 - Pull during a write → consistent snapshot; never corrupts or blocks the log.
-- Telemetry write fails → the app carries on normally.
 - No events yet → the tool says "no telemetry yet".
-- Server unreachable for a long time → all unsent telemetry stays on the phone until sent.
-- A batch the server rejects as malformed → set aside on the phone, recorded as an error entry, and
+- A batch the server rejects as malformed → set aside on the phone, recorded as an error event, and
   never resent.
 - The phone's clock is wrong → the server orders by its receipt time.
 - The install key is replaced in a new build → older builds are rejected until updated.
-- An install is over its daily limit → nothing is lost; the phone holds the rest until the next UTC day.
+- A backend is replaced → events already stored stay where they are; new ones go to the new backend.
 
 ## Key Entities
 
-- **Telemetry event**: one capture: timestamp, pair, per-step results, passage count, outcome.
-- **Telemetry error entry**: timestamp, operation/stage, short message.
-- **Telemetry snapshot**: the most recent events and errors as one-line summaries, for anything
-  that wants to attach them.
+- **Event declaration**: a name and its typed fields; the single source for recording, delivery
+  validation and the "what is sent" screen.
+- **Event**: one recording of a declared event: its values, time, install id, app version and a stable id.
+- **Install id**: a random id created on first launch; identifies an install, not a person.
+- **Backend**: where the server stores accepted events and answers the owner's queries.
 
 ## Assumptions
 
-- Every install sends telemetry, the owner's and everyone else's. There is no account and no
-  consent step; Story 5 says what is sent.
-- Until delivery is built, the wired pull is the only route; the pull tools are removed once it is.
-- Telemetry is a separate store from bug reports because it is written automatically.
+- Every install sends telemetry, the owner's and everyone else's. There is no account and no consent
+  step; Story 5 says what is sent.
+- Until delivery is verified, the wired pull is the only route; the pull tools are removed once it is.
+- The capture and error events of Stories 1 and 2 are declarations of the library once it exists; their
+  stored form and delivery are the library's.
 
 ## Platform Notes (iOS)
 
 - Pull tool: `tools/pull_telemetry.sh` over USB via `xcrun devicectl`.
-- "Availability" is the Translation framework's language-pack status.
-- The server is a Cloudflare Worker with R2 storage and Analytics Engine, queried from Grafana. The
-  install key is a build setting; the install id is created on first launch. Upload uses a
-  background-capable session so items send when the app is not open.
+- The server is a Cloudflare Worker with R2 storage; the first backend is Analytics Engine, whose 20 text and
+  20 number columns are filled from declared fields in declaration order. ClickHouse (columns) and
+  InfluxDB (choices and ids as tags, numbers and flags as fields) are the intended second backends. The
+  install key is a build setting. Upload uses a background-capable session so events send when the app is
+  not open.

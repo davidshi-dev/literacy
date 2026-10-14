@@ -88,3 +88,19 @@ reports on top. LiteracyKit code test-first.
 - [ ] Simulator: `-uitest-server offline`, capture 5 drawn screens, force-quit, relaunch with `-uitest-server recording` → all 5 events reach the recording within 1 minute, once each, with the install id and no Han characters. Run it 20 times for the none-lost target.
 - [ ] Mac, after the first deploy: `curl` a batch to the live Worker, then query it in Grafana by install, stage and outcome → queryable within 1 minute; a resend does not double it.
 - [ ] Mac: read the `literacy-r2` lifecycle rule → `telemetry/` deleted after 90 days.
+
+## Event library (Stories 6 and 7, and the library parts of Stories 1, 2, 4 and 5)
+
+Not started. The capture, error and benchmark types stay until the library carries them; then they become
+declarations and their stored form, delivery and screen are the library's (delete the dedicated types and
+their copies of the same rules when that lands).
+
+- [ ] [Story 6] Failing tests in `LiteracyKitTests`: a declared event records with its values, the time, install id and app version added; an undeclared field, a wrong type, a choice outside its list or an id over 64 characters drops the whole event and records one error event naming the declaration and field; there is no free-text field type; recording off the main thread adds under 1 ms on the caller.
+- [ ] [Story 6] Implement `Events/EventDeclaration`, `Events/EventValue` and `Events/EventRecorder` in LiteracyKit, storing through the existing `TelemetryStore` folders so durability, caps, the sent/rejected folders and delivery are unchanged.
+- [ ] [Story 4] Failing Worker tests, then a `Backend` interface in `server/src/backend.ts` with the Analytics Engine adapter behind it: `telemetry.ts` stores the raw event in R2 and hands each new event to the backend; a fake backend in the tests proves a replacement changes no route code.
+- [ ] [Story 4] Query by event name, field value, install and time: extend `tools/telemetry.py` with `--event`, `--where field=value`, `--install`, `--days`; a test with a fixture response checks the SQL it builds.
+- [ ] [Story 5] Build `TelemetryDisclosure` from the declarations; the existing test checks every declared field is named, and a new declaration with no other change appears on the screen.
+- [ ] [Stories 1, 2, 3] Move capture, error and benchmark events onto declarations; keep their JSON shape so stored and delivered events still decode; delete the dedicated types and the duplicate disclosure list.
+- [ ] [Story 7] Declare the usage events listed in the spec and record each at its action; a simulator flow performs each action once and reads the recording stand-in: exactly one event of that name.
+- [ ] [Story 4] A second backend adapter (ClickHouse or InfluxDB, when chosen) with its own Worker test, to prove the interface; write it only when one is chosen.
+
