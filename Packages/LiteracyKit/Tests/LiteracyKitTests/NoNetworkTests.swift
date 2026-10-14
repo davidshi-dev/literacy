@@ -14,23 +14,11 @@ struct NoNetworkTests {
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]
 
     @Test func noSourceOpensAConnectionOrSharesAnImage() throws {
-        let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        var hits: [String] = []
-        for folder in ["App", "Keyboard", "Share", "Packages/LiteracyKit/Sources"] {
-            let root = repo.appending(path: folder)
-            var scanned = 0
-            let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-            for case let file as URL in files where file.pathExtension == "swift" {
-                scanned += 1
-                // The system's delegate method that wakes the app for a finished background upload is not a connection.
-                let source = try String(contentsOf: file, encoding: .utf8)
-                    .replacingOccurrences(of: "handleEventsForBackgroundURLSession", with: "")
-                let allowed = file.lastPathComponent == Self.deliveryTransport ? Self.allowedInDeliveryTransport : []
-                hits += Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
-                    .map { "\(file.lastPathComponent): \($0)" }
-            }
-            #expect(scanned > 0, "found sources in \(folder)")
+        let hits = try SourceScan.hits { name, text in
+            // The system's delegate method that wakes the app for a finished background upload is not a connection.
+            let source = text.replacingOccurrences(of: "handleEventsForBackgroundURLSession", with: "")
+            let allowed = name == Self.deliveryTransport ? Self.allowedInDeliveryTransport : []
+            return Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
         }
         #expect(hits.isEmpty, "\(hits)")
     }
