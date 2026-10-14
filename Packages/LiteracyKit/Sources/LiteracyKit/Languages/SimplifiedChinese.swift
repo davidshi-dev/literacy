@@ -62,7 +62,7 @@ public struct SimplifiedChinese: LearningLanguage {
         return text.contains(query)
             || readings.contains { reading in
                 (!plain.isEmpty && reading.pinyinPlain.contains(plain))
-                    || reading.definitions.contains { $0.localizedCaseInsensitiveContains(query) }
+                    || reading.definitions.contains { $0.range(of: query, options: [.caseInsensitive]) != nil }
             }
     }
 }

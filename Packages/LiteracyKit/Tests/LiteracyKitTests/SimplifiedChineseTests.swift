@@ -69,6 +69,7 @@ struct SimplifiedChineseTests {
         #expect(chinese.matches(query: "天", text: "天气", readings: readings))
         #expect(chinese.matches(query: "tiān qi", text: "天气", readings: readings))
         #expect(chinese.matches(query: "WEATHER", text: "天气", readings: readings))
+        #expect(chinese.matches(query: "wEaTh", text: "天气", readings: readings))
         #expect(!chinese.matches(query: "rain", text: "天气", readings: readings))
     }
 
