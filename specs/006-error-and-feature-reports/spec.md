@@ -21,8 +21,10 @@ project's private repository, created by the owner's server so the app never hol
 credential, with its images shown inline from the owner's server through unguessable links and
 never committed to the repository; a bug or feature report's images are deleted from the server 30
 days after the issue is closed, a word report's are kept.
-Reports come from every install. What the user voluntarily submits is exempt from keeping captured
-content on-device.
+Reports come from every install, and nobody can remove an attachment: the form lists what goes and
+filing is voluntary. A reporter gives no contact details and hears nothing back; the app never learns
+what became of a report. What the user voluntarily submits is exempt from keeping captured content
+on-device.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -73,7 +75,7 @@ the repository.
 - Unsent reports are never evicted to make room. After confirmed receipt, a report's images, capture
   text and telemetry are removed from the phone; its kind, description and date stay, marked sent.
 - A report the server rejects is marked failed in the list with the server's reason, recorded as a
-  telemetry error, and not sent again until the owner retries or edits it.
+  telemetry error, and not sent again until the user retries or edits it.
 - The server confirms a report once it holds it durably, then opens its issue within 5 minutes,
   retrying until it succeeds; a retry never opens a second issue.
 - Each report becomes exactly one issue in the project's private repository, titled from its kind
@@ -131,6 +133,8 @@ receipt and issue, the image retention, the daily limit and every target above a
 - Every install can file reports, the owner's and everyone else's. There is no account; the form's
   list of attachments is the disclosure, and telemetry's "what is sent" screen repeats it.
 - The repository is private, and its issue list is where reports are triaged.
+- A report carries no contact details, and the list never shows an issue's state beyond waiting, sent or
+  failed.
 - A report's text and metadata stay on the server with its issue; only its images expire.
 - Until delivery is built, the wired pull is the only route; the pull tool is removed once it is.
 - A build with no server set up sends nothing: reports stay on the phone, waiting.
