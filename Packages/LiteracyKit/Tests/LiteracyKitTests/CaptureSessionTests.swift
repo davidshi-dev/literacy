@@ -77,7 +77,9 @@ struct CaptureSessionTests {
         await capture.collection()
 
         let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
-        #expect(seen.origin == .viewing)
+        #expect(seen.origin == .viewing && seen.origin.title == "Viewing")
+        #expect(seen.text == "天气很好" && seen.reading == "p-天气 p-很 p-好")
+        #expect(seen.translation == "EN:天气很好" && seen.cropJPEG != nil)
     }
 
     func textSession(_ text: String, translator: FakeTranslator = FakeTranslator(status: .installed)) -> CaptureSession {

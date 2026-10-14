@@ -56,11 +56,9 @@ struct ShareView: View {
 
     /// What was skipped or declined, until dismissed.
     @ViewBuilder private var note: some View {
-        if let batch, noteVisible, batch.skipped > 0 || !batch.declined.isEmpty {
-            let lines = (batch.skipped > 0 ? ["Read the first \(ShareIntake.pictureLimit); skipped \(batch.skipped)."] : [])
-                + batch.declined
+        if let batch, noteVisible, let notice = batch.notice {
             Button { noteVisible = false } label: {
-                Text(lines.joined(separator: " ")).font(.footnote).multilineTextAlignment(.leading)
+                Text(notice).font(.footnote).multilineTextAlignment(.leading)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.regularMaterial, in: .rect(cornerRadius: 12))
             }

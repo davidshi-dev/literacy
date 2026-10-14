@@ -49,7 +49,8 @@ under **Open**.
 
 **Open:**
 - Met by simulator flow or unit test: the bottom bar, the photo/shutter button, the camera and
-  upright recognition. Collection under the capture rules is unit-tested for the viewing origin.
+  upright recognition. Collection under the capture rules is unit-tested for the viewing origin: a
+  photographed page keeps passage text, reading, translation and crop, and its sightings show "Viewing".
 - Built, simulator checks not written: the translated view over the photo, close behaviour, the
   3-2-1 countdown trigger, zoom and focus, setup's camera text (the sharing text is not checked yet),
   "Viewing" labels, and the 2-tap target.
@@ -70,9 +71,11 @@ under **Open**.
 - A shared link is read as the page text the sharing app supplies; the app never loads the link itself.
 - 100% of a shared text's recognized dictionary words are collected with no further taps.
 
-**Open:** the intake rules (limits, declines, PDF pages, text, links) are met by unit tests; the
-share extension working end to end in the share sheet is built, with its simulator checks not
-written.
+**Open:** the intake rules are met by unit tests: 12 images page the first 10 and the notice says 2
+were skipped; a page's text is translated while a bare link is declined with a message and not
+loaded; an unsupported item is declined while the image beside it is still read; PDF pages and text
+are covered too. The share extension working end to end in the share sheet is built, with its
+simulator checks not written.
 
 ### Story 3: Photos and shares stay private (P1) · Partly met
 
@@ -83,8 +86,9 @@ written.
 - A captured or shared image, PDF, text or link never leaves the device.
 
 **Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit) and
-the stored-image scan covers the app and group containers; the discard-on-leaving and
-never-modifies behaviours are built, with their simulator checks not written.
+a stored-image scan of the app and group containers exists, but no flow loads a photo or a share
+for it to scan yet; the discard-on-leaving and never-modifies behaviours are built, with their
+simulator checks not written.
 
 ## Edge Cases
 

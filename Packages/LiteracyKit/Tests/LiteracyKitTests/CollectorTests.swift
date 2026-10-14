@@ -32,6 +32,16 @@ struct CollectorTests {
         #expect(occasions.allSatisfy { $0.origin == .viewing })
     }
 
+    /// A photographed page keeps passage text, reading and crop, and its sightings show as Viewing.
+    @Test func aPhotographedPageKeepsTextReadingAndCropAsViewing() async throws {
+        let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
+        let occasion = try #require(await Collector.collect([passage], in: image, language: chinese, origin: .viewing)
+            .flatMap(\.occasions).first)
+        #expect(occasion.text == "天气很好" && occasion.reading == "p-天气 p-很 p-好")
+        #expect(occasion.cropJPEG != nil)
+        #expect(occasion.origin.title == "Viewing")
+    }
+
     /// A paragraph is one sighting per sentence, each holding its sentence, its words and
     /// reading, and the paragraph's crop; a one-sentence passage keeps its own id.
     @Test func makesOneOccasionPerSentenceSharingTheParagraphCrop() async throws {

@@ -57,6 +57,13 @@ struct ShareIntakeTests {
         let image = try png()
         let batch = ShareIntake.make(Array(repeating: .image(image), count: 12))
         #expect(batch.count == 10 && batch.skipped == 2)
+        #expect(batch.notice == "Read the first 10; skipped 2.")
+    }
+
+    @Test func theNoticeHoldsBothTheSkippedPicturesAndTheDeclinedItem() throws {
+        let image = try png()
+        let batch = ShareIntake.make(Array(repeating: .image(image), count: 12) + [.unsupported])
+        #expect(batch.notice == "Read the first 10; skipped 2. \(ShareIntake.unsupported)")
     }
 
     @Test func theLimitCountsPdfPagesAcrossTheWholeShare() throws {
@@ -68,6 +75,8 @@ struct ShareIntakeTests {
         let batch = ShareIntake.make([.unsupported, .image(try png()), .unsupported])
         #expect(batch.count == 1)
         #expect(batch.declined.count == 1)   // the same message is said once
+        #expect(batch.notice == ShareIntake.unsupported)
+        guard case .image = batch.source(at: 0) else { Issue.record("the image is still read"); return }
     }
 
     @Test func aLinkWithNoPageTextIsDeclinedAndNeverLoaded() {
@@ -76,6 +85,15 @@ struct ShareIntakeTests {
         #expect(batch.count == 0)
         #expect(batch.declined.count == 1)
         #expect(batch.declined[0].contains("link"))
+        #expect(batch.notice == ShareIntake.cantReadLink)
+    }
+
+    @Test func aPageUrlsTextIsTranslatedAndABareLinkInTheSameShareIsDeclined() {
+        let url = URL(string: "https://example.com")!
+        let batch = ShareIntake.make([.link(url, pageText: "天气很好"), .link(url, pageText: nil)])
+        #expect(batch.count == 1)
+        guard case .text("天气很好") = batch.source(at: 0) else { Issue.record("page text"); return }
+        #expect(batch.declined == [ShareIntake.cantReadLink])
     }
 
     @Test func aPdfThatCannotBeReadIsDeclined() {
