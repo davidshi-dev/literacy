@@ -1,9 +1,9 @@
 # Spec 010: Speak Words
 
-**Status**: Implemented · Partly met (0 of 3 stories met). The speak controls are built and the owner heard
-words, passages and sentences on the phone. Speaking and stopping from the list and the no-voice state
-pass as simulator checks; the other controls, the timing and the language have no check yet, and
-stopping on an interruption is neither built nor checked.
+**Status**: Implemented · Partly met (2 of 3 stories met). Every speak control, the timing, stopping on
+leaving and on an interruption, and the voice lookups pass as unit tests or simulator checks. The no-voice
+notice is checked on the list and the practice card only, and the voice's pace has no check. The owner
+heard words, passages and sentences on the phone; the phone timing is unmeasured.
 **Depends on**: screenshot capture (translated view, word sheet, To Learn list and detail) and
 language selection (the learning language).
 
@@ -22,7 +22,7 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: Hear a word (P1) · Partly met
+### Story 1: Hear a word (P1) · Met
 
 - Each word row in the word sheet has a speak control that speaks that word.
 - Each To Learn list row has a speak control that speaks that word without opening the detail.
@@ -32,10 +32,9 @@ under **Open**.
   - From the list, hearing a word takes 1 tap.
   - Speech is asked for within 0.5 s of the tap.
 
-**Open:** speaking from a list row passes as a simulator check, without the 0.5 s asserted. The word
-sheet, detail and sentence controls have no simulator check. The 0.5 s is unmeasured on the phone.
+**Open:** the 0.5 s is checked against the stand-in synthesizer in the simulator and is unmeasured on the phone.
 
-### Story 2: Hear a passage on the translated view (P1) · Partly met
+### Story 2: Hear a passage on the translated view (P1) · Met
 
 - A passage's sheet has a speak control that speaks the passage's original text.
 - Starting speech while other speech is playing stops the earlier one.
@@ -45,9 +44,7 @@ sheet, detail and sentence controls have no simulator check. The 0.5 s is unmeas
 - Targets:
   - On the translated view, a word or passage is heard within 2 taps of the passage.
 
-**Open:** stopping with a second tap passes as a simulator check on the list, and replacing one speech
-with another is unit-tested. The passage control, the 2 taps, and stopping on closing the sheet or going
-back have no simulator check. Stopping on an interruption is not built and has no check.
+**Open:** nothing is open in the simulator. How a call or alarm interrupts speech on the phone is unchecked.
 
 ### Story 3: Speech follows the language and the phone (P2) · Partly met
 
@@ -63,9 +60,9 @@ back have no simulator check. Stopping on an interruption is not built and has n
   - With no voice installed, 0 controls start speech and every screen with a speak control says why.
   - Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none.
 
-**Open:** the no-voice state passes as a simulator check on the list. The once-per-language lookup and
-the recheck after a voice is installed are unit-tested; the scrolling check on a 100-row list is not
-written. The language under a different phone language has no check.
+**Open:** the no-voice notice and disabled controls are checked on the list and the practice card, not on
+the word sheet or the word detail. The voice's normal pace has no check. That speech opens no connection
+is covered by the no-network source scan; working offline and in airplane mode is a phone note.
 
 ## Edge Cases
 

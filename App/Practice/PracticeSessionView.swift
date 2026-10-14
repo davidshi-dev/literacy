@@ -50,6 +50,7 @@ struct PracticeSessionView: View {
             }
         }
         .navigationBarBackButtonHidden()
+        .onDisappear { services.speaker.stop() }
     }
 
     private var undoBar: some View {
@@ -133,6 +134,7 @@ private struct CardScreen: View {
                     .accessibilityIdentifier("practice-word")
                 SpeakButton(services: services, text: card.word.text, id: "practice:\(card.word.text)")
             }
+            NoVoiceNotice(services: services)
             ForEach(card.readings, id: \.self) { reading in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(reading.pronunciation).font(.headline)

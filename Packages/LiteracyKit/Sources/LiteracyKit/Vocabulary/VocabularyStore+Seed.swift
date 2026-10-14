@@ -9,9 +9,10 @@ extension VocabularyStore {
     /// `replacing`, the whole list (and its practice answers) is cleared first so a flow starts from the same words.
     public func seed(_ count: Int, language: String, native: String, replacing: Bool = false) throws {
         if replacing {
-            try context.delete(model: PracticeAnswer.self)
-            try context.delete(model: VocabEntry.self)
-            try context.delete(model: Occasion.self)
+            // Each object on its own: a batch delete of words is refused while sightings still link to them.
+            try context.fetch(FetchDescriptor<PracticeAnswer>()).forEach(context.delete)
+            try context.fetch(FetchDescriptor<VocabEntry>()).forEach(context.delete)
+            try context.fetch(FetchDescriptor<Occasion>()).forEach(context.delete)
             try context.save()
         }
         guard try entry(for: "测试0", language: language, native: native) == nil else { return }

@@ -209,4 +209,55 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["Next due"].waitForExistence(timeout: 5), "the detail shows when the word is next due")
         XCTAssertTrue(app.staticTexts["Read the word where you met it"].exists, "and the answer given")
     }
+
+    /// 010 stories 2 and 3: the card's speaker asks for the word, and leaving practice stops it.
+    func test10_leavingPracticeWhileTheWordSpeaksStopsIt() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES", "-uitest-probes"])
+        openPractice(app)
+        start(app)
+        app.buttons["practice-reveal"].tap()
+        let speak = app.buttons["Speak"].firstMatch
+        XCTAssertTrue(speak.waitForExistence(timeout: 5), "the revealed card has a speaker")
+        speak.tap()
+        let asked = speechRequests(app, waitingFor: 1)
+        XCTAssertEqual(asked.count, 1)
+        XCTAssertTrue(asked.first?.hasPrefix("zh-CN:测试") == true, "the card's word is asked for in its voice: \(asked)")
+        XCTAssertTrue(speechActive(app, is: true), "it is speaking")
+        app.buttons["practice-leave"].tap()
+        XCTAssertTrue(app.buttons["practice-button"].waitForExistence(timeout: 10), "practice is left")
+        XCTAssertTrue(speechActive(app, is: false, timeout: 3), "leaving practice stopped the speech")
+    }
+
+    /// 010 story 3: with no voice installed the card's speaker is off and the card says why.
+    func test11_withNoVoiceTheCardSaysWhyItsSpeakerIsOff() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, voice: "absent", extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        start(app)
+        app.buttons["practice-reveal"].tap()
+        let speak = app.buttons["Speak"].firstMatch
+        XCTAssertTrue(speak.waitForExistence(timeout: 5), "the revealed card has a speaker")
+        XCTAssertFalse(speak.isEnabled, "it is disabled")
+        // The list under practice has the same notice: the card's own is the one on screen, beside the speaker.
+        let notice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'voice is installed'")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 3) && notice.isHittable, "and the card says why")
+    }
+
+    /// 010 story 3 (here because it replaces the
+    /// whole list, which the capture flows share): a 100-row list looks up the voice at most once, scrolling none.
+    func test12_aHundredRowListLooksUpTheVoiceAtMostOnce() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "100", "-uitest-reseed", "YES"])
+        XCTAssertTrue(waitForCount(app, 100), "the seeded list is showing")
+        XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 10), "its rows are drawn")
+        let drawn = voiceLookups(app)
+        XCTAssertLessThanOrEqual(drawn, 1, "at most one voice lookup after the list draws")
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertEqual(voiceLookups(app), drawn, "scrolling made none")
+        let speak = app.buttons["Speak"].firstMatch
+        XCTAssertTrue(speak.waitForExistence(timeout: 5))
+        speak.tap()
+        XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
+    }
 }

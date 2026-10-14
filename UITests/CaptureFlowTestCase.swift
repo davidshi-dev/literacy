@@ -142,6 +142,55 @@ class CaptureFlowTestCase: XCTestCase {
         return Int(probe.value as? String ?? "") ?? -1
     }
 
+    // MARK: speech probes (`-uitest-probes`)
+
+    private func probe(_ app: XCUIApplication, _ id: String) -> String {
+        let element = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "the \(id) probe is on screen")
+        return element.value as? String ?? ""
+    }
+
+    /// What the UI tests' synthesizer was asked to say since launch, as "language:text".
+    func speechRequests(_ app: XCUIApplication) -> [String] {
+        let value = probe(app, "speech-requests")
+        return value == "-" ? [] : value.components(separatedBy: "|")
+    }
+
+    /// The requests once there are `count`, or whatever there is after `timeout`.
+    func speechRequests(_ app: XCUIApplication, waitingFor count: Int, timeout: TimeInterval = 5) -> [String] {
+        let deadline = Date().addingTimeInterval(timeout)
+        var asked = speechRequests(app)
+        while asked.count < count, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            asked = speechRequests(app)
+        }
+        return asked
+    }
+
+    /// `ProcessInfo.systemUptime` when the latest request was made: the same clock as the test's.
+    func lastSpeechRequestUptime(_ app: XCUIApplication) -> TimeInterval { TimeInterval(probe(app, "speech-asked-at")) ?? 0 }
+
+    func voiceLookups(_ app: XCUIApplication) -> Int { Int(probe(app, "voice-lookups")) ?? -1 }
+
+    /// Whether the synthesizer is speaking now, once it has settled: for up to `timeout` seconds it is asked again
+    /// until it says `expected`.
+    func speechActive(_ app: XCUIApplication, is expected: Bool, timeout: TimeInterval = 3) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if (probe(app, "speech-active") == "1") == expected { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
+    }
+
+    /// The speak control on the same row as `text` (a speaker is drawn beside the text it reads).
+    func speaker(_ app: XCUIApplication, beside text: XCUIElement) throws -> XCUIElement {
+        let band = text.frame
+        let controls = app.buttons.matching(NSPredicate(format: "label == 'Speak' OR label == 'Stop speaking'"))
+        return try XCTUnwrap(controls.allElementsBoundByIndex.first { $0.frame.midY >= band.minY && $0.frame.midY <= band.maxY },
+                             "a speak control beside \(text.label)")
+    }
+
     func fixture(_ screen: CaptureFixture) throws -> String { try screen.write() }
 }
 
@@ -169,7 +218,7 @@ struct CaptureFixture {
 
     /// Four random Chinese numerals, new for each test run: a passage ending in them has never been stored, so a
     /// capture of it is translated by the engine whatever earlier runs left in the list.
-    private static let runMark = String((0..<4).map { _ in Array("零一二三四五六七八九").randomElement()! })
+    static let runMark = String((0..<4).map { _ in Array("零一二三四五六七八九").randomElement()! })
 
     /// Fourteen passages no other screen has: a capture that has to be translated by the engine.
     static let timingA = CaptureFixture(name: "timingA", lines: [

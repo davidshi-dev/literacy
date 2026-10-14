@@ -24,21 +24,40 @@ public final class Speaker {
     @ObservationIgnored private var voices: [String: Bool] = [:]
     @ObservationIgnored private let notifications: NotificationCenter
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    @ObservationIgnored private var resigned = false
     private var voicesEpoch = 0
 
     /// Posted when the installed voices change (`AVSpeechSynthesizer.availableVoicesDidChangeNotification`).
     public static let voicesChanged = Notification.Name("AVSpeechSynthesisAvailableVoicesDidChangeNotification")
     /// Posted when the app comes to the foreground, e.g. after installing a voice in Settings.
     public static let appBecameActive = Notification.Name("UIApplicationDidBecomeActiveNotification")
+    /// Posted when the app leaves the foreground; only coming back after this looks for voices again, so launching does not.
+    public static let appWillResignActive = Notification.Name("UIApplicationWillResignActiveNotification")
+
+    /// Posted when a call, an alarm or other audio interrupts this app's audio (`AVAudioSession.interruptionNotification`).
+    public static let interrupted = Notification.Name("AVAudioSessionInterruptionNotification")
+    private static let interruptionTypeKey = "AVAudioSessionInterruptionTypeKey"
+    private static let interruptionBegan: UInt = 1
 
     public init(synthesizer: any SpeechSynthesizing, notifications: NotificationCenter = .default) {
         self.synthesizer = synthesizer
         self.notifications = notifications
-        observers = [Self.voicesChanged, Self.appBecameActive].map { name in
-            notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.invalidateVoices() }
-            }
+        observe(Self.voicesChanged) { $0.invalidateVoices() }
+        observe(Self.appWillResignActive) { $0.resigned = true }
+        observe(Self.appBecameActive) { speaker in
+            if speaker.resigned { speaker.resigned = false; speaker.invalidateVoices() }
         }
+        // Speech stops when an interruption begins and is never resumed, so its end needs no handling.
+        observers.append(notifications.addObserver(forName: Self.interrupted, object: nil, queue: .main) { [weak self] note in
+            guard note.userInfo?[Self.interruptionTypeKey] as? UInt == Self.interruptionBegan else { return }
+            MainActor.assumeIsolated { self?.stop() }
+        })
+    }
+
+    private func observe(_ name: Notification.Name, _ handle: @escaping @MainActor (Speaker) -> Void) {
+        observers.append(notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { handle(self) } }
+        })
     }
 
     isolated deinit {

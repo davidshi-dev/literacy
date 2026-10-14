@@ -170,21 +170,34 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["Close"].exists)
     }
 
-    /// 010: the speaker on a row speaks, shows stop, and stops on a second tap.
+    /// 010 stories 1 and 3: the speaker on a row asks for that word in the learning language's voice within 0.5 s, the
+    /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {
-        let app = launch(capture: nil)
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-probes"])
         _ = listCount(app)
         let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 10), "a speaker on a row")
+        XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
+        let tapped = ProcessInfo.processInfo.systemUptime
         speak.tap()
+        let asked = speechRequests(app, waitingFor: 1)
+        XCTAssertEqual(asked.count, 1, "one request")
+        XCTAssertTrue(asked.first?.hasPrefix("zh-CN:") == true, "in the learning language's voice: \(asked)")
+        let word = String(asked.first?.dropFirst("zh-CN:".count) ?? "")
+        XCTAssertFalse(word.isEmpty)
+        let delay = lastSpeechRequestUptime(app) - tapped
+        XCTAssertLessThan(delay, 0.5, "speech is asked for within 0.5 s of the tap (\(delay) s)")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch.exists,
+                      "the row stays in the list")
         XCTAssertTrue(app.buttons["Stop speaking"].firstMatch.waitForExistence(timeout: 3), "it shows it is speaking")
         app.buttons["Stop speaking"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 3), "stopped")
+        XCTAssertTrue(speechActive(app, is: false), "the synthesizer was stopped")
     }
 
     /// Without a voice the speakers are off and one notice says how to add it.
     func test14_noVoiceDisablesSpeakersAndSaysWhy() throws {
-        let app = launch(capture: nil, voice: "absent")
+        let app = launch(capture: nil, voice: "absent", extra: ["-uitest-seed", "3"])
         _ = listCount(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'voice is installed'")).firstMatch
             .waitForExistence(timeout: 5), "the notice")
@@ -222,5 +235,122 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'camera button'")).firstMatch
             .waitForExistence(timeout: 5), "setup explains the camera")
         shot("setup, bottom bar")
+    }
+
+    // MARK: 010-speak-words
+
+    /// Opens the detail of the list's row for `word` (the middle of the row, away from its speaker).
+    private func openDetail(_ app: XCUIApplication, of word: String) throws {
+        let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+            .waitForExistence(timeout: 5), "the detail is showing")
+    }
+
+    /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
+    private func openWordSheet(_ screen: CaptureFixture, passage: String) throws -> XCUIApplication {
+        let app = launch(capture: try fixture(screen), extra: ["-uitest-probes"])
+        let button = app.buttons["EN: " + passage]
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
+        button.tap()
+        XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
+        return app
+    }
+
+    /// Stories 1 and 2: the detail's speaker asks for the word, and going back stops it.
+    func test17_theDetailSpeaksTheWordAndGoingBackStopsIt() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
+        try openDetail(app, of: "测试1")
+        app.buttons["Speak"].firstMatch.tap()
+        XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:测试1"], "the word is asked for in its voice")
+        XCTAssertTrue(speechActive(app, is: true), "it is speaking")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 5), "back on the list")
+        XCTAssertTrue(speechActive(app, is: false, timeout: 3), "going back stopped the speech")
+        XCTAssertEqual(speechRequests(app).count, 1, "and nothing else was asked for")
+    }
+
+    /// Stories 1 and 2: from the passage, the passage's speaker is 2 taps (the passage, the speaker) and speaks the
+    /// passage text; a word row's speaker then replaces it.
+    func test18_aPassageThenAWordSpeakAndTheSecondReplacesTheFirst() throws {
+        executionTimeAllowance = 120
+        let passage = "蓝牙键盘连接说明"
+        let app = try openWordSheet(.custom("speakpassage", [passage]), passage: passage)
+        let title = app.staticTexts[passage]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the sheet shows the passage")
+        let passageSpeaker = try speaker(app, beside: title)
+        passageSpeaker.tap()   // the second tap since the passage
+        XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:" + passage], "the passage text is asked for in its voice")
+        XCTAssertEqual(passageSpeaker.label, "Stop speaking", "its control shows it is speaking")
+        let controls = app.buttons.matching(NSPredicate(format: "label == 'Speak' OR label == 'Stop speaking'"))
+        let word = controls.allElementsBoundByIndex.filter { $0.frame.minY > title.frame.maxY }
+            .min { $0.frame.minY < $1.frame.minY }
+        let wordSpeaker = try XCTUnwrap(word, "a word row's speaker")
+        wordSpeaker.tap()
+        let asked = speechRequests(app, waitingFor: 2)
+        XCTAssertEqual(asked.count, 2)
+        let spoken = String(asked.last?.dropFirst("zh-CN:".count) ?? "")
+        XCTAssertTrue(asked.last?.hasPrefix("zh-CN:") == true && passage.hasPrefix(spoken) && !spoken.isEmpty,
+                      "then the passage's first word, in the same voice: \(asked)")
+        XCTAssertEqual(wordSpeaker.label, "Stop speaking", "the word is the one speaking")
+        XCTAssertEqual(passageSpeaker.label, "Speak", "the passage's speech was replaced")
+        XCTAssertTrue(speechActive(app, is: true))
+    }
+
+    /// Story 2: closing the word sheet while it speaks stops the speech.
+    func test19_closingTheWordSheetStopsTheSpeech() throws {
+        executionTimeAllowance = 120
+        let passage = "蓝牙键盘连接说明"
+        let app = try openWordSheet(.custom("speakclose", [passage]), passage: passage)
+        let title = app.staticTexts[passage]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        try speaker(app, beside: title).tap()
+        XCTAssertTrue(speechActive(app, is: true), "it is speaking")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5), "back on the translated view")
+        XCTAssertTrue(speechActive(app, is: false, timeout: 3), "closing the sheet stopped the speech")
+    }
+
+    /// Story 1: each sighting's sentence in a word's detail has a speaker; the second replaces the first.
+    func test20_eachSightingSentenceSpeaksAndTheSecondReplacesTheFirst() throws {
+        executionTimeAllowance = 150
+        let first = "蓝牙键盘连接说明" + CaptureFixture.runMark, second = "蓝牙耳机配对设置" + CaptureFixture.runMark
+        let screens = try fixture(.custom("sightingA", [first])) + ":" + fixture(.custom("sightingB", [second]))
+        let app = launch(capture: screens, extra: ["-uitest-probes"])
+        for passage in [first, second] {
+            XCTAssertTrue(app.buttons["EN: " + passage].waitForExistence(timeout: 20), "\(passage) is translated")
+            XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "\(passage) collected")
+            app.buttons["Close"].tap()
+        }
+        try openDetail(app, of: "蓝牙")
+        var texts: [XCUIElement] = []
+        for _ in 0..<6 {
+            texts = [app.staticTexts[first], app.staticTexts[second]]
+            if texts.allSatisfy({ $0.exists && $0.isHittable }) { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(texts.allSatisfy { $0.isHittable }, "both sightings' sentences are on screen")
+        let firstSpeaker = try speaker(app, beside: texts[0])
+        let secondSpeaker = try speaker(app, beside: texts[1])
+        firstSpeaker.tap()
+        XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:" + first], "the first sentence is asked for")
+        secondSpeaker.tap()
+        XCTAssertEqual(speechRequests(app, waitingFor: 2), ["zh-CN:" + first, "zh-CN:" + second], "then the second")
+        XCTAssertEqual(secondSpeaker.label, "Stop speaking")
+        XCTAssertEqual(firstSpeaker.label, "Speak", "the second replaced the first")
+    }
+
+    /// Story 3: under another phone language the word is still asked for in the learning language's voice.
+    func test21_aDifferentPhoneLanguageStillSpeaksTheLearningLanguage() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-AppleLanguages", "(fr)"])
+        _ = listCount(app)
+        let speak = app.buttons["Speak"].firstMatch
+        XCTAssertTrue(speak.waitForExistence(timeout: 10), "a speaker on a row")
+        speak.tap()
+        let asked = speechRequests(app, waitingFor: 1)
+        XCTAssertEqual(asked.count, 1)
+        XCTAssertTrue(asked.first?.hasPrefix("zh-CN:") == true, "still the learning language's voice: \(asked)")
     }
 }
