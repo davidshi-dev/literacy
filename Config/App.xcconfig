@@ -1,2 +1,6 @@
 // Optional: a fresh clone has no Server.xcconfig and builds an app that sends nothing.
 #include? "Server.xcconfig"
+// Simulator builds never carry the live server identity, so tests and flows can't reach the owner's server.
+// The flows use their own stand-in (App/Testing/UITestServer.swift). tools/test.sh checks the built app.
+LITERACY_INSTALL_KEY[sdk=iphonesimulator*] =
+LITERACY_API_URL[sdk=iphonesimulator*] =

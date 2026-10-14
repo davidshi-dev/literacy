@@ -260,12 +260,32 @@ group() {
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
 }
 
+# Stops before any test when a simulator build (the app or an extension) carries the install key or a live server URL.
+# Never prints the key.
+check_no_server_identity() {
+  for plist in build/Build/Products/Debug-iphonesimulator/Literacy.app/Info.plist \
+               build/Build/Products/Debug-iphonesimulator/Literacy.app/PlugIns/*/Info.plist; do
+    [ -f "$plist" ] || continue
+    key=$(/usr/libexec/PlistBuddy -c "Print :LiteracyInstallKey" "$plist" 2>/dev/null || true)
+    url=$(/usr/libexec/PlistBuddy -c "Print :LiteracyAPIURL" "$plist" 2>/dev/null || true)
+    if [ -n "$key" ]; then
+      echo "REFUSING TO TEST: $plist carries a non-empty LiteracyInstallKey (value not shown). A simulator build must not hold the real server identity." >&2
+      return 1
+    fi
+    case "$url" in *workers.dev*)
+      echo "REFUSING TO TEST: $plist points at the live server ($url). A simulator build must not." >&2
+      return 1 ;;
+    esac
+  done
+}
+
 # Builds once, then runs the groups at the same time, each on its own simulator.
 ui() {
   echo "== simulator"
   xcodegen generate >/dev/null
   bounded 600 xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
     -only-testing:LiteracyUITests > build/test-build.log 2>&1 || { grep -E "error:" build/test-build.log | sort -u | head -10; status=1; return; }
+  check_no_server_identity || { status=1; return; }
   rm -f build/group-*.status
   rm -rf /tmp/literacy-keyboard-shots
   # Groups are waited for by pid: a bare `wait` would also wait for the 30-minute watchdog above.

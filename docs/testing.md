@@ -5,6 +5,8 @@ Checks that need the phone are advisory (see the end); they never gate a feature
 
 ## Commands
 
+Simulator builds never carry the install key or the live server URL (`Config/App.xcconfig` blanks them for `iphonesimulator`), and `tools/test.sh` refuses to run any flow if the built app or an extension still does. The flows talk to `UITestServer`.
+
 ```sh
 tools/test.sh            # = all: unit, then the simulator groups at once, then server
 tools/test.sh unit       # LiteracyKit's tests; ~10 s
