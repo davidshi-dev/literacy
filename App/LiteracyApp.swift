@@ -109,6 +109,8 @@ struct RootView: View {
     @AppStorage("setupComplete") private var setupComplete = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var camera = CameraModel()
+    @State private var practicing = false
+    @State private var practiceRefresh = false
 
     var body: some View {
         content
@@ -133,6 +135,9 @@ struct RootView: View {
             }
             .onChange(of: isIdle) { _, idle in
                 if idle { maintainTelemetry() }
+            }
+            .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
+                PracticeView(services: services, onClose: { practicing = false })
             }
     }
 
@@ -183,13 +188,15 @@ struct RootView: View {
 
     /// One tap opens the camera, the next takes the photo and opens its translated view.
     private func bar(cameraOpen: Bool) -> some View {
-        BottomBar(cameraOpen: cameraOpen) {
+        BottomBar(services: services, cameraOpen: cameraOpen, practiceRefresh: practiceRefresh) {
             guard cameraOpen else { return router.openCamera() }
             camera.cancelCountdown()
             Task {
                 guard let data = await camera.capture() else { return }
                 router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
             }
+        } onPractice: {
+            practicing = true
         }
     }
 }

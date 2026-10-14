@@ -1,0 +1,109 @@
+import Foundation
+import SwiftData
+
+/// A word practice can ask: a To Learn entry (`entryID` set) or, for a routine whose list is short, a
+/// dictionary word that is not in the list and is never recorded.
+public struct PracticeWord: Equatable, Sendable {
+    public let entryID: PersistentIdentifier?
+    public let text: String
+    public let readings: [Reading]
+    public let familiarity: Familiarity
+    public let memory: MemoryState
+
+    public init(entryID: PersistentIdentifier?, text: String, readings: [Reading], familiarity: Familiarity = .unfamiliar,
+                memory: MemoryState = MemoryState()) {
+        self.entryID = entryID
+        self.text = text
+        self.readings = readings
+        self.familiarity = familiarity
+        self.memory = memory
+    }
+
+    init(_ entry: VocabEntry) {
+        self.init(entryID: entry.persistentModelID, text: entry.text, readings: entry.readings,
+                  familiarity: entry.familiarity, memory: entry.memory)
+    }
+}
+
+/// Where the user met a word, for a read card.
+public struct PracticePassage: Equatable, Sendable {
+    public let text: String
+    public let translation: String?
+    public let reading: String?
+    public let cropJPEG: Data?
+    public let capturedAt: Date
+}
+
+/// What the practice screen shows (Story 8) and whether "Learn more" is offered (Story 1).
+public struct PracticeCounts: Equatable, Sendable {
+    public let dueNow: Int
+    /// New words that may still enter practice today under the daily limit.
+    public let newLeftToday: Int
+    /// Words never answered and not fully familiar, whatever the daily limit.
+    public let newAvailable: Int
+    public let practisedToday: Int
+    /// The earliest due time after now; nil when nothing is scheduled.
+    public let nextDueAt: Date?
+
+    /// Nothing is due and today's new words are used up, but more could be learned.
+    public var canLearnMore: Bool { dueNow == 0 && newLeftToday == 0 && newAvailable > 0 }
+    /// Nothing at all to practise.
+    public var isEmpty: Bool { dueNow == 0 && newAvailable == 0 }
+}
+
+/// One answer to record.
+public struct PracticeAnswerInput: Sendable {
+    public let word: PracticeWord
+    public let kind: CardKind
+    public let correct: Bool
+    public let at: Date
+    /// False for the repeat of a word answered wrong: recorded, but its run and schedule stay as they were.
+    public let updatesMemory: Bool
+
+    public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true) {
+        self.word = word
+        self.kind = kind
+        self.correct = correct
+        self.at = at
+        self.updatesMemory = updatesMemory
+    }
+}
+
+public struct AnswerOutcome: Equatable, Sendable {
+    public let before: Familiarity
+    public let after: Familiarity
+    public let memory: MemoryState
+}
+
+/// An entry's practice state before a change, so "I know this" can be undone.
+public struct MemorySnapshot: Equatable, Sendable {
+    let entryID: PersistentIdentifier
+    let memory: MemoryState
+    let familiarity: Familiarity
+    let status: LearningStatus
+    let introducedAt: Date?
+
+    init(_ entry: VocabEntry) {
+        entryID = entry.persistentModelID
+        memory = entry.memory
+        familiarity = entry.familiarity
+        status = entry.learningStatus
+        introducedAt = entry.introducedAt
+    }
+}
+
+extension VocabEntry {
+    /// The practice fields as one value.
+    var memory: MemoryState {
+        get {
+            MemoryState(stability: stability, difficulty: difficulty, run: run, dueAt: dueAt, lastAnsweredAt: lastAnsweredAt)
+        }
+        set {
+            stability = newValue.stability
+            difficulty = newValue.difficulty
+            run = newValue.run
+            dueAt = newValue.dueAt
+            lastAnsweredAt = newValue.lastAnsweredAt
+        }
+    }
+}

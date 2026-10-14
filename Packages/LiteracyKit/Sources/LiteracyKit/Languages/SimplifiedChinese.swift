@@ -47,6 +47,15 @@ public struct SimplifiedChinese: LearningLanguage {
         dictionary.words(meaning: meaning, limit: limit)
     }
 
+    public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] {
+        dictionary.commonWords(limit: limit, excluding: excluding)
+            .filter { isLearnable($0) && $0.readings.first?.definitions.isEmpty == false }
+    }
+
+    public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
+        Pinyin.check(typed, against: readings)
+    }
+
     /// Characters, toneless pinyin, or a definition (case-insensitive).
     public func matches(query: String, text: String, readings: [Reading]) -> Bool {
         let plain = Pinyin.plain(query)

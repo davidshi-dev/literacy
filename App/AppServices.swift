@@ -17,6 +17,20 @@ final class AppServices {
     let languages: LanguageSettings
     /// Speaks words and passages in the learning language (010-speak-words).
     let speaker = Speaker(synthesizer: AppServices.synthesizer)
+    /// How the user practises (011-word-practice): shared with setup and settings.
+    let practicePreferences = PracticePreferences(defaults: AppGroup.defaults)
+
+    /// What the practice screen and the bottom bar show; nil when the list can't be read.
+    func practiceCounts() async -> PracticeCounts? {
+        try? await store.practiceCounts(language: languages.language.id, native: languages.native.minimalIdentifier,
+                                        newPerDay: practicePreferences.newPerDay, clock: SystemWallClock())
+    }
+
+    /// A practice session as the user set it up, in the current languages.
+    func practiceSession(learnMore: Bool = false) -> PracticeSession {
+        PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
+                        store: store, language: languages.language, native: languages.native.minimalIdentifier)
+    }
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use.
     /// Rebuilt when the language pair changes, so it applies to the next screenshot.
@@ -82,7 +96,7 @@ final class AppServices {
         #if DEBUG
         if UITestProfile.seedCount > 0, storeError == nil {
             try? store.seed(UITestProfile.seedCount, language: languages.language.id,
-                            native: languages.native.minimalIdentifier)
+                            native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
         }
         #endif
         warmUp()
@@ -117,6 +131,9 @@ final class AppServices {
         #endif
         let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
         let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
+        #if DEBUG
+        try UITestProfile.installEarlierStore(legacy: legacy, group: group)
+        #endif
         if try StoreMigration.run(legacy: legacy, group: group) == .kept {
             return try VocabularyStore.local(at: legacy)
         }

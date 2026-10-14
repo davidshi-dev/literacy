@@ -6,9 +6,14 @@ public enum Familiarity: Int, CaseIterable, Codable, Sendable {
     case unfamiliar = 1, recognize, know, confident, fullyFamiliar
 }
 
-/// Owned by the learning phase; this feature only ever writes `.new`.
+/// `.new` until the word's first practice answer, then `.learning`.
 public enum LearningStatus: String, Codable, Sendable {
-    case new
+    case new, learning
+}
+
+/// How a practice card asks its word (011-word-practice).
+public enum CardKind: String, CaseIterable, Codable, Sendable {
+    case read, writeReading, chooseMeaning
 }
 
 /// Where a sighting came from. Stored values never change; `title` is what the app shows: screenshots
@@ -35,17 +40,19 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV3.WordEntry
-public typealias Occasion = SchemaV3.Occasion
+public typealias VocabEntry = SchemaV4.WordEntry
+public typealias Occasion = SchemaV4.Occasion
+public typealias PracticeAnswer = SchemaV4.PracticeAnswer
 
-public enum SchemaV3: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(3, 0, 0)
-    public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self] }
+public enum SchemaV4: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(4, 0, 0)
+    public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self, PracticeAnswer.self] }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
     @Model
     public final class WordEntry {
         #Unique<WordEntry>([\.languageRaw, \.nativeRaw, \.text])
+        #Index<WordEntry>([\.dueAt], [\.introducedAt])
 
         /// BCP-47 learning-language id (`LearningLanguage.id`).
         public private(set) var languageRaw: String
@@ -62,6 +69,20 @@ public enum SchemaV3: VersionedSchema {
         @Relationship(inverse: \Occasion.entries)
         public internal(set) var occasions: [Occasion] = []
 
+        /// Days the word is expected to stay at 90% recall; nil until its first answer (research R1).
+        public internal(set) var stability: Double?
+        /// FSRS difficulty, 1-10; nil until its first answer.
+        public internal(set) var difficulty: Double?
+        /// Consecutive right answers; sets familiarity 1-4 (research R2).
+        public internal(set) var run: Int = 0
+        /// Next due time; nil = new or fully familiar.
+        public internal(set) var dueAt: Date?
+        public internal(set) var lastAnsweredAt: Date?
+        /// Time of the first answer; counts new words per day.
+        public internal(set) var introducedAt: Date?
+        @Relationship(deleteRule: .cascade, inverse: \PracticeAnswer.entry)
+        public internal(set) var answers: [PracticeAnswer] = []
+
         public var language: String { languageRaw }
         public var native: String { nativeRaw }
 
@@ -70,8 +91,9 @@ public enum SchemaV3: VersionedSchema {
             set { familiarityRaw = newValue.rawValue }
         }
 
-        public var learningStatus: LearningStatus {
-            LearningStatus(rawValue: learningStatusRaw) ?? .new
+        public internal(set) var learningStatus: LearningStatus {
+            get { LearningStatus(rawValue: learningStatusRaw) ?? .new }
+            set { learningStatusRaw = newValue.rawValue }
         }
 
         init(language: String, native: String, text: String, readings: [Reading], createdAt: Date,
@@ -117,6 +139,26 @@ public enum SchemaV3: VersionedSchema {
             self.cropJPEG = cropJPEG
             self.originRaw = origin.rawValue
             self.capturedAt = capturedAt
+        }
+    }
+
+    /// One practice card answered (011-word-practice).
+    @Model
+    public final class PracticeAnswer {
+        @Attribute(.unique) public private(set) var id: UUID
+        public internal(set) var entry: WordEntry?
+        public private(set) var answeredAt: Date
+        private var kindRaw: String
+        public private(set) var correct: Bool
+
+        public var kind: CardKind { CardKind(rawValue: kindRaw) ?? .read }
+
+        init(id: UUID = UUID(), entry: WordEntry, answeredAt: Date, kind: CardKind, correct: Bool) {
+            self.id = id
+            self.entry = entry
+            self.answeredAt = answeredAt
+            self.kindRaw = kind.rawValue
+            self.correct = correct
         }
     }
 }
@@ -176,8 +218,10 @@ public enum EntrySort: Sendable {
     case mostSeen
 }
 
-/// V2 -> V3 only adds an index on `Occasion.text`, so every entry and sighting carries over untouched.
+/// V2 and V3 differ only by an index, which SwiftData does not tell apart, so one stage opens a store of either
+/// and adds practice's fields (all optional or defaulted) and the answers model. Every entry and sighting
+/// carries over untouched.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self] }
-    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self)] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV4.self)] }
 }

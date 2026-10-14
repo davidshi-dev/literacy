@@ -7,8 +7,15 @@ actor StoreWorker {
     /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
     private(set) var fetches = 0
 
+    /// How many jobs ran on the main thread; tests assert it stays 0. A `@ModelActor` runs each job on the thread
+    /// that enqueued it, so a call made from the main actor would run there: `VocabularyStore` calls the worker
+    /// through a detached task (see `VocabularyStore.offMain`).
+    private(set) var mainThreadRuns = 0
+    func noteThread() { if pthread_main_np() != 0 { mainThreadRuns += 1 } }
+
     /// See `VocabularyStore.collect`. Existing words and already-stored passages are each read in one query.
     func collect(_ occasions: [NewOccasion], language: any LearningLanguage, native: String) throws -> CollectionSummary {
+        noteThread()
         let languageID = language.id
         let fresh = occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
         let ids = fresh.map(\.0.id)
@@ -53,6 +60,7 @@ actor StoreWorker {
     /// each belongs to for the few that match by text. (A join on the entries inside the query costs more as the
     /// list grows than reading the relationship of the matches.)
     func translations(forPassages texts: [String], language: String, native: String) throws -> [String: String] {
+        noteThread()
         let descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
             occasion.translation != nil && texts.contains(occasion.text)
         })
@@ -67,10 +75,25 @@ actor StoreWorker {
     /// See `VocabularyStore.listItems`.
     func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity?, matching query: String?,
                    sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
+        noteThread()
         let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
                                                    sort: sort, words: words)
         fetches += 1
         return try modelContext.fetch(descriptor).matching(query, in: language).map(EntryListItem.init)
+    }
+
+    /// See `VocabularyStore.removeOccasionInBackground`.
+    func removeOccasion(_ id: UUID) throws {
+        noteThread()
+        try modelContext.removeOccasion(id)
+    }
+
+    /// See `VocabularyStore.replaceTextInBackground`.
+    func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
+                     native: String) throws {
+        noteThread()
+        try modelContext.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
+                                     native: native)
     }
 
     private func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>,

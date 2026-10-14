@@ -89,6 +89,25 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         return found.map { WordToken(text: $0, readings: readings(for: $0)) }
     }
 
+    public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] {
+        guard limit > 0 else { return [] }
+        let sql = """
+            SELECT simplified FROM entries WHERE frequency > 0 GROUP BY simplified
+            ORDER BY MAX(frequency) DESC, MIN(id) LIMIT ?1
+            """
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(statement) }
+        // Read past the excluded words so `limit` remain.
+        sqlite3_bind_int(statement, 1, Int32(limit + excluding.count))
+        var found: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW, found.count < limit {
+            let word = String(cString: sqlite3_column_text(statement, 0))
+            if !excluding.contains(word) { found.append(word) }
+        }
+        return found.map { WordToken(text: $0, readings: readings(for: $0)) }
+    }
+
     /// Lowercase, single-spaced, without a leading "to ", "a ", "an " or "the " (as `senses` in
     /// tools/build_dict.py stores them); nil when nothing is left.
     static func normalized(_ meaning: String) -> String? {

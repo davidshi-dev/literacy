@@ -14,6 +14,8 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
   (`pull_feedback.sh`, `pull_telemetry.sh`).
+- `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`), `spec-worker` and `spec-reviewer`.
+  Orchestrator state is `.orchestrator/board.md` (gitignored).
 - `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
 - Bugs and ideas are GitHub issues. `docs/LICENSES.md`: every bundled dataset and
   dependency.
@@ -99,6 +101,8 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - **The main actor is for UI.** No SwiftData fetch loops, image encoding, segmentation, dictionary
   lookups or file scans on it. Batch store queries (one query per capture, not one per word) and
   do heavy work off the main actor.
+- **A `@ModelActor` runs a job on the thread that enqueues it.** Awaiting it from the main actor runs its fetches on
+  the main thread. Call it through a detached task (`VocabularyStore.offMain`) and test that no job ran on main.
 - **Bound the work.** Limit concurrency (Vision requests, crops), coalesce redraws, and don't
   resend whole arrays per update. Anything that grows with the list (occasions, crops, telemetry
   files) needs an index, a cap or a cleanup, and must not slow the capture path.

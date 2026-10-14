@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (3 of 11 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (2 of 11 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -11,7 +11,7 @@ correction and the To Learn list.
 
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
 every channel is collected automatically, none chosen by hand; every sighting keeps passage text
-and its crop; familiarity is set by hand until the learning phase.
+and its crop; familiarity is set by hand and moved by practice answers.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed. Anything not yet true or not yet
@@ -60,14 +60,14 @@ checked is under **Open** in that story.
 - Met by simulator flow: the passages show within 1.5 s and within 100 ms of recognition, a second capture finds
   the engine warm (0 ms against 100 ms), the first translation comes in under 1.5 s and all in under 8 s on a
   20-passage screen, a re-read's change shows in the same box, and the Translate Screen intent opens the view.
-- Not met: a repeat of a screen still asks the engine for the 2–3 passages the second read corrected (stored text
-  is the corrected text, the repeat's first read finds none), so the repeat is not fully translated within the
-  engine's own time plus 0.3 s (776 ms measured against 330). The mostly-known screen has the same cause. Needs an
-  owner decision (`research.md` R6).
+- Met by simulator flow: a repeat of a screen asks the engine for nothing, even for passages the second read
+  corrected (the correction is remembered, so the repeat's first read finds the corrected text's translation), and
+  is translated within 1 s of the view (under 0.3 s in most runs). A mostly-known screen asks only for its new
+  passages and those the second read corrected.
 - Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
 - Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
 
-### Story 2: Every word from any capture is collected (P1) · Partly met
+### Story 2: Every word from any capture is collected (P1) · Met
 
 - When a capture yields passages, every learnable dictionary word in every passage is added without
   any action by the user.
@@ -104,8 +104,9 @@ checked is under **Open** in that story.
 - Met by flow or test: the view within 0.1 s of its time without collection, collection within 2 s of the view,
   70 passages collected within 1 s of the view with 10,000 words stored, the stored-translation lookup under 50 ms
   with 10,000 sightings, and 100 captures collecting at least 30 words in under 200 MB with no failure.
-- Not yet checked: an upgrade over an earlier version's store keeps every entry and sighting. There is no fixture
-  store of an earlier schema, and the simulator half needs the previous build.
+- Met by test and flow: an upgrade over an earlier version's store keeps every entry and sighting (a unit test over
+  a store written in the previous schema, and a simulator flow that puts such a store where the old app kept its
+  own, opens the app, and reads the list before and after a relaunch).
 
 ### Story 3: See a passage's words and correct a wrong split (P2) · Partly met
 
@@ -137,19 +138,23 @@ flow. The 85% split target is unmeasured: no reference set yet.
 
 **Open:**
 - Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
-  stall over 100 ms.
-- Not met: searching 10,000 words takes 0.5–1.1 s and holds the main thread (the match runs there after the
-  fetch); a 70-passage capture's first frame stalls it for 116 ms in a debug build (`research.md` R6).
+  stall over 100 ms; searching 10,000 words holds the main thread for no more than 100 ms.
+- Not met: a 70-passage capture stalls the main thread for 140–190 ms in the simulator's debug build, though a
+  profile shows no CPU burst over 41 ms (`research.md` R6): the rest is CoreAnimation committing a large picture. Search results usually arrive within the typing pause plus 0.3 s but once took 1.1 s on a
+  loaded simulator: the 10,000 rows' readings are decoded on each reload.
 
-### Story 5: Rate familiarity (P3) · Met
+### Story 5: Rate familiarity (P3) · Partly met
 
 - Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar;
   new entries start at 1.
 - Familiarity is set from the list row and from the detail, in at most 2 taps from the list.
 - The list can be filtered by familiarity.
-- Familiarity changes only when the user changes it.
+- Familiarity changes only when the user sets it or a practice answer moves it.
 
-### Story 6: See how often words turn up and remove a word (P4) · Partly met
+**Open:** practice answers moving familiarity are not built (word practice); setting it by hand is
+met.
+
+### Story 6: See how often words turn up and remove a word (P4) · Met
 
 - Rows show the sighting count.
 - The list sorts by "Newest" (first sighting, the default) or "Most seen".
@@ -158,10 +163,10 @@ flow. The 85% split target is unmeasured: no reference set yet.
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.
 
-**Open:** 50 deletes in a row leave the detail at once and nothing crashes (simulator flow). The word-report path
-is built but not in that flow.
+**Open:** met by simulator flows: 50 deletes in a row leave the detail at once and nothing crashes, and a word
+report filed from the detail leaves the sheet and the detail at once with a delete possible right after.
 
-### Story 7: Clear new words from the list quickly (P2) · Partly met
+### Story 7: Clear new words from the list quickly (P2) · Met
 
 - A list row swipes to set "Know" and to delete; the delete asks for the same confirmation as in the
   detail.
@@ -171,8 +176,8 @@ is built but not in that flow.
 - A row whose familiarity change no longer matches the active filter stays until the filter or sort
   changes or the list is left.
 
-**Open:** the summary, Mark all Know, Undo, the "N of M" title and the swipe to Know are met by a simulator flow.
-The swipe to delete with its confirmation and a row staying under a filter are built, not in a flow.
+**Open:** met by simulator flows: the summary, Mark all Know, Undo, the "N of M" title, the swipe to Know, the
+swipe to delete with its confirmation (dismissing it keeps the word), and a row staying under a filter.
 
 ### Story 8: First-run setup (P4) · Met
 
@@ -180,7 +185,7 @@ The swipe to delete with its confirmation and a row staying under a filter are b
   later from settings.
 - The dictionary's attribution is shown as its licence requires.
 
-### Story 9: A failure never takes away what is on screen (P2) · Partly met
+### Story 9: A failure never takes away what is on screen (P2) · Met
 
 - An error after passages are shown keeps them on screen and adds an error banner with a retry; it
   never replaces the view.
@@ -189,10 +194,10 @@ The swipe to delete with its confirmation and a row staying under a filter are b
 - When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and
   Report, and never deletes, resets or recreates the list.
 
-**Open:** the banner with its count and Retry, and the recovery screen with Retry (which opens the list), are met by
-simulator flows. The "couldn't add that one" message for a rejected outline is not in a flow.
+**Open:** met by simulator flows: the banner with its count and Retry, the "couldn't add that one" message with a
+retry when a rejected outline fails to translate, and the recovery screen with Retry (which opens the list).
 
-### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
+### Story 10: Readable and usable with large text and a screen reader (P2) · Met
 
 - Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
   marks a truncated passage as truncated, and the full text stays one tap away.
@@ -200,9 +205,9 @@ simulator flows. The "couldn't add that one" message for a rejected outline is n
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
 
-**Open:** one element per passage, in reading order, is met by a simulator flow. The accessibility audit runs at the
-largest text size and finds clipped text in the To Learn list (to fix); the 11 pt floor and truncation marking are
-not asserted.
+**Open:** met: one element per passage in reading order (simulator flow), the accessibility audit at the largest text
+size with no clipped text (simulator flow, strict), and the 11 pt floor and the line limit (unit tests). A truncated
+passage is marked by the system's tail ellipsis once its line limit is reached; that mark itself is not asserted.
 
 ### Story 11: Captures stay on the device (P1) · Met
 

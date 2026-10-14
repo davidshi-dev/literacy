@@ -65,3 +65,11 @@ literacy ships no third-party code. Bundled data:
   Workers runtime provides.
 - **Licence**: MIT or Apache-2.0 each.
 - **Obligations**: none for the app.
+
+## FSRS-6 scheduling parameters
+
+- **What**: the published FSRS-6 formulas and default parameters (21 numbers), implemented in
+  `Packages/LiteracyKit/Sources/LiteracyKit/Practice/Scheduler.swift` to decide when a practised word is next
+  due (011-word-practice). No code or package is taken from the project; the model is written in the kit.
+- **Source**: https://github.com/open-spaced-repetition (MIT).
+- **Obligations**: none beyond this credit.

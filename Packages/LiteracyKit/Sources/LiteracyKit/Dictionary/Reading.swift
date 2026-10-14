@@ -21,4 +21,11 @@ public protocol DictionaryLookup: Sendable {
     /// first, then one that starts with it, then one that contains it as whole words (stemmed, so
     /// "eating" finds "eat"); within each, common words before rare ones.
     func words(meaning: String, limit: Int) -> [WordToken]
+    /// The most frequent words, commonest first, at most `limit`, never one of `excluding`; `[]` when the
+    /// dictionary has no frequencies.
+    func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
+}
+
+extension DictionaryLookup {
+    public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
 }

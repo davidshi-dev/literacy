@@ -15,7 +15,8 @@
 # use on the iOS 27 runtime. The keyboard simulator's setup (uninstall, install,
 # enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
 # Several worktrees can run this at once: a simulator is leased for the length of a group, so two runs never
-# share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside).
+# share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside). At most SIM_MAX
+# (default 2) are leased at once across all runs; a group beyond that waits for a free lease.
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
 cd "$(dirname "$0")/.."
@@ -33,16 +34,29 @@ elapsed() { echo $(( $(date +%s) - START )); }
 WATCHDOG=$!
 LOCKS=/tmp/literacy-sim-locks   # shared by every worktree: one directory per leased simulator, holding the owner's pid
 POOL="${SIM_POOL:-7}"
+MAX="${SIM_MAX:-2}"
 mkdir -p "$LOCKS"
 release_all() { for d in "$LOCKS"/lease-*; do [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && rm -rf "$d"; done; return 0; }
-trap 'kill $WATCHDOG 2>/dev/null; release_all' EXIT
+# The watchdog's `sleep` is its child: stop it too, or it outlives the script holding the caller's output open.
+trap 'pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null; release_all' EXIT
 
-# try_lease "SIMULATOR NAME": takes it unless another live run holds it; a dead owner's lease is taken over.
+# try_lease "SIMULATOR NAME": takes it unless another live run holds it or SIM_MAX leases (all worktrees, default 2:
+# every simulator costs about a gigabyte) are already held; a dead owner's lease is taken over.
 try_lease() {
   dir="$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
-  if mkdir "$dir" 2>/dev/null; then echo $$ > "$dir/pid"; return 0; fi
-  owner=$(cat "$dir/pid" 2>/dev/null || true)
-  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then rm -rf "$dir"; return 1; fi   # next try gets it
+  for d in "$LOCKS"/lease-*; do
+    [ -d "$d" ] || continue
+    o=$(cat "$d/pid" 2>/dev/null || true)
+    [ -n "$o" ] && ! kill -0 "$o" 2>/dev/null && rm -rf "$d"
+  done
+  if mkdir "$dir" 2>/dev/null; then
+    echo $$ > "$dir/pid"
+    if [ "$(ls -d "$LOCKS"/lease-* 2>/dev/null | wc -l | tr -d ' ')" -gt "$MAX" ]; then
+      rm -rf "$dir"; sleep $(( $$ % 3 ))   # over the cap: back off, with a pid-based delay so two runs don't retry in step
+      return 1
+    fi
+    return 0
+  fi
   return 1
 }
 
@@ -69,7 +83,7 @@ bounded() {
   "$@" & pid=$!
   ( sleep "$limit"; echo "stopping '$*' after ${limit}s" >&2; kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL "$pid" 2>/dev/null ) & dog=$!
   rc=0; wait "$pid" || rc=$?
-  kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
+  pkill -P "$dog" 2>/dev/null; kill "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
   return $rc
 }
 
@@ -194,7 +208,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
@@ -266,12 +280,14 @@ ui() {
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
+                start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
                 start group capture pool "CaptureFlowsUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
+                start group practice pool "PracticeFlowsUITests"
                 wait $PIDS
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
     esac

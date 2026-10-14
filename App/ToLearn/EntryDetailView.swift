@@ -30,6 +30,7 @@ struct EntryDetailView: View {
                 .pickerStyle(.segmented)
                 NoVoiceNotice(services: services)
             }
+            practiceSection
             Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
@@ -113,6 +114,29 @@ struct EntryDetailView: View {
                     onChange()
                 }
                 dismiss()
+            }
+        }
+    }
+
+    /// Practice: when the word is next due and how the last answers went (011-word-practice Story 8).
+    @ViewBuilder private var practiceSection: some View {
+        let answers = (try? services.store.lastAnswers(for: entry, limit: 5)) ?? []
+        if entry.dueAt != nil || !answers.isEmpty {
+            Section("Practice") {
+                if let due = entry.dueAt {
+                    LabeledContent("Next due") { Text(due, format: .dateTime.day().month().hour().minute()) }
+                }
+                ForEach(answers) { answer in
+                    HStack {
+                        Image(systemName: answer.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(answer.correct ? .green : .red)
+                        Text(answer.kind.title)
+                        Spacer()
+                        Text(answer.answeredAt, format: .dateTime.day().month().hour().minute()).foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
     }

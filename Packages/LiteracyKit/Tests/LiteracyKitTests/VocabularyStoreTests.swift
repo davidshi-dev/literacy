@@ -174,6 +174,40 @@ struct StoredTranslationTests {
         #expect(found == ["今天天气很好": "nice weather"])
         #expect(try await store.translations(forPassages: ["明天"], language: "zh-Hans", native: "fr") == ["明天": "beau"])
     }
+
+    /// The second read stored the corrected text; a repeat's first read gives the first text again and still finds
+    /// the translation, and a stored translation of the text itself wins over a correction.
+    @Test func aFirstReadThatWasCorrectedFindsTheCorrectedTranslation() async throws {
+        let corrected = Words.occasion([Words.weather], text: "今天天气很好")
+        let direct = Words.occasion([Words.today], text: "今天很热", id: UUID())
+        try await store.collect([corrected, direct])
+        try store.setTranslations([corrected.id: "nice weather", direct.id: "hot today"])
+        store.corrections.record(first: "今天天汽很好", corrected: "今天天气很好")
+        store.corrections.record(first: "今天很热", corrected: "今天天气很好")
+        let found = try await store.translations(forPassages: ["今天天汽很好", "今天很热", "未知"],
+                                                 language: "zh-Hans", native: "en")
+        #expect(found == ["今天天汽很好": "nice weather", "今天很热": "hot today"])
+    }
+}
+
+struct ReadCorrectionsTests {
+    @Test func chainsAndForgetsTheOldestAtTheCap() {
+        let corrections = ReadCorrections(url: nil)
+        corrections.record(first: "a", corrected: "b")
+        corrections.record(first: "b", corrected: "c")
+        #expect(corrections.corrected("a") == "c" && corrections.corrected("b") == "c")
+        corrections.record(first: "same", corrected: "same")
+        #expect(corrections.corrected("same") == nil)
+        for i in 0..<ReadCorrections.capacity { corrections.record(first: "f\(i)", corrected: "t\(i)") }
+        #expect(corrections.corrected("a") == nil && corrections.corrected("f0") != nil)
+    }
+
+    @Test func survivesARestart() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        ReadCorrections(url: url).record(first: "汽", corrected: "气")
+        #expect(ReadCorrections(url: url).corrected("汽") == "气")
+    }
 }
 
 extension VocabularyStore {

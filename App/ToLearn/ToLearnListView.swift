@@ -23,6 +23,7 @@ struct ToLearnListView: View {
     @State private var showWhatIsSent = false
     @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
     @State private var showLanguages = false
 
@@ -72,10 +73,10 @@ struct ToLearnListView: View {
             }
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
             .navigationSubtitle(services.languages.listName)
-            // At the top, so the bottom belongs to the bar.
-            // At the top, so the bottom belongs to the bar.
+            // At the top, so the bottom belongs to the bar. The language's prompt is too long for the field at
+            // accessibility sizes.
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: services.languages.language.searchPrompt)
+                        prompt: typeSize.isAccessibilitySize ? "Search" : services.languages.language.searchPrompt)
             .confirmationDialog("Delete \(pendingDelete?.text ?? "") and everywhere it was seen?",
                                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                                 titleVisibility: .visible, presenting: pendingDelete) { item in
