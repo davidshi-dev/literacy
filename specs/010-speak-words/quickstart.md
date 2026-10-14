@@ -11,3 +11,4 @@ owner ran it.
 - Music or a podcast playing before is turned down while a word speaks and comes back after. Open.
 - With no Chinese voice installed, the notice says how to add one, and after adding one the speakers work
   on returning to the app (Story 3). Open.
+- With a voice installed, speech works in airplane mode (Story 3). Open.

@@ -61,7 +61,8 @@ under **Open**.
   - Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none.
 
 **Open:** the no-voice notice and disabled controls are checked on the list and the practice card, not on
-the word sheet or the word detail. The voice's normal pace has no check.
+the word sheet or the word detail. The voice's normal pace has no check. That speech opens no connection
+is covered by the no-network source scan; working offline and in airplane mode is a phone note.
 
 ## Edge Cases
 
