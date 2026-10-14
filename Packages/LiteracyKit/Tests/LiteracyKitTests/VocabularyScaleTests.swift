@@ -126,3 +126,13 @@ struct VocabularyScaleTests {
         return names
     }
 }
+
+@MainActor
+struct SeedReplacingTests {
+    @Test func replacingASeededListWithALargerOneLeavesTheLargerOne() throws {
+        let store = try VocabularyStore.inMemory()
+        try store.seed(3, language: "zh-Hans", native: "en")
+        try store.seed(100, language: "zh-Hans", native: "en", replacing: true)
+        #expect(try store.count() == 100)
+    }
+}

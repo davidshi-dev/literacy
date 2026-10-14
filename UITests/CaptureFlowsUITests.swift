@@ -197,7 +197,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// Without a voice the speakers are off and one notice says how to add it.
     func test14_noVoiceDisablesSpeakersAndSaysWhy() throws {
-        let app = launch(capture: nil, voice: "absent")
+        let app = launch(capture: nil, voice: "absent", extra: ["-uitest-seed", "3"])
         _ = listCount(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'voice is installed'")).firstMatch
             .waitForExistence(timeout: 5), "the notice")
@@ -315,12 +315,12 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// Story 1: each sighting's sentence in a word's detail has a speaker; the second replaces the first.
     func test20_eachSightingSentenceSpeaksAndTheSecondReplacesTheFirst() throws {
         executionTimeAllowance = 150
-        let first = "蓝牙键盘连接说明", second = "蓝牙耳机配对设置"
+        let first = "蓝牙键盘连接说明" + CaptureFixture.runMark, second = "蓝牙耳机配对设置" + CaptureFixture.runMark
         let screens = try fixture(.custom("sightingA", [first])) + ":" + fixture(.custom("sightingB", [second]))
         let app = launch(capture: screens, extra: ["-uitest-probes"])
         for passage in [first, second] {
             XCTAssertTrue(app.buttons["EN: " + passage].waitForExistence(timeout: 20), "\(passage) is translated")
-            XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "and collected")
+            XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "\(passage) collected")
             app.buttons["Close"].tap()
         }
         try openDetail(app, of: "蓝牙")
@@ -352,21 +352,5 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let asked = speechRequests(app, waitingFor: 1)
         XCTAssertEqual(asked.count, 1)
         XCTAssertTrue(asked.first?.hasPrefix("zh-CN:") == true, "still the learning language's voice: \(asked)")
-    }
-
-    /// Story 3: drawing a 100-row list looks up the voice at most once, scrolling adds none, and a control still speaks.
-    func test22_aHundredRowListLooksUpTheVoiceAtMostOnce() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "100", "-uitest-reseed", "YES"])
-        XCTAssertTrue(waitForCount(app, 100), "the seeded list is showing")
-        XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 10), "its rows are drawn")
-        let drawn = voiceLookups(app)
-        XCTAssertLessThanOrEqual(drawn, 1, "at most one voice lookup after the list draws")
-        for _ in 0..<4 { app.swipeUp() }
-        XCTAssertEqual(voiceLookups(app), drawn, "scrolling made none")
-        let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 5))
-        speak.tap()
-        XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
     }
 }

@@ -218,7 +218,7 @@ struct CaptureFixture {
 
     /// Four random Chinese numerals, new for each test run: a passage ending in them has never been stored, so a
     /// capture of it is translated by the engine whatever earlier runs left in the list.
-    private static let runMark = String((0..<4).map { _ in Array("零一二三四五六七八九").randomElement()! })
+    static let runMark = String((0..<4).map { _ in Array("零一二三四五六七八九").randomElement()! })
 
     /// Fourteen passages no other screen has: a capture that has to be translated by the engine.
     static let timingA = CaptureFixture(name: "timingA", lines: [
