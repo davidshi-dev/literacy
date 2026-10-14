@@ -13,17 +13,21 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public let appVersion: String
     /// Recent telemetry at the moment the report was filed, replacing the
     /// free-text timings line this field used to be.
-    public let telemetry: [TelemetrySnapshotEntry]?
+    public internal(set) var telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
     /// Set for kind `word`; absent in older reports.
     public var word: WordReport?
-    /// The capture's passages when filed while one was showing. Cleared once the report is pulled.
+    /// The capture's passages when filed while one was showing. Cleared once the report is sent.
     public var passages: [CapturedPassage]?
     /// `<id>.png` holds the capture's original screenshot (or a sighting's crop for a word report).
     public internal(set) var hasAttachment = false
     /// `<id>-translated.png` holds the translated view.
     public internal(set) var hasTranslatedView = false
-    public internal(set) var pulled = false
+    /// The server has the report (or the wired pull copied it); its images, passages and telemetry are gone from
+    /// the phone and its kind, description and date remain.
+    public internal(set) var sent = false
+    /// The server's reason when it refused the report; cleared by a retry or an edit.
+    public internal(set) var failed: String?
 
     public init(id: UUID = UUID(), kind: Kind, description: String, expected: String?, screen: String,
                 appVersion: String, telemetry: [TelemetrySnapshotEntry]?, createdAt: Date = .now) {
@@ -35,6 +39,29 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         self.appVersion = appVersion
         self.telemetry = telemetry
         self.createdAt = createdAt
+    }
+
+    /// `sent` was stored as `pulled` before delivery to the server; both read as sent.
+    private enum LegacyKeys: String, CodingKey { case pulled }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        description = try c.decode(String.self, forKey: .description)
+        expected = try c.decodeIfPresent(String.self, forKey: .expected)
+        screen = try c.decode(String.self, forKey: .screen)
+        appVersion = try c.decode(String.self, forKey: .appVersion)
+        telemetry = try c.decodeIfPresent([TelemetrySnapshotEntry].self, forKey: .telemetry)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        word = try c.decodeIfPresent(WordReport.self, forKey: .word)
+        passages = try c.decodeIfPresent([CapturedPassage].self, forKey: .passages)
+        hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
+        hasTranslatedView = try c.decodeIfPresent(Bool.self, forKey: .hasTranslatedView) ?? false
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        sent = try c.decodeIfPresent(Bool.self, forKey: .sent)
+            ?? legacy.decodeIfPresent(Bool.self, forKey: .pulled) ?? false
+        failed = try c.decodeIfPresent(String.self, forKey: .failed)
     }
 }
 
@@ -74,7 +101,10 @@ public struct FeedbackStore: Sendable {
         try add(report, attachment: await attachment?.png(), translatedView: await translatedView?.png())
     }
 
+    /// Saves an edit. An edited report is sent again, so a failure is cleared.
     public func update(_ report: FeedbackReport) throws {
+        var report = report
+        report.failed = nil
         try write(report)
     }
 
@@ -104,19 +134,45 @@ public struct FeedbackStore: Sendable {
         try? Data(contentsOf: translatedURL(report.id))
     }
 
-    /// Marks reports listed in `pulled.json` as pulled and deletes their images.
-    public func applyPulledManifest() throws {
-        guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
-        let ids = Set(try JSONDecoder().decode([UUID].self, from: data))
-        for var report in try all() where ids.contains(report.id) && !report.pulled {
+    /// The server confirmed these reports (or the wired pull copied them): their images, passages and telemetry are
+    /// deleted from the phone and they are marked sent. A failure is cleared.
+    public func markSent(_ ids: [UUID]) throws {
+        let wanted = Set(ids)
+        for var report in try all() where wanted.contains(report.id) && !report.sent {
             try? FileManager.default.removeItem(at: imageURL(report.id))
             try? FileManager.default.removeItem(at: translatedURL(report.id))
             report.hasAttachment = false
             report.hasTranslatedView = false
             report.passages = nil
-            report.pulled = true
+            report.telemetry = nil
+            report.sent = true
+            report.failed = nil
             try write(report)
         }
+    }
+
+    /// Reports still to send, oldest first. A failed report waits for a retry or an edit.
+    public func unsent() throws -> [FeedbackReport] {
+        try all().filter { !$0.sent && $0.failed == nil }.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    /// The server refused the report; it is not sent again until `retry` or an edit.
+    public func markFailed(_ id: UUID, reason: String) throws {
+        guard var report = try all().first(where: { $0.id == id }), !report.sent else { return }
+        report.failed = reason
+        try write(report)
+    }
+
+    public func retry(_ id: UUID) throws {
+        guard var report = try all().first(where: { $0.id == id }), report.failed != nil else { return }
+        report.failed = nil
+        try write(report)
+    }
+
+    /// Marks reports listed in `pulled.json` as sent, as the wired pull tool reports them copied.
+    public func applyPulledManifest() throws {
+        guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
+        try markSent(try JSONDecoder().decode([UUID].self, from: data))
     }
 
     private func write(_ report: FeedbackReport) throws {

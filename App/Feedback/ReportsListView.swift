@@ -19,7 +19,7 @@ struct ReportsListView: View {
                                 Label(report.kind.title, systemImage: report.kind.symbol)
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(report.kind.color)
-                                if report.pulled {
+                                if report.sent {
                                     Text("Pulled").font(.caption).foregroundStyle(.green)
                                 }
                                 Spacer()
