@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The stored-data shape before `Occasion.text` was indexed. Frozen: only `VocabularyMigration` uses it, to open
-/// stores written before SchemaV3. Never edit.
+/// The stored-data shape before practice. Frozen: only `VocabularyMigration` uses it, to open stores written
+/// before SchemaV4 (V3 only added an index on `Occasion.text`, which SwiftData does not tell apart). Never edit.
 enum SchemaV2: VersionedSchema {
     public static let versionIdentifier = Schema.Version(2, 0, 0)
     public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self] }

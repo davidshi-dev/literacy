@@ -28,6 +28,7 @@ are held at once, and a group beyond that waits up to 20 minutes for a free one.
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
 | Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage, 50 deletes | `tools/test.sh sim` |
+| Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, I know this with undo, Don't know, the settings' last card kind, the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list; run alone, after the other groups | `tools/test.sh sim` |
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
@@ -50,7 +51,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
-| A large list | the list seeded with n words, each with one sighting | `-uitest-seed <n>` | scale flows |
+| A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting; `-uitest-reseed YES` replaces a list that is already there | `-uitest-seed <n>` | scale and practice flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
 | Numbers a flow reads (main-thread stall, passages asked of the engine; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |

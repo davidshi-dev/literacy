@@ -41,7 +41,7 @@ session. That is this app's angle.
 | Read | own passage, word highlighted → recall meaning (self-graded reveal) | No | Yes |
 | Choose meaning | word → pick 1 of 4 meanings | Yes | Yes (alarm needs it) |
 | Choose word | meaning → pick 1 of 4 words | Yes | Later |
-| Write the reading | word → type its reading (pinyin, tones as marks or digits) | Yes | Yes |
+| Write the reading | word → type its reading (pinyin; tones are not checked) | Yes | Yes |
 | Cloze | own passage with the word blanked → pick the word | Yes | Later |
 | Listen | spoken word → pick the word | Yes | Later |
 | Write | meaning → handwrite the word | Partly | Later |
@@ -124,10 +124,10 @@ character breakdown add to cards without running sessions.
 ### R3 Reading answers
 
 - **Decision**: the language checks a typed reading (`LearningLanguage.checkReading`). For Chinese,
-  both sides become per-syllable (letters, tone) pairs: tone marks and digits 1–5 parse to the same
-  tone, a missing digit means neutral, `v` and `u:` mean `ü`, case and spaces are dropped. Right
-  means every syllable and tone matches one of the word's readings; the result also lists which
-  syllables were wrong, for the card.
+  both sides become per-syllable letters: tone marks and digits 1–5 are accepted and ignored (owner
+  decision: tones are not checked), `v` and `u:` mean `ü`, case and spaces are dropped. Right means
+  every syllable's letters match one of the word's readings; the result also lists which syllables
+  were wrong, for the card.
 - **Rationale**: keeps pinyin rules behind the language layer (005-language-selection, story 3).
 
 ### R4 Choosing cards off the main actor

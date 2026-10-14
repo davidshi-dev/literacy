@@ -51,6 +51,10 @@ struct SetupView: View {
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }
+                Section {
+                    Text("Practice turns your To Learn words into short sessions of cards. Choose which cards you want and how much to do.")
+                }
+                PracticePreferencesSections(preferences: PracticePreferences(defaults: AppGroup.defaults))
                 if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {

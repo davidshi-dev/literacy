@@ -50,6 +50,11 @@ public protocol LearningLanguage: Sendable {
     /// Words of this language whose definitions match `meaning` (written in `definitionLanguage`),
     /// best first, at most `limit`.
     func words(meaning: String, limit: Int) -> [WordToken]
+    /// The language's most common learnable words, commonest first, at most `limit`, none of `excluding`.
+    func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
+    /// Checks a typed reading (pinyin for Chinese) against a word's readings; nil when the language has no
+    /// reading aid, so reading cards are not offered.
+    func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck?
     /// How a whole passage is read (pinyin for Chinese), from its segmented words; nil when the
     /// language has no separate reading system.
     func sentenceReading(of text: String, words: [WordToken]) -> String?
@@ -66,6 +71,8 @@ public protocol LearningLanguage: Sendable {
 }
 
 extension LearningLanguage {
+    public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
+    public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
     public func punctuation(for key: String) -> String? { nil }
 

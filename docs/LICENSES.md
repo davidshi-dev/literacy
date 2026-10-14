@@ -56,3 +56,11 @@ literacy ships no third-party code. Bundled data:
   (https://tatoeba.org), CC BY 2.0 FR." The test sentences are left out of the counts.
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
   https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
+
+## FSRS-6 scheduling parameters
+
+- **What**: the published FSRS-6 formulas and default parameters (21 numbers), implemented in
+  `Packages/LiteracyKit/Sources/LiteracyKit/Practice/Scheduler.swift` to decide when a practised word is next
+  due (011-word-practice). No code or package is taken from the project; the model is written in the kit.
+- **Source**: https://github.com/open-spaced-repetition (MIT).
+- **Obligations**: none beyond this credit.

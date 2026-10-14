@@ -11,7 +11,7 @@ actor StoreWorker {
     /// that enqueued it, so a call made from the main actor would run there: `VocabularyStore` calls the worker
     /// through a detached task (see `VocabularyStore.offMain`).
     private(set) var mainThreadRuns = 0
-    private func noteThread() { if pthread_main_np() != 0 { mainThreadRuns += 1 } }
+    func noteThread() { if pthread_main_np() != 0 { mainThreadRuns += 1 } }
 
     /// See `VocabularyStore.collect`. Existing words and already-stored passages are each read in one query.
     func collect(_ occasions: [NewOccasion], language: any LearningLanguage, native: String) throws -> CollectionSummary {
