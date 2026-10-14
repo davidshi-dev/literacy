@@ -26,8 +26,9 @@ import os
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
 /// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
 ///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
-/// - `-uitest-probes`: one-point elements report the longest main-thread stall and how many passages the stand-in
-///   translator was asked for (`UITestProbes.swift`).
+/// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
+///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
+///   voice (`UITestProbes.swift`).
 /// - `-uitest-store unreadable`: the To Learn list can't be opened at launch, until Retry; the file on disk is untouched.
 ///
 /// Each stand-in sits behind the same protocol the system implementation does, so the screens, the
@@ -175,8 +176,21 @@ struct FakeCatalog: TranslationCatalog {
     }
 }
 
-/// Speaks nothing; a speech lasts until it is stopped or two seconds pass, so a test can see the
-/// "speaking" state and then stop it.
+/// What speech was asked for and how often voices were looked up since launch; flows read it through
+/// `-uitest-probes` (`UITestProbes.swift`). One recorder serves every speech flow.
+@MainActor
+enum SpeechRecorder {
+    static var requests: [(language: String, text: String)] = []
+    /// `ProcessInfo.systemUptime` of the latest request: the same clock in the app and the test, so a flow can
+    /// measure from its tap to the request.
+    static var lastRequestUptime: TimeInterval = 0
+    static var voiceLookups = 0
+    /// Whether an utterance is in progress: a request not yet ended by its own finish, a stop or a newer request.
+    static var isSpeaking = false
+}
+
+/// Speaks nothing, and records each request in `SpeechRecorder`; a speech lasts until it is stopped or twenty
+/// seconds pass, so a test has time to see the "speaking" state, then stop it or leave the screen.
 @MainActor
 final class FakeSynthesizer: SpeechSynthesizing {
     private let voice: Bool
@@ -185,18 +199,25 @@ final class FakeSynthesizer: SpeechSynthesizing {
 
     init(hasVoice: Bool) { voice = hasVoice }
 
-    func hasVoice(for language: String) -> Bool { voice }
+    func hasVoice(for language: String) -> Bool {
+        SpeechRecorder.voiceLookups += 1
+        return voice
+    }
 
     func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+        SpeechRecorder.requests.append((language, text))
+        SpeechRecorder.lastRequestUptime = ProcessInfo.processInfo.systemUptime
         stop()
+        SpeechRecorder.isSpeaking = true
         finish = onFinish
         timer = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(20))
             if !Task.isCancelled { self?.stop() }
         }
     }
 
     func stop() {
+        SpeechRecorder.isSpeaking = false
         timer?.cancel()
         let done = finish
         finish = nil

@@ -43,7 +43,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 |---|---|---|---|
 | Apple Translation and its language packs (not available on the simulator) | `FakeTranslator`: `installed`, `missing` (pack not downloaded), `failing` | `-uitest-translator <mode>` | capture flows; unit tests use the `PassageTranslating` fakes |
 | The list of translatable languages | `FakeCatalog` | `-uitest-catalog on` | language flows |
-| Speech and its voices | `FakeSynthesizer`: voice `present` or `absent` | `-uitest-voice <present\|absent>` | capture flows; `SpeakerTests` |
+| Speech and its voices | `FakeSynthesizer`: voice `present` or `absent`; it records each request (text, language, time), counts voice lookups and knows whether it is speaking in `SpeechRecorder`, which the flows read through the `-uitest-probes` view (`speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`) | `-uitest-voice <present\|absent>` | capture flows; practice flows; `SpeakerTests` |
 | A screenshot from the Action button | the image a flow draws, passed as `LITERACY_DEBUG_CAPTURE`; the intent itself is called in code | environment variable | capture flows |
 | First run | forgets that setup completed (every other flow starts with setup done) | `-uitest-fresh-setup` | capture flows |
 | A picture-like outline, which a clean drawn screen never produces | `FirstPassageRejected`: the first recognized passage is rejected as picture-like | `-uitest-pictures first` | behaviour flows |
@@ -54,7 +54,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting; `-uitest-reseed YES` replaces a list that is already there | `-uitest-seed <n>` | scale and practice flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
-| Numbers a flow reads (main-thread stall, passages asked of the engine; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |
+| Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |
 | A phone set to Chinese | the app's own locale | `-AppleLanguages (zh-Hans)` | language flows |
 | Another app's text field | the app's keyboard test host | `-keyboard-test-host` | keyboard flows |
 | Time and size ("within 0.5 s", "no full screenshot", "no Han text in telemetry") | fake clocks and slow fakes in unit tests; a scan of the app's container after the capture flows | | unit; `tools/test.sh sim` |
@@ -119,7 +119,7 @@ A check that has never failed proves little: break the behaviour once and see it
 ## Timing budgets
 
 A spec's latency budget is checked on the simulator against what the app adds: the stand-in translator and
-synthesizer take a fixed time (30 ms per passage; 2 s of speech), a flow measures from the trigger to the screen
+synthesizer take a fixed time (30 ms per passage; 20 s of speech), a flow measures from the trigger to the screen
 state, and the stand-in's time is left out. The simulator runs on the Mac's CPU, so the number is not the phone's:
 the budget bounds the app's own work (off the main actor, bounded, streamed), which is what a regression changes.
 Relative budgets ("within 0.1 s of a build without collection", "no slower than the overlay") hold on any machine.

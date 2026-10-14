@@ -10,6 +10,10 @@ import SwiftUI
 ///   over 100 ms". A background timer asks the main queue to answer every 10 ms; the longest wait for an answer is
 ///   the longest stall. The button `stall-reset` clears it just before the action being measured.
 /// - `engine-passages` (value `<n>`): how many passages the stand-in translator has been asked for since launch.
+/// - `speech-requests` (value `<language>:<text>` for each request, joined by `|`; `-` when none): what the stand-in
+///   synthesizer was asked to say since launch. `speech-asked-at` is `ProcessInfo.systemUptime` of the latest request
+///   `voice-lookups` (value `<n>`) how many times it was asked whether a voice is installed, and `speech-active`
+///   (value `1` or `0`) whether it is speaking now.
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
@@ -55,6 +59,19 @@ struct StallMeterView: View {
                 Text("·").font(.system(size: 1))
                     .accessibilityIdentifier("engine-passages")
                     .accessibilityValue("\(FakeTranslator.passagesRequested.withLock { $0 })")
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("speech-requests")
+                    .accessibilityValue(SpeechRecorder.requests.isEmpty ? "-"
+                        : SpeechRecorder.requests.map { "\($0.language):\($0.text)" }.joined(separator: "|"))
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("speech-asked-at")
+                    .accessibilityValue("\(SpeechRecorder.lastRequestUptime)")
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("voice-lookups")
+                    .accessibilityValue("\(SpeechRecorder.voiceLookups)")
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("speech-active")
+                    .accessibilityValue(SpeechRecorder.isSpeaking ? "1" : "0")
             }
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("stall-meter")
