@@ -31,6 +31,11 @@ public final class Speaker {
     /// Posted when the app comes to the foreground, e.g. after installing a voice in Settings.
     public static let appBecameActive = Notification.Name("UIApplicationDidBecomeActiveNotification")
 
+    /// Posted when a call, an alarm or other audio interrupts this app's audio (`AVAudioSession.interruptionNotification`).
+    public static let interrupted = Notification.Name("AVAudioSessionInterruptionNotification")
+    private static let interruptionTypeKey = "AVAudioSessionInterruptionTypeKey"
+    private static let interruptionBegan: UInt = 1
+
     public init(synthesizer: any SpeechSynthesizing, notifications: NotificationCenter = .default) {
         self.synthesizer = synthesizer
         self.notifications = notifications
@@ -39,6 +44,11 @@ public final class Speaker {
                 MainActor.assumeIsolated { self?.invalidateVoices() }
             }
         }
+        // Speech stops when an interruption begins and is never resumed, so its end needs no handling.
+        observers.append(notifications.addObserver(forName: Self.interrupted, object: nil, queue: .main) { [weak self] note in
+            guard note.userInfo?[Self.interruptionTypeKey] as? UInt == Self.interruptionBegan else { return }
+            MainActor.assumeIsolated { self?.stop() }
+        })
     }
 
     isolated deinit {

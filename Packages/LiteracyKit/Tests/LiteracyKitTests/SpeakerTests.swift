@@ -107,4 +107,34 @@ struct SpeakerTests {
         #expect(speaker.canSpeak(chinese))
         #expect(synthesizer.lookups == 3)
     }
+
+    /// An audio interruption as `AVAudioSession` posts it: began, or ended with or without the resume hint.
+    private func interruption(_ type: UInt, resume: Bool = false) -> [AnyHashable: Any] {
+        var info: [AnyHashable: Any] = ["AVAudioSessionInterruptionTypeKey": type]
+        if type == 0 { info["AVAudioSessionInterruptionOptionKey"] = resume ? UInt(1) : UInt(0) }
+        return info
+    }
+
+    @Test(arguments: [false, true])
+    func anInterruptionStopsSpeechAndItIsNotResumed(resumeHint: Bool) {
+        let center = NotificationCenter()
+        let speaker = Speaker(synthesizer: synthesizer, notifications: center)
+        speaker.toggle("天气", id: "a", in: chinese)
+        let before = synthesizer.stopCount
+        center.post(name: Speaker.interrupted, object: nil, userInfo: interruption(1))
+        #expect(speaker.speakingID == nil)
+        #expect(synthesizer.stopCount == before + 1)
+        center.post(name: Speaker.interrupted, object: nil, userInfo: interruption(0, resume: resumeHint))
+        #expect(speaker.speakingID == nil)
+        #expect(synthesizer.spoken.count == 1)
+    }
+
+    @Test func theEndOfAnInterruptionDoesNotStopSpeechTheUserStartedAfterwards() {
+        let center = NotificationCenter()
+        let speaker = Speaker(synthesizer: synthesizer, notifications: center)
+        center.post(name: Speaker.interrupted, object: nil, userInfo: interruption(1))
+        speaker.toggle("天气", id: "a", in: chinese)
+        center.post(name: Speaker.interrupted, object: nil, userInfo: interruption(0, resume: true))
+        #expect(speaker.speakingID == "a")
+    }
 }
