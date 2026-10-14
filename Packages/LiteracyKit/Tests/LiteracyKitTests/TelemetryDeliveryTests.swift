@@ -24,7 +24,7 @@ struct TelemetryDeliveryTests {
     }
 
     final class ReplyCapture: @unchecked Sendable {
-        var onReply: (@Sendable ([TelemetryStore.Item], DeliveryReply) -> Void)?
+        var onReply: (@Sendable (DeliveryItem.Payload, DeliveryReply) -> Void)?
     }
 
     @Test func aReplyFromTheTransportReachesTheQueue() async throws {
@@ -36,7 +36,7 @@ struct TelemetryDeliveryTests {
         await d.flush()
         let sent = transport.sent.flatMap(\.entries)
         #expect(sent.count == 3)
-        replies.onReply?(sent, DeliveryReply(status: 200))
+        replies.onReply?(.telemetry(sent), DeliveryReply(status: 200))
         let done = try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "Sent").path)
         #expect(done.count == 3)
     }

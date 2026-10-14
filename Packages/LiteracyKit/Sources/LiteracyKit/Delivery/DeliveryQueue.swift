@@ -8,6 +8,7 @@ public final class DeliveryQueue: @unchecked Sendable {
     public static let dailyCap = 1_000
 
     private let stores: [TelemetryStore]
+    private let feedback: FeedbackStore?
     private let server: InstallIdentity.Server?
     private let installID: UUID
     private let appVersion: String
@@ -16,11 +17,13 @@ public final class DeliveryQueue: @unchecked Sendable {
     private let now: @Sendable () -> Date
     private let lock = NSLock()
 
-    /// `stores` are the app's and the group's; the first also receives the error entry for a rejected batch.
-    public init(stores: [TelemetryStore], server: InstallIdentity.Server?, installID: UUID, appVersion: String,
-                transport: DeliveryTransport, defaults: UserDefaults,
+    /// `stores` are the app's and the group's; the first also receives the error entry for a rejected request.
+    /// `feedback` is where waiting reports are; without it only telemetry is sent.
+    public init(stores: [TelemetryStore], feedback: FeedbackStore? = nil, server: InstallIdentity.Server?,
+                installID: UUID, appVersion: String, transport: DeliveryTransport, defaults: UserDefaults,
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.stores = stores
+        self.feedback = feedback
         self.server = server
         self.installID = installID
         self.appVersion = appVersion
@@ -29,14 +32,19 @@ public final class DeliveryQueue: @unchecked Sendable {
         self.now = now
     }
 
-    /// Everything that can go now: unsent, finished entries not already in flight, oldest first, in requests of at
-    /// most 100, within what is left of today's cap.
+    /// Everything that can go now: telemetry first, then waiting reports oldest first.
     public func pending() async -> [DeliveryItem] {
         guard server != nil else { return [] }
+        let flying = await transport.inFlight()
+        return await telemetryRequests(flying: flying) + reportRequests(flying: flying)
+    }
+
+    /// Unsent, finished entries not already in flight, oldest first, in requests of at most 100, within what is left
+    /// of today's cap.
+    private func telemetryRequests(flying: Set<UUID>) async -> [DeliveryItem] {
         let day = currentDay()
         let (sentToday, heldDay) = lock.withLock { (count(on: day), defaults.object(forKey: Keys.holdDay) as? Int) }
         guard heldDay != day else { return [] }
-        let flying = await transport.inFlight()
         let budget = Self.dailyCap - sentToday - flying.count
         guard budget > 0 else { return [] }
 
@@ -78,9 +86,62 @@ public final class DeliveryQueue: @unchecked Sendable {
         }
     }
 
-    /// Files a reply: 200 moves the entries to `Sent/` and counts them against today; 400 or 413 sets them aside
-    /// and records one error entry; 429 holds telemetry until tomorrow; anything else leaves them to be sent again.
+    /// Waiting reports not already in flight, one multipart request each. Held until tomorrow after a 429.
+    private func reportRequests(flying: Set<UUID>) -> [DeliveryItem] {
+        guard let feedback, lock.withLock({ defaults.object(forKey: Keys.reportHoldDay) as? Int }) != currentDay(),
+              let waiting = try? feedback.unsent() else { return [] }
+        return waiting.filter { !flying.contains($0.id) }.compactMap { report in
+            guard let json = try? JSONEncoder.feedback.encode(report) else { return nil }
+            var form = Multipart()
+            form.add(name: "report", contentType: "application/json", data: json)
+            if report.hasAttachment, let image = feedback.attachment(for: report) {
+                form.add(name: "original", contentType: "image/png", data: image, filename: "original.png")
+            }
+            if report.hasTranslatedView, let image = feedback.translatedView(for: report) {
+                form.add(name: "translated", contentType: "image/png", data: image, filename: "translated.png")
+            }
+            return DeliveryItem(report: report.id, body: form.finished, contentType: form.contentType)
+        }
+    }
+
+    /// Stops the upload in flight for `report`, so an edited report goes again with its new content.
+    public func requeue(_ report: UUID) async {
+        await transport.cancel(report: report)
+    }
+
+    /// Files a reply against telemetry entries (see `complete(_:reply:)` for a payload).
     public func complete(_ entries: [TelemetryStore.Item], reply: DeliveryReply) {
+        complete(.telemetry(entries), reply: reply)
+    }
+
+    /// Files a reply. Telemetry: 200 moves the entries to `Sent/` and counts them against today; 400 or 413 sets them
+    /// aside and records one error entry; 429 holds telemetry until tomorrow. A report: 200 marks it sent; 400 or
+    /// 413 marks it failed with the server's reason (and records one error entry); 429 holds reports until
+    /// tomorrow. Anything else leaves it to be sent again.
+    public func complete(_ payload: DeliveryItem.Payload, reply: DeliveryReply) {
+        switch payload {
+        case .telemetry(let entries): completeTelemetry(entries, reply: reply)
+        case .report(let id): completeReport(id, reply: reply)
+        }
+    }
+
+    private func completeReport(_ id: UUID, reply: DeliveryReply) {
+        switch reply.status {
+        case 200:
+            try? feedback?.markSent([id])
+        case 400, 413:
+            let reason = reply.errorText ?? "the server refused the report (\(reply.status ?? 0))"
+            try? feedback?.markFailed(id, reason: reason)
+            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0, reason: reason),
+                                                          languagePairID: "", appVersion: appVersion))
+        case 429:
+            lock.withLock { defaults.set(currentDay(), forKey: Keys.reportHoldDay) }
+        default:
+            break
+        }
+    }
+
+    private func completeTelemetry(_ entries: [TelemetryStore.Item], reply: DeliveryReply) {
         switch reply.status {
         case 200:
             for store in stores { store.markSent(entries) }
@@ -104,6 +165,7 @@ public final class DeliveryQueue: @unchecked Sendable {
         static let day = "delivery.day"
         static let count = "delivery.count"
         static let holdDay = "delivery.holdDay"
+        static let reportHoldDay = "delivery.reportHoldDay"
     }
 
     /// UTC days since the epoch, so the cap resets at 00:00 UTC.
@@ -117,5 +179,5 @@ public final class DeliveryQueue: @unchecked Sendable {
 struct DeliveryRejected: Error, CustomStringConvertible {
     let status: Int
     let reason: String
-    var description: String { "server refused a batch (\(status)): \(reason)" }
+    var description: String { "server refused a request (\(status)): \(reason)" }
 }

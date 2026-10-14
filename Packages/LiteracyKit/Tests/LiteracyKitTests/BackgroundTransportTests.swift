@@ -35,7 +35,7 @@ struct BackgroundTransportTests {
         let description = BackgroundTransport.description(for: sent)
         let parsed = BackgroundTransport.parse(description)
         #expect(parsed?.batch == sent.id)
-        #expect(parsed?.entries == sent.entries)
+        #expect(parsed?.payload == sent.payload)
         #expect(BackgroundTransport.parse("nonsense") == nil)
     }
 
@@ -52,7 +52,7 @@ struct BackgroundTransportTests {
         let body = text.map { Data(#"{"error":"\#($0)"}"#.utf8) }
         transport.finish(description: BackgroundTransport.description(for: sent), status: status, body: body)
         #expect(replies.all.count == 1)
-        #expect(replies.all[0].entries == sent.entries)
+        #expect(replies.all[0].payload == sent.payload)
         #expect(replies.all[0].reply.status == status)
         #expect(replies.all[0].reply.errorText == text)
         #expect(!FileManager.default.fileExists(atPath: file.path))
@@ -71,7 +71,7 @@ struct BackgroundTransportTests {
 
 final class ReplyBox: @unchecked Sendable {
     private let lock = NSLock()
-    private var _all: [(entries: [TelemetryStore.Item], reply: DeliveryReply)] = []
-    var all: [(entries: [TelemetryStore.Item], reply: DeliveryReply)] { lock.withLock { _all } }
-    func add(_ entries: [TelemetryStore.Item], _ reply: DeliveryReply) { lock.withLock { _all.append((entries, reply)) } }
+    private var _all: [(payload: DeliveryItem.Payload, reply: DeliveryReply)] = []
+    var all: [(payload: DeliveryItem.Payload, reply: DeliveryReply)] { lock.withLock { _all } }
+    func add(_ payload: DeliveryItem.Payload, _ reply: DeliveryReply) { lock.withLock { _all.append((payload, reply)) } }
 }

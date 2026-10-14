@@ -7,10 +7,13 @@ final class FakeTransport: DeliveryTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var _sent: [DeliveryItem] = []
     private var _inFlight: Set<UUID> = []
+    private var _cancelled: [UUID] = []
     /// How long `inFlight()` takes, so overlapping flushes can be made to race.
     var inFlightDelay: Duration = .zero
 
     var sent: [DeliveryItem] { lock.withLock { _sent } }
+    /// The reports whose uploads were cancelled.
+    var cancelled: [UUID] { lock.withLock { _cancelled } }
 
     func holdInFlight(_ ids: Set<UUID>) { lock.withLock { _inFlight = ids } }
 
@@ -18,6 +21,14 @@ final class FakeTransport: DeliveryTransport, @unchecked Sendable {
         lock.withLock {
             _sent.append(item)
             _inFlight.formUnion(item.entries.map(\.id))   // the real session lists what it was handed
+            if let report = item.reportID { _inFlight.insert(report) }
+        }
+    }
+
+    func cancel(report: UUID) async {
+        lock.withLock {
+            _cancelled.append(report)
+            _inFlight.remove(report)
         }
     }
 

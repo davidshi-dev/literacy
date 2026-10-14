@@ -23,7 +23,9 @@ struct NoNetworkTests {
             let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
             for case let file as URL in files where file.pathExtension == "swift" {
                 scanned += 1
+                // The system's delegate method that wakes the app for a finished background upload is not a connection.
                 let source = try String(contentsOf: file, encoding: .utf8)
+                    .replacingOccurrences(of: "handleEventsForBackgroundURLSession", with: "")
                 let allowed = file.lastPathComponent == Self.deliveryTransport ? Self.allowedInDeliveryTransport : []
                 hits += Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
                     .map { "\(file.lastPathComponent): \($0)" }

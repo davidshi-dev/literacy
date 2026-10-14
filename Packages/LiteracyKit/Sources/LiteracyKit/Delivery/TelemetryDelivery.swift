@@ -11,12 +11,12 @@ public final class TelemetryDelivery: @unchecked Sendable {
     private var again = false
 
     /// `makeTransport` receives the reply handler to give the transport, which routes every reply to the queue.
-    public init(stores: [TelemetryStore], server: InstallIdentity.Server?, installID: UUID, appVersion: String,
-                defaults: UserDefaults,
-                makeTransport: (@escaping @Sendable ([TelemetryStore.Item], DeliveryReply) -> Void) -> DeliveryTransport) {
+    public init(stores: [TelemetryStore], feedback: FeedbackStore? = nil, server: InstallIdentity.Server?,
+                installID: UUID, appVersion: String, defaults: UserDefaults,
+                makeTransport: (@escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void) -> DeliveryTransport) {
         let holder = QueueHolder()
-        let transport = makeTransport { [holder] items, reply in holder.queue?.complete(items, reply: reply) }
-        let queue = DeliveryQueue(stores: stores, server: server, installID: installID, appVersion: appVersion,
+        let transport = makeTransport { [holder] payload, reply in holder.queue?.complete(payload, reply: reply) }
+        let queue = DeliveryQueue(stores: stores, feedback: feedback, server: server, installID: installID, appVersion: appVersion,
                                   transport: transport, defaults: defaults)
         holder.queue = queue
         self.transport = transport
@@ -40,6 +40,11 @@ public final class TelemetryDelivery: @unchecked Sendable {
             }
             if !more { return }
         }
+    }
+
+    /// Stops the upload in flight for an edited or deleted report.
+    public func requeue(_ report: UUID) async {
+        await queue.requeue(report)
     }
 
     private final class QueueHolder: @unchecked Sendable {

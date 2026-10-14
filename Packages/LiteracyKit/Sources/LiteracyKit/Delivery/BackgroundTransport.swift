@@ -8,16 +8,16 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
     public static let sessionIdentifier = "com.davidshi.literacy.delivery"
 
     private let bodyFolder: URL
-    private let onReply: @Sendable ([TelemetryStore.Item], DeliveryReply) -> Void
+    private let onReply: @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void
     private let lock = NSLock()
     private var replyBodies: [Int: Data] = [:]
     private var launchCompletion: (@Sendable () -> Void)?
     private var _session: URLSession?
 
-    /// `onReply` receives the entries a request carried and how it ended; wire it to `DeliveryQueue.complete`.
+    /// `onReply` receives what a request carried and how it ended; wire it to `DeliveryQueue.complete`.
     public init(identifier: String = sessionIdentifier,
                 bodyFolder: URL = URL.cachesDirectory.appending(path: "Delivery"),
-                onReply: @escaping @Sendable ([TelemetryStore.Item], DeliveryReply) -> Void) {
+                onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void) {
         self.identifier = identifier
         self.bodyFolder = bodyFolder
         self.onReply = onReply
@@ -33,23 +33,25 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
         return configuration
     }
 
-    static func request(to server: InstallIdentity.Server, installID: UUID, appVersion: String) -> URLRequest {
-        var request = URLRequest(url: server.url.appending(path: "v1/telemetry"))
+    static func request(to server: InstallIdentity.Server, installID: UUID, appVersion: String,
+                        path: String = "/v1/telemetry", contentType: String = "application/json") -> URLRequest {
+        var request = URLRequest(url: server.url.appending(path: path))
         request.httpMethod = "POST"
         request.setValue("Bearer \(server.key)", forHTTPHeaderField: "Authorization")
         request.setValue(installID.uuidString, forHTTPHeaderField: "X-Install-ID")
         request.setValue(appVersion, forHTTPHeaderField: "X-App-Version")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         return request
     }
 
-    /// `<batch id>|<kind:id,…>`: the body file's name and the entries the request carried.
+    /// `<batch id>|<kind:id,…>` or `<batch id>|report:<id>`: the body file's name and what the request carried.
     static func description(for item: DeliveryItem) -> String { "\(item.id.uuidString)|\(item.taskDescription)" }
 
-    static func parse(_ description: String) -> (batch: UUID, entries: [TelemetryStore.Item])? {
+    static func parse(_ description: String) -> (batch: UUID, payload: DeliveryItem.Payload)? {
         let parts = description.split(separator: "|", maxSplits: 1)
-        guard parts.count == 2, let batch = UUID(uuidString: String(parts[0])) else { return nil }
-        return (batch, DeliveryItem.entries(fromTaskDescription: String(parts[1])))
+        guard parts.count == 2, let batch = UUID(uuidString: String(parts[0])),
+              let payload = DeliveryItem.payload(fromTaskDescription: String(parts[1])) else { return nil }
+        return (batch, payload)
     }
 
     private var session: URLSession {
@@ -69,14 +71,27 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
         } catch {
             return   // nothing was handed over; the entries stay unsent and go on the next trigger
         }
-        let task = session.uploadTask(with: Self.request(to: server, installID: installID, appVersion: appVersion), fromFile: file)
+        let request = Self.request(to: server, installID: installID, appVersion: appVersion, path: item.path,
+                                   contentType: item.contentType)
+        let task = session.uploadTask(with: request, fromFile: file)
         task.taskDescription = Self.description(for: item)
         task.resume()
     }
 
     public func inFlight() async -> Set<UUID> {
         let tasks = await session.allTasks
-        return Set(tasks.compactMap { $0.taskDescription.flatMap(Self.parse) }.flatMap(\.entries).map(\.id))
+        return Set(tasks.compactMap { $0.taskDescription.flatMap(Self.parse) }.flatMap { parsed in
+            switch parsed.payload {
+            case .telemetry(let entries): entries.map(\.id)
+            case .report(let id): [id]
+            }
+        })
+    }
+
+    public func cancel(report: UUID) async {
+        for task in await session.allTasks {
+            if case .report(report)? = task.taskDescription.flatMap(Self.parse)?.payload { task.cancel() }
+        }
     }
 
     /// The app delegate's `handleEventsForBackgroundURLSession` completion, called once the session has delivered
@@ -94,7 +109,7 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
         if let body, let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
             text = object["error"] as? String
         }
-        onReply(parsed.entries, DeliveryReply(status: status, errorText: text))
+        onReply(parsed.payload, DeliveryReply(status: status, errorText: text))
     }
 
     // MARK: URLSession delegate
