@@ -60,6 +60,12 @@ struct ShareIntakeTests {
         #expect(batch.notice == "Read the first 10; skipped 2.")
     }
 
+    @Test func theNoticeHoldsBothTheSkippedPicturesAndTheDeclinedItem() throws {
+        let image = try png()
+        let batch = ShareIntake.make(Array(repeating: .image(image), count: 12) + [.unsupported])
+        #expect(batch.notice == "Read the first 10; skipped 2. \(ShareIntake.unsupported)")
+    }
+
     @Test func theLimitCountsPdfPagesAcrossTheWholeShare() throws {
         let batch = ShareIntake.make([.pdf(try pdf(pages: 8)), .pdf(try pdf(pages: 8))])
         #expect(batch.count == 10 && batch.skipped == 6)
