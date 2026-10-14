@@ -4,9 +4,9 @@ import Testing
 import KeyboardCommon
 @testable import LiteracyKit
 
-/// A week of use as a test: a hundred captures of different screens collect at least 30 words, store under
-/// 200 MB, and none fails; a hundred keyboard insertions and a hundred captures into one list add at least 20
-/// words with no failure. (Replace "a week of daily use", which no flow can wait for.)
+/// Volume through the kit: a hundred captures of different screens collect at least 30 words and none fails;
+/// a hundred keyboard insertions and a hundred captures into one list add at least 20 words with no failure.
+/// Both runs leave the store folder under 200 MB.
 @MainActor
 struct CollectionVolumeTests {
     static let words = ["天气", "学习", "工作", "朋友", "电脑", "手机", "银行", "医院", "学校", "老师", "学生", "公司", "城市", "国家",
@@ -47,6 +47,12 @@ struct CollectionVolumeTests {
         return folder
     }
 
+    func expectStoredSizeWithinBudget(_ folder: URL) throws {
+        let size = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])
+            .reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        #expect(size < 200 * 1_000_000, "stored \(size) bytes")
+    }
+
     @Test func aHundredCapturesCollectWordsWithinTheStorageBudget() async throws {
         let folder = try scratchFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -58,9 +64,7 @@ struct CollectionVolumeTests {
 
         #expect(failures.isEmpty, "\(failures)")
         #expect(try store.count() >= 30, "distinct words collected")
-        let size = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])
-            .reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-        #expect(size < 200 * 1_000_000, "stored \(size) bytes")
+        try expectStoredSizeWithinBudget(folder)
     }
 
     @Test func aHundredKeyboardInsertionsAndAHundredCapturesCollectWordsWithNoFailure() async throws {
@@ -84,5 +88,6 @@ struct CollectionVolumeTests {
         #expect(afterKeyboard >= 20, "keyboard words collected")
         #expect(try store.count() - afterKeyboard >= 20, "new words from the captures")
         #expect(try store.occasionCount() >= 200, "every insertion and capture is an example")
+        try expectStoredSizeWithinBudget(folder)
     }
 }
