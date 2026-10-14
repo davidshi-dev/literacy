@@ -513,7 +513,8 @@ struct CaptureSessionTests {
 
         // One redraw per 100 ms the run took, plus the first and the last: a slow, busy machine allows more.
         #expect(capture.passageModels.allSatisfy { $0.passage.translation == "EN:好" })
-        #expect(capture.redraws <= 2 + Int(elapsed / CaptureSession.redrawInterval), "redraws: \(capture.redraws) in \(elapsed)")
+        #expect(CaptureSession.redrawInterval >= .milliseconds(100))
+        #expect(capture.redraws <= 2 + Int(elapsed / .milliseconds(100)), "redraws: \(capture.redraws) in \(elapsed)")
     }
 
     @Test func aPassageChangeIsHandedToItsModelOnly() async throws {

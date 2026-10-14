@@ -4,9 +4,10 @@ import Testing
 @testable import LiteracyKit
 
 /// The fastest of up to `attempts` timings of `body`, after one untimed warm-up; it stops at the first one
-/// within `budget`. Latency-budget tests use this so a scheduling hiccup on a busy machine does not fail them,
+/// within `budget`. The warm-up leaves out first-use cost (a cache or index build), so the budgets are
+/// steady-state. Latency-budget tests use this so a scheduling hiccup on a busy machine does not fail them,
 /// while a real slowdown, which hits every attempt, still does.
-func bestTime(within budget: Duration, attempts: Int = 10, _ body: () throws -> Void) rethrows -> Duration {
+func bestTime(within budget: Duration, attempts: Int = 5, _ body: () throws -> Void) rethrows -> Duration {
     try body()
     var best = Duration.seconds(3600)
     for _ in 0..<attempts {
@@ -19,7 +20,7 @@ func bestTime(within budget: Duration, attempts: Int = 10, _ body: () throws -> 
 }
 
 /// `bestTime` for an async `body`.
-func bestTime(within budget: Duration, attempts: Int = 10, isolation: isolated (any Actor)? = #isolation,
+func bestTime(within budget: Duration, attempts: Int = 5, isolation: isolated (any Actor)? = #isolation,
               _ body: () async throws -> Void) async rethrows -> Duration {
     try await body()
     var best = Duration.seconds(3600)
@@ -59,7 +60,7 @@ final class Latch: Sendable {
 /// Returns once `condition` holds, checked after every update `capture` reports. Fails after `timeout`
 /// (a stuck capture), which is a safety net and not something the test relies on.
 @MainActor
-func waitForUpdate(of capture: CaptureSession, timeout: Duration = .seconds(60),
+func waitForUpdate(of capture: CaptureSession, timeout: Duration = .seconds(15),
                    until condition: @escaping @MainActor () -> Bool) async throws {
     guard !condition() else { return }
     let previous = capture.onUpdate
