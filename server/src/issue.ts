@@ -89,7 +89,7 @@ export function issueBody(
       return `| ${cell(p.text)} | ${cell(p.translation)} | ${cell(kept)} | ${cell(words)} |`;
     });
     const table = `| Text | Translation | Kept | Words |\n|---|---|---|---|\n${rows.join("\n")}`;
-    const section = `<details><summary>${report.passages.length} passages</summary>\n\n${table}\n\n</details>`;
+    const section = `<details><summary>${report.passages.length} passage${report.passages.length === 1 ? "" : "s"}</summary>\n\n${table}\n\n</details>`;
     out.push(out.join("\n\n").length + section.length > BODY_LIMIT ? `[All ${report.passages.length} passages](${base}/passages.json)` : section);
   }
   out.push(`<!-- report:${report.id} -->`);
