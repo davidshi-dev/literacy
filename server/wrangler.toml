@@ -23,3 +23,6 @@ crons = ["*/5 * * * *"]
 
 [observability]
 enabled = false
+
+[vars]
+GITHUB_REPO = "davidshi96/literacy"

@@ -1,0 +1,165 @@
+import type { Env } from "./index";
+
+const GITHUB = "https://api.github.com";
+const BODY_LIMIT = 60_000;
+
+export interface StoredReport {
+  id: string;
+  kind: "bug" | "feature" | "word";
+  description: string;
+  expected?: string;
+  screen?: string;
+  appVersion?: string;
+  createdAt?: string;
+  telemetry?: { createdAt?: string; summary?: string }[];
+  word?: {
+    mistake?: string;
+    word?: string;
+    passageText?: string;
+    split?: string[];
+    correctedText?: string;
+    correctedSplit?: string[];
+    note?: string;
+  };
+  passages?: {
+    text?: string;
+    translation?: string;
+    rejection?: string;
+    words?: { text?: string; readings?: { pinyin?: string; definitions?: string[] }[] }[];
+  }[];
+}
+
+const WORD_MISTAKES: Record<string, string> = {
+  notText: "not text",
+  misread: "misread",
+  split: "wrong split",
+  meaning: "wrong meaning",
+};
+
+/** Text from a reporter must not ping people or break out of a table cell. */
+const plain = (value: unknown): string => String(value ?? "").replace(/@/g, "@​");
+const cell = (value: unknown): string => plain(value).replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+
+function clip(text: string, limit: number): string {
+  const line = text.split("\n")[0].trim();
+  if (line.length <= limit) return line;
+  const cut = line.slice(0, limit - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > limit / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+export function issueTitle(report: StoredReport): string {
+  if (report.kind === "word") {
+    const mistake = WORD_MISTAKES[report.word?.mistake ?? ""] ?? report.word?.mistake ?? "";
+    return clip(`Word: ${plain(report.word?.word ?? report.description)} (${mistake})`, 80);
+  }
+  return clip(`${report.kind === "bug" ? "Bug" : "Feature"}: ${plain(report.description)}`, 80);
+}
+
+export function issueBody(
+  report: StoredReport,
+  links: { origin: string; token: string; original: boolean; translated: boolean },
+): string {
+  const base = `${links.origin}/v1/files/${report.id}/${links.token}`;
+  const out: string[] = [plain(report.description)];
+  if (report.expected) out.push(`**Expected:** ${plain(report.expected)}`);
+  out.push(`| Screen | Version | Filed |\n|---|---|---|\n| ${cell(report.screen)} | ${cell(report.appVersion)} | ${cell(report.createdAt)} |`);
+  if (report.word) {
+    const w = report.word;
+    const lines = [`**Word report:** ${cell(WORD_MISTAKES[w.mistake ?? ""] ?? w.mistake)}`, `- Word: ${plain(w.word)}`];
+    if (w.passageText) lines.push(`- Passage: ${plain(w.passageText)}`);
+    if (w.split?.length) lines.push(`- Split as: ${plain(w.split.join(" | "))}`);
+    if (w.correctedText) lines.push(`- Should read: ${plain(w.correctedText)}`);
+    if (w.correctedSplit?.length) lines.push(`- Should split: ${plain(w.correctedSplit.join(" | "))}`);
+    if (w.note) lines.push(`- Note: ${plain(w.note)}`);
+    out.push(lines.join("\n"));
+  }
+  if (report.telemetry?.length) {
+    const items = report.telemetry.map((t) => `- \`${String(t.summary ?? "").replace(/`/g, "'")}\``);
+    out.push(`**Telemetry at filing time**\n${items.join("\n")}`);
+  }
+  if (links.translated) out.push(`![Translated view](${base}/translated.png)`);
+  if (links.original) out.push(`![Original screenshot](${base}/original.png)`);
+  if (report.passages?.length) {
+    const rows = report.passages.map((p) => {
+      const words = (p.words ?? [])
+        .map((w) => `${w.text ?? ""} ${w.readings?.[0]?.pinyin ?? ""} (${w.readings?.[0]?.definitions?.[0] ?? ""})`.trim())
+        .join(" · ");
+      const kept = p.rejection ? `rejected: ${p.rejection}` : "yes";
+      return `| ${cell(p.text)} | ${cell(p.translation)} | ${cell(kept)} | ${cell(words)} |`;
+    });
+    const table = `| Text | Translation | Kept | Words |\n|---|---|---|---|\n${rows.join("\n")}`;
+    const section = `<details><summary>${report.passages.length} passages</summary>\n\n${table}\n\n</details>`;
+    out.push(out.join("\n\n").length + section.length > BODY_LIMIT ? `[All ${report.passages.length} passages](${base}/passages.json)` : section);
+  }
+  out.push(`<!-- report:${report.id} -->`);
+  return out.join("\n\n");
+}
+
+function headers(env: Env): Record<string, string> {
+  return {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "Content-Type": "application/json",
+    "User-Agent": "literacy-api",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
+/**
+ * Opens the report's issue, once. Safe to call again: it stops when the report already has an issue number, and it
+ * first looks for an issue that already carries the report's marker (a first call whose number was never saved).
+ * Any GitHub failure leaves the report for the next cron run; nothing here throws.
+ */
+export async function openIssue(env: Env, id: string): Promise<void> {
+  try {
+    if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return;
+    const key = `reports/${id}/report.json`;
+    const object = await env.BUCKET.get(key);
+    if (!object || object.customMetadata?.issue) return;
+    const meta = object.customMetadata ?? {};
+    const text = await object.text();
+    const report = JSON.parse(text) as StoredReport;
+    const save = async (number: number) =>
+      env.BUCKET.put(key, text, {
+        httpMetadata: { contentType: "application/json" },
+        customMetadata: { ...meta, issue: String(number) },
+      });
+
+    const since = encodeURIComponent(meta.receivedAt ?? "");
+    const listed = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&per_page=100`, {
+      headers: headers(env),
+    });
+    if (!listed.ok) return;
+    const found = ((await listed.json()) as { number: number; body?: string }[]).find((i) => i.body?.includes(`<!-- report:${id} -->`));
+    if (found) return void (await save(found.number));
+
+    const labels = [report.kind, "from-app"];
+    for (const name of labels) {
+      // A label that already exists answers 422; either way it is there afterwards.
+      await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/labels`, {
+        method: "POST",
+        headers: headers(env),
+        body: JSON.stringify({ name }),
+      });
+    }
+    const images = await Promise.all([
+      env.BUCKET.head(`reports/${id}/original.png`),
+      env.BUCKET.head(`reports/${id}/translated.png`),
+    ]);
+    const created = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues`, {
+      method: "POST",
+      headers: headers(env),
+      body: JSON.stringify({
+        title: issueTitle(report),
+        body: issueBody(report, { origin: meta.origin ?? "", token: meta.token ?? "", original: !!images[0], translated: !!images[1] }),
+        labels,
+      }),
+    });
+    if (!created.ok) return;
+    const number = ((await created.json()) as { number: number }).number;
+    await save(number);
+  } catch {
+    // left for the cron
+  }
+}

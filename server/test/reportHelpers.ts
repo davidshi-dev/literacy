@@ -1,0 +1,75 @@
+import { vi } from "vitest";
+import { authed } from "./helpers";
+
+export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+export const reportID = (n = 1) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export function bugReport(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: reportID(),
+    kind: "bug",
+    description: "The 9:30 at the top right corner was detected as a word.\nIt keeps happening.",
+    expected: "the clock is ignored",
+    screen: "Translated screen",
+    appVersion: "0.3.0 (12)",
+    createdAt: "2026-10-13T09:12:00Z",
+    telemetry: [{ createdAt: "2026-10-13T09:11:58Z", summary: "capture succeeded · 59 passages" }],
+    passages: [
+      { text: "日", translation: "Sun", rejection: "picture" },
+      {
+        text: "请问火车站在哪里？",
+        translation: "Excuse me, where is the train station?",
+        words: [{ text: "火车站", readings: [{ pinyin: "huǒ chē zhàn", pinyinPlain: "huochezhan", definitions: ["train station"] }] }],
+      },
+    ],
+    hasAttachment: true,
+    hasTranslatedView: true,
+    ...overrides,
+  };
+}
+
+export interface Parts {
+  report?: unknown | string;
+  original?: Uint8Array | null;
+  translated?: Uint8Array | null;
+}
+
+export function reportRequest(parts: Parts, headers: Record<string, string> = {}): Request {
+  const form = new FormData();
+  if (parts.report !== undefined) {
+    form.set("report", typeof parts.report === "string" ? parts.report : JSON.stringify(parts.report));
+  }
+  if (parts.original) form.set("original", new File([parts.original], "original.png", { type: "image/png" }));
+  if (parts.translated) form.set("translated", new File([parts.translated], "translated.png", { type: "image/png" }));
+  return new Request("https://api.test/v1/reports", { method: "POST", headers: { ...authed(), ...headers }, body: form });
+}
+
+export interface GitHubCall {
+  method: string;
+  url: string;
+  body?: Record<string, unknown>;
+}
+
+/** A stand-in for GitHub's REST API on the global `fetch`; records every call. */
+export function fakeGitHub(options: { down?: boolean; existing?: { number: number; body: string }[] } = {}) {
+  const calls: GitHubCall[] = [];
+  const issues: { number: number; body: string; state: string }[] = [...(options.existing ?? []).map((i) => ({ ...i, state: "open" }))];
+  let next = 100;
+  const handler = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+    calls.push({ method, url, body });
+    if (options.down) return new Response("unavailable", { status: 503 });
+    if (method === "GET" && url.includes("/issues")) return Response.json(issues);
+    if (method === "POST" && url.endsWith("/labels")) return Response.json({ message: "already_exists" }, { status: 422 });
+    if (method === "POST" && url.endsWith("/issues")) {
+      const number = next++;
+      issues.push({ number, body: String(body?.body ?? ""), state: "open" });
+      return Response.json({ number, html_url: `https://github.com/x/y/issues/${number}` }, { status: 201 });
+    }
+    if (method === "POST" && url.includes("/comments")) return Response.json({}, { status: 201 });
+    return new Response("not found", { status: 404 });
+  });
+  return { calls, issues, handler, created: () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/issues")) };
+}

@@ -19,9 +19,29 @@ export function testEnv(overrides: Partial<Env> = {}): { env: Env; points: Spy }
   };
 }
 
-/** Calls the Worker's `fetch` with `env`. */
-export async function call(request: Request, env: Env): Promise<Response> {
-  return worker.fetch(request, env);
+/** Calls the Worker's `fetch` with `env`; `waitUntil` work is collected so a test can await it with `settle`. */
+export interface TestContext extends ExecutionContext {
+  pending: Promise<unknown>[];
+}
+
+export function testContext(): TestContext {
+  const pending: Promise<unknown>[] = [];
+  return {
+    pending,
+    waitUntil(promise: Promise<unknown>) {
+      pending.push(promise);
+    },
+    passThroughOnException() {},
+    props: {},
+  } as unknown as TestContext;
+}
+
+export async function settle(ctx: TestContext): Promise<void> {
+  await Promise.allSettled(ctx.pending);
+}
+
+export async function call(request: Request, env: Env, ctx: ExecutionContext = testContext()): Promise<Response> {
+  return worker.fetch(request, env, ctx);
 }
 
 export function post(path: string, body: unknown, headers: Record<string, string> = {}): Request {
