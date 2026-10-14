@@ -8,21 +8,32 @@
 - [x] Wire To Learn rows and detail (Story 1)
 - [x] Stop speech when screens disappear (Story 2)
 - [x] Speak control on each sighting sentence in the word detail (Story 1)
-- [ ] Write the remaining Sim and Unit checks (see "Checks still to automate" below); the no-voice flow passes
-- [x] Story 3: `SpeakButton` stops calling `synthesizer.hasVoice` (which builds a voice object) per row per render; `Speaker` caches the result per language and the screens read it once. Test with a counting `SpeechSynthesizing` fake in `SpeakerTests`.
-- [ ] Run the scrolling check (see "Checks still to automate" below).
+- [x] Story 3: `Speaker` caches voice availability per language and looks again when voices change or the app becomes active; counting fake in `SpeakerTests`
 
-## Checks still to automate
+## Open
 
-Each is a check written as a simulator flow, unit test or Mac run (stand-ins in `docs/testing.md`). Never mark one done without running it.
+Never tick a check without running it. Each simulator flow keeps its own time allowance (CLAUDE.md "Bounded runs").
 
-- [ ] [Stories 1, 2, 3] Simulator (partly done): In To Learn, tap the speaker on a row → The synthesizer is asked for the word in `zh-Hans` within 0.5 s, the row stays in the list, the icon shows stop while speaking. (speak and stop pass in CaptureFlowsUITests; the 0.5 s and the language are not asserted) (seen on the phone earlier)
-- [ ] [Stories 1, 2] Simulator: Open a word's detail and tap its speaker; go back → Word is spoken; going back stops it. (seen on the phone earlier)
-- [ ] [Stories 1, 2] Simulator: Capture a drawn screen, tap a passage; tap the speaker on the passage, then on a word row → Passage text, then the word, asked for in `zh-Hans`; ≤ 2 taps from the passage. (seen on the phone earlier)
-- [ ] [Story 1] Simulator: Open a word's detail with several sightings; tap the speaker beside a sentence, then another → That sentence is asked for in `zh-Hans`; the second replaces it. (seen on the phone earlier)
-- [ ] [Story 2] Simulator (partly done): Tap the same icon while it speaks; tap another row's icon while one speaks → First stops; second replaces the first. (stop passes; replace is covered by `SpeakerTests`) (seen on the phone earlier)
-- [ ] [Story 2] Simulator: Close the word sheet while speaking → Speech stops. (seen on the phone earlier)
-- [ ] [Story 2] Simulator + Unit test: Simulator language English (the default), then `-AppleLanguages (fr)`: speak a word; `SpeakerTests` assert the language and the audio session category (playback, so the silent switch does not mute it) → Still `zh-Hans`; category `.playback`. (seen on the phone earlier)
-- [ ] [Story 3] Unit test: `NoNetworkTests`; `SpeakerTests` with the synthesizer fake → Speech needs no connection and sends no text. (seen on the phone earlier)
-- [ ] [Story 3] Simulator + Unit test: Scroll a seeded 100-row To Learn list (`-uitest-seed`) with the synthesizer fake counting `availableVoices` calls → No voice lookup while scrolling; speak controls still work and still disable with no voice. (unit: the fake counts the lookups)
-- [ ] Unit test: `SpeakerTests`: post `AVAudioSession.interruptionNotification` (began, then ended with and without `shouldResume`) → Speech stops and does not resume; the session is released so other audio resumes.
+### Unit, test first
+
+- [ ] [Story 2] `SpeakerTests`: an audio interruption posted on the injected notification center (began; then ended, with and without the resume hint) stops speech, clears the speaking item and starts nothing again. Then make `Speaker` observe it (`plan.md`).
+- [ ] [Story 3] Run `NoNetworkTests` and confirm it scans the speech sources (`LiteracyKit/Speech`, `App/Speech`): speech opens no connection and sends no text. Add nothing unless it does not.
+
+### Stand-in
+
+- [ ] [Stories 1, 2, 3] `FakeSynthesizer` records each request (text, language) and counts voice lookups; the flows read both through the existing `-uitest-probes` view. Update the speech row in `docs/testing.md`.
+
+### Simulator flows (`CaptureFlowsUITests`)
+
+- [ ] [Stories 1, 3] To Learn row: tap the speaker → that word is asked for in the learning language's voice (`zh-CN`) within 0.5 s, the row stays in the list, the control shows stop. (speak and stop already pass; add the text, language and time)
+- [ ] [Stories 1, 2] Word detail: tap its speaker, go back → the word is asked for; going back stops it.
+- [ ] [Stories 1, 2] Capture a drawn screen, tap a passage, tap the passage's speaker, then a word row's → the passage text, then the word, each in `zh-CN`; 2 taps from the passage; the second replaces the first.
+- [ ] [Story 1] Word detail with several sightings: tap a sentence's speaker, then another's → each sentence is asked for; the second replaces the first.
+- [ ] [Story 2] Close the word sheet while it speaks → speech stops.
+- [ ] [Story 3] Launch with `-AppleLanguages (fr)` and speak a word → still asked for in `zh-CN`.
+- [ ] [Story 3] Seeded 100-row To Learn list (`-uitest-seed 100`): at most 1 voice lookup after the list draws, none added by scrolling, and a control still speaks afterwards.
+- [ ] [Stories 2, 3] Practice card (`PracticeSessionView`): leaving practice while the word speaks stops it, and with `-uitest-voice absent` the card says why its speaker is off. Write the flow first; fix the screen only if it fails.
+
+### Close
+
+- [ ] Run `tools/test.sh unit` and `tools/test.sh sim CaptureFlowsUITests` (and the practice class if its flow was added); set each story's status and Open paragraph and the Status line in `spec.md` from the results.
