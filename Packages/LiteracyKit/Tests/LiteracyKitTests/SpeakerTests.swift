@@ -95,7 +95,7 @@ struct SpeakerTests {
         #expect(synthesizer.lookups == 1)
     }
 
-    @Test func looksAgainWhenVoicesChangeOrTheAppBecomesActive() {
+    @Test func looksAgainWhenVoicesChangeOrTheAppComesBackFromAnotherApp() {
         let center = NotificationCenter()
         let speaker = Speaker(synthesizer: synthesizer, notifications: center)
         #expect(speaker.canSpeak(chinese))
@@ -103,9 +103,19 @@ struct SpeakerTests {
         center.post(name: Speaker.voicesChanged, object: nil)
         #expect(!speaker.canSpeak(chinese))
         synthesizer.voices = ["zh-CN"]
+        center.post(name: Speaker.appWillResignActive, object: nil)
         center.post(name: Speaker.appBecameActive, object: nil)
         #expect(speaker.canSpeak(chinese))
         #expect(synthesizer.lookups == 3)
+    }
+
+    @Test func becomingActiveAtLaunchDoesNotLookAgain() {
+        let center = NotificationCenter()
+        let speaker = Speaker(synthesizer: synthesizer, notifications: center)
+        #expect(speaker.canSpeak(chinese))
+        center.post(name: Speaker.appBecameActive, object: nil)
+        #expect(speaker.canSpeak(chinese))
+        #expect(synthesizer.lookups == 1)
     }
 
     /// An audio interruption as `AVAudioSession` posts it: began, or ended with or without the resume hint.
