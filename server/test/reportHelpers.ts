@@ -53,23 +53,51 @@ export interface GitHubCall {
 /** A stand-in for GitHub's REST API on the global `fetch`; records every call. */
 export function fakeGitHub(options: { down?: boolean; existing?: { number: number; body: string }[] } = {}) {
   const calls: GitHubCall[] = [];
-  const issues: { number: number; body: string; state: string }[] = [...(options.existing ?? []).map((i) => ({ ...i, state: "open" }))];
+  const issues: { number: number; body: string; state: string; closed_at: string | null }[] = (options.existing ?? []).map((i) => ({
+    ...i,
+    state: "open",
+    closed_at: null,
+  }));
   let next = 100;
+  let status = options.down ? 503 : 0;
   const handler = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
     calls.push({ method, url, body });
-    if (options.down) return new Response("unavailable", { status: 503 });
-    if (method === "GET" && url.includes("/issues")) return Response.json(issues);
+    if (status) return new Response("unavailable", { status });
+    if (method === "GET" && url.includes("/issues")) {
+      const wanted = new URL(url).searchParams.get("state") ?? "open";
+      return Response.json(issues.filter((i) => wanted === "all" || i.state === wanted));
+    }
     if (method === "POST" && url.endsWith("/labels")) return Response.json({ message: "already_exists" }, { status: 422 });
     if (method === "POST" && url.endsWith("/issues")) {
       const number = next++;
-      issues.push({ number, body: String(body?.body ?? ""), state: "open" });
+      issues.push({ number, body: String(body?.body ?? ""), state: "open", closed_at: null });
       return Response.json({ number, html_url: `https://github.com/x/y/issues/${number}` }, { status: 201 });
     }
     if (method === "POST" && url.includes("/comments")) return Response.json({}, { status: 201 });
     return new Response("not found", { status: 404 });
   });
-  return { calls, issues, handler, created: () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/issues")) };
+  return {
+    calls,
+    issues,
+    handler,
+    created: () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/issues")),
+    comments: () => calls.filter((c) => c.method === "POST" && c.url.includes("/comments")),
+    /** Makes every call answer `code` (0 = healthy again). */
+    answer: (code: number) => {
+      status = code;
+    },
+    close: (number: number, at: string) => {
+      const issue = issues.find((i) => i.number === number)!;
+      issue.state = "closed";
+      issue.closed_at = at;
+    },
+    reopen: (number: number) => {
+      const issue = issues.find((i) => i.number === number)!;
+      issue.state = "open";
+      issue.closed_at = null;
+    },
+  };
 }

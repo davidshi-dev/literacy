@@ -111,12 +111,14 @@ function headers(env: Env): Record<string, string> {
  * first looks for an issue that already carries the report's marker (a first call whose number was never saved).
  * Any GitHub failure leaves the report for the next cron run; nothing here throws.
  */
-export async function openIssue(env: Env, id: string): Promise<void> {
+export type IssueOutcome = "opened" | "already" | "unauthorized" | "failed" | "unconfigured";
+
+export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
   try {
-    if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return;
+    if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return "unconfigured";
     const key = `reports/${id}/report.json`;
     const object = await env.BUCKET.get(key);
-    if (!object || object.customMetadata?.issue) return;
+    if (!object || object.customMetadata?.issue) return "already";
     const meta = object.customMetadata ?? {};
     const text = await object.text();
     const report = JSON.parse(text) as StoredReport;
@@ -130,9 +132,13 @@ export async function openIssue(env: Env, id: string): Promise<void> {
     const listed = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&per_page=100`, {
       headers: headers(env),
     });
-    if (!listed.ok) return;
+    if (listed.status === 401 || listed.status === 403) return "unauthorized";
+    if (!listed.ok) return "failed";
     const found = ((await listed.json()) as { number: number; body?: string }[]).find((i) => i.body?.includes(`<!-- report:${id} -->`));
-    if (found) return void (await save(found.number));
+    if (found) {
+      await save(found.number);
+      return "opened";
+    }
 
     const labels = [report.kind, "from-app"];
     for (const name of labels) {
@@ -156,10 +162,12 @@ export async function openIssue(env: Env, id: string): Promise<void> {
         labels,
       }),
     });
-    if (!created.ok) return;
+    if (created.status === 401 || created.status === 403) return "unauthorized";
+    if (!created.ok) return "failed";
     const number = ((await created.json()) as { number: number }).number;
     await save(number);
+    return "opened";
   } catch {
-    // left for the cron
+    return "failed"; // left for the cron
   }
 }

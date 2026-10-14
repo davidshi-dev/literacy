@@ -1,4 +1,5 @@
 import { authenticateInstall } from "./auth";
+import { runScheduled } from "./cron";
 import { handleFile } from "./files";
 import { errorResponse } from "./http";
 import { handleReport } from "./reports";
@@ -63,5 +64,8 @@ export default {
     const auth = await authenticateInstall(request, env.INSTALL_KEYS);
     if (auth instanceof Response) return auth;
     return route.handle(request, env, auth.installID, ctx);
+  },
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runScheduled(env, controller.scheduledTime));
   },
 } satisfies ExportedHandler<Env>;
