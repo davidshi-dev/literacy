@@ -33,9 +33,11 @@ under **Open**.
   translation language and splits as with the phone set to English. A week with the system language
   set to Chinese has no language-related problem.
 
-**Open:** settings, defaults, translations and the English UI are met. The on-device rule is built,
-its check not automated. The reference-set comparison is unmeasured (no reference set; one screen is
-checked) and the week of use is open.
+**Open:** settings, defaults, translations and the English UI are met. The on-device rule is held by
+unit tests: no source opens a connection, and a capture with a translator stand-in translates and
+collects. No source reads the phone's locale, and 100 captures with the learning language injected give
+the same result. The simulator flow is not written. The reference-set comparison is unmeasured (no
+reference set; one screen is checked) and the week of use is open.
 
 ### Story 2: Choose my native language (P2) · Partly met
 
