@@ -14,8 +14,10 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
   (`pull_feedback.sh`, `pull_telemetry.sh`).
-- `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`), `spec-worker` and `spec-reviewer`.
-  Orchestrator state is `.orchestrator/board.md` (gitignored).
+- `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`, then `/loop tick`), which takes
+  work from specs and GitHub issues; `spec-worker`; `spec-reviewer`; and `quality-reviewer` (weekly security and
+  code-quality review, findings filed as `review` issues). Orchestrator state is `.orchestrator/board.md`
+  (gitignored) and the pinned "Orchestrator digest" issue.
 - `docs/vision.md`: long-term direction (gather, learn, monetise). Not a spec.
 - Bugs and ideas are GitHub issues. `docs/LICENSES.md`: every bundled dataset and
   dependency.
