@@ -17,6 +17,10 @@ Measured on the owner's Mac (10 cores): unit 10 s, whole simulator run about 3.5
 capture group run on two simulators at the same time; each is about 3 min alone). Before this guide it was 4 min for
 the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
 
+Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 2)
+are held at once, and a group beyond that waits up to 20 minutes for a free one. Several agents can therefore run
+`tools/test.sh` at once without exhausting memory.
+
 ## Layers, fastest first
 
 | Layer | Catches | Runs |

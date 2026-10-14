@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(swift test:*)",
+      "Bash(xcodegen generate:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(xcrun simctl:*)",
+      "Bash(tools/test.sh:*)",
+      "Bash(tools/spec_coverage.py:*)",
+      "Bash(git worktree:*)",
+      "Bash(git branch --merged:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git status:*)",
+      "Bash(ps:*)"
+    ]
+  }
+}
