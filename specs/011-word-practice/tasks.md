@@ -163,9 +163,9 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [x] [Story 1] Simulator: from the main screen, tap practice, then start → first card in ≤ 2 taps
 - [x] [Story 1] Unit: first card ≤ 0.5 s, next ≤ 0.3 s on 5,000 words, off the main actor
 - [x] [Story 1] Unit: close the app mid-session → every answer given is saved
-- [ ] [Story 2] Simulator: reveal, then "Knew" → 2 taps; the detail opens from the revealed word
+- [x] [Story 2] Simulator: reveal, then "Knew" → 2 taps; the detail opens from the revealed word
 - [x] [Story 3] Unit: every tone-style, case, spacing and `v`/`ü` variant of a dictionary reading is accepted
-- [ ] [Story 3] Simulator: "Don't know" → the right reading and definitions show and the answer is wrong
+- [x] [Story 3] Simulator: "Don't know" → the right reading and definitions show and the answer is wrong
 - [x] [Story 4] Simulator: tap a meaning → right or wrong shows at once, 1 tap
 - [x] [Story 5] Simulator: tap "I know this", then undo → undo takes 1 tap and the word is back in practice at its old level
 - [x] [Story 2] Unit: a word with several readings → the reveal shows every reading
@@ -173,6 +173,6 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [x] [Story 5] Unit: the simulated month stays under 3× the new-word limit
 - [x] [Story 6] Simulator: turn off all but one kind → the last control is disabled and says why
 - [x] [Story 7] Unit: a routine session ignores the preferences and the dictionary fill records nothing
-- [ ] [Story 8] Simulator: finish a session → the summary counts match the answers given
+- [x] [Story 8] Simulator: finish a session → the summary counts match the answers given
 - [ ] Open (phone, advisory): a week of daily sessions feels right; typing pinyin with the system
   keyboard is comfortable; the migration keeps the owner's real list (see `quickstart.md`)
