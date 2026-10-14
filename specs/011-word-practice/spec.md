@@ -1,6 +1,7 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Met (8 of 8 stories met). The practice engine, the three card kinds, the schedule,
+**Status**: Approved · Met (8 of 8 stories met), first iteration: the owner wants further improvements to the
+cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
