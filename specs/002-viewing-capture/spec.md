@@ -52,7 +52,8 @@ under **Open**.
   translated view, the 3-2-1 countdown from the Open Camera intent, zoom and focus (the photo carries both),
   upright recognition in all eight orientations, a refused camera, a photo with no learning-language text, and
   "Viewing" sightings; photo to view is faster than a screenshot's on average.
-- Unmeasured: the 90% of 20 photos (no photo set yet). Zoom sharpness and the real camera are phone-only.
+- Unmeasured: the 90% of 20 photos (no photo set yet). Zoom sharpness, the real camera and the system camera-permission path (a refusal through
+  `AVCaptureDevice`) are phone-only.
 
 ### Story 2: Share an image, PDF, text or link into the app (P2) · Partly met
 
@@ -84,8 +85,8 @@ Photos, Files and Notes themselves as the sharing app (phone-only).
 - The app never modifies or deletes photos, files or text in the photo library or the source app.
 - A captured or shared image, PDF, text or link never leaves the device.
 
-**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit); after the camera and
-share flows an in-app scan finds no stored image larger than a crop; the shared file is unchanged; a share before
+**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit); after the viewing flows
+`tools/test.sh` scans the app, group and share extension containers and finds no stored image larger than a crop; the shared file is unchanged; a share before
 the app was opened creates no store. Not checked: that a full photo is released on leaving the view.
 
 ## Edge Cases

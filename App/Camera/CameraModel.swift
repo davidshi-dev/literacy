@@ -1,8 +1,9 @@
 @preconcurrency import AVFoundation
 import Observation
 
+#if DEBUG
 /// What delivers photos where the system camera can't, such as the simulator (`UITestProfile.camera`). The model
-/// runs its own countdown, zoom and focus state either way; only the hardware is replaced.
+/// runs its own countdown, zoom and focus state either way; only the hardware is replaced. Not part of a release build.
 @MainActor protocol CameraStandIn {
     /// What the camera would report: allowed, or denied as if the owner refused access.
     var allowed: Bool { get }
@@ -10,6 +11,7 @@ import Observation
     /// preview's coordinates, nil if none).
     func photo(zoom: CGFloat, focus: CGPoint?) -> Data?
 }
+#endif
 
 /// The in-app camera: asks for permission, runs a preview session and returns
 /// one photo's data. The photo button is the shutter, so this has no controls of its own. Photos
@@ -27,10 +29,12 @@ final class CameraModel: NSObject {
     @ObservationIgnored var previewAspect: CGFloat?
     /// Where the owner last tapped to focus, in the preview's own coordinates.
     private(set) var focusMark: FocusMark?
+    #if DEBUG
     /// Replaces the camera hardware in UI tests; nil on a phone.
     @ObservationIgnored private let standIn: (any CameraStandIn)?
     /// The last tapped point in the preview, handed to the stand-in's photo.
     @ObservationIgnored private var standInFocus: CGPoint?
+    #endif
 
     struct FocusMark: Equatable {
         let id = UUID()
@@ -61,17 +65,21 @@ final class CameraModel: NSObject {
         #endif
     }
 
+    #if DEBUG
     init(standIn: (any CameraStandIn)? = nil) {
         self.standIn = standIn
         super.init()
     }
+    #endif
 
     /// Asks for camera access if needed, then starts the preview.
     func start() async {
+        #if DEBUG
         if let standIn {
             access = standIn.allowed ? .allowed : .denied
             return
         }
+        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: access = .allowed
         case .notDetermined: access = await AVCaptureDevice.requestAccess(for: .video) ? .allowed : .denied
@@ -87,7 +95,10 @@ final class CameraModel: NSObject {
     /// Builds the capture session off the main thread, so opening the camera only has to start it. Called at
     /// launch when access is already given (opening the camera is the slow part of a capture trigger).
     func prepare() async {
-        guard standIn == nil, !configured, AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
+        #if DEBUG
+        if standIn != nil { return }
+        #endif
+        guard !configured, AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
         if let preparing { return await preparing.value }
         let task = Task { await build() }
         preparing = task
@@ -116,7 +127,9 @@ final class CameraModel: NSObject {
 
     /// The photo as encoded data, or nil if the camera failed.
     func capture() async -> Data? {
+        #if DEBUG
         if let standIn { return access == .allowed ? standIn.photo(zoom: zoom, focus: standInFocus) : nil }
+        #endif
         guard configured, pending == nil else { return nil }
         if let connection = output.connection(with: .video), let angle = rotation?.videoRotationAngleForHorizonLevelCapture {
             connection.videoRotationAngle = angle
@@ -132,7 +145,12 @@ final class CameraModel: NSObject {
     func captureAfterCountdown() async -> Data? {
         let clock = ContinuousClock()
         let begun = clock.now
-        while standIn == nil, !Task.isCancelled, !session.isRunning, clock.now - begun < Self.startDeadline {
+        #if DEBUG
+        let waitsForSession = standIn == nil
+        #else
+        let waitsForSession = true
+        #endif
+        while waitsForSession, !Task.isCancelled, !session.isRunning, clock.now - begun < Self.startDeadline {
             try? await Task.sleep(for: .milliseconds(50))
         }
         for number in (1...3).reversed() {
@@ -185,7 +203,9 @@ final class CameraModel: NSObject {
 
     /// Zoom to `factor` × the main lens, within what the camera offers.
     func setZoom(_ factor: CGFloat) {
+        #if DEBUG
         if standIn != nil { zoom = min(max(factor, 1), Self.maxZoom); return }
+        #endif
         guard let device else { return }
         let lowest = device.minAvailableVideoZoomFactor / baseFactor
         let highest = min(device.maxAvailableVideoZoomFactor / baseFactor, Self.maxZoom)
@@ -199,11 +219,13 @@ final class CameraModel: NSObject {
     /// Focus and expose for the point the owner tapped: `devicePoint` for the camera (0…1,
     /// sensor space), `previewPoint` for the mark. Goes back to continuous focus when the scene changes.
     func focus(devicePoint: CGPoint, previewPoint: CGPoint) {
+        #if DEBUG
         if standIn != nil {
             standInFocus = previewPoint
             focusMark = FocusMark(point: previewPoint)
             return
         }
+        #endif
         guard let device, (try? device.lockForConfiguration()) != nil else { return }
         if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.autoFocus) {
             device.focusPointOfInterest = devicePoint

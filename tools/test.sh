@@ -5,8 +5,8 @@
 #
 #   unit      LiteracyKit's tests (swift test), a few seconds
 #   keyboard  the keyboard's flows in the app's test host on the simulator
-#   sim       the capture, list, speech and language flows on the simulator, then the stored-image and
-#             telemetry scans of the app's container
+#   sim       the capture, viewing, list, speech and language flows on the simulator, then the stored-image scan
+#             (viewing: app, group and share extension containers) and the telemetry scan
 #   server    the Worker's tests (vitest in Miniflare), no simulator and no network
 #   all       unit, then every simulator group at once, then server (the default)
 #
@@ -176,14 +176,29 @@ forget_learned_choices() {
   done
 }
 
-# After the capture flows: no full screenshot is stored, and no captured text is in telemetry.
-scan_container() {
+# No full screenshot or photo is stored: scans the app's data container, the app group's (which holds the store the
+# share extension writes to) and the share extension's own data container, when it has run. It fails when it finds no
+# stored image at all, so a scan of an empty store cannot pass.
+scan_images() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data) || { echo "the app's container was not found"; return 1; }
   groups=$(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true)
-  bad=0
+  # simctl cannot resolve an extension's bundle id, so find its container by the identifier in its metadata.
+  extension=""
+  for meta in "$HOME/Library/Developer/CoreSimulator/Devices/$1/data/Containers/Data/PluginKitPlugin"/*/.com.apple.mobile_container_manager.metadata.plist; do
+    [ -f "$meta" ] || continue
+    [ "$(/usr/libexec/PlistBuddy -c "Print :MCMMetadataIdentifier" "$meta" 2>/dev/null)" = "$BUNDLE.share" ] && extension=$(dirname "$meta")
+  done
+  [ -n "$extension" ] || echo "note: the share extension has no container on this simulator (it never ran)"
   # shellcheck disable=SC2086
-  tools/check_stored_images.py "$data" $groups || bad=1
+  tools/check_stored_images.py "$data" $groups $extension
+}
+
+# After the capture flows: no full screenshot is stored, and no captured text is in telemetry.
+scan_container() {
+  bad=0
+  scan_images "$1" || bad=1
+  data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data)
   telemetry="$data/Documents/Telemetry"
   events=$(find "$telemetry" -name '*.event.json' 2>/dev/null | wc -l | tr -d ' ')
   none=$(grep -l noLearnableText "$telemetry"/*.event.json 2>/dev/null | wc -l | tr -d ' ')
@@ -208,7 +223,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
@@ -252,6 +267,12 @@ group() {
   case " $names " in *" CaptureFlowsUITests "*)
     case "$ONLY" in */*) ;; *)
       scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
+      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
+    esac ;;
+  esac
+  case " $names " in *" ViewingFlowsUITests "*)
+    case "$ONLY" in */*) ;; *)
+      scan_images "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
       sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
     esac ;;
   esac
@@ -303,6 +324,7 @@ ui() {
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
+                start group viewing pool "ViewingFlowsUITests"
                 wait $PIDS
                 # Timings are read with nothing else running; the class also seeds 10,000 words.
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
@@ -310,6 +332,7 @@ ui() {
                 start group capture pool "CaptureFlowsUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
+                start group viewing pool "ViewingFlowsUITests"
                 wait $PIDS
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
     esac

@@ -17,6 +17,7 @@ struct NoNetworkTests {
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]
 
     @Test func noSourceOpensAConnectionOrSharesAnImage() throws {
+        var sawShareTestHost = false
         let hits = try SourceScan.hits { name, text in
             // The system's delegate method that wakes the app for a finished background upload is not a connection.
             let source = text.replacingOccurrences(of: "handleEventsForBackgroundURLSession", with: "")
@@ -25,8 +26,15 @@ struct NoNetworkTests {
             case Self.shareTestHost: ["UIActivityViewController"]
             default: []
             }
-            return Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
+            // The allowance above is safe only while the whole file is compiled out of a release build.
+            var found = Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
+            if name == Self.shareTestHost {
+                sawShareTestHost = true
+                if !text.hasPrefix("#if DEBUG") { found.append("must begin with #if DEBUG") }
+            }
+            return found
         }
+        #expect(sawShareTestHost, "\(Self.shareTestHost) was scanned")
         #expect(hits.isEmpty, "\(hits)")
     }
 }

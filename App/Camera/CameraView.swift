@@ -58,6 +58,7 @@ struct CameraDeniedView: View {
         } actions: {
             Button("Open Settings", action: openSettings).buttonStyle(.borderedProminent)
         }
+        .padding(.top, 72)   // clear of the Close control (44 pt plus its 20 pt margin), which the title ran under at large text sizes
         .preferredColorScheme(.dark)
     }
 }

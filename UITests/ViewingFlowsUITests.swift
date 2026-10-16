@@ -8,6 +8,12 @@ import XCTest
 /// what an earlier one left in the list.
 @MainActor
 final class ViewingFlowsUITests: CaptureFlowTestCase {
+    /// Every test has its own time allowance, well under the 5-minute cap; a test that needs more sets its own.
+    override func setUp() {
+        super.setUp()
+        executionTimeAllowance = 120
+    }
+
     /// A sign unique to `name` in this run, so its words are new to the list.
     private func sign(_ name: String, _ words: [String]) -> CaptureFixture {
         .custom(name, words.map { $0 + CaptureFixture.runMark })
@@ -251,6 +257,42 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertLessThanOrEqual(mean(photos) - mean(screenshots), 1.0, "photos \(photos) against screenshots \(screenshots)")
     }
 
+    // MARK: Accessibility
+
+    /// Apple's accessibility audit over the camera, the "Camera is off" message and the translated view over a photo, at
+    /// the size given (nil is the default). The passages over a photo are cut to their box on purpose (the full text is
+    /// one tap away), so clipped text is audited only on the camera screens.
+    private func auditViewing(textSize: String?) throws {
+        let size = textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
+        let path = try photo(of: sign("audit" + (textSize ?? "default"), ["地铁站出入口指示", "公共自行车租赁点"]))
+
+        let camera = launchCamera(path, extra: size)
+        camera.buttons["photoButton"].tap()
+        XCTAssertTrue(camera.otherElements["cameraPreview"].waitForExistence(timeout: 10), "the camera is showing")
+        try camera.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
+        camera.buttons["photoButton"].tap()
+        let passage = readPassage(camera)
+        XCTAssertTrue(passage.waitForExistence(timeout: 20), "the translated view is showing")
+        try camera.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        camera.terminate()
+
+        let off = launchCamera(path, extra: size + ["-uitest-camera-access", "denied"])
+        off.buttons["photoButton"].tap()
+        XCTAssertTrue(off.staticTexts["Camera is off"].waitForExistence(timeout: 10), "the camera says it is off")
+        // Not `.textClipped` here: at the largest size the audit reports "Text clipped" with no element for this system
+        // ContentUnavailableView although its screenshot shows the title, message and button fully wrapped and clear of the
+        // Close control (which the title did run under before the top padding); the same false positive as the word sheet's.
+        try off.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    func test14_accessibilityAuditAtTheDefaultTextSize() throws {
+        try auditViewing(textSize: nil)
+    }
+
+    func test15_accessibilityAuditAtTheLargestTextSize() throws {
+        try auditViewing(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+    }
+
     // MARK: Stories 2 and 3: the share sheet
     //
     // The app opens the system share sheet on a file or text (`-uitest-share-host`, App/Testing/ShareTestHost.swift)
@@ -385,18 +427,5 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         app.terminate()
         let again = launch(capture: nil, extra: ["-uitest-store", "restore"])
         XCTAssertEqual(listCount(again), count, "every earlier word is there after the app opens")
-    }
-
-    /// After the camera and share flows, nothing the app or the extension stored is larger than a crop.
-    func test99_noStoredImageIsLargerThanACrop() throws {
-        let app = launch(capture: nil, extra: ["-uitest-share-host", "-uitest-share-kind", "text", "-uitest-share-path", "x"])
-        let scan = app.buttons["host-scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 15))
-        app.buttons["Close"].firstMatch.tap()   // the share sheet the host opens at launch
-        scan.tap()
-        let result = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'largest='")).firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 30), "the scan finished")
-        let side = Int(result.label.dropFirst("largest=".count).prefix { $0.isNumber }) ?? Int.max
-        XCTAssertLessThanOrEqual(side, 600, "no stored image is larger than a crop (\(result.label))")
     }
 }
