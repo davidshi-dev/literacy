@@ -1,8 +1,8 @@
 import type { Env } from "./index";
+import { UUID, errorResponse } from "./http";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[0-9a-f]{32}$/;
-const NOT_FOUND = () => Response.json({ error: "not found" }, { status: 404 });
+const NOT_FOUND = () => errorResponse(404, "not found");
 
 /**
  * `GET /v1/files/<id>/<token>/<name>`: a report's image or passages, for the issue that shows it. The unguessable

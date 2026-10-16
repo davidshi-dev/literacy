@@ -106,6 +106,78 @@ describe("issue retry", () => {
   });
 });
 
+describe("issue refused for good", () => {
+  const errorOf = async (env: ReturnType<typeof testEnv>["env"], n = 1) =>
+    (await env.BUCKET.head(`reports/${reportID(n)}/report.json`))?.customMetadata?.issueError;
+
+  it("records a 422 and never retries that report", async () => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBe("422");
+    expect(await issueOf(env)).toBeUndefined();
+    const before = gh.calls.length;
+    await cron(env, T0 + 3 * MINUTE);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(gh.calls.length).toBe(before);
+  });
+
+  it.each([404, 410])("keeps a %i retryable (our config, not the report)", async (code) => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(code);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBeUndefined();
+    gh.refuseCreate(0);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+
+  it("logs a rejected report by id and status only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "report_rejected", id: reportID(1), status: 422 }));
+    warn.mockRestore();
+  });
+
+  it("does not let 20 refused reports block newer ones", async () => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    for (let n = 1; n <= 20; n += 1) {
+      vi.setSystemTime(T0 + n * 1000);
+      await file(env, n, "bug", install(n));
+    }
+    gh.refuseCreate(0);
+    gh.answer(503);
+    vi.setSystemTime(T0 + 30 * 1000);
+    await file(env, 21, "bug", install(21));
+    gh.answer(0);
+    await cron(env, T0 + 10 * MINUTE);
+    expect(await issueOf(env, 21)).toBeDefined();
+  });
+
+  it.each([429, 408, 500])("keeps retrying after a %i", async (code) => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(code);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBeUndefined();
+    gh.refuseCreate(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+});
+
 describe("image retention", () => {
   async function filedAndOpened(kind = "bug") {
     const gh = fakeGitHub();
@@ -179,15 +251,58 @@ describe("image retention", () => {
     expect(await hasImages(env)).toContain("original.png");
     expect(gh.comments()).toHaveLength(0);
   });
+});
 
-  it("runs the sweep once an hour, not every five minutes", async () => {
-    const { gh, env } = await filedAndOpened();
-    gh.close(100, new Date(T0).toISOString());
-    const before = gh.calls.length;
-    await cron(env, T0 + 1 * DAY + 10 * MINUTE); // minute 10: no sweep
-    expect(gh.calls.filter((c) => c.url.includes("state=closed"))).toHaveLength(0);
-    await cron(env, T0 + 1 * DAY + 60 * MINUTE);
-    expect(gh.calls.filter((c) => c.url.includes("state=closed")).length).toBeGreaterThan(0);
-    expect(gh.calls.length).toBeGreaterThan(before);
+describe("a cron run", () => {
+  it("runs the other steps when one throws, logging the step and message only", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    const bucket = env.BUCKET;
+    const broken = new Proxy(bucket, {
+      get(target, name) {
+        const value = Reflect.get(target, name, target);
+        if (name !== "list") return typeof value === "function" ? value.bind(target) : value;
+        return (options?: R2ListOptions) => {
+          if (options?.prefix === "pending/") throw new Error("listing failed");
+          return target.list(options);
+        };
+      },
+    });
+    await cron({ ...env, BUCKET: broken }, T0 + 10 * MINUTE);
+    expect(error).toHaveBeenCalledWith(JSON.stringify({ event: "cron_step_failed", step: "retry", error: "listing failed" }));
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(await bucket.head("cursors/backfill.json")).not.toBeNull(); // the step before ran
+    expect(await bucket.head("cursors/retention.json")).not.toBeNull(); // and the step after
+    error.mockRestore();
+  });
+});
+
+describe("unusual markers and reports", () => {
+  it("retries a marker with no readable receivedAt as an old one", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    await env.BUCKET.put(`pending/${reportID(1)}`, "", { customMetadata: { receivedAt: "garbage" } });
+    gh.answer(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+
+  it("rejects a report.json that cannot be read, so it leaves the retry batch", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await env.BUCKET.put(`reports/${reportID(1)}/report.json`, "{not json", { customMetadata: { receivedAt: new Date(T0).toISOString() } });
+    await env.BUCKET.put(`pending/${reportID(1)}`, "", { customMetadata: { receivedAt: new Date(T0).toISOString() } });
+    await cron(env, T0 + 3 * MINUTE);
+    expect((await env.BUCKET.head(`reports/${reportID(1)}/report.json`))?.customMetadata?.issueError).toBe("unreadable");
+    expect(await env.BUCKET.head(`pending/${reportID(1)}`)).toBeNull();
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "report_unreadable", id: reportID(1) }));
+    expect(gh.created()).toHaveLength(0);
+    warn.mockRestore();
   });
 });

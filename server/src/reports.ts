@@ -1,11 +1,11 @@
-import { errorResponse } from "./http";
+import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { openIssue } from "./issue";
 import { REPORT_DAILY_CAP, takeDaily } from "./limits";
+import { markPending } from "./reportStore";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 const KINDS = ["bug", "feature", "word"];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const isPNG = (bytes: Uint8Array): boolean => bytes.length > PNG_MAGIC.length && PNG_MAGIC.every((b, i) => bytes[i] === b);
@@ -66,11 +66,13 @@ export async function handleReport(
   for (const [name, bytes] of images) {
     await env.BUCKET.put(`${base}/${name}.png`, bytes, { httpMetadata: { contentType: "image/png" } });
   }
+  const receivedAt = new Date().toISOString();
+  await markPending(env, id, receivedAt); // before report.json, so a stored report never lacks its marker
   await env.BUCKET.put(`${base}/report.json`, JSON.stringify({ ...report, id }), {
     httpMetadata: { contentType: "application/json" },
     customMetadata: {
       installID,
-      receivedAt: new Date().toISOString(),
+      receivedAt,
       token: randomToken(),
       kind: report.kind,
       origin: new URL(request.url).origin,

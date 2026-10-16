@@ -60,18 +60,25 @@ export function fakeGitHub(options: { down?: boolean; existing?: { number: numbe
   }));
   let next = 100;
   let status = options.down ? 503 : 0;
+  let createStatus = 0;
   const handler = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
     calls.push({ method, url, body });
     if (status) return new Response("unavailable", { status });
+    const single = /\/issues\/(\d+)$/.exec(url);
+    if (method === "GET" && single) {
+      const issue = issues.find((i) => i.number === Number(single[1]));
+      return issue ? Response.json(issue) : new Response("not found", { status: 404 });
+    }
     if (method === "GET" && url.includes("/issues")) {
       const wanted = new URL(url).searchParams.get("state") ?? "open";
       return Response.json(issues.filter((i) => wanted === "all" || i.state === wanted));
     }
     if (method === "POST" && url.endsWith("/labels")) return Response.json({ message: "already_exists" }, { status: 422 });
     if (method === "POST" && url.endsWith("/issues")) {
+      if (createStatus) return Response.json({ message: "refused" }, { status: createStatus });
       const number = next++;
       issues.push({ number, body: String(body?.body ?? ""), state: "open", closed_at: null });
       return Response.json({ number, html_url: `https://github.com/x/y/issues/${number}` }, { status: 201 });
@@ -88,6 +95,10 @@ export function fakeGitHub(options: { down?: boolean; existing?: { number: numbe
     /** Makes every call answer `code` (0 = healthy again). */
     answer: (code: number) => {
       status = code;
+    },
+    /** Makes only the issue-create call answer `code` (0 = healthy again). */
+    refuseCreate: (code: number) => {
+      createStatus = code;
     },
     close: (number: number, at: string) => {
       const issue = issues.find((i) => i.number === number)!;

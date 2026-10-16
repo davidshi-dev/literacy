@@ -23,6 +23,7 @@ describe("POST /v1/reports", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ stored: true });
     expect(await bucketKeys(env)).toEqual([
+      `pending/${reportID()}`, // GitHub isn't configured here, so the report still waits for its issue
       `reports/${reportID()}/original.png`,
       `reports/${reportID()}/report.json`,
       `reports/${reportID()}/translated.png`,
@@ -52,7 +53,7 @@ describe("POST /v1/reports", () => {
       env,
     );
     expect(response.status).toBe(200);
-    expect(await bucketKeys(env)).toEqual([`reports/${reportID()}/report.json`]);
+    expect(await bucketKeys(env)).toEqual([`pending/${reportID()}`, `reports/${reportID()}/report.json`]);
   });
 
   it("replies 200 and stores nothing when the same report arrives again", async () => {
