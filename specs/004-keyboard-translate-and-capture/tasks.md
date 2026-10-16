@@ -93,6 +93,7 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 - [ ] Story 1 (settings swept, phrases first 70% and top 3 84%, target 90%; what is left is the composer or a corpus, R22): raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; Story 1 must stay above its targets and extension memory is re-measured.
 - [ ] Story 4: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
 - [ ] Write and run the conversational-phrase check (the phrase list through `RimeDecoder` and, in the host, the system keyboard's first choices); never mark it passed without running it.
+- [ ] [Story 1] Issue #14: typing `daole` (also with an apostrophe, `dao'le`) offers 到了 among the first candidates; a failing `RimeDecoder` test first, then the fix (dictionary, grammar or ranking), and Story 1's quality numbers must not drop.
 
 ## Phase 9: Keyboard feel
 
