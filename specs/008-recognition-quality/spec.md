@@ -49,14 +49,14 @@ translates it.
   learning language's confidence threshold is rejected.
 - A passage of 2 characters or fewer that is much larger than the screen's typical text and isolated
   from other text is rejected unless its confidence is high.
+- A passage of 2 characters or fewer that is isolated from other text, whatever its size or position,
+  is rejected unless its confidence is high (a misread clock, battery or icon glyph). The confidence
+  bar comes from the owner's capture telemetry and is recorded in `research.md` (not built, #3).
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
   the same data. The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
-- Text in the status-bar strip at the top of a screenshot taken by literacy (clock, battery, banners
-  such as "Back Tap detected") is ignored; camera photos and shared pictures keep all their text: not translated, collected or outlined. Real text in that strip is missed
-  (not built, #3, #4).
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
