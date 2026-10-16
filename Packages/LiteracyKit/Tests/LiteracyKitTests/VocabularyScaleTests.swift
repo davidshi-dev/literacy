@@ -42,6 +42,17 @@ struct VocabularyScaleTests {
         #expect(found.count == 40 && found["句7"] == "t句7")
     }
 
+    @Test func aTranslationSavedInTheBackgroundShowsOnAnOccasionTheMainContextHasLoaded() async throws {
+        let store = try VocabularyStore.inMemory()
+        let one = Words.occasion([Words.weather], text: "甲")
+        try await store.collect([one])
+        let loaded = try #require(try store.occasion(one.id))
+        #expect(loaded.translation == nil)
+        try await store.setTranslationsInBackground([one.id: "a"])
+        #expect(loaded.translation == "a")
+        #expect(try store.occasion(one.id)?.translation == "a")
+    }
+
     @Test func translationLookupReadsNoWordsAndFindsByText() async throws {
         let store = try VocabularyStore.inMemory()
         let one = Words.occasion([Words.weather], text: "甲")

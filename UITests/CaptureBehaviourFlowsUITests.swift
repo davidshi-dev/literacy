@@ -77,6 +77,31 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         shot("sighting fields")
     }
 
+    /// A word's detail opened while the sentences of a one-line paragraph are still being translated shows each
+    /// translation as it is saved, without reopening (the detail's sightings are loaded before the saves).
+    func test15_aDetailOpenedMidTranslationShowsTheSentenceTranslationsAsTheyArrive() throws {
+        executionTimeAllowance = 120
+        let mark = CaptureFixture.runMark
+        let sentences = ["蓝牙键盘说明", "蓝牙耳机设置", "蓝牙音箱连接"].map { $0 + mark + "。" }
+        let screen = CaptureFixture(name: "slowSentences", lines: [sentences.joined()], firstY: 500, fontSize: 40)
+        let app = launch(capture: try fixture(screen), extra: ["-uitest-translation-delay", "3000"])
+        // The paragraph is translated first; closing before that would stop the sentences' translation too.
+        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 蓝牙'")).firstMatch
+        XCTAssertTrue(passage.waitForExistence(timeout: 30), "the paragraph is translated")
+        XCTAssertTrue(summary(app).waitForExistence(timeout: 30), "collected")
+        app.buttons["Close"].tap()
+        try openDetail(app, of: "蓝牙")
+        // Each of the three sentences is translated 3 s after the one before: they appear in the open detail.
+        let translated = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'EN: 蓝牙'"))
+        let deadline = Date().addingTimeInterval(30)
+        while translated.count < 3, Date() < deadline {
+            app.swipeUp()
+            _ = translated.element(boundBy: 2).waitForExistence(timeout: 1)
+        }
+        shot("sentence translations arriving")
+        XCTAssertEqual(translated.count, 3, "each sentence's translation appeared without reopening the detail")
+    }
+
     /// Setup's language-pack step asks for the download, then shows it done.
     func test05_setupAsksForTheLanguagePackThenShowsItDone() throws {
         let missing = launch(capture: nil, translator: "missing", extra: ["-uitest-fresh-setup"])

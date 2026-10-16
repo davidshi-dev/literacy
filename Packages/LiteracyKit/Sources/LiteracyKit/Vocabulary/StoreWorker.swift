@@ -85,14 +85,15 @@ actor StoreWorker {
     }
 
     /// See `VocabularyStore.setTranslationsInBackground`: the sightings in one query, then one save.
-    func setTranslations(_ translations: [UUID: String]) throws {
+    /// Returns the saved sightings' identifiers so the main context can update the ones it has loaded.
+    func setTranslations(_ translations: [UUID: String]) throws -> [PersistentIdentifier] {
         noteThread()
         let ids = Array(translations.keys)
-        for occasion in try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) })) {
-            occasion.translation = translations[occasion.id]
-        }
+        let found = try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) }))
+        for occasion in found { occasion.translation = translations[occasion.id] }
         saves += 1
         try modelContext.save()
+        return found.map(\.persistentModelID)
     }
 
     /// See `VocabularyStore.removeOccasionInBackground`.

@@ -24,6 +24,8 @@ import os
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
 /// - `-uitest-pictures first`: the first recognized passage is rejected as picture-like, so it shows as an outline.
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
+/// - `-uitest-translation-delay <ms>`: how long the stand-in translator takes for each passage (30 by default), so a
+///   flow can act while translations are still arriving.
 /// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
 ///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
@@ -72,6 +74,12 @@ enum UITestProfile {
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
+    }
+
+    /// How long the stand-in translator takes per passage.
+    static var translationDelay: Duration {
+        .milliseconds(UserDefaults.standard.object(forKey: "uitest-translation-delay") == nil ? 30
+                      : UserDefaults.standard.integer(forKey: "uitest-translation-delay"))
     }
 
     static func recognizing(language: any LearningLanguage) -> ((any TextRecognizing) -> any TextRecognizing)? {
@@ -143,7 +151,7 @@ struct FakeTranslator: PassageTranslating {
                             return continuation.finish(throwing: Failure())
                         }
                         Self.passagesRequested.withLock { $0 += 1 }
-                        try? await Task.sleep(for: .milliseconds(30))
+                        try? await Task.sleep(for: UITestProfile.translationDelay)
                         continuation.yield((passage.id, "EN: \(passage.text)"))
                     }
                 }
