@@ -1,8 +1,7 @@
-import { errorResponse } from "./http";
+import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { listReports } from "./reportStore";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `GET /v1/word-reports?since=<ISO date>`: the ids and receipt dates of word reports, oldest first. */
 export async function listWordReports(request: Request, env: Env): Promise<Response> {

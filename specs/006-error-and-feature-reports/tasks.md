@@ -72,6 +72,7 @@ LiteracyKit code test-first.
 - [x] [Story 3] Implement them in `server/src/retention.ts`, called from the `scheduled` handler after the issue retry.
 - [x] [Story 3] Failing tests in `server/test/limits.test.ts`: the 21st report from one install in a UTC day gets 429, opens no issue and stores nothing; the phone keeps it waiting (not failed) and `DeliveryQueueTests` sends it again the next day. Uses `limits.ts` from `007-telemetry-logging`.
 - [x] [Story 3] Use `limits.ts` in `reports.ts` before storing; `DeliveryQueueTests`: a 429 keeps the report waiting and sends no more reports until the next UTC day.
+- [x] [Story 3] Failing tests in `server/test/cron.test.ts`, then `issue.ts`/`cron.ts`: a permanent GitHub refusal of the issue create (4xx other than 429 and 408, e.g. 422 body too long) records `issueError` in the report's metadata and is not retried, so it no longer fills the 20-report retry batch (GitHub issue #22). Shortening an over-long body is not done (see the open question).
 
 *Clean-up*
 

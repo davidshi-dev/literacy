@@ -1,24 +1,17 @@
 import type { Env } from "./index";
+import { GITHUB, githubHeaders } from "./issue";
 import { listReports, updateMetadata } from "./reportStore";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const IMAGE_DAYS = 30;
 const PAGES = 5;
-const GITHUB = "https://api.github.com";
 
 async function closedIssues(env: Env): Promise<Map<number, string> | null> {
   const closed = new Map<number, string>();
   for (let page = 1; page <= PAGES; page += 1) {
     const response = await fetch(
       `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=closed&per_page=100&page=${page}`,
-      {
-        headers: {
-          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-          "User-Agent": "literacy-api",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-      },
+      { headers: githubHeaders(env) },
     );
     if (!response.ok) return null;
     const issues = (await response.json()) as { number: number; closed_at?: string | null }[];
@@ -56,13 +49,7 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
     await updateMetadata(env, report.key, { imagesRemoved: "true", closedAt });
     await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues/${number}/comments`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-        "User-Agent": "literacy-api",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+      headers: githubHeaders(env),
       body: JSON.stringify({ body: "The report's images were removed 30 days after this issue was closed." }),
     });
   }

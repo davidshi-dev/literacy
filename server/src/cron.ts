@@ -6,10 +6,10 @@ import { sweepRetention } from "./retention";
 const SETTLE_MS = 2 * 60 * 1000;
 const PER_RUN = 20;
 
-/** Opens the issue for reports stored over two minutes ago that have none, oldest first, at most 20 a run. */
+/** Opens the issue for reports stored over two minutes ago that have none and were not refused for good, oldest first, at most 20 a run. */
 export async function retryIssues(env: Env, now: number): Promise<void> {
   const waiting = (await listReports(env))
-    .filter((r) => !r.meta.issue && now - Date.parse(r.meta.receivedAt ?? "") > SETTLE_MS)
+    .filter((r) => !r.meta.issue && !r.meta.issueError && now - Date.parse(r.meta.receivedAt ?? "") > SETTLE_MS)
     .sort((a, b) => Date.parse(a.meta.receivedAt!) - Date.parse(b.meta.receivedAt!))
     .slice(0, PER_RUN);
   for (const report of waiting) {

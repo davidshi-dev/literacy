@@ -1,11 +1,10 @@
-import { errorResponse } from "./http";
+import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { openIssue } from "./issue";
 import { REPORT_DAILY_CAP, takeDaily } from "./limits";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 const KINDS = ["bug", "feature", "word"];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const isPNG = (bytes: Uint8Array): boolean => bytes.length > PNG_MAGIC.length && PNG_MAGIC.every((b, i) => bytes[i] === b);

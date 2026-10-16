@@ -106,6 +106,55 @@ describe("issue retry", () => {
   });
 });
 
+describe("issue refused for good", () => {
+  const errorOf = async (env: ReturnType<typeof testEnv>["env"], n = 1) =>
+    (await env.BUCKET.head(`reports/${reportID(n)}/report.json`))?.customMetadata?.issueError;
+
+  it("records a 422 and never retries that report", async () => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBe("422");
+    expect(await issueOf(env)).toBeUndefined();
+    const before = gh.calls.length;
+    await cron(env, T0 + 3 * MINUTE);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(gh.calls.length).toBe(before);
+  });
+
+  it("does not let 20 refused reports block newer ones", async () => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    for (let n = 1; n <= 20; n += 1) {
+      vi.setSystemTime(T0 + n * 1000);
+      await file(env, n, "bug", install(n));
+    }
+    gh.refuseCreate(0);
+    gh.answer(503);
+    vi.setSystemTime(T0 + 30 * 1000);
+    await file(env, 21, "bug", install(21));
+    gh.answer(0);
+    await cron(env, T0 + 10 * MINUTE);
+    expect(await issueOf(env, 21)).toBeDefined();
+  });
+
+  it.each([429, 408, 500])("keeps retrying after a %i", async (code) => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(code);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBeUndefined();
+    gh.refuseCreate(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+});
+
 describe("image retention", () => {
   async function filedAndOpened(kind = "bug") {
     const gh = fakeGitHub();

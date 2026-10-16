@@ -1,4 +1,4 @@
-import { errorResponse } from "./http";
+import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { TELEMETRY_DAILY_CAP, takeDaily } from "./limits";
 
@@ -6,7 +6,6 @@ const MAX_ENTRIES = 100;
 const MAX_BODY_BYTES = 1_000_000;
 const KINDS = ["event", "error", "benchmark"] as const;
 type Kind = (typeof KINDS)[number];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The order of the step columns in a data point (data-model.md "Data point"). */
 const STEPS = ["recognize", "reread", "availability", "engine", "translate", "crop", "collect"] as const;
 

@@ -1,6 +1,7 @@
 import type { Env } from "./index";
+import { updateMetadata } from "./reportStore";
 
-const GITHUB = "https://api.github.com";
+export const GITHUB = "https://api.github.com";
 const BODY_LIMIT = 60_000;
 
 export interface StoredReport {
@@ -96,7 +97,7 @@ export function issueBody(
   return out.join("\n\n");
 }
 
-function headers(env: Env): Record<string, string> {
+export function githubHeaders(env: Env): Record<string, string> {
   return {
     Authorization: `Bearer ${env.GITHUB_TOKEN}`,
     Accept: "application/vnd.github+json",
@@ -109,9 +110,10 @@ function headers(env: Env): Record<string, string> {
 /**
  * Opens the report's issue, once. Safe to call again: it stops when the report already has an issue number, and it
  * first looks for an issue that already carries the report's marker (a first call whose number was never saved).
- * Any GitHub failure leaves the report for the next cron run; nothing here throws.
+ * A transient GitHub failure leaves the report for the next cron run; a permanent refusal (4xx other than 429 and 408)
+ * is recorded as `issueError` and not retried. Nothing here throws.
  */
-export type IssueOutcome = "opened" | "already" | "unauthorized" | "failed" | "unconfigured";
+export type IssueOutcome = "opened" | "already" | "unauthorized" | "failed" | "rejected" | "unconfigured";
 
 export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
   try {
@@ -130,7 +132,7 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
 
     const since = encodeURIComponent(meta.receivedAt ?? "");
     const listed = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&per_page=100`, {
-      headers: headers(env),
+      headers: githubHeaders(env),
     });
     if (listed.status === 401 || listed.status === 403) return "unauthorized";
     if (!listed.ok) return "failed";
@@ -145,7 +147,7 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
       // A label that already exists answers 422; either way it is there afterwards.
       await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/labels`, {
         method: "POST",
-        headers: headers(env),
+        headers: githubHeaders(env),
         body: JSON.stringify({ name }),
       });
     }
@@ -155,7 +157,7 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
     ]);
     const created = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues`, {
       method: "POST",
-      headers: headers(env),
+      headers: githubHeaders(env),
       body: JSON.stringify({
         title: issueTitle(report),
         body: issueBody(report, { origin: meta.origin ?? "", token: meta.token ?? "", original: !!images[0], translated: !!images[1] }),
@@ -163,7 +165,14 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
       }),
     });
     if (created.status === 401 || created.status === 403) return "unauthorized";
-    if (!created.ok) return "failed";
+    if (!created.ok) {
+      // GitHub refused this report itself (e.g. 422, body too long): retrying cannot help, so record it and stop.
+      if (created.status >= 400 && created.status < 500 && created.status !== 429 && created.status !== 408) {
+        await updateMetadata(env, key, { issueError: String(created.status) });
+        return "rejected";
+      }
+      return "failed";
+    }
     const number = ((await created.json()) as { number: number }).number;
     await save(number);
     return "opened";
