@@ -45,24 +45,18 @@ public enum PassageOverlayLayout {
         return Fit(height: grown, fontSize: low, truncated: false)
     }
 
-    /// How many lines a translation may use in a box `height` points tall: as many as fit at `fontSize`,
-    /// and at least two, so a longer passage still ends in "…".
-    public static func lineLimit(forHeight height: CGFloat, fontSize: CGFloat) -> Int {
-        guard fontSize > 0 else { return 2 }
-        return max(2, Int(height / (fontSize * 1.25)))
-    }
-
     /// The width to measure a translation at in a box `boxWidth` wide: the box less its padding and a 4% safety margin,
     /// because SwiftUI wraps with its own metrics and may break a line earlier than UIKit does at the edge.
     public static func measuringWidth(forBoxWidth boxWidth: CGFloat) -> CGFloat {
         max(1, boxWidth * 0.96 - 4)
     }
 
-    /// The lines a translation that fits may use in a box `height` points tall, given the font's `lineHeight`. Always
-    /// set, so a line SwiftUI wraps beyond the measured ones ends in "…" instead of being clipped without a mark.
-    public static func fittedLineLimit(forHeight height: CGFloat, lineHeight: CGFloat) -> Int {
+    /// The lines a translation may use in a box `height` points tall, given the font's `lineHeight`: as many as fit,
+    /// never more, and at least one, so a translation cut short always ends in "…" and no half line shows.
+    /// A tiny tolerance keeps a box measured to exactly n lines at n.
+    public static func lineLimit(forHeight height: CGFloat, lineHeight: CGFloat) -> Int {
         guard lineHeight > 0 else { return 1 }
-        return max(1, Int((height / lineHeight).rounded()))
+        return max(1, Int((height / lineHeight + 0.01).rounded(.down)))
     }
 
     /// Items in reading order: top to bottom, and left to right within a row. An item belongs to

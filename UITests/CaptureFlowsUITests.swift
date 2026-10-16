@@ -238,6 +238,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertLessThanOrEqual(passage.frame.maxY, next.frame.minY + 0.5, "and stays clear of the passage below")
         XCTAssertLessThanOrEqual(passage.frame.maxY, app.frame.maxY, "and on screen")
         shot("grown box")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
         app.terminate()
 
         // At the largest text size the longer translation grows, shrinks, then truncates, clear of the passage below.
@@ -253,7 +254,18 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertLessThanOrEqual(big.frame.maxY, large.frame.maxY, "and on screen")
         XCTAssertEqual(big.value as? String, "Shortened", "a translation that cannot fit even at the floor ends in an ellipsis")
         shot("truncated box")
-        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // Only a translated passage (label "EN: …", all of them truncated on this screen) or an issue with no element
+        // may be reported as clipped: they end in "…" on purpose.
+        // The screenshot is kept with the result so the exclusion can be checked by eye.
+        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped]) { issue in
+            guard issue.auditType == .textClipped,
+                  issue.element?.label.hasPrefix("EN: ") != false else { return false }
+            let kept = XCTAttachment(screenshot: large.screenshot())
+            kept.name = "textClipped on the truncated box (intended)"
+            kept.lifetime = .keepAlways
+            self.add(kept)
+            return true
+        }
     }
 
     // MARK: 002-viewing-capture

@@ -266,6 +266,8 @@ private struct PassageOverlay: View {
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
     /// Measuring is the costly part of a re-render, so the last fit is kept while nothing it depends on changes.
     @State private var fitCache = FitCache()
+    /// The height the translation takes unlimited, as SwiftUI lays it out in the box.
+    @State private var fullHeight: CGFloat = 0
 
     var body: some View {
         let fit = fitCache.fit(translation: passage.isKept && !showOriginal ? passage.translation : nil,
@@ -283,14 +285,20 @@ private struct PassageOverlay: View {
             } else if let translation = passage.translation, let fit {
                 Text(translation)
                     .font(.system(size: fit.fontSize))
-                    // Only a translation that does not fit at the floor size ends in "…"; its word sheet shows it in full.
-                    // A fitted one has a limit too: a line SwiftUI wraps beyond the measured ones ends in "…", never clipped.
-                    .lineLimit(fit.truncated
-                        ? PassageOverlayLayout.lineLimit(forHeight: fit.height, fontSize: fit.fontSize)
-                        : PassageOverlayLayout.fittedLineLimit(
-                            forHeight: fit.height, lineHeight: UIFont.systemFont(ofSize: fit.fontSize).lineHeight))
+                    // Never more lines than fit, so a cut-short translation ends in "…" (its word sheet shows it in full).
+                    .lineLimit(PassageOverlayLayout.lineLimit(
+                        forHeight: fit.height, lineHeight: UIFont.systemFont(ofSize: fit.fontSize).lineHeight))
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    // SwiftUI may wrap one line more than was measured. Lay the full text out at the box's width and
+                    // say "Shortened" when it is taller than the box, not only when the floor size truncated.
+                    .background(alignment: .topLeading) {
+                        Text(translation).font(.system(size: fit.fontSize))
+                            .padding(.horizontal, 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                    }
                     .background(Color(.systemBackground).opacity(0.92))
                     .foregroundStyle(.primary)
             } else {
@@ -302,12 +310,18 @@ private struct PassageOverlay: View {
         .allowsHitTesting(!showOriginal)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(fit?.truncated == true ? "Shortened" : "")
+        .accessibilityValue(isShortened(fit) ? "Shortened" : "")
         .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
         // The box grows downward from its top, so the picture still lines up with the text it was read from.
         .frame(width: rect.width, height: fit?.height ?? rect.height)
         .position(x: rect.midX, y: rect.minY + (fit?.height ?? rect.height) / 2)
+    }
+
+    /// Cut short: the floor size could not hold it, or SwiftUI wrapped it taller than the box.
+    private func isShortened(_ fit: PassageOverlayLayout.Fit?) -> Bool {
+        guard let fit else { return false }
+        return fit.truncated || fullHeight > fit.height + 1
     }
 
     private var accessibilityLabel: String {

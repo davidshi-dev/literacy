@@ -57,6 +57,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | An engine that works, then errors | `FakeTranslator` fails once it has been asked for n passages | `-uitest-fail-after <n>` | behaviour flows |
 | A slow engine | `FakeTranslator` takes n ms per passage instead of 30 | `-uitest-translation-delay <n>` | behaviour flows |
 | A long translation | `FakeTranslator` appends a long sentence to each translation | `-uitest-long-translation` | `CaptureFlowsUITests` |
+| A translation too long even at the floor size | `FakeTranslator` appends a much longer sentence, so a box grows, shrinks to 11 pt and truncates | `-uitest-very-long-translation` | `CaptureFlowsUITests` |
 | The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |

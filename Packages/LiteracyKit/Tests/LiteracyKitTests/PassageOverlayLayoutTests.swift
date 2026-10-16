@@ -16,15 +16,6 @@ struct PassageOverlayLayoutTests {
         #expect(order == ["d", "b", "a", "c"])
     }
 
-    /// A paragraph's box is tall, so its translation gets as many lines as fit; a line
-    /// keeps two.
-    @Test func linesFollowTheBoxHeight() {
-        #expect(PassageOverlayLayout.lineLimit(forHeight: 20, fontSize: 17) == 2)
-        #expect(PassageOverlayLayout.lineLimit(forHeight: 0, fontSize: 17) == 2)
-        #expect(PassageOverlayLayout.lineLimit(forHeight: 170, fontSize: 17) == 8)   // 170 ÷ (17 × 1.25)
-        #expect(PassageOverlayLayout.lineLimit(forHeight: 170, fontSize: 0) == 2)
-    }
-
     @Test func emptyAndSingle() {
         #expect(PassageOverlayLayout.readingOrder([Passage](), box: \.boundingBox).isEmpty)
         #expect(PassageOverlayLayout.readingOrder([passage("a", x: 0, y: 0)], box: \.boundingBox).count == 1)
@@ -133,11 +124,18 @@ struct PassageOverlayLayoutTests {
         #expect(PassageOverlayLayout.measuringWidth(forBoxWidth: 0) == 1)
     }
 
-    @Test func aFittedTranslationStillHasALineLimitSoAnExtraLineTruncatesVisibly() {
-        // 3 measured lines of 20 pt: the limit is 3, never nil, so a 4th wrapped line ends in "…" rather than clipping.
-        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 60, lineHeight: 20) == 3)
-        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 61, lineHeight: 20) == 3)
-        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 5, lineHeight: 20) == 1)
-        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 50, lineHeight: 0) == 1)
+    @Test func theLineLimitIsWhatFitsNeverMoreAndAtLeastOne() {
+        // 3 measured lines of 20 pt: the limit is 3, so a 4th wrapped line ends in "…" rather than clipping.
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 60, lineHeight: 20) == 3)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 79, lineHeight: 20) == 3)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 5, lineHeight: 20) == 1)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 50, lineHeight: 0) == 1)
+    }
+
+    @Test func aSmallTruncatedBoxNeverCutsASecondLineMidLine() {
+        // At the 11 pt floor a line is about 13.1 pt: 20 pt and 26 pt hold one whole line, 27 pt holds two.
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 20, lineHeight: 13.1) == 1)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 26, lineHeight: 13.1) == 1)
+        #expect(PassageOverlayLayout.lineLimit(forHeight: 27, lineHeight: 13.1) == 2)
     }
 }
