@@ -181,9 +181,9 @@ scan_container() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data) || { echo "the app's container was not found"; return 1; }
   groups=$(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true)
-  rc=0
+  bad=0
   # shellcheck disable=SC2086
-  tools/check_stored_images.py "$data" $groups || rc=1
+  tools/check_stored_images.py "$data" $groups || bad=1
   telemetry="$data/Documents/Telemetry"
   events=$(find "$telemetry" -name '*.event.json' 2>/dev/null | wc -l | tr -d ' ')
   none=$(grep -l noLearnableText "$telemetry"/*.event.json 2>/dev/null | wc -l | tr -d ' ')
@@ -191,9 +191,9 @@ scan_container() {
   if [ "$events" -gt 0 ] && [ "$none" -gt 0 ] && [ "$text" -eq 0 ]; then
     echo "telemetry PASSED: $events events, $none for a screen with no text, no captured text stored"
   else
-    echo "telemetry FAILED: $events events, $none no-text events, $text files with captured text"; rc=1
+    echo "telemetry FAILED: $events events, $none no-text events, $text files with captured text"; bad=1
   fi
-  return $rc
+  return $bad
 }
 
 # One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...". A SIMULATOR
@@ -255,6 +255,8 @@ group() {
       sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
     esac ;;
   esac
+  # The last word: a failed test in the log fails the group, whatever else ran or reset rc above.
+  if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
   echo "$rc" > "build/group-$tag.status"
   release "$simname"
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
