@@ -29,11 +29,24 @@ struct VocabularyScaleTests {
         #expect(passages == 70)
     }
 
+    @Test func aBatchOfTranslationsCostsOneFetchAndOneSaveOffMain() async throws {
+        let store = try VocabularyStore.inMemory()
+        let sightings = (0..<40).map { Words.occasion([Words.weather], text: "句\($0)", id: UUID()) }
+        try await store.collect(sightings)
+        let (fetches, saves) = await (store.worker.fetches, store.worker.saves)
+        try await store.setTranslationsInBackground(Dictionary(uniqueKeysWithValues: sightings.map { ($0.id, "t\($0.text)") }))
+        #expect(await store.worker.fetches - fetches == 1)
+        #expect(await store.worker.saves - saves == 1)
+        #expect(await store.worker.mainThreadRuns == 0)
+        let found = try await store.translations(forPassages: sightings.map(\.text), language: "zh-Hans", native: "en")
+        #expect(found.count == 40 && found["句7"] == "t句7")
+    }
+
     @Test func translationLookupReadsNoWordsAndFindsByText() async throws {
         let store = try VocabularyStore.inMemory()
         let one = Words.occasion([Words.weather], text: "甲")
         try await store.collect([one])
-        try store.setTranslations([one.id: "a"])
+        try await store.setTranslationsInBackground([one.id: "a"])
         let before = await store.worker.fetches
         #expect(try await store.translations(forPassages: ["甲", "乙"], language: "zh-Hans", native: "en") == ["甲": "a"])
         #expect(await store.worker.fetches - before == 1)
@@ -67,6 +80,7 @@ struct VocabularyScaleTests {
         try await store.collect([Words.occasion([Words.weather], at: 1)])
         _ = try await store.listItems(in: Words.chinese, native: "en", matching: "tian")
         _ = try await store.translations(forPassages: ["x"], language: "zh-Hans", native: "en")
+        try await store.setTranslationsInBackground([UUID(): "x"])
         try await store.removeOccasionInBackground(UUID())
         try await store.replaceTextInBackground(occasion: UUID(), with: "x", words: [], reading: nil,
                                                 language: "zh-Hans", native: "en")

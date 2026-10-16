@@ -165,6 +165,17 @@ struct CaptureSessionTests {
         #expect(capture.sentence(containing: "很好", in: paragraph.id)?.text == "天气很好。")
     }
 
+    @Test func aParagraphsSentenceTranslationsAreSavedInOneBatchOffMain() async throws {
+        let capture = session([paragraph])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(await store.worker.saves == 1)
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
+
     @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
         let capture = session([paragraph])
         await capture.run(mode: "overlay", startup: .zero)
