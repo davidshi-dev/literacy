@@ -61,7 +61,7 @@ struct CEDICTMeaningTests {
     }
 
     /// Candidates update within 0.2 s of a keystroke.
-    @Test func everyQueryAnswersWithinTwoTenthsOfASecond() {
+    @Test func latencyEveryQueryAnswersWithinTwoTenthsOfASecond() {
         for (english, _) in Self.common {
             let budget = Duration.milliseconds(200)
             let took = bestTime(within: budget) { _ = dictionary.words(meaning: english, limit: 8) }

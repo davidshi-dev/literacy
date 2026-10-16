@@ -39,20 +39,26 @@ struct VocabularyScaleTests {
         #expect(await store.worker.fetches - before == 1)
     }
 
-    @Test func storedTextLookupOn10000SightingsIsFast() async throws {
+    @Test func latencyTranslationLookupOn10000SightingsIsFast() async throws {
         let store = try VocabularyStore.inMemory()
         try store.seed(10_000, language: "zh-Hans", native: "en")
         #expect(try store.occasionCount() == 10_000)
         let texts = (0..<70).map { "passage \($0 * 100)" }
-        var found: [String: String] = [:], isStored = false
-        let translation = try await bestTime(within: .milliseconds(50)) {
+        var found: [String: String] = [:]
+        let took = try await bestTime(within: .milliseconds(50)) {
             found = try await store.translations(forPassages: texts, language: "zh-Hans", native: "en")
         }
-        let stored = try await bestTime(within: .milliseconds(50)) { isStored = try store.storedText("passage 9999", language: "zh-Hans", native: "en") }
         #expect(found.count == 70)
+        #expect(took < .milliseconds(50), "lookup took \(took)")
+    }
+
+    @Test func latencyStoredTextLookupOn10000SightingsIsFast() async throws {
+        let store = try VocabularyStore.inMemory()
+        try store.seed(10_000, language: "zh-Hans", native: "en")
+        var isStored = false
+        let took = try await bestTime(within: .milliseconds(50)) { isStored = try store.storedText("passage 9999", language: "zh-Hans", native: "en") }
         #expect(isStored)
-        #expect(translation < .milliseconds(50), "lookup took \(translation)")
-        #expect(stored < .milliseconds(50), "storedText took \(stored)")
+        #expect(took < .milliseconds(50), "storedText took \(took)")
     }
 
     /// A `@ModelActor` runs a job on the thread that enqueues it, so the store must hop off the main actor itself.

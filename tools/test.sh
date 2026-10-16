@@ -98,14 +98,21 @@ server() {
   fi
 }
 
+# Tests named `latency…` assert a wall-clock budget, so they run alone in a second pass: under the parallel run
+# the same check takes several times longer and fails for load, not for a slowdown (docs/testing.md).
 unit() {
   echo "== unit"
-  if (cd Packages/LiteracyKit && bounded 600 swift test > ../../build/unit-tests.log 2>&1); then
-    grep -E "Test run with" build/unit-tests.log | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
+  ok=1
+  (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=0
+  (cd Packages/LiteracyKit && bounded 300 swift test --no-parallel --filter '/latency' > ../../build/unit-latency-tests.log 2>&1) || ok=0
+  # A filter that matches nothing passes silently, so the serialized pass must have run something.
+  grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=0
+  if [ "$ok" = 1 ]; then
+    cat build/unit-tests.log build/unit-latency-tests.log | grep -E "Test run with" | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
     echo "unit PASSED ($(elapsed) s)"
   else
-    grep -E "error:|failed|Fatal" build/unit-tests.log | grep -v "CoreData:" | tail -15
-    echo "unit FAILED (full log: build/unit-tests.log)"; status=1
+    cat build/unit-tests.log build/unit-latency-tests.log | grep -E "error:|failed|Fatal" | grep -v "CoreData:" | tail -15
+    echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; status=1
   fi
 }
 

@@ -9,7 +9,7 @@ Simulator builds never carry the install key or the live server URL (`Config/App
 
 ```sh
 tools/test.sh            # = all: unit, then the simulator groups at once, then server
-tools/test.sh unit       # LiteracyKit's tests; ~10 s
+tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~25 s
 tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
 tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~10 s
@@ -118,6 +118,10 @@ A check that has never failed proves little: break the behaviour once and see it
 - **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
+- Unit tests that assert a wall-clock budget (they use `bestTime`) have a name starting `latency`. `tools/test.sh unit`
+  skips them in the parallel run and runs them in a second pass with `--no-parallel` (`swift test --no-parallel
+  --filter /latency`), because under parallel load a 6 ms lookup took 34-50 ms. The pass fails if it matches no test.
+  Name a new budget test `latency…`; budgets stay as written.
 
 ## Timing budgets
 

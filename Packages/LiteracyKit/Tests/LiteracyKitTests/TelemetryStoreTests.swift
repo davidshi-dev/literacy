@@ -179,7 +179,7 @@ struct TelemetryStoreTests {
 
     /// The newest files by file date are the only ones decoded. The files' dates run
     /// opposite to their `createdAt`, so decoding all and sorting by `createdAt` would pick other events.
-    @Test func recentDecodesOnlyTheNewestFilesByFileDate() throws {
+    @Test func latencyRecentDecodesOnlyTheNewestFilesByFileDate() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         for i in 0..<700 {
             let e = event(at: TimeInterval(1_000 - i), passages: i)
