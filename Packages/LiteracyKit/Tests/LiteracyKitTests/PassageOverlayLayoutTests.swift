@@ -127,4 +127,17 @@ struct PassageOverlayLayoutTests {
         _ = PassageOverlayLayout.fit(boxHeight: 60, room: 5, fontSize: 17) { size in calls += 1; return 2 * size }
         #expect(calls == 1)   // fits: one measurement
     }
+
+    @Test func measuringLeavesASafetyMarginSoAnEdgeLineWrapsInTheMeasurementFirst() {
+        #expect(PassageOverlayLayout.measuringWidth(forBoxWidth: 200) < 196)
+        #expect(PassageOverlayLayout.measuringWidth(forBoxWidth: 0) == 1)
+    }
+
+    @Test func aFittedTranslationStillHasALineLimitSoAnExtraLineTruncatesVisibly() {
+        // 3 measured lines of 20 pt: the limit is 3, never nil, so a 4th wrapped line ends in "…" rather than clipping.
+        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 60, lineHeight: 20) == 3)
+        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 61, lineHeight: 20) == 3)
+        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 5, lineHeight: 20) == 1)
+        #expect(PassageOverlayLayout.fittedLineLimit(forHeight: 50, lineHeight: 0) == 1)
+    }
 }

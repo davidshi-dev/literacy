@@ -240,10 +240,19 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("grown box")
         app.terminate()
 
+        // At the largest text size the longer translation grows, shrinks, then truncates, clear of the passage below.
         let large = launch(capture: try fixture(.outline),
-                           extra: ["-uitest-no-collect", "-uitest-long-translation",
+                           extra: ["-uitest-no-collect", "-uitest-very-long-translation",
                                    "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(large.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 20))
+        let big = large.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(big.waitForExistence(timeout: 20))
+        let below = large.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
+        XCTAssertTrue(below.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(big.frame.height, before * 1.5, "the box grew")
+        XCTAssertLessThanOrEqual(big.frame.maxY, below.frame.minY + 0.5, "clear of the passage below")
+        XCTAssertLessThanOrEqual(big.frame.maxY, large.frame.maxY, "and on screen")
+        XCTAssertEqual(big.value as? String, "Shortened", "a translation that cannot fit even at the floor ends in an ellipsis")
+        shot("truncated box")
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 

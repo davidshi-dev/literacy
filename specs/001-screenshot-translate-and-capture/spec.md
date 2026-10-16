@@ -211,8 +211,9 @@ retry when a rejected outline fails to translate, and the recovery screen with R
 size with no clipped text (simulator flow, strict), the 11 pt floor, the room below a box and the grow, shrink, then
 truncate order (unit tests: no overlap, never off screen, bounded cost), and a long translation growing its box clear of
 the passage below, with the audit green at the largest size (simulator flow `test15b`). The translation is measured with
-UIKit's text metrics, so SwiftUI's wrapping may differ from it by a line at the edge; A
-truncated passage is marked by the system's tail ellipsis; that mark itself is not asserted. The 009 card never
+UIKit's text metrics with a 4% width margin, and every box has a line limit, so a line SwiftUI wraps beyond the measured
+ones ends in the system's tail ellipsis instead of being clipped. A truncated passage is marked by that ellipsis and
+reads "Shortened" to a screen reader (simulator flow `test15b` asserts the reading at the largest size). The 009 card never
 truncates, so it has no growing to do.
 
 ### Story 11: Captures stay on the device (P1) · Met

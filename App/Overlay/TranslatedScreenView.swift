@@ -264,9 +264,12 @@ private struct PassageOverlay: View {
     let showOriginal: Bool
     /// Translated text starts at the system text size.
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
+    /// Measuring is the costly part of a re-render, so the last fit is kept while nothing it depends on changes.
+    @State private var fitCache = FitCache()
 
     var body: some View {
-        let fit = translationFit
+        let fit = fitCache.fit(translation: passage.isKept && !showOriginal ? passage.translation : nil,
+                               fontSize: fontSize, rect: rect, room: room)
         return Group {
             if showOriginal {
                 Color.clear
@@ -281,7 +284,11 @@ private struct PassageOverlay: View {
                 Text(translation)
                     .font(.system(size: fit.fontSize))
                     // Only a translation that does not fit at the floor size ends in "…"; its word sheet shows it in full.
-                    .lineLimit(fit.truncated ? PassageOverlayLayout.lineLimit(forHeight: fit.height, fontSize: fit.fontSize) : nil)
+                    // A fitted one has a limit too: a line SwiftUI wraps beyond the measured ones ends in "…", never clipped.
+                    .lineLimit(fit.truncated
+                        ? PassageOverlayLayout.lineLimit(forHeight: fit.height, fontSize: fit.fontSize)
+                        : PassageOverlayLayout.fittedLineLimit(
+                            forHeight: fit.height, lineHeight: UIFont.systemFont(ofSize: fit.fontSize).lineHeight))
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))
@@ -295,24 +302,12 @@ private struct PassageOverlay: View {
         .allowsHitTesting(!showOriginal)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(fit?.truncated == true ? "Shortened" : "")
         .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
         // The box grows downward from its top, so the picture still lines up with the text it was read from.
         .frame(width: rect.width, height: fit?.height ?? rect.height)
         .position(x: rect.midX, y: rect.minY + (fit?.height ?? rect.height) / 2)
-    }
-
-    /// Grow into the free space, then shrink to the floor, then truncate (`PassageOverlayLayout.fit`).
-    /// Nil when there is no translation to draw.
-    private var translationFit: PassageOverlayLayout.Fit? {
-        guard !showOriginal, passage.isKept, let translation = passage.translation else { return nil }
-        let width = max(1, rect.width - 4)
-        return PassageOverlayLayout.fit(boxHeight: rect.height, room: room, fontSize: fontSize) { size in
-            let box = (translation as NSString).boundingRect(
-                with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
-                attributes: [.font: UIFont.systemFont(ofSize: size)], context: nil)
-            return ceil(box.height)
-        }
     }
 
     private var accessibilityLabel: String {
@@ -330,5 +325,28 @@ private struct PassageOverlay: View {
             .font(.caption2.monospaced()).padding(2)
             .background(.black.opacity(0.75)).foregroundStyle(.white)
             .fixedSize()
+    }
+}
+
+/// Grows into the free space, then shrinks to the floor, then truncates (`PassageOverlayLayout.fit`), and remembers the
+/// answer for the same translation, size, box and room. Not observed: it is read and filled while the body runs.
+@MainActor private final class FitCache {
+    private struct Key: Equatable { let translation: String; let fontSize: CGFloat; let rect: CGRect; let room: CGFloat }
+    private var last: (key: Key, fit: PassageOverlayLayout.Fit)?
+
+    /// Nil when there is no translation to draw.
+    func fit(translation: String?, fontSize: CGFloat, rect: CGRect, room: CGFloat) -> PassageOverlayLayout.Fit? {
+        guard let translation else { return nil }
+        let key = Key(translation: translation, fontSize: fontSize, rect: rect, room: room)
+        if let last, last.key == key { return last.fit }
+        let width = PassageOverlayLayout.measuringWidth(forBoxWidth: rect.width)
+        let fit = PassageOverlayLayout.fit(boxHeight: rect.height, room: room, fontSize: fontSize) { size in
+            let box = (translation as NSString).boundingRect(
+                with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                attributes: [.font: UIFont.systemFont(ofSize: size)], context: nil)
+            return ceil(box.height)
+        }
+        last = (key, fit)
+        return fit
     }
 }

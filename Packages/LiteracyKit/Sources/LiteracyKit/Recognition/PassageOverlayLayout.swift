@@ -52,6 +52,19 @@ public enum PassageOverlayLayout {
         return max(2, Int(height / (fontSize * 1.25)))
     }
 
+    /// The width to measure a translation at in a box `boxWidth` wide: the box less its padding and a 4% safety margin,
+    /// because SwiftUI wraps with its own metrics and may break a line earlier than UIKit does at the edge.
+    public static func measuringWidth(forBoxWidth boxWidth: CGFloat) -> CGFloat {
+        max(1, boxWidth * 0.96 - 4)
+    }
+
+    /// The lines a translation that fits may use in a box `height` points tall, given the font's `lineHeight`. Always
+    /// set, so a line SwiftUI wraps beyond the measured ones ends in "…" instead of being clipped without a mark.
+    public static func fittedLineLimit(forHeight height: CGFloat, lineHeight: CGFloat) -> Int {
+        guard lineHeight > 0 else { return 1 }
+        return max(1, Int((height / lineHeight).rounded()))
+    }
+
     /// Items in reading order: top to bottom, and left to right within a row. An item belongs to
     /// a row when its vertical centre lies within the row's first item.
     /// Taking the box rather than a `Passage` lets the overlay order its per-passage models without reading them.
