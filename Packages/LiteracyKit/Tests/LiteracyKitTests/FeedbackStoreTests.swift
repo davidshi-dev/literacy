@@ -28,6 +28,66 @@ struct FeedbackStoreTests {
         #expect(store.attachment(for: saved) == Data([1, 2, 3]))
     }
 
+    // The server takes 2,000 characters a typed field and 20 telemetry lines (006-error-and-feature-reports, Story 3).
+
+    @Test func descriptionAndExpectedAreCutAt2000Characters() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A family emoji is one Character but eleven UTF-16 units: the cap counts Characters, as the server does.
+        let family = "👨‍👩‍👧‍👦"
+        var r = report(String(repeating: family, count: 2_001))
+        r.expected = String(repeating: "字", count: 2_500)
+        try store.add(r, attachment: nil)
+        let saved = try #require(try store.all().first)
+        #expect(saved.description == String(repeating: family, count: 2_000))
+        #expect(saved.expected?.count == 2_000)
+        #expect(report("x").description == "x")
+    }
+
+    @Test func aReportAtTheLimitIsKeptWhole() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let text = String(repeating: "a", count: FeedbackReport.textLimit)
+        try store.add(report(text), attachment: nil)
+        #expect(try store.all().first?.description == text)
+    }
+
+    @Test func aWordNoteIsCutAt2000Characters() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var r = report("Reading/meaning: 日", kind: .word)
+        r.word = WordReport(mistake: .meaning, word: "日", passageText: "日", split: ["日"],
+                            note: String(repeating: "n", count: 2_100), languagePairID: "zh-Hans-en", source: .toLearn)
+        try store.add(r, attachment: nil)
+        #expect(try store.all().first?.word?.note?.count == 2_000)
+    }
+
+    @Test func onlyTheNewest20TelemetryLinesAreKept() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Newest first, as TelemetryStore.recent returns them.
+        let lines = (0..<25).map { TelemetrySnapshotEntry(createdAt: Date(timeIntervalSince1970: Double(100 - $0)), summary: "line \($0)") }
+        var r = report("x")
+        r.telemetry = lines
+        try store.add(r, attachment: nil)
+        let kept = try #require(try store.all().first?.telemetry)
+        #expect(kept.map(\.summary) == (0..<20).map { "line \($0)" })
+    }
+
+    @Test func anEditIsCutToo() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try store.add(report("short"), attachment: nil)
+        var edited = try #require(try store.all().first)
+        edited.description = String(repeating: "b", count: 2_300)
+        try store.update(edited)
+        #expect(try store.all().first?.description.count == 2_000)
+    }
+
+    @Test func anOldLongReportIsCutWhenRead() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var long = report("x")
+        long.description = String(repeating: "c", count: 3_000)   // as an older version could have saved it
+        try JSONEncoder.feedback.encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
+        #expect(try store.all().first?.description.count == 2_000)
+    }
+
     let passage = CapturedPassage(
         text: "今天天气很好", translation: "The weather is nice today.", rejection: nil,
         words: [CapturedWord(text: "天气", readings: [Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["weather"])])])

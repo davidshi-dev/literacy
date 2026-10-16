@@ -63,14 +63,37 @@ async function loadState(env: Env, name: string, stateKey: string): Promise<Scan
 const PENDING = "pending/";
 export const pendingKey = (id: string) => `${PENDING}${id}`;
 
-export async function markPending(env: Env, id: string, receivedAt: string): Promise<void> {
-  await env.BUCKET.put(pendingKey(id), "", { customMetadata: { receivedAt } });
+export async function markPending(env: Env, id: string, receivedAt: string, failures = 0): Promise<void> {
+  await env.BUCKET.put(pendingKey(id), "", { customMetadata: failures > 0 ? { receivedAt, failures: String(failures) } : { receivedAt } });
 }
 
-/** Up to `limit` markers (in id order, one listing): the report id and when it was stored. */
-export async function listPending(env: Env, limit: number): Promise<{ id: string; receivedAt: string }[]> {
-  const listing = await env.BUCKET.list({ prefix: PENDING, include: ["customMetadata"], limit });
-  return listing.objects.map((o) => ({ id: o.key.slice(PENDING.length), receivedAt: o.customMetadata?.receivedAt ?? "" }));
+export interface Pending {
+  id: string;
+  receivedAt: string;
+  /** In how many retry runs in a row opening its issue failed. */
+  failures: number;
+}
+
+/**
+ * Up to `pages` listings of the markers, in id order. R2 may answer a listing with metadata with fewer objects than
+ * asked for, so the listing follows its cursor rather than trusting one answer to be complete.
+ */
+export async function listPending(env: Env, pages: number): Promise<Pending[]> {
+  const found: Pending[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < pages; page += 1) {
+    const listing = await env.BUCKET.list({ prefix: PENDING, include: ["customMetadata"], cursor });
+    for (const o of listing.objects) {
+      found.push({
+        id: o.key.slice(PENDING.length),
+        receivedAt: o.customMetadata?.receivedAt ?? "",
+        failures: Number(o.customMetadata?.failures) || 0,
+      });
+    }
+    if (!listing.truncated) break;
+    cursor = listing.cursor;
+  }
+  return found;
 }
 
 /**

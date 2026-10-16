@@ -29,6 +29,11 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     /// The server's reason when it refused the report; cleared by a retry or an edit.
     public internal(set) var failed: String?
 
+    /// The server takes at most this many Characters (as `String.count` counts them) in the description, the
+    /// expected result and a word report's note, and at most `telemetryLimit` telemetry lines.
+    public static let textLimit = 2_000
+    public static let telemetryLimit = 20
+
     public init(id: UUID = UUID(), kind: Kind, description: String, expected: String?, screen: String,
                 appVersion: String, telemetry: [TelemetrySnapshotEntry]?, createdAt: Date = .now) {
         self.id = id
@@ -62,6 +67,19 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         sent = try c.decodeIfPresent(Bool.self, forKey: .sent)
             ?? legacy.decodeIfPresent(Bool.self, forKey: .pulled) ?? false
         failed = try c.decodeIfPresent(String.self, forKey: .failed)
+        applyLimits()
+    }
+
+    /// Cuts the typed fields to `textLimit` Characters and the telemetry to its newest `telemetryLimit` lines
+    /// (it is stored newest first). Applied on every save and read, so an older, longer report is cut too.
+    mutating func applyLimits() {
+        description = String(description.prefix(Self.textLimit))
+        expected = expected.map { String($0.prefix(Self.textLimit)) }
+        telemetry = telemetry.map { Array($0.prefix(Self.telemetryLimit)) }
+        if var w = word, let note = w.note {
+            w.note = String(note.prefix(Self.textLimit))
+            word = w
+        }
     }
 }
 
@@ -176,6 +194,8 @@ public struct FeedbackStore: Sendable {
     }
 
     private func write(_ report: FeedbackReport) throws {
+        var report = report
+        report.applyLimits()
         try JSONEncoder.feedback.encode(report).write(to: jsonURL(report.id), options: .atomic)
     }
 

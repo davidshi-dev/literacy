@@ -1,7 +1,7 @@
 import { reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
-import { RETRY_PER_RUN } from "../src/runCaps";
+import { MAX_FAILED_RUNS, RETRY_PER_RUN } from "../src/runCaps";
 import { call, settle, testContext, testEnv } from "./helpers";
 import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
 
@@ -92,6 +92,45 @@ describe("issue retry", () => {
     await cron(env, T0 + 15 * MINUTE);
     expect(gh.created()).toHaveLength(total);
     expect(await issueOf(env, total)).toBeDefined();
+  });
+
+  it("counts a failed try on the report's marker and clears the marker when the issue opens", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    await cron(env, T0 + 3 * MINUTE);
+    expect((await env.BUCKET.head(`pending/${reportID()}`))!.customMetadata).toMatchObject({ failures: "1" });
+    gh.answer(0);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(await env.BUCKET.head(`pending/${reportID()}`)).toBeNull();
+  });
+
+  it("does not let reports that keep failing take every run's slots from newer ones", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    const broken = Array.from({ length: RETRY_PER_RUN }, (_, i) => i + 1); // the oldest, as many as a run opens
+    const healthy = [RETRY_PER_RUN + 1, RETRY_PER_RUN + 2];
+    for (const n of [...broken, ...healthy]) {
+      vi.setSystemTime(T0 + n * 1000);
+      await file(env, n, "bug", install(n));
+    }
+    // GitHub answers again, except that it fails to create the broken reports' issues.
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isBroken = broken.some((n) => String(init?.body ?? "").includes(`report:${reportID(n)}`));
+      if (isBroken && init?.method === "POST" && String(input).endsWith("/issues")) return new Response("boom", { status: 500 });
+      return gh.handler(input, init);
+    });
+    gh.answer(0);
+    for (let run = 1; run <= MAX_FAILED_RUNS; run += 1) {
+      await cron(env, T0 + (10 + run * 5) * MINUTE);
+      expect(await issueOf(env, healthy[0])).toBeUndefined(); // still behind the broken ones' first tries
+    }
+    await cron(env, T0 + 40 * MINUTE);
+    expect(await issueOf(env, healthy[0])).toBeDefined();
+    expect(await issueOf(env, healthy[1])).toBeDefined();
+    expect(await issueOf(env, 1)).toBeUndefined(); // the broken ones are still tried, after the others
   });
 
   it.each([401, 403])("leaves reports for the next run when GitHub answers %i", async (code) => {
@@ -216,6 +255,28 @@ describe("image retention", () => {
     expect(meta.imagesRemoved).toBe("true");
     await cron(env, T0 + 33 * DAY);
     expect(gh.comments()).toHaveLength(1);
+  });
+
+  it("rewrites the report's metadata once when it records the close time and removes the images together", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    const key = `reports/${reportID()}/report.json`;
+    const puts: string[] = [];
+    const bucket = new Proxy(env.BUCKET, {
+      get(target, name) {
+        const value = Reflect.get(target, name, target);
+        if (name !== "put") return typeof value === "function" ? value.bind(target) : value;
+        return (k: string, ...rest: unknown[]) => {
+          puts.push(k);
+          return (value as (...a: unknown[]) => unknown).call(target, k, ...rest);
+        };
+      },
+    });
+    await cron({ ...env, BUCKET: bucket } as typeof env, T0 + 40 * DAY); // first sight of the close, already over 30 days
+    expect(puts.filter((k) => k === key)).toHaveLength(1);
+    const meta = (await env.BUCKET.head(key))!.customMetadata!;
+    expect(meta).toMatchObject({ closedAt: new Date(T0 + 1 * DAY).toISOString(), imagesRemoved: "true" });
+    expect(await hasImages(env)).toEqual(["report.json"]);
   });
 
   it("answers 404 for a removed image through its link", async () => {

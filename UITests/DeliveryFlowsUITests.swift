@@ -113,4 +113,31 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         openMore(online, "Reports")
         XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
+
+    /// The report form counts a long description once it nears 2,000 characters (the server's limit) and stops there.
+    func test04_theReportFormShowsACounterNearTheLimitAndStopsTypingAtIt() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-server", "offline"])
+        let report = app.buttons["Report"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 30), "the Report button is on the first screen")
+        report.tap()
+        let description = app.textFields["Describe it"].firstMatch
+        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
+        description.tap()
+        // Once it holds text the field is no longer found by its placeholder: the description is the form's first field.
+        let field = app.textFields.firstMatch
+        let counter = app.staticTexts["descriptionCounter"]
+
+        field.typeText(String(repeating: "a", count: 1_700))
+        XCTAssertFalse(counter.exists, "no counter far from the limit")
+        field.typeText(String(repeating: "b", count: 150))
+        XCTAssertTrue(counter.waitForExistence(timeout: 5), "the counter shows near the limit")
+        XCTAssertEqual(counter.label, "1,850 of 2,000 characters", "and VoiceOver reads it")
+
+        field.typeText(String(repeating: "c", count: 250))   // 100 more than fits
+        let atLimit = NSPredicate(format: "label BEGINSWITH '2,000 of 2,000'")
+        expectation(for: atLimit, evaluatedWith: counter)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual((field.value as? String)?.count, 2_000, "typing stopped at the limit")
+    }
 }
