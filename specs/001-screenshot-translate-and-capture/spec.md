@@ -208,9 +208,12 @@ retry when a rejected outline fails to translate, and the recovery screen with R
   is announced as one.
 
 **Open:** met: one element per passage in reading order (simulator flow), the accessibility audit at the largest text
-size with no clipped text (simulator flow, strict), and the 11 pt floor and the line limit (unit tests). A truncated
-passage is marked by the system's tail ellipsis once its line limit is reached; that mark itself is not asserted.
-Not built: growing a box into free space before shrinking (#12).
+size with no clipped text (simulator flow, strict), the 11 pt floor, the room below a box and the grow, shrink, then
+truncate order (unit tests: no overlap, never off screen, bounded cost), and a long translation growing its box clear of
+the passage below, with the audit green at the largest size (simulator flow `test15b`). The translation is measured with
+UIKit's text metrics, so SwiftUI's wrapping may differ from it by a line at the edge; A
+truncated passage is marked by the system's tail ellipsis; that mark itself is not asserted. The 009 card never
+truncates, so it has no growing to do.
 
 ### Story 11: Captures stay on the device (P1) · Met
 

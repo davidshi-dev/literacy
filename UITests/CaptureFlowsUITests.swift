@@ -219,6 +219,34 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: .textClipped)
     }
 
+    /// A translation longer than its box grows the box into the free space below it, stays clear of the passage
+    /// below and the screen's edge, and at the largest text size the audit stays green (001 Story 10).
+    func test15b_longTranslationGrowsItsBox() throws {
+        let name = "EN: 蓝牙键盘说明"
+        let normal = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect"])
+        let plain = normal.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(plain.waitForExistence(timeout: 20))
+        let before = plain.frame.height
+        normal.terminate()
+
+        let app = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect", "-uitest-long-translation"])
+        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(passage.waitForExistence(timeout: 20))
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(passage.frame.height, before * 1.5, "the box grew to hold the longer translation")
+        XCTAssertLessThanOrEqual(passage.frame.maxY, next.frame.minY + 0.5, "and stays clear of the passage below")
+        XCTAssertLessThanOrEqual(passage.frame.maxY, app.frame.maxY, "and on screen")
+        shot("grown box")
+        app.terminate()
+
+        let large = launch(capture: try fixture(.outline),
+                           extra: ["-uitest-no-collect", "-uitest-long-translation",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(large.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 20))
+        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
     // MARK: 002-viewing-capture
 
     /// The To Learn list has a bottom bar whose big centre button opens the camera; Setup

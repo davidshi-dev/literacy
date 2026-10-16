@@ -167,11 +167,13 @@ struct TranslatedScreenView: View {
                     // passage only, and its box is worked out once per layout. The boxes follow the picture by
                     // one frame, so a long screen's first frame is not the picture and its boxes together.
                     GeometryReader { geo in
-                        ForEach(overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []) { item in
-                            let rect = Geometry.rect(item.boundingBox, in: geo.size)
-                            PassageOverlay(model: item, height: rect.height, debug: debugMode, showOriginal: showOriginal)
-                                .frame(width: rect.width, height: rect.height)
-                                .position(x: rect.midX, y: rect.midY)
+                        // How far each box may grow depends on the boxes only: worked out once per layout.
+                        let items = overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []
+                        let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
+                        let rooms = PassageOverlayLayout.rooms(for: rects, in: CGRect(origin: .zero, size: geo.size))
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
+                                           showOriginal: showOriginal)
                                 .onTapGesture { open(item.passage) }
                                 .accessibilityAction { open(item.passage) }
                         }
@@ -252,8 +254,9 @@ struct TranslatedScreenView: View {
 
 private struct PassageOverlay: View {
     let model: PassageModel
-    /// The box's height, which sets how many lines a paragraph's translation may use.
-    let height: CGFloat
+    /// The passage's box on the picture, and how far it may grow downward (`PassageOverlayLayout.rooms`).
+    let rect: CGRect
+    let room: CGFloat
     private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why.
     let debug: Bool
@@ -263,7 +266,8 @@ private struct PassageOverlay: View {
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
 
     var body: some View {
-        Group {
+        let fit = translationFit
+        return Group {
             if showOriginal {
                 Color.clear
             } else if !passage.isKept {
@@ -273,11 +277,11 @@ private struct PassageOverlay: View {
                     .overlay(alignment: .topLeading) {
                         if debug, let rejection = passage.rejection { debugLabel(rejection) }
                     }
-            } else if let translation = passage.translation {
+            } else if let translation = passage.translation, let fit {
                 Text(translation)
-                    .font(.system(size: fontSize))
-                    .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
-                    .lineLimit(PassageOverlayLayout.lineLimit(forHeight: height, fontSize: fontSize))   // a longer passage ends in "…"; its word sheet shows it in full
+                    .font(.system(size: fit.fontSize))
+                    // Only a translation that does not fit at the floor size ends in "…"; its word sheet shows it in full.
+                    .lineLimit(fit.truncated ? PassageOverlayLayout.lineLimit(forHeight: fit.height, fontSize: fit.fontSize) : nil)
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(Color(.systemBackground).opacity(0.92))
@@ -293,6 +297,22 @@ private struct PassageOverlay: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
+        // The box grows downward from its top, so the picture still lines up with the text it was read from.
+        .frame(width: rect.width, height: fit?.height ?? rect.height)
+        .position(x: rect.midX, y: rect.minY + (fit?.height ?? rect.height) / 2)
+    }
+
+    /// Grow into the free space, then shrink to the floor, then truncate (`PassageOverlayLayout.fit`).
+    /// Nil when there is no translation to draw.
+    private var translationFit: PassageOverlayLayout.Fit? {
+        guard !showOriginal, passage.isKept, let translation = passage.translation else { return nil }
+        let width = max(1, rect.width - 4)
+        return PassageOverlayLayout.fit(boxHeight: rect.height, room: room, fontSize: fontSize) { size in
+            let box = (translation as NSString).boundingRect(
+                with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                attributes: [.font: UIFont.systemFont(ofSize: size)], context: nil)
+            return ceil(box.height)
+        }
     }
 
     private var accessibilityLabel: String {

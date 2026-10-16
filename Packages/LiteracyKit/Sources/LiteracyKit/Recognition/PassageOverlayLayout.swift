@@ -5,11 +5,44 @@ public enum PassageOverlayLayout {
     /// Translated text never shrinks below this many points.
     public static let minimumFontSize: CGFloat = 11
 
-    /// The `minimumScaleFactor` that keeps text of `fontSize` points at or above `minimumFontSize`.
-    /// `fontSize` is the size after the phone's text-size setting, so a larger setting allows less shrinking.
-    public static func minimumScale(forFontSize fontSize: CGFloat) -> CGFloat {
-        guard fontSize > 0 else { return 1 }
-        return min(1, minimumFontSize / fontSize)
+    /// How far each box may grow downward: up to the next box below that overlaps it horizontally, or the
+    /// bottom of `bounds`, never less than 0. Depends on the boxes only, so work it out once per layout.
+    public static func rooms(for boxes: [CGRect], in bounds: CGRect) -> [CGFloat] {
+        boxes.enumerated().map { i, box in
+            var limit = bounds.maxY
+            for (j, other) in boxes.enumerated() where j != i && other.maxY > box.maxY
+                && other.minX < box.maxX && other.maxX > box.minX {
+                limit = min(limit, other.minY)
+            }
+            return max(0, limit - box.maxY)
+        }
+    }
+
+    /// What one translation gets: the box's height and the text's size.
+    public struct Fit: Equatable, Sendable {
+        public let height: CGFloat
+        public let fontSize: CGFloat
+        /// The text still does not fit at the floor size, so it ends in "…".
+        public let truncated: Bool
+    }
+
+    /// Grow the box into its `room` first, then shrink the text down to `minimumFontSize`, and only then
+    /// truncate. `textHeight` measures the translation at a size (about six calls at most, one when it fits).
+    /// A `fontSize` already under the floor is never scaled up.
+    public static func fit(boxHeight: CGFloat, room: CGFloat, fontSize: CGFloat,
+                           textHeight: (CGFloat) -> CGFloat) -> Fit {
+        let natural = textHeight(fontSize)
+        if natural <= boxHeight { return Fit(height: boxHeight, fontSize: fontSize, truncated: false) }
+        let grown = boxHeight + max(0, room)
+        if natural <= grown { return Fit(height: natural, fontSize: fontSize, truncated: false) }
+        let floor = min(fontSize, minimumFontSize)
+        if textHeight(floor) > grown { return Fit(height: grown, fontSize: floor, truncated: true) }
+        var low = floor, high = fontSize   // low fits, high does not
+        for _ in 0..<5 {
+            let mid = (low + high) / 2
+            if textHeight(mid) <= grown { low = mid } else { high = mid }
+        }
+        return Fit(height: grown, fontSize: low, truncated: false)
     }
 
     /// How many lines a translation may use in a box `height` points tall: as many as fit at `fontSize`,
