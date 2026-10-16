@@ -153,6 +153,7 @@ Each is a check written as a simulator flow, unit test or Mac run (stand-ins in 
 - [ ] [Story 3] Mac: `swift test`: `KeyboardBoundaryTests` and per-mode builds → No mode imports the other; each builds alone.
 - [ ] [Story 4] Simulator + Unit test: Choose a rare phrase for its letters, retype them; clear learned choices; retype (`tools/test.sh` clears `rime/user` between runs, so the flow checks it within one run) → It ranks first next time, then not after clearing. (the clear button is not built, Story 4)
 - [ ] [Story 4] Mac: `swift test`: capture a word and a sentence in the app, then type their letters → Each is in the top 3 without having been chosen on the keyboard.
+- [ ] [Story 4] Simulator: seed the shared group store with one captured word through a UI-test stand-in (`App/Testing/UITestProfile.swift`), type its letters in the keyboard → The word is in the top 3 of the bar, also when the letters were typed before the captured list loaded.
 - [ ] [Story 5] Simulator: Setup screen with `-uitest-fullaccess off`, then `on` → The step explains Full Access, shows complete once enabled, stays reachable. (needs `-uitest-fullaccess`)
 - [ ] [Story 6] Unit test: `NoNetworkTests`; the keyboard flows run with a translator that opens no connection; the stand-in's `missing` mode → Translation works if the pack is installed; the keyboard opens either way.
 - [ ] Simulator: Host with a secure text field (`-keyboard-test-host-secure`) → The system keyboard is used. (iOS enforces it; needs the host field)
