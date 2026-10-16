@@ -54,6 +54,9 @@ translates it.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
   the same data. The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
+- Text in the status-bar strip at the top of a screenshot (clock, battery, banners such as "Back Tap
+  detected") is ignored: not translated, collected or outlined. Real text in that strip is missed
+  (not built, #3, #4).
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
@@ -136,6 +139,8 @@ The first render is not delayed; a corrected passage changes in place and keeps 
   does: text, reading and translation are replaced, sightings move to the new words, words left
   without sightings are removed, and a text already stored in the list removes the sighting instead.
   Collection that has not finished is left to finish first, then the update is applied.
+- A remembered re-read correction is deleted when the last word or sighting from its passage is
+  deleted, and corrections older than 90 days are dropped (not built, #15).
 - A re-read that differs changes the passage whether or not the owner has tapped it, opened its word
   sheet, merged, split, corrected or reported it. An open word sheet shows the new text and words at
   once. A manual merge, split or word correction on that passage is replaced by the words of the new

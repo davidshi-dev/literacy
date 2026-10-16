@@ -42,7 +42,8 @@ under **Open**.
 - An "Open in literacy" action brings literacy to the front showing this same capture in the overlay
   with its word sheet, without reading or translating the screen again or collecting its words
   twice. It stays visible while the card is scrolled or paged, and using it dismisses the card. After
-  it the overlay shows the capture within 1 s.
+  it the overlay shows the capture within 1 s. That overlay shows no close button: the system's
+  back-to-app control or the app switcher returns to the source app (not built, #11).
 - "Open in literacy" opens the capture its own card shows; when a newer capture has replaced that
   card or the screenshot has expired, it says so and opens nothing.
 - With no learning-language text, the card says so. With translation data missing, the card says
