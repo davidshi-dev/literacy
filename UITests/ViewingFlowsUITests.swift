@@ -216,4 +216,187 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         app.buttons["Close"].tap()
         XCTAssertEqual(listCount(app), before, "nothing was collected")
     }
+
+    /// Photo to translated view takes at most a second longer than a screenshot of the same drawn text to its view, on
+    /// average of five each, with the translator's time fixed (30 ms a passage). Relative, so it holds on the
+    /// simulator. Each path gets one warm-up first, so both find the stored translations and the same warm engine.
+    func test08_aPhotoIsAtMostASecondSlowerThanAScreenshot() throws {
+        executionTimeAllowance = 200
+        let path = try photo(of: sign("latency", ["海滨公园游览路线", "渡轮时刻表查询", "纪念品商店位置"]))
+        let app = launch(capture: nil, extra: ["-uitest-camera", path, "-uitest-present", path])
+        let passage = readPassage(app)
+
+        /// Seconds from the tap until the first translated passage is on screen; then Close, and wait for it to go.
+        func timed(_ trigger: XCUIElement) -> Double {
+            let began = Date()
+            trigger.tap()
+            XCTAssertTrue(passage.waitForExistence(timeout: 20), "the translated view shows")
+            let took = Date().timeIntervalSince(began)
+            app.buttons["Close"].firstMatch.tap()
+            let deadline = Date().addingTimeInterval(10)
+            while passage.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
+            return took
+        }
+        let present = app.buttons["present-capture"]
+        XCTAssertTrue(present.waitForExistence(timeout: 15))
+        _ = timed(present)   // warm-up
+        let screenshots = (0..<5).map { _ in timed(present) }
+        app.buttons["photoButton"].tap()
+        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
+        let shutter = app.buttons["photoButton"]
+        _ = timed(shutter)   // warm-up; closing the view returns to the camera
+        let photos = (0..<5).map { _ in timed(shutter) }
+        let mean = { (values: [Double]) in values.reduce(0, +) / Double(values.count) }
+        add(XCTAttachment(string: "screenshots \(screenshots), photos \(photos); means \(mean(screenshots)) s and \(mean(photos)) s"))
+        XCTAssertLessThanOrEqual(mean(photos) - mean(screenshots), 1.0, "photos \(photos) against screenshots \(screenshots)")
+    }
+
+    // MARK: Stories 2 and 3: the share sheet
+    //
+    // The app opens the system share sheet on a file or text (`-uitest-share-host`, App/Testing/ShareTestHost.swift)
+    // and the flow taps "Literacy" in it, so the real share extension runs in its own process, as it does from Photos,
+    // Files or Notes; only the app that offers the content is the test host.
+
+    private func share(_ kind: String, _ path: String, extra: [String] = []) -> XCUIApplication {
+        launch(capture: nil, extra: ["-uitest-share-host", "-uitest-share-kind", kind, "-uitest-share-path", path] + extra)
+    }
+
+    /// Chooses Literacy in the share sheet.
+    private func chooseLiteracy(_ app: XCUIApplication) {
+        let cell = app.cells["Literacy"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 20), "Literacy is offered in the share sheet")
+        // A tap while the sheet is still settling is lost: tap again, at most three times, until the extension shows.
+        for _ in 0..<3 {
+            cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            if extensionClose(app).waitForExistence(timeout: 6) { return }
+        }
+        XCTFail("the share extension never opened")
+    }
+
+    /// The extension's own Close button (the share sheet has one too, with another identifier).
+    private func extensionClose(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Close' AND identifier != 'header.closeButton'")).firstMatch
+    }
+
+    /// A translated passage carrying this run's numerals.
+    private func readPassage(_ app: XCUIApplication, containing mark: String = CaptureFixture.runMark) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", mark)).firstMatch
+    }
+
+    /// Back in the app after the share: the host's own button is on screen again.
+    private func closeShare(_ app: XCUIApplication) {
+        let close = extensionClose(app)
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "the shared view has a Close")
+        close.tap()
+        XCTAssertTrue(app.buttons["host-share"].waitForExistence(timeout: 10), "closing returns to the app that shared")
+    }
+
+    /// Opens the detail of the word `word` in a fresh launch of the app and returns whether it shows a sighting called `origin`.
+    private func sightingShows(_ origin: String, forWord word: String) throws -> Bool {
+        let app = launch(capture: nil)
+        let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 5))
+        return app.staticTexts[origin].exists || app.descendants(matching: .any)[origin].exists
+    }
+
+    /// An image shared from another app is read in the sheet over it, its words are collected as Viewing, and the
+    /// shared file is left as it was.
+    func test10_aSharedImageIsTranslatedInTheSheetAndLeftUnchanged() throws {
+        let screen = sign("shareImage", ["博物馆参观须知", "游客中心位置"])
+        let path = try screen.write()
+        let before = try Data(contentsOf: URL(fileURLWithPath: path))
+        let app = share("image", path)
+        chooseLiteracy(app)
+        XCTAssertTrue(readPassage(app).waitForExistence(timeout: 30), "the image's text is translated in the sheet")
+        XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "its words are collected")
+        XCTAssertFalse(app.buttons["Report"].exists, "the sheet has no Report")
+        closeShare(app)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path)), before, "the shared file is unchanged")
+        app.terminate()
+        XCTAssertTrue(try sightingShows("Viewing", forWord: "博物馆"), "its sighting says Viewing")
+    }
+
+    /// Shared text becomes passages with translations (no picture, so no crop), and its sightings say Reading.
+    func test11_sharedTextIsTranslatedByPassageAndSaysReading() throws {
+        let mark = CaptureFixture.runMark
+        let app = share("text", "周末社区图书馆举办讲座\(mark)|请提前预约入场名额\(mark)")
+        chooseLiteracy(app)
+        XCTAssertTrue(app.staticTexts["EN: 周末社区图书馆举办讲座\(mark)"].waitForExistence(timeout: 30), "the first passage is translated")
+        XCTAssertTrue(app.staticTexts["EN: 请提前预约入场名额\(mark)"].exists, "the second passage is translated")
+        XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "its words are collected")
+        closeShare(app)
+        app.terminate()
+        XCTAssertTrue(try sightingShows("Reading", forWord: "讲座"), "its sighting says Reading")
+    }
+
+    /// A shared PDF opens each page as a translated view, paged.
+    func test12_aSharedPDFOpensEachPageAsATranslatedViewPaged() throws {
+        let pages = [["图书馆开放时间安排"], ["自习室使用管理办法"], ["借阅证办理流程说明"]]
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "share-three-pages.pdf")
+        let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        try UIGraphicsPDFRenderer(bounds: bounds).writePDF(to: url) { context in
+            for lines in pages {
+                context.beginPage()
+                for (i, line) in lines.enumerated() {
+                    (line + CaptureFixture.runMark as NSString).draw(at: CGPoint(x: 40, y: 200 + CGFloat(i) * 80),
+                        withAttributes: [.font: UIFont.systemFont(ofSize: 28)])
+                }
+            }
+        }
+        let app = share("pdf", url.path)
+        chooseLiteracy(app)
+        for (index, lines) in pages.enumerated() {
+            XCTAssertTrue(app.staticTexts["\(index + 1) of 3"].waitForExistence(timeout: 30), "page \(index + 1) of 3 is showing")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", String(lines[0].prefix(3))))
+                .firstMatch.waitForExistence(timeout: 30), "page \(index + 1)'s text is translated")
+            if index < 2 { app.buttons["Next"].tap() }
+        }
+        closeShare(app)
+    }
+
+    /// An image with no learning-language text gets the "language not detected" prompt in the sheet; nothing is collected.
+    func test13_aSharedImageWithNoLearningLanguageSaysSo() throws {
+        let path = try CaptureFixture.english.write()
+        let count = listCount(launch(capture: nil))
+        let app = share("image", path)
+        chooseLiteracy(app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
+            .waitForExistence(timeout: 30), "language-not-detected prompt")
+        XCTAssertFalse(summary(app).exists, "nothing is collected")
+        closeShare(app)
+        app.terminate()
+        XCTAssertEqual(listCount(launch(capture: nil)), count, "the list is the same")
+    }
+
+    /// A share before the app has ever opened its list says to open literacy once and creates no store; after the app
+    /// opens, every earlier word is there.
+    func test90_aShareBeforeTheAppWasOpenedSaysSoAndCreatesNoStore() throws {
+        let first = launch(capture: nil, extra: ["-uitest-store", "restore"])
+        let count = listCount(first)
+        first.terminate()
+        let app = share("image", try sign("beforeOpen", ["医院挂号须知", "门诊时间安排"]).write(), extra: ["-uitest-store", "hidden"])
+        XCTAssertTrue(app.staticTexts["store file: absent"].waitForExistence(timeout: 10), "no store file before the share")
+        chooseLiteracy(app)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Open Literacy once'")).firstMatch
+            .waitForExistence(timeout: 20), "the sheet says to open literacy once")
+        closeShare(app)
+        XCTAssertTrue(app.staticTexts["store file: absent"].exists, "the share created no store")
+        app.terminate()
+        let again = launch(capture: nil, extra: ["-uitest-store", "restore"])
+        XCTAssertEqual(listCount(again), count, "every earlier word is there after the app opens")
+    }
+
+    /// After the camera and share flows, nothing the app or the extension stored is larger than a crop.
+    func test99_noStoredImageIsLargerThanACrop() throws {
+        let app = launch(capture: nil, extra: ["-uitest-share-host", "-uitest-share-kind", "text", "-uitest-share-path", "x"])
+        let scan = app.buttons["host-scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 15))
+        app.buttons["Close"].firstMatch.tap()   // the share sheet the host opens at launch
+        scan.tap()
+        let result = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'largest='")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 30), "the scan finished")
+        let side = Int(result.label.dropFirst("largest=".count).prefix { $0.isNumber }) ?? Int.max
+        XCTAssertLessThanOrEqual(side, 600, "no stored image is larger than a crop (\(result.label))")
+    }
 }

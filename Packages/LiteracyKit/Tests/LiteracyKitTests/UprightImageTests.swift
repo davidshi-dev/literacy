@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 import Testing
@@ -60,6 +61,28 @@ struct UprightImageTests {
     @Test func aLargeImageIsReducedToTheLongSideLimit() throws {
         let image = try #require(UprightImage.make(from: jpeg(width: 4000, height: 3000), maxLongSide: 1000))
         #expect(image.width == 1000 && image.height == 750)
+    }
+
+    /// A drawn sign stored as a phone holding it in each of the eight EXIF orientations would store it, then
+    /// decoded and recognized: the text comes out upright whatever the tag.
+    @Test(arguments: 1...8) func aSignStoredInAnyOrientationIsRecognizedUpright(orientation: Int) async throws {
+        let sign = TextImage.render([("今天天气很好", CGPoint(x: 80, y: 300)), ("我想喝咖啡", CGPoint(x: 80, y: 700))],
+                                    size: CGSize(width: 1000, height: 1400))
+        // Each tag's turn is undone by the tag that turns the other way: 6 and 8 swap, the rest are their own inverse.
+        let inverse = [6: 8, 8: 6][orientation] ?? orientation
+        let turned = CIImage(cgImage: sign).oriented(forExifOrientation: Int32(inverse))
+        let stored = try #require(CIContext().createCGImage(turned, from: turned.extent))
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, stored, [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+
+        let upright = try #require(UprightImage.make(from: data as Data))
+        #expect(upright.width == 1000 && upright.height == 1400)
+        let recognizer = VisionTextRecognizer(language: SimplifiedChinese(dictionary: FakeDictionary(words: [])),
+                                              native: Locale.Language(identifier: "en"))
+        let passages = try await recognizer.passages(in: upright)
+        #expect(passages.map(\.text) == ["今天天气很好", "我想喝咖啡"], "orientation \(orientation)")
     }
 
     @Test func unreadableDataGivesNothing() {

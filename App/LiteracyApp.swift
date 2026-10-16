@@ -35,6 +35,8 @@ struct LiteracyApp: App {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains(KeyboardTestHost.launchArgument) {
                 KeyboardTestHost()
+            } else if ProcessInfo.processInfo.arguments.contains(ShareTestHost.launchArgument) {
+                ShareTestHost()
             } else {
                 root
             }
@@ -54,7 +56,7 @@ extension LiteracyApp {
             .overlay(alignment: .topLeading) {
                 if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView() }
             }
-            .overlay(alignment: .bottomLeading) { OpenCameraIntentButton().padding(.leading, 2).padding(.bottom, 400) }
+            .overlay(alignment: .bottomLeading) { DebugTriggers().padding(.leading, 2).padding(.bottom, 400) }
             #endif
     }
 }

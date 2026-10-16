@@ -166,16 +166,29 @@ struct StallMeterView: View {
 #endif
 
 #if DEBUG
-/// `open-camera-intent` (`-uitest-intent open-camera`): runs the Open Camera intent's `perform` while the app is
-/// open. Bottom left, clear of the navigation bar that covers the top.
-struct OpenCameraIntentButton: View {
+/// Buttons a flow taps to start a capture from inside the running app, bottom left, clear of the navigation bar that
+/// covers the top:
+/// - `open-camera-intent` (`-uitest-intent open-camera`): runs the Open Camera intent's `perform`.
+/// - `present-capture` (`-uitest-present <path>`): shows the image at `<path>` as a screenshot capture would be shown
+///   (`CaptureRouter.present(imageData:)`, which the Shortcut and the card end in), so a flow can time it from a tap.
+struct DebugTriggers: View {
     var body: some View {
-        if UITestProfile.opensTheCameraThroughTheIntent {
-            Button { Task { _ = try? await OpenCameraIntent().perform() } } label: {
-                Text("·").font(.system(size: 1)).frame(width: 40, height: 40).contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            if UITestProfile.opensTheCameraThroughTheIntent {
+                Button { Task { _ = try? await OpenCameraIntent().perform() } } label: { Self.target }
+                    .accessibilityIdentifier("open-camera-intent")
             }
-            .accessibilityIdentifier("open-camera-intent")
+            if let path = UITestProfile.presentPath {
+                Button {
+                    if let data = FileManager.default.contents(atPath: path) { CaptureRouter.shared.present(imageData: data) }
+                } label: { Self.target }
+                    .accessibilityIdentifier("present-capture")
+            }
         }
+    }
+
+    private static var target: some View {
+        Text("·").font(.system(size: 1)).frame(width: 40, height: 40).contentShape(Rectangle())
     }
 }
 #endif

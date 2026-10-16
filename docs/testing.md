@@ -47,6 +47,10 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | Apple Translation and its language packs (not available on the simulator) | `FakeTranslator`: `installed`, `missing` (pack not downloaded), `failing` | `-uitest-translator <mode>` | capture flows; unit tests use the `PassageTranslating` fakes |
 | The list of translatable languages | `FakeCatalog` | `-uitest-catalog on` | language flows |
 | Speech and its voices | `FakeSynthesizer`: voice `present` or `absent`; it records each request (text, language, time), counts voice lookups and knows whether it is speaking in `SpeechRecorder`, which the flows read through the `-uitest-probes` view (`speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`) | `-uitest-voice <present\|absent>` | capture flows; practice flows; `SpeakerTests` |
+| The camera (`AVCaptureSession`) | `FixtureCamera` hands over the photo at a path (any EXIF orientation) and records the zoom and focus point of each; the preview is blank. `-uitest-camera-access denied` is a refused permission | `-uitest-camera <path>` | viewing flows |
+| The Open Camera Shortcut | `OpenCameraIntent.perform` runs at launch (after 4 s with the probes) and from a button `open-camera-intent` | `-uitest-intent open-camera` | viewing flows |
+| A screenshot capture started from a tap, for timing | button `present-capture` shows the image at a path | `-uitest-present <path>` | viewing flows |
+| The share sheet of Photos, Files or Notes | the app opens the system share sheet on a file or text so the real share extension runs; the stand-ins reach the extension through the app group's defaults. `host-store-file` and `host-stored-images` report the group store and the largest stored image | `-uitest-share-host`, `-uitest-share-kind`, `-uitest-share-path`, `-uitest-store hidden\|restore` | viewing flows |
 | A screenshot from the Action button | the image a flow draws, passed as `LITERACY_DEBUG_CAPTURE`; the intent itself is called in code | environment variable | capture flows |
 | First run | forgets that setup completed (every other flow starts with setup done) | `-uitest-fresh-setup` | capture flows |
 | A picture-like outline, which a clean drawn screen never produces | `FirstPassageRejected`: the first recognized passage is rejected as picture-like | `-uitest-pictures first` | behaviour flows |
@@ -136,7 +140,6 @@ recording fake in unit tests) chosen by `UITestProfile`, like the ones in the ta
 | Stand-in | Used by |
 |---|---|
 | `-uitest-seed-from earlier`: a store of the previous schema where the old app kept its own (built; `test14`) | 001 (store migration); 002 (store move); 004 (store migration) |
-| `-uitest-camera <fixture>`: a photo (rotated, no text, 12 MP) where `AVCaptureSession` would deliver one | 002 (camera flows) |
 | `-uitest-fullaccess on\|off`, `-keyboard-test-host-secure` (a secure field in the host) | 004 (Full Access step; secure field) |
 | The keyboard's translator (`TextTranslating`) chosen by the same `-uitest-translator` | 004 (translation in the keyboard) |
 | A haptic seam (`HapticFeedback`) with a recording fake | 004 (haptics) |

@@ -132,6 +132,9 @@ final class AppServices {
         let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
         let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
         #if DEBUG
+        if try UITestProfile.setsTheGroupStoreAside(group) { throw StoreUnreadable() }
+        #endif
+        #if DEBUG
         try UITestProfile.installEarlierStore(legacy: legacy, group: group)
         #endif
         if try StoreMigration.run(legacy: legacy, group: group) == .kept {
