@@ -43,8 +43,10 @@ under **Open**.
   with its word sheet, without reading or translating the screen again or collecting its words
   twice. It stays visible while the card is scrolled or paged, and using it dismisses the card. After
   it the overlay shows the capture within 1 s. That overlay shows no close button: the system's
-  back-to-app control or the app switcher returns to the source app. Every other way into the overlay
-  keeps its close button. For VoiceOver, which has no button to find, the escape gesture does what Close did.
+  back-to-app control or the app switcher returns to the source app. Once the source app has been in
+  front again, literacy next opens on To Learn, not on that capture. Every other way into the overlay
+  keeps its close button and survives leaving and returning. For VoiceOver, which has no button to find,
+  the escape gesture does what Close did.
 - "Open in literacy" opens the capture its own card shows; when a newer capture has replaced that
   card or the screenshot has expired, it says so and opens nothing.
 - With no learning-language text, the card says so. With translation data missing, the card says
