@@ -170,5 +170,5 @@ The clock read as 日 ("Ri", #3) and the Back Tap banner (#4) were collected as 
 - **Edge.** A passage is dropped when its centre is in the strip, which is where most of it lies. Tests cover both sides.
 - **Landscape.** iPhone landscape screenshots have no status bar, so a screenshot that is not taller than wide drops nothing. (iPad and its 24 pt bar are not supported.)
 - **Telemetry.** The recognize step's `done` is the passages kept and its `note` is `statusBar N` when N were dropped. No text is recorded. An all-strip screen has `done` 0, so it ends as no learnable text.
-- **Known limit.** The picture filter's median line height still includes no dropped line (they are removed after it ran inside the recognizer), so a clock can nudge it slightly; one line among a screen's lines moves a median little.
+- **Known limit.** The picture filter runs inside the recognizer, before the strip is dropped, so a dropped line still counts toward its median line height; one line among a screen's lines moves a median little.
 - **Unmeasured.** The 7% is from device geometry, not a real screenshot set; check on the phone's screenshots (task in `tasks.md`).
