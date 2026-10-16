@@ -252,3 +252,57 @@ describe("image retention", () => {
     expect(gh.comments()).toHaveLength(0);
   });
 });
+
+describe("a cron run", () => {
+  it("runs the other steps when one throws, logging the step and message only", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    const bucket = env.BUCKET;
+    const broken = new Proxy(bucket, {
+      get(target, name) {
+        const value = Reflect.get(target, name, target);
+        if (name !== "list") return typeof value === "function" ? value.bind(target) : value;
+        return (options?: R2ListOptions) => {
+          if (options?.prefix === "pending/") throw new Error("listing failed");
+          return target.list(options);
+        };
+      },
+    });
+    await cron({ ...env, BUCKET: broken }, T0 + 10 * MINUTE);
+    expect(error).toHaveBeenCalledWith(JSON.stringify({ event: "cron_step_failed", step: "retry", error: "listing failed" }));
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(await bucket.head("cursors/backfill.json")).not.toBeNull(); // the step before ran
+    expect(await bucket.head("cursors/retention.json")).not.toBeNull(); // and the step after
+    error.mockRestore();
+  });
+});
+
+describe("unusual markers and reports", () => {
+  it("retries a marker with no readable receivedAt as an old one", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    await env.BUCKET.put(`pending/${reportID(1)}`, "", { customMetadata: { receivedAt: "garbage" } });
+    gh.answer(0);
+    await cron(env, T0 + 3 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+
+  it("rejects a report.json that cannot be read, so it leaves the retry batch", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await env.BUCKET.put(`reports/${reportID(1)}/report.json`, "{not json", { customMetadata: { receivedAt: new Date(T0).toISOString() } });
+    await env.BUCKET.put(`pending/${reportID(1)}`, "", { customMetadata: { receivedAt: new Date(T0).toISOString() } });
+    await cron(env, T0 + 3 * MINUTE);
+    expect((await env.BUCKET.head(`reports/${reportID(1)}/report.json`))?.customMetadata?.issueError).toBe("unreadable");
+    expect(await env.BUCKET.head(`pending/${reportID(1)}`)).toBeNull();
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "report_unreadable", id: reportID(1) }));
+    expect(gh.created()).toHaveLength(0);
+    warn.mockRestore();
+  });
+});

@@ -139,7 +139,15 @@ async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
     if (!object || object.customMetadata?.issue) return "already";
     const meta = object.customMetadata ?? {};
     const text = await object.text();
-    const report = JSON.parse(text) as StoredReport;
+    let report: StoredReport;
+    try {
+      report = JSON.parse(text) as StoredReport;
+    } catch {
+      // No issue can ever be made from this file: record it and stop, so it can't starve the retry batch.
+      await updateMetadata(env, key, { issueError: "unreadable" });
+      console.warn(JSON.stringify({ event: "report_unreadable", id }));
+      return "rejected";
+    }
     const save = async (number: number) =>
       env.BUCKET.put(key, text, {
         httpMetadata: { contentType: "application/json" },

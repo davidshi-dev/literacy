@@ -215,7 +215,7 @@ describe("scans past the old limits", () => {
 
 describe("the cursor", () => {
   const take = () => true;
-  const options = (now: number, extra = {}) => ({ now, pages: 5, max: 20, pauseMs: 0, take, ...extra });
+  const options = (now: number, extra = {}) => ({ now, pages: 5, max: 20, pauseMs: 60 * MINUTE, take, ...extra });
   const seed = (store: ReturnType<typeof fakeBucket>["store"], count: number) => {
     for (let n = 1; n <= count; n += 1) store.set(reportKey(uuid("b", n)), { body: "{}", customMetadata: {} });
   };
@@ -229,8 +229,8 @@ describe("the cursor", () => {
     const scan = await scanReports(env, "t", options(T0));
     expect(scan!.entries).toEqual([]);
     await scan!.commit();
-    expect(cursorFile(store, "t")).toBeUndefined();
-    expect((await scanReports(env, "t", options(T0)))!.entries).toHaveLength(3); // the next walk starts at the top
+    expect(JSON.parse(cursorFile(store, "t")!.body)).toEqual({ resumeAt: T0 + 60 * MINUTE });
+    expect((await scanReports(env, "t", options(T0 + 61 * MINUTE)))!.entries).toHaveLength(3); // the next walk starts at the top
   });
 
   it("redoes a batch whose run crashed before commit", async () => {
@@ -250,11 +250,11 @@ describe("the cursor", () => {
     const { bucket, store } = fakeBucket();
     seed(store, 5);
     const { env } = testEnv({ BUCKET: bucket });
-    const pass = await scanReports(env, "t", options(T0, { pauseMs: 60 * MINUTE }));
+    const pass = await scanReports(env, "t", options(T0));
     expect(pass!.entries).toHaveLength(5);
     await pass!.commit();
-    expect(await scanReports(env, "t", options(T0 + 30 * MINUTE, { pauseMs: 60 * MINUTE }))).toBeNull();
-    const second = await scanReports(env, "t", options(T0 + 61 * MINUTE, { pauseMs: 60 * MINUTE }));
+    expect(await scanReports(env, "t", options(T0 + 30 * MINUTE))).toBeNull();
+    const second = await scanReports(env, "t", options(T0 + 61 * MINUTE));
     expect(second!.entries.map((e) => e.id)).toEqual([1, 2, 3, 4, 5].map((n) => uuid("b", n)));
   });
 
@@ -271,27 +271,39 @@ describe("the cursor", () => {
   });
 });
 
-describe("a failing issue in the retention sweep", () => {
-  it("is skipped after three runs in a row and logged by id and status, so the sweep moves on", async () => {
+describe("failing issues in the retention sweep", () => {
+  /** `stuck` issues that GitHub answers 503 for, and one closed issue that is due; runs the cron `runs` times. */
+  async function sweep(stuck: number, runs: number) {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const gh = fakeGitHub();
     const { bucket, store } = fakeBucket();
-    const stuck = uuid("a", 1);
-    const fine = uuid("a", 2);
-    put(store, stuck, { kind: "bug", issue: "2001", receivedAt: new Date(T0).toISOString() });
-    put(store, fine, { kind: "bug", issue: "2002", receivedAt: new Date(T0).toISOString() });
-    gh.issues.push({ number: 2002, body: "", state: "closed", closed_at: new Date(T0).toISOString() });
+    const stuckIDs = Array.from({ length: stuck }, (_, n) => uuid("a", n + 1));
+    const fine = uuid("a", 9);
+    stuckIDs.forEach((id, n) => put(store, id, { kind: "bug", issue: String(2001 + n), receivedAt: new Date(T0).toISOString() }));
+    put(store, fine, { kind: "bug", issue: "2009", receivedAt: new Date(T0).toISOString() });
+    gh.issues.push({ number: 2009, body: "", state: "closed", closed_at: new Date(T0).toISOString() });
     const inner = gh.handler;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).endsWith("/issues/2001") ? new Response("", { status: 503 }) : inner(input, init));
+      /\/issues\/200[1-8]$/.test(String(input)) ? new Response("", { status: 503 }) : inner(input, init));
     const { env } = testEnv({ ...github, BUCKET: bucket });
-    for (let run = 0; run < 2; run += 1) {
-      await cron(env, T0 + 40 * DAY + run * 5 * MINUTE);
-      expect(store.has(`reports/${fine}/original.png`)).toBe(true); // held behind the failing one
-    }
-    await cron(env, T0 + 40 * DAY + 10 * MINUTE);
-    expect(store.has(`reports/${fine}/original.png`)).toBe(false);
-    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "retention_skipped", id: stuck, status: 503 }));
+    for (let run = 0; run < runs; run += 1) await cron(env, T0 + 40 * DAY + run * 5 * MINUTE);
+    return { warn, store, stuckIDs, fine };
+  }
+
+  for (const stuck of [1, 2, 3]) {
+    it(`skips ${stuck} stuck issue(s) in one batch after three runs and moves on`, async () => {
+      const { warn, store, stuckIDs, fine } = await sweep(stuck, 3);
+      expect(store.has(`reports/${fine}/original.png`)).toBe(false);
+      const walked = JSON.parse(store.get("cursors/retention.json")!.body);
+      expect(walked.resumeAt).toBeDefined(); // the batch was committed: the walk reached its end
+      for (const id of stuckIDs) expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "retention_skipped", id, status: 503 }));
+      warn.mockRestore();
+    });
+  }
+
+  it("keeps looking at a batch with a stuck issue for the first two runs", async () => {
+    const { warn, store } = await sweep(2, 2);
+    expect(JSON.parse(store.get("cursors/retention.json")!.body).resumeAt).toBeUndefined();
     warn.mockRestore();
   });
 });

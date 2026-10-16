@@ -1,15 +1,11 @@
 import type { Env } from "./index";
 import { GITHUB, githubHeaders } from "./issue";
+import { MAX_FAILED_RUNS, RETENTION_PAGES, RETENTION_PER_RUN } from "./runCaps";
 import { scanReports, updateMetadata } from "./reportStore";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const IMAGE_DAYS = 30;
 
-const PAGES = 2;
-/** Issues checked a run: each costs up to 2 GitHub calls and 5 bucket operations. Lower to fit a plan's limits. */
-const PER_RUN = 20;
-/** An issue GitHub fails on this many runs in a row is skipped until the walk comes round again. */
-const MAX_FAILED_RUNS = 3;
 const PASS_PAUSE_MS = 60 * 60 * 1000;
 
 /** The issue's close time (null while open or gone), or the failing status (0: no answer) when GitHub can't answer now. */
@@ -35,20 +31,24 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return;
   const scan = await scanReports(env, "retention", {
     now,
-    pages: PAGES,
-    max: PER_RUN,
+    pages: RETENTION_PAGES,
+    max: RETENTION_PER_RUN,
     pauseMs: PASS_PAUSE_MS,
     take: (r) => Boolean(r.meta.issue) && r.meta.kind !== "word" && r.meta.imagesRemoved !== "true",
   });
   if (!scan) return;
 
+  let hold = false;
   for (const report of scan.entries) {
     const number = Number(report.meta.issue);
     const closedAt = await closeTime(env, number);
     if (typeof closedAt === "object" && closedAt !== null) {
       // Look at this batch again next run, unless this issue has failed MAX_FAILED_RUNS runs in a row: skip it, so
-      // one issue can't hold the sweep in place. It is seen again when the walk wraps around.
-      if ((await scan.fail(report.id)) < MAX_FAILED_RUNS) return;
+      // stuck issues can't hold the sweep in place. It is seen again when the walk wraps around.
+      if (scan.fail(report.id) < MAX_FAILED_RUNS) {
+        hold = true;
+        continue;
+      }
       console.warn(JSON.stringify({ event: "retention_skipped", id: report.id, status: closedAt.status }));
       continue;
     }
@@ -67,5 +67,6 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
       body: JSON.stringify({ body: "The report's images were removed 30 days after this issue was closed." }),
     });
   }
-  await scan.commit();
+  if (hold) await scan.hold();
+  else await scan.commit();
 }

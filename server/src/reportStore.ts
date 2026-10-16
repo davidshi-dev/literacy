@@ -29,16 +29,18 @@ const SCAN_PAGE = 1000;
 interface ScanState {
   after?: string;
   resumeAt?: number;
-  /** The report that made the last uncommitted batch fail, and in how many runs in a row. */
-  failing?: { id: string; count: number };
+  /** Reports that stopped the last uncommitted batch, and in how many runs in a row (only ids of that batch). */
+  failing?: Record<string, number>;
 }
 
 export interface Scan {
   entries: ReportEntry[];
   /** Moves the cursor past `entries`; skip it to look at the same reports again next run. */
   commit(): Promise<void>;
-  /** Records that this report stopped the batch; returns how many runs in a row it has (this one included). */
-  fail(id: string): Promise<number>;
+  /** Counts this report as having stopped the batch; returns how many runs in a row it has (this one included). Kept by `hold`. */
+  fail(id: string): number;
+  /** Looks at this batch again next run: keeps the cursor and the `fail` counts of this run (and no others). */
+  hold(): Promise<void>;
 }
 
 const jsonType = { httpMetadata: { contentType: "application/json" } };
@@ -102,17 +104,20 @@ export async function scanReports(
     finished = !listing.truncated;
   }
 
+  const failed: Record<string, number> = {};
   return {
     entries,
     async commit() {
       const next: ScanState = finished ? { resumeAt: options.now + options.pauseMs } : { after: last };
-      if (finished && options.pauseMs === 0) await env.BUCKET.delete(stateKey);
-      else await env.BUCKET.put(stateKey, JSON.stringify(next), jsonType);
+      await env.BUCKET.put(stateKey, JSON.stringify(next), jsonType);
     },
-    async fail(id) {
-      const count = state.failing?.id === id ? state.failing.count + 1 : 1;
-      await env.BUCKET.put(stateKey, JSON.stringify({ ...state, failing: { id, count } }), jsonType);
-      return count;
+    fail(id) {
+      const before = state.failing?.[id];
+      failed[id] = (typeof before === "number" ? before : 0) + 1;
+      return failed[id];
+    },
+    async hold() {
+      await env.BUCKET.put(stateKey, JSON.stringify({ ...state, failing: failed }), jsonType);
     },
   };
 }
