@@ -10,6 +10,8 @@ public enum SharedPayload: Sendable {
     /// itself is never loaded.
     case link(URL, pageText: String?)
     case unsupported
+    /// Pictures (images, PDF pages) not loaded because the share was already full.
+    case skipped(Int)
 }
 
 /// What a share becomes: up to 10 pages to read, how many
@@ -54,6 +56,24 @@ public enum ShareIntake {
     static let cantReadPDF = "Couldn't read that PDF."
     static let unsupported = "Only images, PDFs, text and web pages can be read."
 
+    /// Loads `count` shared items one at a time through `load`, which is told how many pictures are still wanted
+    /// and returns `.skipped(n)` for a picture it did not read once that is 0. Only what is shown is read.
+    public static func load(count: Int, _ load: (_ index: Int, _ picturesLeft: Int) async -> SharedPayload) async -> [SharedPayload] {
+        var payloads: [SharedPayload] = []
+        var left = pictureLimit
+        for index in 0..<count {
+            let payload = await load(index, left)
+            switch payload {
+            case .image: left -= 1
+            case .pdf(let data): left -= PDFPages(data: data)?.count ?? 0
+            default: break
+            }
+            left = max(left, 0)
+            payloads.append(payload)
+        }
+        return payloads
+    }
+
     public static func make(_ payloads: [SharedPayload]) -> ShareBatch {
         var pages: [ShareBatch.Page] = []
         var declined: [String] = []
@@ -81,6 +101,7 @@ public enum ShareIntake {
                     decline(cantReadLink)
                 }
             case .unsupported: decline(unsupported)
+            case .skipped(let count): skipped += count
             }
         }
         return ShareBatch(pages: pages, skipped: skipped, declined: declined)

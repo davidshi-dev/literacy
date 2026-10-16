@@ -40,7 +40,7 @@ struct ShareView: View {
         }
         .task {
             guard services.storeError == nil else { return }
-            let made = ShareIntake.make(await PayloadLoader.load(items))
+            let made = ShareIntake.make(await PayloadLoader.load(PayloadLoader.Providers(items)))
             batch = made
             show(0, of: made)
         }

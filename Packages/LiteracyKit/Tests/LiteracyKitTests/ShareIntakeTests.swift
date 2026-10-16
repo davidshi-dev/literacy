@@ -104,4 +104,76 @@ struct ShareIntakeTests {
     @Test func emptyTextIsIgnored() {
         #expect(ShareIntake.make([.text("  \n ")]).count == 0)
     }
+
+    // MARK: Loading only what is shown
+
+    /// Loads `items` the way the share sheet does: one at a time, told how many pictures are still wanted.
+    func load(_ items: [SharedPayload]) async -> (payloads: [SharedPayload], loaded: Int) {
+        var loaded = 0
+        let payloads = await ShareIntake.load(count: items.count) { index, picturesLeft in
+            if picturesLeft > 0 { loaded += 1 }
+            return picturesLeft > 0 ? items[index] : .skipped(1)
+        }
+        return (payloads, loaded)
+    }
+
+    @Test func loadingStopsAfterTenPicturesAndCountsTheRest() async throws {
+        let image = try png()
+        let result = await load(Array(repeating: .image(image), count: 25))
+        #expect(result.loaded == 10)
+        let batch = ShareIntake.make(result.payloads)
+        #expect(batch.count == 10 && batch.skipped == 15)
+        #expect(batch.notice == "Read the first 10; skipped 15.")
+    }
+
+    @Test func aPdfUsesOnePictureSlotPerPage() async throws {
+        let result = await load([.pdf(try pdf(pages: 8)), .image(try png()), .image(try png()), .image(try png())])
+        #expect(result.loaded == 3)   // the PDF, then two images; the third image sees no free slot
+        let batch = ShareIntake.make(result.payloads)
+        #expect(batch.count == 10 && batch.skipped == 1)
+    }
+
+    @Test func textStillLoadsWhenThePicturesAreFull() async throws {
+        let image = try png()
+        var texts = 0
+        let payloads = await ShareIntake.load(count: 12) { index, left in
+            if index == 11 { texts += 1; return .text("好") }
+            return left > 0 ? .image(image) : .skipped(1)
+        }
+        #expect(texts == 1)
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 11 && batch.skipped == 1)
+    }
+
+    @Test func aFiftyPageGetsOnlyTenPagesRenderedAndFortySkipped() throws {
+        let batch = ShareIntake.make([.pdf(try pdf(pages: 50))])
+        #expect(batch.count == 10 && batch.skipped == 40)
+        var rendered = 0
+        for index in 0..<batch.count where batch.source(at: index) != nil { rendered += 1 }
+        #expect(rendered == 10)
+    }
+
+    @Test func aHugeImageDecodesAtTheBoundedSize() throws {
+        let huge = try png(width: 6000, height: 4000)
+        let batch = ShareIntake.make([.image(huge)])
+        guard case .image(let image)? = batch.source(at: 0) else { Issue.record("decodes"); return }
+        #expect(max(image.width, image.height) == UprightImage.defaultLongSide)
+    }
+
+    /// Pages are decoded one at a time, so the bytes decoded across a 20-photo share (each page shown in turn)
+    /// are never held together: the largest single page is bounded, and what is kept is only the encoded files.
+    @Test func aTwentyPhotoShareHoldsOnlyTenEncodedFilesAndOneDecodedPage() async throws {
+        let image = try png(width: 4000, height: 3000)
+        let result = await load(Array(repeating: .image(image), count: 20))
+        #expect(result.loaded == 10)
+        let batch = ShareIntake.make(result.payloads)
+        var largest = 0
+        for index in 0..<batch.count {
+            guard case .image(let decoded)? = batch.source(at: index) else { Issue.record("decodes"); return }
+            largest = max(largest, decoded.bytesPerRow * decoded.height)
+        }
+        let bound = UprightImage.defaultLongSide * UprightImage.defaultLongSide * 4   // 36 MB for one page
+        #expect(largest <= bound)
+        #expect(10 * image.count + bound < 60_000_000)   // well inside the extension's ~120 MB
+    }
 }

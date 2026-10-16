@@ -2,85 +2,95 @@ import Foundation
 import LiteracyKit
 import UniformTypeIdentifiers
 
-/// Reads what the share sheet hands over into `SharedPayload`s.
-/// Everything is read into memory; nothing is copied into a container.
-@MainActor
+/// Reads what the share sheet hands over into `SharedPayload`s, only as many pictures as are shown
+/// (`ShareIntake.pictureLimit`). Files are memory-mapped, not copied, so their bytes stay out of the
+/// extension's memory until a page is decoded. Nothing is copied into a container.
+/// Runs off the main actor, one item at a time.
 enum PayloadLoader {
     /// The Safari preprocessing script's result key (`Share/PageText.js`).
     private static let propertyList = UTType.propertyList.identifier
 
-    static func load(_ items: [NSExtensionItem]) async -> [SharedPayload] {
-        var payloads: [SharedPayload] = []
-        for provider in items.flatMap({ $0.attachments ?? [] }) {
-            payloads.append(await payload(for: provider))
-        }
-        return payloads
+    /// The share sheet's providers, handed to the loader once and not touched by anything else meanwhile.
+    struct Providers: @unchecked Sendable {
+        let list: [NSItemProvider]
+        init(_ items: [NSExtensionItem]) { list = items.flatMap { $0.attachments ?? [] } }
     }
 
-    private static func payload(for provider: NSItemProvider) async -> SharedPayload {
+    static func load(_ shared: Providers) async -> [SharedPayload] {
+        let providers = shared.list
+        return await ShareIntake.load(count: providers.count) { index, picturesLeft in
+            await payload(for: providers[index], picturesLeft: picturesLeft)
+        }
+    }
+
+    private static func payload(for provider: NSItemProvider, picturesLeft: Int) async -> SharedPayload {
         if provider.hasItemConformingToTypeIdentifier(propertyList), let page = await pageText(provider) {
             return page
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier),
-           let data = await data(provider, UTType.pdf.identifier) {
-            return .pdf(data)
+           let data = await file(provider, UTType.pdf.identifier) {
+            // A PDF past the limit is opened for its page count only.
+            return picturesLeft > 0 ? .pdf(data) : .skipped(PDFPages(data: data)?.count ?? 0)
         }
-        if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier),
-           let data = await data(provider, UTType.image.identifier) {
-            return .image(data)
+        if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+            if picturesLeft == 0 { return .skipped(1) }
+            if let data = await file(provider, UTType.image.identifier) { return .image(data) }
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-           let url = await url(provider) {
+           let url = await item(provider, UTType.url.identifier, as: URL.self) {
             // A file URL is the system's temporary copy of a shared file: read it, never keep it.
-            if url.isFileURL, let data = try? Data(contentsOf: url) { return filePayload(data, url: url) }
+            if url.isFileURL { return filePayload(url, picturesLeft: picturesLeft) }
             return .link(url, pageText: nil)
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-           let text = await string(provider) {
+           let text = await item(provider, UTType.plainText.identifier, as: String.self) {
             return .text(text)
         }
         return .unsupported
     }
 
-    private static func filePayload(_ data: Data, url: URL) -> SharedPayload {
+    private static func filePayload(_ url: URL, picturesLeft: Int) -> SharedPayload {
         guard let type = UTType(filenameExtension: url.pathExtension) else { return .unsupported }
+        let isPicture = type.conforms(to: .pdf) || type.conforms(to: .image)
+        if isPicture, picturesLeft == 0 {
+            // Counted without decoding: a PDF is opened for its page count only.
+            guard type.conforms(to: .pdf) else { return .skipped(1) }
+            return .skipped(mapped(url).flatMap { PDFPages(data: $0)?.count } ?? 0)
+        }
+        guard let data = mapped(url) else { return .unsupported }
         if type.conforms(to: .pdf) { return .pdf(data) }
         if type.conforms(to: .image) { return .image(data) }
         if type.conforms(to: .plainText), let text = String(data: data, encoding: .utf8) { return .text(text) }
         return .unsupported
     }
 
+    private static func mapped(_ url: URL) -> Data? { try? Data(contentsOf: url, options: .alwaysMapped) }
+
     /// Safari's preprocessing result: the page address and its visible text.
     private static func pageText(_ provider: NSItemProvider) async -> SharedPayload? {
-        let values: [String: String]? = await withCheckedContinuation { continuation in
+        let values: [String: String]? = await callback { done in
             provider.loadItem(forTypeIdentifier: propertyList) { item, _ in
                 let results = (item as? [String: Any])?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any]
-                continuation.resume(returning: results?.compactMapValues { $0 as? String })
+                done(results?.compactMapValues { $0 as? String })
             }
         }
         guard let values, let address = values["url"].flatMap(URL.init(string:)) else { return nil }
         return .link(address, pageText: values["text"])
     }
 
-    private static func data(_ provider: NSItemProvider, _ type: String) async -> Data? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in continuation.resume(returning: data) }
-        }
+    /// The one wrapper that turns a share-sheet callback into an async value.
+    private static func callback<T: Sendable>(_ start: (@escaping @Sendable (T?) -> Void) -> Void) async -> T? {
+        await withCheckedContinuation { continuation in start { continuation.resume(returning: $0) } }
     }
 
-    private static func url(_ provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { continuation in
-            provider.loadItem(forTypeIdentifier: UTType.url.identifier) { item, _ in
-                continuation.resume(returning: item as? URL)
-            }
-        }
+    private static func item<T: Sendable>(_ provider: NSItemProvider, _ type: String, as _: T.Type) async -> T? {
+        await callback { done in provider.loadItem(forTypeIdentifier: type) { item, _ in done(item as? T) } }
     }
 
-    private static func string(_ provider: NSItemProvider) async -> String? {
-        await withCheckedContinuation { continuation in
-            provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) { item, _ in
-                continuation.resume(returning: item as? String)
-            }
+    /// The shared file, memory-mapped inside the system's temporary copy (which is removed after the callback).
+    private static func file(_ provider: NSItemProvider, _ type: String) async -> Data? {
+        await callback { done in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: type) { url, _ in done(url.flatMap(mapped)) }
         }
     }
 }
