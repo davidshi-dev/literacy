@@ -28,7 +28,7 @@ enum KeyboardServices {
                            meaningTranslator: services.meaning)
             session.attach(collector: collector(services: services))
             // The newest captured words and sentences, so typing offers them first; one query, after the keys are up.
-            if let store, let index = try? CapturedPhraseIndex(store: store, language: services.language,
+            if let store, let index = try? await CapturedPhraseIndex(store: store, language: services.language,
                                                                native: services.native.minimalIdentifier) {
                 session.attach(captured: index)
             }
