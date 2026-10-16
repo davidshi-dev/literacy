@@ -28,6 +28,8 @@ public final class TypingSession: InputMode {
     private enum Source { case decoder(Int), captured(letters: Int) }
     @ObservationIgnored private var sources: [Source] = []
     @ObservationIgnored private var captured: (any CapturedPhrases)?
+    /// What the decoder last said, so the bar can be rebuilt when the captured phrases arrive after letters were typed.
+    @ObservationIgnored private var lastState: DecodedState?
     /// What is known of a candidate: how it is read and what it means (found off the main thread).
     private struct Detail: Sendable {
         var reading: String?
@@ -65,9 +67,11 @@ public final class TypingSession: InputMode {
         apply(decoder.type(letters))
     }
 
-    /// The words and sentences captured in the app are loaded: they come first among the candidates.
+    /// The words and sentences captured in the app are loaded: they come first among the candidates,
+    /// including for letters already typed.
     public func attach(captured: any CapturedPhrases) {
         self.captured = captured
+        if let lastState, !lastState.preedit.isEmpty { apply(lastState) }
     }
 
     /// The learning language is loaded: candidates can show their reading aid and meaning.
@@ -159,6 +163,7 @@ public final class TypingSession: InputMode {
         pendingReadings?.cancel()
         pendingTranslation?.cancel()
         decoder?.reset()
+        lastState = nil
         waiting = ""
         composition = ""
         items = []
@@ -186,6 +191,7 @@ public final class TypingSession: InputMode {
 
     private func apply(_ state: DecodedState) {
         generation += 1
+        lastState = state
         composition = state.preedit
         rawFallback = !composition.isEmpty && state.candidates.isEmpty
         if rawFallback {
