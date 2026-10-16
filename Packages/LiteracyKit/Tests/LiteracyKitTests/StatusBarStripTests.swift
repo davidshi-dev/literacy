@@ -12,12 +12,12 @@ struct StatusBarStripTests {
         Passage(text: text, boundingBox: CGRect(x: 0.1, y: y - height / 2, width: 0.3, height: height))
     }
 
-    func run(_ passages: [Passage], size: CGSize) async throws -> (shown: [Passage], recorder: Recorder) {
+    func run(_ passages: [Passage], size: CGSize, ignoringStatusBar: Bool = true) async throws -> (shown: [Passage], recorder: Recorder) {
         let recorder = Recorder()
         let image = TextImage.render([], size: CGSize(width: size.width / 10, height: size.height / 10))
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: passages), translator: FakeTranslator(status: .installed))
         var last: [Passage] = []
-        for try await state in pipeline.updates(on: image, onStep: recorder.add, onError: recorder.add) {
+        for try await state in pipeline.updates(on: image, ignoringStatusBar: ignoringStatusBar, onStep: recorder.add, onError: recorder.add) {
             if case .ready(let shown, _) = state { last = shown }
         }
         return (last, recorder)
@@ -53,6 +53,22 @@ struct StatusBarStripTests {
         let (shown, recorder) = try await run([passage("九点", y: 0.02)], size: Self.sizes[1])
         #expect(shown.isEmpty)
         #expect(recorder.step(.recognize)?.done == 0)
+    }
+
+    @Test func aPictureNotAskedToIgnoreTheStripKeepsItsTopText() async throws {
+        let (shown, recorder) = try await run([passage("九点三十", y: 0.02), passage("你好", y: 0.09)],
+                                              size: Self.sizes[0], ignoringStatusBar: false)
+        #expect(shown.map(\.text) == ["九点三十", "你好"])
+        #expect(recorder.step(.recognize)?.note == nil)
+    }
+
+    /// Story 1: only literacy's own screenshots are filtered; the card path and the overlay both create a `.screenshot` session.
+    @MainActor @Test(arguments: [(CaptureOrigin.screenshot, ["你好"]), (.viewing, ["九点三十", "你好"])])
+    func theSessionFiltersOnlyScreenshots(origin: CaptureOrigin, expected: [String]) async throws {
+        let capture = try CaptureSessionTests().session([passage("九点三十", y: 0.02), passage("你好", y: 0.09)], origin: origin)
+        await capture.run(mode: "overlay", startup: .zero)
+        guard case .ready(let shown, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(shown.map(\.text) == expected)
     }
 
     @Test func filtering200PassagesIsFast() {

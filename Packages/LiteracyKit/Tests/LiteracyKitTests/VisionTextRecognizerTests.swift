@@ -20,6 +20,22 @@ struct VisionTextRecognizerTests {
         #expect(passages.allSatisfy { $0.translation == nil })
     }
 
+    /// A banner touching the first line below it would join it, and the joined passage's centre would lie outside the strip.
+    /// The strip is dropped before lines are joined, so the banner is gone and the line below stays whole.
+    @Test func aBannerInTheStripIsNotJoinedToTheLineBelow() async throws {
+        let image = TextImage.render([
+            ("检测到轻点背面", CGPoint(x: 40, y: 60)),
+            ("今天天气很好，我们一起去公园", CGPoint(x: 40, y: 112)),
+        ])
+        let strip = StatusBarStrip(imageSize: CGSize(width: image.width, height: image.height))
+        let (found, dropped) = try await recognizer.passages(in: image, ignoringStatusBar: true)
+        let all = try await recognizer.passages(in: image)
+        #expect(all.count == 1 && all[0].text.hasPrefix("检测到"), "setup: without the strip the two lines join (\(all.map(\.text)))")
+        #expect(!strip.contains(all[0].boundingBox), "setup: the joined passage's centre is outside the strip")
+        #expect(found.map(\.text) == ["今天天气很好，我们一起去公园"])
+        #expect(dropped == 1)
+    }
+
     @Test func dropsLinesWithoutChinese() async throws {
         let image = TextImage.render([
             ("Hello world 2026", CGPoint(x: 80, y: 200)),

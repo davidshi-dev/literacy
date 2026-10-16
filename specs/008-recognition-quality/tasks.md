@@ -39,8 +39,8 @@ Only open tasks remain; everything else is built and tested (`swift test`).
 
 **Status-bar strip** (Story 1, #3, #4, research R12).
 
-- [x] [P] Tests in new `StatusBarStripTests`: a clock and a "Back Tap detected" banner in the strip are dropped (iPhone 17 Pro and Pro Max sizes) and text just below is kept; a passage straddling the edge goes by its centre; landscape drops nothing; the recognize step notes how many were dropped; 200 passages filter in < 50 ms.
-- [x] Implement `Recognition/StatusBarStrip.swift` and apply it in `CapturePipeline.updates` right after recognition; fixtures that put text in the top 7% of a portrait image moved below it.
+- [x] [P] Tests in new `StatusBarStripTests`: a clock and a "Back Tap detected" banner in the strip are dropped (iPhone 17 Pro and Pro Max sizes) and text just below is kept; a passage straddling the edge goes by its centre; landscape drops nothing; the recognize step notes how many were dropped; 200 passages filter in < 50 ms; only a `.screenshot` session filters (a `.viewing` session and a picture not asked to keep its top text); a banner touching the line below is not joined to it.
+- [x] Implement `Recognition/StatusBarStrip.swift` and apply it for literacy screenshots only (`CaptureSession` origin) inside the recognizer, before the picture filter and joiner; fixtures that put text in the top 7% of a portrait image moved below it.
 - [ ] Simulator: a drawn screen with a clock and banner drawn in the top strip, plus real text below it, in the overlay → only the text below is outlined or translated, and To Learn gains none of the strip's words. Measure the strip on a real iPhone screenshot and adjust `heightFraction` if text just under the bar is lost.
 
 ## Checks still to automate
