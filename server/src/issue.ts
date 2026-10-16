@@ -1,5 +1,5 @@
 import type { Env } from "./index";
-import { updateMetadata } from "./reportStore";
+import { pendingKey, updateMetadata } from "./reportStore";
 
 export const GITHUB = "https://api.github.com";
 const BODY_LIMIT = 60_000;
@@ -119,6 +119,19 @@ const REFUSALS = new Set([400, 413, 422, 451]);
 export type IssueOutcome = "opened" | "already" | "unauthorized" | "failed" | "rejected" | "unconfigured";
 
 export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
+  const outcome = await tryOpenIssue(env, id);
+  // Settled for good (issue exists, report gone, or refused): the retry stops looking at it.
+  if (outcome === "opened" || outcome === "already" || outcome === "rejected") {
+    try {
+      await env.BUCKET.delete(pendingKey(id));
+    } catch {
+      // the marker stays; the next run finds the report settled and deletes it
+    }
+  }
+  return outcome;
+}
+
+async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
   try {
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return "unconfigured";
     const key = `reports/${id}/report.json`;

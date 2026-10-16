@@ -6,14 +6,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const IMAGE_DAYS = 30;
 
 const PAGES = 2;
+/** Issues checked a run: each costs up to 2 GitHub calls and 5 bucket operations. Lower to fit a plan's limits. */
 const PER_RUN = 20;
+/** An issue GitHub fails on this many runs in a row is skipped until the walk comes round again. */
+const MAX_FAILED_RUNS = 3;
 const PASS_PAUSE_MS = 60 * 60 * 1000;
 
-/** The issue's close time (null while open or gone), or "error" when GitHub can't answer now. */
-async function closeTime(env: Env, number: number): Promise<string | null | "error"> {
-  const response = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues/${number}`, { headers: githubHeaders(env) });
+/** The issue's close time (null while open or gone), or the failing status (0: no answer) when GitHub can't answer now. */
+async function closeTime(env: Env, number: number): Promise<string | null | { status: number }> {
+  let response: Response;
+  try {
+    response = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues/${number}`, { headers: githubHeaders(env) });
+  } catch {
+    return { status: 0 };
+  }
   if (response.status === 404 || response.status === 410) return null;
-  if (!response.ok) return "error";
+  if (!response.ok) return { status: response.status };
   const issue = (await response.json()) as { state?: string; closed_at?: string | null };
   return issue.state === "closed" ? (issue.closed_at ?? null) : null;
 }
@@ -37,7 +45,13 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
   for (const report of scan.entries) {
     const number = Number(report.meta.issue);
     const closedAt = await closeTime(env, number);
-    if (closedAt === "error") return; // look at this batch again next run
+    if (typeof closedAt === "object" && closedAt !== null) {
+      // Look at this batch again next run, unless this issue has failed MAX_FAILED_RUNS runs in a row: skip it, so
+      // one issue can't hold the sweep in place. It is seen again when the walk wraps around.
+      if ((await scan.fail(report.id)) < MAX_FAILED_RUNS) return;
+      console.warn(JSON.stringify({ event: "retention_skipped", id: report.id, status: closedAt.status }));
+      continue;
+    }
     if (!closedAt) {
       if (report.meta.closedAt) await updateMetadata(env, report.key, { closedAt: undefined });
       continue;

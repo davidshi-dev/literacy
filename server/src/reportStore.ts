@@ -29,17 +29,51 @@ const SCAN_PAGE = 1000;
 interface ScanState {
   after?: string;
   resumeAt?: number;
+  /** The report that made the last uncommitted batch fail, and in how many runs in a row. */
+  failing?: { id: string; count: number };
 }
 
 export interface Scan {
   entries: ReportEntry[];
   /** Moves the cursor past `entries`; skip it to look at the same reports again next run. */
   commit(): Promise<void>;
+  /** Records that this report stopped the batch; returns how many runs in a row it has (this one included). */
+  fail(id: string): Promise<number>;
+}
+
+const jsonType = { httpMetadata: { contentType: "application/json" } };
+
+/** The saved cursor; a missing or unreadable file means a walk from the start (the unreadable one is logged). */
+async function loadState(env: Env, name: string, stateKey: string): Promise<ScanState> {
+  const saved = await env.BUCKET.get(stateKey);
+  if (!saved) return {};
+  try {
+    const parsed: unknown = JSON.parse(await saved.text());
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) return parsed as ScanState;
+  } catch {
+    // falls through to the log line
+  }
+  console.warn(JSON.stringify({ event: "cursor_unreadable", name }));
+  return {};
+}
+
+/** A marker per report still waiting for its issue; the retry lists only these, however large the bucket is. */
+const PENDING = "pending/";
+export const pendingKey = (id: string) => `${PENDING}${id}`;
+
+export async function markPending(env: Env, id: string, receivedAt: string): Promise<void> {
+  await env.BUCKET.put(pendingKey(id), "", { customMetadata: { receivedAt } });
+}
+
+/** Up to `limit` markers (in id order, one listing): the report id and when it was stored. */
+export async function listPending(env: Env, limit: number): Promise<{ id: string; receivedAt: string }[]> {
+  const listing = await env.BUCKET.list({ prefix: PENDING, include: ["customMetadata"], limit });
+  return listing.objects.map((o) => ({ id: o.key.slice(PENDING.length), receivedAt: o.customMetadata?.receivedAt ?? "" }));
 }
 
 /**
  * One bounded step of a walk over every stored report, carried across cron runs by a cursor kept in the bucket
- * (`cursors/<name>.json`). A step lists at most `pages` pages of 1,000 objects and returns at most `max` reports
+ * (`cursors/<name>.json`; an unreadable one starts the walk over). A step lists at most `pages` pages of 1,000 objects and returns at most `max` reports
  * that pass `take`, in key order. When the walk reaches the end of the bucket, `commit` starts the next walk
  * after `pauseMs`; until then this returns null.
  */
@@ -49,8 +83,7 @@ export async function scanReports(
   options: { now: number; pages: number; max: number; pauseMs: number; take: (r: ReportEntry) => boolean },
 ): Promise<Scan | null> {
   const stateKey = `cursors/${name}.json`;
-  const saved = await env.BUCKET.get(stateKey);
-  const state: ScanState = saved ? (JSON.parse(await saved.text()) as ScanState) : {};
+  const state = await loadState(env, name, stateKey);
   if (state.resumeAt && options.now < state.resumeAt) return null;
 
   const entries: ReportEntry[] = [];
@@ -74,7 +107,12 @@ export async function scanReports(
     async commit() {
       const next: ScanState = finished ? { resumeAt: options.now + options.pauseMs } : { after: last };
       if (finished && options.pauseMs === 0) await env.BUCKET.delete(stateKey);
-      else await env.BUCKET.put(stateKey, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+      else await env.BUCKET.put(stateKey, JSON.stringify(next), jsonType);
+    },
+    async fail(id) {
+      const count = state.failing?.id === id ? state.failing.count + 1 : 1;
+      await env.BUCKET.put(stateKey, JSON.stringify({ ...state, failing: { id, count } }), jsonType);
+      return count;
     },
   };
 }
