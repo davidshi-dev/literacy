@@ -155,6 +155,16 @@ struct TypingSessionTests {
         #expect(decoder.letters.isEmpty)
     }
 
+    @Test func aCapturedPhraseArrivingAfterTheLettersWereTypedIsOfferedWithoutAnotherKey() {
+        decoder.candidates["nizhezhou"] = ["你这走", "你这州"]
+        decoder.preedits["nizhezhou"] = "ni zhe zhou"
+        let session = session()
+        "nizhezhou".forEach { session.type(String($0)) }
+        #expect(session.items.map(\.text) == ["你这走", "你这州"])
+        session.attach(captured: FakeCaptured(table: ["nizhezhou": ["你这周"]]))
+        #expect(session.items.prefix(3).map(\.text) == ["你这周", "你这走", "你这州"])
+    }
+
     @Test func spaceInsertsACapturedPhraseWhenItIsFirst() {
         decoder.candidates["nizhezhou"] = ["你这走"]
         decoder.preedits["nizhezhou"] = "ni zhe zhou"

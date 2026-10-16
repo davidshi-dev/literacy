@@ -28,8 +28,10 @@ enum KeyboardServices {
                            meaningTranslator: services.meaning)
             session.attach(collector: collector(services: services))
             // The newest captured words and sentences, so typing offers them first; one query, after the keys are up.
-            if let store, let index = try? CapturedPhraseIndex(store: store, language: services.language,
-                                                               native: services.native.minimalIdentifier) {
+            if let store, let index = try? await CapturedPhraseIndex(store: store, language: services.language,
+                                                               native: services.native.minimalIdentifier),
+               !Task.isCancelled {
+                // Checked after the await: the load runs detached, so a newer attach must not be overwritten by this one.
                 session.attach(captured: index)
             }
         }

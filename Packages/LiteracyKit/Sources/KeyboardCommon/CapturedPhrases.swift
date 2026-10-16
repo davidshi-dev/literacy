@@ -26,20 +26,10 @@ public struct CapturedPhraseIndex: CapturedPhrases {
     public func texts(forLetters letters: String) -> [String] { byLetters[letters] ?? [] }
 
     /// The newest `limit` words of the list and the sentences they were captured in (short ones only), so the
-    /// index stays small however long the list grows.
-    @MainActor
-    public init(store: VocabularyStore, language: any LearningLanguage, native: String, limit: Int = 500) throws {
-        let entries = try store.entries(in: language, native: native, sort: .newest).prefix(limit)
-        var pairs: [(text: String, reading: String)] = []
-        for entry in entries {
-            if let reading = entry.readings.first?.pinyin { pairs.append((entry.text, reading)) }
-            for occasion in entry.occasions {
-                guard let reading = occasion.reading, occasion.text.count <= Self.longestSentence else { continue }
-                pairs.append((occasion.text, reading))
-            }
-        }
-        self.init(pairs)
+    /// index stays small however long the list grows. The read runs off the main actor.
+    public init(store: VocabularyStore, language: any LearningLanguage, native: String, limit: Int = 500) async throws {
+        let phrases = try await store.capturedPhrases(language: language, native: native, limit: limit,
+                                                      longestSentence: 40)
+        self.init(phrases.map { (text: $0.text, reading: $0.reading) })
     }
-
-    private static let longestSentence = 40
 }

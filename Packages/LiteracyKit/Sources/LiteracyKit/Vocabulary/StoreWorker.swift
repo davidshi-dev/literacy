@@ -96,6 +96,26 @@ actor StoreWorker {
         return found.map(\.persistentModelID)
     }
 
+    /// See `VocabularyStore.capturedPhrases`: one limited query, with each word's sightings prefetched.
+    func capturedPhrases(language: String, native: String, limit: Int,
+                         longestSentence: Int) throws -> [CapturedPhrase] {
+        noteThread()
+        var descriptor = VocabEntry.listDescriptor(language: language, native: native, familiarity: nil, sort: .newest,
+                                                   words: nil)
+        descriptor.fetchLimit = limit
+        descriptor.relationshipKeyPathsForPrefetching = [\.occasions]
+        fetches += 1
+        var phrases: [CapturedPhrase] = []
+        for entry in try modelContext.fetch(descriptor) {
+            if let reading = entry.readings.first?.pinyin { phrases.append(CapturedPhrase(text: entry.text, reading: reading)) }
+            for occasion in entry.occasions {
+                guard let reading = occasion.reading, occasion.text.count <= longestSentence else { continue }
+                phrases.append(CapturedPhrase(text: occasion.text, reading: reading))
+            }
+        }
+        return phrases
+    }
+
     /// See `VocabularyStore.removeOccasionInBackground`.
     func removeOccasion(_ id: UUID) throws {
         noteThread()
