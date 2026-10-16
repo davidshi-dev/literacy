@@ -507,7 +507,7 @@ public final class CaptureSession {
         let onError: @Sendable (CapturePipeline.Stage?, Error) -> Void = { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
         switch source {
         case .image(let image):
-            return pipeline.updates(on: image, ignoringStatusBar: origin == .screenshot, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
+            return pipeline.updates(on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
                                     onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
                                     onError: onError)
         case .text(let text):

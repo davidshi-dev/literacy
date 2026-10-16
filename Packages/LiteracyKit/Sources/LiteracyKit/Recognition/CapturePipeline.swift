@@ -48,8 +48,6 @@ public struct CapturePipeline: Sendable {
     /// the picture filter finish, then one `.ready` per change: a translation received, or a passage
     /// whose text the re-read corrected (its old translation cleared, the new text translated).
     /// Nothing else gates the first `.ready`.
-    /// `ignoringStatusBar` drops text in the status-bar strip: true only for literacy's own screenshots,
-    /// never for camera photos or shared pictures.
     /// `onStep` receives each step as it ends;
     /// `onError` receives the stage and error of an unexpected failure, once, right before it is
     /// re-thrown. Closing the view cancels the stream, and with it the re-read and
@@ -58,7 +56,7 @@ public struct CapturePipeline: Sendable {
     /// Translation is attempted even when the availability check says the pack is downloadable:
     /// on device that check sometimes reports an installed pack as missing. Only a translator
     /// that throws `TranslationNotInstalled` makes the result `.downloadable`.
-    public func updates(on image: CGImage, ignoringStatusBar: Bool = false,
+    public func updates(on image: CGImage,
                         onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
                         onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
                         onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
@@ -72,14 +70,12 @@ public struct CapturePipeline: Sendable {
                 let (check, warm) = startEngine(run, onStep: onStep)
                 defer { check.cancel(); warm.cancel() }
                 let passages: [Passage]
-                let dropped: Int
                 do {
-                    (passages, dropped) = try await recognizer.passages(in: image, ignoringStatusBar: ignoringStatusBar)
+                    passages = try await recognizer.passages(in: image)
                 } catch {
                     return run.fail(.recognize, .recognize, error)
                 }
-                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count,
-                                     note: dropped > 0 ? "statusBar \(dropped)" : nil))
+                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
                 guard !passages.isEmpty else {
                     onFirstShown(run.elapsed)
                     onStep(TelemetryStep(.translate, .skipped))

@@ -49,16 +49,14 @@ translates it.
   learning language's confidence threshold is rejected.
 - A passage of 2 characters or fewer that is much larger than the screen's typical text and isolated
   from other text is rejected unless its confidence is high.
+- A passage of 2 characters or fewer that is isolated from other text, whatever its size or position,
+  is rejected unless its confidence is high (a misread clock, battery or icon glyph). The confidence
+  bar comes from the owner's capture telemetry and is recorded in `research.md` (not built, #3).
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
   the same data. The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
-- Text in the status-bar strip at the top of a screenshot taken by literacy (clock, battery, banners
-  such as "Back Tap detected") is ignored: not translated, collected or outlined. Camera photos and
-  shared pictures (even shared screenshots) are never filtered and keep all their text. Real text in
-  that strip of a literacy screenshot is missed (built, #3, #4). The capture event records how many
-  passages the strip dropped, never their text.
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
@@ -67,8 +65,7 @@ translates it.
   per screenshot; filtering adds under 50 ms to a capture; a pulled capture event shows every
   passage's confidence and decision.
 
-**Open:** built, including the status-bar strip (unit tests only; its simulator flow is not written and the strip height is
-unmeasured on real screenshots); the other simulator and Mac checks are not written. The reference-set targets are
+**Open:** built; the simulator and Mac checks are not written. The reference-set targets are
 unmeasured (no reference set yet).
 
 ### Story 2: Report a wrong word while reviewing (P1) · Partly met

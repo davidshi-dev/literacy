@@ -42,11 +42,6 @@ public protocol TextRecognizing: Sendable {
     /// (008-recognition-quality), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
 
-    /// The same, but with text in the status-bar strip left out before anything else looks at it, and how many passages
-    /// that dropped (`ignoringStatusBar`: literacy's own screenshots only, `StatusBarStrip`). The default drops them
-    /// after `passages(in:)`; a recognizer that groups lines overrides it to drop them first.
-    func passages(in image: CGImage, ignoringStatusBar: Bool) async throws -> (passages: [Passage], dropped: Int)
-
     /// Reads each passage that might be misread again from a crop of its own box, at most 4 at a
     /// time, handing `each` a result per passage as it is known: at once for ones not read again,
     /// then each read as it finishes. Positions never change. Returns when all are done.
@@ -54,13 +49,6 @@ public protocol TextRecognizing: Sendable {
 }
 
 extension TextRecognizing {
-    public func passages(in image: CGImage, ignoringStatusBar: Bool) async throws -> (passages: [Passage], dropped: Int) {
-        let found = try await passages(in: image)
-        guard ignoringStatusBar else { return (found, 0) }
-        let (kept, dropped) = StatusBarStrip(imageSize: CGSize(width: image.width, height: image.height)).removing(from: found)
-        return (kept, dropped)
-    }
-
     public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {}
 }
 

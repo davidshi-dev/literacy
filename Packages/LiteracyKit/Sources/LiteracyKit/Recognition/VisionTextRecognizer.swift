@@ -16,33 +16,20 @@ public struct VisionTextRecognizer: TextRecognizing {
     }
 
     public func passages(in image: CGImage) async throws -> [Passage] {
-        try await passages(in: image, ignoringStatusBar: false).passages
-    }
-
-    /// The strip's lines are dropped before the picture filter and the joiner, so they set no median, count as no
-    /// neighbour and can't be joined to a line below that would carry their text out of the strip.
-    public func passages(in image: CGImage, ignoringStatusBar: Bool) async throws -> (passages: [Passage], dropped: Int) {
         let observations = try await makeRequest().perform(on: image)
-        let strip = StatusBarStrip(imageSize: CGSize(width: image.width, height: image.height))
-        var dropped = 0
-        var lines: [CGRect] = []
-        var found: [Passage] = []
-        for observation in observations {
+        // Every line, learnable or not, sets the screen's scale for the picture filter (008-recognition-quality).
+        let lines = observations.map { observation in
             let box = observation.boundingBox
-            let top = Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height))
-            let text = observation.topCandidates(1).first?.string
-            let learnable = text.map(language.containsLearnableText) ?? false
-            if ignoringStatusBar, strip.contains(top) {
-                if learnable { dropped += 1 }
-                continue
-            }
-            // Every line, learnable or not, sets the screen's scale for the picture filter (008-recognition-quality).
-            lines.append(top)
-            if let text, learnable { found.append(Passage(text: text, boundingBox: top, confidence: observation.confidence)) }
+            return Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height))
         }
-        found.sort { ($0.boundingBox.minY, $0.boundingBox.minX) < ($1.boundingBox.minY, $1.boundingBox.minX) }
-        let filtered = PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: found, lines: lines)
-        return (ParagraphJoiner(separator: language.lineSeparator).join(filtered), dropped)
+        let passages = zip(observations, lines)
+            .compactMap { observation, box -> Passage? in
+                guard let text = observation.topCandidates(1).first?.string, language.containsLearnableText(text) else { return nil }
+                return Passage(text: text, boundingBox: box, confidence: observation.confidence)
+            }
+            .sorted { ($0.boundingBox.minY, $0.boundingBox.minX) < ($1.boundingBox.minY, $1.boundingBox.minX) }
+        let filtered = PictureFilter(minimumConfidence: language.minimumRecognitionConfidence).apply(to: passages, lines: lines)
+        return ParagraphJoiner(separator: language.lineSeparator).join(filtered)
     }
 
     public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {

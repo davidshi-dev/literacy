@@ -18,10 +18,6 @@ public struct ChangingRereadRecognizer: TextRecognizing {
         try await base.passages(in: image)
     }
 
-    public func passages(in image: CGImage, ignoringStatusBar: Bool) async throws -> (passages: [Passage], dropped: Int) {
-        try await base.passages(in: image, ignoringStatusBar: ignoringStatusBar)
-    }
-
     public func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         let reread = PassageReread(language: language)
         var changed = false

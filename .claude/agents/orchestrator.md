@@ -73,7 +73,10 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
    - At most **3 workers** at once. Give each: spec folder, story or task range or issue number, worktree
-     name (`.worktrees/<spec>`, reuse it), and the report format below.
+     name (`.worktrees/<spec>`, reuse it), and what the owner decided. Keep the prompt short: the rules,
+     known failures, checklist and report format live in the agent files; don't restate them.
+   - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
+     review: a redirected unit wastes a whole worker and review round.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **2 reviewers** at once (16 GB machine, simulators are the cost). Queue the rest.
    - Give the reviewer the spec story or issue, the worktree path and the branch. Not the worker's summary.
@@ -83,7 +86,7 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**; when given, merge one branch at a time, run `tools/test.sh unit` on main after each, then remove
      the worktree and branch (`git branch --merged main` first) and close its issue.
-   - `CHANGES`: send the findings back to a worker. At most **2** review rounds per unit; the third failure
+   - `CHANGES`: send only the `blocking` findings back to a worker (list `minor` ones as follow-ups). At most **2** review rounds per unit; the third failure
      becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
 9. **Weekly review.** When the board shows no quality review in the last 7 days, dispatch one

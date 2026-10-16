@@ -3,6 +3,7 @@ name: spec-worker
 description: Implements one approved user story or task group of one spec in its own worktree, test first, then reports back. Dispatched by the orchestrator.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
+effort: medium
 skills:
   - speckit-implement
 ---
@@ -12,17 +13,27 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 
 1. **Worktree.** Reuse `.worktrees/<spec>` if it exists, else `git worktree add .worktrees/<spec> -b <spec>`.
    Link gitignored build inputs from the main checkout (absolute symlinks, never committed) per the global
-   worktree rules. Build from the worktree before changing anything.
+   worktree rules, **except `Config/Server.xcconfig`: never link it** (it holds the live install key; the
+   build works without it). Build from the worktree before changing anything.
 2. **Work.** Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
-3. **Check.** `cd Packages/LiteracyKit && swift test`, in the foreground. Do not run `tools/test.sh sim`
-   or `keyboard`; simulators belong to reviewers. If a UI flow is needed, write it, don't run it.
-4. **Bounds.** No unbounded loops or waits, nothing over 30 minutes, tests over ~2 minutes run bounded.
-5. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
-6. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
+3. **Check.** `tools/test.sh unit`, in the foreground. Known failure on main:
+   `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (and `BacktestTests.runsEveryPulledReport`
+   only where `backlog/inbox/` has reports); report anything else. If you wrote or changed a UI flow, run
+   only that class once (`tools/test.sh sim <Class>` or `keyboard <Class>`); the reviewer runs the rest.
+   Read logs and failure artifacts before re-running anything.
+4. **Before DONE** (each of these cost a review round before):
+   - Every new test fails without your change: prove it by a temporary revert, then restore.
+   - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
+   - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
+   - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
+   - Nothing you replaced is left behind (grep for it); spec Open paragraph and `tasks.md` say what is true.
+5. **Bounds.** No unbounded loops or waits, nothing over 30 minutes, tests over ~2 minutes run bounded.
+6. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
+7. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
    ambiguity, stop at the smallest safe point and report BLOCKED.
 
-Finish with exactly this report:
+Finish with exactly this report, at most 30 lines (the orchestrator reads every one):
 
 ```
 STATUS: DONE | BLOCKED

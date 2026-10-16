@@ -222,12 +222,8 @@ struct FirstPassageRejected: TextRecognizing {
     let base: any TextRecognizing
 
     func passages(in image: CGImage) async throws -> [Passage] {
-        try await passages(in: image, ignoringStatusBar: false).passages
-    }
-
-    func passages(in image: CGImage, ignoringStatusBar: Bool) async throws -> (passages: [Passage], dropped: Int) {
-        var found = try await base.passages(in: image, ignoringStatusBar: ignoringStatusBar)
-        if !found.passages.isEmpty { found.passages[0].rejection = .pictureLike }
+        var found = try await base.passages(in: image)
+        if !found.isEmpty { found[0].rejection = .pictureLike }
         return found
     }
 
