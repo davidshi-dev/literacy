@@ -124,6 +124,13 @@ def code(pinyin: str):
     return out
 
 
+# CC-CEDICT reads 到了 only as "dào liǎo", but typed it is the aspect particle (issue #14). Other X了 words
+# read only "liao" (受不了, 不得了, 免不了, 末了, ...) really are liǎo, so this list is explicit, not a pattern.
+# The weight is that of 对了 (695), the same kind of word with the "le" reading, so it ranks as a common
+# phrase without outranking real words.
+PARTICLE_LE = {"到了": 700}
+
+
 def entries():
     """(text, code, weight) rows: Han-only words whose syllables line up with their characters."""
     db = sqlite3.connect(DICTIONARY)
@@ -136,11 +143,9 @@ def entries():
             continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)
-        # CC-CEDICT reads some X了 only as "X liao" (到了 is dào liǎo), but typed it is the aspect particle:
-        # offer the "le" reading too (issue #14).
-        if len(text) > 1 and text.endswith("了") and syllables[-1] == "liao":
-            particle = (text, " ".join(syllables[:-1] + ["le"]))
-            best[particle] = max(best.get(particle, 0), frequency, 1000)
+    for text, weight in PARTICLE_LE.items():
+        key = (text, "dao le")
+        best[key] = max(best.get(key, 0), weight)
     return [(text, syl, max(weight, 1)) for (text, syl), weight in sorted(best.items())]
 
 
