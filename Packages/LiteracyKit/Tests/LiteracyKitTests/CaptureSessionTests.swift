@@ -211,10 +211,7 @@ struct CaptureSessionTests {
         }
 
         let run = Task { await capture.run(mode: "overlay", startup: .zero) }
-        let deadline = ContinuousClock.now + .seconds(5)
-        while capture.prepared.isEmpty && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await waitForUpdate(of: capture) { !capture.prepared.isEmpty }
         run.cancel()
         await run.value
 
@@ -388,15 +385,16 @@ struct CaptureSessionTests {
     }
 
     @Test func anAcceptedPassageSurvivesLaterStreamedTranslations() async throws {
+        // The stream holds after the first translation until the tap has landed.
+        let later = Latch()
+        defer { later.open() }
         let capture = session([weather, logo, good],
-                              translator: FakeTranslator(status: .installed, delay: .milliseconds(150)))
+                              translator: FakeTranslator(status: .installed, gate: (after: 1, latch: later)))
         let run = Task { await capture.run(mode: "overlay", startup: .zero) }
-        let deadline = ContinuousClock.now + .seconds(5)
-        while passage(capture, logo.id) == nil && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await waitForUpdate(of: capture) { passage(capture, logo.id) != nil }
 
         await capture.accept(logo.id)
+        later.open()
         await run.value
         await capture.collection()
 
@@ -460,14 +458,19 @@ struct CaptureSessionTests {
 
     /// A manual merge/split on the passage is replaced by the new text's words.
     @Test func aRereadReplacesAManualCorrectionOfTheSamePassage() async throws {
-        let capture = rereading([weather, good], to: "天气好", delay: .milliseconds(400))
+        // The re-read answers only once the manual correction is stored.
+        let reread = Latch()
+        defer { reread.open() }
+        let capture = session([weather, good], recognizer: RereadingRecognizer(
+            result: [weather, good], corrected: "天气好", gate: reread))
         let run = Task { await capture.run(mode: "overlay", startup: .zero) }
-        while capture.prepared[weather.id] == nil { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitForUpdate(of: capture) { capture.prepared[weather.id] != nil }
         await capture.collection()
         let merged = WordToken(text: "很好", readings: [])
         capture.tokens[weather.id] = [merged]
         try store.correct(occasion: weather.id, removing: ["很", "好"], adding: [merged], language: chinese.id, native: "en")
 
+        reread.open()
         await run.value
         await capture.collection()
 
@@ -504,10 +507,14 @@ struct CaptureSessionTests {
     @Test func aBurstOfTranslationsRedrawsAtMostEvery100ms() async throws {
         let passages = (0..<40).map { Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.02 * Double($0), width: 0.1, height: 0.01)) }
         let capture = session(passages)
+        let start = ContinuousClock.now
         await capture.run(mode: "overlay", startup: .zero)
+        let elapsed = ContinuousClock.now - start
 
+        // One redraw per 100 ms the run took, plus the first and the last: a slow, busy machine allows more.
         #expect(capture.passageModels.allSatisfy { $0.passage.translation == "EN:好" })
-        #expect(capture.redraws <= 3, "redraws: \(capture.redraws)")
+        #expect(CaptureSession.redrawInterval >= .milliseconds(100))
+        #expect(capture.redraws <= 2 + Int(elapsed / .milliseconds(100)), "redraws: \(capture.redraws) in \(elapsed)")
     }
 
     @Test func aPassageChangeIsHandedToItsModelOnly() async throws {

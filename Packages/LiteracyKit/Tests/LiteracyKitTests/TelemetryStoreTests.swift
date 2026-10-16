@@ -186,9 +186,8 @@ struct TelemetryStoreTests {
             try store.record(e)
             try age("event", by: i, of: e.id)
         }
-        let start = ContinuousClock.now
-        let recent = try store.recent(10)
-        #expect(ContinuousClock.now - start < .milliseconds(50))
+        var recent: [TelemetrySnapshotEntry] = []
+        #expect(try bestTime(within: .milliseconds(50)) { recent = try store.recent(10) } < .milliseconds(50))
         let counts = recent.compactMap { Int($0.summary.split(separator: " · ").first { $0.hasSuffix(" passages") }?.dropLast(9) ?? "") }
         #expect(Set(counts) == Set(690..<700))
     }

@@ -20,12 +20,15 @@ struct RereadingRecognizer: TextRecognizing {
     let result: [Passage]
     let corrected: String
     var delay: Duration = .zero
+    /// When set, the re-read waits for this to open before it answers.
+    var gate: Latch?
     var hang = false
     let cancelled = Flag()
     func passages(in image: CGImage) async throws -> [Passage] { result }
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         do {
             if hang { try await Task.sleep(for: .seconds(60)) }
+            await gate?.wait()
             try await Task.sleep(for: delay)
         } catch {
             cancelled.set()
@@ -81,9 +84,13 @@ struct FakeTranslator: PassageTranslating {
     /// Never answer the availability check, or the stored-translation lookup.
     var hangAvailability = false
     var hangLookup = false
+    /// Hold every translation from this index on until the latch opens.
+    var gate: (after: Int, latch: Latch)?
 
     init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil,
-         hangAvailability: Bool = false, hangLookup: Bool = false, failAfter: Int? = nil, failures: Int = 0) {
+         hangAvailability: Bool = false, hangLookup: Bool = false, failAfter: Int? = nil, failures: Int = 0,
+         gate: (after: Int, latch: Latch)? = nil) {
+        self.gate = gate
         self.failAfter = failAfter
         self.failures = Budget(failures)
         self.hangAvailability = hangAvailability
@@ -114,6 +121,7 @@ struct FakeTranslator: PassageTranslating {
                     if let failAfter, i >= failAfter, failures.take() {
                         return continuation.finish(throwing: TranslatorFailure())
                     }
+                    if let gate, i >= gate.after { await gate.latch.wait() }
                     if let delay { try? await Task.sleep(for: delay) }
                     continuation.yield((p.id, "EN:" + p.text))
                 }

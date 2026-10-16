@@ -9,21 +9,25 @@ struct PracticeScaleTests {
     @Test func theFirstAndNextCardsAppearQuicklyOnA5000WordList() async throws {
         let store = try VocabularyStore.inMemory()
         try store.seed(5_000, language: "zh-Hans", native: "en")
-        // Best of three, so a machine busy with other work doesn't fail a budget the app meets.
-        var first = Duration.seconds(60), next = Duration.seconds(60)
-        for _ in 0..<3 {
-            let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                                          store: store, language: Words.chinese, clock: FakeWallClock())
-            let started = ContinuousClock.now
+        func newSession() -> PracticeSession {
+            PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
+                            store: store, language: Words.chinese, clock: FakeWallClock())
+        }
+        let first = await bestTime(within: .milliseconds(500)) {
+            let session = newSession()
             await session.start()
-            first = min(first, ContinuousClock.now - started)
             #expect(session.card != nil)
+        }
+        // Each timed `advance` gets its own session, started and graded beforehand (the warm-up plus attempts).
+        var ready: [PracticeSession] = []
+        for _ in 0..<6 {
+            let session = newSession()
+            await session.start()
             session.reveal()
             await session.grade(knew: true)
-            let before = ContinuousClock.now
-            await session.advance()
-            next = min(next, ContinuousClock.now - before)
+            ready.append(session)
         }
+        let next = await bestTime(within: .milliseconds(300)) { await ready.removeLast().advance() }
         #expect(first < .milliseconds(500), "first card took \(first)")
         #expect(next < .milliseconds(300), "next card took \(next)")
         #expect(await store.worker.mainThreadRuns == 0, "choosing cards ran store work on the main thread")
