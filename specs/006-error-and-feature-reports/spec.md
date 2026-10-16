@@ -39,7 +39,9 @@ saves; if a capture is showing, its views and its text go with the report.
 
 - A Report entry point is on the translated view and the To Learn list.
 - Fields: kind (bug or feature), description (required), expected result (bugs). Date, screen name
-  and app version/build are added automatically.
+  and app version/build are added automatically. The description and the expected result take at
+  most 2,000 characters each; a counter shows as the limit nears and typing stops at it. A report
+  attaches at most the last 20 telemetry lines, so every report fits in one issue.
 - When a capture is showing, the report always carries the translated view, the original screenshot
   and the capture's text as they were when Report was tapped; the form lists them and warns they may
   show private content. With no capture showing there are no images or text.
@@ -80,9 +82,8 @@ the repository.
 - The server confirms a report once it holds it durably, then opens its issue within 5 minutes,
   retrying until it succeeds; a retry never opens a second issue. Retrying stops when GitHub refuses
   the report itself (bad request, unprocessable): the server records the refusal on the stored
-  report and does not try again, and the phone still sees the report as delivered. A report too
-  long for an issue is filed with its long fields shortened and a link to the full stored report
-  (not built).
+  report and does not try again, and the phone still sees the report as delivered. The server
+  rejects a report over these limits with a reason the phone shows.
 - Each report becomes exactly one issue in the project's private repository, titled from its kind
   and the first line of its description, and labelled with its kind (bug, feature or word) and as
   filed from the app.
