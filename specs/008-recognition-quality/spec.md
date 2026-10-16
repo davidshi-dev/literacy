@@ -54,9 +54,11 @@ translates it.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
   the same data. The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
-- Text in the status-bar strip at the top of a screenshot (clock, battery, banners such as "Back Tap
-  detected") is ignored: not translated, collected or outlined. Real text in that strip is missed
-  (built, #3, #4). The capture event records how many passages the strip dropped, never their text.
+- Text in the status-bar strip at the top of a screenshot taken by literacy (clock, battery, banners
+  such as "Back Tap detected") is ignored: not translated, collected or outlined. Camera photos and
+  shared pictures (even shared screenshots) are never filtered and keep all their text. Real text in
+  that strip of a literacy screenshot is missed (built, #3, #4). The capture event records how many
+  passages the strip dropped, never their text.
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
