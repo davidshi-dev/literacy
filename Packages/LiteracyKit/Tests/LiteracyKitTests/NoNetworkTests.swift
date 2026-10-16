@@ -9,17 +9,32 @@ import Testing
 struct NoNetworkTests {
     private static let deliveryTransport = "BackgroundTransport.swift"
     private static let allowedInDeliveryTransport: Set<String> = ["URLSession", "URLRequest"]
+    /// The UI tests' share host (DEBUG only, `#if DEBUG` around the whole file) offers a fixture file the flow drew to the
+    /// share sheet so the real extension runs; it shares no capture.
+    private static let shareTestHost = "ShareTestHost.swift"
 
     private static let networkAPIs = ["URLSession", "URLRequest", "NWConnection", "CFSocket", "CFStream",
                                       "WKWebView", "MFMailCompose", "UIActivityViewController", "ShareLink"]
 
     @Test func noSourceOpensAConnectionOrSharesAnImage() throws {
+        var sawShareTestHost = false
         let hits = try SourceScan.hits { name, text in
             // The system's delegate method that wakes the app for a finished background upload is not a connection.
             let source = text.replacingOccurrences(of: "handleEventsForBackgroundURLSession", with: "")
-            let allowed = name == Self.deliveryTransport ? Self.allowedInDeliveryTransport : []
-            return Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
+            let allowed: Set<String> = switch name {
+            case Self.deliveryTransport: Self.allowedInDeliveryTransport
+            case Self.shareTestHost: ["UIActivityViewController"]
+            default: []
+            }
+            // The allowance above is safe only while the whole file is compiled out of a release build.
+            var found = Self.networkAPIs.filter { !allowed.contains($0) && source.contains($0) }
+            if name == Self.shareTestHost {
+                sawShareTestHost = true
+                if !text.hasPrefix("#if DEBUG") { found.append("must begin with #if DEBUG") }
+            }
+            return found
         }
+        #expect(sawShareTestHost, "\(Self.shareTestHost) was scanned")
         #expect(hits.isEmpty, "\(hits)")
     }
 }

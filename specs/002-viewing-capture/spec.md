@@ -48,13 +48,12 @@ under **Open**.
   - At least 90% of readable words are collected across 20 indoor photos of printed text.
 
 **Open:**
-- Met by simulator flow or unit test: the bottom bar, the photo/shutter button, the camera and
-  upright recognition. Collection under the capture rules is unit-tested for the viewing origin: a
-  photographed page keeps passage text, reading, translation and crop, and its sightings show "Viewing".
-- Built, simulator checks not written: the translated view over the photo, close behaviour, the
-  3-2-1 countdown trigger, zoom and focus, setup's camera text (the sharing text is not checked yet),
-  "Viewing" labels, and the 2-tap target.
-- Unmeasured: the 1 s slowdown and the 90% of 20 photos (no photo set yet).
+- Met by simulator flow or unit test: the bottom bar and its two taps, the shutter, closing the camera and the
+  translated view, the 3-2-1 countdown from the Open Camera intent, zoom and focus (the photo carries both),
+  upright recognition in all eight orientations, a refused camera, a photo with no learning-language text, and
+  "Viewing" sightings; photo to view is faster than a screenshot's on average.
+- Unmeasured: the 90% of 20 photos (no photo set yet). Zoom sharpness, the real camera and the system camera-permission path (a refusal through
+  `AVCaptureDevice`) are phone-only.
 
 ### Story 2: Share an image, PDF, text or link into the app (P2) · Partly met
 
@@ -71,11 +70,12 @@ under **Open**.
 - A shared link is read as the page text the sharing app supplies; the app never loads the link itself.
 - 100% of a shared text's recognized dictionary words are collected with no further taps.
 
-**Open:** the intake rules are met by unit tests: 12 images page the first 10 and the notice says 2
-were skipped; a page's text is translated while a bare link is declined with a message and not
-loaded; an unsupported item is declined while the image beside it is still read; PDF pages and text
-are covered too. The share extension working end to end in the share sheet is built, with its
-simulator checks not written.
+**Open:** the intake rules are met by unit tests (12 images page the first 10 and the notice says 2 were skipped;
+a page's text is translated while a bare link is declined; an unsupported item is declined beside the image that
+is still read). The real share extension runs on the simulator from the app's share host: an image, a 3-page PDF
+paged, text by passage ("Reading") and an image with no text each give the right view, and the shared file is
+unchanged. Not checked: that the share sheet does not offer the app for videos alone (the activation rule), and
+Photos, Files and Notes themselves as the sharing app (phone-only).
 
 ### Story 3: Photos and shares stay private (P1) · Partly met
 
@@ -85,10 +85,9 @@ simulator checks not written.
 - The app never modifies or deletes photos, files or text in the photo library or the source app.
 - A captured or shared image, PDF, text or link never leaves the device.
 
-**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit) and
-a stored-image scan of the app and group containers exists, but no flow loads a photo or a share
-for it to scan yet; the discard-on-leaving and never-modifies behaviours are built, with their
-simulator checks not written.
+**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit); after the viewing flows
+`tools/test.sh` scans the app, group and share extension containers and finds no stored image larger than a crop; the shared file is unchanged; a share before
+the app was opened creates no store. Not checked: that a full photo is released on leaving the view.
 
 ## Edge Cases
 

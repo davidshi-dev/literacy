@@ -1,6 +1,14 @@
 import AVFoundation
 import SwiftUI
 
+/// The Close control's geometry, shared with what must stay clear of it.
+private enum CloseControl {
+    static let size: CGFloat = 44
+    static let margin: CGFloat = 20
+    /// Where a view below the control may start: its bottom edge plus a small gap.
+    static let clearance = margin + size + 8
+}
+
 /// The camera screen: a live preview with a close control. The shutter is the bottom bar's photo button.
 struct CameraView: View {
     let model: CameraModel
@@ -24,9 +32,9 @@ struct CameraView: View {
                 .labelStyle(.iconOnly)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
+                .frame(width: CloseControl.size, height: CloseControl.size)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .padding(20)
+                .padding(CloseControl.margin)
         }
         .overlay {
             if let number = model.countdown {
@@ -58,6 +66,7 @@ struct CameraDeniedView: View {
         } actions: {
             Button("Open Settings", action: openSettings).buttonStyle(.borderedProminent)
         }
+        .padding(.top, CloseControl.clearance)   // the title ran under the Close control at large text sizes
         .preferredColorScheme(.dark)
     }
 }
@@ -88,6 +97,7 @@ private struct CameraPreview: View {
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .glassEffect(.regular, in: .capsule)
                     .padding(.bottom, 16)
+                    .accessibilityIdentifier("zoomLevel")
                     .transition(.opacity)
             }
         }
@@ -103,6 +113,7 @@ private struct FocusSquare: View {
         RoundedRectangle(cornerRadius: 6)
             .strokeBorder(.yellow, lineWidth: 1.5)
             .frame(width: 72, height: 72)
+            .accessibilityIdentifier("focusSquare")
             .scaleEffect(visible ? 1 : 1.25)
             .opacity(visible ? 1 : 0)
             .onAppear {
@@ -125,6 +136,10 @@ private struct PreviewRepresentable: UIViewRepresentable {
         view.onAspect = onAspect
         view.layer.session = session
         view.layer.videoGravity = .resizeAspectFill
+        view.isAccessibilityElement = true
+        view.accessibilityLabel = "Camera preview"
+        view.accessibilityHint = "Pinch to zoom, tap to focus"
+        view.accessibilityIdentifier = "cameraPreview"
         view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
         view.addGestureRecognizer(UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch)))
         return view

@@ -26,12 +26,25 @@ import os
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
 /// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
 ///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
+/// - `-uitest-camera <path>`: the in-app camera is a stand-in (`FixtureCamera`) that hands over the photo at `<path>`
+///   (a JPEG with any orientation tag, a PNG) instead of an `AVCaptureSession`; the preview is blank. Zoom, focus
+///   marks, the countdown and the shutter run as on a phone. `-uitest-camera-access denied` makes it report that the
+///   owner refused camera access.
+/// - `-uitest-intent open-camera`: the Open Camera intent's `perform` runs at launch, as the Shortcut does, and a
+///   one-point button `open-camera-intent` (with `-uitest-probes`) runs it again while the app is open.
+/// - `-uitest-share-host` (with `-uitest-share-kind image | pdf | text` and `-uitest-share-path`): the app opens the
+///   system share sheet on that content so the real share extension runs; the translator and voice choices are
+///   copied to the app group's defaults for it to read (`ShareTestHost.swift`).
+/// - `-uitest-present <path>`: a one-point button `present-capture` shows that image as a screenshot capture
+///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
 /// - `-uitest-server recording | offline`: telemetry goes to a stand-in server that records each request in
 ///   `Documents/UITestServer/` or holds it, with a server identity the simulator build otherwise lacks (`UITestServer.swift`).
 /// - `-uitest-store unreadable`: the To Learn list can't be opened at launch, until Retry; the file on disk is untouched.
+/// - `-uitest-store hidden | restore`: the shared store's files are set aside (nothing is created in their place) or
+///   put back; see `setsTheGroupStoreAside`.
 ///
 /// Each stand-in sits behind the same protocol the system implementation does, so the screens, the
 /// pipeline and the collection run exactly as on a phone (docs/testing.md).
@@ -39,9 +52,22 @@ enum UITestProfile {
     /// Applied once at launch, before the first screen.
     static func applyLaunchArguments() {
         if let identity = serverIdentity { InstallIdentity.main = identity }
+        #if !SHARE_EXTENSION
+        if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }
+        #endif
         if ProcessInfo.processInfo.arguments.contains("-uitest-fresh-setup") {
             UserDefaults.standard.removeObject(forKey: "setupComplete")
         }
+    }
+
+    /// Where the stand-ins are read: the launch arguments, or in the share extension (which has none) the values the
+    /// app copied to the app group's defaults (`ShareTestHost`).
+    private static var defaults: UserDefaults {
+        #if SHARE_EXTENSION
+        AppGroup.defaults
+        #else
+        .standard
+        #endif
     }
 
     private static func isSet(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
@@ -64,6 +90,20 @@ enum UITestProfile {
                                                     native: VocabularyStore.defaultNative)
     }
 
+    /// `-uitest-store hidden`: the shared store's files are renamed with a `.hidden` suffix and the list is not opened
+    /// (the app never creates one), so a share can come before the app was ever opened; true when it did so.
+    /// `-uitest-store restore` puts them back first.
+    @MainActor static func setsTheGroupStoreAside(_ group: URL) throws -> Bool {
+        let mode = UserDefaults.standard.string(forKey: "uitest-store")
+        guard mode == "hidden" || mode == "restore" else { return false }
+        for suffix in ["", "-shm", "-wal"] {
+            let (live, aside) = (URL(fileURLWithPath: group.path + suffix), URL(fileURLWithPath: group.path + suffix + ".hidden"))
+            if mode == "hidden", FileManager.default.fileExists(atPath: live.path) { try FileManager.default.moveItem(at: live, to: aside) }
+            if mode == "restore", FileManager.default.fileExists(atPath: aside.path) { try FileManager.default.moveItem(at: aside, to: live) }
+        }
+        return mode == "hidden"
+    }
+
     static var seedCount: Int { UserDefaults.standard.integer(forKey: "uitest-seed") }
 
     /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
@@ -84,6 +124,21 @@ enum UITestProfile {
         UserDefaults.standard.string(forKey: "uitest-intent") == "translate-screen"
     }
 
+    /// `-uitest-present <path>`: see `DebugTriggers`.
+    static var presentPath: String? { UserDefaults.standard.string(forKey: "uitest-present") }
+
+    static var opensTheCameraThroughTheIntent: Bool {
+        UserDefaults.standard.string(forKey: "uitest-intent") == "open-camera"
+    }
+
+    #if !SHARE_EXTENSION
+    @MainActor static var camera: (any CameraStandIn)? {
+        UserDefaults.standard.string(forKey: "uitest-camera").map {
+            FixtureCamera(path: $0, allowed: UserDefaults.standard.string(forKey: "uitest-camera-access") != "denied")
+        }
+    }
+    #endif
+
     /// True once: the first opening of the list fails, Retry succeeds.
     @MainActor static var storeFailsOnce: Bool {
         guard UserDefaults.standard.string(forKey: "uitest-store") == "unreadable", !storeFailed else { return false }
@@ -93,14 +148,14 @@ enum UITestProfile {
     @MainActor private static var storeFailed = false
 
     static var translator: PassageTranslating? {
-        UserDefaults.standard.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
+        defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
             .map(FakeTranslator.init)
     }
 
     /// What setup's language-pack step finds, following `-uitest-translator`: installed → working, missing → missing,
     /// failing → downloaded but broken. Nil when no stand-in translator is chosen.
     static func packCheck(sample: String) -> PackCheck? {
-        guard let mode = UserDefaults.standard.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
+        guard let mode = defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
         else { return nil }
         switch mode {
         case .installed: return .working(sample: sample, translation: "EN: \(sample)")
@@ -114,7 +169,7 @@ enum UITestProfile {
     }
 
     @MainActor static var synthesizer: (any SpeechSynthesizing)? {
-        UserDefaults.standard.string(forKey: "uitest-voice").map { FakeSynthesizer(hasVoice: $0 == "present") }
+        defaults.string(forKey: "uitest-voice").map { FakeSynthesizer(hasVoice: $0 == "present") }
     }
 }
 
@@ -178,6 +233,29 @@ struct FakeCatalog: TranslationCatalog {
         .installed
     }
 }
+
+#if !SHARE_EXTENSION
+/// Photos the stand-in camera has taken since launch, with the zoom and focus point each carried; flows read the
+/// last through `-uitest-probes` (`camera-photo`).
+@MainActor
+enum CameraRecorder {
+    static var shots: [(zoom: CGFloat, focus: CGPoint?)] = []
+}
+
+/// Delivers the same photo each time, as a camera pointed at one sign would, and records the zoom and focus it was
+/// taken with.
+@MainActor
+struct FixtureCamera: CameraStandIn {
+    let path: String
+    let allowed: Bool
+
+    func photo(zoom: CGFloat, focus: CGPoint?) -> Data? {
+        CameraRecorder.shots.append((zoom, focus))
+        return FileManager.default.contents(atPath: path)
+    }
+}
+
+#endif
 
 /// What speech was asked for and how often voices were looked up since launch; flows read it through
 /// `-uitest-probes` (`UITestProbes.swift`). One recorder serves every speech flow.
