@@ -1,4 +1,5 @@
 import Foundation
+import LiteracyKit
 import Rime
 
 /// Pinyin in, hanzi candidates out, over one librime
@@ -23,7 +24,9 @@ public final class RimeDecoder: @unchecked Sendable {
     private static let backspace: Int32 = 0xff08
     private static let space: Int32 = 0x20
 
-    private let session: RimeSessionId
+    private var session: RimeSessionId
+    private let userDataDir: URL
+    private let sharedDataDir: URL
     private let lock = NSLock()
     /// Text of the composition already handed to the field. librime keeps a chosen prefix
     /// inside its composition until everything is chosen, so it is cut off here and on the final commit.
@@ -35,15 +38,21 @@ public final class RimeDecoder: @unchecked Sendable {
     /// Opens the compiled tables in `sharedDataDir/build`; `userDataDir` is where learned choices live.
     public init(sharedDataDir: URL, userDataDir: URL) throws {
         guard let api = rime_get_api() else { throw RimeEngine.Failure(step: "rime_get_api") }
+        self.sharedDataDir = sharedDataDir
+        self.userDataDir = userDataDir
+        self.session = try Self.start(api, sharedDataDir: sharedDataDir, userDataDir: userDataDir)
+    }
+
+    private static func start(_ api: UnsafeMutablePointer<RimeApi>, sharedDataDir: URL, userDataDir: URL) throws -> RimeSessionId {
         var traits = RimeEngine.traits(sharedDataDir: sharedDataDir, userDataDir: userDataDir)
         api.pointee.setup(&traits)
         api.pointee.initialize(&traits)
         let session = api.pointee.create_session()
-        guard session != 0, api.pointee.select_schema(session, Self.schema) else {
+        guard session != 0, api.pointee.select_schema(session, schema) else {
             api.pointee.finalize()
             throw RimeEngine.Failure(step: "create_session")
         }
-        self.session = session
+        return session
     }
 
     /// The tables shipped in this package.
@@ -87,6 +96,19 @@ public final class RimeDecoder: @unchecked Sendable {
         lock.withLock {
             _ = api.pointee.select_candidate(session, index)
             return state()
+        }
+    }
+
+    /// Forgets every learned choice: the engine is stopped so it holds no file, the user-data folder is
+    /// emptied, and a new session starts over it. The composition is dropped.
+    public func clearLearnedChoices() {
+        lock.withLock {
+            _ = api.pointee.destroy_session(session)
+            api.pointee.finalize()
+            LearnedChoices.erase(userDataDir)
+            handedOut = ""
+            // The same folders opened a moment ago, so this only fails if the disk does; keys then do nothing.
+            session = (try? Self.start(api, sharedDataDir: sharedDataDir, userDataDir: userDataDir)) ?? 0
         }
     }
 
