@@ -8,6 +8,7 @@ Only open tasks remain; the card is built; the owner saw the card checks pass on
 - [ ] Story 5: spike on the simulator to find why 30+ passages came back blank on the phone (archived snippet size with the crops, passage count, redraw rate?) and record the largest size that renders in `research.md`; then set the page size and crop size from it, and make a page that would exceed the payload drop its crops instead of going blank.
 - [x] Story 1: replace `CaptureCard.shared`'s single session with the card's own capture id: the snippet and its Open and page intents carry the id, and an id that is no longer current says it was replaced or expired. Test the id check in `CaptureRouter`/`CaptureCard` logic where the kit can hold it.
 - [x] Story 2: the card redraws a re-read's changed passage in place (same coalesced redraw, same page).
+- [x] Story 1 (#11): after the source app was in front, a capture opened from the card is cleared so literacy opens on To Learn (`CaptureRouter.sceneWentToBackground`/`sceneBecameActive`, driven by `scenePhase` in `RootView`); `CaptureCardFlowsUITests` test02 covers it, the word listed once, and an overlay opened another way surviving the round trip.
 - [ ] Write and run every Sim check (see "Checks still to automate" below); record results. Never mark one passed without running it.
 
 ## Checks still to automate

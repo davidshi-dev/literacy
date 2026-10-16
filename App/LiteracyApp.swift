@@ -144,6 +144,13 @@ struct RootView: View {
                     try? await Task.sleep(for: .seconds(600))
                 }
             }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .background: router.sceneWentToBackground()
+                case .active: router.sceneBecameActive()
+                default: break
+                }
+            }
             .onChange(of: isIdle) { _, idle in
                 if idle { maintainTelemetry() }
             }

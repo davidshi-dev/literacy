@@ -52,7 +52,7 @@ under **Open**.
 - With no learning-language text, the card says so. With translation data missing, the card says
   which is missing and that it is downloaded from literacy; the card does not run the download.
 
-**Open:** the owner saw all of this on the phone, except the missing close button (simulator-checked only);
+**Open:** the owner saw all of this on the phone, except the missing close button and the return to To Learn (simulator-checked only);
 the other simulator flows are not written. The capture-id check for "Open in literacy" is built and
 unit-tested, its simulator check not written.
 
