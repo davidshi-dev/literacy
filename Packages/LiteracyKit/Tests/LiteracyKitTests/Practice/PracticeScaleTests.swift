@@ -6,7 +6,7 @@ import Testing
 /// queries, and a month of daily practice does not pile up due words.
 @MainActor
 struct PracticeScaleTests {
-    @Test func theFirstAndNextCardsAppearQuicklyOnA5000WordList() async throws {
+    @Test func latencyTheFirstAndNextCardsAppearQuicklyOnA5000WordList() async throws {
         let store = try VocabularyStore.inMemory()
         try store.seed(5_000, language: "zh-Hans", native: "en")
         func newSession() -> PracticeSession {

@@ -114,7 +114,7 @@ struct ParagraphJoinerTests {
         #expect(result.map(\.text) == ["上面一上面二", "下面"])
     }
 
-    @Test func twoHundredLinesJoinInUnderFiftyMilliseconds() {
+    @Test func latencyTwoHundredLinesJoinInUnderFiftyMilliseconds() {
         let lines = (0..<200).map { line("第\($0)行的文字", row: $0 % 10, x: 0.05 + Double($0 / 10) * 0.0001, top: Double($0 / 10) * 0.28) }
         #expect(bestTime(within: .milliseconds(50)) { _ = joiner.join(lines) } < .milliseconds(50))
     }
