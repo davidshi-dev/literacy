@@ -81,8 +81,7 @@ the repository.
   retrying until it succeeds; a retry never opens a second issue. Retrying stops when GitHub refuses
   the report itself (bad request, unprocessable): the server records the refusal on the stored
   report and does not try again, and the phone still sees the report as delivered. A report too
-  long for an issue is filed with its long fields shortened and a link to the full stored report
-  (not built).
+  long for an issue is filed with its long fields shortened and a link to the full stored report.
 - Each report becomes exactly one issue in the project's private repository, titled from its kind
   and the first line of its description, and labelled with its kind (bug, feature or word) and as
   filed from the app.

@@ -7,7 +7,7 @@ import { BACKFILL_DONE_MS, BACKFILL_PAGES, BACKFILL_PER_RUN, PENDING_LISTED, RET
 
 /**
  * Opens the issue for reports stored over two minutes ago that still have a `pending/` marker, oldest first, at
- * most 20 a run. It never looks at the report bucket, so a new report waits at most one run however many are stored.
+ * most RETRY_PER_RUN a run. It never looks at the report bucket, so a new report waits at most one run however many are stored.
  */
 export async function retryIssues(env: Env, now: number): Promise<void> {
   // A marker without a readable time counts as the oldest: it is retried, not stuck forever.
@@ -50,7 +50,7 @@ export async function runScheduled(env: Env, scheduledTime: number): Promise<voi
     try {
       await run(env, scheduledTime);
     } catch (error) {
-      console.error(JSON.stringify({ event: "cron_step_failed", step, error: error instanceof Error ? error.message : "unknown" }));
+      console.error(JSON.stringify({ event: "cron_step_failed", step, error: error instanceof Error ? error.name : "unknown" }));
     }
   }
 }

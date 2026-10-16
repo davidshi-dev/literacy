@@ -2,7 +2,7 @@ import type { Env } from "./index";
 import { pendingKey, updateMetadata } from "./reportStore";
 
 export const GITHUB = "https://api.github.com";
-const BODY_LIMIT = 60_000;
+export const BODY_LIMIT = 60_000;
 
 export interface StoredReport {
   id: string;
@@ -57,26 +57,66 @@ export function issueTitle(report: StoredReport): string {
   return clip(`${report.kind === "bug" ? "Bug" : "Feature"}: ${plain(report.description)}`, 80);
 }
 
-export function issueBody(
-  report: StoredReport,
-  links: { origin: string; token: string; original: boolean; translated: boolean },
-): string {
+type Links = { origin: string; token: string; original: boolean; translated: boolean };
+
+/** The long fields, in the order they are shortened when a body is over BODY_LIMIT. */
+const SHORTENED_ORDER = ["description", "expected", "word", "telemetry"] as const;
+type Field = (typeof SHORTENED_ORDER)[number];
+type Caps = Partial<Record<Field, number>>;
+/** Each round cuts the fields, in that order and only while the body is still too long, to this many characters (a telemetry line likewise, and at most 20 lines). */
+const SHORTENED_LENGTHS = [2000, 500, 100, 0];
+const SHORTENED = "(shortened)";
+
+function cut(text: string, cap: number | undefined): string {
+  return cap === undefined || text.length <= cap ? text : `${text.slice(0, cap).trimEnd()}… ${SHORTENED}`;
+}
+
+/**
+ * The issue body. When it would pass BODY_LIMIT, the description, then the expected text, then the word fields, then
+ * the telemetry lines are shortened (each cut field ends "(shortened)") until it fits, and a link to the full stored
+ * report is added. Nothing is cut when the body fits.
+ */
+export function issueBody(report: StoredReport, links: Links): string {
+  const caps: Caps = {};
+  let body = buildBody(report, links, caps);
+  for (const length of SHORTENED_LENGTHS) {
+    for (const field of SHORTENED_ORDER) {
+      if (body.length <= BODY_LIMIT) return body;
+      caps[field] = length;
+      body = buildBody(report, links, caps);
+    }
+  }
+  return body;
+}
+
+/** Only a word report has an owner route that serves the whole stored report; any other is named by its id. */
+function fullReportLine(report: StoredReport, origin: string): string {
+  return report.kind === "word"
+    ? `Full report: ${origin}/v1/word-reports/${report.id} (owner key needed)`
+    : `Full report: stored as \`reports/${report.id}/report.json\` (no route serves it)`;
+}
+
+function buildBody(report: StoredReport, links: Links, caps: Caps): string {
+  const shortened = Object.keys(caps).length > 0;
+  const text = (value: unknown, field: Field) => plain(cut(String(value ?? ""), caps[field]));
   const base = `${links.origin}/v1/files/${report.id}/${links.token}`;
-  const out: string[] = [plain(report.description)];
-  if (report.expected) out.push(`**Expected:** ${plain(report.expected)}`);
+  const out: string[] = [text(report.description, "description")];
+  if (report.expected) out.push(`**Expected:** ${text(report.expected, "expected")}`);
   out.push(`| Screen | Version | Filed |\n|---|---|---|\n| ${cell(report.screen)} | ${cell(report.appVersion)} | ${cell(report.createdAt)} |`);
   if (report.word) {
     const w = report.word;
-    const lines = [`**Word report:** ${cell(WORD_MISTAKES[w.mistake ?? ""] ?? w.mistake)}`, `- Word: ${plain(w.word)}`];
-    if (w.passageText) lines.push(`- Passage: ${plain(w.passageText)}`);
-    if (w.split?.length) lines.push(`- Split as: ${plain(w.split.join(" | "))}`);
-    if (w.correctedText) lines.push(`- Should read: ${plain(w.correctedText)}`);
-    if (w.correctedSplit?.length) lines.push(`- Should split: ${plain(w.correctedSplit.join(" | "))}`);
-    if (w.note) lines.push(`- Note: ${plain(w.note)}`);
+    const lines = [`**Word report:** ${cell(WORD_MISTAKES[w.mistake ?? ""] ?? w.mistake)}`, `- Word: ${text(w.word, "word")}`];
+    if (w.passageText) lines.push(`- Passage: ${text(w.passageText, "word")}`);
+    if (w.split?.length) lines.push(`- Split as: ${text(w.split.join(" | "), "word")}`);
+    if (w.correctedText) lines.push(`- Should read: ${text(w.correctedText, "word")}`);
+    if (w.correctedSplit?.length) lines.push(`- Should split: ${text(w.correctedSplit.join(" | "), "word")}`);
+    if (w.note) lines.push(`- Note: ${text(w.note, "word")}`);
     out.push(lines.join("\n"));
   }
   if (report.telemetry?.length) {
-    const items = report.telemetry.map((t) => `- \`${String(t.summary ?? "").replace(/`/g, "'")}\``);
+    const lines = caps.telemetry === undefined ? report.telemetry : report.telemetry.slice(0, 20);
+    const items = lines.map((t) => `- \`${cut(String(t.summary ?? ""), caps.telemetry).replace(/`/g, "'")}\``);
+    if (lines.length < report.telemetry.length) items.push(`- … ${report.telemetry.length - lines.length} more ${SHORTENED}`);
     out.push(`**Telemetry at filing time**\n${items.join("\n")}`);
   }
   if (links.translated) out.push(`![Translated view](${base}/translated.png)`);
@@ -93,6 +133,7 @@ export function issueBody(
     const section = `<details><summary>${report.passages.length} passage${report.passages.length === 1 ? "" : "s"}</summary>\n\n${table}\n\n</details>`;
     out.push(out.join("\n\n").length + section.length > BODY_LIMIT ? `[All ${report.passages.length} passages](${base}/passages.json)` : section);
   }
+  if (shortened) out.push(fullReportLine(report, links.origin));
   out.push(`<!-- report:${report.id} -->`);
   return out.join("\n\n");
 }

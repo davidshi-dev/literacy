@@ -53,8 +53,9 @@ specific to reports.
 - **GitHub calls** (REST, `GITHUB_TOKEN`, `User-Agent: literacy-api`): `POST /repos/{repo}/issues`;
   `GET /repos/{repo}/issues?labels=from-app&state=all&since=<receivedAt>&per_page=100` for the marker
   check; `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
-  leaves the report waiting for the cron, which retries it; each cron run handles at most 20 reports,
-  oldest first, so a long outage drains over a few runs without hitting GitHub's rate limit.
+  leaves the report waiting for the cron, which retries it; each cron run handles at most 3 reports,
+  oldest first, so a long outage drains over a few runs; the run's caps keep it under the free plan's 50
+  subrequests (R2 operations counted).
 - **Images served** (`files.ts`): `image/png` or `application/json`, `Cache-Control: private,
   max-age=31536000, immutable`, `X-Robots-Tag: noindex`. A wrong id, token or name is the same 404.
 - **Retention.** The cron lists closed issues (`GET /repos/{repo}/issues?labels=from-app&state=closed&since=<last run>`),

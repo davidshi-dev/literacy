@@ -70,6 +70,41 @@ describe("body", () => {
     expect(body).not.toContain("<details>");
   });
 
+  it("cuts nothing when the body fits", () => {
+    const body = issueBody(report(), links);
+    expect(body).not.toContain("(shortened)");
+    expect(body).not.toContain("Full report");
+  });
+
+  it("shortens an over-long description first, marks it and links the full report", () => {
+    const description = "d".repeat(70_000);
+    const body = issueBody(report({ description, expected: "e".repeat(1000), passages: undefined }), links);
+    expect(body.length).toBeLessThanOrEqual(60_000);
+    expect(body).toContain("… (shortened)");
+    expect(body).toContain(`stored as \`reports/${reportID()}/report.json\``);
+    expect(body).toContain("e".repeat(1000)); // the expected text is only touched when shortening the description is not enough
+    expect(body.trimEnd().endsWith(`<!-- report:${reportID()} -->`)).toBe(true);
+  });
+
+  it("goes on to the expected text, the word fields and the telemetry lines in that order", () => {
+    const big = "x".repeat(40_000);
+    const word = { mistake: "misread", word: "日", passageText: big, note: big };
+    const telemetry = Array.from({ length: 30 }, () => ({ summary: "t".repeat(3000) }));
+    const body = issueBody(report({ kind: "word", description: big, expected: big, word, telemetry, passages: undefined }), links);
+    expect(body.length).toBeLessThanOrEqual(60_000);
+    expect(body).toContain(`/v1/word-reports/${reportID()}`);
+    expect(body).toContain("- Word: 日"); // short fields are left alone
+    expect(body.match(/\(shortened\)/g)!.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("shortens the telemetry lines when they alone are over the limit", () => {
+    const telemetry = Array.from({ length: 100 }, () => ({ summary: "t".repeat(1000) }));
+    const body = issueBody(report({ telemetry, passages: undefined }), links);
+    expect(body.length).toBeLessThanOrEqual(60_000);
+    expect(body).toContain("It keeps happening."); // the description was short enough to keep whole
+    expect(body).toContain("more (shortened)");
+  });
+
   it("describes a word report's mistake and corrections", () => {
     const word = { mistake: "misread", word: "日", passageText: "日本", correctedText: "目本", note: "n" };
     const body = issueBody(report({ kind: "word", word, passages: undefined }), links);
