@@ -1,14 +1,12 @@
 import CoreGraphics
 import Foundation
 
-/// Decides which recognized passages are glyphs in pictures rather than text. Vision's confidence is coarse (008-recognition-quality research R1), so size and isolation do most of the work
-/// (R2): a passage of at most `maxCharacters` characters, at least `minRelativeHeight` times the
-/// screen's median line, with no similar-sized line near it, is picture-like unless the reading
-/// is fully confident.
+/// Decides which recognized passages are glyphs in pictures rather than text. Vision's confidence is coarse (008-recognition-quality research R1), so isolation does most of the work
+/// (R2, R13): a passage of at most `maxCharacters` characters with no similar-sized line near it, whatever its
+/// size or position, is picture-like (a logo, or a misread clock or battery) unless the reading is fully confident.
 public struct PictureFilter: Sendable {
     let minimumConfidence: Float
     let maxCharacters = 2
-    let minRelativeHeight = 2.5
     /// Confidence at which a passage is kept whatever its size.
     let trustedConfidence: Float = 1
 
@@ -29,7 +27,6 @@ public struct PictureFilter: Sendable {
                 rejection = .lowConfidence
             } else if passage.confidence < trustedConfidence,
                       passage.text.filter({ !$0.isWhitespace }).count <= maxCharacters,
-                      relativeHeight >= minRelativeHeight,
                       !lines.contains(where: { $0 != box && Self.isNeighbour($0, of: box) }) {
                 rejection = .pictureLike
             }

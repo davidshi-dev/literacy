@@ -50,14 +50,41 @@ struct PictureFilterTests {
     }
 
     @Test func keepsLongerOrSmallPassages() {
+        let next = CGRect(x: 0.66, y: body[1].minY, width: 0.1, height: 0.02)
         let result = filter.apply(to: [passage("限时抢购", logoBox), passage("元", body[1])],
-                                  lines: body + [logoBox])
+                                  lines: body + [logoBox, next])
         #expect(result.allSatisfy { $0.isKept })
     }
 
     @Test func ignoresWhitespaceWhenCountingCharacters() {
         let result = filter.apply(to: [passage(" 淘 文 ", logoBox)], lines: body + [logoBox])
         #expect(result[0].rejection == .pictureLike)
+    }
+
+    /// A clock-sized glyph at the very top of the screen, nothing near it (issue #3).
+    let clockBox = CGRect(x: 0.45, y: 0.005, width: 0.05, height: 0.02)
+
+    @Test func rejectsAnIsolatedShortLowConfidencePassageAnywhere() {
+        let result = filter.apply(to: [passage("日", clockBox), passage("Ri", clockBox, confidence: 0.3)],
+                                  lines: body + [clockBox])
+        #expect(result.map(\.rejection) == [.pictureLike, .pictureLike])
+        #expect(result[0].relativeHeight < 2.5)
+    }
+
+    @Test func keepsAnIsolatedShortPassageReadWithFullConfidence() {
+        let result = filter.apply(to: [passage("日", clockBox, confidence: 1)], lines: body + [clockBox])
+        #expect(result[0].isKept)
+    }
+
+    @Test func keepsAShortPassageNextToOtherText() {
+        let beside = CGRect(x: 0.51, y: 0.005, width: 0.1, height: 0.02)
+        let result = filter.apply(to: [passage("日", clockBox), passage("日历", clockBox)], lines: body + [clockBox, beside])
+        #expect(result.allSatisfy { $0.isKept })
+    }
+
+    @Test func keepsAnIsolatedThreeCharacterPassage() {
+        let result = filter.apply(to: [passage("今天好", clockBox)], lines: body + [clockBox])
+        #expect(result[0].isKept)
     }
 
     @Test func keepsOrder() {

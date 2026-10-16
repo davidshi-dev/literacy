@@ -24,7 +24,7 @@ and isolation rule (Story 1) does the work; confidence 1.0 exempts a passage fro
 glyphs 0.094 (≈ 4.5× the median). Vision joined two side-by-side logos (淘, 文) into one line
 "淘文": 2 characters, 0.49 wide.
 
-**Decision**: Story 1 starts at: ≤ 2 characters (whitespace ignored), height ≥ 2.5× the median
+**Decision** (the height test is dropped by R13): Story 1 starts at: ≤ 2 characters (whitespace ignored), height ≥ 2.5× the median
 height of **all** recognized lines on the screen (any language, so an English UI still sets the
 scale), isolated, confidence < 1.0. *Isolated* = no other line of similar height (0.5–2×) within
 one of its own heights, above, below or beside it. A label under an icon is far smaller, so it
@@ -160,3 +160,22 @@ rejected line) makes the gap too large, so nothing is bridged.
 - Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
   larger than 1.0 h and split the first line from the rest; tune on the paragraph check before widening.
 - Tuning: Story 5 on the reference set and the paragraph check; record final values here.
+
+## R13 — Short isolated passages are rejected whatever their size or position
+
+**Finding**: the 9:30 clock was read as "Ri" (issue #3). It is small and sits in the status bar, so R2's
+"much larger" test never applied. Apps that hide the status bar have real text there, so no screen
+region is skipped (no strip).
+
+**Decision**: R2's rule loses its size test: a passage of at most 2 characters with no similar-sized line
+near it (the same isolation test as R2) is picture-like unless its confidence is 1.0. The bar is the
+top level: Vision gives only 0.3, 0.5 or 1.0 (R1), so "high" can only mean 1.0, and 0.5 is where R1 saw
+a misread logo and real labels alike. Reading the owner's telemetry did not settle it: Analytics Engine
+holds no per-passage confidences (they stay in the on-phone copy, 007 data model), the iPhone was not
+reachable, and the pulled reports in `backlog/inbox/` carry only summary lines. A real isolated 1–2
+character word read at 0.3 or 0.5 (a lone button label) is now an outline the owner can tap.
+
+- Alternatives: a bar of 0.5 (keeps more lone labels, but R1 saw a logo at 0.5); a size or position
+  limit (owner dropped it).
+- Tuning: pull per-passage records from the phone (`tools/pull_telemetry.sh`) and count rejected
+  1–2 character passages by confidence and whether the owner tapped them (`accepted`); record the result here.
