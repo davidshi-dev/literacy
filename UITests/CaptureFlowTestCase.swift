@@ -261,7 +261,7 @@ struct CaptureFixture {
         "会议记录整理", "学习进度报告", "天气预报设置", "邮件分类规则", "照片整理相册", "音乐播放列表", "地图导航收藏"]
         .map { $0 + runMark })
     /// `count` distinct lines spaced two lines apart so none joins into a paragraph, on a tall image the way a
-    /// long list or page is.
+    /// long list or page is, starting below the status-bar strip (008-recognition-quality Story 1).
     static func list(_ name: String, count: Int) -> CaptureFixture {
         let first = Array("设置通知声音密码地图音乐相册日历邮件")
         let second = Array("说明记录管理计划统计")
@@ -270,8 +270,8 @@ struct CaptureFixture {
         }
         let columns = count > 40 ? 2 : 1
         let rows = (count + columns - 1) / columns
-        return CaptureFixture(name: name, lines: lines, firstY: 60, step: 90, fontSize: 30,
-                              size: CGSize(width: 1206, height: 60 + CGFloat(rows) * 90 + 60), columns: columns)
+        return CaptureFixture(name: name, lines: lines, firstY: 220, step: 90, fontSize: 30,
+                              size: CGSize(width: 1206, height: 220 + CGFloat(rows) * 90 + 60), columns: columns)
     }
     /// A second screen of fourteen passages no other has, for a test that needs a cold capture of its own.
     static let timingB = CaptureFixture(name: "timingB", lines: [

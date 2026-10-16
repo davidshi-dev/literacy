@@ -45,7 +45,7 @@ struct PhoneLocaleTests {
         let pair = LanguageSettingsStore(defaults: defaults).pair
         let language = SimplifiedChinese(dictionary: FakeDictionary(words: ["天气", "很", "好"]))
         #expect(pair.learning == language.id)
-        let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
+        let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.025))
         let image = TextImage.render([], size: CGSize(width: 200, height: 400))
         let store = try VocabularyStore.inMemory()
         let telemetry = TelemetryStore(folder: FileManager.default.temporaryDirectory

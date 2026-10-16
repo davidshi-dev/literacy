@@ -26,7 +26,7 @@ struct CaptureSessionTests {
                               collectionGate: gate)
     }
 
-    let weather = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
+    let weather = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.025))
     let good = Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.5, width: 0.1, height: 0.025))
 
     @Test func translatesPreparesAndCollectsEveryPassage() async throws {
@@ -530,7 +530,7 @@ struct CaptureSessionTests {
     }
 
     @Test func aBurstOfTranslationsRedrawsAtMostEvery100ms() async throws {
-        let passages = (0..<40).map { Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.02 * Double($0), width: 0.1, height: 0.01)) }
+        let passages = (0..<40).map { Passage(text: "好", boundingBox: CGRect(x: 0.1, y: 0.1 + 0.02 * Double($0), width: 0.1, height: 0.01)) }
         let capture = session(passages)
         let start = ContinuousClock.now
         await capture.run(mode: "overlay", startup: .zero)

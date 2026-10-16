@@ -56,7 +56,7 @@ translates it.
   text, character count, kept or rejected and reason, never the passage text.
 - Text in the status-bar strip at the top of a screenshot (clock, battery, banners such as "Back Tap
   detected") is ignored: not translated, collected or outlined. Real text in that strip is missed
-  (not built, #3, #4).
+  (built, #3, #4). The capture event records how many passages the strip dropped, never their text.
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
@@ -65,7 +65,8 @@ translates it.
   per screenshot; filtering adds under 50 ms to a capture; a pulled capture event shows every
   passage's confidence and decision.
 
-**Open:** built; the simulator and Mac checks are not written. The reference-set targets are
+**Open:** built, including the status-bar strip (unit tests only; its simulator flow is not written and the strip height is
+unmeasured on real screenshots); the other simulator and Mac checks are not written. The reference-set targets are
 unmeasured (no reference set yet).
 
 ### Story 2: Report a wrong word while reviewing (P1) · Partly met

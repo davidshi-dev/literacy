@@ -160,3 +160,15 @@ rejected line) makes the gap too large, so nothing is bridged.
 - Left or right edge only: centred text is not joined. Chinese paragraph indents (two characters) are
   larger than 1.0 h and split the first line from the rest; tune on the paragraph check before widening.
 - Tuning: Story 5 on the reference set and the paragraph check; record final values here.
+
+## R12 — The status-bar strip (#3, #4)
+
+The clock read as 日 ("Ri", #3) and the Back Tap banner (#4) were collected as text. The owner chose to ignore the strip, not to wait for the banner.
+
+- **Where.** `StatusBarStrip`, applied in `CapturePipeline.updates` straight after `recognizer.passages`, so the picture filter, re-read, translation, collection, outlines and card never see a dropped passage, and any recognizer (Vision, the fakes) is covered. The pipeline has the image, so its size is the only input. One pass over the passages: O(n), measured < 1 ms for 200.
+- **Height.** A fraction of the image height, 7%, not a point value: a `CGImage` carries pixels and no scale. iPhone 17 Pro (1206 x 2622 px, 402 x 874 pt) and Pro Max (1320 x 2868 px, 440 x 956 pt) both have a 62 pt bar, which is 7.1% and 6.5% of the height; earlier notch and Dynamic Island iPhones are 5-6%. Content starts below the bar, so the centre of the first line under it is past 7% of the height.
+- **Edge.** A passage is dropped when its centre is in the strip, which is where most of it lies. Tests cover both sides.
+- **Landscape.** iPhone landscape screenshots have no status bar, so a screenshot that is not taller than wide drops nothing. (iPad and its 24 pt bar are not supported.)
+- **Telemetry.** The recognize step's `done` is the passages kept and its `note` is `statusBar N` when N were dropped. No text is recorded. An all-strip screen has `done` 0, so it ends as no learnable text.
+- **Known limit.** The picture filter's median line height still includes no dropped line (they are removed after it ran inside the recognizer), so a clock can nudge it slightly; one line among a screen's lines moves a median little.
+- **Unmeasured.** The 7% is from device geometry, not a real screenshot set; check on the phone's screenshots (task in `tasks.md`).

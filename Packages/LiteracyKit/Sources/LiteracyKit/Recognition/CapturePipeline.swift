@@ -70,12 +70,15 @@ public struct CapturePipeline: Sendable {
                 let (check, warm) = startEngine(run, onStep: onStep)
                 defer { check.cancel(); warm.cancel() }
                 let passages: [Passage]
+                let dropped: Int
                 do {
-                    passages = try await recognizer.passages(in: image)
+                    (passages, dropped) = StatusBarStrip(imageSize: CGSize(width: image.width, height: image.height))
+                        .removing(from: try await recognizer.passages(in: image))
                 } catch {
                     return run.fail(.recognize, .recognize, error)
                 }
-                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
+                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count,
+                                     note: dropped > 0 ? "statusBar \(dropped)" : nil))
                 guard !passages.isEmpty else {
                     onFirstShown(run.elapsed)
                     onStep(TelemetryStep(.translate, .skipped))
