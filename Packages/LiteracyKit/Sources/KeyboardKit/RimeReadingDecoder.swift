@@ -18,7 +18,7 @@ public final class RimeReadingDecoder: ReadingDecoding, @unchecked Sendable {
     public func space() -> DecodedState { Self.decoded(engine.space()) }
     public func choose(_ index: Int) -> DecodedState { Self.decoded(engine.choose(index)) }
     public func reset() { engine.reset() }
-    public func clearLearnedChoices() { engine.clearLearnedChoices() }
+    public func clearLearnedChoices(emptyUserData: () -> Void) { engine.clearLearnedChoices(emptyUserData: emptyUserData) }
 
     private static func decoded(_ state: RimeDecoder.State) -> DecodedState {
         DecodedState(preedit: state.preedit, candidates: state.candidates.map(\.text), committed: state.committed)

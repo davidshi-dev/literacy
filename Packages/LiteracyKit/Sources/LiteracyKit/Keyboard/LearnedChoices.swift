@@ -39,12 +39,12 @@ public struct LearnedChoices: @unchecked Sendable {
     /// Forgets every learned choice. The keyboard is told through the stamp, and empties the folder again
     /// itself after stopping its engine, since a running engine may still hold files open.
     public func clear() {
-        Self.erase(directory)
+        erase()
         defaults.set(UUID().uuidString, forKey: Self.clearedKey)
     }
 
     /// Empties the folder, keeping the folder.
-    public static func erase(_ directory: URL) {
+    public func erase() {
         let items = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for item in items { try? FileManager.default.removeItem(at: item) }
     }

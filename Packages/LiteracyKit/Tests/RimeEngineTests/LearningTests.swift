@@ -61,7 +61,7 @@ extension RimeSuites {
         decoder.reset()
         #expect(learned(user).hasLearned)
 
-        decoder.clearLearnedChoices()
+        decoder.clearLearnedChoices(emptyUserData: learned(user).erase)
         #expect(decoder.type("ni").candidates.first?.text == usual)
         #expect(!learned(user).hasLearned)
         let left = try FileManager.default.contentsOfDirectory(atPath: user.path)
@@ -74,10 +74,39 @@ extension RimeSuites {
         do {
             let decoder = try RimeDecoder.bundled(userDataDir: user)
             _ = try choose(7, for: "ni", in: decoder)
-            decoder.clearLearnedChoices()
+            decoder.clearLearnedChoices(emptyUserData: learned(user).erase)
         }
         let again = try RimeDecoder.bundled(userDataDir: user)
         #expect(again.type("ni").candidates.first?.text == usual)
+    }
+
+    private struct Refused: Error {}
+
+    /// A restart that fails once is tried again, and the engine goes on working.
+    @Test func aFailedRestartIsTriedOnceMore() throws {
+        let user = try folder()
+        let decoder = try RimeDecoder.bundled(userDataDir: user)
+        let real = decoder.starter
+        var attempts = 0
+        decoder.starter = { api, shared, userDir in
+            attempts += 1
+            if attempts == 1 { throw Refused() }
+            return try real(api, shared, userDir)
+        }
+        decoder.clearLearnedChoices(emptyUserData: learned(user).erase)
+        #expect(attempts == 2)
+        #expect(decoder.isRunning)
+        #expect(decoder.type("ni").candidates.first != nil)
+    }
+
+    /// Two refusals leave no session, which is said (logged) and not retried forever.
+    @Test func aRestartThatKeepsFailingGivesUpAfterTwoTries() throws {
+        let decoder = try RimeDecoder.bundled(userDataDir: folder())
+        var attempts = 0
+        decoder.starter = { _, _, _ in attempts += 1; throw Refused() }
+        decoder.clearLearnedChoices(emptyUserData: {})
+        #expect(attempts == 2)
+        #expect(!decoder.isRunning)
     }
 
     /// Story 4: only the chosen text and its letters are kept, never the field's text.

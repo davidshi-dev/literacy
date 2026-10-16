@@ -74,7 +74,7 @@ enum KeyboardServices {
                 let learned = LearnedChoices.shared
                 if let engine {
                     if learned.clearedStamp != clearedStamp {
-                        engine.clearLearnedChoices()
+                        engine.clearLearnedChoices(emptyUserData: learned.erase)
                         clearedStamp = learned.clearedStamp
                     }
                     return engine

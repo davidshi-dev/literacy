@@ -37,7 +37,6 @@ let package = Package(
         .target(
             name: "RimeEngine",
             dependencies: [
-                "LiteracyKit",
                 .product(name: "Rime", package: "librime-xcframework"),
                 .product(name: "RimeStatic", package: "librime-xcframework"),
             ],

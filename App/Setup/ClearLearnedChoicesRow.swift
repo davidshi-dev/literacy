@@ -24,7 +24,13 @@ struct ClearLearnedChoicesRow: View {
         .confirmationDialog("Forget the words you chose on the keyboard?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Clear learned choices", role: .destructive) {
                 hasLearned = false
-                Task.detached { LearnedChoices.shared.clear() }
+                Task {
+                    // Read back from disk, so the row shows what is true once the folder is empty.
+                    hasLearned = await Task.detached { () -> Bool in
+                        LearnedChoices.shared.clear()
+                        return LearnedChoices.shared.hasLearned
+                    }.value
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

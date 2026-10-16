@@ -1,5 +1,5 @@
 import Foundation
-import LiteracyKit
+import os
 import Rime
 
 /// Pinyin in, hanzi candidates out, over one librime
@@ -28,6 +28,8 @@ public final class RimeDecoder: @unchecked Sendable {
     private let userDataDir: URL
     private let sharedDataDir: URL
     private let lock = NSLock()
+    /// Opens a session; replaceable so a test can fail it.
+    var starter: (UnsafeMutablePointer<RimeApi>, URL, URL) throws -> RimeSessionId = { try RimeDecoder.start($0, sharedDataDir: $1, userDataDir: $2) }
     /// Text of the composition already handed to the field. librime keeps a chosen prefix
     /// inside its composition until everything is chosen, so it is cut off here and on the final commit.
     private var handedOut = ""
@@ -99,17 +101,37 @@ public final class RimeDecoder: @unchecked Sendable {
         }
     }
 
-    /// Forgets every learned choice: the engine is stopped so it holds no file, the user-data folder is
-    /// emptied, and a new session starts over it. The composition is dropped.
-    public func clearLearnedChoices() {
+    /// Forgets every learned choice: the engine is stopped so it holds no file, `emptyUserData` empties the
+    /// user-data folder, and a new session starts over it, warmed up like the first one. The composition is
+    /// dropped. A start that fails is tried once more, then logged; keys do nothing without a session.
+    public func clearLearnedChoices(emptyUserData: () -> Void) {
         lock.withLock {
             _ = api.pointee.destroy_session(session)
             api.pointee.finalize()
-            LearnedChoices.erase(userDataDir)
+            emptyUserData()
             handedOut = ""
-            // The same folders opened a moment ago, so this only fails if the disk does; keys then do nothing.
-            session = (try? Self.start(api, sharedDataDir: sharedDataDir, userDataDir: userDataDir)) ?? 0
+            session = restart() ?? 0
+            if session != 0 { warmUp() }
         }
+    }
+
+    /// Whether the engine has a session to take keys.
+    var isRunning: Bool { lock.withLock { session != 0 } }
+
+    private func restart() -> RimeSessionId? {
+        for attempt in 1...2 {
+            do { return try starter(api, sharedDataDir, userDataDir) } catch {
+                Logger(subsystem: "com.davidshi.literacy", category: "keyboard")
+                    .error("pinyin engine restart failed (attempt \(attempt) of 2)")
+            }
+        }
+        return nil
+    }
+
+    /// The first key pages the tables in; a throwaway one here keeps that off the first real key.
+    private func warmUp() {
+        for scalar in "ni".unicodeScalars { _ = api.pointee.process_key(session, Int32(scalar.value), 0) }
+        api.pointee.clear_composition(session)
     }
 
     /// Drops the composition.
