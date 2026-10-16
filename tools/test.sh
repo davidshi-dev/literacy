@@ -177,19 +177,24 @@ forget_learned_choices() {
 }
 
 # No full screenshot or photo is stored: scans the app's data container, the app group's (which holds the store the
-# share extension writes to) and the share extension's own data container, when it has run. It fails when it finds no
-# stored image at all, so a scan of an empty store cannot pass.
+# share extension writes to) and every share extension data container, when it has run. It fails when it finds no
+# stored image at all, so a scan of an empty store cannot pass. scan_images SIMULATOR [extension-required]: with
+# the second argument it also fails when no extension container exists, since the class shared through the
+# extension and the images in that container would otherwise go unscanned.
 scan_images() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data) || { echo "the app's container was not found"; return 1; }
   groups=$(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true)
-  # simctl cannot resolve an extension's bundle id, so find its container by the identifier in its metadata.
+  # simctl cannot resolve an extension's bundle id, so find its containers by the identifier in their metadata.
   extension=""
   for meta in "$HOME/Library/Developer/CoreSimulator/Devices/$1/data/Containers/Data/PluginKitPlugin"/*/.com.apple.mobile_container_manager.metadata.plist; do
     [ -f "$meta" ] || continue
-    [ "$(/usr/libexec/PlistBuddy -c "Print :MCMMetadataIdentifier" "$meta" 2>/dev/null)" = "$BUNDLE.share" ] && extension=$(dirname "$meta")
+    [ "$(/usr/libexec/PlistBuddy -c "Print :MCMMetadataIdentifier" "$meta" 2>/dev/null)" = "$BUNDLE.share" ] && extension="$extension $(dirname "$meta")"
   done
-  [ -n "$extension" ] || echo "note: the share extension has no container on this simulator (it never ran)"
+  if [ -z "$extension" ]; then
+    if [ -n "${2:-}" ]; then echo "FAILED: the share extension has no container on this simulator, so what it stored was not scanned"; return 1; fi
+    echo "note: the share extension has no container on this simulator (it never ran)"
+  fi
   # shellcheck disable=SC2086
   tools/check_stored_images.py "$data" $groups $extension
 }
@@ -272,7 +277,7 @@ group() {
   esac
   case " $names " in *" ViewingFlowsUITests "*)
     case "$ONLY" in */*) ;; *)
-      scan_images "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
+      scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
       sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
     esac ;;
   esac

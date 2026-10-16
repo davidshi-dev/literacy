@@ -14,6 +14,13 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         executionTimeAllowance = 120
     }
 
+    /// How long a flow waits from the shutter to the translated view. Alone it takes 5 to 8 s (recognition, then
+    /// translation); with another simulator group running on this machine, which is the normal case, the same step
+    /// has taken over 20 s. The steps before it are cheap (about 10 s to the shutter, mostly the app idling), so the
+    /// bound is what moved: 45 s is about five times the unloaded time, and a hang still fails well inside the
+    /// test's 120 s allowance.
+    private static let photoToTranslated: TimeInterval = 45
+
     /// A sign unique to `name` in this run, so its words are new to the list.
     private func sign(_ name: String, _ words: [String]) -> CaptureFixture {
         .custom(name, words.map { $0 + CaptureFixture.runMark })
@@ -82,7 +89,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForPhotoButton(app, "Take photo"), "the button is a shutter once the camera is open")
         XCTAssertTrue(app.otherElements["cameraPreview"].waitForExistence(timeout: 5), "the camera preview is showing")
         app.buttons["photoButton"].tap()
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20), "the photo's text is translated over it")
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated), "the photo's text is translated over it")
         XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "its words are collected")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=1"), "one photo was taken")
         app.buttons["Close"].tap()                     // back to the camera
@@ -106,7 +113,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         app.buttons["photoButton"].tap()
         XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
         app.buttons["photoButton"].tap()
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated))
         app.buttons["Close"].tap()
         XCTAssertTrue(waitForPhotoButton(app, "Take photo"), "closing the translated view returns to the camera")
         XCTAssertTrue(app.otherElements["cameraPreview"].waitForExistence(timeout: 5))
@@ -126,7 +133,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
             app.buttons["photoButton"].tap()
             // Any passage carrying this run's numerals: Vision sometimes drops a character of a short line.
             let read = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", CaptureFixture.runMark))
-            XCTAssertTrue(read.firstMatch.waitForExistence(timeout: 20), "orientation \(orientation): the text is read upright")
+            XCTAssertTrue(read.firstMatch.waitForExistence(timeout: Self.photoToTranslated), "orientation \(orientation): the text is read upright")
             app.terminate()
         }
     }
@@ -150,7 +157,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.otherElements["focusSquare"].waitForExistence(timeout: 5), "a square marks the tapped point")
         let frame = preview.frame
         app.buttons["photoButton"].tap()
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated))
         let carried = cameraProbe(app)
         XCTAssertTrue(carried.hasPrefix("shots=1"), carried)
         XCTAssertTrue(carried.contains(String(format: "zoom=%.1f", zoom)), "the photo carries the zoom shown (\(carried))")
@@ -171,13 +178,13 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         for number in [3, 2, 1] {
             XCTAssertTrue(app.descendants(matching: .any)["Taking photo in \(number)"].waitForExistence(timeout: 6), "the countdown shows \(number)")
         }
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20), "cold: translated with no tap")
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated), "cold: translated with no tap")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=1"))
         let trigger = app.buttons["open-camera-intent"]
         // While the capture is showing.
         trigger.tap()
         XCTAssertTrue(app.otherElements["cameraPreview"].waitForExistence(timeout: 6), "from a showing capture: the camera opens")
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20), "and the photo is translated")
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated), "and the photo is translated")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=2"))
         // From inside the app on To Learn.
         app.buttons["Close"].tap()                         // to the camera
@@ -186,7 +193,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForPhotoButton(app, "Open camera"))
         trigger.tap()
         XCTAssertTrue(app.otherElements["cameraPreview"].waitForExistence(timeout: 6), "from To Learn: the camera opens")
-        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["EN: " + screen.lines[0]].waitForExistence(timeout: Self.photoToTranslated))
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=3"))
     }
 
@@ -216,7 +223,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
         app.buttons["photoButton"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
-            .waitForExistence(timeout: 20), "language-not-detected prompt")
+            .waitForExistence(timeout: Self.photoToTranslated), "language-not-detected prompt")
         app.buttons["Close"].tap()                          // to the camera
         XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
         app.buttons["Close"].tap()
@@ -261,7 +268,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
 
     /// Apple's accessibility audit over the camera, the "Camera is off" message and the translated view over a photo, at
     /// the size given (nil is the default). The passages over a photo are cut to their box on purpose (the full text is
-    /// one tap away), so clipped text is audited only on the camera screens.
+    /// one tap away), so clipped text is audited only on the camera screens and the message.
     private func auditViewing(textSize: String?) throws {
         let size = textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
         let path = try photo(of: sign("audit" + (textSize ?? "default"), ["地铁站出入口指示", "公共自行车租赁点"]))
@@ -279,10 +286,25 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         let off = launchCamera(path, extra: size + ["-uitest-camera-access", "denied"])
         off.buttons["photoButton"].tap()
         XCTAssertTrue(off.staticTexts["Camera is off"].waitForExistence(timeout: 10), "the camera says it is off")
-        // Not `.textClipped` here: at the largest size the audit reports "Text clipped" with no element for this system
-        // ContentUnavailableView although its screenshot shows the title, message and button fully wrapped and clear of the
-        // Close control (which the title did run under before the top padding); the same false positive as the word sheet's.
-        try off.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // Clipping is asserted with frames: the title is clear of the Close control and everything is on screen.
+        let screen = off.windows.firstMatch.frame
+        let close = off.buttons["Close"].frame
+        let title = off.staticTexts["Camera is off"].frame
+        XCTAssertGreaterThanOrEqual(title.minY, close.maxY, "the title sits below the Close control (\(title) against \(close))")
+        let message = off.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Allow literacy to use the camera'")).firstMatch
+        for (name, frame) in [("title", title), ("message", message.frame), ("Open Settings", off.buttons["Open Settings"].frame)] {
+            XCTAssertTrue(screen.contains(frame), "the \(name) is fully on screen (\(frame) in \(screen))")
+        }
+        // At the largest size the audit still reports "Text clipped" with no element for this system ContentUnavailableView,
+        // although the frames above are clear and on screen; the attachment "camera-is-off" (kept always) shows the title,
+        // message and button fully wrapped. The same false positive as the word sheet's, so only XXXL leaves it out.
+        let screenshot = XCTAttachment(screenshot: off.screenshot())
+        screenshot.name = "camera-is-off"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        var audited: XCUIAccessibilityAuditType = [.sufficientElementDescription, .hitRegion]
+        if textSize == nil { audited.insert(.textClipped) }
+        try off.performAccessibilityAudit(for: audited)
     }
 
     func test14_accessibilityAuditAtTheDefaultTextSize() throws {

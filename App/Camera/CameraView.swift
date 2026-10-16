@@ -1,6 +1,14 @@
 import AVFoundation
 import SwiftUI
 
+/// The Close control's geometry, shared with what must stay clear of it.
+private enum CloseControl {
+    static let size: CGFloat = 44
+    static let margin: CGFloat = 20
+    /// Where a view below the control may start: its bottom edge plus a small gap.
+    static let clearance = margin + size + 8
+}
+
 /// The camera screen: a live preview with a close control. The shutter is the bottom bar's photo button.
 struct CameraView: View {
     let model: CameraModel
@@ -24,9 +32,9 @@ struct CameraView: View {
                 .labelStyle(.iconOnly)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
+                .frame(width: CloseControl.size, height: CloseControl.size)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .padding(20)
+                .padding(CloseControl.margin)
         }
         .overlay {
             if let number = model.countdown {
@@ -58,7 +66,7 @@ struct CameraDeniedView: View {
         } actions: {
             Button("Open Settings", action: openSettings).buttonStyle(.borderedProminent)
         }
-        .padding(.top, 72)   // clear of the Close control (44 pt plus its 20 pt margin), which the title ran under at large text sizes
+        .padding(.top, CloseControl.clearance)   // the title ran under the Close control at large text sizes
         .preferredColorScheme(.dark)
     }
 }
