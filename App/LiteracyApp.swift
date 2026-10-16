@@ -54,6 +54,7 @@ extension LiteracyApp {
             .overlay(alignment: .topLeading) {
                 if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView() }
             }
+            .overlay(alignment: .bottomLeading) { OpenCameraIntentButton().padding(.leading, 2).padding(.bottom, 400) }
             #endif
     }
 }
@@ -64,6 +65,14 @@ extension LiteracyApp {
     func loadDebugCapture() {
         if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
             Task { _ = await TranslationBenchmark.runAndRecord(languages: services.languages) }
+        }
+        if UITestProfile.opensTheCameraThroughTheIntent {
+            // With the probes on it waits, so a flow is ready to watch the countdown.
+            let wait = ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument)
+            Task { @MainActor in
+                if wait { try? await Task.sleep(for: .seconds(4)) }
+                _ = try? await OpenCameraIntent().perform()
+            }
         }
         guard let paths = ProcessInfo.processInfo.environment["LITERACY_DEBUG_CAPTURE"] else { return }
         // Several paths joined with ":" open one after another, each when the one before is closed, so a flow can
@@ -108,7 +117,7 @@ struct RootView: View {
     let router: CaptureRouter
     @AppStorage("setupComplete") private var setupComplete = false
     @Environment(\.scenePhase) private var scenePhase
-    @State private var camera = CameraModel()
+    @State private var camera = CameraModel.standard
     @State private var practicing = false
     @State private var practiceRefresh = false
 

@@ -15,6 +15,8 @@ import SwiftUI
 ///   synthesizer was asked to say since launch. `speech-asked-at` is `ProcessInfo.systemUptime` of the latest request
 ///   `voice-lookups` (value `<n>`) how many times it was asked whether a voice is installed, and `speech-active`
 ///   (value `1` or `0`) whether it is speaking now.
+/// - `camera-photo` (value `shots=<n> zoom=<x.x> focus=<x,y|none>`): how many photos the stand-in camera
+///   (`-uitest-camera`) has taken and the zoom and focus point the last carried.
 /// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n> reports=<n> reportParts=<names>
 ///   feedbackImages=<n>`): what the stand-in server
 ///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
@@ -113,6 +115,12 @@ final class DeliveryProbe: @unchecked Sendable {
 struct StallMeterView: View {
     var meter = StallMeter.shared
 
+    private static var cameraValue: String {
+        let last = CameraRecorder.shots.last
+        let focus = last?.focus.map { String(format: "%.2f,%.2f", $0.x, $0.y) }
+        return "shots=\(CameraRecorder.shots.count) zoom=\(String(format: "%.1f", Double(last?.zoom ?? 0))) focus=\(focus ?? "none")"
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             TimelineView(.periodic(from: .now, by: 0.1)) { _ in
@@ -133,6 +141,11 @@ struct StallMeterView: View {
                     .accessibilityIdentifier("speech-active")
                     .accessibilityValue(SpeechRecorder.isSpeaking ? "1" : "0")
             }
+            TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("camera-photo")
+                    .accessibilityValue(Self.cameraValue)
+            }
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 Text("·").font(.system(size: 1))
                     .accessibilityIdentifier("delivery")
@@ -147,6 +160,21 @@ struct StallMeterView: View {
         .onAppear {
             meter.start()
             DeliveryProbe.shared.start()
+        }
+    }
+}
+#endif
+
+#if DEBUG
+/// `open-camera-intent` (`-uitest-intent open-camera`): runs the Open Camera intent's `perform` while the app is
+/// open. Bottom left, clear of the navigation bar that covers the top.
+struct OpenCameraIntentButton: View {
+    var body: some View {
+        if UITestProfile.opensTheCameraThroughTheIntent {
+            Button { Task { _ = try? await OpenCameraIntent().perform() } } label: {
+                Text("·").font(.system(size: 1)).frame(width: 40, height: 40).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("open-camera-intent")
         }
     }
 }

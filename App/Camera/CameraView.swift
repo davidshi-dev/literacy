@@ -88,6 +88,7 @@ private struct CameraPreview: View {
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .glassEffect(.regular, in: .capsule)
                     .padding(.bottom, 16)
+                    .accessibilityIdentifier("zoomLevel")
                     .transition(.opacity)
             }
         }
@@ -103,6 +104,7 @@ private struct FocusSquare: View {
         RoundedRectangle(cornerRadius: 6)
             .strokeBorder(.yellow, lineWidth: 1.5)
             .frame(width: 72, height: 72)
+            .accessibilityIdentifier("focusSquare")
             .scaleEffect(visible ? 1 : 1.25)
             .opacity(visible ? 1 : 0)
             .onAppear {
@@ -125,6 +127,10 @@ private struct PreviewRepresentable: UIViewRepresentable {
         view.onAspect = onAspect
         view.layer.session = session
         view.layer.videoGravity = .resizeAspectFill
+        view.isAccessibilityElement = true
+        view.accessibilityLabel = "Camera preview"
+        view.accessibilityHint = "Pinch to zoom, tap to focus"
+        view.accessibilityIdentifier = "cameraPreview"
         view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
         view.addGestureRecognizer(UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch)))
         return view

@@ -26,6 +26,12 @@ import os
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
 /// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
 ///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
+/// - `-uitest-camera <path>`: the in-app camera is a stand-in (`FixtureCamera`) that hands over the photo at `<path>`
+///   (a JPEG with any orientation tag, a PNG) instead of an `AVCaptureSession`; the preview is blank. Zoom, focus
+///   marks, the countdown and the shutter run as on a phone. `-uitest-camera-access denied` makes it report that the
+///   owner refused camera access.
+/// - `-uitest-intent open-camera`: the Open Camera intent's `perform` runs at launch, as the Shortcut does, and a
+///   one-point button `open-camera-intent` (with `-uitest-probes`) runs it again while the app is open.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -83,6 +89,18 @@ enum UITestProfile {
     static var capturesThroughTheIntent: Bool {
         UserDefaults.standard.string(forKey: "uitest-intent") == "translate-screen"
     }
+
+    static var opensTheCameraThroughTheIntent: Bool {
+        UserDefaults.standard.string(forKey: "uitest-intent") == "open-camera"
+    }
+
+    #if !SHARE_EXTENSION
+    @MainActor static var camera: (any CameraStandIn)? {
+        UserDefaults.standard.string(forKey: "uitest-camera").map {
+            FixtureCamera(path: $0, allowed: UserDefaults.standard.string(forKey: "uitest-camera-access") != "denied")
+        }
+    }
+    #endif
 
     /// True once: the first opening of the list fails, Retry succeeds.
     @MainActor static var storeFailsOnce: Bool {
@@ -178,6 +196,29 @@ struct FakeCatalog: TranslationCatalog {
         .installed
     }
 }
+
+#if !SHARE_EXTENSION
+/// Photos the stand-in camera has taken since launch, with the zoom and focus point each carried; flows read the
+/// last through `-uitest-probes` (`camera-photo`).
+@MainActor
+enum CameraRecorder {
+    static var shots: [(zoom: CGFloat, focus: CGPoint?)] = []
+}
+
+/// Delivers the same photo each time, as a camera pointed at one sign would, and records the zoom and focus it was
+/// taken with.
+@MainActor
+struct FixtureCamera: CameraStandIn {
+    let path: String
+    let allowed: Bool
+
+    func photo(zoom: CGFloat, focus: CGPoint?) -> Data? {
+        CameraRecorder.shots.append((zoom, focus))
+        return FileManager.default.contents(atPath: path)
+    }
+}
+
+#endif
 
 /// What speech was asked for and how often voices were looked up since launch; flows read it through
 /// `-uitest-probes` (`UITestProbes.swift`). One recorder serves every speech flow.
