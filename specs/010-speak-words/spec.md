@@ -1,9 +1,9 @@
 # Spec 010: Speak Words
 
-**Status**: Implemented · Partly met (2 of 3 stories met). Every speak control, the timing, stopping on
-leaving and on an interruption, and the voice lookups pass as unit tests or simulator checks. The no-voice
-notice is checked on the list and the practice card only, and the voice's pace has no check. The owner
-heard words, passages and sentences on the phone; the phone timing is unmeasured.
+**Status**: Implemented · Met (3 of 3 stories met). Every speak control, the timing, stopping on
+leaving and on an interruption, the voice lookups, the voice's normal pace and the no-voice notice on
+every screen with a speak control pass as unit tests or simulator checks. The owner heard words,
+passages and sentences on the phone; the phone timing is unmeasured.
 **Depends on**: screenshot capture (translated view, word sheet, To Learn list and detail) and
 language selection (the learning language).
 
@@ -46,7 +46,7 @@ under **Open**.
 
 **Open:** nothing is open in the simulator. How a call or alarm interrupts speech on the phone is unchecked.
 
-### Story 3: Speech follows the language and the phone (P2) · Partly met
+### Story 3: Speech follows the language and the phone (P2) · Met
 
 - Speech uses the voice of the learning language set in the app, at that voice's normal pace, whatever
   language the phone is set to.
@@ -60,9 +60,10 @@ under **Open**.
   - With no voice installed, 0 controls start speech and every screen with a speak control says why.
   - Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none.
 
-**Open:** the no-voice notice and disabled controls are checked on the list and the practice card, not on
-the word sheet or the word detail. The voice's normal pace has no check. That speech opens no connection
-is covered by the no-network source scan; working offline and in airplane mode is a phone note.
+**Open:** working offline and in airplane mode is a phone note. The word sheet with the no-voice notice passes the
+accessibility audit's description and hit-region checks at the largest text size; its text-clipped check flags the
+passage text although it draws fully wrapped, so that check is not run there. That speech opens no connection is covered
+by the no-network source scan.
 
 ## Edge Cases
 

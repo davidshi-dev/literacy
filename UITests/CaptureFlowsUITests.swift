@@ -248,8 +248,11 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     }
 
     /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
-    private func openWordSheet(_ screen: CaptureFixture, passage: String) throws -> XCUIApplication {
-        let app = launch(capture: try fixture(screen), extra: ["-uitest-probes"])
+    private func openWordSheet(_ screen: CaptureFixture, passage: String, voice: String = "present",
+                               seed: Bool = false) throws -> XCUIApplication {
+        // `seed` starts from a known list (one seeded word) instead of whatever earlier flows left.
+        let app = launch(capture: try fixture(screen), voice: voice,
+                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1", "-uitest-reseed", "YES"] : []))
         let button = app.buttons["EN: " + passage]
         XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
         button.tap()
@@ -339,6 +342,39 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(speechRequests(app, waitingFor: 2), ["zh-CN:" + first, "zh-CN:" + second], "then the second")
         XCTAssertEqual(secondSpeaker.label, "Stop speaking")
         XCTAssertEqual(firstSpeaker.label, "Speak", "the second replaced the first")
+    }
+
+    /// Story 3: with no voice installed, the word sheet and the word detail each have every speak control disabled and
+    /// exactly one notice saying why and where to install a voice.
+    func test22_noVoiceDisablesEverySpeakerOnTheWordSheetAndDetailWithOneNotice() throws {
+        executionTimeAllowance = 150
+        let passage = "蓝牙键盘连接说明"
+        let app = try openWordSheet(.custom("novoice", [passage]), passage: passage, voice: "absent", seed: true)
+        func expectOffWithOneNotice(_ screen: String) {
+            let controls = app.buttons.matching(NSPredicate(format: "label == 'Speak' OR label == 'Stop speaking'"))
+            XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 5), "\(screen) has speak controls")
+            XCTAssertTrue(controls.allElementsBoundByIndex.allSatisfy { !$0.isEnabled }, "\(screen): every speaker is disabled")
+            let notices = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'voice is installed'"))
+            XCTAssertTrue(notices.firstMatch.waitForExistence(timeout: 5), "\(screen) says why")
+            XCTAssertEqual(notices.count, 1, "\(screen): exactly one notice")
+            XCTAssertTrue(notices.firstMatch.label.contains("Spoken Content"), "\(screen) says where to install a voice")
+        }
+        expectOffWithOneNotice("the word sheet")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        try openDetail(app, of: "蓝牙")
+        expectOffWithOneNotice("the word detail")
+        app.terminate()
+        // The word sheet's notice at the largest text size.
+        let large = launch(capture: try fixture(.custom("novoice", [passage])), voice: "absent",
+                           extra: ["-uitest-probes", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let button = large.buttons["EN: " + passage]
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
+        button.tap()
+        XCTAssertTrue(large.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
+        // Not `.textClipped`: it flags the passage text although the screenshot shows it fully wrapped (see the report).
+        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     /// Story 3: under another phone language the word is still asked for in the learning language's voice.
