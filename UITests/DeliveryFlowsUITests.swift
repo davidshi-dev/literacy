@@ -139,5 +139,6 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         expectation(for: atLimit, evaluatedWith: counter)
         waitForExpectations(timeout: 10)
         XCTAssertEqual((field.value as? String)?.count, 2_000, "typing stopped at the limit")
+        XCTAssertTrue(app.staticTexts["descriptionCutNote"].waitForExistence(timeout: 5), "and a cue says the text was cut")
     }
 }

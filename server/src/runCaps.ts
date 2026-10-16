@@ -8,6 +8,7 @@
  *   retention  internal 1 cursor read + 1 listing + 1 cursor write + 6 issues x 3 (delete the
  *              images, read and rewrite the metadata once)                                      =  21
  *              external 6 issues x 2 (read the issue, comment on it)                            =  12
+ * (The pending window the retry reads is at most 5 listing pages, in id order.)
  * which is 44 external (6 under the limit) and 177 internal (823 under). `test/subrequests.test.ts` drives that
  * worst case and holds both totals; `POST /v1/telemetry` (100 entries, about 201 internal) is held there too.
  */

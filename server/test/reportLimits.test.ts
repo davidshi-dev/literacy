@@ -75,14 +75,21 @@ describe("POST /v1/reports limits", () => {
 describe("the largest valid report", () => {
   const links = { origin: "https://api.example.workers.dev", token: "a".repeat(32), original: true, translated: true };
 
-  /** Every bounded field at its limit, in the characters that grow most when escaped (@ doubles, | doubles). */
-  function largest(passages: unknown[]): Record<string, unknown> {
+  /**
+   * Every bounded field at its limit, in the characters that grow most when escaped (@ doubles, | doubles). `typed` is
+   * what the three typed fields hold: 2,000 @ (all Characters the phone allows, each doubled) by default, or with
+   * `worstCase` 6,000 plain UTF-16 units each, the ceiling intake allows when a Character is several units long
+   * (more than 2,000 @ doubled, so the larger of the two). That is for `issueBody` directly: intake would count 6,000
+   * Characters there.
+   */
+  function largest(passages: unknown[], worstCase = false): Record<string, unknown> {
     const at = (n: number) => "@".repeat(n);
     const items = (n: number, each: number) => Array.from({ length: n }, () => at(each));
+    const typed = worstCase ? "x".repeat(LIMITS.textUnits) : at(LIMITS.textChars);
     return bugReport({
       kind: "word",
-      description: at(LIMITS.textChars),
-      expected: at(LIMITS.textChars),
+      description: typed,
+      expected: typed,
       screen: "|".repeat(LIMITS.screen),
       appVersion: "|".repeat(LIMITS.appVersion),
       createdAt: "|".repeat(LIMITS.createdAt),
@@ -92,7 +99,7 @@ describe("the largest valid report", () => {
         word: at(LIMITS.word),
         passageText: at(LIMITS.passageText),
         correctedText: at(LIMITS.passageText),
-        note: at(LIMITS.textChars),
+        note: typed,
         split: items(LIMITS.splitItems, LIMITS.splitUnits / LIMITS.splitItems),
         correctedSplit: items(LIMITS.splitItems, LIMITS.splitUnits / LIMITS.splitItems),
       },
@@ -108,7 +115,7 @@ describe("the largest valid report", () => {
   it("makes an issue body under GitHub's 65,536 characters, with no passages, a few, or too many to show", () => {
     for (const count of [0, 5, 100, 20_000]) {
       const passages = Array.from({ length: count }, (_, i) => ({ text: `段落${i}`.repeat(10), translation: "t".repeat(60), words: [] }));
-      const body = issueBody(largest(passages) as never, links);
+      const body = issueBody(largest(passages, true) as never, links);
       expect(body.length).toBeLessThan(65_536);
     }
   });
@@ -118,7 +125,7 @@ describe("the largest valid report", () => {
     let shown = 0;
     for (let count = 1; count < 2000; count += 25) {
       const passages = Array.from({ length: count }, () => ({ text: "字".repeat(100), translation: "t".repeat(100) }));
-      const body = issueBody(largest(passages) as never, links);
+      const body = issueBody(largest(passages, true) as never, links);
       expect(body.length).toBeLessThan(65_536);
       if (body.includes("<details>")) shown = count;
     }

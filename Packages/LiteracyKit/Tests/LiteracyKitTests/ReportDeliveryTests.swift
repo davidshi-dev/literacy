@@ -72,6 +72,19 @@ struct ReportDeliveryTests {
         #expect(decoded.id == r.id && decoded.description == "crash")
     }
 
+    @Test func anOldLongReportIsCutOnlyInTheUpload() async throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: feedbackFolder, withIntermediateDirectories: true)
+        var long = FeedbackReport(kind: .bug, description: String(repeating: "c", count: 3_000), expected: nil,
+                                  screen: "x", appVersion: "1", telemetry: nil)
+        long.sent = false
+        try JSONEncoder.feedback.encode(long).write(to: feedbackFolder.appending(path: "\(long.id.uuidString).json"))
+        let item = try #require(await queue().pending().first)
+        let decoded = try JSONDecoder.feedback.decode(FeedbackReport.self, from: try #require(parts(item)["report"]))
+        #expect(decoded.description.count == 2_000)
+        #expect(try feedback.all().first?.description.count == 3_000)
+    }
+
     @Test func aReportWithoutImagesSendsOnlyItsJSON() async throws {
         defer { cleanUp() }
         try file("note", images: false)

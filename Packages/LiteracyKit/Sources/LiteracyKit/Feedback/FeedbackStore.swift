@@ -67,19 +67,27 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         sent = try c.decodeIfPresent(Bool.self, forKey: .sent)
             ?? legacy.decodeIfPresent(Bool.self, forKey: .pulled) ?? false
         failed = try c.decodeIfPresent(String.self, forKey: .failed)
-        applyLimits()
     }
 
-    /// Cuts the typed fields to `textLimit` Characters and the telemetry to its newest `telemetryLimit` lines
-    /// (it is stored newest first). Applied on every save and read, so an older, longer report is cut too.
-    mutating func applyLimits() {
-        description = String(description.prefix(Self.textLimit))
-        expected = expected.map { String($0.prefix(Self.textLimit)) }
-        telemetry = telemetry.map { Array($0.prefix(Self.telemetryLimit)) }
-        if var w = word, let note = w.note {
+    /// True when a typed field or the telemetry is over what the server takes. Only an older version could have stored
+    /// such a report; it is kept whole on the phone and cut when sent (or when the owner saves an edit).
+    public var isOverLimit: Bool {
+        description.count > Self.textLimit || (expected?.count ?? 0) > Self.textLimit
+            || (word?.note?.count ?? 0) > Self.textLimit || (telemetry?.count ?? 0) > Self.telemetryLimit
+    }
+
+    /// A copy with the typed fields cut to `textLimit` Characters and the telemetry to its newest `telemetryLimit`
+    /// lines (it is stored newest first). This is what is uploaded and what an edit saves.
+    public func limited() -> FeedbackReport {
+        var r = self
+        r.description = String(description.prefix(Self.textLimit))
+        r.expected = expected.map { String($0.prefix(Self.textLimit)) }
+        r.telemetry = telemetry.map { Array($0.prefix(Self.telemetryLimit)) }
+        if var w = r.word, let note = w.note {
             w.note = String(note.prefix(Self.textLimit))
-            word = w
+            r.word = w
         }
+        return r
     }
 }
 
@@ -110,7 +118,7 @@ public struct FeedbackStore: Sendable {
             try translatedView.write(to: translatedURL(report.id), options: .atomic)
             report.hasTranslatedView = true
         }
-        try write(report)
+        try write(report.limited())
     }
 
     /// `add`, encoding the images as PNG first on a detached task, so a caller on the main actor
@@ -123,7 +131,7 @@ public struct FeedbackStore: Sendable {
     public func update(_ report: FeedbackReport) throws {
         var report = report
         report.failed = nil
-        try write(report)
+        try write(report.limited())
     }
 
     public func delete(_ report: FeedbackReport) throws {
@@ -194,8 +202,6 @@ public struct FeedbackStore: Sendable {
     }
 
     private func write(_ report: FeedbackReport) throws {
-        var report = report
-        report.applyLimits()
         try JSONEncoder.feedback.encode(report).write(to: jsonURL(report.id), options: .atomic)
     }
 

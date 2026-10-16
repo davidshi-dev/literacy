@@ -79,13 +79,20 @@ struct FeedbackStoreTests {
         #expect(try store.all().first?.description.count == 2_000)
     }
 
-    @Test func anOldLongReportIsCutWhenRead() throws {
+    @Test func anOldLongReportIsKeptWholeUntilItIsSentOrEdited() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var long = report("x")
         long.description = String(repeating: "c", count: 3_000)   // as an older version could have saved it
         try JSONEncoder.feedback.encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
-        #expect(try store.all().first?.description.count == 2_000)
+        let read = try #require(try store.all().first)
+        #expect(read.description.count == 3_000)
+        #expect(read.isOverLimit)
+        try store.markFailed(read.id, reason: "r")   // a state change must not cut it
+        try store.retry(read.id)
+        #expect(try store.all().first?.description.count == 3_000)
+        #expect(read.limited().description.count == 2_000)
+        #expect(!read.limited().isOverLimit)
     }
 
     let passage = CapturedPassage(

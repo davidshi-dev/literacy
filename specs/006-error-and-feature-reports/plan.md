@@ -78,7 +78,7 @@ specific to reports.
   characters each, counted as the phone counts them (Swift `String.count`, extended grapheme clusters, here
   `Intl.Segmenter`; plus a ceiling of 6,000 UTF-16 units each, because one Character can be arbitrarily long),
   at most 20 telemetry lines of 300 units, and short ceilings on the screen, app version, dates and the word
-  fields. The phone cuts to the same numbers when it saves (`FeedbackReport.applyLimits`) and its form stops
+  fields. The phone cuts to the same numbers when it saves (`FeedbackReport.limited`; the stored text of an older report is kept whole and cut only in the upload) and its form stops
   typing at 2,000 with a counter from 1,800. Every field but the passages is therefore bounded, and the largest
   valid report's issue body is held under GitHub's 65,536 characters by `test/reportLimits.test.ts`; the
   passages are shown while the body fits 60,000 characters and linked after.
