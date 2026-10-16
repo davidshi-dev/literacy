@@ -55,6 +55,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | First run | forgets that setup completed (every other flow starts with setup done) | `-uitest-fresh-setup` | capture flows |
 | A picture-like outline, which a clean drawn screen never produces | `FirstPassageRejected`: the first recognized passage is rejected as picture-like | `-uitest-pictures first` | behaviour flows |
 | An engine that works, then errors | `FakeTranslator` fails once it has been asked for n passages | `-uitest-fail-after <n>` | behaviour flows |
+| A slow engine | `FakeTranslator` takes n ms per passage instead of 30 | `-uitest-translation-delay <n>` | behaviour flows |
 | The second read, which on a drawn screen rarely changes anything | `ChangingRereadRecognizer`: the first kept passage's text reversed | `-uitest-reread changes` | behaviour flows |
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |

@@ -6,6 +6,8 @@ import SwiftData
 actor StoreWorker {
     /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
     private(set) var fetches = 0
+    /// Saves of `setTranslations` so far; tests check a batch costs one.
+    private(set) var saves = 0
 
     /// How many jobs ran on the main thread; tests assert it stays 0. A `@ModelActor` runs each job on the thread
     /// that enqueued it, so a call made from the main actor would run there: `VocabularyStore` calls the worker
@@ -80,6 +82,18 @@ actor StoreWorker {
                                                    sort: sort, words: words)
         fetches += 1
         return try modelContext.fetch(descriptor).matching(query, in: language).map(EntryListItem.init)
+    }
+
+    /// See `VocabularyStore.setTranslationsInBackground`: the sightings in one query, then one save.
+    /// Returns the saved sightings' identifiers so the main context can update the ones it has loaded.
+    func setTranslations(_ translations: [UUID: String]) throws -> [PersistentIdentifier] {
+        noteThread()
+        let ids = Array(translations.keys)
+        let found = try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) }))
+        for occasion in found { occasion.translation = translations[occasion.id] }
+        saves += 1
+        try modelContext.save()
+        return found.map(\.persistentModelID)
     }
 
     /// See `VocabularyStore.removeOccasionInBackground`.

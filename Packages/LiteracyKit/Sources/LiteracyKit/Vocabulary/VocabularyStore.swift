@@ -171,14 +171,19 @@ public final class VocabularyStore {
         try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
     }
 
-    /// Records translations of stored occasions, in the native language of the
-    /// list they were collected into; unknown ids are ignored.
-    public func setTranslations(_ translations: [UUID: String]) throws {
+    /// Records translations of stored occasions, in the native language of the list they were collected into;
+    /// unknown ids are ignored. One fetch and one save for the whole batch, on the store worker off the main actor;
+    /// sightings the main context has loaded are updated to match, so an open detail shows them.
+    public func setTranslationsInBackground(_ translations: [UUID: String]) async throws {
         guard !translations.isEmpty else { return }
-        for (id, text) in translations {
-            try occasion(id)?.translation = text
+        let saved = try await offMain { try await $0.setTranslations(translations) }
+        // The main context does not see the worker's save: set the value on the sightings it has loaded (a detail
+        // that is open), by identifier, with no fetch.
+        for id in saved {
+            if let occasion: Occasion = context.registeredModel(for: id), let text = translations[occasion.id] {
+                occasion.translation = text
+            }
         }
-        try context.save()
     }
 
     /// Stored translations by passage text, for passages already collected into the list for

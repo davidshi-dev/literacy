@@ -65,6 +65,14 @@ class CaptureFlowTestCase: XCTestCase {
         return match.exists && match.isHittable ? match : nil
     }
 
+    /// Opens the detail of the list's row for `word` (the middle of the row, away from its speaker).
+    func openDetail(_ app: XCUIApplication, of word: String) throws {
+        let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+            .waitForExistence(timeout: 5), "the detail is showing")
+    }
+
     /// Waits (at most 1 s) until `element` has stopped moving.
     private func settle(_ element: XCUIElement) {
         var last = element.frame

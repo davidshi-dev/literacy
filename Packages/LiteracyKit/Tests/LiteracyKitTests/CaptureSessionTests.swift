@@ -165,6 +165,31 @@ struct CaptureSessionTests {
         #expect(capture.sentence(containing: "很好", in: paragraph.id)?.text == "天气很好。")
     }
 
+    @Test func aParagraphsSentenceTranslationsAreSavedInOneBatchOffMain() async throws {
+        let capture = session([paragraph])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(await store.worker.saves == 1)
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
+
+    @Test func moreThanTwentySentenceTranslationsAreSavedInTwoBatchesAndAllReadBack() async throws {
+        let long = Passage(text: "一二三四五六七八九十甲乙丙丁戊己庚辛壬癸子丑寅卯辰".map { "好\($0)！" }.joined(), boundingBox: paragraph.boundingBox)
+        let capture = session([long])
+
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(await store.worker.saves == 2)   // the batch cap of 20, then the final flush of 5
+        let sightings = try occasions(of: "好")
+        #expect(sightings.count == 25)
+        #expect(sightings.allSatisfy { $0.translation == "EN:" + $0.text })
+    }
+
     @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
         let capture = session([paragraph])
         await capture.run(mode: "overlay", startup: .zero)

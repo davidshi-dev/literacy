@@ -239,14 +239,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     // MARK: 010-speak-words
 
-    /// Opens the detail of the list's row for `word` (the middle of the row, away from its speaker).
-    private func openDetail(_ app: XCUIApplication, of word: String) throws {
-        let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
-            .waitForExistence(timeout: 5), "the detail is showing")
-    }
-
     /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
     private func openWordSheet(_ screen: CaptureFixture, passage: String, voice: String = "present",
                                seed: Bool = false) throws -> XCUIApplication {

@@ -56,8 +56,9 @@ struct CollectTests {
         let seen = try #require(try store.entry(for: "天气")?.occasions.first)
         #expect(seen.reading == "jīntiān tiānqì hěn hǎo")
         #expect(seen.translation == nil)
-        try store.setTranslations([occasion.id: "The weather is nice today", UUID(): "ignored"])
-        #expect(seen.translation == "The weather is nice today")
+        try await store.setTranslationsInBackground([occasion.id: "The weather is nice today", UUID(): "ignored"])
+        let stored = try await store.translations(forPassages: [seen.text], language: "zh-Hans", native: "en")
+        #expect(stored[seen.text] == "The weather is nice today")
     }
 
     @Test func existingWordGainsSightingAndKeepsFamiliarity() async throws {
@@ -168,7 +169,7 @@ struct StoredTranslationTests {
         let bare = Words.occasion([Words.today], text: "没有翻译")
         try await store.collect([english, bare])
         try await store.collect([french], language: Words.chinese, native: "fr")
-        try store.setTranslations([english.id: "nice weather", french.id: "beau"])
+        try await store.setTranslationsInBackground([english.id: "nice weather", french.id: "beau"])
         let found = try await store.translations(forPassages: ["今天天气很好", "明天", "没有翻译", "未知"],
                                            language: "zh-Hans", native: "en")
         #expect(found == ["今天天气很好": "nice weather"])
@@ -181,7 +182,7 @@ struct StoredTranslationTests {
         let corrected = Words.occasion([Words.weather], text: "今天天气很好")
         let direct = Words.occasion([Words.today], text: "今天很热", id: UUID())
         try await store.collect([corrected, direct])
-        try store.setTranslations([corrected.id: "nice weather", direct.id: "hot today"])
+        try await store.setTranslationsInBackground([corrected.id: "nice weather", direct.id: "hot today"])
         store.corrections.record(first: "今天天汽很好", corrected: "今天天气很好")
         store.corrections.record(first: "今天很热", corrected: "今天天气很好")
         let found = try await store.translations(forPassages: ["今天天汽很好", "今天很热", "未知"],
@@ -271,7 +272,7 @@ struct ReportFixTests {
     @Test func replacingTextDropsTheOldTranslation() async throws {
         let misread = Words.occasion([Words.coffee], text: "今天咖啡")
         try await store.collect([misread])
-        try store.setTranslations([misread.id: "today coffee"])
+        try await store.setTranslationsInBackground([misread.id: "today coffee"])
 
         try store.replaceText(occasion: misread.id, with: "今天天气", words: [Words.weather], reading: nil,
                               language: Words.chinese.id, native: "en")

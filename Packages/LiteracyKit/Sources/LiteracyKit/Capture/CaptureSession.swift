@@ -161,9 +161,13 @@ public final class CaptureSession {
     public func run(mode: String, startup: Duration) async {
         guard !started else { return }
         started = true
+        await runPipeline(mode: mode, startup: startup)
+        await recordTranslations()
+    }
+
+    private func runPipeline(mode: String, startup: Duration) async {
         let telemetry = telemetry
         telemetry.started(mode: mode, after: startup)
-        defer { recordTranslations() }
         defer {
             telemetry.pipelineFinished()
             refreshTimings()
@@ -208,9 +212,18 @@ public final class CaptureSession {
                 .flatMap { passage in (sentences[passage.id] ?? []).count > 1 ? sentences[passage.id] ?? [] : [] }
                 .map { Passage(id: $0.id, text: $0.text, boundingBox: .zero) }
             guard !wanted.isEmpty else { return }
-            for await (id, translation) in pipeline.translations(of: wanted) {
-                do { try store.setTranslations([id: translation]) } catch { telemetry.record(error, stage: "saveTranslations") }
+            // Saved in batches off the main actor: one fetch and one save per batch, not per sentence.
+            var batch: [UUID: String] = [:]
+            func save() async {
+                guard !batch.isEmpty else { return }
+                do { try await store.setTranslationsInBackground(batch) } catch { telemetry.record(error, stage: "saveTranslations") }
+                batch = [:]
             }
+            for await (id, translation) in pipeline.translations(of: wanted) {
+                batch[id] = translation
+                if batch.count >= Self.translationBatch { await save() }
+            }
+            await save()
         }
     }
 
@@ -223,10 +236,15 @@ public final class CaptureSession {
     /// downloaded, or as the retry of a translation that stopped or left some out.
     /// Recorded as another translate step of the same capture.
     public func retranslate() async {
+        guard case .ready = state else { return }
+        await translateMissing()
+        await recordTranslations()
+    }
+
+    private func translateMissing() async {
         guard case .ready(let passages, _) = state else { return }
         let telemetry = telemetry
         error = nil
-        defer { recordTranslations() }
         defer { refreshTimings() }
         translating = true
         defer {
@@ -284,7 +302,7 @@ public final class CaptureSession {
             if !Task.isCancelled && !(error is CancellationError) { failedAccepts.insert(id) }
             onUpdate?()
         }
-        recordTranslations()
+        await recordTranslations()
     }
 
     /// Translation stopped with `error`: what is on screen stays, with a banner; before
@@ -414,7 +432,7 @@ public final class CaptureSession {
             self.sentences[passage.id] = now
             tokens[passage.id] = now.flatMap(\.words)
             self.prepared[passage.id] = Prepared(cropJPEG: crop, reading: Collector.reading(of: passage.text, fresh, language: language))
-            recordTranslations()
+            await recordTranslations()
             onUpdate?()
         }
     }
@@ -541,7 +559,7 @@ public final class CaptureSession {
                 telemetry.collected(summary)
                 telemetry.add(TelemetryStep(.collect, .succeeded, at: telemetry.elapsed, took: telemetry.elapsed - saving,
                                             done: summary.words))
-                recordTranslations()
+                await recordTranslations()
             } catch {
                 collectError = "Couldn't add words: \(error.localizedDescription)"
                 telemetry.add(TelemetryStep(.collect, .failed, at: telemetry.elapsed, took: telemetry.elapsed - saving,
@@ -566,18 +584,21 @@ public final class CaptureSession {
 
     /// Saves the translation of every translated passage with its sighting. Called
     /// after collection and again when translation ends, whichever order they finish in.
-    private func recordTranslations() {
+    private func recordTranslations() async {
         guard summary != nil, case .ready(let passages, _) = state else { return }
         // A paragraph's translation belongs to no single sentence; its sightings get their own.
         let translations = Dictionary(uniqueKeysWithValues: passages.compactMap { passage in
             (sentences[passage.id]?.count ?? 1) == 1 ? passage.translation.map { (passage.id, $0) } : nil
         })
         do {
-            try store.setTranslations(translations)
+            try await store.setTranslationsInBackground(translations)
         } catch {
             telemetry.record(error, stage: "saveTranslations")
         }
     }
+
+    /// Sentence translations saved per store job.
+    private static let translationBatch = 20
 
     private static func format(_ d: Duration) -> String {
         let ms = d.milliseconds
