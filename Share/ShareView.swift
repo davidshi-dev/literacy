@@ -11,6 +11,8 @@ struct ShareView: View {
         return store
     })
     @State private var batch: ShareBatch?
+    /// Every shared item has been read (the first page is shown before that).
+    @State private var loaded = false
     @State private var page = 0
     @State private var current: (session: CaptureSession, shown: ContinuousClock.Instant)?
     @State private var noteVisible = true
@@ -21,7 +23,7 @@ struct ShareView: View {
         Group {
             if services.storeError != nil {
                 message("Open Literacy once, then share again.")
-            } else if let batch, batch.count == 0 {
+            } else if let batch, loaded, batch.count == 0 {
                 message(batch.declined.first ?? "Nothing here can be read.")
             } else if unreadable {
                 ContentUnavailableView("Couldn't read this image", systemImage: "photo.badge.exclamationmark")
@@ -40,9 +42,15 @@ struct ShareView: View {
         }
         .task {
             guard services.storeError == nil else { return }
-            let made = ShareIntake.make(await PayloadLoader.load(PayloadLoader.Providers(items)))
-            batch = made
-            show(0, of: made)
+            // The first page shows as soon as its item is read; the rest load behind it and the pager and note catch up.
+            let payloads = await PayloadLoader.load(PayloadLoader.Providers(items)) { loadedSoFar in
+                let made = ShareIntake.make(loadedSoFar)
+                let first = batch == nil || batch?.count == 0
+                batch = made
+                if first { show(0, of: made) }
+            }
+            batch = ShareIntake.make(payloads)
+            loaded = true
         }
     }
 

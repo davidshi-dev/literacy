@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Reads what the share sheet hands over into `SharedPayload`s, only as many pictures as are shown
 /// (`ShareIntake.pictureLimit`). Files are memory-mapped, not copied, so their bytes stay out of the
 /// extension's memory until a page is decoded. Nothing is copied into a container.
-/// Runs off the main actor, one item at a time.
+/// Runs off the main actor, one item at a time; an item that never answers is dropped as unsupported.
 enum PayloadLoader {
     /// The Safari preprocessing script's result key (`Share/PageText.js`).
     private static let propertyList = UTType.propertyList.identifier
@@ -16,10 +16,10 @@ enum PayloadLoader {
         init(_ items: [NSExtensionItem]) { list = items.flatMap { $0.attachments ?? [] } }
     }
 
-    static func load(_ shared: Providers) async -> [SharedPayload] {
-        let providers = shared.list
-        return await ShareIntake.load(count: providers.count) { index, picturesLeft in
-            await payload(for: providers[index], picturesLeft: picturesLeft)
+    /// Each item has `ShareIntake.itemTimeout` to answer; `progress` sees what is loaded after every item.
+    static func load(_ shared: Providers, progress: @MainActor @Sendable ([SharedPayload]) -> Void) async -> [SharedPayload] {
+        await ShareIntake.load(count: shared.list.count, progress: progress) { index, picturesLeft in
+            await payload(for: shared.list[index], picturesLeft: picturesLeft)
         }
     }
 

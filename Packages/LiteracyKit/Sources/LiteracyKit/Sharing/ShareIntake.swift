@@ -25,6 +25,7 @@ public struct ShareBatch: Sendable {
     }
 
     let pages: [Page]
+    let decoder: PageDecoder
     /// Images and PDF pages beyond the limit.
     public let skipped: Int
     /// Distinct messages for what was declined, in the order met.
@@ -42,11 +43,19 @@ public struct ShareBatch: Sendable {
     public func source(at index: Int) -> CaptureSource? {
         guard pages.indices.contains(index) else { return nil }
         switch pages[index] {
-        case .image(let data): return UprightImage.make(from: data).map(CaptureSource.image)
-        case .pdf(let document, let page): return document.image(at: page).map(CaptureSource.image)
+        case .image(let data): return decoder.image(data).map(CaptureSource.image)
+        case .pdf(let document, let page): return decoder.pdfPage(document, page).map(CaptureSource.image)
         case .text(let text): return .text(text)
         }
     }
+}
+
+/// How a page's source becomes a picture. The one place pages are decoded, so a test can count decodes.
+struct PageDecoder: Sendable {
+    var image: @Sendable (Data) -> CGImage?
+    var pdfPage: @Sendable (PDFPages, Int) -> CGImage?
+
+    static let live = PageDecoder(image: { UprightImage.make(from: $0) }, pdfPage: { $0.image(at: $1) })
 }
 
 public enum ShareIntake {
@@ -56,13 +65,22 @@ public enum ShareIntake {
     static let cantReadPDF = "Couldn't read that PDF."
     static let unsupported = "Only images, PDFs, text and web pages can be read."
 
+    /// How long one shared item may take to load. A local file or text answers at once; a provider that has not
+    /// answered in 10 s is stuck (or fetching an original from iCloud), and the share must not hang on it.
+    public static let itemTimeout: Duration = .seconds(10)
+
     /// Loads `count` shared items one at a time through `load`, which is told how many pictures are still wanted
     /// and returns `.skipped(n)` for a picture it did not read once that is 0. Only what is shown is read.
-    public static func load(count: Int, _ load: (_ index: Int, _ picturesLeft: Int) async -> SharedPayload) async -> [SharedPayload] {
+    /// An item that takes longer than `timeout` counts as `.unsupported` (its late answer is dropped).
+    /// `progress` gets everything loaded so far after each item, so the first page can be shown while the rest load.
+    public static func load(count: Int, timeout: Duration = itemTimeout,
+                            progress: @MainActor @Sendable ([SharedPayload]) -> Void = { _ in },
+                            _ load: @escaping @Sendable (_ index: Int, _ picturesLeft: Int) async -> SharedPayload) async -> [SharedPayload] {
         var payloads: [SharedPayload] = []
         var left = pictureLimit
         for index in 0..<count {
-            let payload = await load(index, left)
+            let wanted = left
+            let payload = await Deadline.run(within: timeout) { await load(index, wanted) } ?? .unsupported
             switch payload {
             case .image: left -= 1
             case .pdf(let data): left -= PDFPages(data: data)?.count ?? 0
@@ -70,11 +88,12 @@ public enum ShareIntake {
             }
             left = max(left, 0)
             payloads.append(payload)
+            await progress(payloads)
         }
         return payloads
     }
 
-    public static func make(_ payloads: [SharedPayload]) -> ShareBatch {
+    static func make(_ payloads: [SharedPayload], decoder: PageDecoder) -> ShareBatch {
         var pages: [ShareBatch.Page] = []
         var declined: [String] = []
         var pictures = 0
@@ -104,6 +123,8 @@ public enum ShareIntake {
             case .skipped(let count): skipped += count
             }
         }
-        return ShareBatch(pages: pages, skipped: skipped, declined: declined)
+        return ShareBatch(pages: pages, decoder: decoder, skipped: skipped, declined: declined)
     }
+
+    public static func make(_ payloads: [SharedPayload]) -> ShareBatch { make(payloads, decoder: .live) }
 }
