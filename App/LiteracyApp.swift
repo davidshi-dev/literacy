@@ -174,7 +174,7 @@ struct RootView: View {
         switch router.state {
         case .showing(let capture):
             TranslatedScreenView(session: capture.session, receivedAt: capture.receivedAt, mode: capture.mode,
-                                 services: services,
+                                 services: services, showsClose: !capture.fromCard,
                                  onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:

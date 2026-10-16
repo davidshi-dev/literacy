@@ -16,6 +16,9 @@ final class CaptureRouter {
         let receivedAt: ContinuousClock.Instant
         /// How it arrived, for telemetry: "overlay" (the Shortcut) or "camera".
         let mode: String
+        /// Opened from the card's "Open in literacy" (009-capture-card): the overlay has no close button, since the
+        /// system's back-to-app control or the app switcher returns to the source app.
+        var fromCard = false
     }
 
     enum State {
@@ -60,10 +63,10 @@ final class CaptureRouter {
     }
     @ObservationIgnored private var decoding: Task<Void, Never>?
 
-    /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
-    func show(_ session: CaptureSession) {
+    /// Shows a capture that is already running or done, from the card's "Open in literacy".
+    func showFromCard(_ session: CaptureSession) {
         listWords = nil
-        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
+        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay", fromCard: true))
     }
 
     /// Closes a capture's translated view: a photo returns to the camera for the next one.

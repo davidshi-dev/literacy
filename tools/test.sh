@@ -235,7 +235,7 @@ group() {
   # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
   # or a new one (a keyboard that is listed there often never appears).
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   log=build/ui-$tag.log
@@ -334,7 +334,7 @@ ui() {
     case "$WHAT" in
       keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
                 start group viewing pool "ViewingFlowsUITests"
                 wait $PIDS
@@ -342,7 +342,7 @@ ui() {
                 EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
       *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
                 start group capture pool "CaptureFlowsUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests DeliveryFlowsUITests"
+                start group behaviour pool "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"
                 start group viewing pool "ViewingFlowsUITests"
                 wait $PIDS

@@ -2,6 +2,7 @@
 
 Only open tasks remain; the card is built; the owner saw the card checks pass on the phone and they are Sim checks now, not automated yet.
 
+- [x] Story 1 (#11): the overlay opened from "Open in literacy" has no close button (`CaptureRouter.Capture.fromCard`, `TranslatedScreenView(showsClose:)`), VoiceOver escape closes it; `CaptureCardFlowsUITests` covers it and an overlay that keeps Close.
 - [ ] Run the capture flows with the overlay trigger selected (Story 4).
 - [x] Story 2: `CaptureCard.show` returns once recognition has finished and the first page's crops and readings are prepared (`canShow` no longer needs every passage's); later pages prepare in the background and redraw. Test the session's prepared-per-page order in `CaptureSessionTests`.
 - [ ] Story 5: spike on the simulator to find why 30+ passages came back blank on the phone (archived snippet size with the crops, passage count, redraw rate?) and record the largest size that renders in `research.md`; then set the page size and crop size from it, and make a page that would exceed the payload drop its crops instead of going blank.
