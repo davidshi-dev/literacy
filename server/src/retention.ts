@@ -1,24 +1,21 @@
 import type { Env } from "./index";
 import { GITHUB, githubHeaders } from "./issue";
-import { listReports, updateMetadata } from "./reportStore";
+import { scanReports, updateMetadata } from "./reportStore";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const IMAGE_DAYS = 30;
-const PAGES = 5;
 
-async function closedIssues(env: Env): Promise<Map<number, string> | null> {
-  const closed = new Map<number, string>();
-  for (let page = 1; page <= PAGES; page += 1) {
-    const response = await fetch(
-      `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=closed&per_page=100&page=${page}`,
-      { headers: githubHeaders(env) },
-    );
-    if (!response.ok) return null;
-    const issues = (await response.json()) as { number: number; closed_at?: string | null }[];
-    for (const issue of issues) if (issue.closed_at) closed.set(issue.number, issue.closed_at);
-    if (issues.length < 100) break;
-  }
-  return closed;
+const PAGES = 2;
+const PER_RUN = 20;
+const PASS_PAUSE_MS = 60 * 60 * 1000;
+
+/** The issue's close time (null while open or gone), or "error" when GitHub can't answer now. */
+async function closeTime(env: Env, number: number): Promise<string | null | "error"> {
+  const response = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues/${number}`, { headers: githubHeaders(env) });
+  if (response.status === 404 || response.status === 410) return null;
+  if (!response.ok) return "error";
+  const issue = (await response.json()) as { state?: string; closed_at?: string | null };
+  return issue.state === "closed" ? (issue.closed_at ?? null) : null;
 }
 
 /**
@@ -28,16 +25,19 @@ async function closedIssues(env: Env): Promise<Map<number, string> | null> {
  */
 export async function sweepRetention(env: Env, now: number): Promise<void> {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return;
-  const candidates = (await listReports(env)).filter(
-    (r) => r.meta.issue && r.meta.kind !== "word" && r.meta.imagesRemoved !== "true",
-  );
-  if (candidates.length === 0) return;
-  const closed = await closedIssues(env);
-  if (!closed) return;
+  const scan = await scanReports(env, "retention", {
+    now,
+    pages: PAGES,
+    max: PER_RUN,
+    pauseMs: PASS_PAUSE_MS,
+    take: (r) => Boolean(r.meta.issue) && r.meta.kind !== "word" && r.meta.imagesRemoved !== "true",
+  });
+  if (!scan) return;
 
-  for (const report of candidates) {
+  for (const report of scan.entries) {
     const number = Number(report.meta.issue);
-    const closedAt = closed.get(number);
+    const closedAt = await closeTime(env, number);
+    if (closedAt === "error") return; // look at this batch again next run
     if (!closedAt) {
       if (report.meta.closedAt) await updateMetadata(env, report.key, { closedAt: undefined });
       continue;
@@ -53,4 +53,5 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
       body: JSON.stringify({ body: "The report's images were removed 30 days after this issue was closed." }),
     });
   }
+  await scan.commit();
 }

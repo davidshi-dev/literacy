@@ -24,6 +24,61 @@ export async function listReports(env: Env): Promise<ReportEntry[]> {
   return found;
 }
 
+const SCAN_PAGE = 1000;
+
+interface ScanState {
+  after?: string;
+  resumeAt?: number;
+}
+
+export interface Scan {
+  entries: ReportEntry[];
+  /** Moves the cursor past `entries`; skip it to look at the same reports again next run. */
+  commit(): Promise<void>;
+}
+
+/**
+ * One bounded step of a walk over every stored report, carried across cron runs by a cursor kept in the bucket
+ * (`cursors/<name>.json`). A step lists at most `pages` pages of 1,000 objects and returns at most `max` reports
+ * that pass `take`, in key order. When the walk reaches the end of the bucket, `commit` starts the next walk
+ * after `pauseMs`; until then this returns null.
+ */
+export async function scanReports(
+  env: Env,
+  name: string,
+  options: { now: number; pages: number; max: number; pauseMs: number; take: (r: ReportEntry) => boolean },
+): Promise<Scan | null> {
+  const stateKey = `cursors/${name}.json`;
+  const saved = await env.BUCKET.get(stateKey);
+  const state: ScanState = saved ? (JSON.parse(await saved.text()) as ScanState) : {};
+  if (state.resumeAt && options.now < state.resumeAt) return null;
+
+  const entries: ReportEntry[] = [];
+  let last = state.after;
+  let finished = false;
+  for (let page = 0; page < options.pages && !finished; page += 1) {
+    const listing = await env.BUCKET.list({ prefix: "reports/", include: ["customMetadata"], startAfter: last, limit: SCAN_PAGE });
+    for (const object of listing.objects) {
+      const match = /^reports\/([^/]+)\/report\.json$/.exec(object.key);
+      const entry = match && { id: match[1], key: object.key, meta: object.customMetadata ?? {} };
+      if (entry && options.take(entry)) entries.push(entry);
+      last = object.key;
+      if (entries.length >= options.max) break;
+    }
+    if (entries.length >= options.max) break;
+    finished = !listing.truncated;
+  }
+
+  return {
+    entries,
+    async commit() {
+      const next: ScanState = finished ? { resumeAt: options.now + options.pauseMs } : { after: last };
+      if (finished && options.pauseMs === 0) await env.BUCKET.delete(stateKey);
+      else await env.BUCKET.put(stateKey, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+    },
+  };
+}
+
 /** Rewrites a report's metadata (R2 can't change it in place); a value of `undefined` removes the key. */
 export async function updateMetadata(env: Env, key: string, changes: Record<string, string | undefined>): Promise<void> {
   const object = await env.BUCKET.get(key);

@@ -74,6 +74,8 @@ LiteracyKit code test-first.
 - [x] [Story 3] Use `limits.ts` in `reports.ts` before storing; `DeliveryQueueTests`: a 429 keeps the report waiting and sends no more reports until the next UTC day.
 - [x] [Story 3] Failing tests in `server/test/cron.test.ts`, then `issue.ts`/`cron.ts`: a per-report GitHub refusal of the issue create (400, 413, 422 or 451, e.g. 422 body too long) records `issueError` in the report's metadata, logs one `report_rejected` line (id and status only) and is not retried; 404 and 410 (our own config) stay retryable. The phone still shows the report as sent: the owner finds rejected reports by that log line or the stored `issueError` metadata. So it no longer fills the 20-report retry batch (GitHub issue #22). Shortening an over-long body is not done (see the open question).
 
+- [x] [Story 3] (GitHub issue #17) Failing tests in `server/test/scan.test.ts`, then `reportStore.ts`/`cron.ts`/`retention.ts`: the retry and the retention sweep walk the whole bucket across cron runs with a cursor kept in R2 (`cursors/<name>.json`; at most 5 listing pages for the retry and 2 for the sweep, 20 reports and so at most about 45 GitHub calls a run); the sweep reads each candidate's issue by number instead of the newest 500 closed issues and pauses an hour after a full pass. Reports and issues beyond 10,000 objects or 500 closed issues are handled; what is kept and for how long is unchanged.
+
 *Clean-up*
 
 - [ ] ⚑ Owner, once: Worker secret `OWNER_KEY` = `openssl rand -hex 32`, kept in the password manager and exported as `LITERACY_OWNER_KEY` on the Mac. Add the step to `007-telemetry-logging/plan.md` "Server setup".

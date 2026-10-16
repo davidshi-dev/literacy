@@ -251,15 +251,4 @@ describe("image retention", () => {
     expect(await hasImages(env)).toContain("original.png");
     expect(gh.comments()).toHaveLength(0);
   });
-
-  it("runs the sweep once an hour, not every five minutes", async () => {
-    const { gh, env } = await filedAndOpened();
-    gh.close(100, new Date(T0).toISOString());
-    const before = gh.calls.length;
-    await cron(env, T0 + 1 * DAY + 10 * MINUTE); // minute 10: no sweep
-    expect(gh.calls.filter((c) => c.url.includes("state=closed"))).toHaveLength(0);
-    await cron(env, T0 + 1 * DAY + 60 * MINUTE);
-    expect(gh.calls.filter((c) => c.url.includes("state=closed")).length).toBeGreaterThan(0);
-    expect(gh.calls.length).toBeGreaterThan(before);
-  });
 });

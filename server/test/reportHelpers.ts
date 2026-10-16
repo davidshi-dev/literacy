@@ -67,6 +67,11 @@ export function fakeGitHub(options: { down?: boolean; existing?: { number: numbe
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
     calls.push({ method, url, body });
     if (status) return new Response("unavailable", { status });
+    const single = /\/issues\/(\d+)$/.exec(url);
+    if (method === "GET" && single) {
+      const issue = issues.find((i) => i.number === Number(single[1]));
+      return issue ? Response.json(issue) : new Response("not found", { status: 404 });
+    }
     if (method === "GET" && url.includes("/issues")) {
       const wanted = new URL(url).searchParams.get("state") ?? "open";
       return Response.json(issues.filter((i) => wanted === "all" || i.state === wanted));
