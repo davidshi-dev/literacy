@@ -124,6 +124,29 @@ describe("issue refused for good", () => {
     expect(gh.calls.length).toBe(before);
   });
 
+  it.each([404, 410])("keeps a %i retryable (our config, not the report)", async (code) => {
+    const gh = fakeGitHub();
+    gh.refuseCreate(code);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(await errorOf(env)).toBeUndefined();
+    gh.refuseCreate(0);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(await issueOf(env)).toBe("100");
+  });
+
+  it("logs a rejected report by id and status only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const gh = fakeGitHub();
+    gh.refuseCreate(422);
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "report_rejected", id: reportID(1), status: 422 }));
+    warn.mockRestore();
+  });
+
   it("does not let 20 refused reports block newer ones", async () => {
     const gh = fakeGitHub();
     gh.refuseCreate(422);

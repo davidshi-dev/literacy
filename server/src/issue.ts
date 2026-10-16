@@ -107,10 +107,13 @@ export function githubHeaders(env: Env): Record<string, string> {
   };
 }
 
+/** Statuses that mean GitHub refused this one report; any other 4xx is our configuration. */
+const REFUSALS = new Set([400, 413, 422, 451]);
+
 /**
  * Opens the report's issue, once. Safe to call again: it stops when the report already has an issue number, and it
  * first looks for an issue that already carries the report's marker (a first call whose number was never saved).
- * A transient GitHub failure leaves the report for the next cron run; a permanent refusal (4xx other than 429 and 408)
+ * A transient GitHub failure leaves the report for the next cron run; a per-report refusal (400, 413, 422, 451)
  * is recorded as `issueError` and not retried. Nothing here throws.
  */
 export type IssueOutcome = "opened" | "already" | "unauthorized" | "failed" | "rejected" | "unconfigured";
@@ -167,8 +170,10 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
     if (created.status === 401 || created.status === 403) return "unauthorized";
     if (!created.ok) {
       // GitHub refused this report itself (e.g. 422, body too long): retrying cannot help, so record it and stop.
-      if (created.status >= 400 && created.status < 500 && created.status !== 429 && created.status !== 408) {
+      // Other 4xx (404, 410) mean our own config is wrong, so they stay retryable.
+      if (REFUSALS.has(created.status)) {
         await updateMetadata(env, key, { issueError: String(created.status) });
+        console.warn(JSON.stringify({ event: "report_rejected", id, status: created.status }));
         return "rejected";
       }
       return "failed";

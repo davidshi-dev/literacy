@@ -2,7 +2,6 @@ import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { listReports } from "./reportStore";
 
-
 /** `GET /v1/word-reports?since=<ISO date>`: the ids and receipt dates of word reports, oldest first. */
 export async function listWordReports(request: Request, env: Env): Promise<Response> {
   const since = Date.parse(new URL(request.url).searchParams.get("since") ?? "") || 0;
