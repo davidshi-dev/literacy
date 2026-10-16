@@ -17,6 +17,14 @@ extension RimeSuites {
         #expect(state.candidates.prefix(3).map(\.text).contains("你好"))
     }
 
+    /// Issue #14: 到了 was never offered for dao le.
+    @Test(arguments: ["daole", "dao'le"])
+    func daoleOffersDaole(_ typed: String) throws {
+        let decoder = try decoder()
+        let state = decoder.type(typed)
+        #expect(state.candidates.prefix(3).map(\.text).contains("到了"))
+    }
+
     @Test func theCompositionShowsTheSyllables() throws {
         let decoder = try decoder()
         let state = decoder.type("nihao")

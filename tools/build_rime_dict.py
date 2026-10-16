@@ -136,6 +136,11 @@ def entries():
             continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)
+        # CC-CEDICT reads some X了 only as "X liao" (到了 is dào liǎo), but typed it is the aspect particle:
+        # offer the "le" reading too (issue #14).
+        if len(text) > 1 and text.endswith("了") and syllables[-1] == "liao":
+            particle = (text, " ".join(syllables[:-1] + ["le"]))
+            best[particle] = max(best.get(particle, 0), frequency, 1000)
     return [(text, syl, max(weight, 1)) for (text, syl), weight in sorted(best.items())]
 
 
