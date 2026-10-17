@@ -52,7 +52,7 @@ translates it.
 - A single-character passage that is isolated from other text, whatever its size or position, is
   rejected unless its confidence is high (a misread clock, battery or icon glyph); two-character
   passages keep the rule above. The confidence
-  bar comes from the owner's capture telemetry and is recorded in `research.md` (not built, #3).
+  bar is recorded in `research.md` (R13).
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
@@ -66,8 +66,9 @@ translates it.
   per screenshot; filtering adds under 50 ms to a capture; a pulled capture event shows every
   passage's confidence and decision.
 
-**Open:** built; the simulator and Mac checks are not written. The reference-set targets are
-unmeasured (no reference set yet).
+**Open:** built, including the isolated short passage rule (#3). Its confidence bar (1.0) is chosen
+from Vision's three levels, not yet from the owner's per-passage telemetry (R13). The simulator and
+Mac checks are not written. The reference-set targets are unmeasured (no reference set yet).
 
 ### Story 2: Report a wrong word while reviewing (P1) · Partly met
 
