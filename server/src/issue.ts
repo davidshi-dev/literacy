@@ -2,6 +2,7 @@ import type { Env } from "./index";
 import { pendingKey, updateMetadata } from "./reportStore";
 
 export const GITHUB = "https://api.github.com";
+/** The passages are linked, not shown, past this many characters; GitHub refuses a body over 65,536. */
 const BODY_LIMIT = 60_000;
 
 export interface StoredReport {
@@ -57,10 +58,13 @@ export function issueTitle(report: StoredReport): string {
   return clip(`${report.kind === "bug" ? "Bug" : "Feature"}: ${plain(report.description)}`, 80);
 }
 
-export function issueBody(
-  report: StoredReport,
-  links: { origin: string; token: string; original: boolean; translated: boolean },
-): string {
+type Links = { origin: string; token: string; original: boolean; translated: boolean };
+
+/**
+ * The issue body. Intake (`reportLimits.ts`) bounds every field but the passages, so the rest of the body stays far
+ * under GitHub's limit; the passages are shown in a collapsed table while the body fits BODY_LIMIT and linked after.
+ */
+export function issueBody(report: StoredReport, links: Links): string {
   const base = `${links.origin}/v1/files/${report.id}/${links.token}`;
   const out: string[] = [plain(report.description)];
   if (report.expected) out.push(`**Expected:** ${plain(report.expected)}`);

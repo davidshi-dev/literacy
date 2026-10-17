@@ -2,6 +2,7 @@ import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { openIssue } from "./issue";
 import { REPORT_DAILY_CAP, takeDaily } from "./limits";
+import { reportProblem } from "./reportLimits";
 import { markPending } from "./reportStore";
 
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
@@ -44,7 +45,8 @@ export async function handleReport(
   const id = typeof report.id === "string" ? report.id.toLowerCase() : "";
   if (!UUID.test(id)) return errorResponse(400, "report id is not a UUID");
   if (typeof report.kind !== "string" || !KINDS.includes(report.kind)) return errorResponse(400, "unknown report kind");
-  if (typeof report.description !== "string") return errorResponse(400, "report has no description");
+  const problem = reportProblem(report);
+  if (problem) return errorResponse(problem.status, problem.reason);
 
   const images: [string, Uint8Array][] = [];
   let total = reportText.length;

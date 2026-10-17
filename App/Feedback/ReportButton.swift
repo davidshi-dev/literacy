@@ -71,11 +71,11 @@ struct ReportView: View {
                 }
                 .pickerStyle(.segmented)
                 Section(kind == .bug ? "What happened?" : "What would you like?") {
-                    TextField("Describe it", text: $description, axis: .vertical).lineLimit(3...8)
+                    LimitedTextField(title: "Describe it", text: $description, lines: 3...8, idPrefix: "description")
                 }
                 if kind == .bug {
                     Section("What did you expect?") {
-                        TextField("Optional", text: $expected, axis: .vertical).lineLimit(2...6)
+                        LimitedTextField(title: "Optional", text: $expected, lines: 2...6, idPrefix: "expected")
                     }
                 }
                 if let content = draft.content {
@@ -98,7 +98,7 @@ struct ReportView: View {
                 }
                 if let error { Text(error).foregroundStyle(.red) }
             }
-            .task { telemetry = await TelemetryWriter.app.recent(10) }
+            .task { telemetry = await TelemetryWriter.app.recent(FeedbackReport.telemetryLimit) }
             .navigationTitle("Report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -114,7 +114,7 @@ struct ReportView: View {
     private func save() async {
         saving = true
         defer { saving = false }
-        let telemetry = if let telemetry { telemetry } else { await TelemetryWriter.app.recent(10) }
+        let telemetry = if let telemetry { telemetry } else { await TelemetryWriter.app.recent(FeedbackReport.telemetryLimit) }
         var report = FeedbackReport(kind: kind, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
                                     expected: kind == .bug && !expected.isEmpty ? expected : nil,
                                     screen: draft.screen, appVersion: AppVersion.current, telemetry: telemetry)

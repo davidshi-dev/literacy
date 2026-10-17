@@ -71,7 +71,7 @@ struct WordReportView: View {
                     EmptyView()
                 }
                 Section(mistake == .meaning ? "What's wrong with it?" : "Note") {
-                    TextField("Optional", text: $note, axis: .vertical).lineLimit(1...4)
+                    LimitedTextField(title: "Optional", text: $note, lines: 1...4, idPrefix: "note")
                 }
                 if let image = draft.image?.uiImage {
                     Section {

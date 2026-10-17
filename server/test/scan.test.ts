@@ -115,7 +115,7 @@ describe("scans past the old limits", () => {
     const { env } = testEnv({ ...github, BUCKET: bucket });
     const remaining = () => ids.filter((id) => store.has(`reports/${id}/original.png`)).length;
     let runs = 0;
-    for (; runs < 100 && remaining() > 0; runs += 1) {
+    for (; runs < 1000 && remaining() > 0; runs += 1) { // one issue a run
       const before = gh.calls.length;
       await cron(env, T0 + 40 * DAY + runs * 5 * MINUTE);
       expect(gh.calls.length - before).toBeLessThanOrEqual(RUN_GITHUB_CALLS);
@@ -292,7 +292,7 @@ describe("failing issues in the retention sweep", () => {
 
   for (const stuck of [1, 2, 3]) {
     it(`skips ${stuck} stuck issue(s) in one batch after three runs and moves on`, async () => {
-      const { warn, store, stuckIDs, fine } = await sweep(stuck, 3);
+      const { warn, store, stuckIDs, fine } = await sweep(stuck, 3 * stuck + 2); // one issue a run, three runs on each stuck one
       expect(store.has(`reports/${fine}/original.png`)).toBe(false);
       const walked = JSON.parse(store.get("cursors/retention.json")!.body);
       expect(walked.resumeAt).toBeDefined(); // the batch was committed: the walk reached its end

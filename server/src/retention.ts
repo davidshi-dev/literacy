@@ -56,11 +56,13 @@ export async function sweepRetention(env: Env, now: number): Promise<void> {
       if (report.meta.closedAt) await updateMetadata(env, report.key, { closedAt: undefined });
       continue;
     }
-    if (report.meta.closedAt !== closedAt) await updateMetadata(env, report.key, { closedAt });
-    if (now - Date.parse(closedAt) < IMAGE_DAYS * DAY_MS) continue;
-
-    await env.BUCKET.delete([`reports/${report.id}/original.png`, `reports/${report.id}/translated.png`]);
-    await updateMetadata(env, report.key, { imagesRemoved: "true", closedAt });
+    const due = now - Date.parse(closedAt) >= IMAGE_DAYS * DAY_MS;
+    if (due) await env.BUCKET.delete([`reports/${report.id}/original.png`, `reports/${report.id}/translated.png`]);
+    // One rewrite of the metadata for both the close time and the removal.
+    if (due || report.meta.closedAt !== closedAt) {
+      await updateMetadata(env, report.key, due ? { closedAt, imagesRemoved: "true" } : { closedAt });
+    }
+    if (!due) continue;
     await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues/${number}/comments`, {
       method: "POST",
       headers: githubHeaders(env),

@@ -101,14 +101,14 @@ private struct ReportDetailView: View {
                 }
                 .pickerStyle(.segmented)
                 Section("Description") {
-                    TextField("Describe it", text: $report.description, axis: .vertical)
+                    LimitedTextField(title: "Describe it", text: $report.description, lines: 1...8, idPrefix: "description")
                 }
             }
             if report.kind == .bug {
                 Section("Expected") {
-                    TextField("Optional", text: Binding(get: { report.expected ?? "" },
-                                                        set: { report.expected = $0.isEmpty ? nil : $0 }),
-                              axis: .vertical)
+                    LimitedTextField(title: "Optional", text: Binding(get: { report.expected ?? "" },
+                                                                      set: { report.expected = $0.isEmpty ? nil : $0 }),
+                                     lines: 1...6, idPrefix: "expected")
                 }
             }
             if let data = FeedbackStore.app.translatedView(for: report), let image = UIImage(data: data) {
