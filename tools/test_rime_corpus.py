@@ -51,12 +51,19 @@ class FitTests(unittest.TestCase):
         self.assertTrue(scored)
         self.assertEqual(scored & exact, set())
 
-    def test_no_training_sentence_contains_a_test_phrase_or_is_a_test_sentence_or_word(self):
-        exact, phrases = rime_corpus.held_out()
+    def test_no_training_run_contains_a_test_phrase_or_equals_a_test_sentence_or_word(self):
+        # Read the three files here, not through held_out(), so dropping any of them from it fails this test.
+        def column(name):
+            lines = (rime_corpus.FIXTURES / f"{name}.tsv").read_text().splitlines()
+            return {line.split("\t")[1].strip() for line in lines}
+        phrases, words, sentences = column("phrases"), column("words"), column("sentences")
         self.assertGreater(len(phrases), 50)
+        self.assertGreater(len(words), 50)
+        self.assertGreater(len(sentences), 50)
         for runs in rime_corpus.sentence_runs():
             for run in runs:
-                self.assertNotIn(run, exact)
+                self.assertNotIn(run, words)
+                self.assertNotIn(run, sentences)
                 self.assertFalse(any(p in run for p in phrases), run)
 
     def test_a_fit_sentence_is_typed_as_pinyin_letters(self):

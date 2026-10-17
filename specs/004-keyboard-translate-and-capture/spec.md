@@ -94,11 +94,11 @@ under **Open**.
 - Met by simulator flow: choosing the start of the input keeps the rest, space and return, hold/
   insert/cancel, the list and its arrow, long-press meanings.
 - Built; checks not written: the symbols page, ambiguous splits and fuzzy pinyin, bare space and
-  delete, Chinese punctuation, the bar's snapshots in light and dark, the held-out sentence set.
-- Measured red: conversational phrases are top 3 at 86% against the 90% target (the sweep of
+  delete, Chinese punctuation, the bar's snapshots in light and dark.
+- Measured red: conversational phrases are top 3 at 84% against the 90% target (the sweep of
   settings is done; what is left is the composer or a larger corpus).
-- Unmeasured: typing time against the system keyboard, candidate latency, the held-out accuracy
-  sets; the phone's number for airplane mode is a phone note.
+- Unmeasured: typing time against the system keyboard, candidate latency, the accuracy
+  sets (the held-out set is written); the phone's number for airplane mode is a phone note.
 
 ### Story 2: Typing feels like the system keyboard (P1) · Partly met
 

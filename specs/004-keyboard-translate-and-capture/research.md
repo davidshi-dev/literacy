@@ -191,19 +191,17 @@ still missed, as on main).
 The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
 覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
 
-**R27 The quality test sets are held out of training.** 34 of the 100 phrases in `phrases.tsv` occurred inside Tatoeba
-sentences the grammar model counted, so the phrase numbers partly measured memory. `tools/rime_corpus.py` (the one
+**R27 The quality test sets are held out of training.** 53 of the 100 phrases in `phrases.tsv` occurred inside a kept run of Tatoeba
+sentences on main, so the grammar model counted them, so the phrase numbers partly measured memory. `tools/rime_corpus.py` (the one
 reader of the corpus, shared by the grammar build and the dictionary build and its scale fit) now also drops every
-sentence that contains a `phrases.tsv` phrase and every sentence that is a `words.tsv` word (89,190 sentences became
-87,842). Words are held out only as whole sentences, as `sentences.tsv` is: a word test types one dictionary word, and
-the grammar counts runs of 2 to 4 characters, so a sentence that merely contains 朋友 does not hold the answer, while
-dropping all of them would cut the corpus for ordinary words. `tools/test_rime_corpus.py` checks that no training run
-contains a test phrase or equals a test sentence or word. Both models were rebuilt, which refits the scale: 300
+sentence that contains a `phrases.tsv` phrase and every sentence that has a punctuation-separated run equal to a `words.tsv` word (239 sentences; main already kept 88,955
+sentences, which became 87,842). A sentence that merely contains 朋友 inside a longer run stays: a word test types one
+dictionary word, and dropping every sentence that contains one would cut the corpus for ordinary words. `tools/test_rime_corpus.py` reads the three test files itself and checks that no training run
+contains a test phrase or equals a test sentence or word (each of the three removed from the hold-out fails it). Both models were rebuilt, which refits the scale: 300
 became 1000 (first-place fit sentences of 600: 236, 240, 245, 247, 250, 257, 259, 257, 256 for 1 to 10000).
 Quality sets, R26 build -> this build: sentences top 3 91% -> 91%, words top 5 99% -> 99%, phrases first 76% -> 74%,
 top 3 86% -> 84% (target 90%, still missed). The drop is the honest number; nothing was tuned to win it back.
 Why `heshui` -> 喝水 and `wokele` -> 我渴了 still fail: CC-CEDICT has no 喝水 or 渴了 (only 喝 and 渴), so `heshui` is
 covered whole by 河水, 贺岁 and 合水, and by R26's reading of librime no sentence is composed then; `wokele` is
-composed, but 可 outweighs 渴 in the dictionary and the corpus now has few 渴了 sentences left (most contain the
-held-out 我渴了). A general fix would be to add corpus-attested words the dictionary lacks; not done, since it moves
+composed, but 可 outweighs 渴 in the dictionary and 7 of the 9 渴了 sentences remain. A general fix would be to add corpus-attested words the dictionary lacks; not done, since it moves
 the data toward the test sentences and was not asked for.
