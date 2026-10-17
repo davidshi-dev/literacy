@@ -1,21 +1,57 @@
 """The sentence corpus behind the keyboard's pinyin typing (Tatoeba Mandarin, CC BY 2.0 FR).
 
-Read by build_rime_grammar.py (n-gram counts). Sentences that are test sentences (the sentence test set) are left out so the tests measure the
-model, not memory.
+Read by build_rime_grammar.py (n-gram counts) and build_rime_dict.py (the weight fit). Sentences that are test
+sentences (the sentence test set) are left out so the tests measure the model, not memory.
 
-    curl -L https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2 | bunzip2 > tools/.cache/corpora/cmn.tsv
+The corpus is downloaded on first use into the gitignored cache, with a time limit, by fetch(). That is the one place
+that downloads it: the builds call it through sentence_runs(), and tools/test.sh runs
+`python3 tools/rime_corpus.py` before the unit tests. LITERACY_CORPUS_URL overrides the address (a test of the
+offline case points it somewhere unreachable).
 """
+import os
 import re
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
 DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.sqlite"
 CORPUS = ROOT / "tools" / ".cache" / "corpora" / "cmn.tsv"
+URL = "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2"
+DOWNLOAD_SECONDS = 120
 HELD_OUT = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures" / "sentences.tsv"
 
 HAN_RUN = re.compile(r"[一-鿿]+")
+
+
+class CorpusUnavailable(Exception):
+    pass
+
+
+def fetch():
+    """Makes sure CORPUS exists, downloading it (at most DOWNLOAD_SECONDS) when it does not.
+    Raises CorpusUnavailable with the reason when it cannot."""
+    if CORPUS.exists():
+        return
+    url = os.environ.get("LITERACY_CORPUS_URL", URL)
+    CORPUS.parent.mkdir(parents=True, exist_ok=True)
+    partial = CORPUS.with_name(CORPUS.name + ".part")
+    try:
+        curl = subprocess.run(["curl", "-fsSL", "--max-time", str(DOWNLOAD_SECONDS), url], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS + 10)
+        if curl.returncode != 0:
+            raise CorpusUnavailable(f"download from {url} failed: {curl.stderr.decode().strip() or curl.returncode}")
+        unpacked = subprocess.run(["bunzip2"], input=curl.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        if unpacked.returncode != 0 or not unpacked.stdout:
+            raise CorpusUnavailable(f"{url} did not give a bzip2 file: {unpacked.stderr.decode().strip()}")
+        partial.write_bytes(unpacked.stdout)
+        partial.replace(CORPUS)
+    except subprocess.TimeoutExpired:
+        raise CorpusUnavailable(f"download from {url} timed out") from None
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def simplifier():
@@ -37,6 +73,7 @@ FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
 
 def sentence_runs():
     """One list of simplified Han runs per corpus sentence, test sentences left out."""
+    fetch()
     to_simplified = simplifier()
     skip = held_out()
     out = []
@@ -55,3 +92,12 @@ def fit_split(sentences):
     fit = sentences[::FIT_EVERY]
     rest = [s for i, s in enumerate(sentences) if i % FIT_EVERY]
     return rest, fit
+
+
+if __name__ == "__main__":
+    try:
+        fetch()
+    except CorpusUnavailable as reason:
+        print(f"corpus unavailable: {reason}", file=sys.stderr)
+        sys.exit(1)
+    print(f"corpus ready: {CORPUS}")

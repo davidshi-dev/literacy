@@ -36,6 +36,8 @@ class WeightOrderTests(unittest.TestCase):
                 self.assertLess(weight, weakest_real[code], f"{text} {code}")
 
 
+@unittest.skipUnless(rime_corpus.CORPUS.exists(),
+                     f"{rime_corpus.CORPUS.relative_to(rime_corpus.ROOT)} is missing and tools/test.sh could not download it (offline?)")
 class FitTests(unittest.TestCase):
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()

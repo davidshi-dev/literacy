@@ -41,7 +41,7 @@ def count(minimum, sentences):
 
 def build(counts, path):
     if not DARTS.exists():
-        subprocess.run(["curl", "-sL", "-o", str(DARTS), DARTS_URL], check=True)
+        subprocess.run(["curl", "-sfL", "--max-time", "60", "-o", str(DARTS), DARTS_URL], check=True)
     tool = CACHE / "build_gram"
     subprocess.run(["xcrun", "clang++", "-std=c++17", "-O2", "-I", str(CACHE), "-o", str(tool),
                     str(ROOT / "tools" / "rime-gram" / "build_gram.cc")], check=True)

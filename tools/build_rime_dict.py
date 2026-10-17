@@ -237,9 +237,20 @@ def fit_sentences(fit):
     return rows[:FIT_SENTENCES]
 
 
+STEP_SECONDS = 600       # one `swift run` (a release build the first time) never runs longer
+DEADLINE_SECONDS = 1500  # the whole build never runs longer (bounded runs, CLAUDE.md)
+STARTED = time.time()
+
+
 def swift_tool(*args):
-    return subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile", *args],
-                          check=True, stdout=subprocess.PIPE, text=True).stdout
+    left = DEADLINE_SECONDS - (time.time() - STARTED)
+    if left <= 0:
+        raise SystemExit(f"build_rime_dict.py passed its {DEADLINE_SECONDS} s deadline; stopping")
+    try:
+        return subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile", *args],
+                              check=True, stdout=subprocess.PIPE, text=True, timeout=min(STEP_SECONDS, left)).stdout
+    except subprocess.TimeoutExpired as late:
+        raise SystemExit(f"rime-compile {' '.join(args[:1])} timed out after {late.timeout:.0f} s") from None
 
 
 def fit_scale(rows):

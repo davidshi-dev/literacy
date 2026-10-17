@@ -20,6 +20,7 @@ do {
         var hits = 0
         for line in lines {
             let parts = line.split(separator: "\t")
+            guard parts.count >= 2 else { fail("score: a line without a tab: \(line)", 1) }
             if decoder.type(String(parts[0])).candidates.first?.text == String(parts[1]) { hits += 1 }
             decoder.reset()
         }
