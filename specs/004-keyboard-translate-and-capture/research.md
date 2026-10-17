@@ -172,13 +172,21 @@ really has keeps its weight (at least 1, as before). An alternative reading (one
 is placed below every word that really has that code: its share weight x (the word's weight times the share of that
 reading among the character's readings, counted over the weighted words that contain the character, add-one
 smoothed; several characters multiply) becomes m*x/(x+m), where m is the smallest real weight for the code. That is
-below m, rises with x, and so keeps the share order among alternatives. Weights are plain decimals; there is no scale
-and no integer floor on alternatives. `tools/test_rime_corpus.py` checks across the built rows that, for every code, no
+below m, rises with x, and so keeps the share order among alternatives. Weights are plain decimals; there is no integer floor on alternatives. `tools/test_rime_corpus.py` checks across the built rows that, for every code, no
 alternative outranks a real reading. Size: 120774 rows became 161681 (1.34x), the compiled table 3.3 MB became 4.4 MB,
-the build takes about 3 s. `daole` and `dao'le` offer 到了 in the top 3 (刀乐 导乐 到了). Cost: an earlier build that
-multiplied every weight by 1000 scored sentences 91%, phrases 75/84; without that scale the dictionary weighs less
-against the grammar model and the numbers are sentences 88%, words 99%, phrases first 68%, top 3 82% (the phrases
-first 70% check now fails too; open).
+the build takes about 3 s. `daole` and `dao'le` offer 到了 in the top 3 (刀乐 导乐 到了). Weight scale, fitted: every weight is multiplied by one scale, which balances the dictionary against the
+grammar model (a larger scale gives each dictionary word more weight in the sentence search; the order inside
+one code is unchanged). It is fitted on every run of `tools/build_rime_dict.py`, from Tatoeba training sentences
+only: every 10th training sentence is set aside (never a held-out test sentence, never `phrases.tsv` or any
+other quality-test file), a second grammar model is counted without them, and each scale in
+1, 3, 10, 30, 100, 300, 1000, 3000, 10000 is compiled and scored on the set-aside sentences that are one run
+of 4 to 12 characters (at most 600, read word by word from CC-CEDICT). The scale with the most whole sentences
+in first place wins (the smaller on a tie), and a best value at either end of the range prints a warning.
+The shipped grammar is still counted over all training sentences. The fit takes about 30 s on top of the
+build (9 compiles of 3 s). Fitted: first-place sentences out of 600 were 217, 221, 228, 233, 240, 246, 246,
+246, 241 for the scales in that order, so the scale is 300 (a plateau from 300 to 3000). Quality sets, main ->
+before the fit (alternatives below real readings, scale 1) -> after the fit: sentences top 3 89% -> 88% -> 91%,
+words 99% -> 99% -> 99%, phrases first 70% -> 68% -> 76%, top 3 84% -> 82% -> 86% (the top-3 target of 90% is
+still missed, as on main).
 The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
 覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
-Quality sets, before the readings change (this branch) -> after (alternatives below real readings): sentences 89% -> 88%, words 99% -> 99%, phrases first 69% -> 68%, top 3 84% -> 82% (both phrase targets are now missed; the top-3 miss is as on main).

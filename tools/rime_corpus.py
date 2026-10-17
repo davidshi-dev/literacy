@@ -32,6 +32,9 @@ def held_out():
     return {line.split("\t")[1].strip() for line in HELD_OUT.read_text().splitlines()}
 
 
+FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
+
+
 def sentence_runs():
     """One list of simplified Han runs per corpus sentence, test sentences left out."""
     to_simplified = simplifier()
@@ -44,3 +47,11 @@ def sentence_runs():
             continue
         out.append(runs)
     return out
+
+
+def fit_split(sentences):
+    """(rest, fit): every FIT_EVERY-th training sentence is set aside. The weight fit (build_rime_dict.py)
+    scores on `fit` against a grammar model counted over `rest` only, so the model has not seen what it is scored on."""
+    fit = sentences[::FIT_EVERY]
+    rest = [s for i, s in enumerate(sentences) if i % FIT_EVERY]
+    return rest, fit

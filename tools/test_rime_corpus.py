@@ -36,5 +36,25 @@ class WeightOrderTests(unittest.TestCase):
                 self.assertLess(weight, weakest_real[code], f"{text} {code}")
 
 
+class FitTests(unittest.TestCase):
+    def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
+        sentences = rime_corpus.sentence_runs()
+        rest, fit = rime_corpus.fit_split(sentences)
+        self.assertEqual(len(rest) + len(fit), len(sentences))
+        self.assertTrue(fit)
+        rest_ids = {id(s) for s in rest}
+        self.assertTrue(all(id(s) not in rest_ids for s in fit))
+        held_out = rime_corpus.held_out()
+        scored = {text for _, text in build_rime_dict.fit_sentences(fit)}
+        self.assertTrue(scored)
+        self.assertEqual(scored & held_out, set())
+
+    def test_a_fit_sentence_is_typed_as_pinyin_letters(self):
+        _, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())
+        for letters, text in build_rime_dict.fit_sentences(fit):
+            self.assertRegex(letters, r"^[a-z]+$")
+            self.assertGreaterEqual(len(letters), len(text))
+
+
 if __name__ == "__main__":
     unittest.main()

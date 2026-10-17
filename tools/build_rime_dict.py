@@ -6,17 +6,24 @@ dictionary into tools/.cache/rime-src, compiles them with the `rime-compile` too
 compiled tables into Packages/LiteracyKit/Sources/RimeEngine/Resources/rime, so the phone never
 compiles anything.
 
-    python3 tools/build_rime_dict.py            # generate, compile, install
+    python3 tools/build_rime_dict.py            # fit the weight scale, generate, compile, install
     python3 tools/build_rime_dict.py --no-compile
+
+The scale that multiplies every dictionary weight (so that dictionary weights and the grammar model
+balance) is fitted here on every build, from the training sentences only (research R26).
 """
 import argparse
 import itertools
+import time
 import re
 import shutil
 import sqlite3
 import subprocess
 import unicodedata
 from pathlib import Path
+
+import build_rime_grammar
+import rime_corpus
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
@@ -26,6 +33,12 @@ STAGING = ROOT / "tools" / ".cache" / "rime-user"
 # librime reads prebuilt data from <shared data dir>/build.
 INSTALL = PACKAGE / "Sources" / "RimeEngine" / "Resources" / "rime" / "build"
 SCHEMA_ID = "literacy_pinyin"
+FIT = ROOT / "tools" / ".cache" / "rime-fit"
+# Candidate scales for the weight fit (research R26); the best one is taken, the smaller on a tie.
+SCALES = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000]
+FIT_SENTENCES = 600  # at most this many fit-split sentences are scored per scale
+FIT_LENGTH = range(4, 13)  # Han characters in a scored sentence
+MAX_WORD = 6
 
 HAN = re.compile(r"^[一-鿿]+$")
 
@@ -193,24 +206,90 @@ def entries():
     return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
 
 
-def write_source(rows):
+def reader():
+    """text -> toneless code of its most frequent reading, for typing a sentence in pinyin."""
+    best, _ = words()
+    chosen = {}
+    for (text, syllables), weight in best.items():
+        if text not in chosen or weight > chosen[text][0]:
+            chosen[text] = (weight, syllables)
+    return {text: syllables for text, (_, syllables) in chosen.items()}
+
+
+def fit_sentences(fit):
+    """(letters, text) for the scored sentences: one Han run, read word by word (longest word first)."""
+    reading = reader()
+    rows = []
+    for runs in fit:
+        if len(runs) != 1 or len(runs[0]) not in FIT_LENGTH:
+            continue
+        text, syllables, i = runs[0], [], 0
+        while i < len(text):
+            for n in range(min(MAX_WORD, len(text) - i), 0, -1):
+                if text[i:i + n] in reading:
+                    syllables.append(reading[text[i:i + n]])
+                    i += n
+                    break
+            else:
+                break
+        if i == len(text):
+            rows.append(("".join(s.replace(" ", "") for s in syllables), text))
+    return rows[:FIT_SENTENCES]
+
+
+def swift_tool(*args):
+    return subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile", *args],
+                          check=True, stdout=subprocess.PIPE, text=True).stdout
+
+
+def fit_scale(rows):
+    """The scale in SCALES with the most first-place sentences on the fit split (top 1, whole sentence),
+    scored against a grammar model counted without that split."""
+    started = time.time()
+    rest, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())
+    sentences = fit_sentences(fit)
+    FIT.mkdir(parents=True, exist_ok=True)
+    scored = FIT / "sentences.tsv"
+    scored.write_text("".join(f"{letters}\t{text}\n" for letters, text in sentences))
+    build_rime_grammar.build(build_rime_grammar.count(1, rest), FIT / "shared" / f"{build_rime_grammar.LANGUAGE}.gram")
+    results = {}
+    for scale in SCALES:
+        compile_to_staging(rows, scale)
+        shared = FIT / "shared"
+        shutil.rmtree(shared / "build", ignore_errors=True)
+        shutil.copytree(STAGING / "build", shared / "build")
+        hits, total = map(int, swift_tool("score", str(shared), str(FIT / "user"), str(scored)).split())
+        results[scale] = hits
+        print(f"  scale {scale}: {hits}/{total} first")
+    best = max(SCALES, key=lambda scale: (results[scale], -scale))
+    print(f"fitted weight scale {best} ({results[best]}/{total} first on {total} fit sentences, "
+          f"range {SCALES[0]}..{SCALES[-1]}, {time.time() - started:.0f} s)")
+    if best in (SCALES[0], SCALES[-1]):
+        print("warning: the best scale is at the edge of the range; widen SCALES")
+    return best
+
+
+def write_source(rows, scale):
     SOURCE.mkdir(parents=True, exist_ok=True)
     (SOURCE / "default.yaml").write_text(DEFAULT_YAML)
     (SOURCE / f"{SCHEMA_ID}.schema.yaml").write_text(SCHEMA_YAML)
     with open(SOURCE / f"{SCHEMA_ID}.dict.yaml", "w") as f:
         f.write(f"---\nname: {SCHEMA_ID}\nversion: \"1\"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n")
         for text, syllables, weight in rows:
-            f.write(f"{text}\t{syllables}\t{weight}\n")
+            f.write(f"{text}\t{syllables}\t{weight * scale!r}\n")
 
 
-def compile_and_install():
+def compile_to_staging(rows, scale):
+    write_source(rows, scale)
     if STAGING.exists():
         shutil.rmtree(STAGING)
     STAGING.mkdir(parents=True)
     # The package declares this folder as a resource, so it must exist for the tool to build.
     INSTALL.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile",
-                    str(SOURCE), str(STAGING)], check=True)
+    swift_tool(str(SOURCE), str(STAGING))
+
+
+def install():
     shutil.rmtree(INSTALL)
     INSTALL.mkdir(parents=True)
     for built in (STAGING / "build").iterdir():
@@ -223,10 +302,14 @@ def main():
     ap.add_argument("--no-compile", action="store_true")
     args = ap.parse_args()
     rows = entries()
-    write_source(rows)
-    print(f"{len(rows)} entries written to {SOURCE}")
-    if not args.no_compile:
-        compile_and_install()
+    if args.no_compile:
+        write_source(rows, 1)
+        print(f"{len(rows)} entries written to {SOURCE} (scale 1, not fitted)")
+        return
+    scale = fit_scale(rows)
+    compile_to_staging(rows, scale)
+    print(f"{len(rows)} entries, weight scale {scale}, written to {SOURCE}")
+    install()
 
 
 if __name__ == "__main__":

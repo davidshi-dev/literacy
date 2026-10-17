@@ -24,9 +24,8 @@ LANGUAGE = "zh-hans-literacy"
 MAX_N = 4  # collocation_max_length in the schema
 
 
-def count(minimum):
+def count(minimum, sentences):
     counts = collections.Counter()
-    sentences = rime_corpus.sentence_runs()
     for runs in sentences:
         for run in runs:
             for n in range(2, MAX_N + 1):
@@ -40,22 +39,22 @@ def count(minimum):
     return kept
 
 
-def build(counts):
+def build(counts, path):
     if not DARTS.exists():
         subprocess.run(["curl", "-sL", "-o", str(DARTS), DARTS_URL], check=True)
     tool = CACHE / "build_gram"
     subprocess.run(["xcrun", "clang++", "-std=c++17", "-O2", "-I", str(CACHE), "-o", str(tool),
                     str(ROOT / "tools" / "rime-gram" / "build_gram.cc")], check=True)
-    INSTALL.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     payload = "".join(f"{gram} {c}\n" for gram, c in sorted(counts.items()))
-    subprocess.run([str(tool), str(INSTALL / f"{LANGUAGE}.gram")], input=payload.encode(), check=True)
+    subprocess.run([str(tool), str(path)], input=payload.encode(), check=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-count", type=int, default=1)
     args = ap.parse_args()
-    build(count(args.min_count))
+    build(count(args.min_count, rime_corpus.sentence_runs()), INSTALL / f"{LANGUAGE}.gram")
 
 
 if __name__ == "__main__":
