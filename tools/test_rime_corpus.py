@@ -1,6 +1,7 @@
 """Tests for tools/rime_corpus.py: python3 -m unittest discover -s tools -p 'test_*.py'"""
 import unittest
 
+import build_rime_dict
 import rime_corpus
 
 
@@ -20,6 +21,19 @@ class SimplifierTests(unittest.TestCase):
         db = sqlite3.connect(rime_corpus.DICTIONARY)
         simplified = {s for (s,) in db.execute("SELECT simplified FROM entries WHERE length(simplified) = 1")}
         self.assertEqual(simplified & set(rime_corpus.simplifier()), set())
+
+
+class WeightOrderTests(unittest.TestCase):
+    def test_no_alternative_reading_outranks_a_real_reading(self):
+        real = set(build_rime_dict.words()[0])
+        rows = build_rime_dict.entries()
+        weakest_real = {}
+        for text, code, weight in rows:
+            if (text, code) in real:
+                weakest_real[code] = min(weakest_real.get(code, weight), weight)
+        for text, code, weight in rows:
+            if (text, code) not in real and code in weakest_real:
+                self.assertLess(weight, weakest_real[code], f"{text} {code}")
 
 
 if __name__ == "__main__":

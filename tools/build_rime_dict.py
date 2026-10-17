@@ -28,9 +28,6 @@ INSTALL = PACKAGE / "Sources" / "RimeEngine" / "Resources" / "rime" / "build"
 SCHEMA_ID = "literacy_pinyin"
 
 HAN = re.compile(r"^[一-鿿]+$")
-# Rime weights are integers with 1 as the floor. Every weight is multiplied by this so a share of the
-# rarest word's weight stays below it and does not round up to a tie with a word's own reading.
-WEIGHT_SCALE = 1000
 
 DEFAULT_YAML = f"""\
 config_version: "1"
@@ -128,15 +125,8 @@ def code(pinyin: str):
     return out
 
 
-def entries():
-    """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
-
-    A word is also typable with any reading its characters have on their own (到了 is dao liao in
-    CC-CEDICT, but 了 alone is also le). Each such reading weighs the word's own weight times the share
-    of that reading among the character's readings, counted over the weighted words that contain the
-    character (add-one smoothed). Shares are below 1 and every own reading weighs at least WEIGHT_SCALE, so a
-    word's own reading always ranks first.
-    """
+def words():
+    """Each Han-only word and code (its own reading) with its frequency, and the readings of each single character."""
     db = sqlite3.connect(DICTIONARY)
     best = {}
     singles = {}
@@ -150,6 +140,19 @@ def entries():
         best[key] = max(best.get(key, 0), frequency)
         if len(text) == 1:
             singles.setdefault(text, set()).add(syllables[0])
+    return best, singles
+
+
+def entries():
+    """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
+
+    A word is also typable with any reading its characters have on their own (到了 is dao liao in
+    CC-CEDICT, but 了 alone is also le). Each such reading weighs the word's own weight times the share
+    of that reading among the character's readings, counted over the weighted words that contain the
+    character (add-one smoothed). An alternative reading is a candidate only after every word that really has
+    that code: it is mapped into (0, smallest real weight for the code) in the order of its share weight.
+    """
+    best, singles = words()
     usage = {}
     for (text, own), weight in best.items():
         if len(text) > 1:
@@ -160,7 +163,12 @@ def entries():
         readings = singles[c]
         return (usage.get((c, syllable), 0) + 1) / (sum(usage.get((c, r), 0) for r in readings) + len(readings))
 
-    rows = {key: max(weight, 1) * WEIGHT_SCALE for key, weight in best.items()}
+    # A real word weighs at least 1 (as on main), so alternatives have room below it.
+    real = {key: max(weight, 1) for key, weight in best.items()}
+    smallest = {}
+    for (text, code_), weight in real.items():
+        smallest[code_] = min(smallest.get(code_, weight), weight)
+    alternatives = {}
     for (text, own), weight in best.items():
         own_syllables = own.split()
         choices = [sorted(singles.get(c, set()) - {s}) for c, s in zip(text, own_syllables)]
@@ -175,7 +183,13 @@ def entries():
                 if s:
                     factor *= share(c, s)
             key = (text, " ".join(syllables))
-            rows[key] = max(rows.get(key, 0), max(int(max(weight, 1) * WEIGHT_SCALE * factor), 1))
+            if key not in real:
+                alternatives[key] = max(alternatives.get(key, 0), max(weight, 1) * factor)
+    rows = dict(real)
+    for (text, code_), x in alternatives.items():
+        # x / (x + m) < 1 and grows with x, so the order among alternatives is kept below every real word.
+        m = smallest.get(code_)
+        rows[(text, code_)] = x if m is None else m * x / (x + m)
     return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
 
 
