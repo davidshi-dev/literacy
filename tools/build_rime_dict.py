@@ -172,8 +172,8 @@ def usage_counts(best):
     return usage
 
 
-def jieba_only(best, singles, usage, cut):
-    """(word, code) -> jieba count for the words in jieba's dict.txt that CC-CEDICT lacks, with at least `cut` counts.
+def jieba_only(best, singles, usage):
+    """(word, code) -> jieba count for the words in jieba's dict.txt that CC-CEDICT lacks, all of them.
     CC-CEDICT does not know them, so each is read from its characters' own readings: at every position the reading
     with the largest share. The other readings are alternatives, as for CC-CEDICT words (see entries)."""
     if not build_dict.FREQ_CACHE.exists():
@@ -181,7 +181,7 @@ def jieba_only(best, singles, usage, cut):
     known = {text for text, _ in best}
     found = {}
     for word, count in build_dict.load_frequencies(build_dict.FREQ_CACHE).items():
-        if (count < cut or len(word) < 2 or not HAN.match(word) or word in known
+        if (len(word) < 2 or not HAN.match(word) or word in known
                 or any(c not in singles for c in word)):
             continue
         read = [max(sorted(singles[c]), key=lambda r: share(c, r, usage, singles)) for c in word]
@@ -189,17 +189,17 @@ def jieba_only(best, singles, usage, cut):
     return found
 
 
-def lexicon(cut=None):
+def lexicon(jieba=True):
     """(words with a reading of their own and their weight, readings of each single character, usage).
-    `cut` is the smallest jieba count of the words CC-CEDICT lacks that are added; None adds none."""
+    `jieba` adds the words CC-CEDICT lacks (see jieba_only)."""
     best, singles = words()
     usage = usage_counts(best)
-    if cut is not None:
-        best = {**best, **jieba_only(best, singles, usage, cut)}
+    if jieba:
+        best = {**best, **jieba_only(best, singles, usage)}
     return best, singles, usage
 
 
-def entries(cut=None):
+def entries(jieba=True):
     """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
 
     A word is also typable with any reading its characters have on their own (到了 is dao liao in
@@ -208,10 +208,10 @@ def entries(cut=None):
     character (add-one smoothed). An alternative reading is a candidate only after every word that really has
     that code: it is mapped into (0, smallest real weight for the code) in the order of its share weight.
 
-    Words from jieba that CC-CEDICT lacks (`cut`, see jieba_only) count as real words with their jieba count,
+    Words from jieba that CC-CEDICT lacks (`jieba`, see jieba_only) count as real words with their jieba count,
     which is also where CC-CEDICT words get their weight from, so the two compete on the same scale (research R28).
     """
-    best, singles, usage = lexicon(cut)
+    best, singles, usage = lexicon(jieba)
 
     # A real word weighs at least 1 (as on main), so alternatives have room below it.
     real = {key: max(weight, 1) for key, weight in best.items()}
@@ -241,42 +241,6 @@ def entries(cut=None):
         m = smallest.get(code_)
         rows[(text, code_)] = x if m is None else m * x / (x + m)
     return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
-
-
-def choose_cut(candidates, budget):
-    """The smallest jieba count to keep, from (count, rows) per candidate word: words are taken from the most
-    frequent down, a whole count at a time, while the rows they add stay within `budget`. None when not even the
-    most frequent count fits."""
-    groups = {}
-    for count, rows in candidates:
-        groups[count] = groups.get(count, 0) + rows
-    cut, total = None, 0
-    for count in sorted(groups, reverse=True):
-        total += groups[count]
-        if total > budget:
-            break
-        cut = count
-    return cut
-
-
-def jieba_cut():
-    """The smallest jieba count (of the words CC-CEDICT lacks) that gets a row (research R28): the table may at most
-    double, so the added rows (one per combination of the characters' readings) are at most the rows CC-CEDICT gives."""
-    best, singles, usage = lexicon(None)
-    budget = len(entries(None))
-    candidates = jieba_only(best, singles, usage, 0)
-
-    def rows(text):
-        n = 1
-        for c in text:
-            n *= len(singles[c])
-        return n
-
-    cut = choose_cut([(count, rows(text)) for (text, _), count in candidates.items()], budget)
-    kept = [text for (text, _), count in candidates.items() if cut is not None and count >= cut]
-    print(f"jieba count cut {cut}: {len(kept)} of {len(candidates)} words, about {sum(map(rows, kept))} rows "
-          f"on {budget} (at most {budget} added)")
-    return cut
 
 
 def reader():
@@ -386,11 +350,11 @@ def main():
     ap.add_argument("--no-compile", action="store_true")
     args = ap.parse_args()
     if args.no_compile:
-        rows = entries(jieba_cut())
+        rows = entries()
         write_source(rows, 1)
         print(f"{len(rows)} entries written to {SOURCE} (scale 1, not fitted)")
         return
-    rows = entries(jieba_cut())
+    rows = entries()
     scale = fit_scale(rows)
     compile_to_staging(rows, scale)
     print(f"{len(rows)} entries, weight scale {scale}, written to {SOURCE}")

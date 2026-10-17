@@ -26,19 +26,14 @@ class SimplifierTests(unittest.TestCase):
 
 
 @functools.lru_cache(maxsize=None)
-def table(cut):
-    return build_rime_dict.entries(cut)
-
-
-@functools.lru_cache(maxsize=None)
-def fitted_cut():
-    return build_rime_dict.jieba_cut()
+def table(jieba=True):
+    return build_rime_dict.entries(jieba)
 
 
 class WeightOrderTests(unittest.TestCase):
     def test_no_alternative_reading_outranks_a_real_reading(self):
-        real = set(build_rime_dict.lexicon(fitted_cut())[0])
-        rows = table(fitted_cut())
+        real = set(build_rime_dict.lexicon()[0])
+        rows = table()
         weakest_real = {}
         for text, code, weight in rows:
             if (text, code) in real:
@@ -53,27 +48,18 @@ class JiebaWordTests(unittest.TestCase):
         # CC-CEDICT has 喝 and 水 but not 喝水.
         cedict = {text for text, _ in build_rime_dict.words()[0]}
         self.assertNotIn("喝水", cedict)
-        rows = {(text, code): weight for text, code, weight in table(fitted_cut())}
+        rows = {(text, code): weight for text, code, weight in table()}
         counts = build_dict.load_frequencies(build_dict.FREQ_CACHE)
         self.assertEqual(rows[("喝水", "he shui")], counts["喝水"])
 
-    def test_a_word_below_the_cut_is_left_out_and_without_a_cut_no_jieba_word_is_added(self):
-        counts = build_dict.load_frequencies(build_dict.FREQ_CACHE)
-        self.assertNotIn(("喝水", "he shui"), {(t, c) for t, c, _ in table(counts["喝水"] + 1)})
-        self.assertNotIn(("喝水", "he shui"), {(t, c) for t, c, _ in table(None)})
-        self.assertIn(("喝水", "he shui"), {(t, c) for t, c, _ in table(counts["喝水"])})
-
-    def test_the_cut_keeps_whole_counts_from_the_top_while_the_added_rows_fit_the_budget(self):
-        words = [(100, 2), (50, 2), (50, 2), (10, 2), (5, 2)]  # (count, rows)
-        self.assertEqual(build_rime_dict.choose_cut(words, 100), 5)
-        self.assertEqual(build_rime_dict.choose_cut(words, 9), 10)  # the 5-count word would pass 9 rows
-        self.assertEqual(build_rime_dict.choose_cut(words, 5), 100)  # both 50-count words are taken or neither
-        self.assertIsNone(build_rime_dict.choose_cut(words, 1))
-
-    def test_the_fitted_cut_at_most_doubles_the_table(self):
-        added = len(table(fitted_cut())) - len(table(None))
-        self.assertGreater(added, 0)
-        self.assertLessEqual(added, len(table(None)))
+    def test_without_jieba_no_jieba_word_is_added_and_every_jieba_word_is_added_with_it(self):
+        self.assertNotIn(("喝水", "he shui"), {(t, c) for t, c, _ in table(False)})
+        self.assertIn(("喝水", "he shui"), {(t, c) for t, c, _ in table()})
+        cedict = {text for text, _ in build_rime_dict.words()[0]}
+        added = {t for t, _, _ in table()} - {t for t, _, _ in table(False)}
+        self.assertIn("布厂", added)
+        self.assertGreater(len(added), 100000)
+        self.assertTrue(added.isdisjoint(cedict))
 
 
 @unittest.skipUnless(rime_corpus.CORPUS.exists(),

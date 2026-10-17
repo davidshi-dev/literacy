@@ -212,19 +212,27 @@ each position the reading with the largest share (`share`) is the word's own rea
 alternatives below every real word with that code. A jieba word weighs its jieba count. CC-CEDICT words get their
 weight from the same count, so a jieba word competes with a CC-CEDICT word of the same code on one scale as a real
 word; only its non-best readings are capped below real words. Rows are one per combination of readings.
-Cut. All 257,733 words are 517,491 rows and a 14.1 MB table against 161,681 rows and 4.36 MB (3.2 times), too much for
-the keyboard extension. Most of the rows are the count 3 band (jieba gives that count to generated entries; 153,627 words
-have a count of 3 or 4). The cut is derived from the memory limit, not picked: words are taken from the most frequent
-count down, a whole count at a time, while the rows they add stay within the rows CC-CEDICT gives, so the table at most
-doubles (`jieba_cut`, run on every build; `choose_cut` is the rule). That gave counts of 4 and up: 77,080 words,
-104,393 rows added (266,074 rows, 1.65 times), table 4.36 -> 7.02 MB (+2.66 MB). Tried and rejected: keeping a word
-only while a row earns at least what the average CC-CEDICT row earns in occurrences in the training sentences. That
-needs a count of 442 and keeps 1,198 words (+1,608 rows, +0.04 MB), but Tatoeba is small and short, so it does not
-see everyday words such as 喝水 (count 302), and the check `heshui` fails.
-Weight scale refitted by the build: 1000 (it was 1000; first-place fit sentences of 600: 266 at 1000, 261 before).
-Quality sets, R27 build -> this build: sentences top 3 91% -> 91%, words top 5 99% -> 100%, phrases first 74% -> 72%,
-top 3 84% -> 85% (target 90%, still missed). `heshui` now offers 河水 喝水 贺岁 合水 (it was 河水 贺岁 合水 和 河);
-`wokele` is unchanged (我可了 我可乐 我克勒): jieba has no 渴了; `daole` is unchanged (刀乐 导乐 到了); `buchang`
-gains 布厂 in second place (补偿 布厂 部长 不单, was 补偿 部长 不单), a jieba word read from 布 and 厂 that is not a
-word anyone types: the cost of taking jieba's list whole above the cut. Open: whether 7 MB is acceptable in the
-extension (measure the memory on the phone), and a filter for jieba entries that are fragments.
+All words, no cut. The owner decided to take every one of the 257,733 words: 517,491 rows, a 14.1 MB table against
+161,681 rows and 4.36 MB (3.2 times). A first build cut them at jieba's count 4 (77,080 words, 7.0 MB) to keep the
+table within twice its size; that cut (`jieba_cut`, `choose_cut`) is removed. Most rows are the count 3 band (jieba gives that count to
+generated entries; 153,627 words have a count of 3 or 4). Fragments such as 布厂 (read from 布 and 厂, not a word anyone
+types) are accepted as the cost. Tried and rejected earlier: keeping a word only while a row earns what the average
+CC-CEDICT row earns in the training sentences (needs a count of 442, keeps 1,198 words, and loses 喝水 at count 302).
+Weight scale refitted by the build: 1000 (first-place fit sentences of 600: 271).
+Quality sets, R27 build -> this build: sentences top 3 91% -> 92%, words top 5 99% -> 100%, phrases first 74% -> 73%,
+top 3 84% -> 87% (target 90%, still missed; the cut build was 72% and 85%). `heshui` offers 河水 喝水 贺岁 合水 和 河;
+`wokele` 我可了 我可乐 蜗壳了 蜗壳 我 握 (jieba has no 渴了); `buchang` 补偿 布厂 不常 不畅 补仓 部长; `daole` 刀乐 导乐 到了 到 道 倒.
+
+**Memory of the tables.** Measured with `RimeDecoderMemoryTests` on the Mac (an approximation of the phone; the
+extension's limit and iOS's accounting differ). Mapped, not copied: librime's `table.cc`, `prism.cc`,
+`reverse_lookup_dictionary.cc` and `gram_db.cc` (objects in `librime.a`, ios-arm64 slice of the xcframework, which ships
+no source) all call `rime::MappedFile::OpenReadOnly`, and `mapped_file.cc.o` calls `mmap`. Nothing of ours copies them:
+`RimeDecoder.bundled` hands librime the SPM resource directory in the app bundle as `shared_data_dir`; the keyboard
+(`Keyboard/KeyboardServices.swift` -> `RimeReadingDecoder.bundled`) stages nothing in the app group, which holds only the
+learned choices (`user_data_dir`). Process before the decoder -> after load -> after typing 6 inputs (heshui, wokele,
+buchang, daole, womenjintianquchifan, zhongguo):
+- main (tables 4.2 MB): `phys_footprint` 7.7 -> 8.9 -> 9.1 MB; dirty (anonymous) 7.2 -> 8.5 -> 8.6; file-backed 29.9 -> 32.5 -> 37.6; resident 37.2 -> 41.0 -> 46.3.
+- this build (tables 13.6 MB: table 13.5, prism 0.02, reverse 0.07): footprint 7.7 -> 9.0 -> 9.2 MB; dirty 7.3 -> 8.5 -> 8.7; file-backed 29.9 -> 32.6 -> 39.0; resident 37.2 -> 41.2 -> 47.7.
+So 9.4 MB more table adds 0.1 MB to the footprint and 0.1 MB of dirty memory; what grows is clean file-backed
+resident memory (+1.4 MB after typing), which the system can drop. The test fails if dirty growth reaches half the
+table size. On the phone the number is unmeasured; the extension's limit is not known from here.
