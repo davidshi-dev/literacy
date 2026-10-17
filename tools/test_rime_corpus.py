@@ -46,10 +46,18 @@ class FitTests(unittest.TestCase):
         self.assertTrue(fit)
         rest_ids = {id(s) for s in rest}
         self.assertTrue(all(id(s) not in rest_ids for s in fit))
-        held_out = rime_corpus.held_out()
+        exact, _ = rime_corpus.held_out()
         scored = {text for _, text in build_rime_dict.fit_sentences(fit)}
         self.assertTrue(scored)
-        self.assertEqual(scored & held_out, set())
+        self.assertEqual(scored & exact, set())
+
+    def test_no_training_sentence_contains_a_test_phrase_or_is_a_test_sentence_or_word(self):
+        exact, phrases = rime_corpus.held_out()
+        self.assertGreater(len(phrases), 50)
+        for runs in rime_corpus.sentence_runs():
+            for run in runs:
+                self.assertNotIn(run, exact)
+                self.assertFalse(any(p in run for p in phrases), run)
 
     def test_a_fit_sentence_is_typed_as_pinyin_letters(self):
         _, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())

@@ -1,7 +1,8 @@
 """The sentence corpus behind the keyboard's pinyin typing (Tatoeba Mandarin, CC BY 2.0 FR).
 
-Read by build_rime_grammar.py (n-gram counts) and build_rime_dict.py (the weight fit). Sentences that are test
-sentences (the sentence test set) are left out so the tests measure the model, not memory.
+Read by build_rime_grammar.py (n-gram counts) and build_rime_dict.py (the weight fit). Everything the quality
+tests type is held out so they measure the model, not memory: a sentence that is a test sentence or a test word,
+and any sentence that contains a test phrase (research R27).
 
 The corpus is downloaded on first use into the gitignored cache, with a time limit, by fetch(). That is the one place
 that downloads it: the builds call it through sentence_runs(), and tools/test.sh runs
@@ -21,7 +22,7 @@ DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.
 CORPUS = ROOT / "tools" / ".cache" / "corpora" / "cmn.tsv"
 URL = "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2"
 DOWNLOAD_SECONDS = 120
-HELD_OUT = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures" / "sentences.tsv"
+FIXTURES = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures"
 
 HAN_RUN = re.compile(r"[一-鿿]+")
 
@@ -64,8 +65,13 @@ def simplifier():
     return {t: s for s, t in rows if t != s and t not in simplified}
 
 
+def fixture(name):
+    return {line.split("\t")[1].strip() for line in (FIXTURES / f"{name}.tsv").read_text().splitlines()}
+
+
 def held_out():
-    return {line.split("\t")[1].strip() for line in HELD_OUT.read_text().splitlines()}
+    """(texts a sentence may not equal, phrases a sentence may not contain)."""
+    return fixture("sentences") | fixture("words"), fixture("phrases")
 
 
 FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
@@ -75,12 +81,12 @@ def sentence_runs():
     """One list of simplified Han runs per corpus sentence, test sentences left out."""
     fetch()
     to_simplified = simplifier()
-    skip = held_out()
+    skip, phrases = held_out()
     out = []
     for line in CORPUS.read_text().splitlines():
         text = "".join(to_simplified.get(c, c) for c in line.split("\t")[-1])
         runs = HAN_RUN.findall(text)
-        if "".join(runs) in skip or any(run in skip for run in runs):
+        if "".join(runs) in skip or any(run in skip or any(p in run for p in phrases) for run in runs):
             continue
         out.append(runs)
     return out
