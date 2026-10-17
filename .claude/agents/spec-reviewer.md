@@ -23,7 +23,10 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
    undoable or confirmed, disabled controls say why, list stays useful as it grows.
 6. Repo rules: logic in LiteracyKit not App/, one implementation per behaviour, no dead code left, no
    language-specific code outside the language layer, migration for any schema change, no private fixtures
-   or `backlog/inbox/` committed, no main-actor store or heavy work.
+   or `backlog/inbox/` committed, no main-actor store or heavy work. A hand list of special cases or a
+   constant tuned for one case, standing in for a fix at the cause, is `blocking`; suggest none yourself.
+7. Re-review (you are given earlier blocking findings): check those and the diff since the commit last
+   reviewed; re-run only the unit tests and the flows that diff touches.
 
 Return exactly this, at most 40 lines; findings ranked, the blocking ones first:
 

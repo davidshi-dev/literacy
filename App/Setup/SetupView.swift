@@ -48,6 +48,7 @@ struct SetupView: View {
                         Text("Full Access is required: the keyboard uses it to save the words you insert into your To Learn list and to read your language settings. Nothing you type leaves your iPhone.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Toggle("Haptic feedback when typing", isOn: $keyHaptics)
+                        ClearLearnedChoicesRow()
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }

@@ -48,7 +48,7 @@ struct TranslateScreenshotCardIntent: AppIntent {
             return .result(dialog: "This capture was replaced or has expired. Capture the screen again.")
         }
         try await continueInForeground(nil, alwaysConfirm: false)
-        CaptureRouter.shared.show(session)
+        CaptureRouter.shared.showFromCard(session)
         return .result(dialog: "")
     }
 }

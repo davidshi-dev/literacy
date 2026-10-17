@@ -63,17 +63,26 @@ enum KeyboardServices {
         private var meaningTranslators: [String: AppleTranslator] = [:]
         private var engine: RimeReadingDecoder?
         private var engineFailed = false
+        /// `LearnedChoices.clearedStamp` as the engine last saw it.
+        private var clearedStamp: String?
 
         /// The pinyin engine, opened once per process (librime keeps global state) over the tables in the
         /// app bundle, with the learned choices in the shared group. The first lookup pages the tables in, so one is made here, off the main thread.
+        /// When the app has cleared the learned choices since the engine started, the engine forgets them too.
         func decoder() -> RimeReadingDecoder? {
             lock.withLock {
-                if let engine { return engine }
+                let learned = LearnedChoices.shared
+                if let engine {
+                    if learned.clearedStamp != clearedStamp {
+                        engine.clearLearnedChoices(emptyUserData: learned.erase)
+                        clearedStamp = learned.clearedStamp
+                    }
+                    return engine
+                }
                 guard !engineFailed else { return nil }
-                let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id)
-                let user = (group ?? FileManager.default.temporaryDirectory).appendingPathComponent("rime/user")
-                try? FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
-                guard let opened = try? RimeReadingDecoder.bundled(userDataDir: user) else {
+                clearedStamp = learned.clearedStamp
+                try? FileManager.default.createDirectory(at: learned.directory, withIntermediateDirectories: true)
+                guard let opened = try? RimeReadingDecoder.bundled(userDataDir: learned.directory) else {
                     engineFailed = true
                     return nil
                 }

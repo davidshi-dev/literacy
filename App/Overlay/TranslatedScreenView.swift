@@ -8,6 +8,8 @@ import Translation
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
+    /// False for the overlay opened from the card: no close button, but VoiceOver's escape still does what Close does.
+    private let showsClose: Bool
     /// Closes the capture and shows To Learn with only these new words.
     let onShowNew: ([String]) -> Void
     private let model: CaptureSession
@@ -29,9 +31,10 @@ struct TranslatedScreenView: View {
     private let reports: Bool
 
     init(session: CaptureSession, receivedAt: ContinuousClock.Instant, mode: String, services: AppServices,
-         reports: Bool = true, onClose: @escaping () -> Void, onShowNew: @escaping ([String]) -> Void) {
+         showsClose: Bool = true, reports: Bool = true, onClose: @escaping () -> Void, onShowNew: @escaping ([String]) -> Void) {
         self.services = services
         self.onClose = onClose
+        self.showsClose = showsClose
         self.onShowNew = onShowNew
         self.reports = reports
         model = session
@@ -60,8 +63,10 @@ struct TranslatedScreenView: View {
                 }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close", systemImage: "xmark", action: onClose)
+                    if showsClose {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close", systemImage: "xmark", action: onClose)
+                        }
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button(showOriginal ? "Show \(services.languages.nativeShortName)" : "Show Original",
@@ -76,6 +81,7 @@ struct TranslatedScreenView: View {
                     }
                 }
         }
+        .accessibilityAction(.escape) { if !showsClose { onClose() } }
         .task {
             await model.run(mode: mode, startup: .now - receivedAt)
         }

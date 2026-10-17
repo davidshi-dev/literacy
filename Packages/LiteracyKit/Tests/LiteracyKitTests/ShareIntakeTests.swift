@@ -104,4 +104,131 @@ struct ShareIntakeTests {
     @Test func emptyTextIsIgnored() {
         #expect(ShareIntake.make([.text("  \n ")]).count == 0)
     }
+
+    // MARK: Loading only what is shown
+
+    /// Counts what a share actually does: items read from the sharing app, and pages decoded.
+    final class Counts: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _loads = 0, _images: [Data] = [], _pdfPages: [Int] = []
+        var loads: Int { lock.withLock { _loads } }
+        var imageDecodes: Int { lock.withLock { _images.count } }
+        var pdfPagesRendered: [Int] { lock.withLock { _pdfPages } }
+        func load() { lock.withLock { _loads += 1 } }
+        func decoded(_ data: Data) { lock.withLock { _images.append(data) } }
+        func rendered(_ page: Int) { lock.withLock { _pdfPages.append(page) } }
+
+        var decoder: PageDecoder {
+            PageDecoder(image: { [self] in decoded($0); return PageDecoder.live.image($0) },
+                        pdfPage: { [self] in rendered($1); return PageDecoder.live.pdfPage($0, $1) })
+        }
+    }
+
+    /// Loads `items` the way the share sheet does: one at a time, told how many pictures are still wanted. Reading
+    /// an item the sheet was told not to want is what the old loader did for every item.
+    func load(_ items: [SharedPayload], counts: Counts) async -> [SharedPayload] {
+        await ShareIntake.load(count: items.count) { index, picturesLeft in
+            guard picturesLeft > 0 else { return .skipped(1) }
+            counts.load()
+            return items[index]
+        }
+    }
+
+    @Test func loadingStopsAfterTenPicturesAndCountsTheRest() async throws {
+        let counts = Counts()
+        let payloads = await load(Array(repeating: .image(try png()), count: 25), counts: counts)
+        #expect(counts.loads == 10)
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 10 && batch.skipped == 15)
+        #expect(batch.notice == "Read the first 10; skipped 15.")
+    }
+
+    @Test func aPdfUsesOnePictureSlotPerPage() async throws {
+        let counts = Counts()
+        let payloads = await load([.pdf(try pdf(pages: 8)), .image(try png()), .image(try png()), .image(try png())], counts: counts)
+        #expect(counts.loads == 3)   // the PDF, then two images; the third image sees no free slot
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 10 && batch.skipped == 1)
+    }
+
+    @Test func textStillLoadsWhenThePicturesAreFull() async throws {
+        let image = try png()
+        let texts = Counts()
+        let payloads = await ShareIntake.load(count: 12) { index, left in
+            if index == 11 { texts.load(); return .text("好") }
+            return left > 0 ? .image(image) : .skipped(1)
+        }
+        #expect(texts.loads == 1)
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 11 && batch.skipped == 1)
+    }
+
+    @Test func aFiftyPagePdfRendersNothingUntilShownAndNeverPastPageTen() throws {
+        let counts = Counts()
+        let batch = ShareIntake.make([.pdf(try pdf(pages: 50))], decoder: counts.decoder)
+        #expect(batch.count == 10 && batch.skipped == 40)
+        #expect(counts.pdfPagesRendered.isEmpty)   // building the batch renders no page
+        for index in 0..<batch.count { #expect(batch.source(at: index) != nil) }
+        #expect(batch.source(at: 10) == nil)       // the other 40 cannot be reached
+        #expect(counts.pdfPagesRendered == Array(0..<10))
+    }
+
+    @Test func aHugeImageDecodesAtTheBoundedSize() throws {
+        let huge = try png(width: 6000, height: 4000)
+        let batch = ShareIntake.make([.image(huge)])
+        guard case .image(let image)? = batch.source(at: 0) else { Issue.record("decodes"); return }
+        #expect(max(image.width, image.height) == UprightImage.defaultLongSide)
+    }
+
+    /// 20 photos: ten are read from the sharing app, none is decoded until shown, and only ten ever are.
+    @Test func aTwentyPhotoShareReadsAndDecodesAtMostTen() async throws {
+        let counts = Counts()
+        let payloads = await load(Array(repeating: .image(try png(width: 4000, height: 3000)), count: 20), counts: counts)
+        #expect(counts.loads == 10)
+        let batch = ShareIntake.make(payloads, decoder: counts.decoder)
+        #expect(counts.imageDecodes == 0)
+        for index in 0..<batch.count { #expect(batch.source(at: index) != nil) }
+        #expect(batch.source(at: 10) == nil)
+        #expect(counts.imageDecodes == 10)
+        #expect(batch.skipped == 10)
+    }
+
+    // MARK: A stuck item
+
+    @Test func anItemThatNeverAnswersIsUnsupportedAndTheRestLoad() async throws {
+        let image = try png()
+        let payloads = await ShareIntake.load(count: 3, timeout: .milliseconds(100)) { index, _ in
+            if index == 1 { await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in } }   // never resumes
+            return .image(image)
+        }
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 2)
+        #expect(batch.notice == ShareIntake.unsupported)
+    }
+
+    @Test func anAnswerAfterTheDeadlineIsDroppedWithoutResumingTwice() async throws {
+        let image = try png()
+        let payloads = await ShareIntake.load(count: 2, timeout: .milliseconds(50)) { index, _ in
+            if index == 0 { try? await Task.sleep(for: .milliseconds(300)) }   // answers late
+            return .image(image)
+        }
+        try await Task.sleep(for: .milliseconds(400))   // the late answer arrives; a double resume would trap
+        #expect(ShareIntake.make(payloads).count == 1)
+    }
+
+    // MARK: The first page does not wait for the rest
+
+    @Test func progressReportsAfterEachItemSoThePageOneCanShowFirst() async throws {
+        let image = try png()
+        let seen = Seen()
+        let payloads = await ShareIntake.load(count: 3, progress: { seen.add($0.count) }) { _, _ in .image(image) }
+        #expect(seen.counts == [1, 2, 3] && payloads.count == 3)
+    }
+
+    final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _counts: [Int] = []
+        var counts: [Int] { lock.withLock { _counts } }
+        func add(_ n: Int) { lock.withLock { _counts.append(n) } }
+    }
 }
