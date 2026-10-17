@@ -162,19 +162,19 @@ gestures to be deferred, changed nothing. So it is the system's edge zone, not t
 (which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
 owner's missed keystrokes are on the phone is not known.
 
-**R26 Why `daole` has no 到了 first (issue #14), and why nothing in config fixes it.** Probed on the Mac with
-`RimeDecoder`. CC-CEDICT reads 到了 only as dào liǎo (frequency 0), so no 到了 entry exists for "dao le". The same
-input matches two rare entries, 刀乐 and 导乐 (frequency 0, weight 1). In librime's `ScriptTranslation::Evaluate`
-a sentence is composed only when no dictionary entry covers the whole input (`has_exact_match_phrase`); when one
-does, the sentence is never built, so the grammar model never gets to prefer 到 + 了 (`ta'daole`, where no word
-spans the input, gives 他到了). Master has the same gate. No setting reaches it: `enable_sentence`,
-`max_sentences`, `sentence_cutoff_threshold` and the grammar penalties act after the gate; the Lua plugin in
-the pack binds no `Poet`, so a Lua translator can't build the sentence either. Making a composed sentence
-compete with whole-input words by score needs a patch to librime (compose always, compare with the best
-whole-input word), which the pack (`librime-xcframework`) doesn't offer. Dropping rare words was tried and
-rejected by the owner (every dictionary word stays); a hand-written 到了 entry was removed as a word list. So
-`daole` offers 刀乐 first, 到了 second, and `daoleOffersDaole` fails until librime is patched.
+**R26 Why `daole` had no 到了, and the fix (issue #14).** CC-CEDICT reads 到了 only as dào liǎo (frequency 0), so
+no entry existed for "dao le", while 刀乐 and 导乐 (weight 1) did. In librime's `ScriptTranslation::Evaluate` a sentence
+is composed only when no dictionary entry covers the whole input, so the grammar model never got to prefer 到 + 了, and
+no setting reaches that gate (a patch to librime would). The fix is in the data: `tools/build_rime_dict.py` also writes a
+word under every reading its characters have on their own in CC-CEDICT (了 is le and liǎo, so 到了 is `dao le` or
+`dao liao`), for every word, with no list. The word's own reading keeps its weight. An alternative reading weighs the
+word's weight times the share of that reading among the character's readings, counted over the weighted words that
+contain the character (add-one smoothed); readings of several characters multiply. Weights are multiplied by 1000 so
+these fractions do not round up to the floor of 1; without that, rare words (frequency 0) tied with their alternatives
+and crowded the sentence (sentences 86%, phrases 66/80). Scale 100 and 100000 gave a similar picture (phrases 74/85,
+sentences 90% and 87%). Size: 120774 rows became 161681 (1.34x, +40907), the compiled table 3.3 MB became 4.4 MB,
+and the build still takes about 3 s, so no limit on combinations was needed. `daole` and `dao'le` now offer 到了 in
+the top 3.
 The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
 覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
-Quality sets, main → this change: sentences 89% → 89%, words 99% → 99%, phrases first 70% → 69%, top 3 84% → 84%.
-Moved: 这是什么 first → second; 我快到了, 周末你想做什么 second → third; 我要坐地铁去 third → second.
+Quality sets, before the readings change (this branch) -> after: sentences 89% -> 91%, words 99% -> 99%, phrases first 69% -> 75%, top 3 84% -> 84% (the top-3 target of 90% is still missed, as on main).

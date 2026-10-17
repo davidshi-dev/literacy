@@ -10,6 +10,7 @@ compiles anything.
     python3 tools/build_rime_dict.py --no-compile
 """
 import argparse
+import itertools
 import re
 import shutil
 import sqlite3
@@ -27,6 +28,9 @@ INSTALL = PACKAGE / "Sources" / "RimeEngine" / "Resources" / "rime" / "build"
 SCHEMA_ID = "literacy_pinyin"
 
 HAN = re.compile(r"^[一-鿿]+$")
+# Rime weights are integers with 1 as the floor. Every weight is multiplied by this so a share of the
+# rarest word's weight stays below it and does not round up to a tie with a word's own reading.
+WEIGHT_SCALE = 1000
 
 DEFAULT_YAML = f"""\
 config_version: "1"
@@ -125,9 +129,17 @@ def code(pinyin: str):
 
 
 def entries():
-    """(text, code, weight) rows: Han-only words whose syllables line up with their characters."""
+    """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
+
+    A word is also typable with any reading its characters have on their own (到了 is dao liao in
+    CC-CEDICT, but 了 alone is also le). Each such reading weighs the word's own weight times the share
+    of that reading among the character's readings, counted over the weighted words that contain the
+    character (add-one smoothed). Shares are below 1 and every own reading weighs at least WEIGHT_SCALE, so a
+    word's own reading always ranks first.
+    """
     db = sqlite3.connect(DICTIONARY)
     best = {}
+    singles = {}
     for text, pinyin, frequency in db.execute("SELECT simplified, pinyin, frequency FROM entries"):
         if not HAN.match(text):
             continue
@@ -136,7 +148,35 @@ def entries():
             continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)
-    return [(text, syl, max(weight, 1)) for (text, syl), weight in sorted(best.items())]
+        if len(text) == 1:
+            singles.setdefault(text, set()).add(syllables[0])
+    usage = {}
+    for (text, own), weight in best.items():
+        if len(text) > 1:
+            for c, syllable in zip(text, own.split()):
+                usage[(c, syllable)] = usage.get((c, syllable), 0) + max(weight, 1)
+
+    def share(c, syllable):
+        readings = singles[c]
+        return (usage.get((c, syllable), 0) + 1) / (sum(usage.get((c, r), 0) for r in readings) + len(readings))
+
+    rows = {key: max(weight, 1) * WEIGHT_SCALE for key, weight in best.items()}
+    for (text, own), weight in best.items():
+        own_syllables = own.split()
+        choices = [sorted(singles.get(c, set()) - {s}) for c, s in zip(text, own_syllables)]
+        # Each position keeps its own reading (None) or takes another reading of the character alone.
+        for combo in itertools.product(*[[None, *options] for options in choices]):
+            if all(s is None for s in combo):
+                continue
+            factor = 1.0
+            syllables = []
+            for c, s, own_syllable in zip(text, combo, own_syllables):
+                syllables.append(s or own_syllable)
+                if s:
+                    factor *= share(c, s)
+            key = (text, " ".join(syllables))
+            rows[key] = max(rows.get(key, 0), max(int(max(weight, 1) * WEIGHT_SCALE * factor), 1))
+    return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
 
 
 def write_source(rows):
