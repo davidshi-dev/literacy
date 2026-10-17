@@ -30,6 +30,7 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
    - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
+   - `git branch --show-current` is your branch and the commit you report is its tip (`git log -1`).
    - Nothing you replaced is left behind (grep for it); spec Open paragraph and `tasks.md` say what is true.
 5. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
 6. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec

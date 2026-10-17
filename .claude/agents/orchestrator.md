@@ -89,7 +89,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      For a re-review, also the previous blocking findings and the commit it last reviewed.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
-     yes**; when given, merge one branch at a time, run `tools/test.sh unit` on main after each, then remove
+     yes**; when given, merge one branch at a time, by the reviewed commit's SHA, not the branch name (check
+     `git rev-parse <branch>` equals it; if not, stop and find out why), run `tools/test.sh unit` on main after each, then remove
      the worktree and branch (`git branch --merged main` first) and close its issue.
    - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
