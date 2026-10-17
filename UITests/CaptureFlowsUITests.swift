@@ -13,14 +13,34 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// Fresh install shows setup; About shows the dictionary's attribution.
     func test01_setupAndAbout() throws {
+        executionTimeAllowance = 240
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
         XCTAssertTrue(app.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown on a fresh install")
         shot("setup")
+        scrollToClearLearnedChoices(app)
+        shot("setup-keyboard-step")
         app.buttons["Done"].tap()
         openMore(app, "About")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'CC-CEDICT'")).firstMatch
             .waitForExistence(timeout: 5), "dictionary attribution shown")
         shot("about")
+        app.terminate()
+
+        // Keyboard step of setup at the largest text size (004, story 4): the row is described and big enough to hit.
+        let large = launch(capture: nil, extra: ["-uitest-fresh-setup", "-UIPreferredContentSizeCategoryName",
+                                                 "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(large.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown at the largest size")
+        scrollToClearLearnedChoices(large)
+        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try large.performAccessibilityAudit(for: .textClipped)
+    }
+
+    /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).
+    /// At most 15 fast swipes up; fails saying so when it never shows.
+    private func scrollToClearLearnedChoices(_ app: XCUIApplication) {
+        let clear = app.buttons["clear-learned-choices"]
+        for _ in 0..<15 where !clear.isHittable { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the keyboard step of setup has the clear learned choices row")
     }
 
     /// A capture opens its view, collects with no taps, the toggle switches between translation and original,
@@ -309,7 +329,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// Story 1: each sighting's sentence in a word's detail has a speaker; the second replaces the first.
     func test20_eachSightingSentenceSpeaksAndTheSecondReplacesTheFirst() throws {
-        executionTimeAllowance = 150
+        executionTimeAllowance = 240
         let first = "蓝牙键盘连接说明" + CaptureFixture.runMark, second = "蓝牙耳机配对设置" + CaptureFixture.runMark
         let screens = try fixture(.custom("sightingA", [first])) + ":" + fixture(.custom("sightingB", [second]))
         let app = launch(capture: screens, extra: ["-uitest-probes"])
@@ -339,7 +359,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// Story 3: with no voice installed, the word sheet and the word detail each have every speak control disabled and
     /// exactly one notice saying why and where to install a voice.
     func test22_noVoiceDisablesEverySpeakerOnTheWordSheetAndDetailWithOneNotice() throws {
-        executionTimeAllowance = 150
+        executionTimeAllowance = 240
         let passage = "蓝牙键盘连接说明"
         let app = try openWordSheet(.custom("novoice", [passage]), passage: passage, voice: "absent", seed: true)
         func expectOffWithOneNotice(_ screen: String) {

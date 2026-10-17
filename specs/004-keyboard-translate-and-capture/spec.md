@@ -1,8 +1,8 @@
 # Spec 004: Keyboard (Type & Capture)
 
 **Status**: Approved · Partly met (0 of 6 stories met). The keyboard is built and in use; the
-keyboard simulator flows pass, and most other checks are not automated yet. Not built: the button
-that clears learned choices, and the licence credits screen. One accuracy target is red (see
+keyboard simulator flows pass, and most other checks are not automated yet. Not built: the licence
+credits screen. One accuracy target is red (see
 Story 1).
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the
 language pair).
@@ -232,9 +232,11 @@ The standard is the system keyboard in the same simulator run; both modes.
   Captured words and sentences are read from the app's own list, never copied elsewhere.
 
 **Open:**
-- Not built: the app's button that clears learned choices.
-- Built; the checks (a rare phrase ranks first next time, captured words in the top 3) are not
-  written.
+- Built and checked: a candidate chosen once ranks first next time, and the app's "Clear learned
+  choices" button (confirmed, disabled with a reason when nothing is learned) puts the usual order back
+  in a keyboard that is already running.
+- Not written: the checks that captured words are in the top 3.
+- Unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
 
 ### Story 5: Keyboard setup (P4) · Partly met
 

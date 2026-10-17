@@ -11,6 +11,7 @@ struct KeyboardTestHost: View {
     @State private var text = ""
     /// Bumped by Reset: the field is replaced by a new one, which the keyboard sees as another document.
     @State private var generation = 0
+    @State private var showLearned = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -31,6 +32,9 @@ struct KeyboardTestHost: View {
                 generation += 1
             }
             .accessibilityIdentifier("host-reset")
+            // The button of the setup screen that forgets learned choices, in a sheet so it reads the folder when it opens.
+            Button("Learned choices") { showLearned = true }
+                .accessibilityIdentifier("host-learned")
             // What the system offers, so a test that gets another keyboard says which ones there were.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)
@@ -38,6 +42,12 @@ struct KeyboardTestHost: View {
             Spacer()
         }
         .padding()
+        .sheet(isPresented: $showLearned) {
+            List { ClearLearnedChoicesRow() }
+                .overlay(alignment: .bottom) {
+                    Button("Close") { showLearned = false }.accessibilityIdentifier("learned-close").padding()
+                }
+        }
     }
 }
 
