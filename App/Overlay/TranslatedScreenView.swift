@@ -17,11 +17,15 @@ struct TranslatedScreenView: View {
     /// The summary chip is up for `summaryVisibleFor` after collection finishes.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
+    /// The summary chip (44 pt and its padding) sits over the bottom for a while: boxes stop above it.
+    private static let summaryChipReserve: CGFloat = 56
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
     /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
     @State private var overlaysShown = false
+    /// The scroll view's height less its safe areas: boxes grow no lower than this.
+    @State private var visibleHeight: CGFloat = 0
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
@@ -170,7 +174,10 @@ struct TranslatedScreenView: View {
                         // How far each box may grow depends on the boxes only: worked out once per layout.
                         let items = overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []
                         let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
-                        let rooms = PassageOverlayLayout.rooms(for: rects, in: CGRect(origin: .zero, size: geo.size))
+                        let bounds = PassageOverlayLayout.growthBounds(
+                            content: geo.size, visibleHeight: visibleHeight == 0 ? geo.size.height : visibleHeight,
+                            reservedBottom: Self.summaryChipReserve)
+                        let rooms = PassageOverlayLayout.rooms(for: rects, in: bounds)
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                             PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
                                            showOriginal: showOriginal)
@@ -179,6 +186,9 @@ struct TranslatedScreenView: View {
                         }
                     }
                 }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: {
+            visibleHeight = $0
         }
         .background(.black)
         .task {

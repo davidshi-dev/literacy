@@ -202,13 +202,13 @@ retry when a rejected outline fails to translate, and the recovery screen with R
 - Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
   marks a truncated passage as truncated, and the full text stays one tap away.
 - A translation longer than its box first grows the box into free space below it, never over another
-  passage or off screen, then shrinks the text down to the 11 pt floor, and only then truncates.
+  passage or below the visible screen (safe areas and the summary chip excluded), then shrinks the text down to the 11 pt floor, and only then truncates.
 - A screen reader visits each overlay passage once, in reading order (top to bottom, left to right),
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
 
 **Open:** met: one element per passage in reading order (simulator flow), the accessibility audit at the largest text
-size with no clipped text (simulator flow, strict), the 11 pt floor, the room below a box and the grow, shrink, then
+size with no clipped text other than a passage that reads "Shortened" (simulator flow), every passage on screen at that size, the 11 pt floor, the room below a box and the grow, shrink, then
 truncate order (unit tests: no overlap, never off screen, bounded cost), and a long translation growing its box clear of
 the passage below, with the audit green at the largest size (simulator flow `test15b`). The translation is measured with
 UIKit's text metrics with a 4% width margin, and every box has a line limit, so a line SwiftUI wraps beyond the measured

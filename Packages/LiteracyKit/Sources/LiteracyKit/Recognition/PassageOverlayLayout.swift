@@ -5,6 +5,14 @@ public enum PassageOverlayLayout {
     /// Translated text never shrinks below this many points.
     public static let minimumFontSize: CGFloat = 11
 
+    /// Where boxes may grow: the picture (`content`) cut at the bottom of what the reader sees, which is the
+    /// `visibleHeight` of the scroll view (its safe areas already taken off) less `reservedBottom` for anything that
+    /// overlays it. A picture shorter than that keeps its own bottom. Never less than 0 high.
+    public static func growthBounds(content: CGSize, visibleHeight: CGFloat, reservedBottom: CGFloat) -> CGRect {
+        CGRect(x: 0, y: 0, width: content.width,
+               height: max(0, min(content.height, visibleHeight - reservedBottom)))
+    }
+
     /// How far each box may grow downward: up to the next box below that overlaps it horizontally, or the
     /// bottom of `bounds`, never less than 0. Depends on the boxes only, so work it out once per layout.
     public static func rooms(for boxes: [CGRect], in bounds: CGRect) -> [CGFloat] {

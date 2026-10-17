@@ -254,12 +254,20 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertLessThanOrEqual(big.frame.maxY, large.frame.maxY, "and on screen")
         XCTAssertEqual(big.value as? String, "Shortened", "a translation that cannot fit even at the floor ends in an ellipsis")
         shot("truncated box")
-        // Only a translated passage (label "EN: …", all of them truncated on this screen) or an issue with no element
-        // may be reported as clipped: they end in "…" on purpose.
-        // The screenshot is kept with the result so the exclusion can be checked by eye.
+        // Every passage is fully on screen at the largest size.
+        let passages = large.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
+        XCTAssertFalse(passages.isEmpty, "passages are listed")
+        for item in passages {
+            XCTAssertTrue(large.frame.contains(item.frame), "\(item.label) is on screen: \(item.frame)")
+        }
+        // Only a passage that reads "Shortened" may be reported as clipped: it ends in "…" on purpose. The audit
+        // reports the passage's text element (a StaticText inside the button), so it is matched to the button with
+        // the same label. An issue with no element is never accepted. The screenshot is kept to check by eye.
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped]) { issue in
             guard issue.auditType == .textClipped,
-                  issue.element?.label.hasPrefix("EN: ") != false else { return false }
+                  let element = issue.element, element.label.hasPrefix("EN: "),
+                  large.buttons.matching(NSPredicate(format: "label == %@", element.label)).firstMatch.value as? String
+                    == "Shortened" else { return false }
             let kept = XCTAttachment(screenshot: large.screenshot())
             kept.name = "textClipped on the truncated box (intended)"
             kept.lifetime = .keepAlways

@@ -52,6 +52,20 @@ struct PassageOverlayLayoutTests {
         #expect(PassageOverlayLayout.rooms(for: boxes, in: screen)[1] == 0)
     }
 
+    @Test func boxesGrowOnlyToTheBottomOfWhatIsVisible() {
+        // A picture 3000 tall in a view showing 700, 50 of it under an overlay: a box near the end grows no further.
+        let bounds = PassageOverlayLayout.growthBounds(content: CGSize(width: 400, height: 3000),
+                                                       visibleHeight: 700, reservedBottom: 50)
+        #expect(bounds == CGRect(x: 0, y: 0, width: 400, height: 650))
+        let boxes = [CGRect(x: 0, y: 600, width: 100, height: 20), CGRect(x: 0, y: 900, width: 100, height: 20)]
+        #expect(PassageOverlayLayout.rooms(for: boxes, in: bounds) == [30, 0])
+        // A short picture keeps its own bottom, and a tiny view never gives a negative size.
+        #expect(PassageOverlayLayout.growthBounds(content: CGSize(width: 400, height: 500),
+                                                  visibleHeight: 700, reservedBottom: 50).height == 500)
+        #expect(PassageOverlayLayout.growthBounds(content: CGSize(width: 400, height: 500),
+                                                  visibleHeight: 20, reservedBottom: 50).height == 0)
+    }
+
     @Test func textThatFitsDoesNotGrowOrShrink() {
         let fit = PassageOverlayLayout.fit(boxHeight: 60, room: 100, fontSize: 17, textHeight: tall(lines: 2))   // 42.5
         #expect(fit == .init(height: 60, fontSize: 17, truncated: false))
