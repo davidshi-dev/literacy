@@ -49,8 +49,9 @@ translates it.
   learning language's confidence threshold is rejected.
 - A passage of 2 characters or fewer that is much larger than the screen's typical text and isolated
   from other text is rejected unless its confidence is high.
-- A passage of 2 characters or fewer that is isolated from other text, whatever its size or position,
-  is rejected unless its confidence is high (a misread clock, battery or icon glyph). The confidence
+- A single-character passage that is isolated from other text, whatever its size or position, is
+  rejected unless its confidence is high (a misread clock, battery or icon glyph); two-character
+  passages keep the rule above. The confidence
   bar comes from the owner's capture telemetry and is recorded in `research.md` (not built, #3).
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
