@@ -17,6 +17,8 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
+import rime_corpus
+
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
 DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.sqlite"
@@ -36,7 +38,7 @@ menu:
   page_size: 9
 """
 
-# Toneless full pinyin, v for ü, apostrophe splits syllables. No fuzzy rules, no grammar model.
+# Toneless full pinyin, v for ü, apostrophe splits syllables; fuzzy pairs and the grammar model are set below.
 SCHEMA_YAML = f"""\
 schema:
   schema_id: {SCHEMA_ID}
@@ -124,28 +126,32 @@ def code(pinyin: str):
     return out
 
 
-# CC-CEDICT reads 到了 only as "dào liǎo", but typed it is the aspect particle (issue #14). Other X了 words
-# read only "liao" (受不了, 不得了, 免不了, 末了, ...) really are liǎo, so this list is explicit, not a pattern.
-# The weight is that of 对了 (695), the same kind of word with the "le" reading, so it ranks as a common
-# phrase without outranking real words.
-PARTICLE_LE = {"到了": 700}
+def attested_words():
+    """Every run of two or more characters that occurs in the sentence corpus."""
+    seen = set()
+    for runs in rime_corpus.sentence_runs():
+        for run in runs:
+            for n in range(2, len(run) + 1):
+                for i in range(len(run) - n + 1):
+                    seen.add(run[i:i + n])
+    return seen
 
 
 def entries():
     """(text, code, weight) rows: Han-only words whose syllables line up with their characters."""
     db = sqlite3.connect(DICTIONARY)
     best = {}
+    attested = attested_words()
     for text, pinyin, frequency in db.execute("SELECT simplified, pinyin, frequency FROM entries"):
         if not HAN.match(text):
             continue
         syllables = code(pinyin)
         if not syllables or len(syllables) != len(text):
             continue
+        if len(text) > 1 and frequency == 0 and text not in attested:
+            continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)
-    for text, weight in PARTICLE_LE.items():
-        key = (text, "dao le")
-        best[key] = max(best.get(key, 0), weight)
     return [(text, syl, max(weight, 1)) for (text, syl), weight in sorted(best.items())]
 
 

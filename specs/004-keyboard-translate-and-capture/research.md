@@ -135,6 +135,16 @@ list, so those two numbers are no longer held out. Top 3 stays under 90%: of the
 sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
 leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
+**R24 Why `daole` had no 到了 (issue #14).** Probed on the Mac with `RimeDecoder`. CC-CEDICT reads 到了 only as
+dào liǎo (frequency 0), so no 到了 entry exists for "dao le". But the same input matched two rare entries,
+刀乐 and 导乐 (frequency 0, weight 1), and librime ranks a whole-input dictionary word above everything else and
+does not compose a sentence when one exists. So 到 + 了 was never composed, whatever the grammar said (`ta'daole`,
+where no word spans the input, gave 他到了). Fix, in `tools/build_rime_dict.py` and with no word list: a
+multi-character entry with frequency 0 is kept only if it occurs in the sentence corpus
+(`tools/rime_corpus.py`, shared with the grammar build). 28% of CC-CEDICT's multi-character words have
+frequency 0; dropping them all lost 不客气 and 今天是星期几, keeping the attested ones lost nothing.
+Before/after on the quality sets: sentences 89% → 89%, words 99% → 99%, phrases first 70% → 71%, top 3 84% → 84%.
+
 **R23 Resize on appearance.** On iOS 26.5 the host (app) is told one keyboard height each time. On
 iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
 60-80 ms apart on the simulator; later appearances in the same session usually report only 324 (a later run
