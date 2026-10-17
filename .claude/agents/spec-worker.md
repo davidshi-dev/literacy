@@ -17,6 +17,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    build works without it). Build from the worktree before changing anything.
 2. **Work.** Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
+   Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
+   cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
 3. **Check.** `tools/test.sh unit`, in the foreground. Known failure on main:
    `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (and `BacktestTests.runsEveryPulledReport`
    only where `backlog/inbox/` has reports); report anything else. If you wrote or changed a UI flow, run
@@ -29,9 +31,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
    - Nothing you replaced is left behind (grep for it); spec Open paragraph and `tasks.md` say what is true.
-5. **Bounds.** No unbounded loops or waits, nothing over 30 minutes, tests over ~2 minutes run bounded.
-6. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
-7. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
+5. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
+6. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
    ambiguity, stop at the smallest safe point and report BLOCKED.
 
 Finish with exactly this report, at most 30 lines (the orchestrator reads every one):

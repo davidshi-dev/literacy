@@ -68,7 +68,9 @@ check covers and any story still unmet.
 1. **Think before coding.** State your assumptions. If a request can be read two ways, ask; don't
    pick one silently. If a simpler approach exists, say so.
 2. **Simplicity first.** Write the minimum code that meets the spec. No speculative features,
-   configuration or abstractions. Constitution V (YAGNI) applies.
+   configuration or abstractions. Constitution V (YAGNI) applies. **Never hardcode a fix**: no hand
+   list of words, readings, weights or screens and no constant tuned for one case. Fix the cause at its
+   source (the data, its build, the model, the rule); if that is too big, ask.
 3. **Surgical changes.** Every changed line should trace back to the task. Don't reformat,
    refactor or "improve" nearby code. Match the existing style. Mention unrelated problems rather
    than fixing them. The exception is dead code and duplicated behaviour: delete or merge those
