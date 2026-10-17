@@ -22,7 +22,7 @@ extension RimeSuites {
     func daoleOffersDaole(_ typed: String) throws {
         let decoder = try decoder()
         let state = decoder.type(typed)
-        #expect(state.candidates.first?.text == "到了")
+        #expect(state.candidates.prefix(3).map(\.text).contains("到了"))
     }
 
     @Test func theCompositionShowsTheSyllables() throws {

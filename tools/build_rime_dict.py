@@ -6,10 +6,15 @@ dictionary into tools/.cache/rime-src, compiles them with the `rime-compile` too
 compiled tables into Packages/LiteracyKit/Sources/RimeEngine/Resources/rime, so the phone never
 compiles anything.
 
-    python3 tools/build_rime_dict.py            # generate, compile, install
+    python3 tools/build_rime_dict.py            # fit the weight scale, generate, compile, install
     python3 tools/build_rime_dict.py --no-compile
+
+The scale that multiplies every dictionary weight (so that dictionary weights and the grammar model
+balance) is fitted here on every build, from the training sentences only (research R26).
 """
 import argparse
+import itertools
+import time
 import re
 import shutil
 import sqlite3
@@ -17,6 +22,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
+import build_rime_grammar
 import rime_corpus
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +33,12 @@ STAGING = ROOT / "tools" / ".cache" / "rime-user"
 # librime reads prebuilt data from <shared data dir>/build.
 INSTALL = PACKAGE / "Sources" / "RimeEngine" / "Resources" / "rime" / "build"
 SCHEMA_ID = "literacy_pinyin"
+FIT = ROOT / "tools" / ".cache" / "rime-fit"
+# Candidate scales for the weight fit (research R26); the best one is taken, the smaller on a tie.
+SCALES = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000]
+FIT_SENTENCES = 600  # at most this many fit-split sentences are scored per scale
+FIT_LENGTH = range(4, 13)  # Han characters in a scored sentence
+MAX_WORD = 6
 
 HAN = re.compile(r"^[一-鿿]+$")
 
@@ -126,53 +138,169 @@ def code(pinyin: str):
     return out
 
 
-def attested_words():
-    """Every run of two or more characters that occurs in the sentence corpus."""
-    seen = set()
-    for runs in rime_corpus.sentence_runs():
-        for run in runs:
-            for n in range(2, len(run) + 1):
-                for i in range(len(run) - n + 1):
-                    seen.add(run[i:i + n])
-    return seen
-
-
-def entries():
-    """(text, code, weight) rows: Han-only words whose syllables line up with their characters."""
+def words():
+    """Each Han-only word and code (its own reading) with its frequency, and the readings of each single character."""
     db = sqlite3.connect(DICTIONARY)
     best = {}
-    attested = attested_words()
+    singles = {}
     for text, pinyin, frequency in db.execute("SELECT simplified, pinyin, frequency FROM entries"):
         if not HAN.match(text):
             continue
         syllables = code(pinyin)
         if not syllables or len(syllables) != len(text):
             continue
-        if len(text) > 1 and frequency == 0 and text not in attested:
-            continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)
-    return [(text, syl, max(weight, 1)) for (text, syl), weight in sorted(best.items())]
+        if len(text) == 1:
+            singles.setdefault(text, set()).add(syllables[0])
+    return best, singles
 
 
-def write_source(rows):
+def entries():
+    """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
+
+    A word is also typable with any reading its characters have on their own (到了 is dao liao in
+    CC-CEDICT, but 了 alone is also le). Each such reading weighs the word's own weight times the share
+    of that reading among the character's readings, counted over the weighted words that contain the
+    character (add-one smoothed). An alternative reading is a candidate only after every word that really has
+    that code: it is mapped into (0, smallest real weight for the code) in the order of its share weight.
+    """
+    best, singles = words()
+    usage = {}
+    for (text, own), weight in best.items():
+        if len(text) > 1:
+            for c, syllable in zip(text, own.split()):
+                usage[(c, syllable)] = usage.get((c, syllable), 0) + max(weight, 1)
+
+    def share(c, syllable):
+        readings = singles[c]
+        return (usage.get((c, syllable), 0) + 1) / (sum(usage.get((c, r), 0) for r in readings) + len(readings))
+
+    # A real word weighs at least 1 (as on main), so alternatives have room below it.
+    real = {key: max(weight, 1) for key, weight in best.items()}
+    smallest = {}
+    for (text, code_), weight in real.items():
+        smallest[code_] = min(smallest.get(code_, weight), weight)
+    alternatives = {}
+    for (text, own), weight in best.items():
+        own_syllables = own.split()
+        choices = [sorted(singles.get(c, set()) - {s}) for c, s in zip(text, own_syllables)]
+        # Each position keeps its own reading (None) or takes another reading of the character alone.
+        for combo in itertools.product(*[[None, *options] for options in choices]):
+            if all(s is None for s in combo):
+                continue
+            factor = 1.0
+            syllables = []
+            for c, s, own_syllable in zip(text, combo, own_syllables):
+                syllables.append(s or own_syllable)
+                if s:
+                    factor *= share(c, s)
+            key = (text, " ".join(syllables))
+            if key not in real:
+                alternatives[key] = max(alternatives.get(key, 0), max(weight, 1) * factor)
+    rows = dict(real)
+    for (text, code_), x in alternatives.items():
+        # x / (x + m) < 1 and grows with x, so the order among alternatives is kept below every real word.
+        m = smallest.get(code_)
+        rows[(text, code_)] = x if m is None else m * x / (x + m)
+    return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
+
+
+def reader():
+    """text -> toneless code of its most frequent reading, for typing a sentence in pinyin."""
+    best, _ = words()
+    chosen = {}
+    for (text, syllables), weight in best.items():
+        if text not in chosen or weight > chosen[text][0]:
+            chosen[text] = (weight, syllables)
+    return {text: syllables for text, (_, syllables) in chosen.items()}
+
+
+def fit_sentences(fit):
+    """(letters, text) for the scored sentences: one Han run, read word by word (longest word first)."""
+    reading = reader()
+    rows = []
+    for runs in fit:
+        if len(runs) != 1 or len(runs[0]) not in FIT_LENGTH:
+            continue
+        text, syllables, i = runs[0], [], 0
+        while i < len(text):
+            for n in range(min(MAX_WORD, len(text) - i), 0, -1):
+                if text[i:i + n] in reading:
+                    syllables.append(reading[text[i:i + n]])
+                    i += n
+                    break
+            else:
+                break
+        if i == len(text):
+            rows.append(("".join(s.replace(" ", "") for s in syllables), text))
+    return rows[:FIT_SENTENCES]
+
+
+STEP_SECONDS = 600       # one `swift run` (a release build the first time) never runs longer
+DEADLINE_SECONDS = 1500  # the whole build never runs longer (bounded runs, CLAUDE.md)
+STARTED = time.time()
+
+
+def swift_tool(*args):
+    left = DEADLINE_SECONDS - (time.time() - STARTED)
+    if left <= 0:
+        raise SystemExit(f"build_rime_dict.py passed its {DEADLINE_SECONDS} s deadline; stopping")
+    try:
+        return subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile", *args],
+                              check=True, stdout=subprocess.PIPE, text=True, timeout=min(STEP_SECONDS, left)).stdout
+    except subprocess.TimeoutExpired as late:
+        raise SystemExit(f"rime-compile {' '.join(args[:1])} timed out after {late.timeout:.0f} s") from None
+
+
+def fit_scale(rows):
+    """The scale in SCALES with the most first-place sentences on the fit split (top 1, whole sentence),
+    scored against a grammar model counted without that split."""
+    started = time.time()
+    rest, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())
+    sentences = fit_sentences(fit)
+    FIT.mkdir(parents=True, exist_ok=True)
+    scored = FIT / "sentences.tsv"
+    scored.write_text("".join(f"{letters}\t{text}\n" for letters, text in sentences))
+    build_rime_grammar.build(build_rime_grammar.count(1, rest), FIT / "shared" / f"{build_rime_grammar.LANGUAGE}.gram")
+    results = {}
+    for scale in SCALES:
+        compile_to_staging(rows, scale)
+        shared = FIT / "shared"
+        shutil.rmtree(shared / "build", ignore_errors=True)
+        shutil.copytree(STAGING / "build", shared / "build")
+        hits, total = map(int, swift_tool("score", str(shared), str(FIT / "user"), str(scored)).split())
+        results[scale] = hits
+        print(f"  scale {scale}: {hits}/{total} first")
+    best = max(SCALES, key=lambda scale: (results[scale], -scale))
+    print(f"fitted weight scale {best} ({results[best]}/{total} first on {total} fit sentences, "
+          f"range {SCALES[0]}..{SCALES[-1]}, {time.time() - started:.0f} s)")
+    if best in (SCALES[0], SCALES[-1]):
+        print("warning: the best scale is at the edge of the range; widen SCALES")
+    return best
+
+
+def write_source(rows, scale):
     SOURCE.mkdir(parents=True, exist_ok=True)
     (SOURCE / "default.yaml").write_text(DEFAULT_YAML)
     (SOURCE / f"{SCHEMA_ID}.schema.yaml").write_text(SCHEMA_YAML)
     with open(SOURCE / f"{SCHEMA_ID}.dict.yaml", "w") as f:
         f.write(f"---\nname: {SCHEMA_ID}\nversion: \"1\"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n")
         for text, syllables, weight in rows:
-            f.write(f"{text}\t{syllables}\t{weight}\n")
+            f.write(f"{text}\t{syllables}\t{weight * scale!r}\n")
 
 
-def compile_and_install():
+def compile_to_staging(rows, scale):
+    write_source(rows, scale)
     if STAGING.exists():
         shutil.rmtree(STAGING)
     STAGING.mkdir(parents=True)
     # The package declares this folder as a resource, so it must exist for the tool to build.
     INSTALL.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "rime-compile",
-                    str(SOURCE), str(STAGING)], check=True)
+    swift_tool(str(SOURCE), str(STAGING))
+
+
+def install():
     shutil.rmtree(INSTALL)
     INSTALL.mkdir(parents=True)
     for built in (STAGING / "build").iterdir():
@@ -185,10 +313,14 @@ def main():
     ap.add_argument("--no-compile", action="store_true")
     args = ap.parse_args()
     rows = entries()
-    write_source(rows)
-    print(f"{len(rows)} entries written to {SOURCE}")
-    if not args.no_compile:
-        compile_and_install()
+    if args.no_compile:
+        write_source(rows, 1)
+        print(f"{len(rows)} entries written to {SOURCE} (scale 1, not fitted)")
+        return
+    scale = fit_scale(rows)
+    compile_to_staging(rows, scale)
+    print(f"{len(rows)} entries, weight scale {scale}, written to {SOURCE}")
+    install()
 
 
 if __name__ == "__main__":

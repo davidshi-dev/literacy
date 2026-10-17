@@ -135,16 +135,6 @@ list, so those two numbers are no longer held out. Top 3 stays under 90%: of the
 sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
 leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
-**R24 Why `daole` had no 到了 (issue #14).** Probed on the Mac with `RimeDecoder`. CC-CEDICT reads 到了 only as
-dào liǎo (frequency 0), so no 到了 entry exists for "dao le". But the same input matched two rare entries,
-刀乐 and 导乐 (frequency 0, weight 1), and librime ranks a whole-input dictionary word above everything else and
-does not compose a sentence when one exists. So 到 + 了 was never composed, whatever the grammar said (`ta'daole`,
-where no word spans the input, gave 他到了). Fix, in `tools/build_rime_dict.py` and with no word list: a
-multi-character entry with frequency 0 is kept only if it occurs in the sentence corpus
-(`tools/rime_corpus.py`, shared with the grammar build). 28% of CC-CEDICT's multi-character words have
-frequency 0; dropping them all lost 不客气 and 今天是星期几, keeping the attested ones lost nothing.
-Before/after on the quality sets: sentences 89% → 89%, words 99% → 99%, phrases first 70% → 71%, top 3 84% → 84%.
-
 **R23 Resize on appearance.** On iOS 26.5 the host (app) is told one keyboard height each time. On
 iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
 60-80 ms apart on the simulator; later appearances in the same session usually report only 324 (a later run
@@ -172,3 +162,31 @@ gestures to be deferred, changed nothing. So it is the system's edge zone, not t
 (which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
 owner's missed keystrokes are on the phone is not known.
 
+**R26 Why `daole` had no 到了, and the fix (issue #14).** CC-CEDICT reads 到了 only as dào liǎo (frequency 0), so
+no entry existed for "dao le", while 刀乐 and 导乐 (weight 1) did. By reading librime's `ScriptTranslation::Evaluate`
+behaviour (not checked against a line of its source), a sentence is composed only when no dictionary entry covers the whole input,
+so the grammar model never got to prefer 到 + 了, and no setting reaches that gate (a patch to librime would). The fix is in
+the data: `tools/build_rime_dict.py` also writes a word under every reading its characters have on their own in
+CC-CEDICT (了 is le and liǎo, so 到了 is `dao le` or `dao liao`), for every word, with no list. A reading the word
+really has keeps its weight (at least 1, as before). An alternative reading (one the word gets only from its characters)
+is placed below every word that really has that code: its share weight x (the word's weight times the share of that
+reading among the character's readings, counted over the weighted words that contain the character, add-one
+smoothed; several characters multiply) becomes m*x/(x+m), where m is the smallest real weight for the code. That is
+below m, rises with x, and so keeps the share order among alternatives. Weights are plain decimals; there is no integer floor on alternatives. `tools/test_rime_corpus.py` checks across the built rows that, for every code, no
+alternative outranks a real reading. Size: 120774 rows became 161681 (1.34x), the compiled table 3.3 MB became 4.4 MB,
+the build takes about 3 s. `daole` and `dao'le` offer 到了 in the top 3 (刀乐 导乐 到了). Weight scale, fitted: every weight is multiplied by one scale, which balances the dictionary against the
+grammar model (a larger scale gives each dictionary word more weight in the sentence search; the order inside
+one code is unchanged). It is fitted on every run of `tools/build_rime_dict.py`, from Tatoeba training sentences
+only: every 10th training sentence is set aside (never a held-out test sentence, never `phrases.tsv` or any
+other quality-test file), a second grammar model is counted without them, and each scale in
+1, 3, 10, 30, 100, 300, 1000, 3000, 10000 is compiled and scored on the set-aside sentences that are one run
+of 4 to 12 characters (at most 600, read word by word from CC-CEDICT). The scale with the most whole sentences
+in first place wins (the smaller on a tie), and a best value at either end of the range prints a warning.
+The shipped grammar is still counted over all training sentences. The fit takes about 30 s on top of the
+build (9 compiles of 3 s). Fitted: first-place sentences out of 600 were 217, 221, 228, 233, 240, 246, 246,
+246, 241 for the scales in that order, so the scale is 300 (a plateau from 300 to 3000). Quality sets, main ->
+before the fit (alternatives below real readings, scale 1) -> after the fit: sentences top 3 89% -> 88% -> 91%,
+words 99% -> 99% -> 99%, phrases first 70% -> 68% -> 76%, top 3 84% -> 82% -> 86% (the top-3 target of 90% is
+still missed, as on main).
+The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
+覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
