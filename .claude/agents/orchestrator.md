@@ -72,8 +72,11 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    round (at most 4) instead of waiting for comments. Never interrupt per agent.
    - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
      review. A heuristic, a crop, a hidden limit or a hand list of special cases is approach-level.
-   - A fact from outside the repo (a vendor's limits, an API's rules) is checked against its docs before a
-     spec or prompt states it.
+   - Check every option before offering it: its feasibility and side effects measured on the current tip
+     (a report-only worker if needed), and any fact it rests on (a vendor's limits, an engine's behaviour,
+     what a worker said) confirmed against the docs or the current code, not an older report.
+   - Your prompts and questions carry no threshold numbers of your own ("under 2x", "count >= 100"):
+     ask for a rule derived from the data, or ask the owner.
 6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
