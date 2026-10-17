@@ -419,6 +419,25 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         closeShare(app)
     }
 
+    /// A shared PDF of 12 pages opens the first 10 and says two were skipped; the extension loads no more than it shows.
+    func test12b_aSharedPDFOfTwelvePagesReadsTenAndSaysTwoWereSkipped() throws {
+        executionTimeAllowance = 120
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "share-twelve-pages.pdf")
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).writePDF(to: url) { context in
+            for _ in 0..<12 {
+                context.beginPage()
+                ("图书馆开放时间安排" + CaptureFixture.runMark as NSString).draw(at: CGPoint(x: 40, y: 200),
+                    withAttributes: [.font: UIFont.systemFont(ofSize: 28)])
+            }
+        }
+        let app = share("pdf", url.path)
+        chooseLiteracy(app)
+        XCTAssertTrue(app.staticTexts["1 of 10"].waitForExistence(timeout: 30), "ten pages are offered, not twelve")
+        XCTAssertTrue(app.descendants(matching: .any)["Read the first 10; skipped 2."].waitForExistence(timeout: 10), "the notice counts the two skipped")
+        XCTAssertTrue(readPassage(app, containing: "图书馆").waitForExistence(timeout: 30), "page one is translated")
+        closeShare(app)
+    }
+
     /// An image with no learning-language text gets the "language not detected" prompt in the sheet; nothing is collected.
     func test13_aSharedImageWithNoLearningLanguageSaysSo() throws {
         let path = try CaptureFixture.english.write()
