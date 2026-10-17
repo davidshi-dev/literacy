@@ -19,14 +19,14 @@ struct TranslatedScreenView: View {
     /// The summary chip is up for `summaryVisibleFor` after collection finishes.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
-    /// The summary chip (44 pt and its padding) sits over the bottom for a while: boxes stop above it.
-    private static let summaryChipReserve: CGFloat = 56
+    /// The height of the chip (summary or collection error) while it shows, 0 while it does not: boxes stop above it.
+    @State private var chipHeight: CGFloat = 0
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
     /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
     @State private var overlaysShown = false
-    /// The scroll view's height less its safe areas: boxes grow no lower than this.
+    /// The scroll view's height, which already excludes the bars: boxes grow no lower than this.
     @State private var visibleHeight: CGFloat = 0
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
@@ -114,6 +114,7 @@ struct TranslatedScreenView: View {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
                 .allowsHitTesting(false)
+                .measuredAsChip($chipHeight)
         } else if showSummary, let summary = model.summary, summary.words > 0 {
             let label = "\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new"
             let chip = Label(label, systemImage: "text.badge.plus")
@@ -133,6 +134,7 @@ struct TranslatedScreenView: View {
             }
             .padding(.horizontal).padding(.bottom, 4)
             .transition(.opacity)
+            .measuredAsChip($chipHeight)
         }
     }
 
@@ -182,7 +184,7 @@ struct TranslatedScreenView: View {
                         let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
                         let bounds = PassageOverlayLayout.growthBounds(
                             content: geo.size, visibleHeight: visibleHeight == 0 ? geo.size.height : visibleHeight,
-                            reservedBottom: Self.summaryChipReserve)
+                            reservedBottom: chipHeight)
                         let rooms = PassageOverlayLayout.rooms(for: rects, in: bounds)
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                             PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
@@ -193,7 +195,7 @@ struct TranslatedScreenView: View {
                     }
                 }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: {
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
             visibleHeight = $0
         }
         .background(.black)
@@ -265,6 +267,15 @@ struct TranslatedScreenView: View {
         default:
             EmptyView()
         }
+    }
+}
+
+private extension View {
+    /// Writes this view's height to `height` while it shows and 0 once it is gone, for what must stay clear of it.
+    func measuredAsChip(_ height: Binding<CGFloat>) -> some View {
+        accessibilityIdentifier("summaryChip")
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
+            .onDisappear { height.wrappedValue = 0 }
     }
 }
 

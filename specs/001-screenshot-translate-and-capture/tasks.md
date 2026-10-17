@@ -75,7 +75,7 @@ What each open story still needs to be Met, found by assessing the code against 
 
 - [x] Story 10: the To Learn list clips its text at the largest text size (the audit's expected failure in `test15`); fix the rows, then make that audit check strict (contradicts) **Done:** the only clipped item was the search field's placeholder; it is "Search" at accessibility sizes, and `CaptureFlowsUITests.test15` asserts no clipped text.
 
-- [x] Story 10 (#12): a translation longer than its box grows into free space below it, then shrinks to 11 pt, then truncates **Done:** `PassageOverlayLayout.rooms` and `.fit` (unit-tested: fits, grows, shrinks, truncates, no overlap, on screen, largest sizes, bounded cost); `PassageOverlay` uses them; `CaptureFlowsUITests.test15b` with `-uitest-long-translation`.
+- [x] Story 10 (#12): a translation longer than its box grows into free space below it, then shrinks to 11 pt, then truncates **Done:** `PassageOverlayLayout.rooms` and `.fit` (unit-tested: fits, grows, shrinks, truncates, no overlap, on screen, largest sizes, bounded cost); `PassageOverlay` uses them; `CaptureFlowsUITests.test15b` with `-uitest-long-translation`; the boxes stop above the summary chip at its measured height, only while it shows (`test15c`).
 
 **Close out**
 

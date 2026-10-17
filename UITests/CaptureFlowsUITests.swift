@@ -296,6 +296,27 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         }
     }
 
+    /// The summary chip grows at the largest text size and boxes stop above it, not under it (001 Story 10). Its height
+    /// is measured, so a box that would reach into it is cut short instead.
+    func test15c_boxesStayAboveTheSummaryChipAtTheLargestTextSize() throws {
+        executionTimeAllowance = 120
+        // One passage low on the picture, where its growth would reach the chip.
+        let low = CaptureFixture(name: "lowPassage", lines: ["蓝牙键盘说明" + CaptureFixture.runMark], firstY: 1450)
+        let app = launch(capture: try fixture(low),
+                         extra: ["-uitest-very-long-translation",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let chip = app.descendants(matching: .any).matching(identifier: "summaryChip").firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 30), "the summary chip shows after collection")
+        let passages = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
+        XCTAssertFalse(passages.isEmpty, "passages are listed")
+        XCTAssertGreaterThan(chip.frame.height, 44, "the chip is taller than at the default size or wraps")
+        for item in passages where item.frame.minY < chip.frame.minY {
+            XCTAssertLessThanOrEqual(item.frame.maxY, chip.frame.minY + 0.5,
+                                     "\(item.label) ends above the chip: \(item.frame) vs \(chip.frame)")
+        }
+        shot("boxes above the summary chip")
+    }
+
     // MARK: 002-viewing-capture
 
     /// The To Learn list has a bottom bar whose big centre button opens the camera; Setup
