@@ -135,16 +135,6 @@ list, so those two numbers are no longer held out. Top 3 stays under 90%: of the
 sentences the engine never composes (absent from all 60 candidates), which settings can't change; that
 leaves the grammar corpus, or the composer offering other paths, as the remaining levers.
 
-**R24 Why `daole` had no 到了 (issue #14).** Probed on the Mac with `RimeDecoder`. CC-CEDICT reads 到了 only as
-dào liǎo (frequency 0), so no 到了 entry exists for "dao le". But the same input matched two rare entries,
-刀乐 and 导乐 (frequency 0, weight 1), and librime ranks a whole-input dictionary word above everything else and
-does not compose a sentence when one exists. So 到 + 了 was never composed, whatever the grammar said (`ta'daole`,
-where no word spans the input, gave 他到了). Fix, in `tools/build_rime_dict.py` and with no word list: a
-multi-character entry with frequency 0 is kept only if it occurs in the sentence corpus
-(`tools/rime_corpus.py`, shared with the grammar build). 28% of CC-CEDICT's multi-character words have
-frequency 0; dropping them all lost 不客气 and 今天是星期几, keeping the attested ones lost nothing.
-Before/after on the quality sets: sentences 89% → 89%, words 99% → 99%, phrases first 70% → 71%, top 3 84% → 84%.
-
 **R23 Resize on appearance.** On iOS 26.5 the host (app) is told one keyboard height each time. On
 iOS 27.0 the first appearance after an app launches reports 75 pt (the bottom bar) and then 324 pt, about
 60-80 ms apart on the simulator; later appearances in the same session usually report only 324 (a later run
@@ -172,3 +162,19 @@ gestures to be deferred, changed nothing. So it is the system's edge zone, not t
 (which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
 owner's missed keystrokes are on the phone is not known.
 
+**R26 Why `daole` has no 到了 first (issue #14), and why nothing in config fixes it.** Probed on the Mac with
+`RimeDecoder`. CC-CEDICT reads 到了 only as dào liǎo (frequency 0), so no 到了 entry exists for "dao le". The same
+input matches two rare entries, 刀乐 and 导乐 (frequency 0, weight 1). In librime's `ScriptTranslation::Evaluate`
+a sentence is composed only when no dictionary entry covers the whole input (`has_exact_match_phrase`); when one
+does, the sentence is never built, so the grammar model never gets to prefer 到 + 了 (`ta'daole`, where no word
+spans the input, gives 他到了). Master has the same gate. No setting reaches it: `enable_sentence`,
+`max_sentences`, `sentence_cutoff_threshold` and the grammar penalties act after the gate; the Lua plugin in
+the pack binds no `Poet`, so a Lua translator can't build the sentence either. Making a composed sentence
+compete with whole-input words by score needs a patch to librime (compose always, compare with the best
+whole-input word), which the pack (`librime-xcframework`) doesn't offer. Dropping rare words was tried and
+rejected by the owner (every dictionary word stays); a hand-written 到了 entry was removed as a word list. So
+`daole` offers 刀乐 first, 到了 second, and `daoleOffersDaole` fails until librime is patched.
+The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
+覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
+Quality sets, main → this change: sentences 89% → 89%, words 99% → 99%, phrases first 70% → 69%, top 3 84% → 84%.
+Moved: 这是什么 first → second; 我快到了, 周末你想做什么 second → third; 我要坐地铁去 third → second.

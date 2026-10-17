@@ -17,8 +17,6 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-import rime_corpus
-
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
 DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.sqlite"
@@ -126,29 +124,15 @@ def code(pinyin: str):
     return out
 
 
-def attested_words():
-    """Every run of two or more characters that occurs in the sentence corpus."""
-    seen = set()
-    for runs in rime_corpus.sentence_runs():
-        for run in runs:
-            for n in range(2, len(run) + 1):
-                for i in range(len(run) - n + 1):
-                    seen.add(run[i:i + n])
-    return seen
-
-
 def entries():
     """(text, code, weight) rows: Han-only words whose syllables line up with their characters."""
     db = sqlite3.connect(DICTIONARY)
     best = {}
-    attested = attested_words()
     for text, pinyin, frequency in db.execute("SELECT simplified, pinyin, frequency FROM entries"):
         if not HAN.match(text):
             continue
         syllables = code(pinyin)
         if not syllables or len(syllables) != len(text):
-            continue
-        if len(text) > 1 and frequency == 0 and text not in attested:
             continue
         key = (text, " ".join(syllables))
         best[key] = max(best.get(key, 0), frequency)

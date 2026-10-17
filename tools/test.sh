@@ -105,6 +105,7 @@ unit() {
   ok=1
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=0
   (cd Packages/LiteracyKit && bounded 300 swift test --no-parallel --filter '/latency' > ../../build/unit-latency-tests.log 2>&1) || ok=0
+  (cd tools && bounded 60 python3 -m unittest discover -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=0
   # A filter that matches nothing passes silently, so the serialized pass must have run something.
   grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=0
   if [ "$ok" = 1 ]; then

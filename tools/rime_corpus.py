@@ -1,7 +1,6 @@
 """The sentence corpus behind the keyboard's pinyin typing (Tatoeba Mandarin, CC BY 2.0 FR).
 
-Shared by build_rime_grammar.py (n-gram counts) and build_rime_dict.py (which rare dictionary words have
-evidence). Sentences that are test sentences (the sentence test set) are left out so the tests measure the
+Read by build_rime_grammar.py (n-gram counts). Sentences that are test sentences (the sentence test set) are left out so the tests measure the
 model, not memory.
 
     curl -L https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2 | bunzip2 > tools/.cache/corpora/cmn.tsv
@@ -20,10 +19,13 @@ HAN_RUN = re.compile(r"[一-鿿]+")
 
 
 def simplifier():
-    """Traditional → simplified, from CC-CEDICT's one-character entries."""
+    """Traditional → simplified, from CC-CEDICT's one-character entries. A character that is itself a
+    simplified form is left alone (CC-CEDICT also lists 么 as the traditional form of 幺, but 么 is what 什么 is written with)."""
     db = sqlite3.connect(DICTIONARY)
-    return {t: s for s, t in db.execute("SELECT simplified, traditional FROM entries WHERE length(simplified) = 1")
-            if t != s}
+    rows = db.execute("SELECT simplified, traditional FROM entries WHERE length(simplified) = 1").fetchall()
+    db.close()
+    simplified = {s for s, _ in rows}
+    return {t: s for s, t in rows if t != s and t not in simplified}
 
 
 def held_out():
