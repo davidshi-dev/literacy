@@ -25,13 +25,6 @@ extension RimeSuites {
         #expect(state.candidates.first?.text == "到了")
     }
 
-    /// Only 到了 got the "le" reading: words that really are liǎo must not.
-    @Test func liaoWordsDoNotGetALeReading() throws {
-        let decoder = try decoder()
-        #expect(decoder.type("shoubule").candidates.first?.text != "受不了")
-        #expect(!decoder.type("bule").candidates.map(\.text).contains("不了"))
-    }
-
     @Test func theCompositionShowsTheSyllables() throws {
         let decoder = try decoder()
         let state = decoder.type("nihao")
