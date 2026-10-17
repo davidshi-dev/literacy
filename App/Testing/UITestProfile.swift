@@ -42,6 +42,8 @@ import os
 ///   copied to the app group's defaults for it to read (`ShareTestHost.swift`).
 /// - `-uitest-present <path>`: a one-point button `present-capture` shows that image as a screenshot capture
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
+/// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
+///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -143,6 +145,9 @@ enum UITestProfile {
 
     /// `-uitest-present <path>`: see `DebugTriggers`.
     static var presentPath: String? { UserDefaults.standard.string(forKey: "uitest-present") }
+
+    /// `-uitest-card-open <path>`: see `DebugTriggers`.
+    static var cardOpenPath: String? { UserDefaults.standard.string(forKey: "uitest-card-open") }
 
     static var opensTheCameraThroughTheIntent: Bool {
         UserDefaults.standard.string(forKey: "uitest-intent") == "open-camera"

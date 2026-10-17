@@ -49,14 +49,15 @@ translates it.
   learning language's confidence threshold is rejected.
 - A passage of 2 characters or fewer that is much larger than the screen's typical text and isolated
   from other text is rejected unless its confidence is high.
+- A single-character passage that is isolated from other text, whatever its size or position, is
+  rejected unless its confidence is high (a misread clock, battery or icon glyph); two-character
+  passages keep the rule above. The confidence
+  bar is recorded in `research.md` (R13).
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
   the same data. The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
-- Text in the status-bar strip at the top of a screenshot (clock, battery, banners such as "Back Tap
-  detected") is ignored: not translated, collected or outlined. Real text in that strip is missed
-  (not built, #3, #4).
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.
 - Thresholds are tuned on device data, then recorded in `research.md`.
@@ -65,8 +66,9 @@ translates it.
   per screenshot; filtering adds under 50 ms to a capture; a pulled capture event shows every
   passage's confidence and decision.
 
-**Open:** built; the simulator and Mac checks are not written. The reference-set targets are
-unmeasured (no reference set yet).
+**Open:** built, including the isolated short passage rule (#3). Its confidence bar (1.0) is chosen
+from Vision's three levels, not yet from the owner's per-passage telemetry (R13). The simulator and
+Mac checks are not written. The reference-set targets are unmeasured (no reference set yet).
 
 ### Story 2: Report a wrong word while reviewing (P1) · Partly met
 

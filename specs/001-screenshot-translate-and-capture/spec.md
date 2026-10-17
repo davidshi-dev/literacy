@@ -143,7 +143,7 @@ flow. The 85% split target is unmeasured: no reference set yet.
   profile shows no CPU burst over 41 ms (`research.md` R6): the rest is CoreAnimation committing a large picture. Search results usually arrive within the typing pause plus 0.3 s but once took 1.1 s on a
   loaded simulator: the 10,000 rows' readings are decoded on each reload.
 
-### Story 5: Rate familiarity (P3) · Partly met
+### Story 5: Rate familiarity (P3) · Met
 
 - Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar;
   new entries start at 1.
@@ -151,8 +151,8 @@ flow. The 85% split target is unmeasured: no reference set yet.
 - The list can be filtered by familiarity.
 - Familiarity changes only when the user sets it or a practice answer moves it.
 
-**Open:** practice answers moving familiarity are not built (word practice); setting it by hand is
-met.
+**Open:** none. Setting it by hand is met here; practice answers moving it are met in word practice
+(011).
 
 ### Story 6: See how often words turn up and remove a word (P4) · Met
 

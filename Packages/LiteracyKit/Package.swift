@@ -44,7 +44,7 @@ let package = Package(
             linkerSettings: [.linkedLibrary("c++")]
         ),
         .executableTarget(name: "RimeCompile", dependencies: ["RimeEngine"]),
-        .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine", "LiteracyKit"], resources: [.copy("Fixtures")]),
         .target(
             name: "LiteracyDictionary",
             resources: [.copy("Resources/cedict.sqlite")]

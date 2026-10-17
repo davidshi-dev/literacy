@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Rime
 
 /// Pinyin in, hanzi candidates out, over one librime
@@ -23,8 +24,12 @@ public final class RimeDecoder: @unchecked Sendable {
     private static let backspace: Int32 = 0xff08
     private static let space: Int32 = 0x20
 
-    private let session: RimeSessionId
+    private var session: RimeSessionId
+    private let userDataDir: URL
+    private let sharedDataDir: URL
     private let lock = NSLock()
+    /// Opens a session; replaceable so a test can fail it.
+    var starter: (UnsafeMutablePointer<RimeApi>, URL, URL) throws -> RimeSessionId = { try RimeDecoder.start($0, sharedDataDir: $1, userDataDir: $2) }
     /// Text of the composition already handed to the field. librime keeps a chosen prefix
     /// inside its composition until everything is chosen, so it is cut off here and on the final commit.
     private var handedOut = ""
@@ -35,15 +40,21 @@ public final class RimeDecoder: @unchecked Sendable {
     /// Opens the compiled tables in `sharedDataDir/build`; `userDataDir` is where learned choices live.
     public init(sharedDataDir: URL, userDataDir: URL) throws {
         guard let api = rime_get_api() else { throw RimeEngine.Failure(step: "rime_get_api") }
+        self.sharedDataDir = sharedDataDir
+        self.userDataDir = userDataDir
+        self.session = try Self.start(api, sharedDataDir: sharedDataDir, userDataDir: userDataDir)
+    }
+
+    private static func start(_ api: UnsafeMutablePointer<RimeApi>, sharedDataDir: URL, userDataDir: URL) throws -> RimeSessionId {
         var traits = RimeEngine.traits(sharedDataDir: sharedDataDir, userDataDir: userDataDir)
         api.pointee.setup(&traits)
         api.pointee.initialize(&traits)
         let session = api.pointee.create_session()
-        guard session != 0, api.pointee.select_schema(session, Self.schema) else {
+        guard session != 0, api.pointee.select_schema(session, schema) else {
             api.pointee.finalize()
             throw RimeEngine.Failure(step: "create_session")
         }
-        self.session = session
+        return session
     }
 
     /// The tables shipped in this package.
@@ -88,6 +99,39 @@ public final class RimeDecoder: @unchecked Sendable {
             _ = api.pointee.select_candidate(session, index)
             return state()
         }
+    }
+
+    /// Forgets every learned choice: the engine is stopped so it holds no file, `emptyUserData` empties the
+    /// user-data folder, and a new session starts over it, warmed up like the first one. The composition is
+    /// dropped. A start that fails is tried once more, then logged; keys do nothing without a session.
+    public func clearLearnedChoices(emptyUserData: () -> Void) {
+        lock.withLock {
+            _ = api.pointee.destroy_session(session)
+            api.pointee.finalize()
+            emptyUserData()
+            handedOut = ""
+            session = restart() ?? 0
+            if session != 0 { warmUp() }
+        }
+    }
+
+    /// Whether the engine has a session to take keys.
+    var isRunning: Bool { lock.withLock { session != 0 } }
+
+    private func restart() -> RimeSessionId? {
+        for attempt in 1...2 {
+            do { return try starter(api, sharedDataDir, userDataDir) } catch {
+                Logger(subsystem: "com.davidshi.literacy", category: "keyboard")
+                    .error("pinyin engine restart failed (attempt \(attempt) of 2)")
+            }
+        }
+        return nil
+    }
+
+    /// The first key pages the tables in; a throwaway one here keeps that off the first real key.
+    private func warmUp() {
+        for scalar in "ni".unicodeScalars { _ = api.pointee.process_key(session, Int32(scalar.value), 0) }
+        api.pointee.clear_composition(session)
     }
 
     /// Drops the composition.

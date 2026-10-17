@@ -58,9 +58,9 @@ Independent test: `KeyboardControllerTests`.
 Goal: a candidate chosen once ranks first next time; the user can clear them.
 Independent test: `RimeDecoderTests` for the ranking and clearing.
 
-- [ ] [Story 4] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time; the stored data holds only text and letters, and the field's text is never read (Stories 4, 6); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`. Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices`.
-- [ ] [Story 4] `Tests/RimeEngineTests/LearningTests.swift`: `clearLearnedChoices()` empties the folder and ranking returns to default; then the function and a "Clear learned choices" button in the keyboard step of `App/Setup/SetupView.swift` with a confirmation.
-- [ ] [Story 4] Write and run Story 4's Sim check (see "Checks still to automate" below).
+- [x] [Story 4] `Tests/RimeEngineTests/LearningTests.swift`: choosing a rare candidate for its letters makes it first next time; the stored data holds only text and letters, and the field's text is never read (Stories 4, 6); `NoNetworkTests` also scans `Src/KeyboardTyping/` and `Src/RimeEngine/`. Then the user-data folder parameter on `RimeDecoder`, set to the App Group's `rime/user` by `KeyboardServices`.
+- [x] [Story 4] `Tests/RimeEngineTests/LearningTests.swift`: `clearLearnedChoices()` empties the folder and ranking returns to default; then the function and a "Clear learned choices" button in the keyboard step of `App/Setup/SetupView.swift` with a confirmation. (built: `LearnedChoices` in LiteracyKit erases the folder and leaves a stamp in the shared defaults; `RimeDecoder.clearLearnedChoices()` restarts the engine over the empty folder; the keyboard compares the stamp each time it appears; the button is `App/Setup/ClearLearnedChoicesRow.swift`)
+- [x] [Story 4] Write and run Story 4's Sim check (see "Checks still to automate" below).
 
 ## Phase 6: Typing feel (Story 2), both modes
 
@@ -90,10 +90,10 @@ Measure first, then fix in this order; the hit-testing is pure logic and goes in
 
 - [x] Fixture `phrases.tsv`: 100 conversational phrases (2-8 syllables, everyday chat, written by the assistant and held out from tuning; the owner may replace them with their own typing, `nizhezhou` → 你这周 among them) held out from tuning; the Story 1 quality test and the Story 1 test, written first and failing; record the starting numbers in `research.md` (R22 has the first three probes).
 - [x] Story 1: `TypingSession` drops single characters for input of two or more syllables when a longer candidate exists (fake decoder test first).
-- [ ] Story 1 (settings swept, phrases first 70% and top 3 84%, target 90%; what is left is the composer or a corpus, R22): raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; Story 1 must stay above its targets and extension memory is re-measured.
+- [ ] Story 1 (settings swept, phrases first 73% and top 3 87%, target 90%; what is left is the composer or a corpus, R22): raise `max_sentences` and choose and add a conversational grammar corpus (licence line in `docs/LICENSES.md` first); rebuild with `tools/build_rime_dict.py` and `tools/build_rime_grammar.py`; Story 1 must stay above its targets and extension memory is re-measured.
 - [ ] Story 4: `CapturedPhrases` protocol in `KeyboardTyping`, a store-backed adapter in `KeyboardCommon` (words with readings and their sentences, capped, built off the main actor), placement among the top candidates; tests first with a fake.
 - [ ] Write and run the conversational-phrase check (the phrase list through `RimeDecoder` and, in the host, the system keyboard's first choices); never mark it passed without running it.
-- [X] [Story 1] Issue #14: typing `daole` (also with an apostrophe, `dao'le`) offers 到了 among the first candidates; a failing `RimeDecoder` test first, then the fix (dictionary, grammar or ranking), and Story 1's quality numbers must not drop.
+- [x] [Story 1] Issue #14: typing `daole` (also with an apostrophe, `dao'le`) offers 到了 among the first candidates; a failing `RimeDecoder` test first, then the fix (dictionary, grammar or ranking), and Story 1's quality numbers must not drop. Done in the dictionary build: words are also typable by their characters' own readings (R26); `daoleOffersDaole` expects the top 3.
 
 ## Phase 9: Keyboard feel
 
@@ -151,7 +151,7 @@ Each is a check written as a simulator flow, unit test or Mac run (stand-ins in 
 - [ ] [Story 3] Simulator (partly done): Hold space with and without letters typed; insert a suggestion; try return and cancel → The mode label; no space inserted; typed letters are cleared and search opens empty; each exit returns to typing, empty. The haptic: a recording stand-in as in the haptic check above. (hold, insert, cancel and hold with letters pass; return and the haptic not asserted)
 - [ ] [Story 3] Simulator: Type words by pinyin; open To Learn; then insert a search suggestion → Typed words absent; the search word present. (the keyboard and app share the group container on the simulator)
 - [ ] [Story 3] Mac: `swift test`: `KeyboardBoundaryTests` and per-mode builds → No mode imports the other; each builds alone.
-- [ ] [Story 4] Simulator + Unit test: Choose a rare phrase for its letters, retype them; clear learned choices; retype (`tools/test.sh` clears `rime/user` between runs, so the flow checks it within one run) → It ranks first next time, then not after clearing. (the clear button is not built, Story 4)
+- [x] [Story 4] Simulator + Unit test: Choose a rare phrase for its letters, retype them; clear learned choices; retype (`tools/test.sh` clears `rime/user` between runs, so the flow checks it within one run) → It ranks first next time, then not after clearing. (`KeyboardFlowsUITests.testALearnedChoiceRanksFirstUntilTheChoicesAreCleared`: the clear button sits in a sheet of the test host; "bian", 鞭 against 便)
 - [ ] [Story 4] Mac: `swift test`: capture a word and a sentence in the app, then type their letters → Each is in the top 3 without having been chosen on the keyboard.
 - [ ] [Story 4] Simulator: seed the shared group store with one captured word through a UI-test stand-in (`App/Testing/UITestProfile.swift`), type its letters in the keyboard → The word is in the top 3 of the bar, also when the letters were typed before the captured list loaded.
 - [ ] [Story 5] Simulator: Setup screen with `-uitest-fullaccess off`, then `on` → The step explains Full Access, shows complete once enabled, stays reachable. (needs `-uitest-fullaccess`)

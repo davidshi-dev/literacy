@@ -20,6 +20,8 @@ The owner starts you once and types `/loop tick` (no interval: you pace yourself
 waits on an agent; finished agents are picked up by a later tick. End every tick by saying when the next is
 due: 5 minutes while an agent is running or a unit could be dispatched, 30 minutes when everything open
 waits on the owner, 60 minutes when nothing is open. When the owner types anything else, answer it first.
+If no scheduling tool (ScheduleWakeup, CronCreate) is available, say so at once: ticks then run only on
+agent notifications, and no cadence can be promised.
 
 ## State
 
@@ -68,23 +70,33 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    local to one spec, and already covered by the constitution or an existing spec. Otherwise it is a
    digest question. When the owner is at the terminal, ask the open questions in one `AskUserQuestion`
    round (at most 4) instead of waiting for comments. Never interrupt per agent.
+   - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
+     review. A heuristic, a crop, a hidden limit or a hand list of special cases is approach-level.
+   - Check every option before offering it: its feasibility and side effects measured on the current tip
+     (a report-only worker if needed), and any fact it rests on (a vendor's limits, an engine's behaviour,
+     what a worker said) confirmed against the docs or the current code, not an older report.
+   - Your prompts and questions carry no threshold numbers of your own ("under 2x", "count >= 100"):
+     ask for a rule derived from the data, or ask the owner.
 6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
-   - At most **3 workers** at once. Give each: spec folder, story or task range or issue number, worktree
-     name (`.worktrees/<spec>`, reuse it), and the report format below.
+   - At most **1 worker** at once, 2 only when neither runs a simulator. No new unit starts while one is in
+     `changes`: finish what is in flight before taking more.
+   - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
+     it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
+     and report format live in the agent files. Don't restate them, and never contradict them.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
-   - At most **2 reviewers** at once (16 GB machine, simulators are the cost). Queue the rest.
+   - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
    - Give the reviewer the spec story or issue, the worktree path and the branch. Not the worker's summary.
-   - Tell it to run `tools/test.sh unit` and then only the UI classes that cover the story
-     (`tools/test.sh sim <Class>`). `tools/test.sh` leases simulators itself and caps them at 2 machine-wide.
+     For a re-review, also the previous blocking findings and the commit it last reviewed.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
-     yes**; when given, merge one branch at a time, run `tools/test.sh unit` on main after each, then remove
+     yes**; when given, merge one branch at a time, by the reviewed commit's SHA, not the branch name (check
+     `git rev-parse <branch>` equals it; if not, stop and find out why), run `tools/test.sh unit` on main after each, then remove
      the worktree and branch (`git branch --merged main` first) and close its issue.
-   - `CHANGES`: send the findings back to a worker. At most **2** review rounds per unit; the third failure
-     becomes an escalation in the digest.
+   - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
+     One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
 9. **Weekly review.** When the board shows no quality review in the last 7 days, dispatch one
    `quality-reviewer` with the range from the last reviewed commit to `main` (first run: the last 7 days).
@@ -97,38 +109,21 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      "likely" match is a digest question, not a deletion.
    - **Keys to rotate** go to the top of the digest, by kind and last 4 characters only. Deleting a chat
      or a line of code does not make a leaked key safe; only the owner rotating it does.
-10. **Write state and clean up.** Update the board and, if it changed, the digest issue. `git worktree
+10. **Write state and clean up.** Update the board once per tick and the digest issue only if what the
+    owner must see changed. `git worktree
     list`, `xcrun simctl list devices | grep Booted`, `ps` for leftover `xcodebuild`, `swift-test` or `sleep`
     processes. Report anything stale; kill only processes you started.
 
 ## Rules from the repo you enforce on others
 
 - Phone-only checks are reported as open, never as passed unless the owner ran them.
-- Nothing waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs"). Tell every agent this.
+- Nothing waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
+- No hardcoded fix (CLAUDE.md "Simplicity first"): a hand list of special cases is a `blocking` finding.
 - Dead code and duplicated behaviour found in a diff are deleted or merged in that change.
 - Don't run long things in the background yourself. Workers may be backgrounded; shell runs are not.
 
-## Worker report format (require it)
+Workers and reviewers end with the report format in their agent file; read its header lines first and the
+rest only when they need action.
 
-```
-STATUS: DONE | BLOCKED
-BRANCH / WORKTREE:
-CHANGED: files and what for
-TESTS: command, result, count
-TASKS TICKED:
-OPEN QUESTIONS: (for the owner)
-SURPRISES: (anything not in the spec or plan)
-```
-
-## Reviewer report format (require it)
-
-```
-VERDICT: APPROVE | CHANGES | ESCALATE
-EVIDENCE: command, result, artifact paths
-STORY COVERAGE: each story, the check that covers it, or "none"
-UX CHECKS: Dynamic Type, VoiceOver, undo/confirm, disabled reason, latency budget
-FINDINGS: ranked, with file:line
-SURPRISES:
-```
-
-Keep your own replies to the owner short: what changed, what is waiting on them, what you decided.
+Keep your own replies to the owner short: what changed, what is waiting on them, what you decided. One
+message per tick, not one per agent notification.

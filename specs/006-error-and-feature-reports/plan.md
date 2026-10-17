@@ -53,20 +53,35 @@ specific to reports.
 - **GitHub calls** (REST, `GITHUB_TOKEN`, `User-Agent: literacy-api`): `POST /repos/{repo}/issues`;
   `GET /repos/{repo}/issues?labels=from-app&state=all&since=<receivedAt>&per_page=100` for the marker
   check; `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
-  leaves the report waiting for the cron, which retries it; each cron run handles at most 20 reports,
-  oldest first, so a long outage drains over a few runs without hitting GitHub's rate limit.
+  leaves the report waiting for the cron, which retries it; each cron run handles at most 8 reports,
+  oldest first, so a long outage drains over a few runs. A report whose issue GitHub fails to open in three runs
+  in a row (a count on its `pending/` marker) is tried after every report that has failed less, so a few broken
+  reports cannot take every run's slots. The free plan allows 50 subrequests to the outside (GitHub) and 1,000 to
+  Cloudflare's own services (R2, Durable Objects) a run, counted separately: the caps in `runCaps.ts` keep a run
+  at 44 and 157 to 177, and `test/subrequests.test.ts` holds both (it also holds `POST /v1/telemetry`, 100
+  entries, at 201 internal).
 - **Images served** (`files.ts`): `image/png` or `application/json`, `Cache-Control: private,
   max-age=31536000, immutable`, `X-Robots-Tag: noindex`. A wrong id, token or name is the same 404.
-- **Retention.** The cron lists closed issues (`GET /repos/{repo}/issues?labels=from-app&state=closed&since=<last run>`),
-  records `closedAt` in the report's R2 metadata, and once it is more than 30 days old deletes the
-  two images, sets `imagesRemoved` and comments once on the issue. The files route then answers 404.
+- **Retention.** The cron walks the stored reports with a cursor kept in R2 (`cursors/retention.json`; `scanReports`),
+  a bounded step a run, and for each bug or feature report with an issue reads that issue
+  (`GET /repos/{repo}/issues/<number>`). It records `closedAt` in the report's R2 metadata (cleared if the issue is
+  reopened), and once the close is more than 30 days old deletes the two images and rewrites the metadata once with
+  `closedAt` and `imagesRemoved`, then comments once on the issue. The files route then answers 404.
   A word report (`kind` word) is skipped, because the backtest downloads its images from the owner
-  route (`008-recognition-quality` Story 3).
-  At most 20 reports are handled per run, like issue creation.
+  route (`008-recognition-quality` Story 3). An issue GitHub fails on three runs in a row is skipped until the
+  walk comes round again. At most 6 reports are handled per run.
 - **Daily limit.** `limits.ts` (`007-telemetry-logging` plan, R13) refuses a report past 20 per install
   per UTC day with 429 before storing anything; the phone holds reports until the next UTC day.
 - **Limits.** A report body over 25 MB is 413 (two full-screen PNGs are a few MB), which the phone
-  shows as failed.
+  shows as failed. So is a report over the field limits in `reportLimits.ts`, with the reason (for example
+  "description is over 2000 characters"): the description, the expected result and a word note at most 2,000
+  characters each, counted as the phone counts them (Swift `String.count`, extended grapheme clusters, here
+  `Intl.Segmenter`; plus a ceiling of 6,000 UTF-16 units each, because one Character can be arbitrarily long),
+  at most 20 telemetry lines of 300 units, and short ceilings on the screen, app version, dates and the word
+  fields. The phone cuts to the same numbers when it saves (`FeedbackReport.limited`; the stored text of an older report is kept whole and cut only in the upload) and its form stops
+  typing at 2,000 with a counter from 1,800. Every field but the passages is therefore bounded, and the largest
+  valid report's issue body is held under GitHub's 65,536 characters by `test/reportLimits.test.ts`; the
+  passages are shown while the body fits 60,000 characters and linked after.
 
 - **Backtest** (`008-recognition-quality` Story 3): the Worker lists and serves word reports to
   the owner key only, and the backtest downloads missing ones into `backlog/inbox/` before it

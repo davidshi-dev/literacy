@@ -3,9 +3,9 @@
 ## Approach
 
 **Picture filter.** Filter after recognition, since Vision can't be trained. Vision's confidence is
-only ever 0.3 / 0.5 / 1.0 (research R1), so a size-and-isolation rule does most of the work: a
-≤ 2-character passage ≥ 2.5× the screen's median line height, with no similar-sized neighbour and
-confidence below 1.0, is a picture (R2). Rejected passages travel with kept ones, are never
+only ever 0.3 / 0.5 / 1.0 (research R1), so an isolation rule does most of the work: a
+single-character passage, or a 2-character passage ≥ 2.5× the screen's median line height, with no
+similar-sized neighbour and confidence below 1.0, is a picture whatever its position (R2, R13). Rejected passages travel with kept ones, are never
 translated or collected, show as tappable outlines in the overlay and are counted on the card.
 Per-passage numbers go into telemetry so thresholds are tuned on the reference set and backtest.
 

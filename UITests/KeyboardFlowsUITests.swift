@@ -140,6 +140,51 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         key("space")  // not reachable behind the list; the arrow closes it
     }
 
+    // MARK: Learned choices
+
+    /// Story 4: a candidate chosen once ranks first next time; clearing the learned choices (the button of the
+    /// setup screen, here in the host's sheet) puts the usual order back, in the keyboard that is already running.
+    /// "bian" is typed nowhere else in the keyboard flows, and 鞭 is far from first for it (便 is).
+    func testALearnedChoiceRanksFirstUntilTheChoicesAreCleared() {
+        executionTimeAllowance = 120
+        typeLetters("bian")
+        waitFor(text("便"), "the usual first candidate")
+        openList(showing: text("鞭"))
+        text("鞭").tap()
+        XCTAssertTrue(fieldText.contains("鞭"), "the rare candidate was inserted: \(fieldText)")
+
+        app.buttons["host-reset"].tap()
+        awaitKeyboard()
+        typeLetters("bian")
+        waitFor(text("鞭"), "candidates")
+        key("space")
+        XCTAssertEqual(fieldText, "鞭", "the chosen candidate ranks first next time")
+
+        app.buttons["host-dismiss"].tap()
+        app.buttons["host-learned"].tap()
+        let clear = app.buttons["clear-learned-choices"]
+        waitFor(clear, "the clear button is showing")
+        XCTAssertTrue(clear.isEnabled, "there is something to clear")
+        shot("learned-before")
+        clear.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear learned choices' AND identifier != 'clear-learned-choices'")).firstMatch
+        waitFor(confirm, "the confirmation is asked")
+        shot("learned-confirm")
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["learned-choices-note"].waitForExistence(timeout: 5))
+        XCTAssertFalse(clear.isEnabled, "with nothing learned the button is disabled")
+        XCTAssertTrue(app.staticTexts["Nothing to clear yet: the keyboard hasn't learned any choices."].exists, "and says why")
+        app.buttons["learned-close"].tap()
+
+        app.buttons["host-reset"].tap()
+        field.tap()
+        awaitKeyboard()
+        typeLetters("bian")
+        waitFor(text("便"), "candidates")
+        key("space")
+        XCTAssertEqual(fieldText, "便", "the usual order is back once the choices are cleared")
+    }
+
     // MARK: Hold space and search
 
     func testHoldSpaceOpensSearchAndAnInsertionReturnsToTyping() {

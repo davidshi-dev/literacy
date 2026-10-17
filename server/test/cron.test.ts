@@ -1,6 +1,7 @@
 import { reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { MAX_FAILED_RUNS, RETRY_PER_RUN } from "../src/runCaps";
 import { call, settle, testContext, testEnv } from "./helpers";
 import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
 
@@ -73,23 +74,63 @@ describe("issue retry", () => {
     expect(gh.created()).toHaveLength(0);
   });
 
-  it("opens at most 20 issues per run, oldest first, and the rest on the next run", async () => {
+  it("opens at most RETRY_PER_RUN issues per run, oldest first, and the rest on the next run", async () => {
     const gh = fakeGitHub({ down: true });
     vi.stubGlobal("fetch", gh.handler);
     const { env } = testEnv(github);
-    for (let n = 1; n <= 25; n += 1) {
+    const total = RETRY_PER_RUN + 2;
+    for (let n = 1; n <= total; n += 1) {
       vi.setSystemTime(T0 + n * 1000);
       await file(env, n, "bug", install(n));
     }
     gh.answer(0);
     await cron(env, T0 + 10 * MINUTE);
-    expect(gh.created()).toHaveLength(20);
+    expect(gh.created()).toHaveLength(RETRY_PER_RUN);
     expect(await issueOf(env, 1)).toBeDefined();
-    expect(await issueOf(env, 20)).toBeDefined();
-    expect(await issueOf(env, 21)).toBeUndefined();
+    expect(await issueOf(env, RETRY_PER_RUN)).toBeDefined();
+    expect(await issueOf(env, RETRY_PER_RUN + 1)).toBeUndefined();
     await cron(env, T0 + 15 * MINUTE);
-    expect(gh.created()).toHaveLength(25);
-    expect(await issueOf(env, 25)).toBeDefined();
+    expect(gh.created()).toHaveLength(total);
+    expect(await issueOf(env, total)).toBeDefined();
+  });
+
+  it("counts a failed try on the report's marker and clears the marker when the issue opens", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await file(env);
+    await cron(env, T0 + 3 * MINUTE);
+    expect((await env.BUCKET.head(`pending/${reportID()}`))!.customMetadata).toMatchObject({ failures: "1" });
+    gh.answer(0);
+    await cron(env, T0 + 8 * MINUTE);
+    expect(await env.BUCKET.head(`pending/${reportID()}`)).toBeNull();
+  });
+
+  it("does not let reports that keep failing take every run's slots from newer ones", async () => {
+    const gh = fakeGitHub({ down: true });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    const broken = Array.from({ length: RETRY_PER_RUN }, (_, i) => i + 1); // the oldest, as many as a run opens
+    const healthy = [RETRY_PER_RUN + 1, RETRY_PER_RUN + 2];
+    for (const n of [...broken, ...healthy]) {
+      vi.setSystemTime(T0 + n * 1000);
+      await file(env, n, "bug", install(n));
+    }
+    // GitHub answers again, except that it fails to create the broken reports' issues.
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isBroken = broken.some((n) => String(init?.body ?? "").includes(`report:${reportID(n)}`));
+      if (isBroken && init?.method === "POST" && String(input).endsWith("/issues")) return new Response("boom", { status: 500 });
+      return gh.handler(input, init);
+    });
+    gh.answer(0);
+    for (let run = 1; run <= MAX_FAILED_RUNS; run += 1) {
+      await cron(env, T0 + (10 + run * 5) * MINUTE);
+      expect(await issueOf(env, healthy[0])).toBeUndefined(); // still behind the broken ones' first tries
+    }
+    await cron(env, T0 + 40 * MINUTE);
+    expect(await issueOf(env, healthy[0])).toBeDefined();
+    expect(await issueOf(env, healthy[1])).toBeDefined();
+    expect(await issueOf(env, 1)).toBeUndefined(); // the broken ones are still tried, after the others
   });
 
   it.each([401, 403])("leaves reports for the next run when GitHub answers %i", async (code) => {
@@ -204,7 +245,8 @@ describe("image retention", () => {
     const { gh, env } = await filedAndOpened();
     gh.close(100, new Date(T0 + 1 * DAY).toISOString());
     await cron(env, T0 + 2 * DAY);
-    await cron(env, T0 + 32 * DAY);
+    await cron(env, T0 + 32 * DAY); // one issue a run: this run ends the walk, the next (after its pause) deletes
+    await cron(env, T0 + 32 * DAY + 2 * 60 * MINUTE);
     expect((await hasImages(env)).sort()).toEqual(["report.json"]);
     expect(gh.comments()).toHaveLength(1);
     expect(gh.comments()[0].url).toContain("/issues/100/comments");
@@ -215,12 +257,35 @@ describe("image retention", () => {
     expect(gh.comments()).toHaveLength(1);
   });
 
+  it("rewrites the report's metadata once when it records the close time and removes the images together", async () => {
+    const { gh, env } = await filedAndOpened();
+    gh.close(100, new Date(T0 + 1 * DAY).toISOString());
+    const key = `reports/${reportID()}/report.json`;
+    const puts: string[] = [];
+    const bucket = new Proxy(env.BUCKET, {
+      get(target, name) {
+        const value = Reflect.get(target, name, target);
+        if (name !== "put") return typeof value === "function" ? value.bind(target) : value;
+        return (k: string, ...rest: unknown[]) => {
+          puts.push(k);
+          return (value as (...a: unknown[]) => unknown).call(target, k, ...rest);
+        };
+      },
+    });
+    await cron({ ...env, BUCKET: bucket } as typeof env, T0 + 40 * DAY); // first sight of the close, already over 30 days
+    expect(puts.filter((k) => k === key)).toHaveLength(1);
+    const meta = (await env.BUCKET.head(key))!.customMetadata!;
+    expect(meta).toMatchObject({ closedAt: new Date(T0 + 1 * DAY).toISOString(), imagesRemoved: "true" });
+    expect(await hasImages(env)).toEqual(["report.json"]);
+  });
+
   it("answers 404 for a removed image through its link", async () => {
     const { gh, env } = await filedAndOpened();
     const token = (await env.BUCKET.head(`reports/${reportID()}/report.json`))!.customMetadata!.token!;
     gh.close(100, new Date(T0).toISOString());
     await cron(env, T0 + 1 * DAY);
     await cron(env, T0 + 31 * DAY);
+    await cron(env, T0 + 31 * DAY + 2 * 60 * MINUTE);
     const response = await call(new Request(`https://api.test/v1/files/${reportID()}/${token}/original.png`), env);
     expect(response.status).toBe(404);
   });
@@ -254,7 +319,7 @@ describe("image retention", () => {
 });
 
 describe("a cron run", () => {
-  it("runs the other steps when one throws, logging the step and message only", async () => {
+  it("runs the other steps when one throws, logging the step and error name only", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const gh = fakeGitHub();
     vi.stubGlobal("fetch", gh.handler);
@@ -271,8 +336,9 @@ describe("a cron run", () => {
       },
     });
     await cron({ ...env, BUCKET: broken }, T0 + 10 * MINUTE);
-    expect(error).toHaveBeenCalledWith(JSON.stringify({ event: "cron_step_failed", step: "retry", error: "listing failed" }));
+    expect(error).toHaveBeenCalledWith(JSON.stringify({ event: "cron_step_failed", step: "retry", error: "Error" }));
     expect(error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("listing failed"); // the message could carry report content
     expect(await bucket.head("cursors/backfill.json")).not.toBeNull(); // the step before ran
     expect(await bucket.head("cursors/retention.json")).not.toBeNull(); // and the step after
     error.mockRestore();

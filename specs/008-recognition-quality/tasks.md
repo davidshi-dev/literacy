@@ -8,7 +8,7 @@ Only open tasks remain; everything else is built and tested (`swift test`).
   record the Story 1 results in `research.md`.
 - [ ] Write and run Story 1's Sim checks (see "Checks still to automate" below). Never mark one
   passed without running it.
-- [ ] After a few days, pull telemetry, set `minimumRecognitionConfidence` and the Story 1
+- [ ] After a few days, pull telemetry from the phone, check R13's bar (rejected 1–2 character passages by confidence and `accepted`), set `minimumRecognitionConfidence` and the Story 1
   numbers from the data, re-run the picture-filter check, and record the final thresholds in `research.md` (spec
   first if a requirement changes, then code). Update issue davidshi96/literacy#2.
 - [ ] Write and run Story 2's and Story 3's Sim checks (see "Checks still to automate" below).

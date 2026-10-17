@@ -21,8 +21,8 @@ literacy ships no third-party code. Bundled data:
 
 - **What**: the per-word counts in jieba's `dict.txt`, joined to dictionary entries by
   `tools/build_dict.py` as `entries.frequency` to rank keyboard suggestions
-  (004-keyboard-translate-and-capture, hold space to look a word up). Only the counts are used; the word list is not shipped
-  on its own.
+  (004-keyboard-translate-and-capture, hold space to look a word up). The keyboard's pinyin table
+  (`tools/build_rime_dict.py`) also contains the words of that list that CC-CEDICT lacks, all of them, read from their characters' readings (research R28); the list itself is not shipped.
 - **Source**: https://github.com/fxsjy/jieba (`jieba/dict.txt`)
 - **Licence**: MIT (Copyright (c) 2013 Sun Junyi).
 - **Obligations**: keep this notice and the licence text with the app's licences.

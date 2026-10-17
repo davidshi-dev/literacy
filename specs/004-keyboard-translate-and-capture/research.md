@@ -162,3 +162,77 @@ gestures to be deferred, changed nothing. So it is the system's edge zone, not t
 (which gives the margins to the nearest key), and the extension can't fix it. Whether this is what the
 owner's missed keystrokes are on the phone is not known.
 
+**R26 Why `daole` had no 到了, and the fix (issue #14).** CC-CEDICT reads 到了 only as dào liǎo (frequency 0), so
+no entry existed for "dao le", while 刀乐 and 导乐 (weight 1) did. By reading librime's `ScriptTranslation::Evaluate`
+behaviour (not checked against a line of its source), a sentence is composed only when no dictionary entry covers the whole input,
+so the grammar model never got to prefer 到 + 了, and no setting reaches that gate (a patch to librime would). The fix is in
+the data: `tools/build_rime_dict.py` also writes a word under every reading its characters have on their own in
+CC-CEDICT (了 is le and liǎo, so 到了 is `dao le` or `dao liao`), for every word, with no list. A reading the word
+really has keeps its weight (at least 1, as before). An alternative reading (one the word gets only from its characters)
+is placed below every word that really has that code: its share weight x (the word's weight times the share of that
+reading among the character's readings, counted over the weighted words that contain the character, add-one
+smoothed; several characters multiply) becomes m*x/(x+m), where m is the smallest real weight for the code. That is
+below m, rises with x, and so keeps the share order among alternatives. Weights are plain decimals; there is no integer floor on alternatives. `tools/test_rime_corpus.py` checks across the built rows that, for every code, no
+alternative outranks a real reading. Size: 120774 rows became 161681 (1.34x), the compiled table 3.3 MB became 4.4 MB,
+the build takes about 3 s. `daole` and `dao'le` offer 到了 in the top 3 (刀乐 导乐 到了). Weight scale, fitted: every weight is multiplied by one scale, which balances the dictionary against the
+grammar model (a larger scale gives each dictionary word more weight in the sentence search; the order inside
+one code is unchanged). It is fitted on every run of `tools/build_rime_dict.py`, from Tatoeba training sentences
+only: every 10th training sentence is set aside (never a held-out test sentence, never `phrases.tsv` or any
+other quality-test file), a second grammar model is counted without them, and each scale in
+1, 3, 10, 30, 100, 300, 1000, 3000, 10000 is compiled and scored on the set-aside sentences that are one run
+of 4 to 12 characters (at most 600, read word by word from CC-CEDICT). The scale with the most whole sentences
+in first place wins (the smaller on a tie), and a best value at either end of the range prints a warning.
+The shipped grammar is still counted over all training sentences. The fit takes about 30 s on top of the
+build (9 compiles of 3 s). Fitted: first-place sentences out of 600 were 217, 221, 228, 233, 240, 246, 246,
+246, 241 for the scales in that order, so the scale is 300 (a plateau from 300 to 3000). Quality sets, main ->
+before the fit (alternatives below real readings, scale 1) -> after the fit: sentences top 3 89% -> 88% -> 91%,
+words 99% -> 99% -> 99%, phrases first 70% -> 68% -> 76%, top 3 84% -> 82% -> 86% (the top-3 target of 90% is
+still missed, as on main).
+The grammar corpus (`tools/rime_corpus.py`) mapped characters that are already simplified (么→幺, 宁, 沈, 著,
+覆, 夥; 62 in all), so 什么 and 怎么 never reached the model; it now leaves those alone and the model is rebuilt.
+
+**R27 The quality test sets are held out of training.** 53 of the 100 phrases in `phrases.tsv` occurred inside a kept run of Tatoeba
+sentences on main, so the grammar model counted them, so the phrase numbers partly measured memory. `tools/rime_corpus.py` (the one
+reader of the corpus, shared by the grammar build and the dictionary build and its scale fit) now also drops every
+sentence that contains a `phrases.tsv` phrase and every sentence that has a punctuation-separated run equal to a `words.tsv` word (239 sentences; main already kept 88,955
+sentences, which became 87,842). A sentence that merely contains 朋友 inside a longer run stays: a word test types one
+dictionary word, and dropping every sentence that contains one would cut the corpus for ordinary words. `tools/test_rime_corpus.py` reads the three test files itself and checks that no training run
+contains a test phrase or equals a test sentence or word (each of the three removed from the hold-out fails it). Both models were rebuilt, which refits the scale: 300
+became 1000 (first-place fit sentences of 600: 236, 240, 245, 247, 250, 257, 259, 257, 256 for 1 to 10000).
+Quality sets, R26 build -> this build: sentences top 3 91% -> 91%, words top 5 99% -> 99%, phrases first 76% -> 74%,
+top 3 86% -> 84% (target 90%, still missed). The drop is the honest number; nothing was tuned to win it back.
+Why `heshui` -> 喝水 and `wokele` -> 我渴了 still fail: CC-CEDICT has no 喝水 or 渴了 (only 喝 and 渴), so `heshui` is
+covered whole by 河水, 贺岁 and 合水, and by R26's reading of librime no sentence is composed then; `wokele` is
+composed, but 可 outweighs 渴 in the dictionary and 7 of the 9 渴了 sentences remain. The words the dictionary lacks are added in R28.
+
+**R28 Words jieba has and CC-CEDICT lacks.** jieba's `dict.txt` (already our frequency source) lists 257,733 Han words
+of 2 or more characters that CC-CEDICT does not, among them 喝水. `tools/build_rime_dict.py` now adds them. CC-CEDICT
+gives no reading for them, so each is read from its characters' own readings, as an alternative reading is (R26): at
+each position the reading with the largest share (`share`) is the word's own reading, and its other combinations are
+alternatives below every real word with that code. A jieba word weighs its jieba count. CC-CEDICT words get their
+weight from the same count, so a jieba word competes with a CC-CEDICT word of the same code on one scale as a real
+word; only its non-best readings are capped below real words. Rows are one per combination of readings.
+All words, no cut. The owner decided to take every one of the 257,733 words: 517,491 rows, a 14.1 MB table against
+161,681 rows and 4.36 MB (3.2 times). A first build cut them at jieba's count 4 (77,080 words, 7.0 MB) to keep the
+table within twice its size; that cut (`jieba_cut`, `choose_cut`) is removed. Most rows are the count 3 band (jieba gives that count to
+generated entries; 153,627 words have a count of 3 or 4). Fragments such as 布厂 (read from 布 and 厂, not a word anyone
+types) are accepted as the cost. Tried and rejected earlier: keeping a word only while a row earns what the average
+CC-CEDICT row earns in the training sentences (needs a count of 442, keeps 1,198 words, and loses 喝水 at count 302).
+Weight scale refitted by the build: 1000 (first-place fit sentences of 600: 271).
+Quality sets, R27 build -> this build: sentences top 3 91% -> 92%, words top 5 99% -> 100%, phrases first 74% -> 73%,
+top 3 84% -> 87% (target 90%, still missed; the cut build was 72% and 85%). `heshui` offers 河水 喝水 贺岁 合水 和 河;
+`wokele` 我可了 我可乐 蜗壳了 蜗壳 我 握 (jieba has no 渴了); `buchang` 补偿 布厂 不常 不畅 补仓 部长; `daole` 刀乐 导乐 到了 到 道 倒.
+
+**Memory of the tables.** Measured with `RimeDecoderMemoryTests` on the Mac (an approximation of the phone; the
+extension's limit and iOS's accounting differ). Mapped, not copied: librime's `table.cc`, `prism.cc`,
+`reverse_lookup_dictionary.cc` and `gram_db.cc` (objects in `librime.a`, ios-arm64 slice of the xcframework, which ships
+no source) all call `rime::MappedFile::OpenReadOnly`, and `mapped_file.cc.o` calls `mmap`. Nothing of ours copies them:
+`RimeDecoder.bundled` hands librime the SPM resource directory in the app bundle as `shared_data_dir`; the keyboard
+(`Keyboard/KeyboardServices.swift` -> `RimeReadingDecoder.bundled`) stages nothing in the app group, which holds only the
+learned choices (`user_data_dir`). Process before the decoder -> after load -> after typing 6 inputs (heshui, wokele,
+buchang, daole, womenjintianquchifan, zhongguo):
+- main (tables 4.2 MB): `phys_footprint` 7.7 -> 8.9 -> 9.1 MB; dirty (anonymous) 7.2 -> 8.5 -> 8.6; file-backed 29.9 -> 32.5 -> 37.6; resident 37.2 -> 41.0 -> 46.3.
+- this build (tables 13.6 MB: table 13.5, prism 0.02, reverse 0.07): footprint 7.7 -> 9.0 -> 9.2 MB; dirty 7.3 -> 8.5 -> 8.7; file-backed 29.9 -> 32.6 -> 39.0; resident 37.2 -> 41.2 -> 47.7.
+So 9.4 MB more table adds 0.1 MB to the footprint and 0.1 MB of dirty memory; what grows is clean file-backed
+resident memory (+1.4 MB after typing), which the system can drop. The test fails if dirty growth reaches half the
+table size. On the phone the number is unmeasured; the extension's limit is not known from here.

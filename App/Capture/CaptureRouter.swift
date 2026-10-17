@@ -16,6 +16,9 @@ final class CaptureRouter {
         let receivedAt: ContinuousClock.Instant
         /// How it arrived, for telemetry: "overlay" (the Shortcut) or "camera".
         let mode: String
+        /// Opened from the card's "Open in literacy" (009-capture-card): the overlay has no close button, since the
+        /// system's back-to-app control or the app switcher returns to the source app.
+        var fromCard = false
     }
 
     enum State {
@@ -60,11 +63,26 @@ final class CaptureRouter {
     }
     @ObservationIgnored private var decoding: Task<Void, Never>?
 
-    /// Shows a capture that is already running or done, e.g. from the card's "Open in Literacy".
-    func show(_ session: CaptureSession) {
+    /// Shows a capture that is already running or done, from the card's "Open in literacy".
+    func showFromCard(_ session: CaptureSession) {
         listWords = nil
-        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay"))
+        leftWhileFromCard = false
+        state = .showing(Capture(session: session, receivedAt: .now, mode: "overlay", fromCard: true))
     }
+
+    /// literacy went to the background while the card's capture was showing: the source app is in front again.
+    func sceneWentToBackground() {
+        if case .showing(let capture) = state, capture.fromCard { leftWhileFromCard = true }
+    }
+
+    /// literacy is in front again. After the source app was, the card's capture is cleared so literacy opens on To
+    /// Learn (009-capture-card, story 1). Its words were collected by the session already; clearing only drops the view.
+    func sceneBecameActive() {
+        guard leftWhileFromCard else { return }
+        leftWhileFromCard = false
+        if case .showing(let capture) = state, capture.fromCard { close() }
+    }
+    @ObservationIgnored private var leftWhileFromCard = false
 
     /// Closes a capture's translated view: a photo returns to the camera for the next one.
     func close(_ capture: Capture) {
