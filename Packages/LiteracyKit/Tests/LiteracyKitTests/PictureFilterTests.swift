@@ -49,7 +49,7 @@ struct PictureFilterTests {
         #expect(result[0].rejection == .pictureLike)
     }
 
-    @Test func keepsLongerOrSmallPassages() {
+    @Test func keepsLongPassagesAndOnesWithANeighbour() {
         let next = CGRect(x: 0.66, y: body[1].minY, width: 0.1, height: 0.02)
         let result = filter.apply(to: [passage("限时抢购", logoBox), passage("元", body[1])],
                                   lines: body + [logoBox, next])
@@ -65,10 +65,22 @@ struct PictureFilterTests {
     let clockBox = CGRect(x: 0.45, y: 0.005, width: 0.05, height: 0.02)
 
     @Test func rejectsAnIsolatedShortLowConfidencePassageAnywhere() {
-        let result = filter.apply(to: [passage("日", clockBox), passage("Ri", clockBox, confidence: 0.3)],
-                                  lines: body + [clockBox])
+        let result = filter.apply(to: [passage("日", clockBox), passage("日", logoBox, confidence: 0.3)],
+                                  lines: body + [clockBox, logoBox])
         #expect(result.map(\.rejection) == [.pictureLike, .pictureLike])
         #expect(result[0].relativeHeight < 2.5)
+    }
+
+    @Test func keepsAnIsolatedTwoCharacterLabelAtNormalSize() {
+        let result = filter.apply(to: [passage("设置", clockBox), passage("Ri", clockBox, confidence: 0.3)],
+                                  lines: body + [clockBox])
+        #expect(result[0].isKept)
+        #expect(result[1].isKept)
+    }
+
+    @Test func rejectsAnIsolatedMuchLargerTwoCharacterPassageAtLowConfidence() {
+        let result = filter.apply(to: [passage("淘宝", logoBox, confidence: 0.3)], lines: body + [logoBox])
+        #expect(result[0].rejection == .pictureLike)
     }
 
     @Test func keepsAnIsolatedShortPassageReadWithFullConfidence() {
