@@ -170,7 +170,9 @@ struct StallMeterView: View {
 /// covers the top:
 /// - `open-camera-intent` (`-uitest-intent open-camera`): runs the Open Camera intent's `perform`.
 /// - `present-capture` (`-uitest-present <path>`): shows the image at `<path>` as a screenshot capture would be shown
-///   (`CaptureRouter.present(imageData:)`, which the Shortcut and the card end in), so a flow can time it from a tap.
+///   (`CaptureRouter.present(imageData:)`, which the Shortcut ends in), so a flow can time it from a tap.
+/// - `open-from-card` (`-uitest-card-open <path>`): shows the image on the card's capture, then does what the card's
+///   "Open in literacy" ends in (`CaptureRouter.showFromCard`), since the system's card does not run on the simulator.
 struct DebugTriggers: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -183,6 +185,16 @@ struct DebugTriggers: View {
                     if let data = FileManager.default.contents(atPath: path) { CaptureRouter.shared.present(imageData: data) }
                 } label: { Self.target }
                     .accessibilityIdentifier("present-capture")
+            }
+            if let path = UITestProfile.cardOpenPath {
+                Button {
+                    guard let data = FileManager.default.contents(atPath: path), let image = UprightImage.make(from: data) else { return }
+                    Task {
+                        let id = await CaptureCard.shared.show(AppServices.shared.captureSession(for: image), receivedAt: .now)
+                        if let session = CaptureCard.shared.openable(id) { CaptureRouter.shared.showFromCard(session) }
+                    }
+                } label: { Self.target }
+                    .accessibilityIdentifier("open-from-card")
             }
         }
     }
