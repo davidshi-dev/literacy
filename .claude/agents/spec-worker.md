@@ -25,8 +25,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    only that class once (`tools/test.sh sim <Class>` or `keyboard <Class>`); the reviewer runs the rest.
    Read logs and failure artifacts before re-running anything.
 4. **Before DONE** (each of these cost a review round before):
-   - Every new test fails without your change: prove it by a temporary revert, then restore. Revert with a
-     temporary WIP commit or `git checkout <file>`, never bare `git stash` (the stash is shared by every worktree).
+   - Every new test fails without your change: prove it by a temporary revert (a WIP commit or
+     `git checkout <file>`; a hook blocks stashing), then restore.
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
    - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
