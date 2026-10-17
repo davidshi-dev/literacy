@@ -43,6 +43,15 @@ extension RimeSuites {
         print("Words top 5: \(Int((rate * 100).rounded()))% (\(misses.count) misses)\n" + misses.joined(separator: "\n"))
         #expect(rate >= 0.95)
     }
+    /// 喝水 is in jieba's word list but not in CC-CEDICT, which only has 喝 and 水: the keyboard offers it all the same.
+    @Test func aWordOnlyJiebaHasIsOffered() throws {
+        let user = FileManager.default.temporaryDirectory.appendingPathComponent("rime-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
+        let decoder = try RimeDecoder.bundled(userDataDir: user)
+        let top = decoder.type("heshui").candidates.prefix(5).map(\.text)
+        #expect(top.contains("喝水"), "got \(top)")
+    }
+
     /// Everyday phrases, held out from tuning, are first for 70% and in the top 3 for 90%.
     @Test func conversationalPhrasesAreFirstAndInTheTopThree() throws {
         let (first, firstMisses) = try rate("phrases", top: 1)

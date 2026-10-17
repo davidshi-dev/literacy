@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the pinyin typing data for the keyboard.
 
-Reads the bundled dictionary (CC-CEDICT readings, jieba frequencies), writes a Rime schema and
+Reads the bundled dictionary (CC-CEDICT readings, jieba frequencies) and the words jieba has that CC-CEDICT lacks, writes a Rime schema and
 dictionary into tools/.cache/rime-src, compiles them with the `rime-compile` tool and copies the
 compiled tables into Packages/LiteracyKit/Sources/RimeEngine/Resources/rime, so the phone never
 compiles anything.
@@ -22,6 +22,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
+import build_dict
 import build_rime_grammar
 import rime_corpus
 
@@ -156,7 +157,49 @@ def words():
     return best, singles
 
 
-def entries():
+def share(c, syllable, usage, singles):
+    """The share of one reading among the readings of a character, over the weighted words that contain it (add-one smoothed)."""
+    readings = singles[c]
+    return (usage.get((c, syllable), 0) + 1) / (sum(usage.get((c, r), 0) for r in readings) + len(readings))
+
+
+def usage_counts(best):
+    usage = {}
+    for (text, own), weight in best.items():
+        if len(text) > 1:
+            for c, syllable in zip(text, own.split()):
+                usage[(c, syllable)] = usage.get((c, syllable), 0) + max(weight, 1)
+    return usage
+
+
+def jieba_only(best, singles, usage):
+    """(word, code) -> jieba count for the words in jieba's dict.txt that CC-CEDICT lacks, all of them.
+    CC-CEDICT does not know them, so each is read from its characters' own readings: at every position the reading
+    with the largest share. The other readings are alternatives, as for CC-CEDICT words (see entries)."""
+    if not build_dict.FREQ_CACHE.exists():
+        build_dict.download_frequencies()
+    known = {text for text, _ in best}
+    found = {}
+    for word, count in build_dict.load_frequencies(build_dict.FREQ_CACHE).items():
+        if (len(word) < 2 or not HAN.match(word) or word in known
+                or any(c not in singles for c in word)):
+            continue
+        read = [max(sorted(singles[c]), key=lambda r: share(c, r, usage, singles)) for c in word]
+        found[(word, " ".join(read))] = count
+    return found
+
+
+def lexicon(jieba=True):
+    """(words with a reading of their own and their weight, readings of each single character, usage).
+    `jieba` adds the words CC-CEDICT lacks (see jieba_only)."""
+    best, singles = words()
+    usage = usage_counts(best)
+    if jieba:
+        best = {**best, **jieba_only(best, singles, usage)}
+    return best, singles, usage
+
+
+def entries(jieba=True):
     """(text, code, weight) rows: Han-only words whose syllables line up with their characters.
 
     A word is also typable with any reading its characters have on their own (到了 is dao liao in
@@ -164,17 +207,11 @@ def entries():
     of that reading among the character's readings, counted over the weighted words that contain the
     character (add-one smoothed). An alternative reading is a candidate only after every word that really has
     that code: it is mapped into (0, smallest real weight for the code) in the order of its share weight.
-    """
-    best, singles = words()
-    usage = {}
-    for (text, own), weight in best.items():
-        if len(text) > 1:
-            for c, syllable in zip(text, own.split()):
-                usage[(c, syllable)] = usage.get((c, syllable), 0) + max(weight, 1)
 
-    def share(c, syllable):
-        readings = singles[c]
-        return (usage.get((c, syllable), 0) + 1) / (sum(usage.get((c, r), 0) for r in readings) + len(readings))
+    Words from jieba that CC-CEDICT lacks (`jieba`, see jieba_only) count as real words with their jieba count,
+    which is also where CC-CEDICT words get their weight from, so the two compete on the same scale (research R28).
+    """
+    best, singles, usage = lexicon(jieba)
 
     # A real word weighs at least 1 (as on main), so alternatives have room below it.
     real = {key: max(weight, 1) for key, weight in best.items()}
@@ -194,7 +231,7 @@ def entries():
             for c, s, own_syllable in zip(text, combo, own_syllables):
                 syllables.append(s or own_syllable)
                 if s:
-                    factor *= share(c, s)
+                    factor *= share(c, s, usage, singles)
             key = (text, " ".join(syllables))
             if key not in real:
                 alternatives[key] = max(alternatives.get(key, 0), max(weight, 1) * factor)
@@ -312,11 +349,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-compile", action="store_true")
     args = ap.parse_args()
-    rows = entries()
     if args.no_compile:
+        rows = entries()
         write_source(rows, 1)
         print(f"{len(rows)} entries written to {SOURCE} (scale 1, not fitted)")
         return
+    rows = entries()
     scale = fit_scale(rows)
     compile_to_staging(rows, scale)
     print(f"{len(rows)} entries, weight scale {scale}, written to {SOURCE}")
