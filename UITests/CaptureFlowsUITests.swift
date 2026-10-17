@@ -239,6 +239,84 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: .textClipped)
     }
 
+    /// A translation longer than its box grows the box into the free space below it, stays clear of the passage
+    /// below and the screen's edge, and at the largest text size the audit stays green (001 Story 10).
+    func test15b_longTranslationGrowsItsBox() throws {
+        let name = "EN: 蓝牙键盘说明"
+        let normal = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect"])
+        let plain = normal.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(plain.waitForExistence(timeout: 20))
+        let before = plain.frame.height
+        normal.terminate()
+
+        let app = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect", "-uitest-long-translation"])
+        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(passage.waitForExistence(timeout: 20))
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(passage.frame.height, before * 1.5, "the box grew to hold the longer translation")
+        XCTAssertLessThanOrEqual(passage.frame.maxY, next.frame.minY + 0.5, "and stays clear of the passage below")
+        XCTAssertLessThanOrEqual(passage.frame.maxY, app.frame.maxY, "and on screen")
+        shot("grown box")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
+        app.terminate()
+
+        // At the largest text size the longer translation grows, shrinks, then truncates, clear of the passage below.
+        let large = launch(capture: try fixture(.outline),
+                           extra: ["-uitest-no-collect", "-uitest-very-long-translation",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let big = large.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(big.waitForExistence(timeout: 20))
+        let below = large.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
+        XCTAssertTrue(below.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(big.frame.height, before * 1.5, "the box grew")
+        XCTAssertLessThanOrEqual(big.frame.maxY, below.frame.minY + 0.5, "clear of the passage below")
+        XCTAssertLessThanOrEqual(big.frame.maxY, large.frame.maxY, "and on screen")
+        XCTAssertEqual(big.value as? String, "Shortened", "a translation that cannot fit even at the floor ends in an ellipsis")
+        shot("truncated box")
+        // Every passage is fully on screen at the largest size.
+        let passages = large.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
+        XCTAssertFalse(passages.isEmpty, "passages are listed")
+        for item in passages {
+            XCTAssertTrue(large.frame.contains(item.frame), "\(item.label) is on screen: \(item.frame)")
+        }
+        // Only a passage that reads "Shortened" may be reported as clipped: it ends in "…" on purpose. The audit
+        // reports the passage's text element (a StaticText inside the button), so it is matched to the button with
+        // the same label. An issue with no element is never accepted. The screenshot is kept to check by eye.
+        try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped]) { issue in
+            guard issue.auditType == .textClipped,
+                  let element = issue.element, element.label.hasPrefix("EN: "),
+                  large.buttons.matching(NSPredicate(format: "label == %@", element.label)).firstMatch.value as? String
+                    == "Shortened" else { return false }
+            let kept = XCTAttachment(screenshot: large.screenshot())
+            kept.name = "textClipped on the truncated box (intended)"
+            kept.lifetime = .keepAlways
+            self.add(kept)
+            return true
+        }
+    }
+
+    /// The summary chip grows at the largest text size and boxes stop above it, not under it (001 Story 10). Its height
+    /// is measured, so a box that would reach into it is cut short instead.
+    func test15c_boxesStayAboveTheSummaryChipAtTheLargestTextSize() throws {
+        executionTimeAllowance = 120
+        // One passage low on the picture, where its growth would reach the chip.
+        let low = CaptureFixture(name: "lowPassage", lines: ["蓝牙键盘说明" + CaptureFixture.runMark], firstY: 1450)
+        let app = launch(capture: try fixture(low),
+                         extra: ["-uitest-very-long-translation",
+                                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let chip = app.descendants(matching: .any).matching(identifier: "summaryChip").firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 30), "the summary chip shows after collection")
+        let passages = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
+        XCTAssertFalse(passages.isEmpty, "passages are listed")
+        XCTAssertGreaterThan(chip.frame.height, 44, "the chip is taller than at the default size or wraps")
+        for item in passages where item.frame.minY < chip.frame.minY {
+            XCTAssertLessThanOrEqual(item.frame.maxY, chip.frame.minY + 0.5,
+                                     "\(item.label) ends above the chip: \(item.frame) vs \(chip.frame)")
+        }
+        shot("boxes above the summary chip")
+    }
+
     // MARK: 002-viewing-capture
 
     /// The To Learn list has a bottom bar whose big centre button opens the camera; Setup

@@ -26,6 +26,9 @@ import os
 /// - `-uitest-fail-after <n>`: with the `installed` translator, the engine errors once it has been asked for n passages.
 /// - `-uitest-translation-delay <ms>`: how long the stand-in translator takes for each passage (30 by default), so a
 ///   flow can act while translations are still arriving.
+/// - `-uitest-long-translation`: every stand-in translation is followed by a long sentence, so a box has to grow, then
+///   shrink, to hold it (001 Story 10).
+/// - `-uitest-very-long-translation`: as above with a much longer sentence, so a box also shrinks to the floor and truncates.
 /// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
 ///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
 /// - `-uitest-camera <path>`: the in-app camera is a stand-in (`FixtureCamera`) that hands over the photo at `<path>`
@@ -118,6 +121,12 @@ enum UITestProfile {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
     }
 
+    /// `-uitest-long-translation`: see the list above.
+    static var longTranslation: Bool { isSet("-uitest-long-translation") }
+
+    /// `-uitest-very-long-translation`: see the list above.
+    static var veryLongTranslation: Bool { isSet("-uitest-very-long-translation") }
+
     /// How long the stand-in translator takes per passage.
     static var translationDelay: Duration {
         .milliseconds(UserDefaults.standard.object(forKey: "uitest-translation-delay") == nil ? 30
@@ -192,6 +201,10 @@ struct FakeTranslator: PassageTranslating {
     enum Mode: String { case installed, missing, failing }
     struct Failure: Error {}
     let mode: Mode
+    /// What `-uitest-long-translation` adds: about four lines in a box one line tall.
+    static let filler = " and then a good deal more words follow it so that the translation is much longer than the box it came from"
+
+    static let veryLongFiller = String(repeating: filler, count: 12)
 
     /// Passages the engine has been asked for since launch, so a flow can assert a repeat asks for none.
     static let passagesRequested = OSAllocatedUnfairLock(initialState: 0)
@@ -212,7 +225,7 @@ struct FakeTranslator: PassageTranslating {
                         }
                         Self.passagesRequested.withLock { $0 += 1 }
                         try? await Task.sleep(for: UITestProfile.translationDelay)
-                        continuation.yield((passage.id, "EN: \(passage.text)"))
+                        continuation.yield((passage.id, "EN: \(passage.text)" + (UITestProfile.veryLongTranslation ? Self.veryLongFiller : UITestProfile.longTranslation ? Self.filler : "")))
                     }
                 }
                 continuation.finish()

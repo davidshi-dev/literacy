@@ -19,11 +19,15 @@ struct TranslatedScreenView: View {
     /// The summary chip is up for `summaryVisibleFor` after collection finishes.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
+    /// The height of the chip (summary or collection error) while it shows, 0 while it does not: boxes stop above it.
+    @State private var chipHeight: CGFloat = 0
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
     /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
     @State private var overlaysShown = false
+    /// The scroll view's height, which already excludes the bars: boxes grow no lower than this.
+    @State private var visibleHeight: CGFloat = 0
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
@@ -110,6 +114,7 @@ struct TranslatedScreenView: View {
             Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
                 .background(.regularMaterial, in: .capsule).padding()
                 .allowsHitTesting(false)
+                .measuredAsChip($chipHeight)
         } else if showSummary, let summary = model.summary, summary.words > 0 {
             let label = "\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new"
             let chip = Label(label, systemImage: "text.badge.plus")
@@ -129,6 +134,7 @@ struct TranslatedScreenView: View {
             }
             .padding(.horizontal).padding(.bottom, 4)
             .transition(.opacity)
+            .measuredAsChip($chipHeight)
         }
     }
 
@@ -173,16 +179,24 @@ struct TranslatedScreenView: View {
                     // passage only, and its box is worked out once per layout. The boxes follow the picture by
                     // one frame, so a long screen's first frame is not the picture and its boxes together.
                     GeometryReader { geo in
-                        ForEach(overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []) { item in
-                            let rect = Geometry.rect(item.boundingBox, in: geo.size)
-                            PassageOverlay(model: item, height: rect.height, debug: debugMode, showOriginal: showOriginal)
-                                .frame(width: rect.width, height: rect.height)
-                                .position(x: rect.midX, y: rect.midY)
+                        // How far each box may grow depends on the boxes only: worked out once per layout.
+                        let items = overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []
+                        let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
+                        let bounds = PassageOverlayLayout.growthBounds(
+                            content: geo.size, visibleHeight: visibleHeight == 0 ? geo.size.height : visibleHeight,
+                            reservedBottom: chipHeight)
+                        let rooms = PassageOverlayLayout.rooms(for: rects, in: bounds)
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
+                                           showOriginal: showOriginal)
                                 .onTapGesture { open(item.passage) }
                                 .accessibilityAction { open(item.passage) }
                         }
                     }
                 }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            visibleHeight = $0
         }
         .background(.black)
         .task {
@@ -256,10 +270,20 @@ struct TranslatedScreenView: View {
     }
 }
 
+private extension View {
+    /// Writes this view's height to `height` while it shows and 0 once it is gone, for what must stay clear of it.
+    func measuredAsChip(_ height: Binding<CGFloat>) -> some View {
+        accessibilityIdentifier("summaryChip")
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
+            .onDisappear { height.wrappedValue = 0 }
+    }
+}
+
 private struct PassageOverlay: View {
     let model: PassageModel
-    /// The box's height, which sets how many lines a paragraph's translation may use.
-    let height: CGFloat
+    /// The passage's box on the picture, and how far it may grow downward (`PassageOverlayLayout.rooms`).
+    let rect: CGRect
+    let room: CGFloat
     private var passage: Passage { model.passage }
     /// Debug mode: label a rejected outline with why.
     let debug: Bool
@@ -267,9 +291,15 @@ private struct PassageOverlay: View {
     let showOriginal: Bool
     /// Translated text starts at the system text size.
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
+    /// Measuring is the costly part of a re-render, so the last fit is kept while nothing it depends on changes.
+    @State private var fitCache = FitCache()
+    /// The height the translation takes unlimited, as SwiftUI lays it out in the box.
+    @State private var fullHeight: CGFloat = 0
 
     var body: some View {
-        Group {
+        let fit = fitCache.fit(translation: passage.isKept && !showOriginal ? passage.translation : nil,
+                               fontSize: fontSize, rect: rect, room: room)
+        return Group {
             if showOriginal {
                 Color.clear
             } else if !passage.isKept {
@@ -279,13 +309,23 @@ private struct PassageOverlay: View {
                     .overlay(alignment: .topLeading) {
                         if debug, let rejection = passage.rejection { debugLabel(rejection) }
                     }
-            } else if let translation = passage.translation {
+            } else if let translation = passage.translation, let fit {
                 Text(translation)
-                    .font(.system(size: fontSize))
-                    .minimumScaleFactor(PassageOverlayLayout.minimumScale(forFontSize: fontSize))
-                    .lineLimit(PassageOverlayLayout.lineLimit(forHeight: height, fontSize: fontSize))   // a longer passage ends in "…"; its word sheet shows it in full
+                    .font(.system(size: fit.fontSize))
+                    // Never more lines than fit, so a cut-short translation ends in "…" (its word sheet shows it in full).
+                    .lineLimit(PassageOverlayLayout.lineLimit(
+                        forHeight: fit.height, lineHeight: UIFont.systemFont(ofSize: fit.fontSize).lineHeight))
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    // SwiftUI may wrap one line more than was measured. Lay the full text out at the box's width and
+                    // say "Shortened" when it is taller than the box, not only when the floor size truncated.
+                    .background(alignment: .topLeading) {
+                        Text(translation).font(.system(size: fit.fontSize))
+                            .padding(.horizontal, 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                    }
                     .background(Color(.systemBackground).opacity(0.92))
                     .foregroundStyle(.primary)
             } else {
@@ -297,8 +337,18 @@ private struct PassageOverlay: View {
         .allowsHitTesting(!showOriginal)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(isShortened(fit) ? "Shortened" : "")
         .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
+        // The box grows downward from its top, so the picture still lines up with the text it was read from.
+        .frame(width: rect.width, height: fit?.height ?? rect.height)
+        .position(x: rect.midX, y: rect.minY + (fit?.height ?? rect.height) / 2)
+    }
+
+    /// Cut short: the floor size could not hold it, or SwiftUI wrapped it taller than the box.
+    private func isShortened(_ fit: PassageOverlayLayout.Fit?) -> Bool {
+        guard let fit else { return false }
+        return fit.truncated || fullHeight > fit.height + 1
     }
 
     private var accessibilityLabel: String {
@@ -316,5 +366,28 @@ private struct PassageOverlay: View {
             .font(.caption2.monospaced()).padding(2)
             .background(.black.opacity(0.75)).foregroundStyle(.white)
             .fixedSize()
+    }
+}
+
+/// Grows into the free space, then shrinks to the floor, then truncates (`PassageOverlayLayout.fit`), and remembers the
+/// answer for the same translation, size, box and room. Not observed: it is read and filled while the body runs.
+@MainActor private final class FitCache {
+    private struct Key: Equatable { let translation: String; let fontSize: CGFloat; let rect: CGRect; let room: CGFloat }
+    private var last: (key: Key, fit: PassageOverlayLayout.Fit)?
+
+    /// Nil when there is no translation to draw.
+    func fit(translation: String?, fontSize: CGFloat, rect: CGRect, room: CGFloat) -> PassageOverlayLayout.Fit? {
+        guard let translation else { return nil }
+        let key = Key(translation: translation, fontSize: fontSize, rect: rect, room: room)
+        if let last, last.key == key { return last.fit }
+        let width = PassageOverlayLayout.measuringWidth(forBoxWidth: rect.width)
+        let fit = PassageOverlayLayout.fit(boxHeight: rect.height, room: room, fontSize: fontSize) { size in
+            let box = (translation as NSString).boundingRect(
+                with: CGSize(width: width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                attributes: [.font: UIFont.systemFont(ofSize: size)], context: nil)
+            return ceil(box.height)
+        }
+        last = (key, fit)
+        return fit
     }
 }
