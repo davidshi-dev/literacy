@@ -179,7 +179,7 @@ def download() -> Path:
 
 def download_frequencies() -> Path:
     FREQ_CACHE.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(FREQ_URL) as r:
+    with urllib.request.urlopen(FREQ_URL, timeout=60) as r:
         FREQ_CACHE.write_bytes(r.read())
     return FREQ_CACHE
 

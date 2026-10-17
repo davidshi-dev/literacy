@@ -203,5 +203,28 @@ Quality sets, R26 build -> this build: sentences top 3 91% -> 91%, words top 5 9
 top 3 86% -> 84% (target 90%, still missed). The drop is the honest number; nothing was tuned to win it back.
 Why `heshui` -> 喝水 and `wokele` -> 我渴了 still fail: CC-CEDICT has no 喝水 or 渴了 (only 喝 and 渴), so `heshui` is
 covered whole by 河水, 贺岁 and 合水, and by R26's reading of librime no sentence is composed then; `wokele` is
-composed, but 可 outweighs 渴 in the dictionary and 7 of the 9 渴了 sentences remain. A general fix would be to add corpus-attested words the dictionary lacks; not done, since it moves
-the data toward the test sentences and was not asked for.
+composed, but 可 outweighs 渴 in the dictionary and 7 of the 9 渴了 sentences remain. The words the dictionary lacks are added in R28.
+
+**R28 Words jieba has and CC-CEDICT lacks.** jieba's `dict.txt` (already our frequency source) lists 257,733 Han words
+of 2 or more characters that CC-CEDICT does not, among them 喝水. `tools/build_rime_dict.py` now adds them. CC-CEDICT
+gives no reading for them, so each is read from its characters' own readings, as an alternative reading is (R26): at
+each position the reading with the largest share (`share`) is the word's own reading, and its other combinations are
+alternatives below every real word with that code. A jieba word weighs its jieba count. CC-CEDICT words get their
+weight from the same count, so a jieba word competes with a CC-CEDICT word of the same code on one scale as a real
+word; only its non-best readings are capped below real words. Rows are one per combination of readings.
+Cut. All 257,733 words are 517,491 rows and a 14.1 MB table against 161,681 rows and 4.36 MB (3.2 times), too much for
+the keyboard extension. Most of the rows are the count 3 band (jieba gives that count to generated entries; 153,627 words
+have a count of 3 or 4). The cut is derived from the memory limit, not picked: words are taken from the most frequent
+count down, a whole count at a time, while the rows they add stay within the rows CC-CEDICT gives, so the table at most
+doubles (`jieba_cut`, run on every build; `choose_cut` is the rule). That gave counts of 4 and up: 77,080 words,
+104,393 rows added (266,074 rows, 1.65 times), table 4.36 -> 7.02 MB (+2.66 MB). Tried and rejected: keeping a word
+only while a row earns at least what the average CC-CEDICT row earns in occurrences in the training sentences. That
+needs a count of 442 and keeps 1,198 words (+1,608 rows, +0.04 MB), but Tatoeba is small and short, so it does not
+see everyday words such as 喝水 (count 302), and the check `heshui` fails.
+Weight scale refitted by the build: 1000 (it was 1000; first-place fit sentences of 600: 266 at 1000, 261 before).
+Quality sets, R27 build -> this build: sentences top 3 91% -> 91%, words top 5 99% -> 100%, phrases first 74% -> 72%,
+top 3 84% -> 85% (target 90%, still missed). `heshui` now offers 河水 喝水 贺岁 合水 (it was 河水 贺岁 合水 和 河);
+`wokele` is unchanged (我可了 我可乐 我克勒): jieba has no 渴了; `daole` is unchanged (刀乐 导乐 到了); `buchang`
+gains 布厂 in second place (补偿 布厂 部长 不单, was 补偿 部长 不单), a jieba word read from 布 and 厂 that is not a
+word anyone types: the cost of taking jieba's list whole above the cut. Open: whether 7 MB is acceptable in the
+extension (measure the memory on the phone), and a filter for jieba entries that are fragments.
