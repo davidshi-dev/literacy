@@ -112,6 +112,8 @@ public final class CaptureSession {
     private let collectionGate: CollectionGate
     private let created = ContinuousClock.now
     @ObservationIgnored private var collecting: Task<Void, Never>?
+    /// How long the sentence pass may run after the capture is closed or finished.
+    @ObservationIgnored var sentenceDeadline: Duration = .seconds(30)
     @ObservationIgnored private var sentencePass: Task<Void, Never>?
     /// Each collected passage's sightings.
     @ObservationIgnored private var sentences: [Passage.ID: [Sentence]] = [:]
@@ -200,15 +202,21 @@ public final class CaptureSession {
         startSentenceTranslation()
     }
 
-    /// Translates the sentences of each translated multi-sentence passage for their sightings, once collection
+    /// Translates the sentences of each kept multi-sentence passage for their sightings, once collection
     /// has finished. Never delays `run`: a pass of its own that `sentenceTranslation()` awaits.
     private func startSentenceTranslation() {
-        guard !Task.isCancelled else { return }
         let (pipeline, store, telemetry) = (pipeline, store, telemetry)
+        let deadline = sentenceDeadline
         sentencePass = Task {
+            // Not a child of `run`: closing the capture cancels `run` but not this pass, which the deadline bounds.
+            let watchdog = Task { [weak self] in
+                try? await Task.sleep(for: deadline)
+                self?.sentencePass?.cancel()
+            }
+            defer { watchdog.cancel() }
             await collecting?.value
             guard summary != nil, case .ready(let passages, _) = state else { return }
-            let wanted = passages.filter { $0.translation != nil }
+            let wanted = passages.filter(\.isKept)
                 .flatMap { passage in (sentences[passage.id] ?? []).count > 1 ? sentences[passage.id] ?? [] : [] }
                 .map { Passage(id: $0.id, text: $0.text, boundingBox: .zero) }
             guard !wanted.isEmpty else { return }

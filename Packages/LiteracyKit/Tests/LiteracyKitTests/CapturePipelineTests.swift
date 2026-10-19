@@ -84,12 +84,15 @@ struct FakeTranslator: PassageTranslating {
     /// Never answer the availability check, or the stored-translation lookup.
     var hangAvailability = false
     var hangLookup = false
+    /// The first this many `translations` calls wait until cancelled, answering nothing.
+    var hangingCalls = Budget(0)
     /// Hold every translation from this index on until the latch opens.
     var gate: (after: Int, latch: Latch)?
 
     init(status: TranslationAvailability, installed: Bool? = nil, hangAfter: Int? = nil, delay: Duration? = nil,
          hangAvailability: Bool = false, hangLookup: Bool = false, failAfter: Int? = nil, failures: Int = 0,
-         gate: (after: Int, latch: Latch)? = nil) {
+         hangingCalls: Int = 0, gate: (after: Int, latch: Latch)? = nil) {
+        self.hangingCalls = Budget(hangingCalls)
         self.gate = gate
         self.failAfter = failAfter
         self.failures = Budget(failures)
@@ -113,6 +116,10 @@ struct FakeTranslator: PassageTranslating {
         AsyncThrowingStream { continuation in
             let task = Task {
                 guard installed else { return continuation.finish(throwing: TranslationNotInstalled()) }
+                if hangingCalls.take() {
+                    try? await Task.sleep(for: .seconds(60))
+                    return continuation.finish(throwing: CancellationError())
+                }
                 for (i, p) in passages.enumerated() {
                     if let hangAfter, i >= hangAfter {
                         try? await Task.sleep(for: .seconds(60))
