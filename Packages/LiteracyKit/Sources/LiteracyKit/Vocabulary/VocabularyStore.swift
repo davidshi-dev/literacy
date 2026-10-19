@@ -213,11 +213,15 @@ public final class VocabularyStore {
         return result
     }
 
-    /// The second read changed a passage's text from `first` to `corrected`, stored as the sightings `sentences`: a
+    /// The second read changed a passage's text from `first` to `corrected`, stored as the sightings of `occasions`
+    /// (only those collection stores; a sentence with no learnable word is never stored, so never deleted): a
     /// later first read of `first` finds the stored translation of `corrected`. Done off the main actor, before the
     /// store edit that removes the old sentences, so a chain of corrections is re-pointed before it is forgotten.
-    public func recordReadCorrection(first: String, corrected: String, sentences: [String]) async {
+    public func recordReadCorrection(first: String, corrected: String, occasions: [NewOccasion],
+                                     language: any LearningLanguage) async {
         let corrections = corrections
+        let sentences = NewOccasion.storable(occasions, in: language).map(\.0.text)
+        guard !sentences.isEmpty else { return }
         await Task.detached(priority: .utility) {
             corrections.record(first: first, corrected: corrected, sentences: sentences)
         }.value

@@ -546,6 +546,32 @@ struct CaptureSessionTests {
         #expect(try store.sightingCounts(for: ["天气"], language: chinese.id, native: "en")["天气"] == 1)
     }
 
+    /// The correction is tied to the sightings the corrected text is stored as: a sentence with no learnable word
+    /// is never stored, so it must not keep the correction alive after the stored ones are deleted.
+    @Test func aRereadCorrectionIsForgottenWhenItsStoredSightingsAreDeleted() async throws {
+        let mixed = Passage(text: "天气很好。OK!", boundingBox: weather.boundingBox)
+        let capture = rereading([mixed], to: "天气好。OK!")
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+        #expect(store.corrections.corrected("天气很好。OK!") == "天气好。OK!")
+
+        let seen = try #require(try store.entry(for: "天气", language: chinese.id, native: "en")?.occasions.first)
+        try store.removeOccasion(seen.id)
+
+        #expect(store.corrections.corrected("天气很好。OK!") == nil)
+    }
+
+    /// The correction is recorded before the store edit, so one recorded earlier for the text being replaced is
+    /// re-pointed to the new text instead of being forgotten with the old sighting.
+    @Test func aRereadRepointsAnEarlierCorrectionOfTheTextItReplaces() async throws {
+        store.corrections.record(first: "天汽很好", corrected: "天气很好", sentences: ["天气很好"])
+        let capture = rereading([weather], to: "天气好")
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(store.corrections.corrected("天汽很好") == "天气好")
+    }
+
     // MARK: per-passage updates, coalesced.
 
     @Test func everyPassageHasOneModelThatFollowsItsChanges() async throws {

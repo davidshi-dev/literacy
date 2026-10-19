@@ -411,7 +411,7 @@ public final class CaptureSession {
             let fresh = await Task.detached(priority: .userInitiated) {
                 Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin)
             }.value
-            await store.recordReadCorrection(first: first, corrected: passage.text, sentences: fresh.map(\.text))
+            await store.recordReadCorrection(first: first, corrected: passage.text, occasions: fresh, language: language)
             var now = old
             do {
                 var unused = old

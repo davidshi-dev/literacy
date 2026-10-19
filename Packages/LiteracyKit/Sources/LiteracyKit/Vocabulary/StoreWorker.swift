@@ -19,7 +19,7 @@ actor StoreWorker {
     func collect(_ occasions: [NewOccasion], language: any LearningLanguage, native: String) throws -> CollectionSummary {
         noteThread()
         let languageID = language.id
-        let fresh = occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
+        let fresh = NewOccasion.storable(occasions, in: language)
         let ids = fresh.map(\.0.id)
         let knownIDs = Set(try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) }),
                                      only: [\.id]).map(\.id))

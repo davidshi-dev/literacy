@@ -26,14 +26,17 @@ final class ReadCorrections: @unchecked Sendable {
     init(url: URL?, now: @escaping @Sendable () -> Date = { .now }) {
         self.url = url
         self.now = now
-        guard let url, let data = try? Data(contentsOf: url),
-              let stored = try? JSONDecoder().decode([[String]].self, from: data) else { return }
-        for pair in stored where pair.count > 3 {
+        guard let url, let data = try? Data(contentsOf: url) else { return }
+        // A file in an older format is rewritten (to what could be read) rather than left holding passage text.
+        var outdated = false
+        let stored = (try? JSONDecoder().decode([[String]].self, from: data)) ?? { outdated = true; return [] }()
+        for pair in stored {
+            guard pair.count > 3 else { outdated = true; continue }
             pairs.append(Pair(first: pair[0], corrected: pair[1],
                               at: Date(timeIntervalSince1970: TimeInterval(pair[2]) ?? 0),
                               sentences: Array(pair[3...])))
         }
-        if dropExpired() { save() }
+        if dropExpired() || outdated { save() }
     }
 
     /// The text the second read settled on for a first read of `text`, if one was recorded.

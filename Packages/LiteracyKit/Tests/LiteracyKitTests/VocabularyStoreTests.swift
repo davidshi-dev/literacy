@@ -287,6 +287,16 @@ struct ReadCorrectionsTests {
         init(_ now: Date) { self.now = now }
     }
 
+    @Test func aFileInAnOldFormatIsRewrittenOnLoad() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try JSONEncoder().encode([["汽", "气", "0"]]).write(to: url)   // no sentence list: the old shape
+        let corrections = ReadCorrections(url: url)
+        corrections.flush()
+        #expect(corrections.corrected("汽") == nil)
+        #expect(!(try String(contentsOf: url, encoding: .utf8)).contains("汽"))
+    }
+
     @Test func survivesARestart() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
