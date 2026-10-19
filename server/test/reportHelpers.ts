@@ -51,9 +51,9 @@ export interface GitHubCall {
 }
 
 /** A stand-in for GitHub's REST API on the global `fetch`; records every call. */
-export function fakeGitHub(options: { down?: boolean; existing?: { number: number; body: string }[] } = {}) {
+export function fakeGitHub(options: { down?: boolean; existing?: { number: number; body: string; created_at?: string }[] } = {}) {
   const calls: GitHubCall[] = [];
-  const issues: { number: number; body: string; state: string; closed_at: string | null }[] = (options.existing ?? []).map((i) => ({
+  const issues: { number: number; body: string; state: string; closed_at: string | null; created_at?: string }[] = (options.existing ?? []).map((i) => ({
     ...i,
     state: "open",
     closed_at: null,
@@ -79,13 +79,15 @@ export function fakeGitHub(options: { down?: boolean; existing?: { number: numbe
       const ordered = issues.filter((i) => wanted === "all" || i.state === wanted).sort((a, b) => (query.get("direction") === "asc" ? a.number - b.number : b.number - a.number));
       const size = Number(query.get("per_page") ?? 30);
       const page = Number(query.get("page") ?? 1);
-      return Response.json(ordered.slice((page - 1) * size, page * size));
+      // Like GitHub, every issue has a creation time; one given none was created "now", after any report filed earlier.
+      const stamped = ordered.map((i) => ({ ...i, created_at: i.created_at ?? new Date().toISOString() }));
+      return Response.json(stamped.slice((page - 1) * size, page * size));
     }
     if (method === "POST" && url.endsWith("/labels")) return Response.json({ message: "already_exists" }, { status: 422 });
     if (method === "POST" && url.endsWith("/issues")) {
       if (createStatus) return Response.json({ message: "refused" }, { status: createStatus });
       const number = next++;
-      issues.push({ number, body: String(body?.body ?? ""), state: "open", closed_at: null });
+      issues.push({ number, body: String(body?.body ?? ""), state: "open", closed_at: null, created_at: new Date().toISOString() });
       return Response.json({ number, html_url: `https://github.com/x/y/issues/${number}` }, { status: 201 });
     }
     if (method === "POST" && url.includes("/comments")) return Response.json({}, { status: 201 });

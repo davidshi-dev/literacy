@@ -51,8 +51,8 @@ specific to reports.
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
 - **GitHub calls** (REST, `GITHUB_TOKEN`, `User-Agent: literacy-api`): `POST /repos/{repo}/issues`;
-  `GET /repos/{repo}/issues?labels=from-app&state=all&since=<receivedAt>&sort=created&direction=asc&per_page=100` for the
-  marker check (oldest created first, up to 2 pages; a search that ends before its last page opens nothing, so a retry never risks a second issue); `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
+  `GET /repos/{repo}/issues?labels=from-app&state=all&sort=created&direction=desc&per_page=100` for the
+  marker check (newest created first, up to 2 pages, stopping at the first issue created before the report arrived; a search that ends before that edge opens nothing, so a retry never risks a second issue); `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
   leaves the report waiting for the cron, which retries it; each cron run handles at most 6 reports,
   oldest first, so a long outage drains over a few runs. A report whose issue GitHub fails to open in three runs
   in a row (a count on its `pending/` marker) is tried after every report that has failed less, so a few broken

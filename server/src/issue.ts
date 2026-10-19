@@ -139,24 +139,29 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
 /** Issues a search page returns (GitHub's maximum). */
 const SEARCH_PAGE = 100;
 
+/** GitHub's clock may trail the Worker's by a little; an issue made just after the report arrived must not look older. */
+const CLOCK_SKEW_MS = 60 * 1000;
+
 /**
- * The number of the issue already carrying the report's marker. Oldest created first: the report's own issue was created
- * just after it arrived, so newer issues never push it out of view. If the search ends at ISSUE_SEARCH_PAGES without
- * reaching the last page the answer is unknown, and the caller must not open an issue.
+ * The number of the issue already carrying the report's marker. Newest created first, stopping at the first issue
+ * created before the report arrived: the report's own issue was created after that, so the window is only the
+ * from-app issues opened since, however many older ones are later updated (which `since` would count). If the search
+ * ends at ISSUE_SEARCH_PAGES without reaching that edge the answer is unknown, and the caller must not open an issue.
  */
 async function findIssue(env: Env, id: string, receivedAt: string): Promise<number | "none" | "unauthorized" | "failed"> {
-  const since = encodeURIComponent(receivedAt);
+  const edge = Date.parse(receivedAt) - CLOCK_SKEW_MS; // NaN (no usable time) never stops the search early
   for (let page = 1; page <= ISSUE_SEARCH_PAGES; page += 1) {
     const listed = await fetch(
-      `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&sort=created&direction=asc&per_page=${SEARCH_PAGE}&page=${page}`,
+      `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&sort=created&direction=desc&per_page=${SEARCH_PAGE}&page=${page}`,
       { headers: githubHeaders(env) },
     );
     if (listed.status === 401 || listed.status === 403) return "unauthorized";
     if (!listed.ok) return "failed";
-    const issues = (await listed.json()) as { number: number; body?: string }[];
+    const issues = (await listed.json()) as { number: number; body?: string; created_at?: string }[];
     const found = issues.find((i) => i.body?.includes(`<!-- report:${id} -->`));
     if (found) return found.number;
-    if (issues.length < SEARCH_PAGE) return "none";
+    const last = issues[issues.length - 1];
+    if (issues.length < SEARCH_PAGE || Date.parse(last.created_at ?? "") < edge) return "none";
   }
   console.warn(JSON.stringify({ event: "issue_search_incomplete", id }));
   return "failed";

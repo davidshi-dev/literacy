@@ -21,9 +21,9 @@ export const SETTLE_MS = 2 * 60 * 1000;
 /** Issues opened a run: each costs up to ISSUE_SEARCH_PAGES + 3 GitHub calls and 6 bucket operations. */
 export const RETRY_PER_RUN = 6;
 /**
- * Pages of 100 issues the search for a report's existing issue reads, oldest created first (the report's own issue is
- * among the first created after it arrived). A search that ends before the last page opens nothing: a retry never
- * risks a second issue.
+ * Pages of 100 issues the search for a report's existing issue reads, newest created first, up to the first issue
+ * created before the report arrived (so only from-app issues opened since count). A search that ends before that edge
+ * opens nothing: a retry never risks a second issue.
  */
 export const ISSUE_SEARCH_PAGES = 2;
 /** Bucket listing pages the owner's word-report list reads a request (1,000 objects each), under the 1,000 internal limit. */
