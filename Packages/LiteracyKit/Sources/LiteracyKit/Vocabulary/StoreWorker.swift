@@ -19,7 +19,7 @@ actor StoreWorker {
     func collect(_ occasions: [NewOccasion], language: any LearningLanguage, native: String) throws -> CollectionSummary {
         noteThread()
         let languageID = language.id
-        let fresh = occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
+        let fresh = NewOccasion.storable(occasions, in: language)
         let ids = fresh.map(\.0.id)
         let knownIDs = Set(try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { ids.contains($0.id) }),
                                      only: [\.id]).map(\.id))
@@ -117,16 +117,16 @@ actor StoreWorker {
     }
 
     /// See `VocabularyStore.removeOccasionInBackground`.
-    func removeOccasion(_ id: UUID) throws {
+    func removeOccasion(_ id: UUID) throws -> [String] {
         noteThread()
-        try modelContext.removeOccasion(id)
+        return try modelContext.removeOccasion(id)
     }
 
     /// See `VocabularyStore.replaceTextInBackground`.
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
-                     native: String) throws {
+                     native: String) throws -> [String] {
         noteThread()
-        try modelContext.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
+        return try modelContext.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
                                      native: native)
     }
 

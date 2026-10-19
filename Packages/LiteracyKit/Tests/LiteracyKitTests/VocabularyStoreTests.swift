@@ -183,30 +183,126 @@ struct StoredTranslationTests {
         let direct = Words.occasion([Words.today], text: "今天很热", id: UUID())
         try await store.collect([corrected, direct])
         try await store.setTranslationsInBackground([corrected.id: "nice weather", direct.id: "hot today"])
-        store.corrections.record(first: "今天天汽很好", corrected: "今天天气很好")
-        store.corrections.record(first: "今天很热", corrected: "今天天气很好")
+        store.corrections.record(first: "今天天汽很好", corrected: "今天天气很好", sentences: ["今天天气很好"])
+        store.corrections.record(first: "今天很热", corrected: "今天天气很好", sentences: ["今天天气很好"])
         let found = try await store.translations(forPassages: ["今天天汽很好", "今天很热", "未知"],
                                                  language: "zh-Hans", native: "en")
         #expect(found == ["今天天汽很好": "nice weather", "今天很热": "hot today"])
+    }
+
+    /// Deleting the last word of a passage, or its sighting by a report, deletes the correction that led to it;
+    /// a passage that other words still link keeps its correction. Nothing of the text stays in the file.
+    @Test func aCorrectionIsForgottenWhenItsPassageIsDeleted() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "corr-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = try VocabularyStore.local(at: file.appending(path: "Vocabulary.store"))
+        let shared = Words.occasion([Words.weather, Words.today], text: "今天天气很好")
+        let single = Words.occasion([Words.coffee], text: "咖啡")
+        let reported = Words.occasion([Words.coffee], text: "咖啡店", id: UUID())
+        try await store.collect([shared, single, reported])
+        store.corrections.record(first: "今天天汽很好", corrected: "今天天气很好", sentences: ["今天天气很好"])
+        store.corrections.record(first: "咖非", corrected: "咖啡", sentences: ["咖啡"])
+        store.corrections.record(first: "咖非店", corrected: "咖啡店", sentences: ["咖啡店"])
+
+        try store.delete(try #require(try store.entry(for: "天气")))
+        #expect(store.corrections.corrected("今天天汽很好") != nil)   // 今天 still links the passage
+        try store.delete(try #require(try store.entry(for: "今天")))
+        #expect(store.corrections.corrected("今天天汽很好") == nil)
+        #expect(store.corrections.corrected("咖非") != nil)
+
+        try store.removeOccasion(reported.id)
+        #expect(store.corrections.corrected("咖非店") == nil)
+        try await store.removeOccasionInBackground(single.id)
+        #expect(store.corrections.corrected("咖非") == nil)
+        store.corrections.flush()
+        let onDisk = try String(contentsOf: file.appending(path: "ReadCorrections.json"), encoding: .utf8)
+        #expect(!onDisk.contains("咖") && !onDisk.contains("天"))
+    }
+
+    /// A joined paragraph is stored one sighting per sentence: its correction goes when the last sentence goes,
+    /// not before, and not never.
+    @Test func aMultiSentenceCorrectionIsForgottenWhenItsLastSentenceIsDeleted() async throws {
+        let one = Words.occasion([Words.weather], text: "今天天气很好。", id: UUID())
+        let two = Words.occasion([Words.coffee], text: "我喝咖啡。", id: UUID())
+        try await store.collect([one, two])
+        store.corrections.record(first: "今天天汽很好。我喝咖非。", corrected: "今天天气很好。我喝咖啡。",
+                                 sentences: ["今天天气很好。", "我喝咖啡。"])
+        try store.removeOccasion(one.id)
+        #expect(store.corrections.corrected("今天天汽很好。我喝咖非。") != nil)
+        try await store.removeOccasionInBackground(two.id)
+        #expect(store.corrections.corrected("今天天汽很好。我喝咖非。") == nil)
+    }
+
+    /// A misread report rewrites the passage's text; the correction that led to the old text goes with it.
+    @Test func aCorrectionIsForgottenWhenAReportRewritesItsPassage() async throws {
+        let passage = Words.occasion([Words.coffee], text: "咖啡")
+        try await store.collect([passage])
+        store.corrections.record(first: "咖非", corrected: "咖啡", sentences: ["咖啡"])
+        try store.replaceText(occasion: passage.id, with: "咖啡店", words: [Words.coffee], reading: nil,
+                              language: "zh-Hans", native: "en")
+        #expect(store.corrections.corrected("咖非") == nil)
     }
 }
 
 struct ReadCorrectionsTests {
     @Test func chainsAndForgetsTheOldestAtTheCap() {
         let corrections = ReadCorrections(url: nil)
-        corrections.record(first: "a", corrected: "b")
-        corrections.record(first: "b", corrected: "c")
+        corrections.record(first: "a", corrected: "b", sentences: ["b"])
+        corrections.record(first: "b", corrected: "c", sentences: ["c"])
         #expect(corrections.corrected("a") == "c" && corrections.corrected("b") == "c")
-        corrections.record(first: "same", corrected: "same")
+        corrections.record(first: "same", corrected: "same", sentences: ["same"])
         #expect(corrections.corrected("same") == nil)
-        for i in 0..<ReadCorrections.capacity { corrections.record(first: "f\(i)", corrected: "t\(i)") }
+        for i in 0..<ReadCorrections.capacity { corrections.record(first: "f\(i)", corrected: "t\(i)", sentences: ["t\(i)"]) }
         #expect(corrections.corrected("a") == nil && corrections.corrected("f0") != nil)
+    }
+
+    @Test func dropsCorrectionsOlderThan90Days() {
+        let clock = Clock(Date(timeIntervalSince1970: 0))
+        let corrections = ReadCorrections(url: nil, now: { clock.now })
+        corrections.record(first: "a", corrected: "b", sentences: ["b"])
+        clock.now = Date(timeIntervalSince1970: ReadCorrections.maxAge - 1)
+        corrections.record(first: "c", corrected: "d", sentences: ["d"])
+        #expect(corrections.corrected("a") == "b")
+        clock.now = Date(timeIntervalSince1970: ReadCorrections.maxAge + 1)
+        #expect(corrections.corrected("a") == nil && corrections.corrected("c") == "d")
+    }
+
+    @Test func expiredCorrectionsAreNotKeptInTheFile() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let clock = Clock(Date(timeIntervalSince1970: 0))
+        let first = ReadCorrections(url: url, now: { clock.now })
+        first.record(first: "汽", corrected: "气", sentences: ["气"])
+        first.flush()
+        clock.now = Date(timeIntervalSince1970: ReadCorrections.maxAge + 1)
+        let second = ReadCorrections(url: url, now: { clock.now })
+        second.flush()
+        #expect(second.corrected("汽") == nil)
+        #expect(!(try String(contentsOf: url, encoding: .utf8)).contains("汽"))
+    }
+
+    private final class Clock: @unchecked Sendable {
+        var now: Date
+        init(_ now: Date) { self.now = now }
+    }
+
+    @Test func aFileInAnOldFormatIsRewrittenOnLoad() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try JSONEncoder().encode([["汽", "气", "0"]]).write(to: url)   // no sentence list: the old shape
+        let corrections = ReadCorrections(url: url)
+        corrections.flush()
+        #expect(corrections.corrected("汽") == nil)
+        #expect(!(try String(contentsOf: url, encoding: .utf8)).contains("汽"))
     }
 
     @Test func survivesARestart() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "corrections-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        ReadCorrections(url: url).record(first: "汽", corrected: "气")
+        let first = ReadCorrections(url: url)
+        first.record(first: "汽", corrected: "气", sentences: ["气"])
+        first.flush()
         #expect(ReadCorrections(url: url).corrected("汽") == "气")
     }
 }

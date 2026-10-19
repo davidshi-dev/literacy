@@ -371,8 +371,7 @@ public final class CaptureSession {
         for passage in passages where previous[passage.id] != passage {
             staged[passage.id] = passage
             if let old = previous[passage.id], old.text != passage.text {
-                store.recordReadCorrection(first: old.text, corrected: passage.text)
-                applyCorrection(passage)
+                applyCorrection(passage, first: old.text)
             }
         }
         scheduleRedraw()
@@ -402,7 +401,7 @@ public final class CaptureSession {
     /// A re-read changed this passage's text: its sightings get the new text, words, reading and
     /// translation, after collection has finished so they exist, whatever
     /// the owner has done with the passage since. A sentence that did not change keeps its sighting.
-    private func applyCorrection(_ passage: Passage) {
+    private func applyCorrection(_ passage: Passage, first: String) {
         let (language, origin, native, store, telemetry) = (language, origin, native, store, telemetry)
         let previous = collecting
         collecting = Task {
@@ -412,6 +411,7 @@ public final class CaptureSession {
             let fresh = await Task.detached(priority: .userInitiated) {
                 Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin)
             }.value
+            await store.recordReadCorrection(first: first, corrected: passage.text, occasions: fresh, language: language)
             var now = old
             do {
                 var unused = old

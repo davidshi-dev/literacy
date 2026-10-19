@@ -185,6 +185,11 @@ public struct NewOccasion: Sendable {
         self.capturedAt = capturedAt
         self.words = words
     }
+
+    /// The occasions collection stores, each with its learnable words: one with none is never stored.
+    static func storable(_ occasions: [NewOccasion], in language: any LearningLanguage) -> [(NewOccasion, [WordToken])] {
+        occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
+    }
 }
 
 /// What a collection touched, as word texts so a list can be filtered to them. The counts

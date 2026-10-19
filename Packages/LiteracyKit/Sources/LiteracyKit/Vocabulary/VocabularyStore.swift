@@ -111,7 +111,7 @@ public final class VocabularyStore {
     /// word it produced, words left with no sightings are removed, and the occasion
     /// and its crop are deleted. One save; an unknown occasion is a no-op.
     public func removeOccasion(_ id: UUID) throws {
-        try context.removeOccasion(id)
+        forgetCorrections(for: try context.removeOccasion(id))
     }
 
     /// A word report corrects misread characters: the passage text becomes `text`
@@ -119,30 +119,40 @@ public final class VocabularyStore {
     /// A passage whose corrected text is already stored in this list is dropped instead.
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
-        try context.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
-                                native: native)
+        forgetCorrections(for: try context.replaceText(occasion: id, with: text, words: words, reading: reading,
+                                                       language: language, native: native))
     }
 
     /// `removeOccasion`, run on the store worker off the main actor: a capture's re-read corrects many passages.
     public func removeOccasionInBackground(_ id: UUID) async throws {
-        try await offMain { try await $0.removeOccasion(id) }
+        forgetCorrections(for: try await offMain { try await $0.removeOccasion(id) })
     }
 
     /// `replaceText`, run on the store worker off the main actor.
     public func replaceTextInBackground(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                                         language: String, native: String) async throws {
-        try await offMain {
+        let removed = try await offMain {
             try await $0.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
                                      native: native)
         }
+        forgetCorrections(for: removed)
     }
 
-    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains.
+    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains, and the remembered
+    /// re-read corrections that led to those passages.
     public func delete(_ entry: VocabEntry) throws {
         let orphans = entry.occasions.filter { occasion in occasion.entries.allSatisfy { $0 === entry } }
+        let texts = orphans.map(\.text)
         context.delete(entry)
         orphans.forEach(context.delete)
         try context.save()
+        forgetCorrections(for: try context.unstored(texts))
+    }
+
+    /// The passages with these texts are gone from the store: no remembered correction may lead to them.
+    private func forgetCorrections(for texts: [String]) {
+        guard !texts.isEmpty else { return }
+        corrections.forget(sentences: texts)
     }
 
     /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).
@@ -203,11 +213,18 @@ public final class VocabularyStore {
         return result
     }
 
-    /// The second read changed a passage's text from `first` to `corrected`: a later first read of `first` finds
-    /// the stored translation of `corrected`.
-    public func recordReadCorrection(first: String, corrected: String) {
+    /// The second read changed a passage's text from `first` to `corrected`, stored as the sightings of `occasions`
+    /// (only those collection stores; a sentence with no learnable word is never stored, so never deleted): a
+    /// later first read of `first` finds the stored translation of `corrected`. Done off the main actor, before the
+    /// store edit that removes the old sentences, so a chain of corrections is re-pointed before it is forgotten.
+    public func recordReadCorrection(first: String, corrected: String, occasions: [NewOccasion],
+                                     language: any LearningLanguage) async {
         let corrections = corrections
-        Task.detached(priority: .utility) { corrections.record(first: first, corrected: corrected) }
+        let sentences = NewOccasion.storable(occasions, in: language).map(\.0.text)
+        guard !sentences.isEmpty else { return }
+        await Task.detached(priority: .utility) {
+            corrections.record(first: first, corrected: corrected, sentences: sentences)
+        }.value
     }
 
     /// Sets familiarity by hand; the word's practice run and schedule restart from that level.
