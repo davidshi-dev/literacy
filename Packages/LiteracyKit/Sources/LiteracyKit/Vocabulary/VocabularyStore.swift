@@ -111,7 +111,7 @@ public final class VocabularyStore {
     /// word it produced, words left with no sightings are removed, and the occasion
     /// and its crop are deleted. One save; an unknown occasion is a no-op.
     public func removeOccasion(_ id: UUID) throws {
-        try context.removeOccasion(id)
+        forgetCorrections(for: try context.removeOccasion(id))
     }
 
     /// A word report corrects misread characters: the passage text becomes `text`
@@ -119,30 +119,40 @@ public final class VocabularyStore {
     /// A passage whose corrected text is already stored in this list is dropped instead.
     public func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                             language: String, native: String) throws {
-        try context.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
-                                native: native)
+        forgetCorrections(for: try context.replaceText(occasion: id, with: text, words: words, reading: reading,
+                                                       language: language, native: native))
     }
 
     /// `removeOccasion`, run on the store worker off the main actor: a capture's re-read corrects many passages.
     public func removeOccasionInBackground(_ id: UUID) async throws {
-        try await offMain { try await $0.removeOccasion(id) }
+        forgetCorrections(for: try await offMain { try await $0.removeOccasion(id) })
     }
 
     /// `replaceText`, run on the store worker off the main actor.
     public func replaceTextInBackground(occasion id: UUID, with text: String, words: [WordToken], reading: String?,
                                         language: String, native: String) async throws {
-        try await offMain {
+        let removed = try await offMain {
             try await $0.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
                                      native: native)
         }
+        forgetCorrections(for: removed)
     }
 
-    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains.
+    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains, and the remembered
+    /// re-read corrections that led to those passages.
     public func delete(_ entry: VocabEntry) throws {
         let orphans = entry.occasions.filter { occasion in occasion.entries.allSatisfy { $0 === entry } }
+        let texts = orphans.map(\.text)
         context.delete(entry)
         orphans.forEach(context.delete)
         try context.save()
+        forgetCorrections(for: try context.unstored(texts))
+    }
+
+    /// The passages with these texts are gone from the store: no remembered correction may lead to them.
+    private func forgetCorrections(for texts: [String]) {
+        guard !texts.isEmpty else { return }
+        corrections.forget(correctedTo: texts)
     }
 
     /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).

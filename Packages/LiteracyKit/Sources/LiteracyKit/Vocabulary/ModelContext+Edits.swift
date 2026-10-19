@@ -54,20 +54,32 @@ extension ModelContext {
         try save()
     }
 
-    /// See `VocabularyStore.removeOccasion`.
-    func removeOccasion(_ id: UUID) throws {
-        guard let occasion = try occasion(id) else { return }
+    /// See `VocabularyStore.removeOccasion`. Returns the passage text if no passage holds it any more.
+    @discardableResult
+    func removeOccasion(_ id: UUID) throws -> [String] {
+        guard let occasion = try occasion(id) else { return [] }
         let entries = occasion.entries
+        let text = occasion.text
         for entry in entries { unlink(entry, occasion) }
         for entry in entries where entry.sightingCount == 0 { delete(entry) }
         delete(occasion)
         try save()
+        return try unstored([text])
     }
 
-    /// See `VocabularyStore.replaceText`.
+    /// Which of `texts` no stored passage has, in any list.
+    func unstored(_ texts: [String]) throws -> [String] {
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { texts.contains($0.text) })
+        descriptor.propertiesToFetch = [\.text]
+        let held = Set(try fetch(descriptor).map(\.text))
+        return texts.filter { !held.contains($0) }
+    }
+
+    /// See `VocabularyStore.replaceText`. Returns the texts of passages removed.
+    @discardableResult
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
-                     native: String) throws {
-        guard let occasion = try occasion(id) else { return }
+                     native: String) throws -> [String] {
+        guard let occasion = try occasion(id) else { return [] }
         if text != occasion.text, try storedTexts([text], language: language, native: native).contains(text) {
             return try removeOccasion(id)
         }
@@ -78,5 +90,6 @@ extension ModelContext {
         let old = occasion.entries.map(\.text)
         try correct(occasion: id, removing: old.filter { !new.contains($0) },
                     adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
+        return []
     }
 }

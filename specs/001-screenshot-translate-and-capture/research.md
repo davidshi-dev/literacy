@@ -115,7 +115,8 @@ better, and what is stored is the corrected text. A repeat's first read gives th
 found nothing stored, so the engine was asked for 2–3 of 14 passages. The correction is now remembered
 (`ReadCorrections`, a bounded map of first read → corrected text in a small file beside the store, so the store's
 schema is untouched), and the stored-translation lookup tries the corrected text for a first read it knows.
-The repeat asks the engine for nothing.
+The repeat asks the engine for nothing. A correction is deleted with the last word or sighting of its passage and
+expires after 90 days (008-recognition-quality Story 4).
 
 **Search.** The list used to fetch every entry on the main actor and match the query there, because the match
 needs the decoded readings. The fetch, the match and each row's decoded reading now run on the store's background

@@ -117,16 +117,16 @@ actor StoreWorker {
     }
 
     /// See `VocabularyStore.removeOccasionInBackground`.
-    func removeOccasion(_ id: UUID) throws {
+    func removeOccasion(_ id: UUID) throws -> [String] {
         noteThread()
-        try modelContext.removeOccasion(id)
+        return try modelContext.removeOccasion(id)
     }
 
     /// See `VocabularyStore.replaceTextInBackground`.
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
-                     native: String) throws {
+                     native: String) throws -> [String] {
         noteThread()
-        try modelContext.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
+        return try modelContext.replaceText(occasion: id, with: text, words: words, reading: reading, language: language,
                                      native: native)
     }
 

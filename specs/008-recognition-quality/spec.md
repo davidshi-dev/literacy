@@ -142,7 +142,7 @@ The first render is not delayed; a corrected passage changes in place and keeps 
   without sightings are removed, and a text already stored in the list removes the sighting instead.
   Collection that has not finished is left to finish first, then the update is applied.
 - A remembered re-read correction is deleted when the last word or sighting from its passage is
-  deleted, and corrections older than 90 days are dropped (not built, #15).
+  deleted, and corrections older than 90 days are dropped (built, unit-tested; #15).
 - A re-read that differs changes the passage whether or not the owner has tapped it, opened its word
   sheet, merged, split, corrected or reported it. An open word sheet shows the new text and words at
   once. A manual merge, split or word correction on that passage is replaced by the words of the new
