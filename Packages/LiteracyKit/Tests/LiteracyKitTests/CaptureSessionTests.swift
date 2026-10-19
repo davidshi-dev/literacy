@@ -211,8 +211,10 @@ struct CaptureSessionTests {
         run.cancel()
         await run.value
         await capture.collection()
-        await capture.sentenceTranslation()
+        // The fake translator itself gives up after 60 s, so only the deadline can end the pass this soon.
+        let elapsed = await ContinuousClock().measure { await capture.sentenceTranslation() }
 
+        #expect(elapsed < .seconds(10))
         #expect(try occasions(of: "好").allSatisfy { $0.translation == nil })
     }
 
