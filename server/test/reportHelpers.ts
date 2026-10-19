@@ -73,8 +73,13 @@ export function fakeGitHub(options: { down?: boolean; existing?: { number: numbe
       return issue ? Response.json(issue) : new Response("not found", { status: 404 });
     }
     if (method === "GET" && url.includes("/issues")) {
-      const wanted = new URL(url).searchParams.get("state") ?? "open";
-      return Response.json(issues.filter((i) => wanted === "all" || i.state === wanted));
+      const query = new URL(url).searchParams;
+      const wanted = query.get("state") ?? "open";
+      // Like GitHub: newest first unless direction=asc, `per_page` (30 by default) a page, pages counted from 1.
+      const ordered = issues.filter((i) => wanted === "all" || i.state === wanted).sort((a, b) => (query.get("direction") === "asc" ? a.number - b.number : b.number - a.number));
+      const size = Number(query.get("per_page") ?? 30);
+      const page = Number(query.get("page") ?? 1);
+      return Response.json(ordered.slice((page - 1) * size, page * size));
     }
     if (method === "POST" && url.endsWith("/labels")) return Response.json({ message: "already_exists" }, { status: 422 });
     if (method === "POST" && url.endsWith("/issues")) {

@@ -1,6 +1,7 @@
 import { reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authed, call, testEnv } from "./helpers";
+import { INTERNAL_LIMIT } from "../src/runCaps";
 import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
 
 const OWNER = "owner-key-bbbbbbbbbbbbbbbb";
@@ -76,5 +77,51 @@ describe("owner routes", () => {
     expect((await call(owner(`/v1/word-reports/${reportID(2)}`), env)).status).toBe(404);
     expect((await call(owner(`/v1/word-reports/${reportID(77)}`), env)).status).toBe(404);
     expect((await call(owner("/v1/word-reports/not-a-uuid"), env)).status).toBe(404);
+  });
+});
+
+describe("word report listing past ten bucket pages", () => {
+  /** A bucket whose listing answers `pages` pages of 1,000 objects; only the last holds a word report. */
+  function bucketOf(env: ReturnType<typeof testEnv>["env"], pages: number) {
+    let calls = 0;
+    const BUCKET = new Proxy(env.BUCKET, {
+      get(target, name) {
+        if (name !== "list") return Reflect.get(target, name, target);
+        return async (options: { cursor?: string }) => {
+          calls += 1;
+          const page = Number(options.cursor ?? 0);
+          const objects = Array.from({ length: 1000 }, (_, i) => ({
+            key: page === pages - 1 && i === 0 ? `reports/${reportID(7)}/report.json` : `reports/${reportID(page * 1000 + i + 100)}/original.png`,
+            customMetadata: { kind: "word", receivedAt: "2026-10-13T09:12:00Z" },
+          }));
+          return { objects, truncated: page < pages - 1 || pages === Infinity, cursor: String(page + 1) };
+        };
+      },
+    });
+    return { env: { ...env, BUCKET } as typeof env, calls: () => calls };
+  }
+
+  it("still lists a word report stored after the first 10,000 objects", async () => {
+    const { env } = bucketOf(testEnv(github).env, 12);
+    const body = (await (await call(owner("/v1/word-reports"), env)).json()) as { reports: { id: string }[]; truncated: boolean };
+    expect(body.reports.map((r) => r.id)).toEqual([reportID(7)]);
+    expect(body.truncated).toBe(false);
+  });
+
+  it("says so when the walk stops at its subrequest budget, and stays under the free plan's 1,000", async () => {
+    const { env, calls } = bucketOf(testEnv(github).env, Infinity);
+    const body = (await (await call(owner("/v1/word-reports"), env)).json()) as { truncated: boolean };
+    expect(body.truncated).toBe(true);
+    expect(calls()).toBeLessThanOrEqual(INTERNAL_LIMIT - 100);
+  });
+
+  it("says so when more word reports match than the 1,000 returned", async () => {
+    const { env } = testEnv(github);
+    for (let n = 1; n <= 1001; n += 1) {
+      await env.BUCKET.put(`reports/${reportID(n)}/report.json`, "{}", { customMetadata: { kind: "word", receivedAt: "2026-10-13T09:12:00Z" } });
+    }
+    const body = (await (await call(owner("/v1/word-reports"), env)).json()) as { reports: unknown[]; truncated: boolean };
+    expect(body.reports).toHaveLength(1000);
+    expect(body.truncated).toBe(true);
   });
 });

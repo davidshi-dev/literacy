@@ -2,15 +2,21 @@ import { errorResponse, UUID } from "./http";
 import type { Env } from "./index";
 import { listReports } from "./reportStore";
 
-/** `GET /v1/word-reports?since=<ISO date>`: the ids and receipt dates of word reports, oldest first. */
+/** Word reports returned a call; `since` pages through more. */
+const LIST_LIMIT = 1000;
+
+/**
+ * `GET /v1/word-reports?since=<ISO date>`: the ids and receipt dates of word reports, oldest first. `truncated` is true
+ * when more exist than were returned or the bucket walk stopped at its subrequest budget.
+ */
 export async function listWordReports(request: Request, env: Env): Promise<Response> {
   const since = Date.parse(new URL(request.url).searchParams.get("since") ?? "") || 0;
-  const reports = (await listReports(env))
+  const { entries, truncated } = await listReports(env);
+  const matches = entries
     .filter((r) => r.meta.kind === "word" && Date.parse(r.meta.receivedAt ?? "") >= since)
     .map((r) => ({ id: r.id, receivedAt: r.meta.receivedAt }))
-    .sort((a, b) => Date.parse(a.receivedAt) - Date.parse(b.receivedAt))
-    .slice(0, 1000);
-  return Response.json({ reports });
+    .sort((a, b) => Date.parse(a.receivedAt) - Date.parse(b.receivedAt));
+  return Response.json({ reports: matches.slice(0, LIST_LIMIT), truncated: truncated || matches.length > LIST_LIMIT });
 }
 
 /** `GET /v1/word-reports/<id>`: a stored word report as the multipart form the phone sent. */

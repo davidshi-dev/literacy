@@ -100,8 +100,9 @@ The 9:30 at the top right corner was detected as "Ri".
 
 `Authorization: Bearer <OWNER_KEY>`; an install key or anything else is 401.
 
-- `GET /v1/word-reports?since=<ISO date>` → `{"reports": [{"id", "receivedAt"}]}`, oldest first,
-  word reports only, up to 1000 per call (`since` pages through more).
+- `GET /v1/word-reports?since=<ISO date>` → `{"reports": [{"id", "receivedAt"}], "truncated"}`, oldest first,
+  word reports only, up to 1000 per call (`since` pages through more). `"truncated": true` says more
+  match than were returned, or the bucket walk stopped at its subrequest budget (900 listing pages).
 - `GET /v1/word-reports/<id>` → the stored report as the same `multipart/form-data` the phone sent;
   404 if it isn't a word report.
 

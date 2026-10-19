@@ -2,6 +2,7 @@ import { reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, settle, testContext, testEnv } from "./helpers";
 import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
+import { ISSUE_SEARCH_PAGES } from "../src/runCaps";
 import { issueBody, issueTitle, openIssue, type StoredReport } from "../src/issue";
 
 const github = { GITHUB_TOKEN: "ghp_test", GITHUB_REPO: "owner/repo" };
@@ -121,6 +122,38 @@ describe("opening the issue", () => {
     await fileReport(env);
     expect(gh.created()).toHaveLength(0);
     expect((await env.BUCKET.get(`reports/${reportID()}/report.json`))!.customMetadata?.issue).toBe("7");
+  });
+
+  // The report's issue is the oldest of many labelled `from-app` issues updated since it arrived.
+  const crowd = (count: number) => Array.from({ length: count }, (_, i) => ({ number: 1000 + i, body: "someone else's" }));
+  const target = { number: 7, body: `old\n\n<!-- report:${reportID()} -->` };
+
+  it("finds its issue however many newer from-app issues there are, so a retry opens no second", async () => {
+    gh = fakeGitHub({ existing: [target, ...crowd(250)] });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await fileReport(env);
+    expect(gh.created()).toHaveLength(0);
+    expect((await env.BUCKET.get(`reports/${reportID()}/report.json`))!.customMetadata?.issue).toBe("7");
+  });
+
+  it("pages on to find its issue when older ones fill the first page", async () => {
+    gh = fakeGitHub({ existing: [...crowd(150).map((c, i) => ({ ...c, number: i + 1 })), { ...target, number: 500 }] });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await fileReport(env);
+    expect(gh.created()).toHaveLength(0);
+    expect((await env.BUCKET.get(`reports/${reportID()}/report.json`))!.customMetadata?.issue).toBe("500");
+  });
+
+  it("opens nothing, and leaves the report for the next run, when the search ends before it has seen every issue", async () => {
+    gh = fakeGitHub({ existing: [...crowd(ISSUE_SEARCH_PAGES * 100 + 50).map((c, i) => ({ ...c, number: i + 1 })), { ...target, number: 9999 }] });
+    vi.stubGlobal("fetch", gh.handler);
+    const { env } = testEnv(github);
+    await fileReport(env);
+    expect(gh.created()).toHaveLength(0);
+    expect(await openIssue(env, reportID())).toBe("failed");
+    expect((await env.BUCKET.get(`reports/${reportID()}/report.json`))!.customMetadata?.issue).toBeUndefined();
   });
 
   it("leaves the report without a number when GitHub is down, and does not throw", async () => {

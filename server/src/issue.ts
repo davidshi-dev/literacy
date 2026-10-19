@@ -1,5 +1,6 @@
 import type { Env } from "./index";
 import { pendingKey, updateMetadata } from "./reportStore";
+import { ISSUE_SEARCH_PAGES } from "./runCaps";
 
 export const GITHUB = "https://api.github.com";
 /** The passages are linked, not shown, past this many characters; GitHub refuses a body over 65,536. */
@@ -135,6 +136,32 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
   return outcome;
 }
 
+/** Issues a search page returns (GitHub's maximum). */
+const SEARCH_PAGE = 100;
+
+/**
+ * The number of the issue already carrying the report's marker. Oldest created first: the report's own issue was created
+ * just after it arrived, so newer issues never push it out of view. If the search ends at ISSUE_SEARCH_PAGES without
+ * reaching the last page the answer is unknown, and the caller must not open an issue.
+ */
+async function findIssue(env: Env, id: string, receivedAt: string): Promise<number | "none" | "unauthorized" | "failed"> {
+  const since = encodeURIComponent(receivedAt);
+  for (let page = 1; page <= ISSUE_SEARCH_PAGES; page += 1) {
+    const listed = await fetch(
+      `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&sort=created&direction=asc&per_page=${SEARCH_PAGE}&page=${page}`,
+      { headers: githubHeaders(env) },
+    );
+    if (listed.status === 401 || listed.status === 403) return "unauthorized";
+    if (!listed.ok) return "failed";
+    const issues = (await listed.json()) as { number: number; body?: string }[];
+    const found = issues.find((i) => i.body?.includes(`<!-- report:${id} -->`));
+    if (found) return found.number;
+    if (issues.length < SEARCH_PAGE) return "none";
+  }
+  console.warn(JSON.stringify({ event: "issue_search_incomplete", id }));
+  return "failed";
+}
+
 async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
   try {
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return "unconfigured";
@@ -158,15 +185,10 @@ async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
         customMetadata: { ...meta, issue: String(number) },
       });
 
-    const since = encodeURIComponent(meta.receivedAt ?? "");
-    const listed = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&per_page=100`, {
-      headers: githubHeaders(env),
-    });
-    if (listed.status === 401 || listed.status === 403) return "unauthorized";
-    if (!listed.ok) return "failed";
-    const found = ((await listed.json()) as { number: number; body?: string }[]).find((i) => i.body?.includes(`<!-- report:${id} -->`));
-    if (found) {
-      await save(found.number);
+    const search = await findIssue(env, id, meta.receivedAt ?? "");
+    if (search === "unauthorized" || search === "failed") return search;
+    if (search !== "none") {
+      await save(search);
       return "opened";
     }
 
