@@ -1,4 +1,5 @@
 import type { Env } from "./index";
+import { OWNER_LIST_PAGES } from "./runCaps";
 
 export interface ReportEntry {
   id: string;
@@ -6,22 +7,23 @@ export interface ReportEntry {
   meta: Record<string, string>;
 }
 
-const MAX_PAGES = 10;
-
-/** Every stored report's metadata, at most 10,000 (ten pages of the bucket listing). */
-export async function listReports(env: Env): Promise<ReportEntry[]> {
-  const found: ReportEntry[] = [];
+/**
+ * Every stored report's metadata, following the bucket listing's cursor to the end. It stops after OWNER_LIST_PAGES
+ * pages (one subrequest each) and says so, rather than overrunning the invocation's limit or ending quietly.
+ */
+export async function listReports(env: Env): Promise<{ entries: ReportEntry[]; truncated: boolean }> {
+  const entries: ReportEntry[] = [];
   let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
+  for (let page = 0; page < OWNER_LIST_PAGES; page += 1) {
     const listing = await env.BUCKET.list({ prefix: "reports/", include: ["customMetadata"], cursor });
     for (const object of listing.objects) {
       const match = /^reports\/([^/]+)\/report\.json$/.exec(object.key);
-      if (match) found.push({ id: match[1], key: object.key, meta: object.customMetadata ?? {} });
+      if (match) entries.push({ id: match[1], key: object.key, meta: object.customMetadata ?? {} });
     }
-    if (!listing.truncated) break;
+    if (!listing.truncated) return { entries, truncated: false };
     cursor = listing.cursor;
   }
-  return found;
+  return { entries, truncated: true };
 }
 
 const SCAN_PAGE = 1000;

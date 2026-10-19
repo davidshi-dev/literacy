@@ -1,5 +1,6 @@
 import type { Env } from "./index";
 import { pendingKey, updateMetadata } from "./reportStore";
+import { ISSUE_SEARCH_PAGES } from "./runCaps";
 
 export const GITHUB = "https://api.github.com";
 /** The passages are linked, not shown, past this many characters; GitHub refuses a body over 65,536. */
@@ -135,6 +136,37 @@ export async function openIssue(env: Env, id: string): Promise<IssueOutcome> {
   return outcome;
 }
 
+/** Issues a search page returns (GitHub's maximum). */
+const SEARCH_PAGE = 100;
+
+/** GitHub's clock may trail the Worker's by a little; an issue made just after the report arrived must not look older. */
+const CLOCK_SKEW_MS = 60 * 1000;
+
+/**
+ * The number of the issue already carrying the report's marker. Newest created first, stopping at the first issue
+ * created before the report arrived: the report's own issue was created after that, so the window is only the
+ * from-app issues opened since, however many older ones are later updated (which `since` would count). If the search
+ * ends at ISSUE_SEARCH_PAGES without reaching that edge the answer is unknown, and the caller must not open an issue.
+ */
+async function findIssue(env: Env, id: string, receivedAt: string): Promise<number | "none" | "unauthorized" | "failed"> {
+  const edge = Date.parse(receivedAt) - CLOCK_SKEW_MS; // NaN (no usable time) never stops the search early
+  for (let page = 1; page <= ISSUE_SEARCH_PAGES; page += 1) {
+    const listed = await fetch(
+      `${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&sort=created&direction=desc&per_page=${SEARCH_PAGE}&page=${page}`,
+      { headers: githubHeaders(env) },
+    );
+    if (listed.status === 401 || listed.status === 403) return "unauthorized";
+    if (!listed.ok) return "failed";
+    const issues = (await listed.json()) as { number: number; body?: string; created_at?: string }[];
+    const found = issues.find((i) => i.body?.includes(`<!-- report:${id} -->`));
+    if (found) return found.number;
+    const last = issues[issues.length - 1];
+    if (issues.length < SEARCH_PAGE || Date.parse(last.created_at ?? "") < edge) return "none";
+  }
+  console.warn(JSON.stringify({ event: "issue_search_incomplete", id }));
+  return "failed";
+}
+
 async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
   try {
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return "unconfigured";
@@ -158,15 +190,10 @@ async function tryOpenIssue(env: Env, id: string): Promise<IssueOutcome> {
         customMetadata: { ...meta, issue: String(number) },
       });
 
-    const since = encodeURIComponent(meta.receivedAt ?? "");
-    const listed = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/issues?labels=from-app&state=all&since=${since}&per_page=100`, {
-      headers: githubHeaders(env),
-    });
-    if (listed.status === 401 || listed.status === 403) return "unauthorized";
-    if (!listed.ok) return "failed";
-    const found = ((await listed.json()) as { number: number; body?: string }[]).find((i) => i.body?.includes(`<!-- report:${id} -->`));
-    if (found) {
-      await save(found.number);
+    const search = await findIssue(env, id, meta.receivedAt ?? "");
+    if (search === "unauthorized" || search === "failed") return search;
+    if (search !== "none") {
+      await save(search);
       return "opened";
     }
 

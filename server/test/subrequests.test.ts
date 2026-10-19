@@ -1,7 +1,7 @@
 import { reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
-import { BACKFILL_PER_RUN, EXTERNAL_LIMIT, INTERNAL_LIMIT, RETENTION_PER_RUN, RETRY_PER_RUN } from "../src/runCaps";
+import { BACKFILL_PER_RUN, EXTERNAL_LIMIT, INTERNAL_LIMIT, ISSUE_SEARCH_PAGES, RETENTION_PER_RUN, RETRY_PER_RUN } from "../src/runCaps";
 import { call, post, authed, settle, testContext, testEnv } from "./helpers";
 import { PNG, bugReport, fakeGitHub, reportID, reportRequest } from "./reportHelpers";
 
@@ -74,6 +74,8 @@ describe("subrequests", () => {
       await base.BUCKET.put(`reports/${reportID(n)}/translated.png`, PNG);
     }
     gh.refuseCreate(422);
+    // Each search reads a full first page, so it takes its second page too.
+    for (let n = 0; n < 100; n += 1) gh.issues.push({ number: 9000 + n, body: "", state: "open", closed_at: null });
     // Retention: more closed issues than a run checks, each due for removal and with a stale recorded close time.
     // (Their ids sort first: a listing that carries metadata may return as few as 100 objects, and the sweep reads one.)
     for (let n = 1; n < 1 + RETENTION_PER_RUN + 2; n += 1) {
@@ -92,9 +94,9 @@ describe("subrequests", () => {
     expect(gh.comments()).toHaveLength(RETENTION_PER_RUN); // and so did the retention sweep
     expect(await base.BUCKET.head("cursors/backfill.json")).not.toBeNull();
     const internal = counts.bucket + counts.durable;
-    expect(gh.calls.length).toBe(RETRY_PER_RUN * 4 + RETENTION_PER_RUN * 2); // 44: the worst case
+    expect(gh.calls.length).toBe(RETRY_PER_RUN * (ISSUE_SEARCH_PAGES + 3) + RETENTION_PER_RUN * 2); // 42: the worst case
     expect(gh.calls.length).toBeLessThanOrEqual(EXTERNAL_LIMIT - EXTERNAL_MARGIN);
-    expect(internal).toBeGreaterThanOrEqual(150); // 157 here (177 with all 5 marker listing pages), not a quiet run
+    expect(internal).toBeGreaterThanOrEqual(140); // 145 here (165 with all 5 marker listing pages), not a quiet run
     expect(internal).toBeLessThanOrEqual(INTERNAL_LIMIT - INTERNAL_MARGIN);
   });
 

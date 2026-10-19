@@ -51,14 +51,14 @@ specific to reports.
   repository. The passages go in a collapsed section; past GitHub's body limit they link to the full
   JSON the same way.
 - **GitHub calls** (REST, `GITHUB_TOKEN`, `User-Agent: literacy-api`): `POST /repos/{repo}/issues`;
-  `GET /repos/{repo}/issues?labels=from-app&state=all&since=<receivedAt>&per_page=100` for the marker
-  check; `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
-  leaves the report waiting for the cron, which retries it; each cron run handles at most 8 reports,
+  `GET /repos/{repo}/issues?labels=from-app&state=all&sort=created&direction=desc&per_page=100` for the
+  marker check (newest created first, up to 2 pages, stopping at the first issue created before the report arrived; a search that ends before that edge opens nothing, so a retry never risks a second issue); `POST /repos/{repo}/labels` for a missing label. A 401 or 403 from GitHub (expired token)
+  leaves the report waiting for the cron, which retries it; each cron run handles at most 6 reports,
   oldest first, so a long outage drains over a few runs. A report whose issue GitHub fails to open in three runs
   in a row (a count on its `pending/` marker) is tried after every report that has failed less, so a few broken
   reports cannot take every run's slots. The free plan allows 50 subrequests to the outside (GitHub) and 1,000 to
   Cloudflare's own services (R2, Durable Objects) a run, counted separately: the caps in `runCaps.ts` keep a run
-  at 44 and 157 to 177, and `test/subrequests.test.ts` holds both (it also holds `POST /v1/telemetry`, 100
+  at 42 and 145 to 165, and `test/subrequests.test.ts` holds both (it also holds `POST /v1/telemetry`, 100
   entries, at 201 internal).
 - **Images served** (`files.ts`): `image/png` or `application/json`, `Cache-Control: private,
   max-age=31536000, immutable`, `X-Robots-Tag: noindex`. A wrong id, token or name is the same 404.
