@@ -12,14 +12,7 @@ class CaptureFlowTestCase: XCTestCase {
     }
 
     /// A failed test leaves what the screen showed and the elements on it, to see why.
-    override func tearDown() {
-        guard (testRun?.totalFailureCount ?? 0) > 0 else { return }
-        let dir = URL(fileURLWithPath: "/tmp/literacy-keyboard-shots")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("FAILED-\(name).png"))
-        try? current?.debugDescription.write(to: dir.appendingPathComponent("FAILED-\(name).txt"), atomically: true, encoding: .utf8)
-    }
+    override func tearDown() { saveFailureEvidence(of: current) }
 
     // MARK: launching
 
@@ -56,7 +49,7 @@ class CaptureFlowTestCase: XCTestCase {
                 let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5 - delta / height / 2))
                 let before = match.frame
                 from.press(forDuration: 0.05, thenDragTo: to)
-                settle(match)
+                settle(match, timeout: 1)
                 if match.frame == before { return match }   // the list is at its end: it cannot go further
             } else {
                 app.swipeUp()
@@ -71,17 +64,6 @@ class CaptureFlowTestCase: XCTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "the detail is showing")
-    }
-
-    /// Waits (at most 1 s) until `element` has stopped moving.
-    private func settle(_ element: XCUIElement) {
-        var last = element.frame
-        for _ in 0..<10 {
-            Thread.sleep(forTimeInterval: 0.1)
-            let now = element.frame
-            if now == last { return }
-            last = now
-        }
     }
 
     /// A short drag from the row's right edge, which reveals its trailing swipe actions without
@@ -124,13 +106,6 @@ class CaptureFlowTestCase: XCTestCase {
             Thread.sleep(forTimeInterval: 0.1)
         }
         return false
-    }
-
-    func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 
     // MARK: debug timings and probes
