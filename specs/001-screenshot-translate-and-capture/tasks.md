@@ -77,6 +77,8 @@ What each open story still needs to be Met, found by assessing the code against 
 
 - [x] Story 10 (#12): a translation longer than its box grows into free space below it, then shrinks to 11 pt, then truncates **Done:** `PassageOverlayLayout.rooms` and `.fit` (unit-tested: fits, grows, shrinks, truncates, no overlap, on screen, largest sizes, bounded cost); `PassageOverlay` uses them; `CaptureFlowsUITests.test15b` with `-uitest-long-translation`; the boxes stop above the summary chip at its measured height, only while it shows (`test15c`).
 
+- [x] Story 1 (#27): every sighting of a multi-sentence passage gets its sentence translation even if the capture is closed before the paragraph translation arrives **Done:** the sentence pass no longer checks `run`'s cancellation or the paragraph translation (the translator's session is not tied to a view) and is bounded by `CaptureSession.sentenceDeadline` (30 s); `CaptureSessionTests.closingTheCaptureBeforeTheParagraphTranslationArrivesStillTranslatesItsSentences`, `aSentencePassThatNeverAnswersEndsAtItsDeadline`.
+
 **Close out**
 
 - [x] Story 2: owner-approved spec edit: move the "crop retention is decided later" line from the story to Assumptions, since a deferral can never be Met (partial) **Done:** the deferral is in Assumptions.

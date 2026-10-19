@@ -190,6 +190,32 @@ struct CaptureSessionTests {
         #expect(sightings.allSatisfy { $0.translation == "EN:" + $0.text })
     }
 
+    @Test func closingTheCaptureBeforeTheParagraphTranslationArrivesStillTranslatesItsSentences() async throws {
+        // The paragraph's translation never arrives; the view closes (cancels `run`) first.
+        let capture = session([paragraph], translator: FakeTranslator(status: .installed, hangingCalls: 1))
+        let run = Task { await capture.run(mode: "overlay", startup: .zero) }
+        try await waitForUpdate(of: capture) { !capture.prepared.isEmpty }
+        run.cancel()
+        await run.value
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(try occasions(of: "好").compactMap(\.translation).sorted() == ["EN:天气很好。", "EN:好！"].sorted())
+    }
+
+    @Test func aSentencePassThatNeverAnswersEndsAtItsDeadline() async throws {
+        let capture = session([paragraph], translator: FakeTranslator(status: .installed, hangingCalls: 2))
+        capture.sentenceDeadline = .milliseconds(100)
+        let run = Task { await capture.run(mode: "overlay", startup: .zero) }
+        try await waitForUpdate(of: capture) { !capture.prepared.isEmpty }
+        run.cancel()
+        await run.value
+        await capture.collection()
+        await capture.sentenceTranslation()
+
+        #expect(try occasions(of: "好").allSatisfy { $0.translation == nil })
+    }
+
     @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
         let capture = session([paragraph])
         await capture.run(mode: "overlay", startup: .zero)
