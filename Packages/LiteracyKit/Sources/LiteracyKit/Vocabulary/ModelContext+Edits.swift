@@ -75,7 +75,8 @@ extension ModelContext {
         return texts.filter { !held.contains($0) }
     }
 
-    /// See `VocabularyStore.replaceText`. Returns the texts of passages removed.
+    /// See `VocabularyStore.replaceText`. Returns the texts no stored passage has any more: the passage removed, or
+    /// the text this one had before.
     @discardableResult
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
                      native: String) throws -> [String] {
@@ -85,11 +86,12 @@ extension ModelContext {
         }
         // The old text's translation no longer applies; the new one is saved when it arrives.
         if text != occasion.text { occasion.translation = nil }
+        let before = occasion.text
         occasion.text = text
         let new = Set(words.map(\.text))
         let old = occasion.entries.map(\.text)
         try correct(occasion: id, removing: old.filter { !new.contains($0) },
                     adding: words.filter { !old.contains($0.text) }, reading: reading, language: language, native: native)
-        return []
+        return text == before ? [] : try unstored([before])
     }
 }

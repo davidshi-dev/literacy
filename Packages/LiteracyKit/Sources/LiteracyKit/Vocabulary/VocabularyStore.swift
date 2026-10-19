@@ -152,7 +152,7 @@ public final class VocabularyStore {
     /// The passages with these texts are gone from the store: no remembered correction may lead to them.
     private func forgetCorrections(for texts: [String]) {
         guard !texts.isEmpty else { return }
-        corrections.forget(correctedTo: texts)
+        corrections.forget(sentences: texts)
     }
 
     /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).
@@ -213,11 +213,14 @@ public final class VocabularyStore {
         return result
     }
 
-    /// The second read changed a passage's text from `first` to `corrected`: a later first read of `first` finds
-    /// the stored translation of `corrected`.
-    public func recordReadCorrection(first: String, corrected: String) {
+    /// The second read changed a passage's text from `first` to `corrected`, stored as the sightings `sentences`: a
+    /// later first read of `first` finds the stored translation of `corrected`. Done off the main actor, before the
+    /// store edit that removes the old sentences, so a chain of corrections is re-pointed before it is forgotten.
+    public func recordReadCorrection(first: String, corrected: String, sentences: [String]) async {
         let corrections = corrections
-        Task.detached(priority: .utility) { corrections.record(first: first, corrected: corrected) }
+        await Task.detached(priority: .utility) {
+            corrections.record(first: first, corrected: corrected, sentences: sentences)
+        }.value
     }
 
     /// Sets familiarity by hand; the word's practice run and schedule restart from that level.
