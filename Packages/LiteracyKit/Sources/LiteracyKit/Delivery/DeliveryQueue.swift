@@ -109,11 +109,6 @@ public final class DeliveryQueue: @unchecked Sendable {
         await transport.cancel(report: report)
     }
 
-    /// Files a reply against telemetry entries (see `complete(_:reply:)` for a payload).
-    public func complete(_ entries: [TelemetryStore.Item], reply: DeliveryReply) {
-        complete(.telemetry(entries), reply: reply)
-    }
-
     /// Files a reply. Telemetry: 200 moves the entries to `Sent/` and counts them against today; 400 or 413 sets them
     /// aside and records one error entry; 429 holds telemetry until tomorrow. A report: 200 marks it sent; 400 or
     /// 413 marks it failed with the server's reason (and records one error entry); 429 holds reports until

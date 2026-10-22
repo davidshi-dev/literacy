@@ -1,3 +1,4 @@
+#if DEBUG
 import CoreGraphics
 import Foundation
 
@@ -34,3 +35,4 @@ public struct ChangingRereadRecognizer: TextRecognizing {
         }
     }
 }
+#endif

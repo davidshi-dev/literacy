@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import SwiftData
 
@@ -52,3 +53,4 @@ extension VocabularyStore {
         try context.save()
     }
 }
+#endif

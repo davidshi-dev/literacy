@@ -79,7 +79,7 @@ struct DeliveryQueueTests {
         try record(appStore, count: 2, from: 0)
         try record(groupStore, count: 1, from: 10)
         let q = queue()
-        for batch in await q.pending() { q.complete(batch.entries, reply: DeliveryReply(status: 200)) }
+        for batch in await q.pending() { q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: 200)) }
         #expect(sentNames(appStore) == 2)
         #expect(sentNames(groupStore) == 1)
         #expect(await q.pending().isEmpty)
@@ -90,7 +90,7 @@ struct DeliveryQueueTests {
         defer { cleanUp() }
         try record(appStore, count: 3)
         let q = queue()
-        for batch in await q.pending() { q.complete(batch.entries, reply: DeliveryReply(status: status)) }
+        for batch in await q.pending() { q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: status)) }
         #expect(sentNames(appStore) == 0)
         #expect(await q.pending().flatMap(\.entries).count == 3)
         #expect(try appStore.errors().count == 3)
@@ -102,7 +102,7 @@ struct DeliveryQueueTests {
         try record(appStore, count: 2)
         let q = queue()
         let batch = try #require(await q.pending().first)
-        q.complete(batch.entries, reply: DeliveryReply(status: status, errorText: "an id that is not a UUID"))
+        q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: status, errorText: "an id that is not a UUID"))
         let rejected = try FileManager.default.contentsOfDirectory(atPath: appFolder.appending(path: "Rejected").path)
         #expect(rejected.count == 2)
         let errors = try appStore.errors()
@@ -158,7 +158,7 @@ struct DeliveryQueueTests {
         var total = 0
         while let batch = await q.pending().first {
             total += batch.entries.count
-            q.complete(batch.entries, reply: DeliveryReply(status: 200))
+            q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: 200))
         }
         #expect(total == 1_000)
         #expect(await q.pending().isEmpty)
@@ -170,7 +170,7 @@ struct DeliveryQueueTests {
         defer { cleanUp() }
         try record(appStore, count: 1_000)
         let q = queue()
-        for batch in await q.pending() { q.complete(batch.entries, reply: DeliveryReply(status: nil)) }
+        for batch in await q.pending() { q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: nil)) }
         #expect(await q.pending().flatMap(\.entries).count == 1_000)
     }
 
@@ -185,7 +185,7 @@ struct DeliveryQueueTests {
         defer { cleanUp() }
         try record(appStore, count: 1_050)
         let first = queue()
-        for batch in await first.pending().prefix(10) { first.complete(batch.entries, reply: DeliveryReply(status: 200)) }
+        for batch in await first.pending().prefix(10) { first.complete(.telemetry(batch.entries), reply: DeliveryReply(status: 200)) }
         #expect(sentNames(appStore) == 1_000)
         #expect(await queue().pending().isEmpty)   // a new queue over the same defaults
     }
@@ -196,7 +196,7 @@ struct DeliveryQueueTests {
         let clock = Clock(noon)
         let q = queue(clock: clock)
         let batch = try #require(await q.pending().first)
-        q.complete(batch.entries, reply: DeliveryReply(status: 429))
+        q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: 429))
         #expect(sentNames(appStore) == 0)
         #expect(try FileManager.default.contentsOfDirectory(atPath: appFolder.path).filter { $0 == "Rejected" }.isEmpty)
         #expect(await q.pending().isEmpty)

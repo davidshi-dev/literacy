@@ -80,7 +80,7 @@ struct VocabularyScaleTests {
         let store = try VocabularyStore.inMemory()
         try store.seed(10_000, language: "zh-Hans", native: "en")
         var isStored = false
-        let took = try await bestTime(within: .milliseconds(50)) { isStored = try store.storedText("passage 9999", language: "zh-Hans", native: "en") }
+        let took = try await bestTime(within: .milliseconds(50)) { isStored = try store.context.storedTexts(["passage 9999"], language: "zh-Hans", native: "en").contains("passage 9999") }
         #expect(isStored)
         #expect(took < .milliseconds(50), "storedText took \(took)")
     }

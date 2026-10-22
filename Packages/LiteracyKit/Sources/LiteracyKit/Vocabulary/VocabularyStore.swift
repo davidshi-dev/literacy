@@ -252,11 +252,6 @@ public final class VocabularyStore {
         return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.sightingCount) })
     }
 
-    /// Whether this list already holds a passage with exactly this text.
-    func storedText(_ text: String, language: String, native: String) throws -> Bool {
-        try context.storedTexts([text], language: language, native: native).contains(text)
-    }
-
     func occasion(_ id: UUID) throws -> Occasion? { try context.occasion(id) }
 
     func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
