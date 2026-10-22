@@ -12,7 +12,6 @@ class KeyboardHostTestCase: XCTestCase {
     private static var sharedApp: XCUIApplication?
     /// Set when the keyboard could not be brought up once: the rest fail at once instead of each waiting too.
     private static var unavailable: String?
-    static let shots = URL(fileURLWithPath: "/tmp/literacy-keyboard-shots")
 
     let hint = "Hold space to search by meaning"
     var app: XCUIApplication { Self.sharedApp! }
@@ -21,7 +20,6 @@ class KeyboardHostTestCase: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         executionTimeAllowance = 60
-        try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
         if let reason = Self.unavailable {
             XCTFail("not run: \(reason)")
             return
@@ -40,15 +38,7 @@ class KeyboardHostTestCase: XCTestCase {
     }
 
     /// A failed test leaves what the screen showed and the elements on it, to see why.
-    override func tearDown() {
-        if (testRun?.totalFailureCount ?? 0) > 0, let app = Self.sharedApp {
-            let name = name.components(separatedBy: " ").last?.replacingOccurrences(of: "]", with: "") ?? "test"
-            try? XCUIScreen.main.screenshot().pngRepresentation
-                .write(to: Self.shots.appendingPathComponent("FAILED-\(name).png"))
-            try? app.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"),
-                                            atomically: true, encoding: .utf8)
-        }
-    }
+    override func tearDown() { saveFailureEvidence(of: Self.sharedApp) }
 
     // MARK: Launching
 
@@ -83,19 +73,6 @@ class KeyboardHostTestCase: XCTestCase {
         XCTAssertLessThan(idle.frame.maxY, app.frame.height, "the keyboard is on screen, not parked below it")
     }
 
-    /// Returns once `element` has not moved for two reads 0.1 s apart (at most 4 s).
-    func settle(_ element: XCUIElement) {
-        var last = CGRect.null
-        var steady = 0
-        for _ in 0..<40 {
-            let frame = element.frame
-            steady = frame == last ? steady + 1 : 0
-            if steady >= 2 { return }
-            last = frame
-            Thread.sleep(forTimeInterval: 0.1)
-        }
-    }
-
     // MARK: Helpers
 
     func text(_ label: String) -> XCUIElement { app.staticTexts[label] }
@@ -119,12 +96,6 @@ class KeyboardHostTestCase: XCTestCase {
     var fieldText: String {
         let value = (field.value as? String) ?? ""
         return value == "Type here" ? "" : value
-    }
-
-    func shot(_ name: String) {
-        let test = name.replacingOccurrences(of: " ", with: "-")
-        let file = Self.shots.appendingPathComponent("\(String(describing: type(of: self)))-\(test).png")
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
     }
 
     func waitFor(_ element: XCUIElement, _ message: String, timeout: TimeInterval = 8) {
