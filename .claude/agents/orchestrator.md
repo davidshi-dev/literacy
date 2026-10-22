@@ -88,13 +88,18 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      and report format live in the agent files. Don't restate them, and never contradict them.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
+   - **Simulators:** at most **2** in use at once across every agent and session, never more. Reuse the
+     existing instances through `tools/test.sh`'s leases; nobody creates new ones. A unit that needs a simulator
+     waits when both are taken.
    - Give the reviewer the spec story or issue, the worktree path and the branch. Not the worker's summary.
      For a re-review, also the previous blocking findings and the commit it last reviewed.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**; when given, merge one branch at a time, by the reviewed commit's SHA, not the branch name (check
      `git rev-parse <branch>` equals it; if not, stop and find out why), run `tools/test.sh unit` on main after each, then remove
-     the worktree and branch (`git branch --merged main` first) and close its issue.
+     the worktree and branch (`git branch --merged main` first), close its issue, and **push main**
+     (`git push origin main`; first check the new commits for private files and secrets). Every merge is
+     pushed. Deploys still need their own yes.
    - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
@@ -112,7 +117,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
 10. **Write state and clean up.** Update the board once per tick and the digest issue only if what the
     owner must see changed. `git worktree
     list`, `xcrun simctl list devices | grep Booted`, `ps` for leftover `xcodebuild`, `swift-test` or `sleep`
-    processes. Report anything stale; kill only processes you started.
+    processes. Report anything stale; kill only processes you started. If main is ahead of `origin/main`
+    after a merge, push it.
 
 ## Rules from the repo you enforce on others
 
