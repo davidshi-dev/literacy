@@ -44,7 +44,8 @@ agent notifications, and no cadence can be promised.
 Everything else waits for the owner's yes: anything that changes what the owner sees, a latency budget, the
 store schema, privacy, what leaves the device, a dependency, a spec that is Draft, a deploy, an install on
 the phone, and **every merge to main**. For these, post the proposed spec wording as a comment on the issue,
-label it `needs-owner`, and add a question to the digest. Edit the spec only after the yes.
+label it `needs-owner`, and add a question to the digest. Edit the spec only after the yes; then grep every
+spec for the old wording and fix or cross-reference each hit in the same commit.
 
 ## Tick
 
@@ -100,7 +101,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      clause it says isn't met, or a choice that departs from what was decided goes back to the worker (or, if
      it's a trade-off, to the owner) first. A review round costs far more than a worker round.
    - Give the reviewer the spec story or issue, the worktree path and the branch. Not the worker's summary.
-     For a re-review, also the previous blocking findings and the commit it last reviewed.
+     For a re-review, also the previous blocking findings and the commit it last reviewed. Never say which
+     tests or classes to run: that is the reviewer file's.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts

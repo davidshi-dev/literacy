@@ -28,6 +28,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
    simulator run and report DONE with those tests listed as not run; the reviewer runs them.
 4. **Before DONE** (each of these cost a review round before):
+   - A changed default, order or shown text: grep `UITests/` and the kit tests for that screen and the old
+     behaviour; fix and run every test that relied on it (in one run).
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
      not the store it calls); assert the bound or effect itself, not only a result that the old code also produced.
