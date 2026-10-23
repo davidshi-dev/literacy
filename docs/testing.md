@@ -21,10 +21,10 @@ capture group run on two simulators at the same time; each is about 3 min alone)
 the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
 
 A UI test that passed is not run again on the same code. `tools/test.sh sim`/`keyboard` records each passed test under a hash of
-`App/`, `Keyboard/`, `Share/`, `Packages/`, `UITests/`, `project.yml`, `Config/` and `tools/test.sh` (the working tree, so uncommitted edits
+`App/`, `Keyboard/`, `Share/`, `Packages/`, `UITests/`, `project.yml`, `Config/` (not `Server.xcconfig`, which only some checkouts have) and `tools/test.sh` (the working tree, so uncommitted edits
 count; docs, specs and `.claude` do not) in `/tmp/literacy-test-cache/<hash>/`, shared by every worktree and deleted after a week.
 A later run names the tests it skips (`-skip-testing`); failed tests are never recorded, so they always run again. When every requested
-test is recorded, nothing is built and no simulator is leased. A group that runs any test still runs its stored-image and telemetry
+test is recorded, nothing is built and no simulator is leased. A group with any test skipped (recorded, or picked by name) skips its stored-image and telemetry scans and says so; they run when it runs in full. A group run in full still runs its stored-image and telemetry
 scans. `TEST_FORCE=1 tools/test.sh sim ...` ignores the records.
 
 Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 3)

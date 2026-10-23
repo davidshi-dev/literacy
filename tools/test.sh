@@ -222,13 +222,13 @@ scan_container() {
 }
 
 # Passed-test cache. A UI test that passed is recorded under a hash of everything it is built from (App, Keyboard, Share,
-# Packages, UITests, project.yml, Config, this script), taken from the working tree so uncommitted edits count. Any
+# Packages, UITests, project.yml, Config except the install key Config/Server.xcconfig, which only some checkouts have; this script), taken from the working tree so uncommitted edits count. Any
 # worktree with the same files shares the record. A later sim/keyboard run skips those tests; a failed test is never
 # recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
 CACHE_ROOT=/tmp/literacy-test-cache
 build_hash() {
   find App Keyboard Share Packages UITests Config project.yml tools/test.sh -type f \
-    ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
+    ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
 }
 # every test in the classes of $1 as Class/test; an item that already names a test is kept as it is
 expand_tests() {
@@ -308,18 +308,23 @@ group() {
   grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
-  case " $names " in *" CaptureFlowsUITests "*)
-    case "$ONLY" in */*) ;; *)
+  # The whole-run scans need what every test of the group leaves behind (stored images, telemetry), so a group with
+  # any test skipped (cached, or picked by name) cannot be scanned; they run when the group runs in full.
+  scan=""
+  case " $names " in *" CaptureFlowsUITests "*) scan=container ;; *" ViewingFlowsUITests "*) scan=images ;; esac
+  if [ -n "$scan" ]; then
+    partial=""
+    case "$ONLY" in */*) partial=1 ;; *) [ -n "$skips" ] && partial=1 || partial="" ;; esac
+    if [ -n "$partial" ]; then
+      echo "[$tag] stored-image and telemetry scans skipped: some tests of the group did not run; they run when the group runs in full"
+    elif [ "$scan" = container ]; then
       scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
-    esac ;;
-  esac
-  case " $names " in *" ViewingFlowsUITests "*)
-    case "$ONLY" in */*) ;; *)
+      sed "s/^/[$tag] /" "build/scan-$tag.txt"
+    else
       scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
-    esac ;;
-  esac
+      sed "s/^/[$tag] /" "build/scan-$tag.txt"
+    fi
+  fi
   # The last word: a failed test in the log fails the group, whatever else ran or reset rc above.
   if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
   echo "$rc" > "build/group-$tag.status"
