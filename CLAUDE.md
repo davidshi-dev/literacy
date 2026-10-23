@@ -48,8 +48,9 @@ Follow the Spec Kit flow with the `speckit-*` skills. Don't skip steps:
 3. `/speckit-tasks`, then `/speckit-analyze` to check spec, plan and tasks agree.
 4. `/speckit-implement`. Write LiteracyKit code test-first. Tick tasks off in `tasks.md` as you
    go.
-5. A feature is done when `tools/test.sh` passes: unit tests and the simulator flows, with every
-   behaviour covered by one of them (`docs/testing.md`). Nothing needs the phone. What the simulator
+5. A feature is done when its unit tests and the simulator flows it affects pass through `tools/test.sh`, with
+   every behaviour covered by one of them (`docs/testing.md`; the merge gate runs the affected classes, the whole
+   suite runs weekly on main). Nothing needs the phone. What the simulator
    lacks (Apple Translation, voices, the Action button) is stood in for behind its protocol
    (`App/Testing/UITestProfile.swift`); a new behaviour that needs a new stand-in adds it. Phone notes in
    a quickstart are advisory: report them as open, never as passed unless the owner ran them.

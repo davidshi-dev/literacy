@@ -1,6 +1,6 @@
 # Testing
 
-Every behaviour is checked without the phone. `swift test` and `tools/test.sh all` passing is what "done" means.
+Every behaviour is checked without the phone. `swift test` and the affected `tools/test.sh` classes passing is what "done" means for a change; `tools/test.sh all` runs weekly on main.
 Checks that need the phone are advisory (see the end); they never gate a feature.
 
 ## Commands

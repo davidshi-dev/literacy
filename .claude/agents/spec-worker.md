@@ -42,9 +42,16 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 
 **Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. In the unit's
 worktree, `git merge main` into the branch; resolve conflicts keeping both sides' intent, never by dropping a
-side's behaviour. Run `tools/test.sh` (everything) once, foreground. Report DONE with the merge commit, every
+side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, only the UI classes affected by the
+branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
+(`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
+(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list. A
+docs- or spec-only change runs unit only. List which classes you ran and why. Report DONE with the merge commit, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.
+
+**Full mode** (the prompt says "full", weekly): no new work. In `.worktrees/full-suite` (detached at `main`, reuse it), run
+`tools/test.sh` (everything) once, foreground. Report each failure as known (listed) or new, with its log path.
 
 Finish with exactly this report, at most 30 lines (the orchestrator reads every one):
 

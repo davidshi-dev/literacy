@@ -14,7 +14,7 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
    on main": stop and report.
 3. Run only the UI classes that cover the story: `tools/test.sh sim <Class>` (or `keyboard <Class>`). When the
    diff changes no flow and no screen beyond what its own changed tests drive, run only those tests
-   (`<Class>/<testName>`). The full suite is the merge gate's, not yours. The script leases a simulator and waits
+   (`<Class>/<testName>`). The full suite runs weekly on main, not in review. The script leases a simulator and waits
    for a free one; never boot, create or pick one by hand. Foreground, output to a file under `build/`, then read
    the log. A known failure, or one in a test the diff doesn't reach, is a SURPRISE, not a finding.
 4. Check each behaviour in the story has a test that would fail without it, and that the debug-timings or
