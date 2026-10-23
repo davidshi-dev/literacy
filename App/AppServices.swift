@@ -16,7 +16,7 @@ final class AppServices {
     private(set) var storeError: String?
     let languages: LanguageSettings
     /// Speaks words and passages in the learning language (010-speak-words).
-    let speaker = Speaker(synthesizer: AppServices.synthesizer)
+    let speaker = Speaker(synthesizer: AppServices.synthesizer, hasVoice: AppServices.hasVoice)
     /// How the user practises (011-word-practice): shared with setup and settings.
     let practicePreferences = PracticePreferences(defaults: AppGroup.defaults)
 
@@ -149,6 +149,14 @@ final class AppServices {
         if let fake = UITestProfile.synthesizer { return fake }
         #endif
         return SystemSpeechSynthesizer()
+    }
+
+    /// Whether a voice is installed: the system's answer, or the UI tests' stand-in for it.
+    private static var hasVoice: @Sendable (String) -> Bool {
+        #if DEBUG
+        if let fake = UITestProfile.hasVoice { return fake }
+        #endif
+        return SystemSpeechSynthesizer.hasVoice
     }
 
     /// Which languages can be translated: the system's, or the UI tests' list (the simulator reports none).

@@ -4,8 +4,6 @@ import Observation
 /// Turns text into sound. The system implementation is `SystemSpeechSynthesizer`.
 @MainActor
 public protocol SpeechSynthesizing: AnyObject {
-    /// Whether a voice for the BCP-47 `language` is installed.
-    func hasVoice(for language: String) -> Bool
     /// Speaks `text`; `onFinish` runs when it ends, is stopped or is interrupted.
     func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void)
     func stop()
@@ -18,10 +16,16 @@ public final class Speaker {
     /// The `id` of the item being spoken, if any.
     public private(set) var speakingID: String?
     @ObservationIgnored private let synthesizer: any SpeechSynthesizing
+    /// Whether a voice for a BCP-47 language is installed (`SystemSpeechSynthesizer.hasVoice`). Run off the main
+    /// thread: the system's lookup can block, and once hung the app at launch until the watchdog killed it.
+    @ObservationIgnored private let hasVoice: @Sendable (String) -> Bool
     @ObservationIgnored private var generation = 0
     /// Voice availability per speech language. Not observed: filling it while a
     /// view draws must not invalidate that view. `voicesEpoch` is what views observe.
     @ObservationIgnored private var voices: [String: Bool] = [:]
+    @ObservationIgnored private var lookups: [String: Task<Void, Never>] = [:]
+    /// Bumped when the installed voices may have changed: a lookup started before it is out of date.
+    @ObservationIgnored private var voicesGeneration = 0
     @ObservationIgnored private let notifications: NotificationCenter
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private var resigned = false
@@ -39,8 +43,10 @@ public final class Speaker {
     private static let interruptionTypeKey = "AVAudioSessionInterruptionTypeKey"
     private static let interruptionBegan: UInt = 1
 
-    public init(synthesizer: any SpeechSynthesizing, notifications: NotificationCenter = .default) {
+    public init(synthesizer: any SpeechSynthesizing, hasVoice: @escaping @Sendable (String) -> Bool,
+                notifications: NotificationCenter = .default) {
         self.synthesizer = synthesizer
+        self.hasVoice = hasVoice
         self.notifications = notifications
         observe(Self.voicesChanged) { $0.invalidateVoices() }
         observe(Self.appWillResignActive) { $0.resigned = true }
@@ -64,18 +70,38 @@ public final class Speaker {
         observers.forEach(notifications.removeObserver)
     }
 
-    /// Whether a voice is installed for the language; looked up once until voices may have changed.
+    /// Whether a voice is installed for the language; looked up once, off the main thread, until voices may have
+    /// changed. Until the lookup answers it says yes, so a launch never shows a speaker off or "no voice" by mistake;
+    /// views drawn meanwhile are redrawn when it answers.
     public func canSpeak(_ language: any LearningLanguage) -> Bool {
         _ = voicesEpoch
         let speech = language.speechLanguage
         if let known = voices[speech] { return known }
-        let found = synthesizer.hasVoice(for: speech)
-        voices[speech] = found
-        return found
+        lookUp(speech)
+        return true
+    }
+
+    private func lookUp(_ speech: String) {
+        guard lookups[speech] == nil else { return }
+        let generation = voicesGeneration
+        let hasVoice = hasVoice
+        lookups[speech] = Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) { hasVoice(speech) }.value
+            guard let self else { return }
+            lookups[speech] = nil
+            if generation == voicesGeneration { voices[speech] = found }
+            voicesEpoch += 1
+        }
+    }
+
+    /// Waits for the lookups under way (tests).
+    func settled() async {
+        while let lookup = lookups.values.first { await lookup.value }
     }
 
     private func invalidateVoices() {
         voices = [:]
+        voicesGeneration += 1
         voicesEpoch += 1
     }
 
