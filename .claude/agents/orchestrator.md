@@ -48,7 +48,9 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
 
 ## Tick
 
-1. **Read state.** The board; `git worktree list`; reports from agents that finished since the last tick.
+1. **Read state.** The board; `git worktree list`; reports from agents that finished since the last tick. For
+   each agent still running, `ps` its worktree's runs: one waiting on a simulator lease, or a whole class run
+   that its agent file doesn't call for, is stuck. Stop those processes (they are yours) and say so.
 2. **Read answers.** New comments on the digest issue and on `needs-owner` issues, from the repository owner
    only. Apply each answer (spec edit, dispatch, merge), reply in one line saying what you did, and take the
    question off the digest. An unclear answer gets one follow-up question, not a guess.

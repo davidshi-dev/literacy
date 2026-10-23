@@ -23,7 +23,10 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests,
    once each (`tools/test.sh sim <Class>/<testName>` or `keyboard <Class>/<testName>`); the reviewer runs the
    classes and the gate runs everything. A failure listed in `docs/testing.md` "Known failures on main", or in a
-   test your diff doesn't reach, goes in SURPRISES: don't diagnose it. Read logs before re-running anything.
+   test your diff doesn't reach, goes in SURPRISES: don't diagnose it. A test your change broke because it
+   relied on the old behaviour: fix the test, then run only it. Read logs before re-running anything.
+   Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
+   simulator run and report DONE with those tests listed as not run; the reviewer runs them.
 4. **Before DONE** (each of these cost a review round before):
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
