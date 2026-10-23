@@ -63,43 +63,30 @@ public struct CapturePipeline: Sendable {
                         onReread: @escaping @Sendable ([RereadRecord]) -> Void = { _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                let run = Run(continuation: continuation, onStep: onStep,
-                              onFirstTranslation: onFirstTranslation, onError: onError)
-                let (check, warm) = startEngine(run, onStep: onStep)
-                defer { check.cancel(); warm.cancel() }
-                let passages: [Passage]
-                do {
-                    passages = try await recognizer.passages(in: image)
-                } catch {
-                    return run.fail(.recognize, .recognize, error)
-                }
-                onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
-                guard !passages.isEmpty else {
-                    onFirstShown(run.elapsed)
-                    onStep(TelemetryStep(.translate, .skipped))
-                    continuation.yield(.noLearnableText)
-                    continuation.finish()
-                    return
-                }
-                onFirstShown(run.elapsed)
-                continuation.yield(.ready(passages, translationAvailability: .installed))
-
-                let screen = Screen(passages, run: run)
-                let (changes, changed) = AsyncStream<Passage>.makeStream()
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask {
-                        await reread(passages, in: image, screen, run, changed: changed, onReread: onReread)
-                    }
-                    group.addTask {
-                        for await passage in changes { await translate([passage], screen, run, warm: warm) }
-                    }
-                    group.addTask { await translateKept(screen, run, warm: warm, check: check) }
-                }
-                await finish(screen, run)
+        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
+            let (check, warm) = startEngine(run, onStep: onStep)
+            defer { check.cancel(); warm.cancel() }
+            let passages: [Passage]
+            do {
+                passages = try await recognizer.passages(in: image)
+            } catch {
+                return run.fail(.recognize, .recognize, error)
             }
-            continuation.onTermination = { _ in task.cancel() }
+            onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
+            guard show(passages, run, onFirstShown: onFirstShown) else { return }
+
+            let screen = Screen(passages, run: run)
+            let (changes, changed) = AsyncStream<Passage>.makeStream()
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    await reread(passages, in: image, screen, run, changed: changed, onReread: onReread)
+                }
+                group.addTask {
+                    for await passage in changes { await translate([passage], screen, run, warm: warm) }
+                }
+                group.addTask { await translateKept(screen, run, warm: warm, check: check) }
+            }
+            await finish(screen, run)
         }
     }
 
@@ -110,26 +97,41 @@ public struct CapturePipeline: Sendable {
                         onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
                         onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
+        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
+            let (check, warm) = startEngine(run, onStep: onStep)
+            defer { check.cancel(); warm.cancel() }
+            guard show(passages, run, onFirstShown: onFirstShown) else { return }
+            let screen = Screen(passages, run: run)
+            await translateKept(screen, run, warm: warm, check: check)
+            await finish(screen, run)
+        }
+    }
+
+    /// One result stream: `body` runs with the stream's callbacks and clock, and is cancelled when the stream ends.
+    private func stream(onStep: @escaping @Sendable (TelemetryStep) -> Void,
+                        onFirstTranslation: @escaping @Sendable (Duration) -> Void,
+                        onError: @escaping @Sendable (Stage?, Error) -> Void,
+                        _ body: @escaping @Sendable (Run) async -> Void) -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                let run = Run(continuation: continuation, onStep: onStep,
-                              onFirstTranslation: onFirstTranslation, onError: onError)
-                let (check, warm) = startEngine(run, onStep: onStep)
-                defer { check.cancel(); warm.cancel() }
-                onFirstShown(run.elapsed)
-                guard !passages.isEmpty else {
-                    onStep(TelemetryStep(.translate, .skipped))
-                    continuation.yield(.noLearnableText)
-                    continuation.finish()
-                    return
-                }
-                continuation.yield(.ready(passages, translationAvailability: .installed))
-                let screen = Screen(passages, run: run)
-                await translateKept(screen, run, warm: warm, check: check)
-                await finish(screen, run)
+                await body(Run(continuation: continuation, onStep: onStep,
+                               onFirstTranslation: onFirstTranslation, onError: onError))
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// Shows the passages at once, or that there is nothing to learn, which ends the stream; false when there were none.
+    private func show(_ passages: [Passage], _ run: Run, onFirstShown: (Duration) -> Void) -> Bool {
+        onFirstShown(run.elapsed)
+        guard !passages.isEmpty else {
+            run.onStep(TelemetryStep(.translate, .skipped))
+            run.continuation.yield(.noLearnableText)
+            run.continuation.finish()
+            return false
+        }
+        run.continuation.yield(.ready(passages, translationAvailability: .installed))
+        return true
     }
 
     /// The availability check (~200 ms on device) and the engine warm-up (~1 s), started alongside
@@ -175,16 +177,11 @@ public struct CapturePipeline: Sendable {
                             onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
                             onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
         -> AsyncThrowingStream<Result, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                let run = Run(continuation: continuation, onStep: onStep,
-                              onFirstTranslation: onFirstTranslation, onError: onError)
-                let screen = Screen(passages.map { var passage = $0; passage.translation = nil; return passage }, run: run)
-                await screen.publish()
-                await translateKept(screen, run, warm: nil, check: nil)
-                await finish(screen, run)
-            }
-            continuation.onTermination = { _ in task.cancel() }
+        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
+            let screen = Screen(passages.map { var passage = $0; passage.translation = nil; return passage }, run: run)
+            await screen.publish()
+            await translateKept(screen, run, warm: nil, check: nil)
+            await finish(screen, run)
         }
     }
 
