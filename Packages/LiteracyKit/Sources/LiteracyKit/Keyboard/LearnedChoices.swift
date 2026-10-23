@@ -17,8 +17,7 @@ public struct LearnedChoices: @unchecked Sendable {
 
     /// The App Group's `rime/user` folder (the process's temporary folder when the group isn't entitled).
     public static var shared: LearnedChoices {
-        let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id)
-        return LearnedChoices(directory: (group ?? FileManager.default.temporaryDirectory).appendingPathComponent("rime/user"),
+        LearnedChoices(directory: (AppGroup.container ?? FileManager.default.temporaryDirectory).appendingPathComponent("rime/user"),
                               defaults: AppGroup.defaults)
     }
 
