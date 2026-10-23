@@ -21,8 +21,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
 3. **Check.** `tools/test.sh unit`, in the foreground. Known failure on main:
    `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (and `BacktestTests.runsEveryPulledReport`
-   only where `backlog/inbox/` has reports); report anything else. If you wrote or changed a UI flow, run
-   only that class once (`tools/test.sh sim <Class>` or `keyboard <Class>`); the reviewer runs the rest.
+   only where `backlog/inbox/` has reports); report anything else. If you wrote or changed UI flows, run only
+   those tests, once each (`tools/test.sh sim <Class>/<testName>` or `keyboard <Class>/<testName>`); the reviewer
+   runs the whole classes.
    Read logs and failure artifacts before re-running anything.
 4. **Before DONE** (each of these cost a review round before):
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
