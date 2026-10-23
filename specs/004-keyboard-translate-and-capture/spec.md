@@ -125,6 +125,10 @@ The standard is the system keyboard in the same simulator run; both modes.
   keyboard in the same simulator run.
 - A key's preview bubble is the same size on every row, including the top row, and is
   semi-transparent so what is behind it shows through, in light and dark appearance.
+- The keyboard is the same height however it appears: the first time after the app opens, after the
+  globe key, or shown again in the same app. iOS 26+ adds space above a custom keyboard on every
+  showing but the first after the app opens (an iOS bug, `research.md` R29); the keyboard adds the same
+  space itself on that first showing, on the phone only (the simulator doesn't add it).
 - Keys are usable the moment the keyboard appears. The dictionary, shared list and translator load in
   the background and their features become available when ready; the keyboard view is built once and
   reused. One translator per language pair is kept and warmed in the background, so the first
@@ -157,6 +161,9 @@ The standard is the system keyboard in the same simulator run; both modes.
   keyboard is unmeasured.
 - Built, checks not written or unmeasured: the one-frame press time, the 0.3 s response while loading,
   the haptic stand-in, the shift-on-field-setting, "never waits for suggestions".
+- Met on the phone (owner, 2026-10-24): the same height on a first showing, after the globe key and shown
+  again (R29). The rule is unit-tested; the simulator doesn't show the iOS space, so no simulator flow covers
+  it; `KeyboardHeightProbeUITests` measures it on the phone (`tools/device_probe.sh`).
 
 ### Story 3: Hold space to look a word up by meaning, insert it and collect it (P2) · Partly met
 

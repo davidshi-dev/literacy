@@ -236,3 +236,24 @@ buchang, daole, womenjintianquchifan, zhongguo):
 So 9.4 MB more table adds 0.1 MB to the footprint and 0.1 MB of dirty memory; what grows is clean file-backed
 resident memory (+1.4 MB after typing), which the system can drop. The test fails if dirty growth reaches half the
 table size. On the phone the number is unmeasured; the extension's limit is not known from here.
+
+**R29 iOS 26+ adds space above a custom keyboard, except on the first showing (an iOS bug; workaround in
+`IOS26KeyboardPadding`).** Measured on the owner's iPhone 18 Pro Max, iOS 27.0, with a UI test that opens Notes, taps
+its search field and cycles the globe key, measuring the keyboard's top edge on screenshots and logging the heights
+iOS gives the keyboard. The first time a keyboard shows after the app opens, its card is exactly its height plus the
+75 pt strip under it (249 -> 324 pt). Every other showing (globe key, dismissed and shown again in the same app) has
+17 pt more, empty, above it (341 pt). Our view is 249 pt in both. A bare keyboard (a label, no sizing code, no SwiftUI)
+shows the same 17 pt (299 vs 316 pt), so it is iOS. Not changed by: another height (224 or 266 move both cases),
+`preferredContentSize`, switching the height constraint on only after `viewWillAppear` (the Apple forums 808167
+workaround), sizing from the content without `allowsSelfSizing`. Not a usable signal: `animated`, the keyboard-frame
+notifications (an extension gets none), the field's document identifier (new after a dismiss, yet padded). The signal
+that held in every appearance: on the first showing iOS first lays the keyboard out at its own default, 224 pt, then
+at ours; on the others it starts at ours, or at 245 pt. Outside reports of the same class: Apple DTS on custom keyboards
+resizing when switched to, no workaround (forums 808167); an empty space above a custom keyboard's first row on iOS 26
+(Stack Overflow 79850926); Gboard and SwiftKey misplaced in many apps on iOS 26 (Signal-iOS #6116); a keyboard
+misplaced on first opening and fixed by tapping the globe (Ham2K forum, iOS 26); wrong launch heights on iOS 17-26
+(forums 813579, KeyboardKit #1041). None reports this exact case or a keyboard-side fix. The owner chose a workaround:
+on the first showing the keyboard adds the 17 pt itself (content kept at the bottom); the owner confirmed every showing
+is the same height on the phone (2026-10-24).
+Two numbers are this phone's (the 17 pt, and the default being more than 17 pt below our height); the simulator doesn't
+add the space (R23), so the workaround is phone-only. Remove it when iOS stops adding the space.

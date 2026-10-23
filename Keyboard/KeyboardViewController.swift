@@ -13,6 +13,9 @@ final class KeyboardViewController: UIInputViewController {
     private let feedback = KeyFeedback(haptics: false)
     private var input: KeyboardInput?
     private var heightConstraint: NSLayoutConstraint?
+    /// The iOS 26 bug workaround's space above the keyboard this showing, decided once per showing.
+    private var topSpace: CGFloat = 0
+    private var sizedThisShowing = false
     /// The field the keyboard is typing into; another field starts with nothing composed.
     private var document: UUID?
 
@@ -54,7 +57,8 @@ final class KeyboardViewController: UIInputViewController {
     /// changed it while another keyboard was showing.
     private func assertHeight() {
         guard let heightConstraint else { return }
-        if heightConstraint.constant != KeyboardView.height { heightConstraint.constant = KeyboardView.height }
+        let height = KeyboardView.height + topSpace
+        if heightConstraint.constant != height { heightConstraint.constant = height }
         if !heightConstraint.isActive { heightConstraint.isActive = true }
     }
 
@@ -78,6 +82,25 @@ final class KeyboardViewController: UIInputViewController {
         document = currentDocument
         input?.reset(for: Self.capitalization(textDocumentProxy.autocapitalizationType))
         KeyboardServices.attach(to: session)
+    }
+
+    /// iOS 26 bug workaround (`IOS26KeyboardPadding`): the first height iOS gives after the full-screen placeholder
+    /// tells a first showing, which iOS doesn't pad, from the rest. Not on the simulator, which doesn't pad (R23).
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        #if !targetEnvironment(simulator)
+        let height = view.bounds.height
+        guard !sizedThisShowing, let screen = view.window?.windowScene?.screen.bounds.height, height < screen else { return }
+        sizedThisShowing = true
+        topSpace = IOS26KeyboardPadding.topSpace(firstHeight: height, keyboardHeight: KeyboardView.height)
+        if topSpace > 0 { assertHeight() }
+        #endif
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        sizedThisShowing = false
+        topSpace = 0
     }
 
     /// The host moved to another field (the keyboard isn't always shown again for it): what was composed

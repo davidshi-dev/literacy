@@ -52,6 +52,9 @@ struct KeyboardView: View {
                     .padding(.top, Self.barHeight)
             }
             .coordinateSpace(name: Self.space)
+            // Height beyond the keyboard's own (the iOS 26 bug workaround's space, `IOS26KeyboardPadding`) stays
+            // empty above the bar, where iOS puts its own.
+            .padding(.top, max(0, geometry.size.height - Self.height))
             #if DEBUG
             // How tall the keyboard really is, for the simulator flows: less than `height` means the top is cut off.
             .overlay(alignment: .topLeading) {
