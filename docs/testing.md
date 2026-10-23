@@ -24,8 +24,10 @@ A UI test that passed is not run again on the same code. `tools/test.sh sim`/`ke
 `App/`, `Keyboard/`, `Share/`, `Packages/`, `UITests/`, `project.yml`, `Config/` (not `Server.xcconfig`, which only some checkouts have) and `tools/test.sh` (the working tree, so uncommitted edits
 count; docs, specs and `.claude` do not) in `/tmp/literacy-test-cache/<hash>/`, shared by every worktree and deleted after a week.
 A later run names the tests it skips (`-skip-testing`); failed tests are never recorded, so they always run again. When every requested
-test is recorded, nothing is built and no simulator is leased. A group with any test skipped (recorded, or picked by name) skips its stored-image and telemetry scans and says so; they run when it runs in full. A group run in full still runs its stored-image and telemetry
-scans. `TEST_FORCE=1 tools/test.sh sim ...` ignores the records.
+test is recorded, nothing is built and no simulator is leased. A group with stored-image and telemetry scans (capture, viewing)
+records its tests only when it ran in full and the scans passed, and skips nothing unless all of it is recorded; picking its tests by
+name runs no scans and records nothing, and says so. Other groups record per test.
+`TEST_FORCE=1 tools/test.sh sim ...` ignores the records.
 
 Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 3)
 are held at once, and a group beyond that waits up to 20 minutes for a free one. Several agents can therefore run

@@ -252,10 +252,16 @@ record_passed() {
 # NAME of "pool" takes whichever numbered simulator is free. Writes build/group-TAG.status (0 or 1); every line it
 # prints starts with [TAG].
 group() {
-  tag=$1; want=$2; classes=$3
+  tag=$1; want=$2; classes=$3; scan_ok=""
   names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
+  # A group with whole-run scans (stored images, telemetry) records its tests only when it ran in full and the scans
+  # passed, so it skips nothing unless the whole group is recorded; any other group records and skips per test.
+  scan=""
+  case " $names " in *" CaptureFlowsUITests "*) scan=container ;; *" ViewingFlowsUITests "*) scan=images ;; esac
   skips=""
-  for t in $(expand_tests "$classes"); do is_cached "$t" && skips="$skips -skip-testing:LiteracyUITests/$t"; done
+  if [ -z "$scan" ]; then
+    for t in $(expand_tests "$classes"); do is_cached "$t" && skips="$skips -skip-testing:LiteracyUITests/$t"; done
+  fi
   if [ -z "$(pending_tests "$classes")" ]; then
     echo "[$tag] skipped, all passed on this code already: $classes"; echo 0 > "build/group-$tag.status"; return 0
   fi
@@ -304,29 +310,25 @@ group() {
     fi
   done
   wait "$pid" 2>/dev/null || true
-  record_passed "$log"
   grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
-  # The whole-run scans need what every test of the group leaves behind (stored images, telemetry), so a group with
-  # any test skipped (cached, or picked by name) cannot be scanned; they run when the group runs in full.
-  scan=""
-  case " $names " in *" CaptureFlowsUITests "*) scan=container ;; *" ViewingFlowsUITests "*) scan=images ;; esac
   if [ -n "$scan" ]; then
-    partial=""
-    case "$ONLY" in */*) partial=1 ;; *) [ -n "$skips" ] && partial=1 || partial="" ;; esac
-    if [ -n "$partial" ]; then
-      echo "[$tag] stored-image and telemetry scans skipped: some tests of the group did not run; they run when the group runs in full"
-    elif [ "$scan" = container ]; then
-      scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt"
-    else
-      scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt"
-    fi
+    case "$classes" in
+      */*) echo "[$tag] stored-image and telemetry scans skipped and nothing recorded: tests were picked by name; they are recorded when the group runs in full" ;;
+      *) if [ "$scan" = container ]; then
+           scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
+         else
+           scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
+         fi
+         sed "s/^/[$tag] /" "build/scan-$tag.txt"
+         [ "$rc" -eq 0 ] && scan_ok=1 ;;
+    esac
   fi
   # The last word: a failed test in the log fails the group, whatever else ran or reset rc above.
   if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
+  # Record last: a scan or a test that failed leaves nothing, so a re-run runs it all again.
+  if [ -z "$scan" ] || [ -n "${scan_ok:-}" ]; then record_passed "$log"; fi
   echo "$rc" > "build/group-$tag.status"
   release "$simname"
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
