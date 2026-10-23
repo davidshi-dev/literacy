@@ -132,6 +132,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
 ## Rules from the repo you enforce on others
 
 - Phone-only checks are reported as open, never as passed unless the owner ran them.
+- A phone-only bug is diagnosed in the main session with `tools/device_probe.sh` (a worker can't reach the phone or
+  the owner), and its fix is verified by the same probe and reported with the measured numbers.
 - Nothing waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
 - No hardcoded fix (CLAUDE.md "Simplicity first"): a hand list of special cases is a `blocking` finding.
 - Dead code and duplicated behaviour found in a diff are deleted or merged in that change.

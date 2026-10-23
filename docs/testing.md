@@ -36,6 +36,7 @@ are held at once, and a group beyond that waits up to 20 minutes for a free one.
 | Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list; run alone, after the other groups | `tools/test.sh sim` |
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
+| Phone probes (`UITests/KeyboardHeightProbeUITests`) | Only what the phone does and the simulator doesn't: the iOS 26 space above the keyboard (spec 004 R29). Skipped on the simulator; screenshots in the result bundle | `tools/device_probe.sh` (with the owner's yes to install) |
 
 ## What the phone gave us, and what stands in for it
 
