@@ -27,12 +27,6 @@ private enum Languages {
     static func chinese() -> SimplifiedChinese { SimplifiedChinese(dictionary: EmptyDictionary()) }
 }
 
-private struct EmptyDictionary: DictionaryLookup {
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-}
-
 /// Typing by default, search on a held space bar.
 @MainActor
 struct KeyboardControllerTests {

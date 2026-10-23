@@ -3,19 +3,12 @@ import Testing
 @testable import KeyboardCommon
 @testable import LiteracyKit
 
-/// An empty dictionary: the collector needs a language, not its words.
-private struct NoDictionary: DictionaryLookup {
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-}
-
 /// The store-backed collector the extension uses.
 @MainActor
 struct StoreKeyboardCollectorTests {
     @Test func collectsIntoTheListAndReportsFamiliarity() async throws {
         let store = try VocabularyStore.inMemory()
-        let collector = StoreKeyboardCollector(store: store, language: SimplifiedChinese(dictionary: NoDictionary()), native: "en")
+        let collector = StoreKeyboardCollector(store: store, language: SimplifiedChinese(dictionary: EmptyDictionary()), native: "en")
         let occasion = NewOccasion(text: "天气", translation: "weather", cropJPEG: nil, origin: .keyboard,
                                    words: [WordToken(text: "天气", readings: [Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["weather"])])])
         #expect(try await collector.collect(occasion) == CollectionSummary(wordTexts: ["天气"], newTexts: ["天气"]))
