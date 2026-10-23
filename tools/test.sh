@@ -16,7 +16,7 @@
 # enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
 # Several worktrees can run this at once: a simulator is leased for the length of a group, so two runs never
 # share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside). At most SIM_MAX
-# (default 2) are leased at once across all runs; a group beyond that waits for a free lease.
+# (default 3) are leased at once across all runs; a group beyond that waits for a free lease.
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
 cd "$(dirname "$0")/.."
@@ -34,13 +34,13 @@ elapsed() { echo $(( $(date +%s) - START )); }
 WATCHDOG=$!
 LOCKS=/tmp/literacy-sim-locks   # shared by every worktree: one directory per leased simulator, holding the owner's pid
 POOL="${SIM_POOL:-7}"
-MAX="${SIM_MAX:-2}"
+MAX="${SIM_MAX:-3}"
 mkdir -p "$LOCKS"
 release_all() { for d in "$LOCKS"/lease-*; do [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && rm -rf "$d"; done; return 0; }
 # The watchdog's `sleep` is its child: stop it too, or it outlives the script holding the caller's output open.
 trap 'pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null; release_all' EXIT
 
-# try_lease "SIMULATOR NAME": takes it unless another live run holds it or SIM_MAX leases (all worktrees, default 2:
+# try_lease "SIMULATOR NAME": takes it unless another live run holds it or SIM_MAX leases (all worktrees, default 3:
 # every simulator costs about a gigabyte) are already held; a dead owner's lease is taken over.
 try_lease() {
   dir="$LOCKS/lease-$(echo "$1" | tr ' ' '_')"

@@ -93,8 +93,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    - When a reviewer starts on a simulator, start the next non-overlapping unit whose worker needs none, so
      review and work overlap. Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
-   - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
-   - **Simulators:** at most **2** in use at once across every agent and session, through `tools/test.sh`'s
+   - At most **1 reviewer** at once (16 GB machine). Queue the rest.
+   - **Simulators:** at most **3** in use at once across every agent and session, through `tools/test.sh`'s
      leases; nobody creates new ones.
    - Before a reviewer, read the worker's TESTS and SURPRISES. A test it says passes on the old code, a spec
      clause it says isn't met, or a choice that departs from what was decided goes back to the worker (or, if
