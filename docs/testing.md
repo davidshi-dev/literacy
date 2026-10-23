@@ -132,6 +132,17 @@ A check that has never failed proves little: break the behaviour once and see it
   --filter /latency`), because under parallel load a 6 ms lookup took 34-50 ms. The pass fails if it matches no test.
   Name a new budget test `latency…`; budgets stay as written.
 
+## Known failures on main
+
+What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges.
+
+- `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (unit).
+- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).
+- Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
+- `CaptureBehaviourFlowsUITests/test15` on a freshly erased simulator (#35).
+- `DeliveryFlowsUITests/test03`: the offline report arrives with only its 'report' image (#36).
+- The behaviour group running past its 600 s limit (#37).
+
 ## Timing budgets
 
 A spec's latency budget is checked on the simulator against what the app adds: the stand-in translator and

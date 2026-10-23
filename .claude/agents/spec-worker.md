@@ -14,17 +14,16 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 1. **Worktree.** Reuse `.worktrees/<spec>` if it exists, else `git worktree add .worktrees/<spec> -b <spec>`.
    Link gitignored build inputs from the main checkout (absolute symlinks, never committed) per the global
    worktree rules, **except `Config/Server.xcconfig`: never link it** (it holds the live install key; the
-   build works without it). Build from the worktree before changing anything.
+   build works without it). Build from the worktree before changing anything. Work from the commit you started
+   on: never merge or rebase main into the branch (the gate does that, below).
 2. **Work.** Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
-3. **Check.** `tools/test.sh unit`, in the foreground. Known failure on main:
-   `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (and `BacktestTests.runsEveryPulledReport`
-   only where `backlog/inbox/` has reports); report anything else. If you wrote or changed UI flows, run only
-   those tests, once each (`tools/test.sh sim <Class>/<testName>` or `keyboard <Class>/<testName>`); the reviewer
-   runs the whole classes.
-   Read logs and failure artifacts before re-running anything.
+3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests,
+   once each (`tools/test.sh sim <Class>/<testName>` or `keyboard <Class>/<testName>`); the reviewer runs the
+   classes and the gate runs everything. A failure listed in `docs/testing.md` "Known failures on main", or in a
+   test your diff doesn't reach, goes in SURPRISES: don't diagnose it. Read logs before re-running anything.
 4. **Before DONE** (each of these cost a review round before):
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
@@ -37,6 +36,12 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 5. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
 6. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
    ambiguity, stop at the smallest safe point and report BLOCKED.
+
+**Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. In the unit's
+worktree, `git merge main` into the branch; resolve conflicts keeping both sides' intent, never by dropping a
+side's behaviour. Run `tools/test.sh` (everything) once, foreground. Report DONE with the merge commit, every
+conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
+failure is BLOCKED with its log path.
 
 Finish with exactly this report, at most 30 lines (the orchestrator reads every one):
 

@@ -92,9 +92,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      review and work overlap. Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
-   - **Simulators:** at most **2** in use at once across every agent and session, never more. Reuse the
-     existing instances through `tools/test.sh`'s leases; nobody creates new ones. A unit that needs a simulator
-     waits when both are taken.
+   - **Simulators:** at most **2** in use at once across every agent and session, through `tools/test.sh`'s
+     leases; nobody creates new ones.
    - Before a reviewer, read the worker's TESTS and SURPRISES. A test it says passes on the old code, a spec
      clause it says isn't met, or a choice that departs from what was decided goes back to the worker (or, if
      it's a trade-off, to the owner) first. A review round costs far more than a worker round.
@@ -102,11 +101,14 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      For a re-review, also the previous blocking findings and the commit it last reviewed.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
-     yes**; when given, merge one branch at a time, by the reviewed commit's SHA, not the branch name (check
-     `git rev-parse <branch>` equals it; if not, stop and find out why), run `tools/test.sh unit` on main after each, then remove
-     the worktree and branch (`git branch --merged main` first), close its issue, and **push main**
-     (`git push origin main`; first check the new commits for private files and secrets). Every merge is
-     pushed. Deploys still need their own yes.
+     yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts
+     as the worker and holds simulators): it merges main in, resolves conflicts and runs the full suite.
+   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). A
+     conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
+     known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
+     gate again), remove the worktree and branch (`git branch --merged main` first), close its issue, and
+     **push main** (`git push origin main`; first check the new commits for private files and secrets).
+     Deploys still need their own yes.
    - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
@@ -126,18 +128,17 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
 10. **Write state and clean up.** Update the board once per tick and the digest issue only if what the
     owner must see changed. `git worktree
     list`, `xcrun simctl list devices | grep Booted`, `ps` for leftover `xcodebuild`, `swift-test` or `sleep`
-    processes. Report anything stale; kill only processes you started. If main is ahead of `origin/main`
-    after a merge, push it.
+    processes. Report anything stale; kill only processes you started.
 
 ## Rules from the repo you enforce on others
 
 - Phone-only checks are reported as open, never as passed unless the owner ran them.
-- A phone-only bug is diagnosed in the main session with `tools/device_probe.sh` (a worker can't reach the phone or
-  the owner), and its fix is verified by the same probe and reported with the measured numbers.
+- Phone-only bugs follow CLAUDE.md "Phone-only bugs", in the main session (a worker can't reach the phone); the
+  fix is verified by the same probe and reported with the measured numbers.
 - Nothing waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
 - No hardcoded fix (CLAUDE.md "Simplicity first"): a hand list of special cases is a `blocking` finding.
 - Dead code and duplicated behaviour found in a diff are deleted or merged in that change.
-- Don't run long things in the background yourself. Workers may be backgrounded; shell runs are not.
+- You run no test suites yourself: workers, reviewers and the gate do. Agents may be backgrounded.
 
 Workers and reviewers end with the report format in their agent file; read its header lines first and the
 rest only when they need action.
