@@ -154,10 +154,10 @@ flow. The 85% split target is unmeasured: no reference set yet.
 **Open:** none. Setting it by hand is met here; practice answers moving it are met in word practice
 (011).
 
-### Story 6: See how often words turn up and remove a word (P4) · Met
+### Story 6: See how often words turn up and remove a word (P4)
 
 - Rows show the sighting count.
-- The list sorts by "Newest" (first sighting, the default) or "Most seen".
+- The list sorts by "Most seen" (sighting count, ties newest first; the default) or "Newest" (first sighting).
 - A word can be deleted with its sightings from its detail, after confirmation.
 - Deleting an entry, and any fix that removes or rewrites a sighting, is safe whatever instant the
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
