@@ -3,12 +3,6 @@ import Testing
 @testable import KeyboardCommon
 @testable import LiteracyKit
 
-private struct NoDictionary: DictionaryLookup {
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-}
-
 /// Words and sentences captured in the app, found by the letters that type them.
 @MainActor
 struct CapturedPhraseIndexTests {
@@ -26,7 +20,7 @@ struct CapturedPhraseIndexTests {
 
     @Test func wordsAndTheSentencesTheyWereCapturedInComeFromTheStore() async throws {
         let store = try VocabularyStore.inMemory()
-        let language = SimplifiedChinese(dictionary: NoDictionary())
+        let language = SimplifiedChinese(dictionary: EmptyDictionary())
         let word = WordToken(text: "这周", readings: [Reading(pinyin: "zhè zhōu", pinyinPlain: "zhezhou", definitions: ["this week"])])
         _ = try await store.collect([NewOccasion(text: "我们这周去", reading: "wǒmen zhèzhōu qù", cropJPEG: nil,
                                                  origin: .screenshot, words: [word])], language: language, native: "en")
@@ -37,7 +31,7 @@ struct CapturedPhraseIndexTests {
 
     @Test func onlyTheNewestWordsAreIndexed() async throws {
         let store = try VocabularyStore.inMemory()
-        let language = SimplifiedChinese(dictionary: NoDictionary())
+        let language = SimplifiedChinese(dictionary: EmptyDictionary())
         func word(_ text: String, _ plain: String) -> WordToken {
             WordToken(text: text, readings: [Reading(pinyin: plain, pinyinPlain: plain, definitions: [])])
         }
@@ -53,7 +47,7 @@ struct CapturedPhraseIndexTests {
 
     @Test func aLongListIsReadInOneLimitedQueryOffTheMainThread() async throws {
         let store = try VocabularyStore.inMemory()
-        let language = SimplifiedChinese(dictionary: NoDictionary())
+        let language = SimplifiedChinese(dictionary: EmptyDictionary())
         let digits = Array("零一二三四五六七八九")
         for batch in 0..<6 {
             let occasions = (0..<250).map { n -> NewOccasion in

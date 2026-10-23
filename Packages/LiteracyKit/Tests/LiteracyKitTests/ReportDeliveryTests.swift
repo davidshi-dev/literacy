@@ -68,7 +68,7 @@ struct ReportDeliveryTests {
         let sent = parts(item)
         #expect(Set(sent.keys) == ["report", "original", "translated"])
         #expect(sent["original"] == png && sent["translated"] == png)
-        let decoded = try JSONDecoder.feedback.decode(FeedbackReport.self, from: try #require(sent["report"]))
+        let decoded = try JSONDecoder.iso8601.decode(FeedbackReport.self, from: try #require(sent["report"]))
         #expect(decoded.id == r.id && decoded.description == "crash")
     }
 
@@ -78,9 +78,9 @@ struct ReportDeliveryTests {
         var long = FeedbackReport(kind: .bug, description: String(repeating: "c", count: 3_000), expected: nil,
                                   screen: "x", appVersion: "1", telemetry: nil)
         long.sent = false
-        try JSONEncoder.feedback.encode(long).write(to: feedbackFolder.appending(path: "\(long.id.uuidString).json"))
+        try JSONEncoder.iso8601(pretty: true).encode(long).write(to: feedbackFolder.appending(path: "\(long.id.uuidString).json"))
         let item = try #require(await queue().pending().first)
-        let decoded = try JSONDecoder.feedback.decode(FeedbackReport.self, from: try #require(parts(item)["report"]))
+        let decoded = try JSONDecoder.iso8601.decode(FeedbackReport.self, from: try #require(parts(item)["report"]))
         #expect(decoded.description.count == 2_000)
         #expect(try feedback.all().first?.description.count == 3_000)
     }

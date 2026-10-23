@@ -20,9 +20,8 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
         synthesizer.delegate = self
     }
 
-    public func hasVoice(for language: String) -> Bool {
-        AVSpeechSynthesisVoice(language: language) != nil
-    }
+    /// Whether a voice for the BCP-47 `language` is installed. Can block: `Speaker` calls it off the main thread.
+    public nonisolated static let hasVoice: @Sendable (String) -> Bool = { AVSpeechSynthesisVoice(language: $0) != nil }
 
     public func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
         freshSynthesizer()

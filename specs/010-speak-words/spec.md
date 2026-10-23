@@ -55,7 +55,8 @@ under **Open**.
 - After a voice is installed, the controls work when the user returns to the app, without restarting it.
 - Speech works offline and in airplane mode once a voice is installed, and sends no text off the phone.
 - Whether a voice is available is worked out once per learning language, not once per speak control
-  or per redraw.
+  or per redraw, and never on the main thread: the system's lookup can block (on 2026-10-22 it hung the
+  app at launch until iOS killed it). Until it answers, the speak controls stay on.
 - Targets:
   - With no voice installed, 0 controls start speech and every screen with a speak control says why.
   - Drawing a 100-row list makes at most 1 voice lookup, and scrolling makes none.
