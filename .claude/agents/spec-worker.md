@@ -20,9 +20,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
-3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests,
-   once each (`tools/test.sh sim <Class>/<testName>` or `keyboard <Class>/<testName>`); the reviewer runs the
-   classes and the gate runs everything. A failure listed in `docs/testing.md` "Known failures on main", or in a
+3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests
+   (and any earlier test they rely on) in one run, once: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or
+   `keyboard`); each run costs a build. Whole classes are the gate's. A failure listed in `docs/testing.md` "Known failures on main", or in a
    test your diff doesn't reach, goes in SURPRISES: don't diagnose it. A test your change broke because it
    relied on the old behaviour: fix the test, then run only it. Read logs before re-running anything.
    Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
@@ -42,9 +42,16 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 
 **Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. In the unit's
 worktree, `git merge main` into the branch; resolve conflicts keeping both sides' intent, never by dropping a
-side's behaviour. Run `tools/test.sh` (everything) once, foreground. Report DONE with the merge commit, every
+side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, only the UI classes affected by the
+branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
+(`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
+(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list. A
+docs- or spec-only change runs unit only. List which classes you ran and why. Report DONE with the merge commit, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.
+
+**Full mode** (the prompt says "full", weekly): no new work. In `.worktrees/full-suite` (detached at `main`, reuse it), run
+`tools/test.sh` (everything) once, foreground. Report each failure as known (listed) or new, with its log path.
 
 Finish with exactly this report, at most 30 lines (the orchestrator reads every one):
 

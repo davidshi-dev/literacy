@@ -91,7 +91,7 @@ public final class DeliveryQueue: @unchecked Sendable {
         guard let feedback, lock.withLock({ defaults.object(forKey: Keys.reportHoldDay) as? Int }) != currentDay(),
               let waiting = try? feedback.unsent() else { return [] }
         return waiting.filter { !flying.contains($0.id) }.compactMap { report in
-            guard let json = try? JSONEncoder.feedback.encode(report.limited()) else { return nil }
+            guard let json = try? JSONEncoder.iso8601(pretty: true).encode(report.limited()) else { return nil }
             var form = Multipart()
             form.add(name: "report", contentType: "application/json", data: json)
             if report.hasAttachment, let image = feedback.attachment(for: report) {

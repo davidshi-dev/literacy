@@ -260,22 +260,22 @@ struct PassageRecordTests {
         let record = PassageRecord(logo)
         #expect(record == PassageRecord(confidence: 0.5, relativeHeight: 4.57, characters: 2, kept: false,
                                         reason: "pictureLike", accepted: nil))
-        let json = try String(decoding: JSONEncoder.telemetry.encode(record), as: UTF8.self)
+        let json = try String(decoding: JSONEncoder.iso8601().encode(record), as: UTF8.self)
         #expect(!json.contains("淘"))
     }
 
     @Test func roundTripsInAnEvent() throws {
         var event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "t", session: UUID())
         event.passages = [PassageRecord(logo), PassageRecord(Passage(text: "你好", boundingBox: .zero))]
-        let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: JSONEncoder.telemetry.encode(event))
+        let decoded = try JSONDecoder.iso8601.decode(TelemetryEvent.self, from: JSONEncoder.iso8601().encode(event))
         #expect(decoded.passages == event.passages)
     }
 
     @Test func eventsWrittenBefore008StillDecode() throws {
         let event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "t", session: UUID())
-        var json = try JSONSerialization.jsonObject(with: JSONEncoder.telemetry.encode(event)) as! [String: Any]
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder.iso8601().encode(event)) as! [String: Any]
         json["passages"] = nil
-        let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: JSONSerialization.data(withJSONObject: json))
+        let decoded = try JSONDecoder.iso8601.decode(TelemetryEvent.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(decoded.passages == nil)
     }
 
@@ -313,7 +313,7 @@ extension TelemetryStoreTests {
         #expect(all.first?.kind == .event)
         #expect(store.unsent(limit: 2).map(\.id) == Array(ids.reversed().prefix(2)))
         // The body is the file as stored.
-        let decoded = try JSONDecoder.telemetry.decode(TelemetryEvent.self, from: all[0].body)
+        let decoded = try JSONDecoder.iso8601.decode(TelemetryEvent.self, from: all[0].body)
         #expect(decoded.id == all[0].id)
     }
 

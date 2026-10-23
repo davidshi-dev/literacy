@@ -39,8 +39,8 @@ public struct TelemetryStore: Sendable {
     /// can trim it and `tools/pull_telemetry.sh` can pull it. Falls back to the process's own folder when the
     /// group isn't entitled.
     public static var group: TelemetryStore {
-        let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) ?? .documentsDirectory
-        return TelemetryStore(folder: root.appending(path: "Telemetry"), delivering: InstallIdentity.main.server != nil)
+        TelemetryStore(folder: (AppGroup.container ?? .documentsDirectory).appending(path: "Telemetry"),
+                       delivering: InstallIdentity.main.server != nil)
     }
 
     public func record(_ event: TelemetryEvent) throws {
@@ -77,7 +77,7 @@ public struct TelemetryStore: Sendable {
         let newest = [folder, sentFolder, rejectedFolder].flatMap { dir in
             dated(.event, in: dir).map { ($0.url, $0.date, Kind.event) } + dated(.error, in: dir).map { ($0.url, $0.date, Kind.error) }
         }.sorted { $0.1 > $1.1 }.prefix(limit)
-        let decoder = JSONDecoder.telemetry
+        let decoder = JSONDecoder.iso8601
         let snapshots = newest.compactMap { url, _, kind -> TelemetrySnapshotEntry? in
             guard let data = try? Data(contentsOf: url) else { return nil }
             switch kind {
@@ -129,7 +129,7 @@ public struct TelemetryStore: Sendable {
     public func unsent(limit: Int) -> [Item] {
         let candidates = Kind.allCases.flatMap { kind in dated(kind, in: folder).map { ($0.url, $0.date, kind) } }
             .sorted { $0.1 < $1.1 }
-        let decoder = JSONDecoder.telemetry
+        let decoder = JSONDecoder.iso8601
         var items: [Item] = []
         for (url, date, kind) in candidates {
             guard items.count < limit else { break }
@@ -163,7 +163,7 @@ public struct TelemetryStore: Sendable {
 
     private func write(_ value: some Encodable, id: UUID, kind: Kind) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try JSONEncoder.telemetry.encode(value).write(to: url(id, kind), options: .atomic)
+        try JSONEncoder.iso8601().encode(value).write(to: url(id, kind), options: .atomic)
     }
 
     private func files(_ kind: Kind, in dir: URL? = nil, keys: [URLResourceKey]? = nil) -> [URL] {
@@ -173,7 +173,7 @@ public struct TelemetryStore: Sendable {
     }
 
     private func decodeAll<T: Decodable>(_ kind: Kind, as type: T.Type) -> [T] {
-        let decoder = JSONDecoder.telemetry
+        let decoder = JSONDecoder.iso8601
         // Files from an older format fail to decode and are skipped; `maintain` ages them out.
         return files(kind).compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
     }
@@ -246,22 +246,5 @@ public final class TelemetryWriter: Sendable {
         await withCheckedContinuation { continuation in
             queue.async { [store] in continuation.resume(returning: (try? store.recent(limit)) ?? []) }
         }
-    }
-}
-
-extension JSONEncoder {
-    static var telemetry: JSONEncoder {
-        let e = JSONEncoder()
-        e.dateEncodingStrategy = .iso8601
-        e.outputFormatting = [.sortedKeys]
-        return e
-    }
-}
-
-extension JSONDecoder {
-    static var telemetry: JSONDecoder {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
     }
 }

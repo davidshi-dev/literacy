@@ -222,12 +222,7 @@ private struct SuggestionBar: View {
     @ViewBuilder private var suggestionItems: some View {
         ForEach(session.items) { item in
             divider
-            SuggestionCell(suggestion: item,
-                           insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                           showMeaning: {
-                               feedback.tap()
-                               session.showMeaning(of: item)
-                           })
+            SuggestionCell(item, session: session, state: state, feedback: feedback, apply: apply)
         }
         if session.isWorking {
             divider
@@ -320,18 +315,25 @@ private struct SuggestionList: View {
     }
 
     private func cell(_ item: BarItem, _ style: SuggestionCell.Style) -> some View {
-        SuggestionCell(suggestion: item, style: style,
-                       insert: { state.insert(item, session: session, feedback: feedback, apply: apply) },
-                       showMeaning: {
-                               feedback.tap()
-                               session.showMeaning(of: item)
-                           })
+        SuggestionCell(item, style: style, session: session, state: state, feedback: feedback, apply: apply)
     }
 }
 
 /// One suggestion: its text, how familiar it is, and its reading and meaning. Taps insert it and a
 /// long-press shows its definitions.
 private struct SuggestionCell: View {
+    /// The bar's and the list's cell: a tap inserts `item`, a long press shows its meaning.
+    init(_ item: BarItem, style: Style = .bar, session: KeyboardController, state: SuggestionBarState,
+         feedback: KeyFeedback, apply: @escaping (HostEdit) -> Void) {
+        suggestion = item
+        self.style = style
+        insert = { state.insert(item, session: session, feedback: feedback, apply: apply) }
+        showMeaning = {
+            feedback.tap()
+            session.showMeaning(of: item)
+        }
+    }
+
     let suggestion: BarItem
     /// In the bar a cell is a fixed-height slot that cuts long text short; the first row of the list is
     /// the same height but shares the width; further down it fills its grid cell and shows all of it.

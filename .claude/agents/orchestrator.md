@@ -93,8 +93,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    - When a reviewer starts on a simulator, start the next non-overlapping unit whose worker needs none, so
      review and work overlap. Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
-   - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
-   - **Simulators:** at most **2** in use at once across every agent and session, through `tools/test.sh`'s
+   - At most **1 reviewer** at once (16 GB machine). Queue the rest.
+   - **Simulators:** at most **3** in use at once across every agent and session, through `tools/test.sh`'s
      leases; nobody creates new ones.
    - Before a reviewer, read the worker's TESTS and SURPRISES. A test it says passes on the old code, a spec
      clause it says isn't met, or a choice that departs from what was decided goes back to the worker (or, if
@@ -104,7 +104,7 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts
-     as the worker and holds simulators): it merges main in, resolves conflicts and runs the full suite.
+     as the worker and holds simulators): it merges main in, resolves conflicts and runs the unit tests and the classes the change affects.
    - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). A
      conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
      known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
@@ -120,6 +120,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    `quality-reviewer` with the range from the last reviewed commit to `main` (first run: the last 7 days).
    It counts as a reviewer for the cap but uses no simulator. Record its date, commit and the issues it
    filed on the board; its issues come back through step 3.
+   - **Full suite.** In the same week, when no unit holds a simulator, dispatch one `spec-worker` in **full mode** on
+     `main` (it counts as the worker). Each new failure becomes an issue; record the date and commit on the board.
    - **Chats with keys.** For each transcript it reports as a certain match, delete the transcript file and
      the folder of the same name beside it, and remove the matching lines from `~/.claude/history.jsonl`.
      Never delete the transcript of a session that is still running (yours included: compare with

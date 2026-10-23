@@ -1,6 +1,6 @@
 # Testing
 
-Every behaviour is checked without the phone. `swift test` and `tools/test.sh all` passing is what "done" means.
+Every behaviour is checked without the phone. `swift test` and the affected `tools/test.sh` classes passing is what "done" means for a change; `tools/test.sh all` runs weekly on main.
 Checks that need the phone are advisory (see the end); they never gate a feature.
 
 ## Commands
@@ -20,7 +20,7 @@ Measured on the owner's Mac (10 cores): unit 10 s, whole simulator run about 3.5
 capture group run on two simulators at the same time; each is about 3 min alone). Before this guide it was 4 min for
 the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
 
-Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 2)
+Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 3)
 are held at once, and a group beyond that waits up to 20 minutes for a free one. Several agents can therefore run
 `tools/test.sh` at once without exhausting memory.
 

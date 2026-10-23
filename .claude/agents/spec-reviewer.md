@@ -12,9 +12,9 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
 1. Read the spec story (what must be true), then the diff (`git diff main...<branch>` from the worktree).
 2. Run `tools/test.sh unit` from the worktree, foreground. A failure not in `docs/testing.md` "Known failures
    on main": stop and report.
-3. Run only the UI classes that cover the story: `tools/test.sh sim <Class>` (or `keyboard <Class>`). When the
-   diff changes no flow and no screen beyond what its own changed tests drive, run only those tests
-   (`<Class>/<testName>`). The full suite is the merge gate's, not yours. The script leases a simulator and waits
+3. Run only the UI tests that cover the story and those the diff changed, plus any earlier test they rely on,
+   in one run: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or `keyboard`); each run costs a build. Whole
+   classes are the merge gate's, the full suite runs weekly on main. The script leases a simulator and waits
    for a free one; never boot, create or pick one by hand. Foreground, output to a file under `build/`, then read
    the log. A known failure, or one in a test the diff doesn't reach, is a SURPRISE, not a finding.
 4. Check each behaviour in the story has a test that would fail without it, and that the debug-timings or

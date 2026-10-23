@@ -84,7 +84,7 @@ struct FeedbackStoreTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var long = report("x")
         long.description = String(repeating: "c", count: 3_000)   // as an older version could have saved it
-        try JSONEncoder.feedback.encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
+        try JSONEncoder.iso8601(pretty: true).encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
         let read = try #require(try store.all().first)
         #expect(read.description.count == 3_000)
         #expect(read.isOverLimit)

@@ -191,7 +191,18 @@ enum UITestProfile {
     }
 
     @MainActor static var synthesizer: (any SpeechSynthesizing)? {
-        defaults.string(forKey: "uitest-voice").map { FakeSynthesizer(hasVoice: $0 == "present") }
+        defaults.string(forKey: "uitest-voice").map { _ in FakeSynthesizer() }
+    }
+
+    /// Whether the stand-in has a voice (`-uitest-voice present|missing`); counts each lookup in `SpeechRecorder`.
+    static var hasVoice: (@Sendable (String) -> Bool)? {
+        defaults.string(forKey: "uitest-voice").map { setting in
+            let voice = setting == "present"
+            return { _ in
+                Task { @MainActor in SpeechRecorder.voiceLookups += 1 }
+                return voice
+            }
+        }
     }
 }
 
@@ -300,16 +311,8 @@ enum SpeechRecorder {
 /// seconds pass, so a test has time to see the "speaking" state, then stop it or leave the screen.
 @MainActor
 final class FakeSynthesizer: SpeechSynthesizing {
-    private let voice: Bool
     private var finish: (@MainActor () -> Void)?
     private var timer: Task<Void, Never>?
-
-    init(hasVoice: Bool) { voice = hasVoice }
-
-    func hasVoice(for language: String) -> Bool {
-        SpeechRecorder.voiceLookups += 1
-        return voice
-    }
 
     func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
         SpeechRecorder.requests.append((language, text))

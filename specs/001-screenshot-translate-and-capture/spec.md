@@ -124,7 +124,7 @@ flow. The 85% split target is unmeasured: no reference set yet.
 
 ### Story 4: Browse and search the To Learn list (P3) · Partly met
 
-- Opening the app without a screenshot shows the list, newest first.
+- Opening the app without a screenshot shows the list, in the default sort (Story 6).
 - Search finds words by the word, its reading aid (tone marks optional where the language has them)
   and its definition.
 - The title shows the number of entries, and when a filter or search is active also how many match
