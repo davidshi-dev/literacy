@@ -13,7 +13,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
-  (`pull_feedback.sh`, `pull_telemetry.sh`).
+  (`pull_feedback.sh`, `pull_telemetry.sh`), on-device UI test runs (`device_probe.sh`).
 - `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`, then `/loop tick`), which takes
   work from specs and GitHub issues; `spec-worker`; `spec-reviewer`; and `quality-reviewer` (weekly security and
   code-quality review, findings filed as `review` issues). Orchestrator state is `.orchestrator/board.md`
@@ -87,12 +87,21 @@ argument and command you write or start.
 - Every loop, poll and wait has a timeout and fails with a message when it passes. No `while true`, no
   unbounded `sleep` loops, no `wait` on a process nothing will stop.
 - Every script has an overall deadline (`tools/test.sh` stops itself at 30 minutes; each simulator group at
-  10). macOS has no `timeout`: use the `bounded` helper in `tools/test.sh`.
+  10). macOS has no `timeout`: use the `bounded` helper (`tools/bounded.sh`).
 - Every UI test has its own time allowance, well under the 5-minute cap `tools/test.sh` sets. A flow that needs
   more is split, or its repeated steps are made cheaper (don't query the screen between steps you don't assert).
 - Run anything that may take more than a couple of minutes in the background with a bound, and say what it is
   waiting for. Don't re-run a slow suite to learn one thing: read the log or the failure artifacts first.
 - Test-only code in the app (`App/Testing/`) obeys the same rule: its waits are bounded.
+
+## Phone-only bugs
+
+When only the phone shows a bug, reproduce it by script before changing code, and never ask the owner to collect
+logs, screenshots or settings: `tools/device_probe.sh` builds, installs (with the owner's yes), runs an on-device UI
+test that drives the repro, keeps its screenshots and pulls the App Group log. The owner only connects and unlocks.
+- A diagnostic build logs a build tag; read a run only when its log shows that tag.
+- Before blaming iOS, reproduce it with a bare extension that has none of our code.
+- One hypothesis per run, and the run must reach the case it tests (check the log), or it says nothing.
 
 ## Performance and UX come first
 
