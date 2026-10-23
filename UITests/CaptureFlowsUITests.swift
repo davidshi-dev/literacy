@@ -6,7 +6,8 @@ import XCTest
 /// collected, listed, merged, split, spoken and deleted, all on the real screens.
 /// The captures are images the test draws itself, so the simulator's language doesn't matter.
 /// Run through `tools/test.sh sim`, which also scans the app's container for stored images afterwards.
-/// The tests run in name order and share one install (the list built by test02 is what the later tests use).
+/// The tests share one install but none relies on another: each seeds or captures what it needs (the list may or may
+/// not already hold other tests' words, so a test asserts about its own words and counts relative to what it sees).
 @MainActor
 final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
@@ -59,9 +60,23 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertNotNil(row(app, "通用"), "a word from the screen is listed")
     }
 
+    /// Captures the Chinese settings screen (a no-op for the list when it was captured already), waits for the words to be
+    /// collected and closes the capture, leaving the To Learn list. `reseed` first replaces the list with one seeded word,
+    /// so a flow starts from the same words whatever earlier tests left.
+    private func collectChineseScreen(reseed: Bool = false) throws -> XCUIApplication {
+        let app = launch(capture: try fixture(.chinese), extra: reseed ? ["-uitest-seed", "1", "-uitest-reseed", "YES"] : [])
+        XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "recognized and translated passage")
+        // The summary shows new words; a screen captured before has none, so this wait may run out (bounded) and the
+        // list's size says whether the words are in.
+        _ = summary(app).waitForExistence(timeout: 10)
+        app.buttons["Close"].tap()
+        XCTAssertGreaterThan(listCount(app), 10, "the screen's words are in To Learn")
+        return app
+    }
+
     /// Translating the same screen again adds nothing.
     func test04_sameScreenTwiceAddsNothing() throws {
-        let app = launch(capture: nil)
+        let app = try collectChineseScreen()
         let before = listCount(app)
         let seen = try XCTUnwrap(row(app, "通用"), "word from the first capture").label
         app.terminate()
@@ -116,7 +131,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// Familiarity is set from the list row in two taps and persists across a relaunch.
     func test07_familiarityFromRow() throws {
-        let app = launch(capture: nil)
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         _ = listCount(app)
         let first = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
@@ -131,9 +146,18 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// Filter by familiarity, sort by most seen, search.
     func test08_filterSortSearch() throws {
-        let app = launch(capture: nil)
+        let app = try collectChineseScreen(reseed: true)
         let total = listCount(app)
-        app.buttons["3"].tap()
+        try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()   // tap 1: open the menu
+        app.buttons["3 · Know"].tap()                                            // tap 2: the only level-3 word
+        XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
+        for _ in 0..<6 where !app.buttons["3"].isHittable { app.swipeDown() }   // back to the filters at the top
+        settle(app.buttons["3"])
+        // A tap on a list still coasting from the swipe only stops it: tap again, at most twice more.
+        for _ in 0..<3 {
+            app.buttons["3"].tap()
+            if waitForCount(app, 1) { break }
+        }
         XCTAssertTrue(waitForCount(app, 1), "only the level-3 word is listed")
         shot("filtered")
         app.buttons["All"].tap()
@@ -159,7 +183,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// An entry lists its sightings, and can be deleted after confirming.
     func test09_detailAndDelete() throws {
-        let app = launch(capture: nil)
+        let app = try collectChineseScreen()
         let before = listCount(app)
         try XCTUnwrap(row(app, "通用")).coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
@@ -196,7 +220,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
         _ = listCount(app)
         let speak = app.buttons["Speak"].firstMatch
         XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
@@ -355,7 +379,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// Stories 1 and 2: the detail's speaker asks for the word, and going back stops it.
     func test17_theDetailSpeaksTheWordAndGoingBackStopsIt() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
         try openDetail(app, of: "测试1")
         app.buttons["Speak"].firstMatch.tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:测试1"], "the word is asked for in its voice")

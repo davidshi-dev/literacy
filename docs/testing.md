@@ -101,8 +101,8 @@ A check that has never failed proves little: break the behaviour once and see it
   new process calls `relaunch()`. Waits are on conditions (an element, a frame that stopped moving), not sleeps.
 - **Elements have identifiers** (`typed-line`, `meaning`, `host-field`) and keys are found by label; tests tap by
   coordinate, as a thumb would, after the keyboard finishes sliding up.
-- **The capture flows share one install and run in name order** (the list built by test02 is what later tests
-  use). `tools/test.sh` clears the list and telemetry first. Stored translations are shown without the engine, so a
+- **The capture flows share one install but each passes run alone**: a test seeds (`-uitest-seed`) or captures what
+  it needs, and asserts about its own words. `tools/test.sh` clears the list and telemetry first. Stored translations are shown without the engine, so a
   test of a missing pack or a failing engine uses text no earlier test stored.
 - **A passage that is one dictionary word shows its gloss, not the translator's text.** Tests for translated
   text use phrases that aren't dictionary words.
