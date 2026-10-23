@@ -139,12 +139,14 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["All"].tap()
         XCTAssertTrue(waitForCount(app, total), "all words are listed again")
 
-        app.buttons["Sort"].tap()
-        app.buttons["Most seen"].tap()
+        // The list opens sorted by most seen; Newest stays a choice.
         let top = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(top.waitForExistence(timeout: 5))
-        XCTAssertFalse(top.label.hasSuffix(" 1×") || top.label.hasSuffix(", 1×"), "the most seen word comes first")
+        XCTAssertFalse(top.label.hasSuffix(" 1×") || top.label.hasSuffix(", 1×"), "the most seen word comes first by default")
         shot("most seen")
+        app.buttons["Sort"].tap()
+        XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "Newest is still a choice")
+        app.buttons["Newest"].tap()
 
         let search = app.searchFields.firstMatch
         search.tap()

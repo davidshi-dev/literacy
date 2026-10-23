@@ -310,6 +310,8 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)
+        app.buttons["Sort"].tap()
+        app.buttons["Newest"].tap()   // the seeded words are the newest; the default order lists older words first
         for deleted in 1...50 {
             let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
             XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")
