@@ -77,6 +77,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
      what a worker said) confirmed against the docs or the current code, not an older report.
    - Your prompts and questions carry no threshold numbers of your own ("under 2x", "count >= 100"):
      ask for a rule derived from the data, or ask the owner.
+   - Before dispatching, check the repo's own gates against the unit: dependency age (007 R11, `npm view <pkg>
+     time`), caps, schema. A unit the rules will block is a digest question, not a worker run.
 6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
@@ -86,11 +88,16 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
      it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
      and report format live in the agent files. Don't restate them, and never contradict them.
+   - When a reviewer starts on a simulator, start the next non-overlapping unit whose worker needs none, so
+     review and work overlap. Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **1 reviewer** at once (16 GB machine; parallel simulators caused flakes and re-runs). Queue the rest.
    - **Simulators:** at most **2** in use at once across every agent and session, never more. Reuse the
      existing instances through `tools/test.sh`'s leases; nobody creates new ones. A unit that needs a simulator
      waits when both are taken.
+   - Before a reviewer, read the worker's TESTS and SURPRISES. A test it says passes on the old code, a spec
+     clause it says isn't met, or a choice that departs from what was decided goes back to the worker (or, if
+     it's a trade-off, to the owner) first. A review round costs far more than a worker round.
    - Give the reviewer the spec story or issue, the worktree path and the branch. Not the worker's summary.
      For a re-review, also the previous blocking findings and the commit it last reviewed.
 8. **Handle verdicts.**
@@ -103,6 +110,8 @@ label it `needs-owner`, and add a question to the digest. Edit the spec only aft
    - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
+   - A flow failure the reviewer can't tie to the diff (timeout, hang, load): before another round, run the
+     same class on main on the same simulator (or erase that simulator). Never spend a review round on the environment.
 9. **Weekly review.** When the board shows no quality review in the last 7 days, dispatch one
    `quality-reviewer` with the range from the last reviewed commit to `main` (first run: the last 7 days).
    It counts as a reviewer for the cap but uses no simulator. Record its date, commit and the issues it
