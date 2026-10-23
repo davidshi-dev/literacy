@@ -40,7 +40,7 @@ struct Backtest {
     /// as bug reports, `pulled.json` and the results file, are skipped.
     static func cases(in folder: URL) throws -> [Case] {
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        let decoder = JSONDecoder.feedback
+        let decoder = JSONDecoder.iso8601
         return files
             .filter { $0.pathExtension == "json" }
             .compactMap { try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }

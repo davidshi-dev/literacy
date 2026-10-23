@@ -145,7 +145,7 @@ public struct FeedbackStore: Sendable {
         guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
             return []
         }
-        let decoder = JSONDecoder.feedback
+        let decoder = JSONDecoder.iso8601
         return try files
             .filter { $0.pathExtension == "json" && $0.lastPathComponent != Self.pulledManifest }
             .map { try decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
@@ -202,27 +202,10 @@ public struct FeedbackStore: Sendable {
     }
 
     private func write(_ report: FeedbackReport) throws {
-        try JSONEncoder.feedback.encode(report).write(to: jsonURL(report.id), options: .atomic)
+        try JSONEncoder.iso8601(pretty: true).encode(report).write(to: jsonURL(report.id), options: .atomic)
     }
 
     private func jsonURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).json") }
     private func imageURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString).png") }
     private func translatedURL(_ id: UUID) -> URL { folder.appending(path: "\(id.uuidString)-translated.png") }
-}
-
-extension JSONEncoder {
-    static var feedback: JSONEncoder {
-        let e = JSONEncoder()
-        e.dateEncodingStrategy = .iso8601
-        e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return e
-    }
-}
-
-extension JSONDecoder {
-    static var feedback: JSONDecoder {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
-    }
 }
