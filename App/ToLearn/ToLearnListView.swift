@@ -12,7 +12,7 @@ struct ToLearnListView: View {
     @State private var query = ""
     @State private var loadedQuery = ""
     @State private var familiarity: Familiarity?
-    @State private var sort: EntrySort = .newest
+    @State private var sort: EntrySort = .mostSeen
     @State private var items: [EntryListItem] = []
     @State private var total = 0
     @State private var loading: Task<Void, Never>?

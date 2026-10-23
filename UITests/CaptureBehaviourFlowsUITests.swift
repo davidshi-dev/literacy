@@ -58,7 +58,9 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["EN: 蓝牙键盘连接说明"].waitForExistence(timeout: 20))
         XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "collected")
         app.buttons["Close"].tap()
-        // The newest words are first: the first row is one of this passage's words.
+        // Under Most seen older words can come first: pick Newest so the first row is one of this passage's words.
+        app.buttons["Sort"].tap()
+        app.buttons["Newest"].tap()
         let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 10))
         let ready = NSPredicate(format: "isHittable == true")
@@ -310,6 +312,8 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)
+        app.buttons["Sort"].tap()
+        app.buttons["Newest"].tap()   // the seeded words are the newest; the default order lists older words first
         for deleted in 1...50 {
             let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
             XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")

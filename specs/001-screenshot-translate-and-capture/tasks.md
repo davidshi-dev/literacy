@@ -33,7 +33,7 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] Stories 4, 7: swipe actions Know and Delete (with Story 6's confirmation); the capture summary opens the list filtered to that capture's new words with "Mark all Know" and Undo; the title shows the total, and "N of M" when filtering; a row leaving the active filter stays until the filter or sort changes.
 - [x] Story 4: debounce search (about 200 ms) and move the filter into the fetch predicate; rows do not decode readings in `body`.
 - [x] Story 4: store a sighting's reading when collected or first derived; remove `EntryDetailView.derivedReading`'s per-redraw segmentation.
-- [ ] Story 6: the list opens sorted by "Most seen" (owner, 2026-10-23); "Newest" stays a choice. A test that fails on the old default.
+- [x] Story 6: the list opens sorted by "Most seen" (owner, 2026-10-23); "Newest" stays a choice. A test that fails on the old default.
 - [x] Story 6: replace the 400 ms sleeps in `EntryDetailView` (delete and word-report paths) by snapshotting the values the screen needs and acting after the screen has left; test with 50 rapid deletes.
 - [x] Story 1: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
 - [ ] Story 4: measure UI-thread stalls on the simulator (hang detection, XCTHitchMetric) with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms.

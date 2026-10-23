@@ -154,7 +154,7 @@ flow. The 85% split target is unmeasured: no reference set yet.
 **Open:** none. Setting it by hand is met here; practice answers moving it are met in word practice
 (011).
 
-### Story 6: See how often words turn up and remove a word (P4)
+### Story 6: See how often words turn up and remove a word (P4) · Met
 
 - Rows show the sighting count.
 - The list sorts by "Most seen" (sighting count, ties newest first; the default) or "Newest" (first sighting).
@@ -163,7 +163,7 @@ flow. The 85% split target is unmeasured: no reference set yet.
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.
 
-**Open:** met by simulator flows: 50 deletes in a row leave the detail at once and nothing crashes, and a word
+**Open:** met by simulator flows: the list opens sorted by Most seen with Newest still a choice, 50 deletes in a row leave the detail at once and nothing crashes, and a word
 report filed from the detail leaves the sheet and the detail at once with a delete possible right after.
 
 ### Story 7: Clear new words from the list quickly (P2) · Met
