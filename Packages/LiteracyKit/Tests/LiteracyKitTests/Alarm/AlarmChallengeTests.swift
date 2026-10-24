@@ -1,0 +1,145 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import LiteracyKit
+
+@MainActor
+struct AlarmChallengeTests {
+    let store: VocabularyStore
+    let clock = FakeWallClock()
+    let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+
+    var language: any LearningLanguage { SimplifiedChinese(dictionary: dictionary) }
+
+    init() throws { store = try VocabularyStore.inMemory() }
+
+    func challenge(seed: Int = 6) async throws -> AlarmChallenge {
+        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(seed).enumerated() {
+            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
+        }
+        let challenge = AlarmChallenge(store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+        await challenge.start()
+        return challenge
+    }
+
+    /// Answers the card on screen right or wrong, then moves on.
+    func answer(_ challenge: AlarmChallenge, right: Bool) async {
+        let card = try! #require(challenge.session.card)
+        switch card.kind {
+        case .writeReading: await challenge.submit(reading: right ? card.word.readings[0].pinyin : "zzz")
+        case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")
+        case .read: Issue.record("an alarm never asks a read card")
+        }
+        await challenge.advance()
+    }
+
+    @Test func needsFiveRightAnswersAndAWrongOneDoesNotCount() async throws {
+        let challenge = try await challenge()
+        #expect(challenge.needed == 5)
+        await answer(challenge, right: false)
+        #expect(challenge.needed == 5)
+        for expected in [4, 3, 2, 1, 0] {
+            await answer(challenge, right: true)
+            #expect(challenge.needed == expected)
+        }
+        #expect(challenge.isMet)
+        #expect(challenge.answered == 6 && challenge.right == 5)
+    }
+
+    @Test func eachSnoozeAddsOneCard() async throws {
+        let challenge = try await challenge()
+        challenge.snooze()
+        challenge.snooze()
+        #expect(challenge.needed == 7 && challenge.snoozes == 2)
+        for _ in 0..<7 { await answer(challenge, right: true) }
+        #expect(challenge.isMet)
+    }
+
+    @Test func answersAreRecordedThroughTheSession() async throws {
+        let challenge = try await challenge()
+        await answer(challenge, right: true)
+        await answer(challenge, right: false)
+        #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 2)
+    }
+
+    @Test func onlyCheckedCardsAreAsked() async throws {
+        let challenge = try await challenge()
+        var kinds = Set<CardKind>()
+        for _ in 0..<8 {
+            kinds.insert(challenge.session.card!.kind)
+            await answer(challenge, right: true)
+            if challenge.isMet { break }
+        }
+        #expect(!kinds.contains(.read) && !kinds.isEmpty)
+    }
+
+    @Test func threeWrongInARowMakeCardsEasierOneStepAtATime() async throws {
+        let challenge = try await challenge()
+        for _ in 0..<2 { await answer(challenge, right: false) }
+        await answer(challenge, right: true)
+        await answer(challenge, right: false)
+        #expect(challenge.step == 0, "a right answer resets the streak")
+        for _ in 0..<2 { await answer(challenge, right: false) }
+        #expect(challenge.step == 1)
+        #expect(challenge.session.card?.kind == .chooseMeaning)
+        await answer(challenge, right: true)
+        #expect(challenge.step == 1, "a right answer keeps the step")
+        for _ in 0..<3 { await answer(challenge, right: false) }
+        #expect(challenge.step == 2)
+        for _ in 0..<3 { await answer(challenge, right: false) }
+        #expect(challenge.step == 3)
+        #expect(challenge.session.card?.choices.count == 2)
+        for _ in 0..<3 { await answer(challenge, right: false) }
+        #expect(challenge.step == 3, "there is no step past the easiest")
+    }
+
+    @Test func eachStepIsAConfigurationOfCheckedKindsFilledFromCommonWords() {
+        let steps = (0...3).map(AlarmChallenge.configuration(step:))
+        #expect(steps.allSatisfy { !$0.kinds.contains(.read) && $0.fillFromCommonWords })
+        #expect(steps.map(\.kinds) == [[.writeReading, .chooseMeaning], [.chooseMeaning], [.chooseMeaning], [.chooseMeaning]])
+        #expect(steps.map(\.order) == [.mostDue, .mostDue, .bestKnownFirst, .bestKnownFirst])
+        #expect(steps.map(\.meanings) == [4, 4, 4, 2])
+    }
+
+    @Test func aShortListIsFilledFromCommonWords() async throws {
+        let challenge = AlarmChallenge(store: store, language: language, clock: clock,
+                                       shuffle: { $0.sorted() })
+        await challenge.start()
+        #expect(challenge.session.state == .asking)
+        #expect(challenge.session.card?.word.entryID == nil)
+    }
+
+    @Test func aSessionThatRunsOutIsReplacedUntilMet() async throws {
+        // 1 word of the list + 5 common words make 6 cards; 3 snoozes need 8 right answers.
+        let challenge = try await challenge(seed: 1)
+        for _ in 0..<3 { challenge.snooze() }
+        let first = challenge.session
+        for _ in 0..<8 { await answer(challenge, right: true) }
+        #expect(challenge.isMet && challenge.right == 8)
+        #expect(challenge.session !== first, "the first session ran out and a new one was started")
+    }
+
+    // MARK: Story 4 target
+
+    /// Chance that a random answer is right on a step: write cards are never right, choose cards 1 in `meanings`.
+    func chance(step: Int) -> Double {
+        let configuration = AlarmChallenge.configuration(step: step)
+        let each = configuration.kinds.map { $0 == .chooseMeaning ? 1.0 / Double(configuration.meanings) : 0 }
+        return each.reduce(0, +) / Double(each.count)
+    }
+
+    @Test func aRandomAnswererMeetsTheChallengeWithin30AnswersInNinetyFivePercentOfRuns() {
+        var generator = SplitMix(seed: 12)
+        var within = 0
+        for _ in 0..<1_000 {
+            var progress = ChallengeProgress()
+            var answers = 0
+            while !progress.isMet, answers < 30 {
+                progress.record(correct: Double.random(in: 0..<1, using: &generator) < chance(step: progress.step))
+                answers += 1
+            }
+            if progress.isMet { within += 1 }
+        }
+        #expect(within >= 950, "\(within) of 1000 met within 30 answers")
+    }
+}

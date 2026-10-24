@@ -17,7 +17,10 @@
   (a `LiveActivityIntent` run when Stop is pressed). So every ring also schedules a follow-up alarm one
   minute later (from the stop intent, and on ring as a backstop); only meeting the challenge cancels it. Pressing "Stop" without
   the challenge therefore silences the alarm for at most a minute. Snooze schedules the follow-up 9
-  minutes out and adds one card (stored with the ring).
+  minutes out and adds one card. The cards still needed and the open ring record are kept with the pending
+  ring in the shared defaults, so a follow-up after the app was killed resumes the same challenge and record.
+  Stop on a ring the app never heard of (it was killed) locks the alarm and opens its record before re-ringing;
+  an alarm that is off or gone is not re-rung.
 - **Rationale**: matches the spec ("no path stops the alarm without meeting the challenge") within
   what the platform allows; Alarmy's "wake-up check" works the same way.
 - **To verify first** (a spike task): the custom "Answer" button opens the app on the challenge
