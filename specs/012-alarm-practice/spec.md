@@ -1,6 +1,6 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Approved · Not met (0 of 4 stories met)
+**Status**: Implemented · Partly met (2 of 4 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
@@ -23,7 +23,7 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: Set an alarm (P1) · Not met
+### Story 1: Set an alarm (P1) · Partly met
 
 - An alarm button in the main screen's bottom bar opens the alarm list.
 - The user sets alarms with a time, repeat days and a label, and turns each on or off.
@@ -38,7 +38,7 @@ stand-in. The AlarmKit adapter, its widget extension and the Stop and Answer int
 that an alarm sounds through silent mode and a restart, and that the Answer button opens the app from the lock screen,
 are phone checks (research R2 "To verify first").
 
-### Story 2: Stop the alarm by answering cards right (P1) · Not met
+### Story 2: Stop the alarm by answering cards right (P1) · Partly met
 
 - Opening a ringing alarm shows a practice session of checked cards only (write the reading, choose
   the meaning), with large targets and no typing beyond the reading.
@@ -53,22 +53,22 @@ are phone checks (research R2 "To verify first").
   - Stopping takes no taps beyond the answers themselves.
   - No path stops the alarm for more than a minute without meeting the challenge (yes/no).
 
-**Open**: built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is unmeasured on the phone (the debug timings line shows `first card N ms`).
+**Open**: built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
-### Story 3: Snooze at the cost of one more card (P2) · Not met
+### Story 3: Snooze at the cost of one more card (P2) · Met
 
 - Snooze silences the alarm for 9 minutes and adds one card to the challenge, any number of times.
 
-**Open**: built and covered by `AlarmFlowsUITests` test05.
+**Open**: none.
 
-### Story 4: Never be stuck with a ringing phone (P2) · Not met
+### Story 4: Never be stuck with a ringing phone (P2) · Met
 
 - After 3 wrong answers in a row the cards get easier, one step at a time: choose-the-meaning only,
   then better-known words, then two meanings instead of four. A right answer keeps the current step.
 - Targets:
   - Answering at random, the challenge is met within 30 answers in 95% of simulated runs.
 
-**Open**: not built.
+**Open**: none.
 
 ## Edge Cases
 
