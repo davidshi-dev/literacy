@@ -39,6 +39,7 @@ public struct AlarmLocked: Error, LocalizedError, Equatable {
 public struct AlarmSettings: @unchecked Sendable {
     public static let alarmsKey = "alarm.alarms"
     public static let pendingKey = "alarm.pending"
+    public static let neededKey = "alarm.cardsNeeded"
     public static let lockedReason = "This alarm keeps ringing until you answer its cards."
 
     private let defaults: UserDefaults
@@ -68,7 +69,20 @@ public struct AlarmSettings: @unchecked Sendable {
     /// The alarms rang and their challenge is not met.
     public func markPending(_ ids: [UUID]) { pending.formUnion(ids) }
 
-    public func clearPending(_ ids: [UUID]) { pending.subtract(ids) }
+    public func clearPending(_ ids: [UUID]) {
+        pending.subtract(ids)
+        if pending.isEmpty { cardsNeeded = nil }
+    }
+
+    /// The alarms whose challenge is not met.
+    public var pendingAlarmIDs: Set<UUID> { pending }
+
+    /// Cards the pending challenge still needs (snoozes included); nil until one was counted. Kept here so a
+    /// follow-up after the app was killed resumes it.
+    public var cardsNeeded: Int? {
+        get { defaults.object(forKey: Self.neededKey) as? Int }
+        nonmutating set { defaults.set(newValue, forKey: Self.neededKey) }
+    }
 
     /// The challenge was met: the alarms unlock, and a one-time alarm is spent.
     public func finishRing(_ ids: [UUID]) {

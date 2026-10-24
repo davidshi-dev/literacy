@@ -49,33 +49,48 @@ public final class AlarmCoordinator {
         }
     }
 
-    /// The alarms rang. Alarms already ringing (a follow-up) keep their challenge; new ones join it.
+    /// The alarms rang. Alarms already ringing (a follow-up, also after the app was killed) keep their challenge
+    /// and history record; new ones join.
     public func ring(_ alarmIDs: [UUID]) async {
         for id in alarmIDs {
             try? await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(Self.followUpDelay))
         }
-        let fresh = alarmIDs.filter { rings[$0] == nil }
-        settings.markPending(alarmIDs)
-        for id in fresh {
-            let ring = AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
-            rings[id] = ring
-            history.save(ring)
-        }
+        open(alarmIDs)
         guard challenge == nil else { return }
         let challenge = makeChallenge()
+        if let needed = settings.cardsNeeded { challenge.resume(needed: needed) }
+        settings.cardsNeeded = challenge.needed
         challenge.onAnswer = { [weak self] correct in await self?.answered(correct: correct) }
         self.challenge = challenge
     }
 
     /// The system Stop was pressed (its intent): the alarm comes back a minute later unless the challenge is met.
+    /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
+    /// An alarm that is off or gone has no challenge to hold it to.
     public func stopped(alarmID: UUID) async {
+        guard settings.alarms.first(where: { $0.id == alarmID })?.isOn == true else { return }
         try? await scheduler.scheduleFollowUp(alarmID: alarmID, at: clock.now.addingTimeInterval(Self.followUpDelay))
+        open([alarmID])
+    }
+
+    /// Locks the alarms and keeps one history record per ringing episode: the one still open for a pending
+    /// alarm, else a new one.
+    private func open(_ ids: [UUID]) {
+        let pending = settings.pendingAlarmIDs
+        for id in ids where rings[id] == nil {
+            let resumed = pending.contains(id) ? history.rings.last { $0.alarmID == id && $0.stoppedAt == nil } : nil
+            let ring = resumed ?? AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
+            rings[id] = ring
+            if resumed == nil { history.save(ring) }
+        }
+        settings.markPending(ids)
     }
 
     /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card.
     public func snooze() async {
         guard let challenge else { return }
         challenge.snooze()
+        settings.cardsNeeded = challenge.needed
         for id in rings.keys {
             await scheduler.stopRinging(alarmID: id)
             try? await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(Self.snoozeDelay))
@@ -90,6 +105,7 @@ public final class AlarmCoordinator {
             if correct { rings[id]?.cardsRight += 1 }
             save(id)
         }
+        if let challenge { settings.cardsNeeded = challenge.needed }
         if challenge?.isMet == true { await met() }
     }
 

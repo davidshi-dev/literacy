@@ -110,9 +110,13 @@ struct AlarmChallengeTests {
     }
 
     @Test func aSessionThatRunsOutIsReplacedUntilMet() async throws {
+        // 1 word of the list + 5 common words make 6 cards; 3 snoozes need 8 right answers.
         let challenge = try await challenge(seed: 1)
-        for _ in 0..<30 where !challenge.isMet { await answer(challenge, right: true) }
-        #expect(challenge.isMet && challenge.right == 5)
+        for _ in 0..<3 { challenge.snooze() }
+        let first = challenge.session
+        for _ in 0..<8 { await answer(challenge, right: true) }
+        #expect(challenge.isMet && challenge.right == 8)
+        #expect(challenge.session !== first, "the first session ran out and a new one was started")
     }
 
     // MARK: Story 4 target
@@ -125,7 +129,7 @@ struct AlarmChallengeTests {
     }
 
     @Test func aRandomAnswererMeetsTheChallengeWithin30AnswersInNinetyFivePercentOfRuns() {
-        var generator = SeededGenerator(seed: 12)
+        var generator = SplitMix(seed: 12)
         var within = 0
         for _ in 0..<1_000 {
             var progress = ChallengeProgress()
@@ -137,19 +141,5 @@ struct AlarmChallengeTests {
             if progress.isMet { within += 1 }
         }
         #expect(within >= 950, "\(within) of 1000 met within 30 answers")
-    }
-}
-
-/// A small deterministic generator (SplitMix64).
-struct SeededGenerator: RandomNumberGenerator {
-    var state: UInt64
-    init(seed: UInt64) { state = seed }
-    init(seed: Int) { state = UInt64(seed) }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
     }
 }

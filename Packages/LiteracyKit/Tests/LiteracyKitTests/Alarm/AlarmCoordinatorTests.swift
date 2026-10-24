@@ -159,4 +159,61 @@ struct AlarmCoordinatorTests {
         #expect(!coordinator.permissionRefused)
         #expect(await scheduler.calls == ["schedule \(on.id)", "cancel \(off.id)"])
     }
+
+    // MARK: A follow-up after the app was killed
+
+    @Test func aFollowUpAfterTheAppWasKilledResumesTheSameChallengeAndRecord() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let first = coordinator()
+        let challenge = try await startRing(first, [alarm.id])
+        await answerRight(challenge)
+        await answerRight(challenge)
+        await first.snooze()
+        let recordID = try #require(history.rings.first?.id)
+
+        let second = coordinator()   // the process was killed: nothing is left in memory
+        let resumed = try await startRing(second, [alarm.id])
+        #expect(resumed.needed == 4, "5 - 2 right + 1 snooze")
+        #expect(history.rings.count == 1 && history.rings.first?.id == recordID)
+        for _ in 0..<4 { await answerRight(resumed) }
+        let ring = try #require(history.rings.first)
+        #expect(ring.stoppedAt != nil && ring.cardsAnswered == 6 && ring.snoozes == 1)
+        #expect(settings.lockReason(for: alarm.id) == nil)
+    }
+
+    @Test func aSnoozeAfterTheAppWasKilledStillAddsToTheSameRecord() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        _ = try await startRing(coordinator(), [alarm.id])
+        let second = coordinator()
+        _ = try await startRing(second, [alarm.id])
+        await second.snooze()
+        #expect(history.rings.count == 1 && history.rings.first?.snoozes == 1)
+    }
+
+    @Test func stoppingARingTheAppNeverHeardOfLocksTheAlarmOpensItsRecordAndRingsAgain() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        await coordinator().stopped(alarmID: alarm.id)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        #expect(settings.lockReason(for: alarm.id) != nil)
+        #expect(history.rings.map(\.alarmID) == [alarm.id] && history.rings.first?.stoppedAt == nil)
+
+        let later = coordinator()   // the follow-up rings and the app opens
+        let challenge = try await startRing(later, [alarm.id])
+        #expect(history.rings.count == 1, "one record per ringing episode")
+        for _ in 0..<5 { await answerRight(challenge) }
+        #expect(history.rings.first?.stoppedAt != nil && settings.lockReason(for: alarm.id) == nil)
+    }
+
+    @Test func stoppingAnAlarmThatIsOffOrGoneDoesNotRingAgain() async throws {
+        let off = Alarm(hour: 7, minute: 0, isOn: false)
+        settings.add(off)
+        let coordinator = coordinator()
+        await coordinator.stopped(alarmID: off.id)
+        await coordinator.stopped(alarmID: UUID())
+        #expect(await scheduler.followUps.isEmpty && history.rings.isEmpty)
+        #expect(settings.lockReason(for: off.id) == nil)
+    }
 }

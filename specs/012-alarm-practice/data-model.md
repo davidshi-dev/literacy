@@ -21,6 +21,11 @@ practice.
 | `snoozes` | Snoozes used (each added a card). |
 | `cardsAnswered`, `cardsRight` | Answers given during the challenge. |
 
-## Challenge state (memory only, while ringing)
+## Challenge state (kept with the pending ring)
 
-needed (5 + snoozes), right so far, wrong streak, difficulty step 0–3.
+Survives the process: the alarms with a challenge pending (`alarm.pending`), the cards still needed (5 + snoozes,
+less right answers; `alarm.cardsNeeded`) in the shared defaults, and the open Ring record (no `stoppedAt`) in the
+history. A follow-up ring after the app was killed resumes the same challenge and the same record: one record per
+ringing episode. Cleared when the challenge is met.
+
+Memory only: the wrong streak and difficulty step 0-3 (a resumed challenge starts at step 0).

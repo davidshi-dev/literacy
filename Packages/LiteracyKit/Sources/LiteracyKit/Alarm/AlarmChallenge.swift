@@ -16,6 +16,9 @@ struct ChallengeProgress: Equatable {
 
     mutating func snooze() { needed += 1 }
 
+    /// Picks up a challenge that was interrupted with `needed` cards left.
+    mutating func resume(needed: Int) { self.needed = needed }
+
     /// Counts one answer; true when it moved the difficulty one step easier.
     @discardableResult
     mutating func record(correct: Bool) -> Bool {
@@ -78,6 +81,9 @@ public final class AlarmChallenge {
     }
 
     public func start() async { await session.start() }
+
+    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included.
+    public func resume(needed: Int) { progress.resume(needed: needed) }
 
     // MARK: Answering (each records through the session)
 
