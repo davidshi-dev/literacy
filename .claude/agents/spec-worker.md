@@ -13,7 +13,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    Link gitignored build inputs from the main checkout (absolute symlinks, never committed) per the global
    worktree rules, **except `Config/Server.xcconfig`: never link it** (it holds the live install key; the
    build works without it). Don't build up front: your first test run builds and shows a missing link. Work
-   from the commit you started on: never merge or rebase main into the branch (the gate does that, below).
+   from the commit you started on: never merge or rebase main into the branch (the gate does that, below). A
+   branch already merged into main that you reuse for the next unit: fast-forward it to main first (`git merge --ff-only main`).
 2. **Work.** Use the `speckit-implement` skill only for a spec task range. Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
@@ -31,6 +32,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
    at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
    is BLOCKED with a proposed split, not a longer run.
+   Tooling that is broken on main too (simulator setup, the build, `tools/test.sh`): one look for the cause, then
+   report it in SURPRISES (or BLOCKED if nothing can be checked without it). Don't spend the run working around it.
 4. **Before DONE** (each of these cost a review round before):
    - A changed default, order or shown text: grep `UITests/` and the kit tests for that screen and the old
      behaviour; fix and run every test that relied on it (in one run).
