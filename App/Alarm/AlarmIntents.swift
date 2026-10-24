@@ -29,7 +29,7 @@ struct AnswerAlarmIntent: LiveActivityIntent {
     init(alarmID: String) { self.alarmID = alarmID }
 
     @MainActor func perform() async throws -> some IntentResult {
-        await AlarmServices.shared.answer(UUID(uuidString: alarmID))
+        AlarmServices.shared.answer(UUID(uuidString: alarmID))
         return .result()
     }
 }

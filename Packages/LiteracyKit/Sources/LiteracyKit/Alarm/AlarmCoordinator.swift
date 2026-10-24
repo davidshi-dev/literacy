@@ -108,7 +108,8 @@ public final class AlarmCoordinator {
         self.challenge = challenge
     }
 
-    /// The system Stop was pressed (its intent): the alarm comes back a minute later unless the challenge is met.
+    /// The system Stop was pressed (its intent): the alarm comes back a minute later unless the challenge is met,
+    /// and the challenge gains a card (also when the app holds only its saved count).
     /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
     /// An alarm that is off or gone has no challenge to hold it to, and neither has one whose latest ring was
     /// already met (a late Stop after the cards were answered).
@@ -118,6 +119,12 @@ public final class AlarmCoordinator {
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
         _ = await followUp(alarmID, after: Self.followUpDelay, stage: "alarmFollowUpStop")
         open([alarmID])
+        if let challenge {
+            challenge.stopped()
+            settings.cardsNeeded = challenge.needed
+        } else {
+            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + 1
+        }
     }
 
     /// Locks the alarms and keeps one history record per ringing episode: the one still open for a pending
