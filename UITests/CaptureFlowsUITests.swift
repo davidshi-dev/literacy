@@ -156,17 +156,15 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()   // tap 1: open the menu
         app.buttons["3 · Know"].tap()                                            // tap 2: the only level-3 word
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
-        for _ in 0..<6 where !app.buttons["3"].isHittable { app.swipeDown() }   // back to the filters at the top
-        // A tap on a list still coasting from the swipe only stops it (the failure screenshot showed "All" still
-        // selected): wait until the list has stopped, then tap until the segment is selected, each wait bounded.
-        settle(app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch)
-        settle(app.buttons["3"])
+        // A swipe flings the list, and a tap on a list still coasting only stops it (the failure screenshot showed
+        // "All" still selected). Drag instead and hold at the end: the list has no momentum, so it is still on return.
         let level3 = app.buttons["3"]
-        for _ in 0..<3 where !level3.isSelected {
-            level3.tap()
-            let selected = NSPredicate(format: "isSelected == true")
-            _ = XCTWaiter().wait(for: [expectation(for: selected, evaluatedWith: level3)], timeout: 2)
+        for _ in 0..<6 where !level3.isHittable {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
         }
+        level3.tap()
         XCTAssertTrue(level3.isSelected, "the level-3 filter is selected")
         XCTAssertTrue(waitForCount(app, 1), "only the level-3 word is listed")
         shot("filtered")
