@@ -60,6 +60,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Close"].tap()
         // Under Most seen older words can come first: pick Newest so the first row is one of this passage's words.
         app.buttons["Sort"].tap()
+        XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "the sort menu is open")
         app.buttons["Newest"].tap()
         let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 10))
