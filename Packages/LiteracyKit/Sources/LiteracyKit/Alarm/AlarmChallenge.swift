@@ -1,0 +1,127 @@
+import Foundation
+import Observation
+
+/// What the challenge still needs and how hard its cards are (012-alarm-practice, research R3). Pure, so the
+/// random-answerer measurement can run it a thousand times.
+struct ChallengeProgress: Equatable {
+    static let baseCount = 5
+    static let wrongInARowForEasier = 3
+    static let lastStep = 3
+
+    private(set) var needed = baseCount
+    private(set) var step = 0
+    private(set) var wrongInARow = 0
+
+    var isMet: Bool { needed == 0 }
+
+    mutating func snooze() { needed += 1 }
+
+    /// Counts one answer; true when it moved the difficulty one step easier.
+    @discardableResult
+    mutating func record(correct: Bool) -> Bool {
+        guard !isMet else { return false }
+        if correct {
+            needed -= 1
+            wrongInARow = 0
+            return false
+        }
+        wrongInARow += 1
+        guard wrongInARow == Self.wrongInARowForEasier else { return false }
+        wrongInARow = 0
+        guard step < Self.lastStep else { return false }
+        step += 1
+        return true
+    }
+}
+
+/// The cards that stop a ringing alarm: 5 answered right, one more per snooze. It runs word-practice sessions
+/// of checked cards only (write the reading, choose the meaning) and, after 3 wrong answers in a row, asks
+/// easier ones. A right answer resets the count and keeps the step. Answers are recorded by the session.
+@MainActor
+@Observable
+public final class AlarmChallenge {
+    /// Cards asked per session; a new one starts when it runs out before the challenge is met.
+    static let sessionLength = 10
+
+    public private(set) var session: PracticeSession
+    public private(set) var answered = 0
+    public private(set) var right = 0
+    public private(set) var snoozes = 0
+    /// Told after every answer with whether it was right.
+    @ObservationIgnored public var onAnswer: (@MainActor (Bool) async -> Void)?
+
+    private var progress = ChallengeProgress()
+    private var sessionStep = 0
+    private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
+
+    public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
+                clock: any WallClock = SystemWallClock(),
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+        let make: @MainActor (SessionConfiguration) -> PracticeSession = {
+            PracticeSession(configuration: $0, store: store, language: language, native: native, clock: clock, shuffle: shuffle)
+        }
+        makeSession = make
+        session = make(Self.configuration(step: 0))
+    }
+
+    /// Right answers still needed.
+    public var needed: Int { progress.needed }
+    public var isMet: Bool { progress.isMet }
+    /// 0 is the full challenge; each step is easier (1 choose-meaning only, 2 best-known words first, 3 two meanings).
+    public var step: Int { progress.step }
+
+    /// The cards of one difficulty step: checked kinds only, filled from common words when the list is short.
+    static func configuration(step: Int) -> SessionConfiguration {
+        SessionConfiguration(length: sessionLength, kinds: step == 0 ? [.writeReading, .chooseMeaning] : [.chooseMeaning],
+                             meanings: step >= 3 ? 2 : 4, order: step >= 2 ? .bestKnownFirst : .mostDue,
+                             fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
+    }
+
+    public func start() async { await session.start() }
+
+    // MARK: Answering (each records through the session)
+
+    public func submit(reading typed: String) async {
+        let before = session.answers.count
+        await session.submit(reading: typed)
+        await countAnswer(since: before)
+    }
+
+    public func dontKnow() async {
+        let before = session.answers.count
+        await session.dontKnow()
+        await countAnswer(since: before)
+    }
+
+    public func choose(_ meaning: String) async {
+        let before = session.answers.count
+        await session.choose(meaning)
+        await countAnswer(since: before)
+    }
+
+    /// Snooze: one more card.
+    public func snooze() {
+        progress.snooze()
+        snoozes += 1
+    }
+
+    /// Moves on from an answered card: the next card, from a new session when the difficulty changed or the
+    /// last one ran out.
+    public func advance() async {
+        guard !isMet else { return session.leave() }
+        if progress.step == sessionStep, session.state == .asking { await session.advance() }
+        guard progress.step != sessionStep || session.state == .finished else { return }
+        session.leave()
+        sessionStep = progress.step
+        session = makeSession(Self.configuration(step: sessionStep))
+        await session.start()
+    }
+
+    private func countAnswer(since before: Int) async {
+        guard session.answers.count > before, let correct = session.answers.last?.correct else { return }
+        answered += 1
+        if correct { right += 1 }
+        progress.record(correct: correct)
+        await onAnswer?(correct)
+    }
+}

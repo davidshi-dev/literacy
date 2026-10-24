@@ -7,19 +7,19 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 
 ## Unit A: the alarm core in the kit (no simulator)
 
-- [ ] `KitTests/Alarm/AlarmChallengeTests.swift`, then `Kit/Alarm/AlarmChallenge.swift` (Story 2, 3, 4;
+- [x] `KitTests/Alarm/AlarmChallengeTests.swift`, then `Kit/Alarm/AlarmChallenge.swift` (Story 2, 3, 4;
   R3): needs 5 right answers, a wrong one doesn't count, each snooze adds one, met at zero; three wrong in
   a row moves one difficulty step (choose-meaning only, best-known first, two meanings), a right answer
   resets the streak and keeps the step; each step is a word-practice `SessionConfiguration` of checked
   kinds only, filled from common words when the list is short; answers are recorded through the session
-- [ ] In `AlarmChallengeTests`: a seeded random answerer over 1,000 challenges meets the challenge within
+- [x] In `AlarmChallengeTests`: a seeded random answerer over 1,000 challenges meets the challenge within
   30 answers in at least 95% of runs (Story 4 target)
-- [ ] `KitTests/Alarm/AlarmSettingsTests.swift`, then `Kit/Alarm/AlarmSettings.swift` (Story 1): alarms
+- [x] `KitTests/Alarm/AlarmSettingsTests.swift`, then `Kit/Alarm/AlarmSettings.swift` (Story 1): alarms
   (time, repeat days, label, on/off) saved in the shared defaults; next ring time from a `Clock`, once and
   weekly; an alarm with a pending challenge cannot be turned off, edited or deleted, and says why
-- [ ] `KitTests/Alarm/AlarmHistoryTests.swift`, then `Kit/Alarm/AlarmHistory.swift` (Story 2): one ring
+- [x] `KitTests/Alarm/AlarmHistoryTests.swift`, then `Kit/Alarm/AlarmHistory.swift` (Story 2): one ring
   record (rang, stopped, snoozes, cards answered and right), last 100 kept
-- [ ] `Kit/Alarm/AlarmScheduling.swift` protocol (schedule, follow-up, snooze, cancel) and an
+- [x] `Kit/Alarm/AlarmScheduling.swift` protocol (schedule, follow-up, snooze, cancel) and an
   `AlarmCoordinator` tested against a fake (`KitTests/Alarm/AlarmCoordinatorTests.swift`) (Story 2, 3;
   R2): a ring schedules the one-minute follow-up before anything else; stop without the challenge leaves
   it; snooze moves it to 9 minutes and adds a card; meeting the challenge cancels it last and stops every

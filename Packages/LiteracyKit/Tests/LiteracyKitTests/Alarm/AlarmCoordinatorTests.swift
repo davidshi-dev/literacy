@@ -1,0 +1,162 @@
+import Foundation
+import Testing
+@testable import LiteracyKit
+
+/// Records every call, in order.
+actor FakeAlarmScheduler: AlarmScheduling {
+    var allowed = true
+    private(set) var calls: [String] = []
+    private(set) var followUps: [UUID: Date] = [:]
+
+    func setAllowed(_ value: Bool) { allowed = value }
+    func requestPermission() async -> Bool { allowed }
+    func schedule(_ alarm: Alarm, at next: Date) async throws { calls.append("schedule \(alarm.id)") }
+    func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
+    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+        calls.append("followUp \(alarmID)")
+        followUps[alarmID] = date
+    }
+    func cancelFollowUp(alarmID: UUID) async {
+        calls.append("cancelFollowUp \(alarmID)")
+        followUps[alarmID] = nil
+    }
+    func stopRinging(alarmID: UUID) async { calls.append("stop \(alarmID)") }
+}
+
+@MainActor
+struct AlarmCoordinatorTests {
+    let suite = "AlarmCoordinatorTests.\(UUID().uuidString)"
+    let clock = FakeWallClock()
+    let scheduler = FakeAlarmScheduler()
+    let store: VocabularyStore
+    let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+    var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
+    var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
+
+    init() throws { store = try VocabularyStore.inMemory() }
+
+    func coordinator() -> AlarmCoordinator {
+        let store = store, clock = clock, dictionary = dictionary
+        return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+        }
+    }
+
+    /// Answers the card on screen right.
+    func answerRight(_ challenge: AlarmChallenge) async {
+        let card = challenge.session.card!
+        if card.kind == .writeReading { await challenge.submit(reading: card.word.readings[0].pinyin) } else { await challenge.choose(card.rightChoice!) }
+        await challenge.advance()
+    }
+
+    func startRing(_ coordinator: AlarmCoordinator, _ ids: [UUID]) async -> AlarmChallenge {
+        await coordinator.ring(ids)
+        let challenge = coordinator.challenge!
+        await challenge.start()
+        return challenge
+    }
+
+    @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.ring([alarm.id])
+        #expect(await scheduler.calls.first == "followUp \(alarm.id)")
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        #expect(settings.lockReason(for: alarm.id) != nil)
+        #expect(history.rings.map(\.alarmID) == [alarm.id])
+    }
+
+    @Test func stoppingWithoutTheChallengeLeavesTheFollowUp() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.ring([alarm.id])
+        clock.now += 30
+        await coordinator.stopped(alarmID: alarm.id)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        #expect(settings.lockReason(for: alarm.id) != nil && coordinator.challenge != nil)
+    }
+
+    @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsACard() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        await coordinator.snooze()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
+        #expect(challenge.needed == 6)
+        #expect(history.rings.first?.snoozes == 1)
+    }
+
+    @Test func meetingTheChallengeStopsTheAlarmUnlocksItAndCancelsTheFollowUpLast() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        for _ in 0..<5 {
+            #expect(await scheduler.followUps[alarm.id] != nil)
+            await answerRight(challenge)
+        }
+        let calls = await scheduler.calls
+        #expect(calls.last == "cancelFollowUp \(alarm.id)")
+        #expect(calls.contains("stop \(alarm.id)"))
+        #expect(await scheduler.followUps[alarm.id] == nil)
+        #expect(settings.lockReason(for: alarm.id) == nil && coordinator.challenge == nil)
+        let ring = try #require(history.rings.first)
+        #expect(ring.stoppedAt == clock.now && ring.cardsAnswered == 5 && ring.cardsRight == 5)
+    }
+
+    @Test func wrongAnswersAreRecordedAndDoNotCancelTheFollowUp() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        await challenge.dontKnow()
+        #expect(history.rings.first?.cardsAnswered == 1 && history.rings.first?.cardsRight == 0)
+        #expect(await scheduler.followUps[alarm.id] != nil)
+    }
+
+    @Test func twoAlarmsRingingAtOnceShareOneChallengeThatStopsBoth() async throws {
+        let a = Alarm(hour: 7, minute: 0, repeatDays: [2]), b = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(a)
+        settings.add(b)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [a.id])
+        await coordinator.ring([b.id])
+        #expect(coordinator.challenge === challenge)
+        for _ in 0..<5 { await answerRight(challenge) }
+        #expect(await scheduler.followUps.isEmpty)
+        #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
+        #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
+    }
+
+    @Test func aOneTimeAlarmIsCancelledAndTurnedOffOnceMet() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        for _ in 0..<5 { await answerRight(challenge) }
+        #expect(settings.alarms.first?.isOn == false)
+        #expect(await scheduler.calls.contains("cancel \(alarm.id)"))
+    }
+
+    @Test func aRefusedPermissionSchedulesNothingAndReportsIt() async throws {
+        settings.add(Alarm(hour: 7, minute: 0))
+        await scheduler.setAllowed(false)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        #expect(coordinator.permissionRefused)
+        #expect(await scheduler.calls.isEmpty)
+    }
+
+    @Test func scheduleAllSchedulesAlarmsThatAreOnAndCancelsTheOthers() async throws {
+        let on = Alarm(hour: 7, minute: 0), off = Alarm(hour: 8, minute: 0, isOn: false)
+        settings.add(on)
+        settings.add(off)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        #expect(!coordinator.permissionRefused)
+        #expect(await scheduler.calls == ["schedule \(on.id)", "cancel \(off.id)"])
+    }
+}
