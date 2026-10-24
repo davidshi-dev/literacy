@@ -240,6 +240,20 @@ struct ShareIntakeTests {
         #expect(ShareIntake.Kind(nil) == .text)
     }
 
+    @Test func anItemsKindIsDecidedFromItsProviderBeforeItIsLoaded() {
+        let url = UTType.url.identifier, fileURL = UTType.fileURL.identifier
+        // A file link registers only a URL type: its name says what it is.
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: "Report.pdf") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [url], suggestedName: "scan.JPG") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: "notes.txt") == .text)
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: nil) == .text)
+        #expect(ShareIntake.Kind(typeIdentifiers: [url], suggestedName: "page") == .text)
+        // A registered picture type is a picture whatever the name.
+        #expect(ShareIntake.Kind(typeIdentifiers: [UTType.png.identifier], suggestedName: nil) == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [UTType.pdf.identifier, fileURL], suggestedName: "x") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [], suggestedName: nil) == .text)
+    }
+
     @Test func theDefaultWaitsAreThirtySecondsForPicturesAndTenForText() {
         let timeouts = ShareIntake.Timeouts()
         #expect(timeouts.picture == .seconds(30) && timeouts.text == .seconds(10))

@@ -77,6 +77,15 @@ public enum ShareIntake {
         public init(_ type: UTType?) {
             self = type.map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } == true ? .picture : .text
         }
+
+        /// The kind of an item before it is loaded, from what its provider registers and its suggested file name.
+        /// A file link registers only a URL type, so its name is what tells a PDF or image (that is still
+        /// downloading) from text. A provider that says nothing useful is text.
+        public init(typeIdentifiers: [String], suggestedName: String?) {
+            let named = suggestedName.flatMap { UTType(filenameExtension: URL(fileURLWithPath: $0).pathExtension) }
+            let kinds = (typeIdentifiers.map { UTType($0) } + [named]).map(Kind.init)
+            self = kinds.contains(.picture) ? .picture : .text
+        }
     }
 
     /// One shared item once it is known what it is: its kind (so its wait) and how to load it, given how many

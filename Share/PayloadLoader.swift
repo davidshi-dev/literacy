@@ -43,12 +43,15 @@ enum PayloadLoader {
                 return await file(held.value, UTType.image.identifier).map { .image($0) } ?? .unsupported
             }
         }
-        if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-           let url = await item(provider, UTType.url.identifier, as: URL.self) {
-            // A file URL is the system's temporary copy of a shared file: read it, never keep it.
-            guard url.isFileURL else { return .init(kind: .text) { _ in .link(url, pageText: nil) } }
-            let type = UTType(filenameExtension: url.pathExtension)
-            return .init(kind: .init(type)) { filePayload(url, type: type, picturesLeft: $0) }
+        if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+            // The kind comes from the provider, before the (possibly slow) copy of a file link is made.
+            let kind = ShareIntake.Kind(typeIdentifiers: provider.registeredTypeIdentifiers, suggestedName: provider.suggestedName)
+            return .init(kind: kind) { picturesLeft in
+                guard let url = await item(held.value, UTType.url.identifier, as: URL.self) else { return .unsupported }
+                // A file URL is the system's temporary copy of a shared file: read it, never keep it.
+                guard url.isFileURL else { return .link(url, pageText: nil) }
+                return filePayload(url, type: UTType(filenameExtension: url.pathExtension), picturesLeft: picturesLeft)
+            }
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
             return .init(kind: .text) { _ in
@@ -60,13 +63,14 @@ enum PayloadLoader {
 
     private static func filePayload(_ url: URL, type: UTType?, picturesLeft: Int) -> SharedPayload {
         guard let type else { return .unsupported }
-        let isPicture = type.conforms(to: .pdf) || type.conforms(to: .image)
-        if isPicture, picturesLeft == 0 {
+        if ShareIntake.Kind(type) == .picture, picturesLeft == 0 {
             // Counted without decoding: a PDF is opened for its page count only.
             guard type.conforms(to: .pdf) else { return .skipped(1) }
-            return .skipped(mapped(url).flatMap { PDFPages(data: $0)?.count } ?? 0)
+            guard let data = mapped(url) else { return .timedOut }
+            return .skipped(PDFPages(data: data)?.count ?? 0)
         }
-        guard let data = mapped(url) else { return .unsupported }
+        // A copy not readable yet is a file still arriving, which is slow, not unsupported.
+        guard let data = mapped(url) else { return .timedOut }
         if type.conforms(to: .pdf) { return .pdf(data) }
         if type.conforms(to: .image) { return .image(data) }
         if type.conforms(to: .plainText), let text = String(data: data, encoding: .utf8) { return .text(text) }
