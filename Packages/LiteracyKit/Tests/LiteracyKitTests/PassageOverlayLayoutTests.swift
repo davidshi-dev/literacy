@@ -66,6 +66,24 @@ struct PassageOverlayLayoutTests {
                                                   visibleHeight: 20, reservedBottom: 50).height == 0)
     }
 
+    @Test func boxesDoNotChangeWhenTheChipAppearsOrHides() {
+        // The chip is measured from the start (50), shows, and hides (measured 0): the reserve, so the rooms, stay put.
+        let boxes = [CGRect(x: 0, y: 600, width: 100, height: 20)]
+        func rooms(_ reserved: CGFloat) -> [CGFloat] {
+            let bounds = PassageOverlayLayout.growthBounds(content: CGSize(width: 400, height: 3000),
+                                                           visibleHeight: 700, reservedBottom: reserved)
+            return PassageOverlayLayout.rooms(for: boxes, in: bounds)
+        }
+        var reserved: CGFloat = 0
+        var seen: [[CGFloat]] = []
+        for measured in [50, 50, 0, 0] as [CGFloat] {   // sizer, chip shown, chip hidden
+            reserved = PassageOverlayLayout.reserve(reserved, measured: measured)
+            seen.append(rooms(reserved))
+        }
+        #expect(Set(seen) == [[30]])
+        #expect(PassageOverlayLayout.reserve(50, measured: 80) == 80)
+    }
+
     @Test func textThatFitsDoesNotGrowOrShrink() {
         let fit = PassageOverlayLayout.fit(boxHeight: 60, room: 100, fontSize: 17, textHeight: tall(lines: 2))   // 42.5
         #expect(fit == .init(height: 60, fontSize: 17, truncated: false))

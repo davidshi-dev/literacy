@@ -13,6 +13,10 @@ public enum PassageOverlayLayout {
                height: max(0, min(content.height, visibleHeight - reservedBottom)))
     }
 
+    /// The room kept at the bottom for the summary chip: the largest height measured so far, never lowered when the chip
+    /// hides, so boxes laid out with it do not change size as the chip comes and goes.
+    public static func reserve(_ current: CGFloat, measured: CGFloat) -> CGFloat { max(current, measured) }
+
     /// How far each box may grow downward: up to the next box below that overlaps it horizontally, or the
     /// bottom of `bounds`, never less than 0. Depends on the boxes only, so work it out once per layout.
     public static func rooms(for boxes: [CGRect], in bounds: CGRect) -> [CGFloat] {

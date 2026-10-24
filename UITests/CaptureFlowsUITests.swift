@@ -359,6 +359,14 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
                                      "\(item.label) ends above the chip: \(item.frame) vs \(chip.frame)")
         }
         shot("boxes above the summary chip")
+        // Boxes were laid out with room for the chip from the start: none changes when it hides (Story 10, #29 item 2).
+        let before = passages.map { $0.frame }
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 20), "the summary chip hides by itself")
+        // Let the fade and any relayout it causes finish before comparing.
+        _ = XCTWaiter.wait(for: [expectation(description: "relayout settles")], timeout: 2)
+        for (item, frame) in zip(passages, before) {
+            XCTAssertEqual(item.frame, frame, "\(item.label) keeps its frame when the chip hides")
+        }
     }
 
     // MARK: 002-viewing-capture
