@@ -86,7 +86,7 @@ public struct AlarmSettings: @unchecked Sendable {
     /// The alarms whose challenge is not met.
     public var pendingAlarmIDs: Set<UUID> { pending }
 
-    /// Cards the pending challenge still needs (snoozes and Stops included); nil until one was counted. Kept here so a
+    /// Cards the pending challenge still needs (snoozes included); nil until one was counted. Kept here so a
     /// follow-up after the app was killed resumes it.
     public var cardsNeeded: Int? {
         get { defaults.object(forKey: Self.neededKey) as? Int }

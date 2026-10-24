@@ -101,16 +101,40 @@ struct AlarmCoordinatorTests {
         #expect(settings.alarms.count == 1 && !calls.contains("cancel \(ringing.id)"))
     }
 
-    @Test func stoppingWithoutTheChallengeLeavesTheFollowUpAndAddsACard() async throws {
+    @Test func stoppingWithoutTheChallengeIsASnooze() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
         await coordinator.ring([alarm.id])
         clock.now += 30
         await coordinator.stopped(alarmID: alarm.id)
-        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
         #expect(settings.lockReason(for: alarm.id) != nil && coordinator.challenge != nil)
-        #expect(coordinator.challenge?.needed == 6 && coordinator.challenge?.stops == 1 && settings.cardsNeeded == 6)
+        #expect(coordinator.challenge?.needed == 6 && coordinator.challenge?.snoozes == 1 && settings.cardsNeeded == 6)
+        #expect(history.rings.first?.snoozes == 1)
+        await coordinator.leave()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60), "closing the cards keeps the snooze")
+    }
+
+    @Test func theAlarmIsSilentWhileAnsweringAndRingsAMinuteAfterTheLastAnswerOrClosing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        clock.now += 10
+        await coordinator.attend()   // the cards open
+        #expect(await scheduler.calls.suffix(2) == ["followUp \(alarm.id)", "stop \(alarm.id)"], "follow-up first, then silence")
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        clock.now += 40
+        await answerRight(challenge)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "each answer moves the ring on")
+        await coordinator.snooze()
+        clock.now += 20
+        await answerRight(challenge)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
+        clock.now += 20
+        await coordinator.leave()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "closing rings a minute later")
     }
 
     @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsACard() async throws {
@@ -251,7 +275,7 @@ struct AlarmCoordinatorTests {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         await coordinator().stopped(alarmID: alarm.id)
-        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
         #expect(settings.lockReason(for: alarm.id) != nil)
         #expect(history.rings.map(\.alarmID) == [alarm.id] && history.rings.first?.stoppedAt == nil)
 
