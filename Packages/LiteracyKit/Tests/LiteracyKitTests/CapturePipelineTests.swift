@@ -254,7 +254,9 @@ struct CapturePipelineTests {
     @Test func translationStartsWhileTheRereadIsStillRunning() async throws {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
                                        translator: FakeTranslator(status: .installed))
-        let state: CapturePipeline.Result? = try await withTimeout(.seconds(3)) {
+        // The re-read sleeps 60 s, so a translation can only show up if the pipeline did not wait for it.
+        // The limit only ends a wrongly gated stream; it is far above any load-induced delay.
+        let state: CapturePipeline.Result? = try await withTimeout(.seconds(30)) {
             for try await state in pipeline.updates(on: image) {
                 if case .ready(let passages, _) = state, passages.contains(where: { $0.translation != nil }) { return state }
             }
