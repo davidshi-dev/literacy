@@ -66,7 +66,7 @@ enum UITestProfile {
         #if !SHARE_EXTENSION
         if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }
         #endif
-        if ProcessInfo.processInfo.arguments.contains("-uitest-fresh-setup") {
+        if mayReplaceRealData, isSet("-uitest-fresh-setup") {
             UserDefaults.standard.removeObject(forKey: "setupComplete")
         }
     }
@@ -83,6 +83,16 @@ enum UITestProfile {
 
     private static func isSet(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
 
+    /// The flags that reset or replace the store, the alarms, the history or the setup state are read only on a
+    /// simulator, so a UI test run on the owner's phone (`tools/device_probe.sh`) can't wipe real data.
+    private static var mayReplaceRealData: Bool {
+        #if targetEnvironment(simulator)
+        true
+        #else
+        false
+        #endif
+    }
+
     static var collectionGate: CollectionGate {
         if isSet("-uitest-no-collect") { return .skip }
         let delay = UserDefaults.standard.integer(forKey: "uitest-collect-delay")
@@ -91,7 +101,7 @@ enum UITestProfile {
 
     /// Replaces the app's stores with an earlier build's: see `-uitest-seed-from`.
     @MainActor static func installEarlierStore(legacy: URL, group: URL) throws {
-        guard UserDefaults.standard.string(forKey: "uitest-seed-from") == "earlier" else { return }
+        guard mayReplaceRealData, UserDefaults.standard.string(forKey: "uitest-seed-from") == "earlier" else { return }
         for url in [legacy, group] {
             for suffix in ["", "-shm", "-wal"] {
                 try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
@@ -106,7 +116,7 @@ enum UITestProfile {
     /// `-uitest-store restore` puts them back first.
     @MainActor static func setsTheGroupStoreAside(_ group: URL) throws -> Bool {
         let mode = UserDefaults.standard.string(forKey: "uitest-store")
-        guard mode == "hidden" || mode == "restore" else { return false }
+        guard mayReplaceRealData, mode == "hidden" || mode == "restore" else { return false }
         for suffix in ["", "-shm", "-wal"] {
             let (live, aside) = (URL(fileURLWithPath: group.path + suffix), URL(fileURLWithPath: group.path + suffix + ".hidden"))
             if mode == "hidden", FileManager.default.fileExists(atPath: live.path) { try FileManager.default.moveItem(at: live, to: aside) }
@@ -115,10 +125,10 @@ enum UITestProfile {
         return mode == "hidden"
     }
 
-    static var seedCount: Int { UserDefaults.standard.integer(forKey: "uitest-seed") }
+    static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
     /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
-    static var reseed: Bool { UserDefaults.standard.bool(forKey: "uitest-reseed") }
+    static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }
 
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
@@ -126,7 +136,7 @@ enum UITestProfile {
     }
 
     /// `-uitest-alarm`: see the list above.
-    private static var alarmMode: String? { UserDefaults.standard.string(forKey: "uitest-alarm") }
+    private static var alarmMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-alarm") : nil }
 
     static var alarmScheduler: (any AlarmScheduling)? {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
