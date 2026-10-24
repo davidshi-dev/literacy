@@ -10,6 +10,8 @@ public enum SharedPayload: Sendable {
     /// itself is never loaded.
     case link(URL, pageText: String?)
     case unsupported
+    /// The item did not finish loading in time (likely still downloading from iCloud).
+    case timedOut
     /// Pictures (images, PDF pages) not loaded because the share was already full.
     case skipped(Int)
 }
@@ -63,24 +65,34 @@ public enum ShareIntake {
     public static let pictureLimit = 10
     static let cantReadLink = "Couldn't read that link: literacy never opens links. Share the page from Safari, or select its text."
     static let cantReadPDF = "Couldn't read that PDF."
+    static let tooSlow = "Couldn't load one item in time. If it's in iCloud, open it in Photos first, then share again."
     static let unsupported = "Only images, PDFs, text and web pages can be read."
 
-    /// How long one shared item may take to load. A local file or text answers at once; a provider that has not
-    /// answered in 10 s is stuck (or fetching an original from iCloud), and the share must not hang on it.
-    public static let itemTimeout: Duration = .seconds(10)
+    /// What a shared item is, for how long it may take to load.
+    public enum Kind: Sendable { case picture, text }
+
+    /// How long one shared item may take to load. A local file or text answers at once; one that has not answered
+    /// is stuck or still downloading from iCloud (an original picture or PDF takes longer than text), and the share
+    /// must not hang on it.
+    public struct Timeouts: Sendable {
+        public var picture: Duration = .seconds(30)
+        public var text: Duration = .seconds(10)
+        public init(picture: Duration = .seconds(30), text: Duration = .seconds(10)) { self.picture = picture; self.text = text }
+        func of(_ kind: Kind) -> Duration { kind == .picture ? picture : text }
+    }
 
     /// Loads `count` shared items one at a time through `load`, which is told how many pictures are still wanted
     /// and returns `.skipped(n)` for a picture it did not read once that is 0. Only what is shown is read.
-    /// An item that takes longer than `timeout` counts as `.unsupported` (its late answer is dropped).
+    /// An item that takes longer than its kind's timeout is `.timedOut` (its late answer is dropped).
     /// `progress` gets everything loaded so far after each item, so the first page can be shown while the rest load.
-    public static func load(count: Int, timeout: Duration = itemTimeout,
+    public static func load(count: Int, timeouts: Timeouts = Timeouts(), kind: @Sendable (Int) -> Kind = { _ in .picture },
                             progress: @MainActor @Sendable ([SharedPayload]) -> Void = { _ in },
                             _ load: @escaping @Sendable (_ index: Int, _ picturesLeft: Int) async -> SharedPayload) async -> [SharedPayload] {
         var payloads: [SharedPayload] = []
         var left = pictureLimit
         for index in 0..<count {
             let wanted = left
-            let payload = await Deadline.run(within: timeout) { await load(index, wanted) } ?? .unsupported
+            let payload = await Deadline.run(within: timeouts.of(kind(index))) { await load(index, wanted) } ?? .timedOut
             switch payload {
             case .image: left -= 1
             case .pdf(let data): left -= PDFPages(data: data)?.count ?? 0
@@ -120,6 +132,7 @@ public enum ShareIntake {
                     decline(cantReadLink)
                 }
             case .unsupported: decline(unsupported)
+            case .timedOut: decline(tooSlow)
             case .skipped(let count): skipped += count
             }
         }

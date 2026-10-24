@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Reads what the share sheet hands over into `SharedPayload`s, only as many pictures as are shown
 /// (`ShareIntake.pictureLimit`). Files are memory-mapped, not copied, so their bytes stay out of the
 /// extension's memory until a page is decoded. Nothing is copied into a container.
-/// Runs off the main actor, one item at a time; an item that never answers is dropped as unsupported.
+/// Runs off the main actor, one item at a time; an item that never answers is declined as too slow.
 enum PayloadLoader {
     /// The Safari preprocessing script's result key (`Share/PageText.js`).
     private static let propertyList = UTType.propertyList.identifier
@@ -16,11 +16,16 @@ enum PayloadLoader {
         init(_ items: [NSExtensionItem]) { list = items.flatMap { $0.attachments ?? [] } }
     }
 
-    /// Each item has `ShareIntake.itemTimeout` to answer; `progress` sees what is loaded after every item.
+    /// Each item has `ShareIntake.Timeouts` to answer, by kind; `progress` sees what is loaded after every item.
     static func load(_ shared: Providers, progress: @MainActor @Sendable ([SharedPayload]) -> Void) async -> [SharedPayload] {
-        await ShareIntake.load(count: shared.list.count, progress: progress) { index, picturesLeft in
+        await ShareIntake.load(count: shared.list.count, kind: { kind(of: shared.list[$0]) }, progress: progress) { index, picturesLeft in
             await payload(for: shared.list[index], picturesLeft: picturesLeft)
         }
+    }
+
+    private static func kind(of provider: NSItemProvider) -> ShareIntake.Kind {
+        provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
+            || provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) ? .picture : .text
     }
 
     private static func payload(for provider: NSItemProvider, picturesLeft: Int) async -> SharedPayload {

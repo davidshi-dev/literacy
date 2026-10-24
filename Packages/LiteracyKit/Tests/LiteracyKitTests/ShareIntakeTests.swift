@@ -197,18 +197,37 @@ struct ShareIntakeTests {
 
     @Test func anItemThatNeverAnswersIsUnsupportedAndTheRestLoad() async throws {
         let image = try png()
-        let payloads = await ShareIntake.load(count: 3, timeout: .milliseconds(100)) { index, _ in
+        let payloads = await ShareIntake.load(count: 3, timeouts: .init(picture: .milliseconds(100))) { index, _ in
             if index == 1 { await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in } }   // never resumes
             return .image(image)
         }
         let batch = ShareIntake.make(payloads)
         #expect(batch.count == 2)
-        #expect(batch.notice == ShareIntake.unsupported)
+        #expect(batch.notice == ShareIntake.tooSlow)
+        #expect(!(batch.notice ?? "").contains(ShareIntake.unsupported))
+    }
+
+    @Test func aPictureGetsTheLongerWaitAndTextTheShorterOne() async throws {
+        let image = try png()
+        let timeouts = ShareIntake.Timeouts(picture: .milliseconds(600), text: .milliseconds(100))
+        // Both take 300 ms: inside a picture's wait, past a text's.
+        let payloads = await ShareIntake.load(count: 2, timeouts: timeouts, kind: { $0 == 0 ? .picture : .text }) { index, _ in
+            try? await Task.sleep(for: .milliseconds(300))
+            return index == 0 ? .image(image) : .text("你好")
+        }
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 1)
+        #expect(batch.notice == ShareIntake.tooSlow)
+    }
+
+    @Test func theDefaultWaitsAreThirtySecondsForPicturesAndTenForText() {
+        let timeouts = ShareIntake.Timeouts()
+        #expect(timeouts.picture == .seconds(30) && timeouts.text == .seconds(10))
     }
 
     @Test func anAnswerAfterTheDeadlineIsDroppedWithoutResumingTwice() async throws {
         let image = try png()
-        let payloads = await ShareIntake.load(count: 2, timeout: .milliseconds(50)) { index, _ in
+        let payloads = await ShareIntake.load(count: 2, timeouts: .init(picture: .milliseconds(50))) { index, _ in
             if index == 0 { try? await Task.sleep(for: .milliseconds(300)) }   // answers late
             return .image(image)
         }
