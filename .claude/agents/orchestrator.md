@@ -82,7 +82,9 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
      ask for a rule derived from the data, or ask the owner.
    - Before dispatching, check the repo's own gates against the unit: dependency age (007 R11, `npm view <pkg>
      time`), caps, schema. A unit the rules will block is a digest question, not a worker run.
-6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue.
+6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue, small
+   enough for one 30-minute worker run: split anything bigger (one feature of a tool per unit) before dispatch.
+   A worker still running at 30 minutes is stuck: stop its runs and its worktree, keep its diff.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.

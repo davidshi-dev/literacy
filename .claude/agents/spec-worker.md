@@ -27,6 +27,12 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    relied on the old behaviour: fix the test, then run only it. Read logs before re-running anything.
    Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
    simulator run and report DONE with those tests listed as not run; the reviewer runs them.
+   Never run the full suite or whole groups (`tools/test.sh` with no argument, `all`, or bare `sim`/`keyboard`)
+   outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, plus one
+   small real run.
+   **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
+   at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
+   is BLOCKED with a proposed split, not a longer run.
 4. **Before DONE** (each of these cost a review round before):
    - A changed default, order or shown text: grep `UITests/` and the kit tests for that screen and the old
      behaviour; fix and run every test that relied on it (in one run).
