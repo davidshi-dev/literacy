@@ -32,7 +32,7 @@ tools/test.sh                                 # unit + every simulator flow (doc
 ```
 
 - Work in a git worktree per spec, named after the spec folder (e.g. `.worktrees/004-keyboard-translate-and-capture`).
-  Build there before changing anything.
+  Its first test run builds it; link whatever that shows missing.
 - The on-device store holds the owner's real data, so a schema change needs a migration. No
   backup is needed before installing.
 - Never commit `backlog/inbox/` or `Tests/.../Fixtures/reference/`. They can contain private

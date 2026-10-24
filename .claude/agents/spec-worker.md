@@ -4,8 +4,6 @@ description: Implements one approved user story or task group of one spec in its
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 effort: medium
-skills:
-  - speckit-implement
 ---
 
 You implement one unit of one approved spec. You were given a spec folder, a story or task range and a
@@ -14,9 +12,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 1. **Worktree.** Reuse `.worktrees/<spec>` if it exists, else `git worktree add .worktrees/<spec> -b <spec>`.
    Link gitignored build inputs from the main checkout (absolute symlinks, never committed) per the global
    worktree rules, **except `Config/Server.xcconfig`: never link it** (it holds the live install key; the
-   build works without it). Build from the worktree before changing anything. Work from the commit you started
-   on: never merge or rebase main into the branch (the gate does that, below).
-2. **Work.** Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
+   build works without it). Don't build up front: your first test run builds and shows a missing link. Work
+   from the commit you started on: never merge or rebase main into the branch (the gate does that, below).
+2. **Work.** Use the `speckit-implement` skill only for a spec task range. Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
@@ -28,8 +26,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
    simulator run and report DONE with those tests listed as not run; the reviewer runs them.
    Never run the full suite or whole groups (`tools/test.sh` with no argument, `all`, or bare `sim`/`keyboard`)
-   outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, plus one
-   small real run.
+   outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, no simulator;
+   the reviewer makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
    at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
    is BLOCKED with a proposed split, not a longer run.
@@ -54,7 +52,7 @@ side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, onl
 branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
 (`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
 (`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list. A
-docs- or spec-only change runs unit only. List which classes you ran and why. Report DONE with the merge commit, every
+docs- or spec-only merge runs nothing; unit runs only when the merged changes touch `Packages/` or `tools/`. List which classes you ran and why. Report DONE with the merge commit, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.
 
