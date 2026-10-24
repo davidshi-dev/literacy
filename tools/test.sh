@@ -160,24 +160,30 @@ fingerprint() {
   } | shasum | cut -d' ' -f1
 }
 
+SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
+
 # run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
-# it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints "** TEST EXECUTE"
-# or the whole run's suite line ("Test Suite 'Selected tests' passed|failed"; after a failure xcodebuild can stay up until the
-# deadline, doing nothing), or at DEADLINE seconds, when it is killed (timed_out=1).
+# it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints its own end-of-run
+# summary ("** TEST EXECUTE SUCCEEDED|FAILED **", which comes after the result bundle is written: stopping earlier cuts the
+# bundle and its failure screenshots), 30 s after the run's suite line if that summary never comes (a stuck xcodebuild; the
+# real summary follows the suite line by 10 to 16 s), or at DEADLINE seconds. The last two kill it (timed_out=1 for the deadline).
 run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
   xcodebuild test-without-building "$@" > "$rt_log" 2>&1 &
-  rt_pid=$!; rt_t0=$(date +%s); rt_done=0
+  rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0
   while kill -0 "$rt_pid" 2>/dev/null; do
     sleep 1
     [ -n "$rt_tick" ] && "$rt_tick"
     rt_now=$(date +%s)
-    if grep -qE "^\*\* TEST EXECUTE|^Test Suite '(Selected tests|All tests)' (passed|failed)" "$rt_log"; then
-      [ "$rt_done" -eq 0 ] && rt_done=$rt_now
-      if [ $((rt_now - rt_done)) -ge 2 ]; then
-        pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
-      fi
+    if [ "$rt_summary" -eq 0 ] && grep -qE "$SUMMARY_LINE" "$rt_log"; then rt_summary=$rt_now; fi
+    if [ "$rt_suite" -eq 0 ] && grep -qE "^Test Suite '(Selected tests|All tests)' (passed|failed)" "$rt_log"; then rt_suite=$rt_now; fi
+    if [ "$rt_summary" -ne 0 ] && [ $((rt_now - rt_summary)) -ge 2 ]; then
+      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
+    fi
+    if [ "$rt_summary" -eq 0 ] && [ "$rt_suite" -ne 0 ] && [ $((rt_now - rt_suite)) -ge 30 ]; then
+      echo "xcodebuild printed no summary 30 s after the tests finished; stopped it" >> "$rt_log"
+      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
     fi
     if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then
       timed_out=1
@@ -186,6 +192,12 @@ run_tests() {
     fi
   done
   wait "$rt_pid" 2>/dev/null || true
+}
+
+# run_passed LOG: whether the run in LOG passed, from xcodebuild's own end-of-run summary. The suite line cannot say: after a
+# test times out or crashes XCTest relaunches and the suite line then reports only the relaunch's totals as "passed".
+run_passed() {
+  grep -qE "^\*\* TEST EXECUTE SUCCEEDED" "$1" && ! grep -qE "^Failing tests:|Test Case .* failed" "$1"
 }
 
 # Base simulator. Made once per fingerprint under the preparation lock; every pool simulator is a clone of it.
@@ -222,7 +234,7 @@ make_base() {
     -only-testing:LiteracyUITests/SimSetupUITests -resultBundlePath build/sim-setup.xcresult \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 200
   xcrun simctl shutdown "$1"
-  grep -qE "Test Suite 'Selected tests' passed" build/sim-setup.log && ! grep -qE "Test Case .* failed" build/sim-setup.log
+  run_passed build/sim-setup.log
 }
 # BASE-SETUP-END
 
@@ -405,7 +417,7 @@ group() {
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
   log=build/ui-$tag.log
   # A run never hangs: XCTest cuts a test off after 90 s, run_tests the whole job after the deadline (a job never runs past
-  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after it prints "** TEST EXECUTE" or the run's suite result.
+  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after its end-of-run summary.
   deadline=600
   case "$ONLY" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
@@ -423,7 +435,7 @@ group() {
     -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240
   progress
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
-  grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
+  run_passed "$log" && ok=1
   # A run that passed no test case passed nothing, whatever the suite line says.
   grep -qE "Test Case .* passed" "$log" || { ok=0; echo "[$tag] no test ran"; }
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
@@ -440,8 +452,8 @@ group() {
          [ "$rc" -eq 0 ] && scan_ok=1 ;;
     esac
   fi
-  # The last word: a failed test in the log fails the group, whatever else ran or reset rc above.
-  if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
+  # The last word: a failed run fails the group, whatever else ran or reset rc above.
+  run_passed "$log" || rc=1
   # Record last: a scan or a test that failed leaves nothing, so a re-run runs it all again.
   if [ -z "$scan" ] || [ -n "${scan_ok:-}" ]; then record_passed "$log"; fi
   # How long a whole class took orders the next run's queue (longest first).

@@ -45,16 +45,25 @@ done
 name=$(cat "$FAKE/sims/$id/name")
 lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' ' '_')" ] || lease=MISSING ;; esac
 [ "$(cat "$FAKE/sims/$id/state")" = Booted ] || echo Booted > "$FAKE/sims/$id/state"
+bundle=""; prev=""
+for a in "$@"; do [ "$prev" = -resultBundlePath ] && bundle=$a; prev=$a; done
+mode=pass; [ -n "$FAKE_FAIL" ] && echo "$classes" | grep -q "$FAKE_FAIL" && mode=${FAKE_MODE:-fail}
 for c in $classes; do
   echo "start $c $name lease=$lease" >> "$FAKE/runs.log"
   sleep 1
-  if [ "$FAKE_FAIL" = "$c" ]; then echo "Test Case '-[LiteracyUITests.$c testOne]' failed (2.0 seconds)."; echo "Test Suite '$c' failed at now."
+  if [ "$mode" != pass ] && [ "$mode" != relaunch ] && [ "$FAKE_FAIL" = "$c" ]; then echo "Test Case '-[LiteracyUITests.$c testOne]' failed (2.0 seconds)."; echo "Test Suite '$c' failed at now."
   else echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."; fi
   echo "end $c" >> "$FAKE/runs.log"
 done
-if [ -n "$FAKE_FAIL" ] && echo "$classes" | grep -q "$FAKE_FAIL"; then echo "Test Suite 'Selected tests' failed at now."   # a failed run prints no "** TEST EXECUTE"
-else echo "Test Suite 'Selected tests' passed at now."; echo "** TEST EXECUTE SUCCEEDED **"; fi
-sleep 60   # xcodebuild stays up after the tests; the script must stop it
+# Real xcodebuild prints the suite line, then 10 to 16 s later (here 4) writes the result bundle and prints its summary.
+if [ "$mode" = fail ]; then echo "Test Suite 'Selected tests' failed at now."
+else echo "Test Suite 'Selected tests' passed at now."; fi   # relaunch: only the relaunch's totals, and it says passed
+case "$mode" in
+  stuck) sleep 600 ;;   # nothing more is ever printed
+  pass) sleep 4; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
+  *) sleep 4; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
+esac
+sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
@@ -177,14 +186,33 @@ class SimTooling(unittest.TestCase):
         self.assertNotIn("Terminated", r.stderr)
         self.assertNotIn("stopping", r.stderr)
 
-    def test_a_failure_ends_when_the_suite_result_is_known_and_still_fails(self):
-        r = self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests"})
+    def failing_run(self, mode):
+        return self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests", "FAKE_MODE": mode})
+
+    def assert_failed_promptly(self, r, limit):
         self.assertNotEqual(r.returncode, 0, r.stdout)
         self.assertIn("FAILED", r.stdout)
         self.assertNotIn("PASSED", r.stdout.replace("FAILED", ""))
         self.assertNotIn("TIMED OUT", r.stderr)
-        self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), 45, "xcodebuild was stopped at the suite line, not waited for")
-        self.assertEqual(len([l for l in self.runs() if l.startswith("end")]), 2, "the class ran to its end first (setup + 1)")
+        self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), limit)
+
+    def test_a_failure_waits_for_the_summary_and_keeps_the_result_bundle(self):
+        r = self.failing_run("fail")
+        self.assert_failed_promptly(r, 45)
+        self.assertTrue((self.repo / "build" / "ui-one.xcresult").is_dir(), "stopped before the bundle was written")
+        self.assertIn("** TEST EXECUTE FAILED **", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_a_stuck_xcodebuild_is_stopped_30_s_after_the_suite_line_and_fails(self):
+        r = self.failing_run("stuck")
+        self.assert_failed_promptly(r, 80)
+        self.assertIn("printed no summary", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_a_relaunch_that_says_passed_still_fails_from_the_summary(self):
+        r = self.failing_run("relaunch")
+        self.assert_failed_promptly(r, 45)
+        log = (self.repo / "build" / "ui-one.log").read_text()
+        self.assertIn("Test Suite 'Selected tests' passed", log)
+        self.assertNotIn("Test Case '-[LiteracyUITests.LanguagesUITests testOne]' failed", log)
 
     def test_held_leases_are_not_taken(self):
         for n in (1, 2):
