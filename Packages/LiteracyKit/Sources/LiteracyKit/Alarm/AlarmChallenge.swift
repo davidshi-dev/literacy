@@ -50,6 +50,8 @@ public final class AlarmChallenge {
     public private(set) var answered = 0
     public private(set) var right = 0
     public private(set) var snoozes = 0
+    /// Milliseconds from `start()` to the first card being ready; the debug timings line shows it (target: under 1000).
+    public private(set) var firstCardMs: Int?
     /// Told after every answer with whether it was right.
     @ObservationIgnored public var onAnswer: (@MainActor (Bool) async -> Void)?
 
@@ -80,7 +82,12 @@ public final class AlarmChallenge {
                              fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
     }
 
-    public func start() async { await session.start() }
+    public func start() async {
+        let began = ContinuousClock.now
+        await session.start()
+        let took = ContinuousClock.now - began
+        firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+    }
 
     /// Continues a challenge the process lost: `needed` cards are still due, snoozes included.
     public func resume(needed: Int) { progress.resume(needed: needed) }

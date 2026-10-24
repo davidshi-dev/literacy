@@ -21,7 +21,7 @@ struct PracticeSessionView: View {
                     .frame(maxHeight: .infinity)
             case .asking:
                 if let card = session.card {
-                    CardScreen(session: session, card: card, services: services)
+                    CardScreen(session: session, answers: CardAnswers(session), card: card, services: services)
                         .id(card.id)
                 }
             case .finished:
@@ -65,9 +65,32 @@ struct PracticeSessionView: View {
     }
 }
 
-/// One card and what follows answering it.
-private struct CardScreen: View {
+/// Where a card's answers go: straight to the session (word practice), or through an alarm challenge, which counts them.
+struct CardAnswers {
+    let submit: (String) async -> Void
+    let dontKnow: () async -> Void
+    let choose: (String) async -> Void
+    let advance: () async -> Void
+
+    init(_ session: PracticeSession) {
+        submit = { await session.submit(reading: $0) }
+        dontKnow = { await session.dontKnow() }
+        choose = { await session.choose($0) }
+        advance = { await session.advance() }
+    }
+
+    init(_ challenge: AlarmChallenge) {
+        submit = { await challenge.submit(reading: $0) }
+        dontKnow = { await challenge.dontKnow() }
+        choose = { await challenge.choose($0) }
+        advance = { await challenge.advance() }
+    }
+}
+
+/// One card and what follows answering it. Word practice and the alarm challenge both draw it.
+struct CardScreen: View {
     let session: PracticeSession
+    let answers: CardAnswers
     let card: Card
     let services: AppServices
     @State private var typed = ""
@@ -89,7 +112,7 @@ private struct CardScreen: View {
         .task(id: session.result) {
             guard session.result?.correct == true else { return }
             try? await Task.sleep(for: .milliseconds(700))
-            if !Task.isCancelled { await session.advance() }
+            if !Task.isCancelled { await answers.advance() }
         }
         .sheet(item: $detail) { entry in
             NavigationStack {
@@ -181,7 +204,7 @@ private struct CardScreen: View {
                 .onSubmit(submit)
                 .accessibilityIdentifier("practice-reading-field")
             HStack {
-                Button("Don't know") { Task { await session.dontKnow() } }
+                Button("Don't know") { Task { await answers.dontKnow() } }
                     .buttonStyle(.bordered).accessibilityIdentifier("practice-dont-know")
                 Button("Check", action: submit)
                     .buttonStyle(.borderedProminent).accessibilityIdentifier("practice-check")
@@ -193,7 +216,7 @@ private struct CardScreen: View {
 
     private func submit() {
         guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        Task { await session.submit(reading: typed) }
+        Task { await answers.submit(typed) }
     }
 
     // MARK: Choose
@@ -201,7 +224,7 @@ private struct CardScreen: View {
     @ViewBuilder private var choose: some View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         ForEach(card.choices, id: \.self) { meaning in
-            Button { Task { await session.choose(meaning) } } label: {
+            Button { Task { await answers.choose(meaning) } } label: {
                 Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
             }
             .buttonStyle(.bordered)
@@ -233,7 +256,7 @@ private struct CardScreen: View {
             Text(right).foregroundStyle(.secondary)
         }
         if !result.correct {
-            Button("Continue") { Task { await session.advance() } }
+            Button("Continue") { Task { await answers.advance() } }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("practice-continue")
         }

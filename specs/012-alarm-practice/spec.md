@@ -53,13 +53,13 @@ are phone checks (research R2 "To verify first").
   - Stopping takes no taps beyond the answers themselves.
   - No path stops the alarm for more than a minute without meeting the challenge (yes/no).
 
-**Open**: not built.
+**Open**: built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
 ### Story 3: Snooze at the cost of one more card (P2) · Not met
 
 - Snooze silences the alarm for 9 minutes and adds one card to the challenge, any number of times.
 
-**Open**: not built.
+**Open**: built and covered by `AlarmFlowsUITests` test05.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Not met
 

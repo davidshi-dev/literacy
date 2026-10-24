@@ -36,8 +36,8 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 - [x] An alarm button in `App/BottomBar/BottomBar.swift`; `App/Alarm/AlarmListView` and `AlarmEditView`
   (Story 1): next ring times, toggle/edit/delete disabled with the reason while pending, a notice with the
   setting when permission is refused
-- [ ] `App/Alarm/AlarmChallengeView` (Story 2, 3): large-target cards from word practice's card views, the
+- [x] `App/Alarm/AlarmChallengeView` (Story 2, 3): large-target cards from word practice's card views, the
   count left, snooze; the first card within 1 s (timing logged on the debug timings line)
-- [ ] A simulator flow `AlarmFlowsUITests` (Story 1, 2, 3): set an alarm and see its next ring time; a ring
+- [x] A simulator flow `AlarmFlowsUITests` (Story 1, 2, 3): set an alarm and see its next ring time; a ring
   opens the challenge, 5 right answers stop it, a wrong one shows the answer; snooze adds a card; the
   list blocks turning off a pending alarm; accessibility audit at default and large type
