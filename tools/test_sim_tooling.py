@@ -158,6 +158,24 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(len(self.calls("simctl delete")), 2, "the stale base and the stale clone were deleted")
         self.assertEqual(len(self.sims()), 2, "the new base and its clone, nothing stale left")
 
+    def test_names_that_match_nothing_fail_and_run_nothing(self):
+        for item in ("LanguagesUITests/test01", "NoSuchUITests", "NoSuchUITests/testOne"):
+            r = self.run_script("sim", item)
+            self.assertNotEqual(r.returncode, 0, item + "\n" + r.stdout)
+            self.assertIn("no such UI test or class", r.stderr)
+            self.assertNotIn("PASSED", r.stdout.replace("FAILED", ""))
+        self.assertEqual(self.calls("test-without-building"), [], "nothing was built or run")
+        # a name that exists still runs, beside one that does not it fails
+        self.assertEqual(self.run_script("sim", "LanguagesUITests/testOne").returncode, 0)
+        self.assertNotEqual(self.run_script("sim", "LanguagesUITests/testOne LanguagesUITests/test01").returncode, 0)
+
+    def test_a_pass_exits_0_and_prints_no_watchdog_noise(self):
+        r = self.run_script("sim", "LanguagesUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("ALL PASSED", r.stdout)
+        self.assertNotIn("Terminated", r.stderr)
+        self.assertNotIn("stopping", r.stderr)
+
     def test_held_leases_are_not_taken(self):
         for n in (1, 2):
             h = subprocess.Popen(["sleep", "120"])

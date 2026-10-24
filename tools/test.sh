@@ -50,8 +50,16 @@ release_all() {
   done
   return 0
 }
-# The watchdog's `sleep` is its child: stop it too, or it outlives the script holding the caller's output open.
-trap 'pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null; release_all' EXIT
+# The watchdog's `sleep` is its child. Stop the subshell first, then its sleep (killing the sleep first lets the subshell
+# go on to "passed 30 minutes" and kill this script), and keep the script's own exit status: a failing command in this
+# trap (set -e) would replace it, which once turned ALL PASSED into exit 1.
+stop_watchdog() {
+  sw_sleep=$(pgrep -P "$WATCHDOG" 2>/dev/null || true)
+  kill "$WATCHDOG" 2>/dev/null || true
+  [ -z "$sw_sleep" ] || kill $sw_sleep 2>/dev/null || true
+  wait "$WATCHDOG" 2>/dev/null || true
+}
+trap 'ex_rc=$?; set +e; stop_watchdog; release_all; exit $ex_rc' EXIT
 
 # Taking a lease reads and rewrites the owner's pid, so two workers (or runs) must not do it at once: a short mutex.
 # (These functions run in several workers' shells and in the caller's loops: each keeps to its own variable names.)
@@ -357,6 +365,16 @@ expand_tests() {
     esac
   done
 }
+# the items of $1 that name no test: a class with no test in UITests, or Class/test that Class does not have
+unknown_tests() {
+  for ut in $1; do
+    ut_class=${ut%%/*}
+    case "$ut" in
+      */*) expand_tests "$ut_class" | grep -qxF "$ut" || echo "$ut" ;;
+      *) [ -n "$(expand_tests "$ut")" ] || echo "$ut" ;;
+    esac
+  done
+}
 is_cached() { [ -z "${TEST_FORCE:-}" ] && [ -e "$CACHE_DIR/$(echo "$1" | tr / .)" ]; }
 # the tests of $1 that have no record
 pending_tests() { for t in $(expand_tests "$1"); do is_cached "$t" || echo "$t"; done; }
@@ -405,6 +423,8 @@ group() {
   progress
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
+  # A run that passed no test case passed nothing, whatever the suite line says.
+  grep -qE "Test Case .* passed" "$log" || { ok=0; echo "[$tag] no test ran"; }
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
   if [ -n "$scan" ]; then
@@ -513,6 +533,9 @@ ui() {
     *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
   [ -n "$ONLY" ] && requested="$ONLY"
+  # A name that matches nothing would run nothing and pass (#58).
+  unknown=$(unknown_tests "$ONLY")
+  [ -z "$unknown" ] || { echo "no such UI test or class in UITests/: $(echo $unknown); nothing run" >&2; status=1; return; }
   mkdir -p "$CACHE_ROOT"
   find "$CACHE_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null || true
   CACHE_DIR="$CACHE_ROOT/$(build_hash)"

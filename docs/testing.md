@@ -165,7 +165,6 @@ What fails on main today, so a worker or reviewer notes it instead of diagnosing
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
 - `CaptureBehaviourFlowsUITests/test15` on a freshly erased simulator (#35).
 - `DeliveryFlowsUITests/test03`: the offline report arrives with only its 'report' image (#36).
-- The behaviour group running past its 600 s limit (#37).
 
 ## Timing budgets
 
