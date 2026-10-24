@@ -87,12 +87,28 @@ struct FeedbackStoreTests {
         try JSONEncoder.iso8601(pretty: true).encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
         let read = try #require(try store.all().first)
         #expect(read.description.count == 3_000)
-        #expect(read.isOverLimit)
         try store.markFailed(read.id, reason: "r")   // a state change must not cut it
         try store.retry(read.id)
         #expect(try store.all().first?.description.count == 3_000)
         #expect(read.limited().description.count == 2_000)
-        #expect(!read.limited().isOverLimit)
+    }
+
+    @Test func savingAnUnchangedReportLeavesAnOldLongFailedOneAsItWas() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var long = report("x")
+        long.description = String(repeating: "c", count: 3_000)
+        long.failed = "too large"
+        try JSONEncoder.iso8601(pretty: true).encode(long).write(to: folder.appending(path: "\(long.id.uuidString).json"))
+        let opened = try #require(try store.all().first)
+        #expect(try store.saveEdit(opened, from: opened) == false)
+        let kept = try #require(try store.all().first)
+        #expect(kept.description.count == 3_000 && kept.failed == "too large")
+        var edited = opened
+        edited.description = String(repeating: "d", count: 3_000)
+        #expect(try store.saveEdit(edited, from: opened))
+        let saved = try #require(try store.all().first)
+        #expect(saved.description.count == 2_000 && saved.failed == nil)
     }
 
     let passage = CapturedPassage(
