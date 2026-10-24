@@ -195,7 +195,7 @@ struct ShareIntakeTests {
 
     // MARK: A stuck item
 
-    @Test func anItemThatNeverAnswersIsUnsupportedAndTheRestLoad() async throws {
+    @Test func anItemThatNeverAnswersIsDeclinedAsTooSlowAndTheRestLoad() async throws {
         let image = try png()
         let payloads = await ShareIntake.load(count: 3, timeouts: .init(picture: .milliseconds(100))) { index, _ in
             if index == 1 { await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in } }   // never resumes
