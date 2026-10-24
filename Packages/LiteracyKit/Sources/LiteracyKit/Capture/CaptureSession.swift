@@ -206,19 +206,13 @@ public final class CaptureSession {
     /// has finished. Never delays `run`: a pass of its own that `sentenceTranslation()` awaits.
     private func startSentenceTranslation() {
         let (pipeline, store, telemetry) = (pipeline, store, telemetry)
-        let deadline = sentenceDeadline
-        sentencePass = Task {
-            // Not a child of `run`: closing the capture cancels `run` but not this pass, which the deadline bounds.
-            let watchdog = Task { [weak self] in
-                try? await Task.sleep(for: deadline)
-                self?.sentencePass?.cancel()
-            }
-            defer { watchdog.cancel() }
+        let (deadline, collecting) = (sentenceDeadline, collecting)
+        // The pass holds the session only to read what it translates, then lets go: it never keeps the
+        // screenshot alive after the capture is closed (Story 11). Not a child of `run`: closing the capture
+        // cancels `run` but not this pass, which the deadline bounds.
+        let pass = Task { [weak self] in
             await collecting?.value
-            guard summary != nil, case .ready(let passages, _) = state else { return }
-            let wanted = passages.filter(\.isKept)
-                .flatMap { passage in (sentences[passage.id] ?? []).count > 1 ? sentences[passage.id] ?? [] : [] }
-                .map { Passage(id: $0.id, text: $0.text, boundingBox: .zero) }
+            let wanted = self?.sentencesToTranslate() ?? []
             guard !wanted.isEmpty else { return }
             // Saved in batches off the main actor: one fetch and one save per batch, not per sentence.
             var batch: [UUID: String] = [:]
@@ -233,6 +227,20 @@ public final class CaptureSession {
             }
             await save()
         }
+        let watchdog = Task {
+            try? await Task.sleep(for: deadline)
+            pass.cancel()
+        }
+        Task { await pass.value; watchdog.cancel() }
+        sentencePass = pass
+    }
+
+    /// The sentences of each kept multi-sentence passage, once collection has finished and the summary is shown.
+    private func sentencesToTranslate() -> [Passage] {
+        guard summary != nil, case .ready(let passages, _) = state else { return [] }
+        return passages.filter(\.isKept)
+            .flatMap { passage in (sentences[passage.id] ?? []).count > 1 ? sentences[passage.id] ?? [] : [] }
+            .map { Passage(id: $0.id, text: $0.text, boundingBox: .zero) }
     }
 
     /// Waits until the sentence translations have been saved (or returns at once if none were needed).
