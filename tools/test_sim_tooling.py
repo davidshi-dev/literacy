@@ -1,0 +1,175 @@
+"""tools/test.sh's simulator logic against a stub xcrun and xcodebuild: no simulator, a few seconds a scenario.
+
+The script runs from a copy in a temp directory, with its lease, state and cache directories moved there
+(SIM_LOCKS, SIM_STATE, TEST_CACHE), so nothing here touches a real simulator or another run's leases.
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+FAKE_XCRUN = r'''#!/bin/sh
+# stub: simulators are directories $FAKE/sims/ID holding "name" and "state"
+echo "xcrun $*" >> "$FAKE/calls.log"
+[ "$1" = simctl ] || exit 0
+shift; cmd=$1; shift
+case "$cmd" in
+  list)
+    if [ "$1" = runtimes ]; then echo "iOS 27.0 (27.0 - 27A1) - com.apple.CoreSimulator.SimRuntime.iOS-27-0"; exit 0; fi
+    echo "== Devices =="; echo "-- iOS 27.0 --"
+    for d in "$FAKE"/sims/*; do [ -d "$d" ] && echo "    $(cat "$d/name") ($(basename "$d")) ($(cat "$d/state"))"; done; exit 0 ;;
+  create) id=$(uuidgen); mkdir -p "$FAKE/sims/$id"; echo "$1" > "$FAKE/sims/$id/name"; echo Shutdown > "$FAKE/sims/$id/state"; echo "$id"; exit 0 ;;
+  clone) id=$(uuidgen); mkdir -p "$FAKE/sims/$id"; echo "$2" > "$FAKE/sims/$id/name"; echo Shutdown > "$FAKE/sims/$id/state"; echo "$id"; exit 0 ;;
+  delete) rm -rf "$FAKE/sims/$1"; exit 0 ;;
+  boot) echo Booted > "$FAKE/sims/$1/state"; exit 0 ;;
+  shutdown) [ -d "$FAKE/sims/$1" ] && echo Shutdown > "$FAKE/sims/$1/state"; exit 0 ;;
+  get_app_container) exit 1 ;;
+esac
+exit 0
+'''
+
+FAKE_XCODEBUILD = r'''#!/bin/sh
+echo "xcodebuild $*" >> "$FAKE/calls.log"
+[ "$1" = test-without-building ] || exit 0
+id=""; classes=""
+for a in "$@"; do
+  case "$a" in
+    platform=*) id=${a##*id=} ;;
+    -only-testing:LiteracyUITests/*) c=${a#-only-testing:LiteracyUITests/}; classes="$classes ${c%%/*}" ;;
+  esac
+done
+name=$(cat "$FAKE/sims/$id/name")
+lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' ' '_')" ] || lease=MISSING ;; esac
+[ "$(cat "$FAKE/sims/$id/state")" = Booted ] || echo Booted > "$FAKE/sims/$id/state"
+for c in $classes; do
+  echo "start $c $name lease=$lease" >> "$FAKE/runs.log"
+  sleep 1
+  echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."
+  echo "end $c" >> "$FAKE/runs.log"
+done
+echo "Test Suite 'Selected tests' passed at now."
+echo "** TEST EXECUTE SUCCEEDED **"
+sleep 60   # xcodebuild stays up after the tests; the script must stop it
+'''
+
+CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
+           "CaptureScaleFlowsUITests"]
+
+
+class SimTooling(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="simtool-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.repo = self.tmp / "repo"
+        self.fake = self.tmp / "fake"
+        (self.fake / "sims").mkdir(parents=True)
+        (self.fake / "bin").mkdir()
+        for d in ("tools", "UITests", "App", "Keyboard", "Share", "Packages", "Config"):
+            (self.repo / d).mkdir(parents=True)
+        for f in ("test.sh", "bounded.sh"):
+            shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)
+        (self.repo / "project.yml").write_text("name: x\n")
+        (self.repo / "App" / "Info.plist").write_text("one\n")
+        (self.repo / "UITests" / "SimSetupUITests.swift").write_text(
+            "final class SimSetupUITests: XCTestCase {\n func testAddKeyboardWithFullAccess() {}\n}\n")
+        for c in CLASSES:
+            (self.repo / "UITests" / f"{c}.swift").write_text(f"final class {c}: XCTestCase {{\n func testOne() {{}}\n}}\n")
+        for name, body in (("xcrun", FAKE_XCRUN), ("xcodebuild", FAKE_XCODEBUILD), ("xcodegen", "#!/bin/sh\nexit 0\n")):
+            p = self.fake / "bin" / name
+            p.write_text(body)
+            p.chmod(0o755)
+        self.locks = self.tmp / "locks"
+        self.state = self.tmp / "state"
+        self.state.mkdir()
+        # last full run's seconds order the queue, longest first
+        for c, s in zip(CLASSES, (10, 400, 300, 200, 900)):
+            (self.state / f"seconds-{c}").write_text(f"{s}\n")
+
+    def add_sim(self, name, state="Shutdown"):
+        d = self.fake / "sims" / subprocess.run(["uuidgen"], capture_output=True, text=True).stdout.strip()
+        d.mkdir()
+        (d / "name").write_text(name)
+        (d / "state").write_text(state)
+
+    def sims(self):
+        return sorted((d / "name").read_text().strip() for d in (self.fake / "sims").iterdir())
+
+    def run_script(self, *args, extra_env=None):
+        env = dict(os.environ, PATH=f"{self.fake}/bin:{os.environ['PATH']}", FAKE=str(self.fake), LOCKS=str(self.locks),
+                   SIM_LOCKS=str(self.locks), SIM_STATE=str(self.state), TEST_CACHE=str(self.tmp / "cache"))
+        env.update(extra_env or {})
+        r = subprocess.run(["sh", "tools/test.sh", *args], cwd=self.repo, env=env, capture_output=True, text=True, timeout=240)
+        return r
+
+    def runs(self):
+        p = self.fake / "runs.log"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def calls(self, word):
+        p = self.fake / "calls.log"
+        return [l for l in p.read_text().splitlines() if word in l] if p.exists() else []
+
+    def test_fresh_run_queue_clone_prune_shutdown(self):
+        self.add_sim("literacy sim")        # the old plain-named keyboard simulator
+        self.add_sim("literacy sim 5")
+        self.add_sim("literacy sim 6")      # held by a live run: kept
+        self.add_sim("iPhone 17 other")     # not ours: kept
+        held = subprocess.Popen(["sleep", "120"])
+        self.addCleanup(lambda: (held.kill(), held.wait()))
+        (self.locks / "lease-literacy_sim_6").mkdir(parents=True)
+        (self.locks / "lease-literacy_sim_6" / "pid").write_text(str(held.pid))
+        r = self.run_script("sim")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.sims(), sorted(["iPhone 17 other", "literacy sim 1", "literacy sim 2", "literacy sim 3",
+                                              "literacy sim 6", "literacy sim base"]))
+        self.assertEqual(len(self.calls("simctl create")), 1, "one base, made once")
+        self.assertEqual(len(self.calls("simctl clone")), 3, "three pool simulators cloned from it")
+        order = [l.split()[1] for l in self.runs() if l.startswith("start") and "SimSetup" not in l]
+        self.assertEqual(order[:3], ["CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests"])
+        self.assertEqual(order[-1], "CaptureScaleFlowsUITests")
+        runs = self.runs()
+        scale = runs.index(next(l for l in runs if l.startswith("start CaptureScale")))
+        self.assertEqual(sum(1 for l in runs[:scale] if l.startswith("end")), 1 + 4, "the scale group starts after every other run ended (setup + 4)")
+        self.assertFalse([l for l in runs if "lease=MISSING" in l], "every run was on a leased simulator")
+        for d in (self.fake / "sims").iterdir():
+            n = (d / "name").read_text().strip()
+            if n.startswith("literacy sim") and n != "literacy sim 6":
+                self.assertEqual((d / "state").read_text().strip(), "Shutdown", f"{n} is shut down")
+        self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_6"], "our leases are released")
+        self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), 55, "xcodebuild was stopped after TEST EXECUTE, not waited for")
+
+    def test_cache_skips_and_drift_reclones(self):
+        self.assertEqual(self.run_script("sim", "LanguagesUITests").returncode, 0)
+        before = len(self.calls("test-without-building"))
+        r = self.run_script("sim", "LanguagesUITests")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(len(self.calls("test-without-building")), before, "everything passed already: nothing runs")
+        self.assertEqual(len(self.calls("simctl clone")), 1, "and nothing is cloned again")
+        # a plist changed: the base is made again and the pool simulator that is leased is deleted and cloned again
+        (self.repo / "App" / "Info.plist").write_text("two\n")
+        r = self.run_script("sim", "LanguagesUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(self.calls("simctl create")), 2)
+        self.assertEqual(len(self.calls("simctl clone")), 2)
+        self.assertEqual(len(self.calls("simctl delete")), 2, "the stale base and the stale clone were deleted")
+        self.assertEqual(len(self.sims()), 2, "the new base and its clone, nothing stale left")
+
+    def test_held_leases_are_not_taken(self):
+        for n in (1, 2):
+            h = subprocess.Popen(["sleep", "120"])
+            self.addCleanup(lambda h=h: (h.kill(), h.wait()))
+            (self.locks / f"lease-literacy_sim_{n}").mkdir(parents=True)
+            (self.locks / f"lease-literacy_sim_{n}" / "pid").write_text(str(h.pid))
+        r = self.run_script("sim", "LanguagesUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        used = {l.split(" ", 2)[2].rsplit(" lease=", 1)[0] for l in self.runs() if l.startswith("start Languages")}
+        self.assertEqual(used, {"literacy sim 3"})
+        self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_1", "lease-literacy_sim_2"])
+
+
+if __name__ == "__main__":
+    unittest.main()

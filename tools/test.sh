@@ -8,15 +8,17 @@
 #   sim       the capture, viewing, list, speech and language flows on the simulator, then the stored-image scan
 #             (viewing: app, group and share extension containers) and the telemetry scan
 #   server    the Worker's tests (vitest in Miniflare), no simulator and no network
-#   all       unit, then every simulator group at once, then server (the default)
+#   all       unit, server and every simulator class (unit and server beside the classes, once the build is done), the default
 #
-# Everything runs on iOS 27. The keyboard classes run on "iPhone 17 iOS27" and every other group on the first free
-# of "iPhone 17 iOS27 2" … "iPhone 17 iOS27 $SIM_POOL" (SIM_NAME changes the base name); each is created on first
-# use on the iOS 27 runtime. The keyboard simulator's setup (uninstall, install,
-# enable the keyboard, restart: the order that makes iOS offer it) is redone only when the built app changed.
-# Several worktrees can run this at once: a simulator is leased for the length of a group, so two runs never
-# share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside). At most SIM_MAX
-# (default 3) are leased at once across all runs; a group beyond that waits for a free lease.
+# Everything runs on iOS 27, on three pool simulators "literacy sim 1" … "literacy sim 3" (SIM_NAME changes the base name).
+# They are clones of one base simulator, "literacy sim base", which is prepared once per fingerprint (the app's and the
+# keyboard's plists and entitlements, the iOS runtime, the setup steps below): the keyboard is added and given Full Access
+# by driving the real Settings app (UITests/SimSetupUITests). A pool simulator whose stamp differs from the fingerprint is
+# deleted and cloned again; none is ever prepared in place. Several worktrees can run this at once: a pool simulator is
+# leased while a run uses it (machine-wide, /tmp/literacy-sim-locks), so there are never more than three in use, and a
+# run waits for a free one. A simulator is shut down when its lease is released.
+# The UI classes are a queue, longest first, taken by one worker per leased simulator; the scale group runs alone after
+# them. Unit and server tests run beside the UI classes, once the build is done (the latency-budget pass alone, after them).
 # A UI test that passed is not run again on the same code: see "Passed-test cache" below (TEST_FORCE=1 runs everything).
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
@@ -24,7 +26,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 WHAT="${1:-all}"
 ONLY="${2:-}"
-NAME="${SIM_NAME:-iPhone 17 iOS27}"
+NAME="${SIM_NAME:-literacy sim}"
 BUNDLE=com.davidshi.literacy
 status=0
 START=$(date +%s)
@@ -33,53 +35,66 @@ elapsed() { echo $(( $(date +%s) - START )); }
 # Nothing here waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
 ( sleep 1750; echo "tools/test.sh passed 30 minutes; stopping" >&2; pkill -TERM -P $$ 2>/dev/null; kill -TERM $$ 2>/dev/null ) &
 WATCHDOG=$!
-LOCKS=/tmp/literacy-sim-locks   # shared by every worktree: one directory per leased simulator, holding the owner's pid
-POOL="${SIM_POOL:-7}"
-MAX="${SIM_MAX:-3}"
-mkdir -p "$LOCKS"
-release_all() { for d in "$LOCKS"/lease-*; do [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && rm -rf "$d"; done; return 0; }
+LOCKS=${SIM_LOCKS:-/tmp/literacy-sim-locks}   # shared by every worktree: one directory per leased simulator, holding the owner's pid
+SIMSTATE=${SIM_STATE:-/tmp/literacy-sim-state}   # the fingerprint each simulator was made for; how long each class took
+POOL=3
+mkdir -p "$LOCKS" "$SIMSTATE"
+# A lease is released by shutting its simulator down first, so a booted simulator is never left behind or taken over booted.
+release() {
+  xcrun simctl shutdown "$(simulator_id "$1")" 2>/dev/null || true
+  rm -rf "$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
+}
+release_all() {
+  for d in "$LOCKS"/lease-*; do
+    [ "$(cat "$d/pid" 2>/dev/null)" = "$$" ] && release "$(basename "$d" | sed -e 's/^lease-//' -e 's/_/ /g')"
+  done
+  return 0
+}
 # The watchdog's `sleep` is its child: stop it too, or it outlives the script holding the caller's output open.
 trap 'pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null; release_all' EXIT
 
-# try_lease "SIMULATOR NAME": takes it unless another live run holds it or SIM_MAX leases (all worktrees, default 3:
-# every simulator costs about a gigabyte) are already held; a dead owner's lease is taken over.
-try_lease() {
-  dir="$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
-  for d in "$LOCKS"/lease-*; do
-    [ -d "$d" ] || continue
-    o=$(cat "$d/pid" 2>/dev/null || true)
-    [ -n "$o" ] && ! kill -0 "$o" 2>/dev/null && rm -rf "$d"
+# Taking a lease reads and rewrites the owner's pid, so two workers (or runs) must not do it at once: a short mutex.
+# (These functions run in several workers' shells and in the caller's loops: each keeps to its own variable names.)
+lease_mutex() {
+  lm=0
+  while [ "$lm" -lt 100 ]; do
+    lm_owner=$(cat "$LOCKS/mutex/pid" 2>/dev/null || true)
+    [ -n "$lm_owner" ] && ! kill -0 "$lm_owner" 2>/dev/null && rm -rf "$LOCKS/mutex"
+    if mkdir "$LOCKS/mutex" 2>/dev/null; then echo $$ > "$LOCKS/mutex/pid"; return 0; fi
+    sleep 0.1; lm=$((lm + 1))
   done
-  if mkdir "$dir" 2>/dev/null; then
-    echo $$ > "$dir/pid"
-    if [ "$(ls -d "$LOCKS"/lease-* 2>/dev/null | wc -l | tr -d ' ')" -gt "$MAX" ]; then
-      rm -rf "$dir"; sleep $(( $$ % 3 ))   # over the cap: back off, with a pid-based delay so two runs don't retry in step
-      return 1
-    fi
-    return 0
-  fi
   return 1
 }
 
-# lease_wait [NAME]: that simulator, or (no argument) the first free numbered one. Waits at most 20 minutes.
+# try_lease "SIMULATOR NAME": takes it unless another live run holds it; a dead owner's lease is taken over.
+try_lease() {
+  lease_mutex || return 1
+  tl_dir="$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
+  tl_owner=$(cat "$tl_dir/pid" 2>/dev/null || true)
+  [ -n "$tl_owner" ] && ! kill -0 "$tl_owner" 2>/dev/null && rm -rf "$tl_dir"
+  tl_rc=1
+  if mkdir "$tl_dir" 2>/dev/null; then echo $$ > "$tl_dir/pid"; tl_rc=0; fi
+  rm -rf "$LOCKS/mutex"
+  return $tl_rc
+}
+
+# lease_wait: the first free pool simulator. Waits at most 20 minutes.
 lease_wait() {
-  t=$(date +%s)
+  lw_t=$(date +%s)
   while :; do
-    if [ -n "${1:-}" ]; then
-      try_lease "$1" && { echo "$1"; return 0; }
-    else
-      n=2
-      while [ "$n" -le "$POOL" ]; do try_lease "$NAME $n" && { echo "$NAME $n"; return 0; }; n=$((n + 1)); done
-    fi
-    [ $(( $(date +%s) - t )) -ge 1200 ] && { echo "no free simulator after 20 minutes (see $LOCKS)" >&2; return 1; }
+    lw_n=1
+    while [ "$lw_n" -le "$POOL" ]; do
+      try_lease "$NAME $lw_n" && { echo "$NAME $lw_n"; return 0; }
+      lw_n=$((lw_n + 1))
+    done
+    [ $(( $(date +%s) - lw_t )) -ge 1200 ] && { echo "no free simulator after 20 minutes (see $LOCKS)" >&2; return 1; }
     sleep 2
   done
 }
 
-release() { rm -rf "$LOCKS/lease-$(echo "$1" | tr ' ' '_')"; }
-
 . tools/bounded.sh
 
+# server and unit_main print nothing but their headline and return 0 or 1, so they can run beside the simulator groups.
 server() {
   echo "== server"
   if (cd server && bounded 300 npm ci --no-audit --no-fund > ../build/server-tests.log 2>&1 && bounded 300 npm test >> ../build/server-tests.log 2>&1); then
@@ -87,71 +102,173 @@ server() {
     echo "server PASSED ($(elapsed) s)"
   else
     tail -15 build/server-tests.log
-    echo "server FAILED (full log: build/server-tests.log)"; status=1
+    echo "server FAILED (full log: build/server-tests.log)"; return 1
   fi
 }
 
-# Tests named `latency…` assert a wall-clock budget, so they run alone in a second pass: under the parallel run
-# the same check takes several times longer and fails for load, not for a slowdown (docs/testing.md).
-unit() {
+# Tests named `latency…` assert a wall-clock budget, so they run alone in a second pass (unit_latency, after everything
+# else): under the parallel run the same check takes several times longer and fails for load, not for a slowdown
+# (docs/testing.md).
+unit_main() {
   echo "== unit"
-  ok=1
-  (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=0
-  (cd Packages/LiteracyKit && bounded 300 swift test --no-parallel --filter '/latency' > ../../build/unit-latency-tests.log 2>&1) || ok=0
+  ok=0
+  (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
   # The Tatoeba corpus is downloaded once into tools/.cache (rime_corpus.py, with its own time limit). Offline, the tests
   # that need it are skipped with the reason below; they are never counted as passed.
   bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || echo "corpus not available, its tests are skipped: $(cat build/corpus.log)"
-  (cd tools && bounded 60 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=0
+  (cd tools && bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   grep -E "skipped '" build/tools-tests.log | sed 's/^/SKIPPED: /' || true
+  return $ok
+}
+
+# unit_latency MAIN_RC: the serialized pass, then the unit verdict (MAIN_RC is unit_main's).
+unit_latency() {
+  ok=$1
+  (cd Packages/LiteracyKit && bounded 300 swift test --no-parallel --filter '/latency' > ../../build/unit-latency-tests.log 2>&1) || ok=1
   # A filter that matches nothing passes silently, so the serialized pass must have run something.
-  grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=0
-  if [ "$ok" = 1 ]; then
+  grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=1
+  if [ "$ok" = 0 ]; then
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "Test run with" | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
     echo "unit PASSED ($(elapsed) s)"
   else
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "error:|failed|Fatal" | grep -v "CoreData:" | tail -15
-    echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; status=1
+    echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; return 1
   fi
 }
 
-# The simulator called $1, created on first use.
+# The id of the simulator called $1 ("" when there is none).
 simulator_id() {
-  id=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-  if [ -z "$id" ]; then
-    runtime=$(xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*)$/\1/')
-    id=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
-    echo "created simulator $1 ($id)" >&2
-  fi
-  echo "$id"
+  xcrun simctl list devices available | grep -F "$1 (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/'
 }
 
-# Enables the keyboard in simulator $1, which needs the app installed before a restart. English only: with a
-# Chinese language set iOS adds Apple's own zh-Hans keyboard and ours is not offered. Skipped when the built
-# app is the one the simulator was prepared with.
-prepare() {
-  app=build/Build/Products/Debug-iphonesimulator/Literacy.app
-  stamp="$LOCKS/stamp-$1"
-  now=$(find "$app" -type f -exec md5 -q {} + | sort | md5 -q)
-  booted=$(xcrun simctl list devices | grep -F "$1" | grep -c Booted || true)
-  if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$now" ] && [ "$booted" -gt 0 ]; then
-    return
-  fi
-  xcrun simctl boot "$1" 2>/dev/null || true
+# What a base simulator is made from: the plists and entitlements it installs, the iOS runtime, the Settings drive and
+# the setup steps. A pool simulator cloned from another fingerprint is stale.
+fingerprint() {
+  {
+    xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1
+    find App Keyboard Share -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
+    shasum UITests/SimSetupUITests.swift
+    sed -n '/^# BASE-SETUP-BEGIN/,/^# BASE-SETUP-END/p' tools/test.sh
+  } | shasum | cut -d' ' -f1
+}
+
+# run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
+# it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints "** TEST EXECUTE"
+# (it can stay up for many seconds after the tests, doing nothing), or at DEADLINE seconds, when it is killed (timed_out=1).
+run_tests() {
+  rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
+  timed_out=0; : > "$rt_log"
+  xcodebuild test-without-building "$@" > "$rt_log" 2>&1 &
+  rt_pid=$!; rt_t0=$(date +%s); rt_done=0
+  while kill -0 "$rt_pid" 2>/dev/null; do
+    sleep 1
+    [ -n "$rt_tick" ] && "$rt_tick"
+    rt_now=$(date +%s)
+    if grep -q '^\*\* TEST EXECUTE' "$rt_log"; then
+      [ "$rt_done" -eq 0 ] && rt_done=$rt_now
+      if [ $((rt_now - rt_done)) -ge 2 ]; then
+        pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
+      fi
+    fi
+    if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then
+      timed_out=1
+      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; sleep 3; kill -KILL "$rt_pid" 2>/dev/null || true
+      break
+    fi
+  done
+  wait "$rt_pid" 2>/dev/null || true
+}
+
+# Base simulator. Made once per fingerprint under the preparation lock; every pool simulator is a clone of it.
+PREP="$SIMSTATE/prep.lock"
+prep_lock() {
+  pl_t=$(date +%s)
+  while :; do
+    pl_owner=$(cat "$PREP/pid" 2>/dev/null || true)
+    [ -n "$pl_owner" ] && ! kill -0 "$pl_owner" 2>/dev/null && rm -rf "$PREP"
+    if mkdir "$PREP" 2>/dev/null; then echo $$ > "$PREP/pid"; return 0; fi
+    [ $(( $(date +%s) - pl_t )) -ge 900 ] && { echo "the base simulator is still being prepared by another run after 15 minutes" >&2; return 1; }
+    sleep 2
+  done
+}
+prep_unlock() { rm -rf "$PREP"; }
+
+# make_base ID: ID is a new, shut-down simulator. English only: with a Chinese language set iOS adds Apple's own zh-Hans
+# keyboard and ours is not offered. iOS 27 offers a keyboard extension to the host only with AppleKeyboardsExpanded set.
+# The keyboard and its Full Access go in through the real Settings app: the app has to be installed first, and Settings
+# keeps them in state no simctl command writes.
+# BASE-SETUP-BEGIN
+make_base() {
+  xcrun simctl boot "$1"
   xcrun simctl bootstatus "$1" -b >/dev/null
-  xcrun simctl uninstall "$1" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl install "$1" "$app"
-  xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleKeyboards -array \
-    "en_US@sw=QWERTY;hw=Automatic" "emoji@sw=Emoji" "com.davidshi.literacy.keyboard"
-  # iOS 27 offers the extension to the host only with this set.
+  xcrun simctl install "$1" build/Build/Products/Debug-iphonesimulator/Literacy.app
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleKeyboardsExpanded -bool true
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLanguages -array en-US
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLocale -string en_US
   xcrun simctl shutdown "$1"
   xcrun simctl boot "$1"
   xcrun simctl bootstatus "$1" -b >/dev/null
-  pkill -f 'Literacy[K]eyboard' 2>/dev/null || true   # the old keyboard process otherwise keeps running stale code
-  sleep 1
-  echo "$now" > "$stamp"
+  rm -rf build/sim-setup.xcresult
+  run_tests build/sim-setup.log 240 "" -scheme Literacy -destination "platform=iOS Simulator,id=$1" -derivedDataPath build \
+    -only-testing:LiteracyUITests/SimSetupUITests -resultBundlePath build/sim-setup.xcresult \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 200
+  xcrun simctl shutdown "$1"
+  grep -qE "Test Suite 'Selected tests' passed" build/sim-setup.log && ! grep -qE "Test Case .* failed" build/sim-setup.log
+}
+# BASE-SETUP-END
+
+# ensure_base: the base simulator for fingerprint $FP, made if it is missing or was made for another one. Needs the lock.
+ensure_base() {
+  eb_name="$NAME base"
+  eb_id=$(simulator_id "$eb_name")
+  if [ -n "$eb_id" ] && [ "$(cat "$SIMSTATE/base.stamp" 2>/dev/null)" = "$FP" ]; then return 0; fi
+  echo "preparing the base simulator \"$eb_name\" (once per fingerprint)" >&2
+  rm -f "$SIMSTATE/base.stamp"
+  if [ -n "$eb_id" ]; then xcrun simctl shutdown "$eb_id" 2>/dev/null || true; xcrun simctl delete "$eb_id"; fi
+  eb_runtime=$(xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*)$/\1/')
+  eb_id=$(xcrun simctl create "$eb_name" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$eb_runtime")
+  if make_base "$eb_id"; then
+    echo "$FP" > "$SIMSTATE/base.stamp"
+  else
+    echo "the base simulator's setup failed (log: build/sim-setup.log)" >&2
+    xcrun simctl delete "$eb_id" 2>/dev/null || true
+    return 1
+  fi
+}
+
+# prune_extras: deletes every simulator called "$NAME" or "$NAME N" beyond the pool of POOL (older runs made seven, and a
+# plain-named one for the keyboard), unless a live run holds its lease. Needs the preparation lock.
+prune_extras() {
+  xcrun simctl list devices available | sed -nE 's/^ +(.*) \(([0-9A-F-]{36})\) \(.*$/\2|\1/p' | while IFS='|' read -r pe_id pe_name; do
+    pe_n=${pe_name#"$NAME"}
+    [ "$pe_n" = "$pe_name" ] && continue
+    case "$pe_n" in ""|" "[0-9]*) ;; *) continue ;; esac
+    case "$pe_n" in " "[0-9]*) [ "${pe_n# }" -le "$POOL" ] && [ "${pe_n# }" -ge 1 ] && continue ;; esac
+    pe_dir="$LOCKS/lease-$(echo "$pe_name" | tr ' ' '_')"
+    pe_owner=$(cat "$pe_dir/pid" 2>/dev/null || true)
+    [ -n "$pe_owner" ] && kill -0 "$pe_owner" 2>/dev/null && continue
+    xcrun simctl shutdown "$pe_id" 2>/dev/null || true; xcrun simctl delete "$pe_id"
+  done
+}
+
+# ensure_clone "NAME": the leased pool simulator NAME is a clone of the current base; one made for another fingerprint, or
+# missing, is deleted and cloned again.
+ensure_clone() {
+  ec_stamp="$SIMSTATE/stamp-$(echo "$1" | tr ' ' '_')"
+  prep_lock || return 1
+  ec_rc=0
+  ensure_base || ec_rc=1
+  prune_extras
+  if [ "$ec_rc" = 0 ]; then
+    ec_id=$(simulator_id "$1")
+    if [ -z "$ec_id" ] || [ "$(cat "$ec_stamp" 2>/dev/null)" != "$FP" ]; then
+      if [ -n "$ec_id" ]; then xcrun simctl shutdown "$ec_id" 2>/dev/null || true; xcrun simctl delete "$ec_id"; fi
+      rm -f "$ec_stamp"
+      xcrun simctl clone "$(simulator_id "$NAME base")" "$1" >/dev/null && echo "$FP" > "$ec_stamp" || ec_rc=1
+    fi
+  fi
+  prep_unlock
+  return $ec_rc
 }
 
 # xcodebuild shuts a simulator down after a run; looking inside an install needs it booted.
@@ -175,7 +292,7 @@ wipe_data() {
 # The keyboard ranks what the user chose before first, and keeps that between runs; every run starts without it.
 forget_learned_choices() {
   boot "$1"
-  pkill -f 'Literacy[K]eyboard' 2>/dev/null || true   # the engine is opened once per process
+  pkill -f "Devices/$1/.*Literacy[K]eyboard" 2>/dev/null || true   # the engine is opened once per process; other simulators' keyboards keep running
   for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
     rm -rf "$dir/rime/user"
   done
@@ -225,7 +342,7 @@ scan_container() {
 # Packages, UITests, project.yml, Config except the install key Config/Server.xcconfig, which only some checkouts have; this script), taken from the working tree so uncommitted edits count. Any
 # worktree with the same files shares the record. A later sim/keyboard run skips those tests; a failed test is never
 # recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
-CACHE_ROOT=/tmp/literacy-test-cache
+CACHE_ROOT=${TEST_CACHE:-/tmp/literacy-test-cache}
 build_hash() {
   find App Keyboard Share Packages UITests Config project.yml tools/test.sh -type f \
     ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
@@ -248,68 +365,45 @@ record_passed() {
   grep -E "Test Case .* passed" "$1" | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' passed.*/\1.\2/" | while read -r t; do : > "$CACHE_DIR/$t"; done
 }
 
-# One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...". A SIMULATOR
-# NAME of "pool" takes whichever numbered simulator is free. Writes build/group-TAG.status (0 or 1); every line it
-# prints starts with [TAG].
+# One job: group TAG "SIMULATOR NAME" "Class Class ..." (a Class may be Class/test) on the leased simulator. Writes
+# build/group-TAG.status (0 or 1); every line it prints starts with [TAG].
 group() {
-  tag=$1; want=$2; classes=$3; scan_ok=""
+  tag=$1; simname=$2; classes=$3; scan_ok=""
   names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
   # A group with whole-run scans (stored images, telemetry) records its tests only when it ran in full and the scans
   # passed, so it skips nothing unless the whole group is recorded; any other group records and skips per test.
-  scan=""
-  case " $names " in *" CaptureFlowsUITests "*) scan=container ;; *" ViewingFlowsUITests "*) scan=images ;; esac
+  scan=$(scan_of "$names")
   skips=""
   if [ -z "$scan" ]; then
     for t in $(expand_tests "$classes"); do is_cached "$t" && skips="$skips -skip-testing:LiteracyUITests/$t"; done
   fi
-  if [ -z "$(pending_tests "$classes")" ]; then
-    echo "[$tag] skipped, all passed on this code already: $classes"; echo 0 > "build/group-$tag.status"; return 0
-  fi
-  if [ "$want" = pool ]; then simname=$(lease_wait) || simname=""; else simname=$(lease_wait "$want") || simname=""; fi
-  if [ -z "$simname" ]; then echo "[$tag] FAILED: no simulator"; echo 1 > "build/group-$tag.status"; return 0; fi
   sim=$(simulator_id "$simname")
-  # Only the keyboard needs the setup dance, and it is only reliable on the original simulator, not a clone
-  # or a new one (a keyboard that is listed there often never appears).
-  case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) prepare "$sim"; forget_learned_choices "$sim" ;; esac
+  # The keyboard's learned choices are forgotten so a run starts as the first one did.
+  case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
   case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
   log=build/ui-$tag.log
-  : > "$log"
-  # A run never hangs: XCTest cuts a test off after 90 s, this loop the whole group after the deadline, and
-  # xcodebuild is stopped 15 s after it prints its last line.
-  deadline=600   # a group never runs past 10 minutes; the script as a whole never past 30
+  # A run never hangs: XCTest cuts a test off after 90 s, run_tests the whole job after the deadline (a job never runs past
+  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after it prints "** TEST EXECUTE".
+  deadline=600
   case "$ONLY" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
-  # shellcheck disable=SC2086
-  xcodebuild test-without-building -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
-    $only $skips -resultBundlePath "build/ui-$tag.xcresult" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240 \
-    > "$log" 2>&1 &
-  pid=$!
-  t0=$(date +%s); seen=0; done_at=0; ok=0
-  while kill -0 "$pid" 2>/dev/null; do
-    sleep 1
+  seen=0
+  progress() {
     grep -E "Test Case .*(passed|failed)" "$log" \
       | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' (passed|failed) \((.*) seconds\)\./[$tag]  \3  \1.\2 (\4 s)/" \
       | sed -n "$((seen + 1)),\$p" > "build/.new-$tag"
     seen=$((seen + $(wc -l < "build/.new-$tag"))); cat "build/.new-$tag"
-    now=$(date +%s)
-    if grep -qE "Test Suite '(Selected tests|All tests)' (passed|failed)" "$log"; then
-      [ "$done_at" -eq 0 ] && done_at=$now
-      if [ $((now - done_at)) -ge 15 ]; then
-        echo "[$tag] xcodebuild did not exit after the tests finished; stopping it"
-        pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null; break
-      fi
-    fi
-    if [ $((now - t0)) -ge "$deadline" ]; then
-      echo "[$tag] TIMED OUT after ${deadline}s; stopping xcodebuild" >&2
-      pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null; sleep 3; kill -KILL "$pid" 2>/dev/null
-      break
-    fi
-  done
-  wait "$pid" 2>/dev/null || true
+  }
+  t0=$(date +%s); ok=0
+  # shellcheck disable=SC2086
+  run_tests "$log" "$deadline" progress -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
+    $only $skips -resultBundlePath "build/ui-$tag.xcresult" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240
+  progress
+  [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
@@ -329,9 +423,54 @@ group() {
   if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
   # Record last: a scan or a test that failed leaves nothing, so a re-run runs it all again.
   if [ -z "$scan" ] || [ -n "${scan_ok:-}" ]; then record_passed "$log"; fi
+  # How long a whole class took orders the next run's queue (longest first).
+  if [ "$rc" -eq 0 ] && [ -z "$skips" ]; then
+    case "$classes" in */*|*" "*) ;; *) echo $(( $(date +%s) - t0 )) > "$SIMSTATE/seconds-$classes" ;; esac
+  fi
   echo "$rc" > "build/group-$tag.status"
-  release "$simname"
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
+}
+
+# The whole-run scan a class set has: container (stored images and telemetry), images (stored images), or none.
+scan_of() {
+  case " $1 " in *" CaptureFlowsUITests "*) echo container ;; *" ViewingFlowsUITests "*) echo images ;; esac
+}
+
+# build/jobs.txt holds one job per line, "TAG|classes", longest first. worker W leases a simulator, clones it if need be,
+# then takes the next unclaimed job (a directory made in build/jobs is the claim) until none is left.
+worker() {
+  w_sim=$(lease_wait) || { echo "[worker $1] FAILED: no simulator"; return 0; }
+  if ensure_clone "$w_sim"; then
+    w_n=1
+    while [ "$w_n" -le "$JOBCOUNT" ]; do
+      if mkdir "build/jobs/$w_n" 2>/dev/null; then
+        w_line=$(sed -n "${w_n}p" build/jobs.txt)
+        w_tag=${w_line%%|*}
+        group "$w_tag" "$w_sim" "${w_line#*|}" || true
+        [ -e "build/group-$w_tag.status" ] || { echo "[$w_tag] FAILED: the job stopped before it finished"; echo 1 > "build/group-$w_tag.status"; }
+      fi
+      w_n=$((w_n + 1))
+    done
+  else
+    echo "[worker $1] FAILED: $w_sim could not be made from the base simulator"
+  fi
+  release "$w_sim"
+}
+
+# run_jobs MAX: runs the jobs in build/jobs.txt on up to MAX simulators at once.
+run_jobs() {
+  JOBCOUNT=$(wc -l < build/jobs.txt | tr -d ' ')
+  rm -rf build/jobs; mkdir build/jobs
+  rj_w=1; rj_pids=""
+  while [ "$rj_w" -le "$1" ] && [ "$rj_w" -le "$JOBCOUNT" ]; do
+    worker "$rj_w" & rj_pids="$rj_pids $!"; rj_w=$((rj_w + 1))
+  done
+  [ -n "$rj_pids" ] && wait $rj_pids || true
+}
+
+# How long a class is expected to take: its last full run, else 25 s a test.
+class_weight() {
+  if [ -f "$SIMSTATE/seconds-$1" ]; then cat "$SIMSTATE/seconds-$1"; else echo $(( $(expand_tests "$1" | wc -l) * 25 )); fi
 }
 
 # Stops before any test when a simulator build (the app or an extension) carries the install key or a live server URL.
@@ -353,7 +492,18 @@ check_no_server_identity() {
   done
 }
 
-# Builds once, then runs the groups at the same time, each on its own simulator.
+# `all` runs unit and server beside the simulator work, from the moment the build is done (the build itself would starve
+# their timing-sensitive tests); each leaves its verdict in a file, since a subshell can't set status.
+ALONGSIDE=""
+start_alongside() {
+  [ "$WHAT" = all ] && [ -z "$ALONGSIDE" ] || return 0
+  ALONGSIDE=1
+  rm -f build/unit-main.rc build/server.rc
+  ( rc=0; unit_main || rc=1; echo $rc > build/unit-main.rc ) & UNIT=$!
+  ( rc=0; server || rc=1; echo $rc > build/server.rc ) & SERVER=$!
+}
+
+# Builds once, then runs the classes as a queue on the pool simulators, longest first; the scale group runs alone after them.
 ui() {
   echo "== simulator"
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
@@ -369,41 +519,42 @@ ui() {
   mkdir -p "$CACHE_DIR"
   if [ -z "$(pending_tests "$requested")" ]; then
     echo "every requested test already passed on this code ($CACHE_DIR); nothing built or run. TEST_FORCE=1 runs them again."
+    start_alongside
     echo "simulator PASSED (cached, $(elapsed) s)"; return
   fi
   xcodegen generate >/dev/null
   bounded 600 xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
     -only-testing:LiteracyUITests > build/test-build.log 2>&1 || { grep -E "error:" build/test-build.log | sort -u | head -10; status=1; return; }
+  start_alongside
   check_no_server_identity || { status=1; return; }
+  FP=$(fingerprint)
   rm -f build/group-*.status
   rm -rf /tmp/literacy-keyboard-shots
-  # Groups are waited for by pid: a bare `wait` would also wait for the 30-minute watchdog above.
-  PIDS=""; EXPECT=""
-  start() { EXPECT="$EXPECT $2"; "$@" & PIDS="$PIDS $!"; }
+  # The queue: one job per class (an explicit list, as given, is one job), the classes with nothing left to run reported
+  # at once, the rest longest first. The scale group's timings are read with nothing else running, and it seeds
+  # 10,000 words, so it runs alone after the queue.
+  : > build/jobs.txt; TAGS=""; scale=""
   if [ -n "$ONLY" ]; then
-    case "$ONLY" in Keyboard*) EXPECT=one; group one "$NAME" "$ONLY" ;; *) EXPECT=one; group one pool "$ONLY" ;; esac
+    echo "one|$ONLY" >> build/jobs.txt; TAGS=one
   else
-    # An explicit class/test: one group. Otherwise the groups below, longest first. The shared launch of the
-    # keyboard flows is per simulator, so keyboard classes can't share one.
-    case "$WHAT" in
-      keyboard) EXPECT=keyboard; group keyboard "$NAME" "$KB" ;;
-      sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests"
-                start group practice pool "PracticeFlowsUITests"
-                start group viewing pool "ViewingFlowsUITests"
-                wait $PIDS
-                # Timings are read with nothing else running; the class also seeds 10,000 words.
-                EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
-      *)        start group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests LanguagesUITests"
-                start group capture pool "CaptureFlowsUITests"
-                start group behaviour pool "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests"
-                start group practice pool "PracticeFlowsUITests"
-                start group viewing pool "ViewingFlowsUITests"
-                wait $PIDS
-                EXPECT="$EXPECT scale"; group scale pool "CaptureScaleFlowsUITests" ;;
-    esac
+    for c in $requested; do
+      if [ -z "$(pending_tests "$c")" ]; then
+        echo "[$c] skipped, all passed on this code already"; echo 0 > "build/group-$c.status"
+      elif [ "$c" = CaptureScaleFlowsUITests ]; then
+        scale=$c
+      else
+        echo "$(class_weight "$c") $c|$c" >> build/jobs.txt
+      fi
+      TAGS="$TAGS $c"
+    done
+    sort -rn -o build/jobs.txt build/jobs.txt
+    sed -i '' -e 's/^[0-9]* //' build/jobs.txt
   fi
-  for tag in $EXPECT; do
+  [ -s build/jobs.txt ] && run_jobs "$POOL"
+  if [ -n "$scale" ]; then
+    echo "$scale|$scale" > build/jobs.txt; run_jobs 1
+  fi
+  for tag in $TAGS; do
     [ -e "build/group-$tag.status" ] || { echo "[$tag] never finished"; status=1; }
   done
   ran=0
@@ -417,10 +568,15 @@ ui() {
 }
 
 case "$WHAT" in
-  unit) unit ;;
-  server) server ;;
+  unit) unit_main && rc=0 || rc=1; unit_latency $rc || status=1 ;;
+  server) server || status=1 ;;
   keyboard|sim) ui ;;
-  all) unit; ui; server ;;
+  all)
+    ui
+    start_alongside   # when the build failed
+    wait $UNIT $SERVER || true
+    unit_latency "$(cat build/unit-main.rc 2>/dev/null || echo 1)" || status=1
+    [ "$(cat build/server.rc 2>/dev/null || echo 1)" = 0 ] || status=1 ;;
   *) echo "usage: tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]" >&2; exit 2 ;;
 esac
 echo "$([ $status -eq 0 ] && echo ALL PASSED || echo FAILED) in $(elapsed) s"

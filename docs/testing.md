@@ -8,17 +8,18 @@ Checks that need the phone are advisory (see the end); they never gate a feature
 Simulator builds never carry the install key or the live server URL (`Config/App.xcconfig` blanks them for `iphonesimulator`), and `tools/test.sh` refuses to run any flow if the built app or an extension still does. The flows talk to `UITestServer`.
 
 ```sh
-tools/test.sh            # = all: unit, then the simulator groups at once, then server
-tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~25 s
+tools/test.sh            # = all: unit and server beside the simulator classes
+tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~60 s
 tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
-tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~10 s
+tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~11 s
 tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
 ```
 
-Measured on the owner's Mac (10 cores): unit 10 s, whole simulator run about 3.5 min (the keyboard group and the
-capture group run on two simulators at the same time; each is about 3 min alone). Before this guide it was 4 min for
-the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
+Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 500 s (29 launches,
+about 4 s each). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
+the three simulators, with unit and server beside them. `tools/test_sim_tooling.py` (run by `tools/test.sh unit`) holds the
+queue, lease, clone, drift, pruning, shutdown and cache logic against a stub `xcrun` and `xcodebuild`; no simulator.
 
 A UI test that passed is not run again on the same code. `tools/test.sh sim`/`keyboard` records each passed test under a hash of
 `App/`, `Keyboard/`, `Share/`, `Packages/`, `UITests/`, `project.yml`, `Config/` (not `Server.xcconfig`, which only some checkouts have) and `tools/test.sh` (the working tree, so uncommitted edits
@@ -29,9 +30,27 @@ records its tests only when it ran in full and the scans passed, and skips nothi
 name runs no scans and records nothing, and says so. Other groups record per test.
 `TEST_FORCE=1 tools/test.sh sim ...` ignores the records.
 
-Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 3)
-are held at once, and a group beyond that waits up to 20 minutes for a free one. Several agents can therefore run
+## Simulators
+
+Every simulator run uses three pool simulators, "literacy sim 1" to "literacy sim 3", and nothing else (`SIM_NAME` changes the
+base name). They are clones of one base simulator, "literacy sim base", which `tools/test.sh` prepares once per fingerprint: the
+plists and entitlements of the app, keyboard and share extension, the iOS runtime, the setup steps in `make_base` and
+`UITests/SimSetupUITests`. Preparing it (about 70 s) installs the app, sets English, then adds the keyboard and gives it Full
+Access by driving the real Settings app (General, Keyboard, Keyboards; `SimSetupUITests`, run only by the script). A clone shows
+the keyboard with Full Access on from its first boot, and `xcodebuild` installing a newer build over it keeps both.
+Any other simulator called "literacy sim" or "literacy sim N" with N above three (older runs made seven, and a plain-named one
+for the keyboard) is deleted unless a live lease holds it. A pool simulator is never prepared in place: when its stamp (`/tmp/literacy-sim-state`) differs from the fingerprint, or it is
+missing, it is deleted and cloned again (about 3 s, 1.3 GB each); only the run that holds its lease does that.
+
+A pool simulator is leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`; one directory per simulator
+holding the owner's pid; a dead owner's lease is taken over), so there are never more than three in use. A run waits up to
+20 minutes for a free one, and a simulator is shut down when its lease is released. Several agents can therefore run
 `tools/test.sh` at once without exhausting memory.
+
+The UI classes are a queue: one job per class, longest first (the class's last full run, else 25 s a test), taken by one worker
+per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
+server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done);
+`xcodebuild` is stopped 2 s after it prints `** TEST EXECUTE`.
 
 ## Layers, fastest first
 
@@ -120,19 +139,13 @@ A check that has never failed proves little: break the behaviour once and see it
 
 ## Known limits
 
-- **Several worktrees can run `tools/test.sh` at once.** A simulator is leased for the length of a group
-  (`/tmp/literacy-sim-locks`, one directory per simulator holding the owner's pid; a dead owner's lease is taken over),
-  so two runs never share one. The keyboard group always needs "iPhone 17 iOS27", so keyboard runs from different
-  worktrees take turns (about 90 s each); every other group takes the first free of "iPhone 17 iOS27 2" to
-  "iPhone 17 iOS27 `$SIM_POOL`" (default 7), waiting up to 20 minutes for one. The scale group's timings are read
-  with nothing else running in *this* run, not across worktrees: rerun it alone if a budget fails while another
-  run was going.
-- **The checks run on iOS 27 only.** The keyboard group runs on "iPhone 17 iOS27" and the other groups on the
-  numbered ones. iOS 27 offers the extension to the host only once `AppleKeyboardsExpanded` is set, which
-  `tools/test.sh` does. A new simulator can list the keyboard and never show it; boot it once and rerun.
-  `tools/test.sh` prepares the first one (uninstall, install, enable the keyboard, restart: the order that makes
-  iOS offer it) only when the built app changed. With a Chinese system language iOS adds Apple's own zh-Hans
-  keyboard and ours is no longer offered, so the system language stays English.
+- **Several worktrees can run `tools/test.sh` at once** on the three leased simulators ("Simulators" above), so two runs
+  never share one. The scale group's timings are read with nothing else running in *this* run, not across worktrees:
+  rerun it alone if a budget fails while another run was going.
+- **The checks run on iOS 27 only**, on clones of one base simulator that has the keyboard enabled with Full Access
+  ("Simulators" above). With a Chinese system language iOS adds Apple's own zh-Hans keyboard and ours is no longer
+  offered, so the system language stays English. iOS 27 offers the extension to the host only once
+  `AppleKeyboardsExpanded` is set, which the base setup does.
 - **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
