@@ -1,0 +1,50 @@
+import XCTest
+
+/// Not a test of the app: the one-time setup of the base simulator that every pool simulator is cloned from
+/// (`tools/test.sh`, "base simulator"). It drives the real Settings app, as the owner does, to add this app's keyboard
+/// and give it Full Access, because iOS keeps those in state no `simctl` command writes. Run only by `tools/test.sh`;
+/// safe to run again (it changes nothing when both are already on).
+@MainActor
+final class SimSetupUITests: XCTestCase {
+    private let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    private let keyboardID = "com.davidshi.literacy.keyboard"
+
+    /// The element with this label or identifier, scrolled into reach; bounded at 8 swipes and 10 s.
+    private func reach(_ name: String) -> XCUIElement {
+        let match = settings.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ OR identifier == %@", name, name)).firstMatch
+        for _ in 0..<8 {
+            if match.exists && match.isHittable { break }
+            settings.swipeUp(velocity: .fast)
+        }
+        XCTAssertTrue(match.waitForExistence(timeout: 10), "Settings shows \(name)")
+        return match
+    }
+
+    func testAddKeyboardWithFullAccess() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 120
+        settings.launch()
+        // Settings reopens on the page it was left on: go back to its first page.
+        for _ in 0..<6 where settings.buttons["BackButton"].exists { settings.buttons["BackButton"].tap() }
+        reach("General").tap()
+        reach("Keyboard").tap()
+        reach("KEYBOARDS").tap()
+        if !settings.cells[keyboardID].waitForExistence(timeout: 3) {
+            reach("AddNewKeyboard").tap()
+            reach("com.davidshi.literacy").tap()      // the app's row in the third-party list adds its keyboard
+        }
+        reach(keyboardID).tap()
+        let fullAccess = settings.switches["Allow Full Access"]
+        XCTAssertTrue(fullAccess.waitForExistence(timeout: 10), "the keyboard's page has Allow Full Access")
+        if fullAccess.value as? String != "1" {
+            fullAccess.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()   // the knob is at the right end of the row
+            let allow = settings.alerts.buttons["Allow"]
+            XCTAssertTrue(allow.waitForExistence(timeout: 10), "iOS asks to confirm Full Access")
+            allow.tap()
+        }
+        let on = NSPredicate(format: "value == '1'")
+        wait(for: [expectation(for: on, evaluatedWith: fullAccess)], timeout: 10)
+        settings.terminate()
+    }
+}
