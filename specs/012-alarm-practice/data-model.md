@@ -10,7 +10,7 @@ practice.
 | `id` | UUID, also the system alarm's id. |
 | `time` | Hour and minute. |
 | `repeatDays` | Weekdays; empty = once. |
-| `label`, `sound` | Shown and played. |
+| `label` | Shown on the list and the alert. |
 | `isOn` | Scheduled or not. |
 
 ## Ring (history, last 100)

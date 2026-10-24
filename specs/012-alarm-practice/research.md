@@ -3,7 +3,7 @@
 ## R1 Ringing through silent mode: AlarmKit
 
 - **Decision**: schedule each alarm with the system alarm service for third-party apps (AlarmKit,
-  iOS 26): fixed time or weekly repeat, the user's sound, an alert with "Stop" and a secondary
+  iOS 26): fixed time or weekly repeat, the default alarm sound (`AlertSound.default`), an alert with "Stop" and a secondary
   "Answer" button whose custom behaviour opens literacy on the challenge.
 - **Rationale**: it is the only supported way for a third-party alarm to sound through silent mode,
   focus modes and a restart without the app running.
@@ -12,8 +12,10 @@
 
 ## R2 The challenge gates stopping: re-ring until met
 
-- **Decision**: AlarmKit's system "Stop" cannot be held back. So every ring also schedules a
-  follow-up alarm one minute later; only meeting the challenge cancels it. Pressing "Stop" without
+- **Decision**: AlarmKit's system "Stop" cannot be held back: in the iOS 27 SDK `Alert.stopButton` is
+  deprecated since 26.1 ("no longer used"), and the only hook is `AlarmConfiguration`'s `stopIntent`
+  (a `LiveActivityIntent` run when Stop is pressed). So every ring also schedules a follow-up alarm one
+  minute later (from the stop intent, and on ring as a backstop); only meeting the challenge cancels it. Pressing "Stop" without
   the challenge therefore silences the alarm for at most a minute. Snooze schedules the follow-up 9
   minutes out and adds one card (stored with the ring).
 - **Rationale**: matches the spec ("no path stops the alarm without meeting the challenge") within

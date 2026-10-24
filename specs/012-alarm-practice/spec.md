@@ -1,10 +1,10 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Draft idea, not clarified · Not met (0 of 4 stories met)
+**Status**: Draft · Not met (0 of 4 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
-Waking up is a routine everyone has, so practice happens daily without a study session, and a
+Everyone wakes up every day, so practice happens daily without a study session, and a
 half-awake brain still gets a short, real review.
 
 **Decisions** (owner):
@@ -12,6 +12,10 @@ half-awake brain still gets a short, real review.
 - The challenge starts at 5 cards and each snooze adds one.
 - There is no give-up and no way to stop without practising; a user who keeps failing gets easier
   cards instead.
+- Stopping the ringing from outside the app before the challenge is met only silences it for a
+  minute.
+- Alarms play the phone's default alarm sound; there is no sound choice.
+- Alarms have their own button in the main screen's bottom bar.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -21,27 +25,38 @@ under **Open**.
 
 ### Story 1: Set an alarm (P1) · Not met
 
-- The user sets alarms with a time, repeat days, a label and a sound, and turns each on or off.
+- An alarm button in the main screen's bottom bar opens the alarm list.
+- The user sets alarms with a time, repeat days and a label, and turns each on or off.
 - Alarms are listed with their next ring time.
-- An alarm rings at its time even with the phone on silent, in a focus mode, after the app was
-  closed or after a restart.
+- An alarm rings at its time with the default alarm sound, even with the phone on silent, in a focus
+  mode, after the app was closed or after a restart.
+- While an alarm is ringing or will ring again because its challenge is not met, it cannot be turned
+  off, edited or deleted, and the list says why.
+
+**Open**: not built.
 
 ### Story 2: Stop the alarm by answering cards right (P1) · Not met
 
 - Opening a ringing alarm shows a practice session of checked cards only (write the reading, choose
   the meaning), with large targets and no typing beyond the reading.
-- The alarm keeps sounding until 5 cards are answered right.
+- The alarm keeps sounding until 5 cards are answered right, then stops.
+- Stopping the ringing any other way before then silences it for a minute, then it rings again, as
+  many times as it takes.
 - A wrong answer shows the right one and the next card comes; it does not count.
 - Answers count as practice: they move each word's schedule and familiarity.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.
 - Targets:
   - The first card appears within 1 s of opening the ringing alarm.
   - Stopping takes no taps beyond the answers themselves.
-  - No path stops the alarm without meeting the challenge (yes/no).
+  - No path stops the alarm for more than a minute without meeting the challenge (yes/no).
+
+**Open**: not built.
 
 ### Story 3: Snooze at the cost of one more card (P2) · Not met
 
 - Snooze silences the alarm for 9 minutes and adds one card to the challenge, any number of times.
+
+**Open**: not built.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Not met
 
@@ -50,10 +65,14 @@ under **Open**.
 - Targets:
   - Answering at random, the challenge is met within 30 answers in 95% of simulated runs.
 
+**Open**: not built.
+
 ## Edge Cases
 
 - To Learn list empty or too small → the dictionary's most common words fill the challenge.
 - Two alarms ring at once → one challenge stops both.
+- The user has not allowed the app to set alarms → the alarm list says alarms cannot ring and offers
+  the setting; nothing is scheduled.
 
 ## Assumptions
 
@@ -62,7 +81,8 @@ under **Open**.
 
 ## Platform Notes (iOS)
 
-- Third-party alarms that sound through silent mode use AlarmKit (iOS 26). Whether its stop button
-  can wait for the challenge is unconfirmed; if not, stopping without the challenge schedules the
-  alarm again a minute later until it is met, as Alarmy does. Settle in `research.md` before
-  planning. The ring is stood in for in simulator flows.
+- Alarms that sound through silent mode and focus use AlarmKit (iOS 26). Since iOS 26.1 its Stop
+  button is drawn by the system and cannot be hidden or delayed, but the app's stop intent runs when
+  it is pressed: that intent schedules the alarm again a minute later until the challenge is met. A
+  secondary "Answer" button opens the app on the challenge. The ring is stood in for in simulator
+  flows.

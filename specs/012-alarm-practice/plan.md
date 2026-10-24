@@ -6,12 +6,12 @@
   difficulty step and wrong-answer streak (research R3), and the `SessionConfiguration` for the next
   card. It owns a word-practice `PracticeSession` (checked kinds only, filled from common words when
   the list is short) and reports met when the count reaches zero.
-- `AlarmSettings`: the alarms (time, repeat days, label, sound, on/off) in the shared defaults;
+- `AlarmSettings`: the alarms (time, repeat days, label, on/off; locked while a challenge is pending) in the shared defaults;
   `AlarmHistory`: one record per ring (rang, stopped, snoozes, cards answered), last 100 kept.
 - `AlarmScheduling` protocol; `SystemAlarmScheduler` is the thin AlarmKit adapter (research R1, R2):
   schedule, follow-up, snooze, cancel. A `FakeAlarmScheduler` stands in on the simulator
   (`-uitest-alarm ring` makes an alarm ring at launch).
-- App: `App/Alarm/AlarmListView` (alarms with next ring time, edit sheet), `AlarmChallengeView`
+- App: an alarm button in `App/BottomBar/BottomBar.swift`; `App/Alarm/AlarmListView` (alarms with next ring time, edit sheet, toggle/edit/delete disabled with the reason while a challenge is pending, a notice when alarm permission is refused), `AlarmChallengeView`
   (large-target cards from word practice's card views, count left, snooze), opened by the alert's
   "Answer" button through an App Intent.
 
