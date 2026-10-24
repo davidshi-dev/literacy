@@ -308,6 +308,8 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
 
     /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is
     /// checked every ten deletes, not after each: a query between steps only slows the run.
+    /// `waitForExistence` idles about a second before its first check even when the element is there; 50 rounds of
+    /// two such waits ran past the allowance, so each wait is only paid when the element is not yet showing.
     func test10_fiftyDeletesInARow() throws {
         executionTimeAllowance = 220
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
@@ -317,10 +319,10 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Newest"].tap()   // the seeded words are the newest; the default order lists older words first
         for deleted in 1...50 {
             let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
-            XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")
+            XCTAssertTrue(word.exists || word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")
             word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
             let delete = app.buttons["Delete word"]
-            XCTAssertTrue(delete.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
+            XCTAssertTrue(delete.exists || delete.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
             delete.tap()
             app.buttons["Delete"].tap()
             if deleted % 10 == 0 {
