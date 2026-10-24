@@ -115,7 +115,10 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
      gate again), remove the worktree and branch (`git branch --merged main` first), close its issue, and
      **push main** (`git push origin main`; first check the new commits for private files and secrets).
      Deploys still need their own yes.
-   - `CHANGES`: send only the `blocking` findings back to a worker; `minor` ones become follow-up issues.
+   - `CHANGES`: send only the `blocking` findings back to a worker. A `minor` one becomes a follow-up issue only
+     if fixing it changes something real (a broken check, a UX or privacy rule, a main-actor or dead-code rule);
+     extreme edge cases and low-impact nits are dropped, not filed (owner, 2026-10-24). Reports from the app are
+     always kept as issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
    - A flow failure the reviewer can't tie to the diff (timeout, hang, load): before another round, run the

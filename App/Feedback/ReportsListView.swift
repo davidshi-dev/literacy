@@ -84,6 +84,7 @@ struct ReportsListView: View {
 
 private struct ReportDetailView: View {
     @State var report: FeedbackReport
+    @State private var opened: FeedbackReport?
     let onChange: () -> Void
 
     var body: some View {
@@ -141,10 +142,11 @@ private struct ReportDetailView: View {
             }
         }
         .navigationTitle(report.kind.title)
+        .onAppear { if opened == nil { opened = report } }
         .onDisappear {
             // A sent report is final; one waiting or failed is saved and goes again.
-            guard !report.sent else { return }
-            try? FeedbackStore.app.update(report)
+            guard !report.sent, let opened,
+                  (try? FeedbackStore.app.saveEdit(report, from: opened)) == true else { return }
             AppServices.shared.reportChanged(report.id)
             onChange()
         }

@@ -69,13 +69,6 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         failed = try c.decodeIfPresent(String.self, forKey: .failed)
     }
 
-    /// True when a typed field or the telemetry is over what the server takes. Only an older version could have stored
-    /// such a report; it is kept whole on the phone and cut when sent (or when the owner saves an edit).
-    public var isOverLimit: Bool {
-        description.count > Self.textLimit || (expected?.count ?? 0) > Self.textLimit
-            || (word?.note?.count ?? 0) > Self.textLimit || (telemetry?.count ?? 0) > Self.telemetryLimit
-    }
-
     /// A copy with the typed fields cut to `textLimit` Characters and the telemetry to its newest `telemetryLimit`
     /// lines (it is stored newest first). This is what is uploaded and what an edit saves.
     public func limited() -> FeedbackReport {
@@ -132,6 +125,15 @@ public struct FeedbackStore: Sendable {
         var report = report
         report.failed = nil
         try write(report.limited())
+    }
+
+    /// Saves what the owner left a report as, only if it differs from what they opened: viewing an old waiting or
+    /// failed report must not cut its text or clear its failed state. Returns whether it saved.
+    @discardableResult
+    public func saveEdit(_ edited: FeedbackReport, from opened: FeedbackReport) throws -> Bool {
+        guard edited != opened else { return false }
+        try update(edited)
+        return true
     }
 
     public func delete(_ report: FeedbackReport) throws {
