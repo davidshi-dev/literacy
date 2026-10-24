@@ -64,6 +64,9 @@ under **Open**.
 - Videos are not accepted: the share sheet does not offer the app for a share of only videos. Other
   unsupported items (other file types, a link with no page text) are declined with a message,
   alongside any supported items in the same share. The original is never changed.
+- An item still downloading (from iCloud) gets 30 s for an image or PDF and 10 s for text or a link. One
+  that doesn't load in time is declined with "Couldn't load one item in time. If it's in iCloud, open it in
+  Photos first, then share again.", never with the unsupported-type message.
 - Each PDF page is read like a photo.
 - Shared text is one or more passages, translated and shown in the same view, with no crop; its
   sightings keep passage text, reading and translation and show as "Reading".

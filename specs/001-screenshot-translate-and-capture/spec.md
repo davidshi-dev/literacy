@@ -197,12 +197,14 @@ swipe to delete with its confirmation (dismissing it keeps the word), and a row 
 **Open:** met by simulator flows: the banner with its count and Retry, the "couldn't add that one" message with a
 retry when a rejected outline fails to translate, and the recovery screen with Retry (which opens the list).
 
-### Story 10: Readable and usable with large text and a screen reader (P2) · Met
+### Story 10: Readable and usable with large text and a screen reader (P2) · Partly met
 
 - Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
   marks a truncated passage as truncated, and the full text stays one tap away.
 - A translation longer than its box first grows the box into free space below it, never over another
   passage or below the visible screen (safe areas and the summary chip excluded), then shrinks the text down to the 11 pt floor, and only then truncates.
+- Boxes are laid out once, leaving room for the summary chip from the start, so no box changes size when the
+  chip appears or hides.
 - A screen reader visits each overlay passage once, in reading order (top to bottom, left to right),
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
@@ -211,7 +213,8 @@ retry when a rejected outline fails to translate, and the recovery screen with R
 size with no clipped text other than a passage that reads "Shortened" (simulator flow), every passage on screen at that size, the 11 pt floor, the room below a box and the grow, shrink, then
 truncate order (unit tests: no overlap, never off screen, bounded cost), and a long translation growing its box clear of
 the passage below, with the audit green at the largest size (simulator flow `test15b`), and boxes ending above the summary
-chip measured at its real height, which grows with the text size, only while it shows (simulator flow `test15c`).
+chip measured at its real height, which grows with the text size (simulator flow `test15c`). Not met: room for the chip
+is left only while it shows, so boxes resize when it appears and hides (#29).
 "Visible screen" is the first screen of the picture: a passage lower on a picture taller than the view has no room to
 grow, so it shrinks to the floor and truncates, and its full text is one tap away. The translation is measured with
 UIKit's text metrics with a 4% width margin, and every box has a line limit, so a line SwiftUI wraps beyond the measured
