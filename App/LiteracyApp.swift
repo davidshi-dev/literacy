@@ -122,6 +122,8 @@ struct RootView: View {
     @State private var camera = CameraModel.standard
     @State private var practicing = false
     @State private var practiceRefresh = false
+    @State private var alarmsOpen = false
+    @Bindable private var alarms = AlarmServices.shared
 
     var body: some View {
         content
@@ -153,6 +155,11 @@ struct RootView: View {
             }
             .onChange(of: isIdle) { _, idle in
                 if idle { maintainTelemetry() }
+            }
+            .task { await alarms.start() }
+            .sheet(isPresented: $alarmsOpen) { AlarmListView(alarms: alarms, onClose: { alarmsOpen = false }) }
+            .fullScreenCover(isPresented: $alarms.isAnswering) {
+                AlarmChallengeView(alarms: alarms, onClose: { alarms.isAnswering = false })
             }
             .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
                 PracticeView(services: services, onClose: { practicing = false })
@@ -215,6 +222,8 @@ struct RootView: View {
             }
         } onPractice: {
             practicing = true
+        } onAlarms: {
+            alarmsOpen = true
         }
     }
 }

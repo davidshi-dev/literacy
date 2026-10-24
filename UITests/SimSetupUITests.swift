@@ -9,7 +9,9 @@ final class SimSetupUITests: XCTestCase {
     private let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     private let keyboardID = "com.davidshi.literacy.keyboard"
 
-    /// The element with this label or identifier, scrolled into reach; bounded at 8 swipes and 10 s.
+    /// The element with this label or identifier, scrolled into reach and at rest; bounded at 8 swipes and 10 s, and 5 s
+    /// for the page to stop moving. Settings pushes a page with an animation and the element is already hittable
+    /// halfway through it, but the tap then lands on a moving frame ("Activation point invalid" on KEYBOARDS).
     private func reach(_ name: String) -> XCUIElement {
         let match = settings.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ OR identifier == %@", name, name)).firstMatch
@@ -18,6 +20,12 @@ final class SimSetupUITests: XCTestCase {
             settings.swipeUp(velocity: .fast)
         }
         XCTAssertTrue(match.waitForExistence(timeout: 10), "Settings shows \(name)")
+        var frame = match.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.5)
+            if match.frame == frame { break }
+            frame = match.frame
+        }
         return match
     }
 

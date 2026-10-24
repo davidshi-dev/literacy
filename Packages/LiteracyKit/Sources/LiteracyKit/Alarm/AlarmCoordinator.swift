@@ -49,6 +49,12 @@ public final class AlarmCoordinator {
         }
     }
 
+    /// Deletes the alarm and its system schedule; throws `AlarmLocked` while its challenge is pending.
+    public func delete(_ id: UUID) async throws {
+        try settings.delete(id)
+        await scheduler.cancel(alarmID: id)
+    }
+
     /// The alarms rang. Alarms already ringing or still pending (a follow-up, also after the app was killed) keep
     /// their challenge and history record; new ones join.
     public func ring(_ alarmIDs: [UUID]) async {

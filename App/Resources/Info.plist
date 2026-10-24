@@ -24,6 +24,8 @@
 	<string>$(LITERACY_API_URL)</string>
 	<key>LiteracyInstallKey</key>
 	<string>$(LITERACY_INSTALL_KEY)</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>literacy sets alarms that ring until you answer some of your word cards.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>literacy uses the camera to photograph text you want to read and translate. Photos are not saved.</string>
 	<key>UILaunchScreen</key>

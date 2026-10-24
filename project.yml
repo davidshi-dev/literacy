@@ -6,7 +6,7 @@ name: literacy
 options:
   bundleIdPrefix: com.davidshi
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "26.1"
   createIntermediateGroups: true
 
 packages:
@@ -33,6 +33,7 @@ targets:
       - package: LiteracyKit
       - target: LiteracyKeyboard
       - target: LiteracyShare
+      - target: LiteracyAlarmWidget
     entitlements:
       path: App/Resources/Literacy.entitlements
       properties:
@@ -59,6 +60,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
+        NSAlarmKitUsageDescription: literacy sets alarms that ring until you answer some of your word cards.
 
   LiteracyKeyboard:
     type: app-extension
@@ -146,6 +148,27 @@ targets:
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf"
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text"
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url").@count >= 1).@count >= 1
+
+  # The live presentation AlarmKit asks for when an alarm rings (012-alarm-practice, research R1).
+  LiteracyAlarmWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - AlarmWidget
+      - App/Alarm/AlarmData.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.alarmwidget
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: AlarmWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Literacy Alarm
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   LiteracyUITests:
     type: bundle.ui-testing
