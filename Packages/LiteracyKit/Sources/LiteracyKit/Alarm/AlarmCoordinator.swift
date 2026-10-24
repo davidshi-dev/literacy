@@ -50,6 +50,10 @@ public final class AlarmCoordinator {
         permissionRefused = false
         let pending = settings.pendingAlarmIDs
         failedIDs.formIntersection(pending)
+        // A pending alarm that failed lost its follow-up: try that again, and leave the alarm itself alone.
+        for id in failedIDs where await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRetry") {
+            failedIDs.remove(id)
+        }
         for alarm in settings.alarms where !pending.contains(alarm.id) {
             if let next = alarm.nextRing(clock: clock) {
                 do {

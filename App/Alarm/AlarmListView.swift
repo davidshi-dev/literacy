@@ -90,6 +90,7 @@ struct AlarmListView: View {
             }
             if failed {
                 Button("Try again") { Task { await refresh() } }
+                    .buttonStyle(.borderless)   // in a list row, a default-style button also fires the row's other buttons
                     .font(.footnote).accessibilityIdentifier("alarm-retry")
             }
             if let reason {

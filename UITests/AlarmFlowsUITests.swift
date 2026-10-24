@@ -73,6 +73,24 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["alarm-next-ring"].exists, "the alarm is kept")
     }
 
+    /// Story 1: an alarm the system refuses to set is listed as not set, with a way to try again, which sets it.
+    func test02b_aRefusedAlarmIsListedAsNotSetAndTryAgainSetsIt() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-alarm", "failing"])
+        openAlarms(app)
+        addAlarm(app, label: "Gym")
+        let next = app.staticTexts["alarm-next-ring"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "the alarm is listed")
+        XCTAssertEqual(next.label, "Couldn't set this alarm", "a refused alarm says it is not set")
+        let retry = app.buttons["alarm-retry"]
+        XCTAssertTrue(retry.exists, "and offers Try again")
+        retry.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: retry)
+        waitForExpectations(timeout: 5)   // bounded: Try again goes away once the alarm is set
+        XCTAssertTrue(next.label.hasPrefix("Rings "), "it now says when it rings, not \(next.label)")
+    }
+
     /// Story 1: while a ringing alarm's challenge is pending it cannot be turned off, edited or deleted, and says why.
     func test03_aPendingAlarmIsLockedAndSaysWhy() throws {
         executionTimeAllowance = 120

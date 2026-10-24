@@ -320,6 +320,20 @@ struct AlarmCoordinatorTests {
         #expect(!(await scheduler.calls.contains("stop \(alarm.id)")))
         #expect(challenge.needed == needed)
     }
+
+    @Test func tryingAgainRetriesARefusedFollowUpOfAPendingAlarm() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await scheduler.setRefuses(true)
+        await coordinator.ring([alarm.id])
+        #expect(coordinator.failedIDs == [alarm.id])
+        await scheduler.setRefuses(false)
+        await coordinator.scheduleAll()
+        #expect(coordinator.failedIDs.isEmpty)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(AlarmCoordinator.followUpDelay))
+        #expect(!(await scheduler.calls.contains("schedule \(alarm.id)")), "the ringing alarm itself is left alone")
+    }
 }
 
 final class Stages: @unchecked Sendable {
