@@ -18,44 +18,48 @@ enum PayloadLoader {
 
     /// Each item has `ShareIntake.Timeouts` to answer, by kind; `progress` sees what is loaded after every item.
     static func load(_ shared: Providers, progress: @MainActor @Sendable ([SharedPayload]) -> Void) async -> [SharedPayload] {
-        await ShareIntake.load(count: shared.list.count, kind: { kind(of: shared.list[$0]) }, progress: progress) { index, picturesLeft in
-            await payload(for: shared.list[index], picturesLeft: picturesLeft)
-        }
+        await ShareIntake.load(count: shared.list.count, progress: progress) { await recognise(shared.list[$0]) }
     }
 
-    private static func kind(of provider: NSItemProvider) -> ShareIntake.Kind {
-        provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
-            || provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) ? .picture : .text
-    }
+    /// A provider handed to a load closure; the share sheet's providers are safe to read from one task at a time.
+    private struct Held: @unchecked Sendable { let value: NSItemProvider; init(_ value: NSItemProvider) { self.value = value } }
 
-    private static func payload(for provider: NSItemProvider, picturesLeft: Int) async -> SharedPayload {
+    /// Recognises one provider once: its kind (`ShareIntake.Kind`, which picks the wait) and how to load it.
+    private static func recognise(_ provider: NSItemProvider) async -> ShareIntake.Item {
+        let held = Held(provider)
         if provider.hasItemConformingToTypeIdentifier(propertyList), let page = await pageText(provider) {
-            return page
+            return .init(kind: .text) { _ in page }
         }
-        if provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier),
-           let data = await file(provider, UTType.pdf.identifier) {
-            // A PDF past the limit is opened for its page count only.
-            return picturesLeft > 0 ? .pdf(data) : .skipped(PDFPages(data: data)?.count ?? 0)
+        if provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
+            return .init(kind: .init(.pdf)) { picturesLeft in
+                guard let data = await file(held.value, UTType.pdf.identifier) else { return .unsupported }
+                // A PDF past the limit is opened for its page count only.
+                return picturesLeft > 0 ? .pdf(data) : .skipped(PDFPages(data: data)?.count ?? 0)
+            }
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-            if picturesLeft == 0 { return .skipped(1) }
-            if let data = await file(provider, UTType.image.identifier) { return .image(data) }
+            return .init(kind: .init(.image)) { picturesLeft in
+                if picturesLeft == 0 { return .skipped(1) }
+                return await file(held.value, UTType.image.identifier).map { .image($0) } ?? .unsupported
+            }
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
            let url = await item(provider, UTType.url.identifier, as: URL.self) {
             // A file URL is the system's temporary copy of a shared file: read it, never keep it.
-            if url.isFileURL { return filePayload(url, picturesLeft: picturesLeft) }
-            return .link(url, pageText: nil)
+            guard url.isFileURL else { return .init(kind: .text) { _ in .link(url, pageText: nil) } }
+            let type = UTType(filenameExtension: url.pathExtension)
+            return .init(kind: .init(type)) { filePayload(url, type: type, picturesLeft: $0) }
         }
-        if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-           let text = await item(provider, UTType.plainText.identifier, as: String.self) {
-            return .text(text)
+        if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+            return .init(kind: .text) { _ in
+                await item(held.value, UTType.plainText.identifier, as: String.self).map { .text($0) } ?? .unsupported
+            }
         }
-        return .unsupported
+        return .init(kind: .text) { _ in .unsupported }
     }
 
-    private static func filePayload(_ url: URL, picturesLeft: Int) -> SharedPayload {
-        guard let type = UTType(filenameExtension: url.pathExtension) else { return .unsupported }
+    private static func filePayload(_ url: URL, type: UTType?, picturesLeft: Int) -> SharedPayload {
+        guard let type else { return .unsupported }
         let isPicture = type.conforms(to: .pdf) || type.conforms(to: .image)
         if isPicture, picturesLeft == 0 {
             // Counted without decoding: a PDF is opened for its page count only.
