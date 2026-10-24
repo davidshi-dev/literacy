@@ -170,14 +170,20 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let top = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(top.waitForExistence(timeout: 5))
         XCTAssertFalse(top.label.hasSuffix(" 1×") || top.label.hasSuffix(", 1×"), "the most seen word comes first by default")
+        let rows = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'"))
+        let visibleRows = { (0..<min(rows.count, 8)).map { rows.element(boundBy: $0).label } }
+        let mostSeenOrder = visibleRows()
         shot("most seen")
         app.buttons["Sort"].tap()
         XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "Newest is still a choice")
         app.buttons["Newest"].tap()
-        // The seeded word is older than the captured screen's words, so under Newest it is not first.
+        // Newest orders by when a word was first collected, Most seen by sightings first: the screen's words were
+        // not collected in order of their sightings, so the visible order must change.
         let newest = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(newest.waitForExistence(timeout: 5))
-        XCTAssertFalse(newest.label.hasPrefix("测试"), "the newest word comes first, not the older seeded one: \(newest.label)")
+        XCTAssertFalse(newest.label.hasPrefix("测试"), "the seeded word is older than the captured ones: \(newest.label)")
+        XCTAssertNotEqual(visibleRows(), mostSeenOrder, "Newest reorders the list")
+        shot("newest")
 
         let search = app.searchFields.firstMatch
         search.tap()
