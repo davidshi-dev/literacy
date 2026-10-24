@@ -19,9 +19,9 @@ struct TranslatedScreenView: View {
     /// The summary chip is up for `summaryVisibleFor` after collection finishes.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
-    /// The room kept for the chip (summary or collection error) at the bottom: boxes stop above it from the first layout,
-    /// so none changes size when the chip appears or hides (`PassageOverlayLayout.reserve`).
-    @State private var chipHeight: CGFloat = 0
+    /// The chip's height, which depends only on the text size. Boxes stop above it from the first layout, so none
+    /// changes size when the chip appears or hides.
+    @ScaledMetric(relativeTo: .footnote) private var chipHeight: CGFloat = 44
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
@@ -57,7 +57,6 @@ struct TranslatedScreenView: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) { summaryChip }
-                .background(alignment: .bottomTrailing) { chipSizer }
                 .overlay(alignment: .bottom) {
                     if debugMode && !model.timings.isEmpty {
                         Text(model.timings).font(.caption2.monospaced()).padding(8)
@@ -113,45 +112,34 @@ struct TranslatedScreenView: View {
     /// new words. Taps elsewhere pass through its margin.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
-            Text(error).font(.footnote).padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.regularMaterial, in: .capsule).padding()
-                .allowsHitTesting(false)
-                .measuredAsChip($chipHeight)
+            chip(error, systemImage: "exclamationmark.triangle").allowsHitTesting(false)
         } else if showSummary, let summary = model.summary, summary.words > 0 {
             let label = "\(summary.words) word\(summary.words == 1 ? "" : "s") · \(summary.new) new"
-            let chip = Self.chipLabel(label)
-            Group {
-                if summary.new > 0 {
-                    Button { onShowNew(summary.newTexts.sorted()) } label: { chip }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(label.replacingOccurrences(of: " · ", with: ", "))
-                        .accessibilityHint("Opens To Learn with the new words")
-                } else {
-                    chip.allowsHitTesting(false)
-                }
+            if summary.new > 0 {
+                Button { onShowNew(summary.newTexts.sorted()) } label: { chip(label, systemImage: "text.badge.plus") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label.replacingOccurrences(of: " · ", with: ", "))
+                    .accessibilityHint("Opens To Learn with the new words")
+            } else {
+                chip(label, systemImage: "text.badge.plus").allowsHitTesting(false)
             }
-            .padding(.horizontal).padding(.bottom, 4)
-            .transition(.opacity)
-            .measuredAsChip($chipHeight)
         }
     }
 
-    private static func chipLabel(_ text: String) -> some View {
-        Label(text, systemImage: "text.badge.plus")
-            .font(.footnote).padding(.horizontal, 14)
-            .frame(minHeight: 44)
+    /// The one chip, for the summary and for a collection error: one line at every text size, truncated if needed, and
+    /// a fixed height that scales with the text size, so the room kept for it (`chipRoom`) needs no measuring.
+    private func chip(_ text: String, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.footnote).lineLimit(1).padding(.horizontal, 14)
+            .frame(height: chipHeight)
             .background(.regularMaterial, in: .capsule)
             .contentShape(.capsule)
+            .padding(.horizontal).padding(.bottom, Self.chipMargin)
+            .transition(.opacity)
+            .accessibilityIdentifier("summaryChip")
     }
 
-    /// An invisible chip laid out from the start, so its height is known before the real one shows.
-    private var chipSizer: some View {
-        Self.chipLabel("99 words · 99 new")
-            .padding(.horizontal).padding(.bottom, 4)
-            .hidden()
-            .accessibilityHidden(true)
-            .measuredAsChip($chipHeight, identifier: nil)
-    }
+    private static let chipMargin: CGFloat = 4
 
     /// The picture with its passages drawn over it, or, for shared text, the passages one under another.
     @ViewBuilder private var screenshot: some View {
@@ -199,7 +187,7 @@ struct TranslatedScreenView: View {
                         let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
                         let bounds = PassageOverlayLayout.growthBounds(
                             content: geo.size, visibleHeight: visibleHeight == 0 ? geo.size.height : visibleHeight,
-                            reservedBottom: chipHeight)
+                            reservedBottom: chipHeight + Self.chipMargin)
                         let rooms = PassageOverlayLayout.rooms(for: rects, in: bounds)
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                             PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
@@ -282,16 +270,6 @@ struct TranslatedScreenView: View {
         default:
             EmptyView()
         }
-    }
-}
-
-private extension View {
-    /// Grows `height` to this view's height and keeps it once the view is gone, for what must stay clear of it.
-    func measuredAsChip(_ height: Binding<CGFloat>, identifier: String? = "summaryChip") -> some View {
-        accessibilityIdentifier(identifier ?? "")
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                height.wrappedValue = PassageOverlayLayout.reserve(height.wrappedValue, measured: $0)
-            }
     }
 }
 
