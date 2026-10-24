@@ -7,6 +7,7 @@ struct AlarmSettingsTests {
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     let clock = FakeWallClock(Date(timeIntervalSince1970: 1_700_000_000)) // Tue 2023-11-14 22:13:20 UTC
 
+
     @Test func alarmsAreSavedAndComeBack() throws {
         let alarm = Alarm(hour: 7, minute: 30, repeatDays: [2, 3], label: "Work")
         settings.add(alarm)
@@ -53,9 +54,12 @@ struct AlarmSettingsTests {
 
     @Test func theLockSurvivesARestart() {
         let alarm = Alarm(hour: 7, minute: 0)
-        settings.add(alarm)
-        settings.markPending([alarm.id])
-        #expect(settings.lockReason(for: alarm.id) != nil)
+        let before = settings
+        before.add(alarm)
+        before.markPending([alarm.id])
+        let afterRestart = settings // a fresh AlarmSettings on the same suite
+        #expect(afterRestart.alarms == [alarm])
+        #expect(afterRestart.lockReason(for: alarm.id) != nil)
     }
 
     @Test func aOneTimeAlarmTurnsOffWhenItsChallengeIsMetAndAWeeklyOneStaysOn() {

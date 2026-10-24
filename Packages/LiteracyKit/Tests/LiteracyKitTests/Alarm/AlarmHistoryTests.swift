@@ -6,6 +6,7 @@ struct AlarmHistoryTests {
     let suite = "AlarmHistoryTests.\(UUID().uuidString)"
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
+
     @Test func aRingIsRecordedWithItsStopSnoozesAndAnswers() {
         var ring = AlarmHistory.Ring(alarmID: UUID(), rangAt: Date(timeIntervalSince1970: 100))
         history.save(ring)

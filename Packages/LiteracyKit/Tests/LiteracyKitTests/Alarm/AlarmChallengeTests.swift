@@ -24,7 +24,7 @@ struct AlarmChallengeTests {
 
     /// Answers the card on screen right or wrong, then moves on.
     func answer(_ challenge: AlarmChallenge, right: Bool) async {
-        let card = try! #require(challenge.session.card)
+        guard let card = challenge.session.card else { Issue.record("no card on screen"); return }
         switch card.kind {
         case .writeReading: await challenge.submit(reading: right ? card.word.readings[0].pinyin : "zzz")
         case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")

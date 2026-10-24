@@ -10,9 +10,13 @@ actor FakeAlarmScheduler: AlarmScheduling {
     var refuses = false
     private(set) var calls: [String] = []
     private(set) var followUps: [UUID: Date] = [:]
+    /// Called as a follow-up is scheduled; what it returns is kept in `atFollowUp`.
+    var observe: (@Sendable () -> String)?
+    private(set) var atFollowUp: [String] = []
 
     func setAllowed(_ value: Bool) { allowed = value }
     func setRefuses(_ value: Bool) { refuses = value }
+    func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
         if refuses { throw Refused() }
@@ -22,6 +26,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
         if refuses { throw Refused() }
         calls.append("followUp \(alarmID)")
+        if let observe { atFollowUp.append(observe()) }
         followUps[alarmID] = date
     }
     func cancelFollowUp(alarmID: UUID) async {
@@ -42,6 +47,7 @@ struct AlarmCoordinatorTests {
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
     init() throws { store = try VocabularyStore.inMemory() }
+
 
     func coordinator(report: @escaping @Sendable (String, Error) -> Void = { _, _ in }) -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
@@ -68,8 +74,14 @@ struct AlarmCoordinatorTests {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
+        let (suite, id) = (suite, alarm.id)
+        await scheduler.setObserve {
+            let defaults = UserDefaults(suiteName: suite)!
+            return "locked=\(AlarmSettings(defaults: defaults).lockReason(for: id) != nil) rings=\(AlarmHistory(defaults: defaults).rings.count)"
+        }
         await coordinator.ring([alarm.id])
         #expect(await scheduler.calls.first == "followUp \(alarm.id)")
+        #expect(await scheduler.atFollowUp == ["locked=false rings=0"]) // nothing else had happened yet
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
         #expect(settings.lockReason(for: alarm.id) != nil)
         #expect(history.rings.map(\.alarmID) == [alarm.id])
