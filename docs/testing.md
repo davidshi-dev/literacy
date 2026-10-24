@@ -49,8 +49,9 @@ holding the owner's pid; a dead owner's lease is taken over), so there are never
 
 The UI classes are a queue: one job per class, longest first (the class's last full run, else 25 s a test), taken by one worker
 per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
-server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done);
-A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EXECUTE SUCCEEDED **`, no `Failing tests:`), not the suite line, which after a relaunch following a timeout or crash says "passed" for the relaunch alone. `xcodebuild` is stopped 2 s after that summary (it comes after the result bundle is written, so a failing run keeps its failure screenshots), or 30 s after the suite line if no summary comes.
+server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done).
+
+A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EXECUTE SUCCEEDED **`, no `Failing tests:`), not the suite line, which after a relaunch following a timeout or crash says "passed" for the relaunch alone. `xcodebuild` is stopped 2 s after that summary, which comes after the result bundle is written, so a failing run keeps its failure screenshots. If no summary comes, it is stopped 30 s after the suite line and the run fails with a note in its log.
 
 ## Layers, fastest first
 

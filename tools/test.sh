@@ -160,6 +160,17 @@ fingerprint() {
   } | shasum | cut -d' ' -f1
 }
 
+# Seconds to wait for xcodebuild to exit after its summary, and for the summary after the suite line (the tooling tests shorten them).
+SUMMARY_GRACE=${SUMMARY_GRACE:-2}
+SUMMARY_WAIT=${SUMMARY_WAIT:-30}
+
+# rt_stop PID: end a run and its children: TERM, then KILL if still alive 3 s later, so the `wait` after it cannot hang.
+rt_stop() {
+  pkill -TERM -P "$1" 2>/dev/null || true; kill -TERM "$1" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6; do kill -0 "$1" 2>/dev/null || return 0; sleep 0.5; done
+  pkill -KILL -P "$1" 2>/dev/null || true; kill -KILL "$1" 2>/dev/null || true
+}
+
 SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
 
 # run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
@@ -171,27 +182,22 @@ run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
   xcodebuild test-without-building "$@" > "$rt_log" 2>&1 &
-  rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0
+  rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0; rt_stuck=0
   while kill -0 "$rt_pid" 2>/dev/null; do
     sleep 1
     [ -n "$rt_tick" ] && "$rt_tick"
     rt_now=$(date +%s)
     if [ "$rt_summary" -eq 0 ] && grep -qE "$SUMMARY_LINE" "$rt_log"; then rt_summary=$rt_now; fi
     if [ "$rt_suite" -eq 0 ] && grep -qE "^Test Suite '(Selected tests|All tests)' (passed|failed)" "$rt_log"; then rt_suite=$rt_now; fi
-    if [ "$rt_summary" -ne 0 ] && [ $((rt_now - rt_summary)) -ge 2 ]; then
-      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
+    if [ "$rt_summary" -ne 0 ] && [ $((rt_now - rt_summary)) -ge "$SUMMARY_GRACE" ]; then rt_stop "$rt_pid"; break; fi
+    if [ "$rt_summary" -eq 0 ] && [ "$rt_suite" -ne 0 ] && [ $((rt_now - rt_suite)) -ge "$SUMMARY_WAIT" ]; then
+      rt_stop "$rt_pid"; rt_stuck=1; break
     fi
-    if [ "$rt_summary" -eq 0 ] && [ "$rt_suite" -ne 0 ] && [ $((rt_now - rt_suite)) -ge 30 ]; then
-      echo "xcodebuild printed no summary 30 s after the tests finished; stopped it" >> "$rt_log"
-      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
-    fi
-    if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then
-      timed_out=1
-      pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; sleep 3; kill -KILL "$rt_pid" 2>/dev/null || true
-      break
-    fi
+    if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then timed_out=1; rt_stop "$rt_pid"; break; fi
   done
   wait "$rt_pid" 2>/dev/null || true
+  # Written after xcodebuild is gone: while it held the log open its own writes would overwrite the note.
+  [ "$rt_stuck" -eq 0 ] || echo "xcodebuild printed no summary $SUMMARY_WAIT s after the tests finished; stopped it" >> "$rt_log"
 }
 
 # run_passed LOG: whether the run in LOG passed, from xcodebuild's own end-of-run summary. The suite line cannot say: after a

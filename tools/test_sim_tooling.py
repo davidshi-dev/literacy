@@ -55,13 +55,13 @@ for c in $classes; do
   else echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."; fi
   echo "end $c" >> "$FAKE/runs.log"
 done
-# Real xcodebuild prints the suite line, then 10 to 16 s later (here 4) writes the result bundle and prints its summary.
+# Real xcodebuild prints the suite line, then 10 to 16 s later (here 1) writes the result bundle and prints its summary.
 if [ "$mode" = fail ]; then echo "Test Suite 'Selected tests' failed at now."
 else echo "Test Suite 'Selected tests' passed at now."; fi   # relaunch: only the relaunch's totals, and it says passed
 case "$mode" in
   stuck) sleep 600 ;;   # nothing more is ever printed
-  pass) sleep 4; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
-  *) sleep 4; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
+  pass) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
+  *) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
 esac
 sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
@@ -186,8 +186,8 @@ class SimTooling(unittest.TestCase):
         self.assertNotIn("Terminated", r.stderr)
         self.assertNotIn("stopping", r.stderr)
 
-    def failing_run(self, mode):
-        return self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests", "FAKE_MODE": mode})
+    def failing_run(self, mode, **env):
+        return self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests", "FAKE_MODE": mode, **env})
 
     def assert_failed_promptly(self, r, limit):
         self.assertNotEqual(r.returncode, 0, r.stdout)
@@ -198,18 +198,18 @@ class SimTooling(unittest.TestCase):
 
     def test_a_failure_waits_for_the_summary_and_keeps_the_result_bundle(self):
         r = self.failing_run("fail")
-        self.assert_failed_promptly(r, 45)
+        self.assert_failed_promptly(r, 30)
         self.assertTrue((self.repo / "build" / "ui-one.xcresult").is_dir(), "stopped before the bundle was written")
         self.assertIn("** TEST EXECUTE FAILED **", (self.repo / "build" / "ui-one.log").read_text())
 
-    def test_a_stuck_xcodebuild_is_stopped_30_s_after_the_suite_line_and_fails(self):
-        r = self.failing_run("stuck")
-        self.assert_failed_promptly(r, 80)
-        self.assertIn("printed no summary", (self.repo / "build" / "ui-one.log").read_text())
+    def test_a_stuck_xcodebuild_is_stopped_after_the_wait_for_a_summary_and_fails(self):
+        r = self.failing_run("stuck", SUMMARY_WAIT="4")   # 30 in real runs; the wait is the same code
+        self.assert_failed_promptly(r, 40)
+        self.assertIn("printed no summary 4 s", (self.repo / "build" / "ui-one.log").read_text())
 
     def test_a_relaunch_that_says_passed_still_fails_from_the_summary(self):
         r = self.failing_run("relaunch")
-        self.assert_failed_promptly(r, 45)
+        self.assert_failed_promptly(r, 30)
         log = (self.repo / "build" / "ui-one.log").read_text()
         self.assertIn("Test Suite 'Selected tests' passed", log)
         self.assertNotIn("Test Case '-[LiteracyUITests.LanguagesUITests testOne]' failed", log)
