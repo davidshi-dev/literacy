@@ -10,7 +10,6 @@ struct AlarmListView: View {
     @Environment(\.openURL) private var openURL
     @State private var items: [Alarm] = []
     @State private var editing: Editing?
-    @State private var pendingDelete: Alarm?
 
     private enum Editing: Identifiable {
         case new
@@ -45,7 +44,6 @@ struct AlarmListView: View {
                               onDelete: { delete($0) }, onCancel: { editing = nil })
             }
         }
-        .confirmingAlarmDelete($pendingDelete) { delete($0) }
         .task { await refresh() }
         .onChange(of: alarms.coordinator.challenge == nil) { reload() }
     }
@@ -98,8 +96,8 @@ struct AlarmListView: View {
             }
         }
         .swipeActions {
-            // A pending alarm offers no Delete; its row says why.
-            if reason == nil { Button("Delete", role: .destructive) { pendingDelete = alarm } }
+            // A pending alarm offers no Delete; its row says why. The swipe is the confirmation, so it deletes at once.
+            if reason == nil { Button("Delete", role: .destructive) { delete(alarm) } }
         }
     }
 
