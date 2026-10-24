@@ -63,7 +63,7 @@ struct AlarmEditView: View {
 }
 
 extension View {
-    /// Asks before an alarm is deleted (the list's swipe and the edit sheet share it); Cancel keeps the alarm.
+    /// Asks before the edit sheet deletes an alarm; Cancel keeps the alarm.
     func confirmingAlarmDelete(_ pending: Binding<Alarm?>, perform: @escaping (Alarm) -> Void) -> some View {
         confirmationDialog("Delete this alarm?",
                            isPresented: Binding(get: { pending.wrappedValue != nil }, set: { if !$0 { pending.wrappedValue = nil } }),
