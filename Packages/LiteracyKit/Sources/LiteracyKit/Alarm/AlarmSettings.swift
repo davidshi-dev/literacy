@@ -22,11 +22,20 @@ public struct Alarm: Codable, Equatable, Identifiable, Sendable {
     /// The next time it rings after now; nil while it is off.
     public func nextRing(clock: any WallClock) -> Date? {
         guard isOn else { return nil }
+        return occurrences(clock: clock, direction: .forward).min()
+    }
+
+    /// The most recent time it was due before now, whether or not it is on.
+    public func latestRing(clock: any WallClock) -> Date? {
+        occurrences(clock: clock, direction: .backward).max()
+    }
+
+    private func occurrences(clock: any WallClock, direction: Calendar.SearchDirection) -> [Date] {
         let days: [Int?] = repeatDays.isEmpty ? [nil] : repeatDays.sorted()
         return days.compactMap {
             clock.calendar.nextDate(after: clock.now, matching: DateComponents(hour: hour, minute: minute, second: 0, weekday: $0),
-                                    matchingPolicy: .nextTime)
-        }.min()
+                                    matchingPolicy: .nextTime, direction: direction)
+        }
     }
 }
 

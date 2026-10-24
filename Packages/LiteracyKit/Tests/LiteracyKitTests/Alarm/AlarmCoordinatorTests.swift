@@ -207,6 +207,27 @@ struct AlarmCoordinatorTests {
         #expect(history.rings.first?.stoppedAt != nil && settings.lockReason(for: alarm.id) == nil)
     }
 
+    @Test func aLateStopAfterTheRingWasMetDoesNotRingAgainButTheNextDaysUnheardRingDoes() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [1, 2, 3, 4, 5, 6, 7])
+        settings.add(alarm)
+        clock.now = try #require(alarm.nextRing(clock: clock))
+        let coordinator = coordinator()
+        let challenge = try await startRing(coordinator, [alarm.id])
+        clock.now += 120
+        for _ in 0..<5 { await answerRight(challenge) }
+        #expect(history.rings.first?.stoppedAt != nil)
+
+        clock.now += 5
+        await coordinator.stopped(alarmID: alarm.id)   // the Stop intent arrives late
+        #expect(await scheduler.followUps[alarm.id] == nil && settings.lockReason(for: alarm.id) == nil)
+        #expect(history.rings.count == 1)
+
+        clock.now = try #require(alarm.nextRing(clock: clock)) + 3   // tomorrow's ring, never heard, stopped
+        await coordinator.stopped(alarmID: alarm.id)
+        #expect(await scheduler.followUps[alarm.id] != nil && settings.lockReason(for: alarm.id) != nil)
+        #expect(history.rings.count == 2)
+    }
+
     @Test func stoppingAnAlarmThatIsOffOrGoneDoesNotRingAgain() async throws {
         let off = Alarm(hour: 7, minute: 0, isOn: false)
         settings.add(off)

@@ -66,9 +66,12 @@ public final class AlarmCoordinator {
 
     /// The system Stop was pressed (its intent): the alarm comes back a minute later unless the challenge is met.
     /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
-    /// An alarm that is off or gone has no challenge to hold it to.
+    /// An alarm that is off or gone has no challenge to hold it to, and neither has one whose latest ring was
+    /// already met (a late Stop after the cards were answered).
     public func stopped(alarmID: UUID) async {
-        guard settings.alarms.first(where: { $0.id == alarmID })?.isOn == true else { return }
+        guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
+        if let rang = alarm.latestRing(clock: clock),
+           history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
         try? await scheduler.scheduleFollowUp(alarmID: alarmID, at: clock.now.addingTimeInterval(Self.followUpDelay))
         open([alarmID])
     }
