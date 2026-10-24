@@ -159,7 +159,7 @@ struct RootView: View {
             .task { await alarms.start() }
             .sheet(isPresented: $alarmsOpen) { AlarmListView(alarms: alarms, onClose: { alarmsOpen = false }) }
             .fullScreenCover(isPresented: $alarms.isAnswering) {
-                AlarmChallengeView(alarms: alarms, onClose: { alarms.isAnswering = false })
+                AlarmChallengeView(alarms: alarms, services: services, onClose: { alarms.isAnswering = false })
             }
             .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
                 PracticeView(services: services, onClose: { practicing = false })

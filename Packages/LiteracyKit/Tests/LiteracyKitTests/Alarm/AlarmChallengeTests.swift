@@ -119,6 +119,16 @@ struct AlarmChallengeTests {
         #expect(challenge.session !== first, "the first session ran out and a new one was started")
     }
 
+    // MARK: Story 2 target
+
+    @Test func theFirstCardIsReadyWithinASecondAndChoosingItNeverRunsOnTheMainThread() async throws {
+        let challenge = try await challenge(seed: 6)
+        let ms = try #require(challenge.firstCardMs, "start reports how long the first card took")
+        #expect(challenge.session.card != nil && ms < 1_000, "the first card took \(ms) ms")
+        await answer(challenge, right: true)
+        #expect(await store.worker.mainThreadRuns == 0, "the challenge ran store work on the main thread")
+    }
+
     // MARK: Story 4 target
 
     /// Chance that a random answer is right on a step: write cards are never right, choose cards 1 in `meanings`.

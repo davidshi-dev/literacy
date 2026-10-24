@@ -43,7 +43,7 @@ final class AlarmServices {
     func start() async {
         if !settings.alarms.isEmpty { await coordinator.scheduleAll() }
         #if DEBUG
-        if let id = UITestProfile.ringAtLaunch(settings) { await ring([id]) }
+        if let id = UITestProfile.ringAtLaunch(settings) { await answer(id) }
         #endif
         guard let started else { return }
         for await ids in started {
