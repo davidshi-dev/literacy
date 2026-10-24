@@ -38,7 +38,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
 
 @MainActor
 final class AlarmCoordinatorTests {
-    let suite = "AlarmCoordinatorTests.\(UUID().uuidString)"
+    let suite = tempSuite("AlarmCoordinatorTests")
     let clock = FakeWallClock()
     let scheduler = FakeAlarmScheduler()
     let store: VocabularyStore

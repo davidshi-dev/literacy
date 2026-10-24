@@ -3,7 +3,7 @@ import Testing
 @testable import LiteracyKit
 
 final class AlarmSettingsTests {
-    let suite = "AlarmSettingsTests.\(UUID().uuidString)"
+    let suite = tempSuite("AlarmSettingsTests")
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     let clock = FakeWallClock(Date(timeIntervalSince1970: 1_700_000_000)) // Tue 2023-11-14 22:13:20 UTC
 

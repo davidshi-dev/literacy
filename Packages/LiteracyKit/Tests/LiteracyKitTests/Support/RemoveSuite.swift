@@ -1,9 +1,15 @@
 import Foundation
 
-/// Erases a test's UserDefaults suite. `removePersistentDomain` empties it but leaves a `.plist` in
-/// `~/Library/Preferences` for every run, so the file goes too.
+/// A UserDefaults suite named by a path in the temp directory. A suite named by a path keeps its
+/// `.plist` there, not in `~/Library/Preferences`, so `removeSuite` leaves nothing behind.
+func tempSuite(_ prefix: String) -> String {
+    let directory = NSTemporaryDirectory() + "\(prefix).\(UUID().uuidString)"
+    try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+    return directory + "/suite"
+}
+
+/// Erases a suite made by `tempSuite`: empties the domain and deletes its directory.
 func removeSuite(_ suite: String) {
     UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
-    guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
-    try? FileManager.default.removeItem(at: library.appendingPathComponent("Preferences/\(suite).plist"))
+    try? FileManager.default.removeItem(atPath: (suite as NSString).deletingLastPathComponent)
 }

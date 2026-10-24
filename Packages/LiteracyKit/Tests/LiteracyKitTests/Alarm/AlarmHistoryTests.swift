@@ -3,7 +3,7 @@ import Testing
 @testable import LiteracyKit
 
 final class AlarmHistoryTests {
-    let suite = "AlarmHistoryTests.\(UUID().uuidString)"
+    let suite = tempSuite("AlarmHistoryTests")
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
     deinit { removeSuite(suite) }
