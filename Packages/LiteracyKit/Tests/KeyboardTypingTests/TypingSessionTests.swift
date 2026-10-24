@@ -13,6 +13,8 @@ final class FakeDecoder: ReadingDecoding, @unchecked Sendable {
     var preedits: [String: String] = [:]
     private(set) var letters = ""
     private(set) var calls: [String] = []
+    /// False once the engine has no session (its restarts failed).
+    var isRunning = true
 
     private func state(committed: String? = nil) -> DecodedState {
         DecodedState(preedit: preedits[letters] ?? letters, candidates: candidates[letters] ?? [], committed: committed)
@@ -104,6 +106,18 @@ struct TypingSessionTests {
         session.type("i")
         #expect(session.composition == "ni")
         #expect(session.items.map(\.text) == ["你", "泥"])
+    }
+
+    /// A decoder whose engine died (restarts failed) is the engine-failed state: no decoder, the letters as typed.
+    @Test func aDecoderThatStoppedRunningIsTreatedAsNoEngine() {
+        let session = session()
+        decoder.isRunning = false
+        session.type("n")
+        session.type("i")
+        #expect(session.composition == "ni")
+        #expect(session.items.isEmpty)
+        #expect(!decoder.calls.contains { $0.hasPrefix("type") })
+        #expect(session.returnKey() == .insert("ni"))
     }
 
     // With two or more syllables a single character is left out while a longer candidate exists.

@@ -270,6 +270,8 @@ a connection-less translator and the missing-data mode are not written.
 - Numbers and symbols come from pages; in search with text in the bar they join it, like space, and
   with the bar empty they are inserted directly.
 - Letters that are not a valid reading ("hello", "xyz") → the only candidate is the letters as typed.
+- The pinyin engine has no session (its start failed, or both restarts after clearing learned choices
+  failed) → the keyboard acts as with no engine: the letters as typed, never keys that do nothing.
 - A learning language with no reading aid to type → the keyboard types that language directly, and
   holding space still opens search.
 - App and keyboard save at once → both succeed; the word is stored once.
