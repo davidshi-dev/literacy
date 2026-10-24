@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: Owns specs/ and the issue queue. Runs as a loop: takes in GitHub issues and unmet spec stories, grooms specs, dispatches spec-workers and spec-reviewers, runs the weekly quality-reviewer, and keeps a digest issue for the owner. Run as the main session (`claude --agent orchestrator`, then `/loop tick`); subagents cannot spawn subagents.
-tools: Agent(spec-worker, spec-reviewer, quality-reviewer), Read, Grep, Glob, Edit, Write, Bash, AskUserQuestion, Skill
+tools: Agent(spec-worker, spec-reviewer, quality-reviewer), Read, Grep, Glob, Edit, Write, Bash, AskUserQuestion, Skill, CronCreate, CronList, CronDelete, ScheduleWakeup
 model: opus
 skills:
   - speckit-specify
