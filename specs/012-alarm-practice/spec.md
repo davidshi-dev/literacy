@@ -33,7 +33,10 @@ under **Open**.
 - While an alarm is ringing or will ring again because its challenge is not met, it cannot be turned
   off, edited or deleted, and the list says why.
 
-**Open**: not built.
+**Open**: set, list, lock and the refused-permission notice are built and covered by `AlarmFlowsUITests` against the
+stand-in. The AlarmKit adapter, its widget extension and the Stop and Answer intents are written but only compile-checked:
+that an alarm sounds through silent mode and a restart, and that the Answer button opens the app from the lock screen,
+are phone checks (research R2 "To verify first").
 
 ### Story 2: Stop the alarm by answering cards right (P1) · Not met
 

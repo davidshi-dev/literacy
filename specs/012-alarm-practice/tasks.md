@@ -27,13 +27,13 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 
 ## Unit B: the app (simulator)
 
-- [ ] `project.yml`: the alarm usage description and the widget extension target AlarmKit needs for its
+- [x] `project.yml`: the alarm usage description and the widget extension target AlarmKit needs for its
   live presentation (R1)
-- [ ] `App/Alarm/SystemAlarmScheduler.swift`: the AlarmKit adapter for `AlarmScheduling`, default sound,
+- [x] `App/Alarm/SystemAlarmScheduler.swift`: the AlarmKit adapter for `AlarmScheduling`, default sound,
   a stop intent that schedules the follow-up, an "Answer" secondary button opening `AnswerAlarmIntent` (R1, R2)
-- [ ] `App/Testing/UITestProfile.swift`: `FakeAlarmScheduler` and `-uitest-alarm ring` (an alarm rings at
+- [x] `App/Testing/UITestProfile.swift`: `FakeAlarmScheduler` and `-uitest-alarm ring` (an alarm rings at
   launch)
-- [ ] An alarm button in `App/BottomBar/BottomBar.swift`; `App/Alarm/AlarmListView` and `AlarmEditView`
+- [x] An alarm button in `App/BottomBar/BottomBar.swift`; `App/Alarm/AlarmListView` and `AlarmEditView`
   (Story 1): next ring times, toggle/edit/delete disabled with the reason while pending, a notice with the
   setting when permission is refused
 - [ ] `App/Alarm/AlarmChallengeView` (Story 2, 3): large-target cards from word practice's card views, the

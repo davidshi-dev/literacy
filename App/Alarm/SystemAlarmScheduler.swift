@@ -1,0 +1,92 @@
+import AlarmKit
+import LiteracyKit
+import SwiftUI
+
+/// The system alarm service (AlarmKit, iOS 26) behind the kit's `AlarmScheduling` (012-alarm-practice, research R1,
+/// R2). Alarms sound through silent mode and focus with the default alarm sound. The system's Stop can't be held
+/// back, so its intent asks the coordinator to ring again a minute later; "Answer" opens the challenge.
+/// Each alarm's follow-up (the re-ring after Stop, or a snooze) is a second system alarm whose id is derived from
+/// the alarm's, so scheduling one replaces the earlier.
+struct SystemAlarmScheduler: AlarmScheduling {
+    private var manager: AlarmManager { .shared }
+
+    /// The system id of an alarm's follow-up: the alarm's id with its last byte flipped.
+    static func followUpID(_ id: UUID) -> UUID {
+        var bytes = id.uuid
+        bytes.15 ^= 0xFF
+        return UUID(uuid: bytes)
+    }
+
+    func requestPermission() async -> Bool {
+        switch manager.authorizationState {
+        case .authorized: return true
+        case .denied: return false
+        case .notDetermined: return (try? await manager.requestAuthorization()) == .authorized
+        @unknown default: return false
+        }
+    }
+
+    func schedule(_ alarm: LiteracyKit.Alarm, at next: Date) async throws {
+        let schedule: AlarmKit.Alarm.Schedule = alarm.repeatDays.isEmpty
+            ? .fixed(next)
+            : .relative(.init(time: .init(hour: alarm.hour, minute: alarm.minute),
+                              repeats: .weekly(alarm.repeatDays.compactMap(Self.weekday).sorted { $0.rawValue < $1.rawValue })))
+        try? manager.cancel(id: alarm.id)
+        _ = try await manager.schedule(id: alarm.id, configuration: configuration(alarm.id, label: alarm.label, schedule: schedule))
+    }
+
+    func cancel(alarmID: UUID) async {
+        try? manager.cancel(id: alarmID)
+        await cancelFollowUp(alarmID: alarmID)
+    }
+
+    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+        let id = Self.followUpID(alarmID)
+        try? manager.cancel(id: id)
+        _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
+    }
+
+    func cancelFollowUp(alarmID: UUID) async {
+        try? manager.cancel(id: Self.followUpID(alarmID))
+    }
+
+    func stopRinging(alarmID: UUID) async {
+        try? manager.stop(id: alarmID)
+        try? manager.stop(id: Self.followUpID(alarmID))
+    }
+
+    /// The system alarms that started ringing, as the ids of the alarms they may belong to (itself, or the alarm it
+    /// follows up); the caller keeps the ones that are alarms. A system alarm already ringing is not reported again,
+    /// so scheduling a follow-up, which changes the list, doesn't loop.
+    var started: AsyncStream<[UUID]> {
+        AsyncStream { continuation in
+            let task = Task {
+                var ringing: Set<UUID> = []
+                for await alarms in manager.alarmUpdates {
+                    let now = Set(alarms.filter { $0.state == .alerting }.map(\.id))
+                    let new = now.subtracting(ringing)
+                    ringing = now
+                    if !new.isEmpty { continuation.yield(new.flatMap { [$0, Self.followUpID($0)] }) }
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func configuration(_ alarmID: UUID, label: String, schedule: AlarmKit.Alarm.Schedule)
+        -> AlarmManager.AlarmConfiguration<AlarmData> {
+        let answer = AlarmButton(text: "Answer", textColor: .white, systemImageName: "rectangle.on.rectangle.angled")
+        let presentation = AlarmPresentation(alert: .init(title: LocalizedStringResource(stringLiteral: label.isEmpty ? "Alarm" : label),
+                                                          secondaryButton: answer, secondaryButtonBehavior: .custom))
+        return .alarm(schedule: schedule,
+                      attributes: AlarmAttributes(presentation: presentation, metadata: AlarmData(label: label), tintColor: .orange),
+                      stopIntent: StopAlarmIntent(alarmID: alarmID.uuidString),
+                      secondaryIntent: AnswerAlarmIntent(alarmID: alarmID.uuidString),
+                      sound: .default)
+    }
+
+    /// `Calendar` weekday number (1 Sunday ... 7 Saturday) as AlarmKit's.
+    private static func weekday(_ number: Int) -> Locale.Weekday? {
+        [1: .sunday, 2: .monday, 3: .tuesday, 4: .wednesday, 5: .thursday, 6: .friday, 7: .saturday][number]
+    }
+}

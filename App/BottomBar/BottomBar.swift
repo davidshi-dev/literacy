@@ -10,6 +10,7 @@ struct BottomBar: View {
     let practiceRefresh: Bool
     let onPhoto: () -> Void
     let onPractice: () -> Void
+    let onAlarms: () -> Void
 
     var body: some View {
         ZStack {
@@ -19,6 +20,9 @@ struct BottomBar: View {
         // Beside the photo button without widening the bar, so it never covers a screen's own buttons.
         .overlay(alignment: .leading) {
             if !cameraOpen { PracticeButton(services: services, refresh: practiceRefresh, action: onPractice) }
+        }
+        .overlay(alignment: .trailing) {
+            if !cameraOpen { AlarmBarButton(action: onAlarms) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)

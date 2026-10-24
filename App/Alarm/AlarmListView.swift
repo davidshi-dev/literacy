@@ -1,0 +1,135 @@
+import LiteracyKit
+import SwiftUI
+
+/// The alarms with their next ring times (012-alarm-practice, story 1). While an alarm rings, or will ring again
+/// because its challenge is not met, it cannot be turned off, edited or deleted, and its row says why.
+struct AlarmListView: View {
+    let alarms: AlarmServices
+    let onClose: () -> Void
+
+    @Environment(\.openURL) private var openURL
+    @State private var items: [Alarm] = []
+    @State private var editing: Editing?
+
+    private enum Editing: Identifiable {
+        case new
+        case existing(Alarm)
+        var id: String { if case .existing(let alarm) = self { alarm.id.uuidString } else { "new" } }
+    }
+
+    private var settings: AlarmSettings { alarms.settings }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if alarms.coordinator.permissionRefused { permissionNotice }
+                if items.isEmpty && !alarms.coordinator.permissionRefused {
+                    ContentUnavailableView("No alarms", systemImage: "alarm",
+                                           description: Text("An alarm stops ringing once you answer some of your cards."))
+                        .listRowBackground(Color.clear)
+                }
+                ForEach(items) { row($0) }
+            }
+            .navigationTitle("Alarms")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Close", action: onClose) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add alarm", systemImage: "plus") { editing = .new }.accessibilityIdentifier("alarm-add")
+                }
+            }
+            .sheet(item: $editing) { target in
+                AlarmEditView(existing: { if case .existing(let alarm) = target { alarm } else { nil } }(),
+                              onSave: { save($0, isNew: { if case .new = target { true } else { false } }()) },
+                              onDelete: { delete($0) }, onCancel: { editing = nil })
+            }
+        }
+        .task { await refresh() }
+        .onChange(of: alarms.coordinator.challenge == nil) { reload() }
+    }
+
+    private var permissionNotice: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Alarms can't ring", systemImage: "exclamationmark.triangle").font(.headline)
+                Text("literacy isn't allowed to set alarms, so none of these will ring. Allow it in Settings.")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .accessibilityIdentifier("alarm-open-settings")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("alarm-permission-notice")
+        }
+    }
+
+    private func row(_ alarm: Alarm) -> some View {
+        let reason = settings.lockReason(for: alarm.id)
+        let time = Self.timeText(alarm)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Button { editing = .existing(alarm) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(time).font(.largeTitle.weight(.light))
+                        Text(Self.detail(alarm)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(alarm.nextRing(clock: SystemWallClock()).map { "Rings \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" } ?? "Off")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("alarm-next-ring")
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(reason != nil)
+                .accessibilityIdentifier("alarm-row")
+                Toggle("\(time) alarm", isOn: Binding(get: { alarm.isOn }, set: { set(alarm, on: $0) }))
+                    .labelsHidden()
+                    .disabled(reason != nil)
+                    .accessibilityIdentifier("alarm-toggle")
+            }
+            if let reason {
+                Text(reason).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-locked-reason")
+            }
+        }
+        .swipeActions {
+            // A pending alarm offers no Delete; its row says why.
+            if reason == nil { Button("Delete", role: .destructive) { delete(alarm) } }
+        }
+    }
+
+    private static func timeText(_ alarm: Alarm) -> String {
+        (Calendar.current.date(from: DateComponents(hour: alarm.hour, minute: alarm.minute)) ?? .now)
+            .formatted(.dateTime.hour().minute())
+    }
+
+    private static func detail(_ alarm: Alarm) -> String {
+        let days = alarm.repeatDays.isEmpty ? "Once" : alarm.repeatDays.count == 7 ? "Every day"
+            : alarm.repeatDays.sorted().map { Calendar.current.shortWeekdaySymbols[$0 - 1] }.joined(separator: ", ")
+        return alarm.label.isEmpty ? days : "\(alarm.label), \(days)"
+    }
+
+    private func reload() { items = settings.alarms }
+
+    /// Puts what the list shows with the system again, which also finds out whether alarms are allowed.
+    private func refresh() async {
+        reload()
+        if !items.isEmpty { await alarms.coordinator.scheduleAll() }
+    }
+
+    private func save(_ alarm: Alarm, isNew: Bool) {
+        editing = nil
+        if isNew { settings.add(alarm) } else { try? settings.update(alarm) }
+        Task { await refresh() }
+    }
+
+    private func set(_ alarm: Alarm, on: Bool) {
+        try? settings.setOn(alarm.id, on)
+        Task { await refresh() }
+    }
+
+    private func delete(_ alarm: Alarm) {
+        editing = nil
+        Task {
+            try? await alarms.coordinator.delete(alarm.id)
+            await refresh()
+        }
+    }
+}

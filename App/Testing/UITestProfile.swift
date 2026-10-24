@@ -44,6 +44,9 @@ import os
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
+/// - `-uitest-alarm on | refused | ring`: alarms are set with `FakeAlarmScheduler` instead of AlarmKit, from a clean
+///   list; `refused` is a refused permission; `ring` also adds an alarm and rings it at launch, so its challenge is
+///   pending (012-alarm-practice).
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -119,6 +122,29 @@ enum UITestProfile {
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
+    }
+
+    /// `-uitest-alarm`: see the list above.
+    private static var alarmMode: String? { UserDefaults.standard.string(forKey: "uitest-alarm") }
+
+    static var alarmScheduler: (any AlarmScheduling)? {
+        alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused") }
+    }
+
+    /// With `-uitest-alarm`, a flow starts from no alarms and no ring in progress.
+    static func resetAlarms(_ defaults: UserDefaults) {
+        guard alarmMode != nil else { return }
+        for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// `-uitest-alarm ring`: the alarm that rings at launch (added here), else nil.
+    static func ringAtLaunch(_ settings: AlarmSettings) -> UUID? {
+        guard alarmMode == "ring" else { return nil }
+        let alarm = Alarm(hour: 7, minute: 30, label: "Wake up")
+        settings.add(alarm)
+        return alarm.id
     }
 
     /// `-uitest-long-translation`: see the list above.
@@ -259,6 +285,18 @@ struct FirstPassageRejected: TextRecognizing {
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         await base.reread(passages, in: image, each: each)
     }
+}
+
+/// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says.
+struct FakeAlarmScheduler: AlarmScheduling {
+    let allowed: Bool
+
+    func requestPermission() async -> Bool { allowed }
+    func schedule(_ alarm: Alarm, at next: Date) async throws {}
+    func cancel(alarmID: UUID) async {}
+    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {}
+    func cancelFollowUp(alarmID: UUID) async {}
+    func stopRinging(alarmID: UUID) async {}
 }
 
 struct FakeCatalog: TranslationCatalog {

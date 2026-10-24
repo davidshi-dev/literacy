@@ -67,6 +67,20 @@ struct AlarmCoordinatorTests {
         #expect(history.rings.map(\.alarmID) == [alarm.id])
     }
 
+    @Test func deletingAnAlarmRemovesItsSystemScheduleButAPendingOneStays() async throws {
+        let (gone, ringing) = (Alarm(hour: 7, minute: 0), Alarm(hour: 8, minute: 0))
+        settings.add(gone)
+        settings.add(ringing)
+        let coordinator = coordinator()
+        await coordinator.ring([ringing.id])
+        try await coordinator.delete(gone.id)
+        #expect(settings.alarms.map(\.id) == [ringing.id])
+        #expect(await scheduler.calls.last == "cancel \(gone.id)")
+        await #expect(throws: AlarmLocked.self) { try await coordinator.delete(ringing.id) }
+        let calls = await scheduler.calls
+        #expect(settings.alarms.count == 1 && !calls.contains("cancel \(ringing.id)"))
+    }
+
     @Test func stoppingWithoutTheChallengeLeavesTheFollowUp() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

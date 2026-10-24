@@ -146,7 +146,7 @@ simulator_id() {
 fingerprint() {
   {
     xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1
-    find App Keyboard Share -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
+    find App Keyboard Share AlarmWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
     shasum UITests/SimSetupUITests.swift
     sed -n '/^# BASE-SETUP-BEGIN/,/^# BASE-SETUP-END/p' tools/test.sh
   } | shasum | cut -d' ' -f1
@@ -344,7 +344,7 @@ scan_container() {
 # recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
 CACHE_ROOT=${TEST_CACHE:-/tmp/literacy-test-cache}
 build_hash() {
-  find App Keyboard Share Packages UITests Config project.yml tools/test.sh -type f \
+  find App Keyboard Share AlarmWidget Packages UITests Config project.yml tools/test.sh -type f \
     ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
 }
 # every test in the classes of $1 as Class/test; an item that already names a test is kept as it is
@@ -380,7 +380,7 @@ group() {
   sim=$(simulator_id "$simname")
   # The keyboard's learned choices are forgotten so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
@@ -509,8 +509,8 @@ ui() {
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
   case "$WHAT" in
     keyboard) requested="$KB" ;;
-    sim)      requested="CaptureFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
-    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
+    sim)      requested="CaptureFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
+    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
   [ -n "$ONLY" ] && requested="$ONLY"
   mkdir -p "$CACHE_ROOT"
