@@ -24,4 +24,10 @@ public protocol ReadingDecoding: AnyObject, Sendable {
     /// Commits the candidate at `index`; letters it doesn't cover stay in the composition.
     func choose(_ index: Int) -> DecodedState
     func reset()
+    /// False once the engine has no session (its restarts failed): the keyboard then types the letters as typed.
+    var isRunning: Bool { get }
+}
+
+extension ReadingDecoding {
+    public var isRunning: Bool { true }
 }
