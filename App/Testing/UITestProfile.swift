@@ -44,8 +44,9 @@ import os
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
-/// - `-uitest-alarm on | refused | ring`: alarms are set with `FakeAlarmScheduler` instead of AlarmKit, from a clean
-///   list; `refused` is a refused permission; `ring` also adds an alarm and rings it at launch, so its challenge is
+/// - `-uitest-alarm on | refused | failing | ring`: alarms are set with `FakeAlarmScheduler` instead of AlarmKit, from a
+///   clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it is asked to
+///   set (later ones succeed); `ring` also adds an alarm and rings it at launch, so its challenge is
 ///   pending (012-alarm-practice).
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
@@ -128,7 +129,7 @@ enum UITestProfile {
     private static var alarmMode: String? { UserDefaults.standard.string(forKey: "uitest-alarm") }
 
     static var alarmScheduler: (any AlarmScheduling)? {
-        alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused") }
+        alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
 
     /// With `-uitest-alarm`, a flow starts from no alarms and no ring in progress.
@@ -287,12 +288,24 @@ struct FirstPassageRejected: TextRecognizing {
     }
 }
 
-/// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says.
-struct FakeAlarmScheduler: AlarmScheduling {
+/// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says, and `failing` refuses the
+/// first alarm it is asked to set.
+actor FakeAlarmScheduler: AlarmScheduling {
+    struct Refused: Error {}
     let allowed: Bool
+    private var refusesNext: Bool
+
+    init(allowed: Bool, refusesFirstSchedule: Bool) {
+        self.allowed = allowed
+        refusesNext = refusesFirstSchedule
+    }
 
     func requestPermission() async -> Bool { allowed }
-    func schedule(_ alarm: Alarm, at next: Date) async throws {}
+    func schedule(_ alarm: Alarm, at next: Date) async throws {
+        guard refusesNext else { return }
+        refusesNext = false
+        throw Refused()
+    }
     func cancel(alarmID: UUID) async {}
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {}
     func cancelFollowUp(alarmID: UUID) async {}

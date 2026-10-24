@@ -28,6 +28,7 @@ under **Open**.
 - An alarm button in the main screen's bottom bar opens the alarm list.
 - The user sets alarms with a time, repeat days and a label, and turns each on or off.
 - Alarms are listed with their next ring time.
+- An alarm the system refuses to set is listed as not set, with a way to try again; the failure is logged.
 - An alarm rings at its time with the default alarm sound, even with the phone on silent, in a focus
   mode, after the app was closed or after a restart.
 - While an alarm is ringing or will ring again because its challenge is not met, it cannot be turned
