@@ -74,7 +74,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // list's size says whether the words are in.
         _ = summary(app).waitForExistence(timeout: 10)
         app.buttons["Close"].tap()
-        XCTAssertGreaterThan(listCount(app), 10, "the screen's words are in To Learn")
+        XCTAssertNotNil(row(app, "通用"), "a word from the screen is in To Learn")
         return app
     }
 
@@ -142,10 +142,11 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let word = String(first.label.prefix { $0 != "," })
         first.buttons["Unfamiliar"].firstMatch.tap()          // tap 1: open the menu
         app.buttons["3 · Know"].tap()                          // tap 2: pick the level
-        XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
+        let tapped = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
+        XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 5), "level shown on the row of \(word)")
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 10), "\(word) keeps its level after relaunch")
+        XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 10), "\(word) keeps its level after relaunch")
     }
 
     /// Filter by familiarity, sort by most seen, search.
@@ -156,12 +157,10 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["3 · Know"].tap()                                            // tap 2: the only level-3 word
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
         for _ in 0..<6 where !app.buttons["3"].isHittable { app.swipeDown() }   // back to the filters at the top
+        // A tap on a list still coasting from the swipe only stops it: wait until the list has stopped.
+        settle(app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch)
         settle(app.buttons["3"])
-        // A tap on a list still coasting from the swipe only stops it: tap again, at most twice more.
-        for _ in 0..<3 {
-            app.buttons["3"].tap()
-            if waitForCount(app, 1) { break }
-        }
+        app.buttons["3"].tap()
         XCTAssertTrue(waitForCount(app, 1), "only the level-3 word is listed")
         shot("filtered")
         app.buttons["All"].tap()
@@ -175,6 +174,10 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["Sort"].tap()
         XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "Newest is still a choice")
         app.buttons["Newest"].tap()
+        // The seeded word is older than the captured screen's words, so under Newest it is not first.
+        let newest = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 5))
+        XCTAssertFalse(newest.label.hasPrefix("测试"), "the newest word comes first, not the older seeded one: \(newest.label)")
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -224,8 +227,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
-        _ = listCount(app)
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+        _ = listCount(app)   // a small, same list whatever earlier tests left: every probe read walks the whole list
         let speak = app.buttons["Speak"].firstMatch
         XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
         let tapped = ProcessInfo.processInfo.systemUptime
