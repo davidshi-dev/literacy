@@ -31,6 +31,8 @@ struct SystemAlarmScheduler: AlarmScheduling {
             ? .fixed(next)
             : .relative(.init(time: .init(hour: alarm.hour, minute: alarm.minute),
                               repeats: .weekly(alarm.repeatDays.compactMap(Self.weekday).sorted { $0.rawValue < $1.rawValue })))
+        // Opening the app while this alarm sounds must not silence it: its ring is handled by the follow-up.
+        if (try? manager.alarms)?.contains(where: { $0.id == alarm.id && $0.state == .alerting }) == true { return }
         try? manager.cancel(id: alarm.id)
         _ = try await manager.schedule(id: alarm.id, configuration: configuration(alarm.id, label: alarm.label, schedule: schedule))
     }

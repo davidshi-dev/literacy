@@ -16,16 +16,22 @@ public final class AlarmCoordinator {
     public private(set) var challenge: AlarmChallenge?
     /// The user refused alarms: nothing is scheduled and the list says so.
     public private(set) var permissionRefused = false
+    /// Alarms the system refused to schedule, or whose follow-up it refused: the list says they may not ring.
+    public private(set) var failedIDs: Set<UUID> = []
 
     private let settings: AlarmSettings
     private let history: AlarmHistory
     private let scheduler: any AlarmScheduling
     private let clock: any WallClock
     private let makeChallenge: @MainActor () -> AlarmChallenge
+    private let report: @Sendable (_ stage: String, _ error: Error) -> Void
     private var rings: [UUID: AlarmHistory.Ring] = [:]
 
+    /// `report` receives every refused schedule with the stage it failed in (the app sends it to telemetry).
     public init(settings: AlarmSettings, history: AlarmHistory, scheduler: any AlarmScheduling,
-                clock: any WallClock = SystemWallClock(), makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
+                clock: any WallClock = SystemWallClock(), report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
+                makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
+        self.report = report
         self.settings = settings
         self.history = history
         self.scheduler = scheduler
@@ -34,19 +40,47 @@ public final class AlarmCoordinator {
     }
 
     /// Schedules every alarm that is on and cancels the others; schedules nothing when permission is refused.
+    /// An alarm with a pending challenge is left alone: it is ringing, or a follow-up will ring it, and
+    /// rescheduling it would cancel that.
     public func scheduleAll() async {
         guard await scheduler.requestPermission() else {
             permissionRefused = true
             return
         }
         permissionRefused = false
-        for alarm in settings.alarms {
+        let pending = settings.pendingAlarmIDs
+        failedIDs.formIntersection(pending)
+        for alarm in settings.alarms where !pending.contains(alarm.id) {
             if let next = alarm.nextRing(clock: clock) {
-                try? await scheduler.schedule(alarm, at: next)
+                do {
+                    try await scheduler.schedule(alarm, at: next)
+                } catch {
+                    failed(alarm.id, stage: "alarmSchedule", error)
+                }
             } else {
                 await scheduler.cancel(alarmID: alarm.id)
             }
         }
+    }
+
+    private func failed(_ id: UUID, stage: String, _ error: Error) {
+        failedIDs.insert(id)
+        report(stage, error)
+    }
+
+    /// Schedules the follow-up, once more if the system refuses; false (and the alarm marked failed) when it
+    /// refuses twice.
+    private func followUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
+        for attempt in 1...2 {
+            do {
+                try await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(delay))
+                return true
+            } catch {
+                report(stage, error)
+                if attempt == 2 { failedIDs.insert(id) }
+            }
+        }
+        return false
     }
 
     /// Deletes the alarm and its system schedule; throws `AlarmLocked` while its challenge is pending.
@@ -59,7 +93,7 @@ public final class AlarmCoordinator {
     /// their challenge and history record; new ones join.
     public func ring(_ alarmIDs: [UUID]) async {
         for id in alarmIDs {
-            try? await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(Self.followUpDelay))
+            _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
         }
         open(alarmIDs)
         guard challenge == nil else { return }
@@ -78,7 +112,7 @@ public final class AlarmCoordinator {
         guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
         if let rang = alarm.latestRing(clock: clock),
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
-        try? await scheduler.scheduleFollowUp(alarmID: alarmID, at: clock.now.addingTimeInterval(Self.followUpDelay))
+        _ = await followUp(alarmID, after: Self.followUpDelay, stage: "alarmFollowUpStop")
         open([alarmID])
     }
 
@@ -97,17 +131,21 @@ public final class AlarmCoordinator {
         settings.markPending(ids)
     }
 
-    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card.
+    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card. An alarm whose
+    /// snooze the system refuses keeps ringing: silencing it would end the ring with nothing to bring it back.
     public func snooze() async {
         guard let challenge else { return }
-        challenge.snooze()
-        settings.cardsNeeded = challenge.needed
+        var snoozed = false
         for id in rings.keys {
+            guard await followUp(id, after: Self.snoozeDelay, stage: "alarmFollowUpSnooze") else { continue }
             await scheduler.stopRinging(alarmID: id)
-            try? await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(Self.snoozeDelay))
             rings[id]?.snoozes += 1
             save(id)
+            snoozed = true
         }
+        guard snoozed else { return }
+        challenge.snooze()
+        settings.cardsNeeded = challenge.needed
     }
 
     private func answered(correct: Bool) async {
@@ -133,6 +171,7 @@ public final class AlarmCoordinator {
             await scheduler.stopRinging(alarmID: id)
         }
         settings.finishRing(ids)
+        failedIDs.subtract(ids)
         for id in ids {
             if settings.alarms.first(where: { $0.id == id })?.isOn == false { await scheduler.cancel(alarmID: id) }
         }

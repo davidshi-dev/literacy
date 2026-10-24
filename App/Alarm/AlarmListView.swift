@@ -68,13 +68,14 @@ struct AlarmListView: View {
     private func row(_ alarm: Alarm) -> some View {
         let reason = settings.lockReason(for: alarm.id)
         let time = Self.timeText(alarm)
+        let failed = alarm.isOn && alarms.coordinator.failedIDs.contains(alarm.id)
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Button { editing = .existing(alarm) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(time).font(.largeTitle.weight(.light))
                         Text(Self.detail(alarm)).font(.subheadline).foregroundStyle(.secondary)
-                        Text(alarm.nextRing(clock: SystemWallClock()).map { "Rings \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" } ?? "Off")
+                        Text(failed ? "Couldn't set this alarm" : alarm.nextRing(clock: SystemWallClock()).map { "Rings \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" } ?? "Off")
                             .font(.subheadline).foregroundStyle(.secondary)
                             .accessibilityIdentifier("alarm-next-ring")
                     }
@@ -86,6 +87,10 @@ struct AlarmListView: View {
                     .labelsHidden()
                     .disabled(reason != nil)
                     .accessibilityIdentifier("alarm-toggle")
+            }
+            if failed {
+                Button("Try again") { Task { await refresh() } }
+                    .font(.footnote).accessibilityIdentifier("alarm-retry")
             }
             if let reason {
                 Text(reason).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-locked-reason")

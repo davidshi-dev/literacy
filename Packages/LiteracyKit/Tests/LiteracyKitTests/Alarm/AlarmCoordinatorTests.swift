@@ -2,17 +2,25 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
+struct Refused: Error {}
+
 /// Records every call, in order.
 actor FakeAlarmScheduler: AlarmScheduling {
     var allowed = true
+    var refuses = false
     private(set) var calls: [String] = []
     private(set) var followUps: [UUID: Date] = [:]
 
     func setAllowed(_ value: Bool) { allowed = value }
+    func setRefuses(_ value: Bool) { refuses = value }
     func requestPermission() async -> Bool { allowed }
-    func schedule(_ alarm: Alarm, at next: Date) async throws { calls.append("schedule \(alarm.id)") }
+    func schedule(_ alarm: Alarm, at next: Date) async throws {
+        if refuses { throw Refused() }
+        calls.append("schedule \(alarm.id)")
+    }
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+        if refuses { throw Refused() }
         calls.append("followUp \(alarmID)")
         followUps[alarmID] = date
     }
@@ -35,9 +43,9 @@ struct AlarmCoordinatorTests {
 
     init() throws { store = try VocabularyStore.inMemory() }
 
-    func coordinator() -> AlarmCoordinator {
+    func coordinator(report: @escaping @Sendable (String, Error) -> Void = { _, _ in }) -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
-        return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock) {
+        return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock, report: report) {
             AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
         }
     }
@@ -271,4 +279,52 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps.isEmpty && history.rings.isEmpty)
         #expect(settings.lockReason(for: off.id) == nil)
     }
+
+    @Test func rescheduleAllLeavesAPendingAlarmAlone() async throws {
+        let (ringing, other) = (Alarm(hour: 7, minute: 0, repeatDays: [2]), Alarm(hour: 8, minute: 0, repeatDays: [2]))
+        settings.add(ringing)
+        settings.add(other)
+        let coordinator = coordinator()
+        await coordinator.ring([ringing.id])
+        await coordinator.scheduleAll()
+        let calls = await scheduler.calls
+        #expect(!calls.contains("schedule \(ringing.id)") && !calls.contains("cancel \(ringing.id)"))
+        #expect(calls.contains("schedule \(other.id)"))
+    }
+
+    @Test func aRefusedScheduleIsMarkedAndReported() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let stages = Stages()
+        let coordinator = coordinator { stage, _ in stages.add(stage) }
+        await scheduler.setRefuses(true)
+        await coordinator.scheduleAll()
+        #expect(coordinator.failedIDs == [alarm.id])
+        #expect(stages.all == ["alarmSchedule"])
+        await scheduler.setRefuses(false)
+        await coordinator.scheduleAll()
+        #expect(coordinator.failedIDs.isEmpty)
+    }
+
+    @Test func aRefusedFollowUpIsRetriedReportedAndKeepsASnoozedAlarmRinging() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let stages = Stages()
+        let coordinator = coordinator { stage, _ in stages.add(stage) }
+        let challenge = await startRing(coordinator, [alarm.id])
+        let needed = challenge.needed
+        await scheduler.setRefuses(true)
+        await coordinator.snooze()
+        #expect(stages.all == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
+        #expect(coordinator.failedIDs == [alarm.id])
+        #expect(!(await scheduler.calls.contains("stop \(alarm.id)")))
+        #expect(challenge.needed == needed)
+    }
+}
+
+final class Stages: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stages: [String] = []
+    func add(_ stage: String) { lock.withLock { stages.append(stage) } }
+    var all: [String] { lock.withLock { stages } }
 }
