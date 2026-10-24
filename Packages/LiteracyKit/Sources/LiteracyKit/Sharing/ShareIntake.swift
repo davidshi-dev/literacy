@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import UniformTypeIdentifiers
 
 /// One item a sharing app handed over, as the extension read it.
 public enum SharedPayload: Sendable {
@@ -10,6 +11,8 @@ public enum SharedPayload: Sendable {
     /// itself is never loaded.
     case link(URL, pageText: String?)
     case unsupported
+    /// The item did not finish loading in time (likely still downloading from iCloud).
+    case timedOut
     /// Pictures (images, PDF pages) not loaded because the share was already full.
     case skipped(Int)
 }
@@ -63,24 +66,62 @@ public enum ShareIntake {
     public static let pictureLimit = 10
     static let cantReadLink = "Couldn't read that link: literacy never opens links. Share the page from Safari, or select its text."
     static let cantReadPDF = "Couldn't read that PDF."
+    static let tooSlow = "Couldn't load one item in time. If it's in iCloud, open it in Photos first, then share again."
     static let unsupported = "Only images, PDFs, text and web pages can be read."
 
-    /// How long one shared item may take to load. A local file or text answers at once; a provider that has not
-    /// answered in 10 s is stuck (or fetching an original from iCloud), and the share must not hang on it.
-    public static let itemTimeout: Duration = .seconds(10)
+    /// What a shared item is, for how long it may take to load.
+    public enum Kind: Sendable {
+        case picture, text
 
-    /// Loads `count` shared items one at a time through `load`, which is told how many pictures are still wanted
-    /// and returns `.skipped(n)` for a picture it did not read once that is 0. Only what is shown is read.
-    /// An item that takes longer than `timeout` counts as `.unsupported` (its late answer is dropped).
+        /// A PDF or an image is a picture; anything else, or a type not known, is text. The one place that decides.
+        public init(_ type: UTType?) {
+            self = type.map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } == true ? .picture : .text
+        }
+
+        /// The kind of an item before it is loaded, from what its provider registers and its suggested file name.
+        /// A file link registers only a URL type, so its name is what tells a PDF or image (that is still
+        /// downloading) from text. A provider that says nothing useful is text.
+        public init(typeIdentifiers: [String], suggestedName: String?) {
+            let named = suggestedName.flatMap { UTType(filenameExtension: URL(fileURLWithPath: $0).pathExtension) }
+            let kinds = (typeIdentifiers.map { UTType($0) } + [named]).map(Kind.init)
+            self = kinds.contains(.picture) ? .picture : .text
+        }
+    }
+
+    /// One shared item once it is known what it is: its kind (so its wait) and how to load it, given how many
+    /// pictures are still wanted. The kind is decided once, where the item is recognised, and the wait follows it.
+    public struct Item: Sendable {
+        public var kind: Kind
+        public var load: @Sendable (_ picturesLeft: Int) async -> SharedPayload
+        public init(kind: Kind, load: @escaping @Sendable (_ picturesLeft: Int) async -> SharedPayload) { self.kind = kind; self.load = load }
+    }
+
+    /// How long one shared item may take to load. A local file or text answers at once; one that has not answered
+    /// is stuck or still downloading from iCloud (an original picture or PDF takes longer than text), and the share
+    /// must not hang on it.
+    public struct Timeouts: Sendable {
+        public var picture: Duration = .seconds(30)
+        public var text: Duration = .seconds(10)
+        public init(picture: Duration = .seconds(30), text: Duration = .seconds(10)) { self.picture = picture; self.text = text }
+        func of(_ kind: Kind) -> Duration { kind == .picture ? picture : text }
+    }
+
+    /// Loads `count` shared items one at a time. `prepare` recognises item `index` (under the text wait) and says
+    /// what kind it is; its `load` is told how many pictures are still wanted and returns `.skipped(n)` for a picture
+    /// it did not read once that is 0. Only what is shown is read.
+    /// An item that takes longer than its kind's timeout is `.timedOut` (its late answer is dropped).
     /// `progress` gets everything loaded so far after each item, so the first page can be shown while the rest load.
-    public static func load(count: Int, timeout: Duration = itemTimeout,
+    public static func load(count: Int, timeouts: Timeouts = Timeouts(),
                             progress: @MainActor @Sendable ([SharedPayload]) -> Void = { _ in },
-                            _ load: @escaping @Sendable (_ index: Int, _ picturesLeft: Int) async -> SharedPayload) async -> [SharedPayload] {
+                            prepare: @escaping @Sendable (_ index: Int) async -> Item) async -> [SharedPayload] {
         var payloads: [SharedPayload] = []
         var left = pictureLimit
         for index in 0..<count {
             let wanted = left
-            let payload = await Deadline.run(within: timeout) { await load(index, wanted) } ?? .unsupported
+            let item = await Deadline.run(within: timeouts.text) { await prepare(index) }
+            let payload: SharedPayload
+            if let item { payload = await Deadline.run(within: timeouts.of(item.kind)) { await item.load(wanted) } ?? .timedOut }
+            else { payload = .timedOut }
             switch payload {
             case .image: left -= 1
             case .pdf(let data): left -= PDFPages(data: data)?.count ?? 0
@@ -120,6 +161,7 @@ public enum ShareIntake {
                     decline(cantReadLink)
                 }
             case .unsupported: decline(unsupported)
+            case .timedOut: decline(tooSlow)
             case .skipped(let count): skipped += count
             }
         }

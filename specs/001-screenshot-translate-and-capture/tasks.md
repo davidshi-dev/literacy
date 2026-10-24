@@ -80,7 +80,7 @@ What each open story still needs to be Met, found by assessing the code against 
 
 - [x] Story 1 (#27): every sighting of a multi-sentence passage gets its sentence translation even if the capture is closed before the paragraph translation arrives **Done:** the sentence pass no longer checks `run`'s cancellation or the paragraph translation (the translator's session is not tied to a view) and is bounded by `CaptureSession.sentenceDeadline` (30 s); `CaptureSessionTests.closingTheCaptureBeforeTheParagraphTranslationArrivesStillTranslatesItsSentences`, `aSentencePassThatNeverAnswersEndsAtItsDeadline`.
 
-- [ ] Story 10 (#29 item 2): lay the boxes out once with room for the summary chip from the start, so no box resizes when the chip appears or hides. Unit test in `PassageOverlayLayout` (same layout with chip shown and hidden); `test15c` checks a box's frame is unchanged across the chip hiding.
+- [x] Story 10 (#29 item 2): lay the boxes out once with room for the summary chip from the start, so no box resizes when the chip appears or hides; the chip is one line. **Done:** `test15c` checks each box's frame is the same before the chip appears, while it shows and after it hides.
 
 **Close out**
 

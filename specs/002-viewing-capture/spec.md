@@ -75,10 +75,12 @@ under **Open**.
 
 **Open:** the intake rules are met by unit tests (12 images page the first 10 and the notice says 2 were skipped;
 a page's text is translated while a bare link is declined; an unsupported item is declined beside the image that
-is still read). The real share extension runs on the simulator from the app's share host: an image, a 3-page PDF
+is still read; a slow item gets 30 s as a picture or 10 s as text, decided from its type before it loads, and is
+declined as too slow, not unsupported). The real share extension runs on the simulator from the app's share host: an image, a 3-page PDF
 paged, text by passage ("Reading") and an image with no text each give the right view, and the shared file is
 unchanged. Not checked: that the share sheet does not offer the app for videos alone (the activation rule), and
-Photos, Files and Notes themselves as the sharing app (phone-only).
+Photos, Files and Notes themselves as the sharing app, including a real iCloud download and whether a Files link carries
+its name (phone-only).
 
 ### Story 3: Photos and shares stay private (P1) · Partly met
 

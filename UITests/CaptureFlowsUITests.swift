@@ -346,19 +346,33 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         executionTimeAllowance = 120
         // One passage low on the picture, where its growth would reach the chip.
         let low = CaptureFixture(name: "lowPassage", lines: ["蓝牙键盘说明" + CaptureFixture.runMark], firstY: 1450)
+        // Collection is held back, so the boxes can be read before the chip exists.
         let app = launch(capture: try fixture(low),
-                         extra: ["-uitest-very-long-translation",
+                         extra: ["-uitest-very-long-translation", "-uitest-collect-delay", "6000",
                                  "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let chip = app.descendants(matching: .any).matching(identifier: "summaryChip").firstMatch
+        let boxes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '"))
+        XCTAssertTrue(boxes.firstMatch.waitForExistence(timeout: 30), "passages are listed")
+        XCTAssertFalse(chip.exists, "the chip is not up before collection")
+        func frames() -> [String: CGRect] {
+            Dictionary(boxes.allElementsBoundByIndex.map { ($0.label, $0.frame) }, uniquingKeysWith: { first, _ in first })
+        }
+        let before = frames()
+        XCTAssertFalse(before.isEmpty)
         XCTAssertTrue(chip.waitForExistence(timeout: 30), "the summary chip shows after collection")
-        let passages = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).allElementsBoundByIndex
-        XCTAssertFalse(passages.isEmpty, "passages are listed")
-        XCTAssertGreaterThan(chip.frame.height, 44, "the chip is taller than at the default size or wraps")
-        for item in passages where item.frame.minY < chip.frame.minY {
-            XCTAssertLessThanOrEqual(item.frame.maxY, chip.frame.minY + 0.5,
-                                     "\(item.label) ends above the chip: \(item.frame) vs \(chip.frame)")
+        XCTAssertGreaterThan(chip.frame.height, 44, "the chip is taller than at the default size")
+        let during = frames()
+        for (label, frame) in during where frame.minY < chip.frame.minY {
+            XCTAssertLessThanOrEqual(frame.maxY, chip.frame.minY + 0.5,
+                                     "\(label) ends above the chip: \(frame) vs \(chip.frame)")
         }
         shot("boxes above the summary chip")
+        // Room was kept from the start (Story 10, #29 item 2): no box changes when the chip appears or hides.
+        XCTAssertEqual(during, before, "no box changes when the chip appears")
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 20), "the summary chip hides by itself")
+        // Let the fade and any relayout it causes finish before comparing.
+        _ = XCTWaiter.wait(for: [expectation(description: "relayout settles")], timeout: 2)
+        XCTAssertEqual(frames(), before, "no box changes when the chip hides")
     }
 
     // MARK: 002-viewing-capture
