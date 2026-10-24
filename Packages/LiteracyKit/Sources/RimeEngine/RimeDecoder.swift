@@ -116,7 +116,7 @@ public final class RimeDecoder: @unchecked Sendable {
     }
 
     /// Whether the engine has a session to take keys.
-    var isRunning: Bool { lock.withLock { session != 0 } }
+    public var isRunning: Bool { lock.withLock { session != 0 } }
 
     private func restart() -> RimeSessionId? {
         for attempt in 1...2 {

@@ -17,7 +17,9 @@ public final class TypingSession: InputMode {
     /// How many candidates get their reading aid first; the rest of the list follows when it is opened.
     private nonisolated static let readingsShown = 12
 
-    @ObservationIgnored private var decoder: (any ReadingDecoding)?
+    @ObservationIgnored private var loadedDecoder: (any ReadingDecoding)?
+    /// The engine, or nil while none is loaded or its restarts failed: the engine-failed state, letters as typed.
+    private var decoder: (any ReadingDecoding)? { loadedDecoder.flatMap { $0.isRunning ? $0 : nil } }
     @ObservationIgnored private var language: (any LearningLanguage)?
     /// Letters typed before the decoder arrived; they are replayed when it does.
     @ObservationIgnored private var waiting = ""
@@ -58,10 +60,10 @@ public final class TypingSession: InputMode {
     /// The decoder is loaded. It outlives the keyboard's view and is shared by every session, so it starts
     /// clean, and anything typed meanwhile is replayed after.
     public func attach(decoder: any ReadingDecoding) {
-        if let current = self.decoder, current === decoder { return }
+        if let current = loadedDecoder, current === decoder { return }
         decoder.reset()
-        self.decoder = decoder
-        guard !waiting.isEmpty else { return }
+        loadedDecoder = decoder
+        guard decoder.isRunning, !waiting.isEmpty else { return }
         let letters = waiting
         waiting = ""
         apply(decoder.type(letters))
