@@ -153,8 +153,9 @@ final class Recorder: Sendable {
     }
 }
 
-/// Runs `body`, failing the test if it takes longer than `limit` (a hung stream).
-func withTimeout<T: Sendable>(_ limit: Duration, _ body: @escaping @Sendable () async throws -> T) async throws -> T {
+/// Runs `body`, failing the test if it takes longer than `limit` (a hung stream). The limit only ends a
+/// wrongly gated stream, so the default is far above any load-induced delay.
+func withTimeout<T: Sendable>(_ limit: Duration = .seconds(30), _ body: @escaping @Sendable () async throws -> T) async throws -> T {
     try await withThrowingTaskGroup(of: T.self) { group in
         group.addTask { try await body() }
         group.addTask {
@@ -243,7 +244,7 @@ struct CapturePipelineTests {
             recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
             translator: FakeTranslator(status: .installed, hangAvailability: true, hangLookup: true))
         let recorder = Recorder()
-        let first: CapturePipeline.Result? = try await withTimeout(.seconds(3)) {
+        let first: CapturePipeline.Result? = try await withTimeout {
             for try await state in pipeline.updates(on: image, onStep: recorder.add) { return state }
             return nil
         }
@@ -255,8 +256,7 @@ struct CapturePipelineTests {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了", hang: true),
                                        translator: FakeTranslator(status: .installed))
         // The re-read sleeps 60 s, so a translation can only show up if the pipeline did not wait for it.
-        // The limit only ends a wrongly gated stream; it is far above any load-induced delay.
-        let state: CapturePipeline.Result? = try await withTimeout(.seconds(30)) {
+        let state: CapturePipeline.Result? = try await withTimeout {
             for try await state in pipeline.updates(on: image) {
                 if case .ready(let passages, _) = state, passages.contains(where: { $0.translation != nil }) { return state }
             }
