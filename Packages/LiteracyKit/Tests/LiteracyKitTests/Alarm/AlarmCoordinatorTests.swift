@@ -37,8 +37,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
 }
 
 @MainActor
-final class AlarmCoordinatorTests {
-    let suite = tempSuite("AlarmCoordinatorTests")
+struct AlarmCoordinatorTests {
+    let suite = "AlarmCoordinatorTests.\(UUID().uuidString)"
     let clock = FakeWallClock()
     let scheduler = FakeAlarmScheduler()
     let store: VocabularyStore
@@ -48,7 +48,6 @@ final class AlarmCoordinatorTests {
 
     init() throws { store = try VocabularyStore.inMemory() }
 
-    deinit { removeSuite(suite) }
 
     func coordinator(report: @escaping @Sendable (String, Error) -> Void = { _, _ in }) -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary

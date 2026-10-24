@@ -2,12 +2,11 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-final class AlarmSettingsTests {
-    let suite = tempSuite("AlarmSettingsTests")
+struct AlarmSettingsTests {
+    let suite = "AlarmSettingsTests.\(UUID().uuidString)"
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     let clock = FakeWallClock(Date(timeIntervalSince1970: 1_700_000_000)) // Tue 2023-11-14 22:13:20 UTC
 
-    deinit { removeSuite(suite) }
 
     @Test func alarmsAreSavedAndComeBack() throws {
         let alarm = Alarm(hour: 7, minute: 30, repeatDays: [2, 3], label: "Work")
