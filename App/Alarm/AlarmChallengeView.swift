@@ -2,9 +2,9 @@ import LiteracyKit
 import SwiftUI
 
 /// A ringing alarm's cards (012-alarm-practice, stories 2 and 3), drawn with word practice's card views. The kit's
-/// `AlarmChallenge` decides every card and count; this shows them and the cards Stop and snooze added, forwards
-/// snooze, and closes when the alarm stops.
-/// There is no way to give up: Close only leaves the screen and the alarm keeps ringing.
+/// `AlarmChallenge` decides every card and count; this shows them and the cards snoozes added, forwards snooze, and
+/// closes when the alarm stops. The alarm is silent while the cards are answered. There is no way to give up: Close
+/// only leaves the screen and the alarm rings again a minute later.
 struct AlarmChallengeView: View {
     let alarms: AlarmServices
     let services: AppServices
@@ -32,8 +32,9 @@ struct AlarmChallengeView: View {
         VStack(spacing: 0) {
             Text("Right answers to go: \(challenge.needed)").font(.headline).padding(.top, 8)
                 .accessibilityIdentifier("alarm-left")
-            if let added = Self.added(challenge) {
-                Text(added).font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+            if challenge.snoozes > 0 {
+                Text("+\(challenge.snoozes) for snoozing or stopping").font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.orange)
                     .accessibilityIdentifier("alarm-added")
             }
             if debugMode, let ms = challenge.firstCardMs {
@@ -57,11 +58,5 @@ struct AlarmChallengeView: View {
             .buttonStyle(.bordered).controlSize(.large).padding()
             .accessibilityIdentifier("alarm-snooze")
         }
-    }
-
-    /// The cards Stop and snooze added, e.g. "+2 for stopping, +1 for snoozing"; nil when none were.
-    private static func added(_ challenge: AlarmChallenge) -> String? {
-        let parts = [(challenge.stops, "stopping"), (challenge.snoozes, "snoozing")].filter { $0.0 > 0 }.map { "+\($0.0) for \($0.1)" }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 }

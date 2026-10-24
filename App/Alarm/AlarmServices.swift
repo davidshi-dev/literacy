@@ -65,9 +65,18 @@ final class AlarmServices {
     }
 
     /// "Answer" was pressed on a ringing alarm: the challenge screen opens at once and fills in when the ring is
-    /// handled, resuming a pending challenge after the app was killed.
+    /// handled, resuming a pending challenge after the app was killed. The alarm falls silent while it is answered.
     func answer(_ id: UUID?) {
         isAnswering = true
-        Task { await ring(id.map { [$0] } ?? []) }
+        Task {
+            await ring(id.map { [$0] } ?? [])
+            await coordinator.attend()
+        }
+    }
+
+    /// The challenge screen closed: an unmet challenge rings again a minute later.
+    func close() {
+        isAnswering = false
+        Task { await coordinator.leave() }
     }
 }

@@ -175,6 +175,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(snooze.waitForExistence(timeout: 5), "the cards offer a snooze")
         snooze.tap()
         XCTAssertEqual(left(app), "Right answers to go: 6", "a snooze adds one card")
+        XCTAssertEqual(app.staticTexts["alarm-added"].label, "+1 for snoozing or stopping", "and the screen says so")
         XCTAssertTrue(app.staticTexts["alarm-left"].exists, "the alarm is still waiting for its cards")
     }
 }
