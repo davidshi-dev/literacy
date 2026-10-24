@@ -127,10 +127,12 @@ struct ShareIntakeTests {
     /// Loads `items` the way the share sheet does: one at a time, told how many pictures are still wanted. Reading
     /// an item the sheet was told not to want is what the old loader did for every item.
     func load(_ items: [SharedPayload], counts: Counts) async -> [SharedPayload] {
-        await ShareIntake.load(count: items.count) { index, picturesLeft in
-            guard picturesLeft > 0 else { return .skipped(1) }
-            counts.load()
-            return items[index]
+        await ShareIntake.load(count: items.count) { index in
+            .init(kind: .picture) { picturesLeft in
+                guard picturesLeft > 0 else { return .skipped(1) }
+                counts.load()
+                return items[index]
+            }
         }
     }
 
@@ -154,9 +156,11 @@ struct ShareIntakeTests {
     @Test func textStillLoadsWhenThePicturesAreFull() async throws {
         let image = try png()
         let texts = Counts()
-        let payloads = await ShareIntake.load(count: 12) { index, left in
-            if index == 11 { texts.load(); return .text("好") }
-            return left > 0 ? .image(image) : .skipped(1)
+        let payloads = await ShareIntake.load(count: 12) { index in
+            .init(kind: index == 11 ? .text : .picture) { left in
+                if index == 11 { texts.load(); return .text("好") }
+                return left > 0 ? .image(image) : .skipped(1)
+            }
         }
         #expect(texts.loads == 1)
         let batch = ShareIntake.make(payloads)
@@ -195,22 +199,73 @@ struct ShareIntakeTests {
 
     // MARK: A stuck item
 
-    @Test func anItemThatNeverAnswersIsUnsupportedAndTheRestLoad() async throws {
+    @Test func anItemThatNeverAnswersIsDeclinedAsTooSlowAndTheRestLoad() async throws {
         let image = try png()
-        let payloads = await ShareIntake.load(count: 3, timeout: .milliseconds(100)) { index, _ in
-            if index == 1 { await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in } }   // never resumes
-            return .image(image)
+        let payloads = await ShareIntake.load(count: 3, timeouts: .init(picture: .milliseconds(100))) { index in
+            .init(kind: .picture) { _ in
+                if index == 1 { await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in } }   // never resumes
+                return .image(image)
+            }
         }
         let batch = ShareIntake.make(payloads)
         #expect(batch.count == 2)
-        #expect(batch.notice == ShareIntake.unsupported)
+        #expect(batch.notice == ShareIntake.tooSlow)
+        #expect(!(batch.notice ?? "").contains(ShareIntake.unsupported))
+    }
+
+    @Test func aPictureGetsTheLongerWaitAndTextTheShorterOne() async throws {
+        let image = try png()
+        let timeouts = ShareIntake.Timeouts(picture: .milliseconds(600), text: .milliseconds(100))
+        // Both take 300 ms: inside a picture's wait, past a text's.
+        let payloads = await ShareIntake.load(count: 2, timeouts: timeouts) { index in
+            .init(kind: index == 0 ? .picture : .text) { _ in
+                try? await Task.sleep(for: .milliseconds(300))
+                return index == 0 ? .image(image) : .text("你好")
+            }
+        }
+        let batch = ShareIntake.make(payloads)
+        #expect(batch.count == 1)
+        #expect(batch.notice == ShareIntake.tooSlow)
+    }
+
+    /// The kind is decided in one place from the type, so a PDF or an image gets the picture wait however it
+    /// arrives (as the file itself or as a file link whose name gives the type), and everything else the text wait.
+    @Test func aPdfOrImageIsAPictureWhateverWayItArrivesAndNothingElseIs() {
+        #expect(ShareIntake.Kind(.pdf) == .picture)
+        #expect(ShareIntake.Kind(UTType(filenameExtension: "pdf")) == .picture)    // a file link to a PDF
+        #expect(ShareIntake.Kind(.png) == .picture && ShareIntake.Kind(.jpeg) == .picture && ShareIntake.Kind(.heic) == .picture)
+        #expect(ShareIntake.Kind(UTType(filenameExtension: "jpg")) == .picture)
+        #expect(ShareIntake.Kind(.plainText) == .text && ShareIntake.Kind(.url) == .text)
+        #expect(ShareIntake.Kind(UTType(filenameExtension: "txt")) == .text)
+        #expect(ShareIntake.Kind(nil) == .text)
+    }
+
+    @Test func anItemsKindIsDecidedFromItsProviderBeforeItIsLoaded() {
+        let url = UTType.url.identifier, fileURL = UTType.fileURL.identifier
+        // A file link registers only a URL type: its name says what it is.
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: "Report.pdf") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [url], suggestedName: "scan.JPG") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: "notes.txt") == .text)
+        #expect(ShareIntake.Kind(typeIdentifiers: [fileURL], suggestedName: nil) == .text)
+        #expect(ShareIntake.Kind(typeIdentifiers: [url], suggestedName: "page") == .text)
+        // A registered picture type is a picture whatever the name.
+        #expect(ShareIntake.Kind(typeIdentifiers: [UTType.png.identifier], suggestedName: nil) == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [UTType.pdf.identifier, fileURL], suggestedName: "x") == .picture)
+        #expect(ShareIntake.Kind(typeIdentifiers: [], suggestedName: nil) == .text)
+    }
+
+    @Test func theDefaultWaitsAreThirtySecondsForPicturesAndTenForText() {
+        let timeouts = ShareIntake.Timeouts()
+        #expect(timeouts.picture == .seconds(30) && timeouts.text == .seconds(10))
     }
 
     @Test func anAnswerAfterTheDeadlineIsDroppedWithoutResumingTwice() async throws {
         let image = try png()
-        let payloads = await ShareIntake.load(count: 2, timeout: .milliseconds(50)) { index, _ in
-            if index == 0 { try? await Task.sleep(for: .milliseconds(300)) }   // answers late
-            return .image(image)
+        let payloads = await ShareIntake.load(count: 2, timeouts: .init(picture: .milliseconds(50))) { index in
+            .init(kind: .picture) { _ in
+                if index == 0 { try? await Task.sleep(for: .milliseconds(300)) }   // answers late
+                return .image(image)
+            }
         }
         try await Task.sleep(for: .milliseconds(400))   // the late answer arrives; a double resume would trap
         #expect(ShareIntake.make(payloads).count == 1)
@@ -221,7 +276,7 @@ struct ShareIntakeTests {
     @Test func progressReportsAfterEachItemSoThePageOneCanShowFirst() async throws {
         let image = try png()
         let seen = Seen()
-        let payloads = await ShareIntake.load(count: 3, progress: { seen.add($0.count) }) { _, _ in .image(image) }
+        let payloads = await ShareIntake.load(count: 3, progress: { seen.add($0.count) }) { _ in .init(kind: .picture) { _ in .image(image) } }
         #expect(seen.counts == [1, 2, 3] && payloads.count == 3)
     }
 
