@@ -1,6 +1,6 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Draft · Not met (0 of 4 stories met)
+**Status**: Approved · Not met (0 of 4 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
