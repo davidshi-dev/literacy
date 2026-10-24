@@ -2,9 +2,11 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-struct AlarmHistoryTests {
+final class AlarmHistoryTests {
     let suite = "AlarmHistoryTests.\(UUID().uuidString)"
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
+
+    deinit { removeSuite(suite) }
 
     @Test func aRingIsRecordedWithItsStopSnoozesAndAnswers() {
         var ring = AlarmHistory.Ring(alarmID: UUID(), rangAt: Date(timeIntervalSince1970: 100))
