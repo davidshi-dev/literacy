@@ -40,6 +40,25 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         let delete = app.buttons["Delete"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "a swipe offers Delete")
         delete.tap()
+        let asks = app.staticTexts["Delete this alarm?"]   // the confirmation is a popover: tapping outside it cancels
+        let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2))
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "Delete asks first")
+        outside.tap()
+        XCTAssertTrue(app.staticTexts["Gym, Once"].waitForExistence(timeout: 5), "Cancel keeps the alarm")
+        app.buttons["alarm-row"].tap()   // the edit sheet asks too
+        XCTAssertTrue(app.textFields["alarm-label"].waitForExistence(timeout: 5), "the edit sheet opened")
+        app.swipeUp()   // Delete alarm is below the wheel and the repeat days
+        XCTAssertTrue(app.buttons["alarm-delete"].waitForExistence(timeout: 5), "the edit sheet offers Delete alarm")
+        app.buttons["alarm-delete"].tap()
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "Delete alarm asks first")
+        outside.tap()
+        XCTAssertTrue(app.buttons["alarm-delete"].exists, "Cancel keeps the edit sheet and the alarm")
+        app.buttons["Cancel"].tap()
+        app.cells.firstMatch.swipeLeft(velocity: .slow)
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "the swipe offers Delete again")
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(asks.waitForExistence(timeout: 5), "Delete asks again")
+        app.buttons["Delete"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["No alarms"].waitForExistence(timeout: 5), "an alarm that is not pending can be deleted by a swipe")
     }
 

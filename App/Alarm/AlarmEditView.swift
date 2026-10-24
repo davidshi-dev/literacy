@@ -11,6 +11,7 @@ struct AlarmEditView: View {
     @State private var time: Date
     @State private var days: Set<Int>
     @State private var label: String
+    @State private var pendingDelete: Alarm?
 
     init(existing: Alarm?, onSave: @escaping (Alarm) -> Void, onDelete: @escaping (Alarm) -> Void, onCancel: @escaping () -> Void) {
         self.existing = existing
@@ -39,7 +40,7 @@ struct AlarmEditView: View {
                     }
                 }
                 if let existing {
-                    Button("Delete alarm", role: .destructive) { onDelete(existing) }
+                    Button("Delete alarm", role: .destructive) { pendingDelete = existing }
                         .accessibilityIdentifier("alarm-delete")
                 }
             }
@@ -49,6 +50,7 @@ struct AlarmEditView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).accessibilityIdentifier("alarm-save") }
             }
+            .confirmingAlarmDelete($pendingDelete, perform: onDelete)
         }
     }
 
@@ -57,5 +59,17 @@ struct AlarmEditView: View {
         var alarm = existing ?? Alarm(hour: 0, minute: 0)
         (alarm.hour, alarm.minute, alarm.repeatDays, alarm.label) = (parts.hour ?? 7, parts.minute ?? 0, days, label)
         onSave(alarm)
+    }
+}
+
+extension View {
+    /// Asks before an alarm is deleted (the list's swipe and the edit sheet share it); Cancel keeps the alarm.
+    func confirmingAlarmDelete(_ pending: Binding<Alarm?>, perform: @escaping (Alarm) -> Void) -> some View {
+        confirmationDialog("Delete this alarm?",
+                           isPresented: Binding(get: { pending.wrappedValue != nil }, set: { if !$0 { pending.wrappedValue = nil } }),
+                           titleVisibility: .visible, presenting: pending.wrappedValue) { alarm in
+            Button("Delete", role: .destructive) { perform(alarm) }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
