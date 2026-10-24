@@ -204,7 +204,8 @@ retry when a rejected outline fails to translate, and the recovery screen with R
 - A translation longer than its box first grows the box into free space below it, never over another
   passage or below the visible screen (safe areas and the summary chip excluded), then shrinks the text down to the 11 pt floor, and only then truncates.
 - Boxes are laid out once, leaving room for the summary chip from the start, so no box changes size when the
-  chip appears or hides.
+  chip appears or hides. The chip (summary or collection error) is one line at every text size, truncated if
+  needed; a screen reader reads its whole text.
 - A screen reader visits each overlay passage once, in reading order (top to bottom, left to right),
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
