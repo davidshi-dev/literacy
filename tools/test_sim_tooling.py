@@ -48,11 +48,12 @@ lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' 
 for c in $classes; do
   echo "start $c $name lease=$lease" >> "$FAKE/runs.log"
   sleep 1
-  echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."
+  if [ "$FAKE_FAIL" = "$c" ]; then echo "Test Case '-[LiteracyUITests.$c testOne]' failed (2.0 seconds)."; echo "Test Suite '$c' failed at now."
+  else echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."; fi
   echo "end $c" >> "$FAKE/runs.log"
 done
-echo "Test Suite 'Selected tests' passed at now."
-echo "** TEST EXECUTE SUCCEEDED **"
+if [ -n "$FAKE_FAIL" ] && echo "$classes" | grep -q "$FAKE_FAIL"; then echo "Test Suite 'Selected tests' failed at now."   # a failed run prints no "** TEST EXECUTE"
+else echo "Test Suite 'Selected tests' passed at now."; echo "** TEST EXECUTE SUCCEEDED **"; fi
 sleep 60   # xcodebuild stays up after the tests; the script must stop it
 '''
 
@@ -175,6 +176,15 @@ class SimTooling(unittest.TestCase):
         self.assertIn("ALL PASSED", r.stdout)
         self.assertNotIn("Terminated", r.stderr)
         self.assertNotIn("stopping", r.stderr)
+
+    def test_a_failure_ends_when_the_suite_result_is_known_and_still_fails(self):
+        r = self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("FAILED", r.stdout)
+        self.assertNotIn("PASSED", r.stdout.replace("FAILED", ""))
+        self.assertNotIn("TIMED OUT", r.stderr)
+        self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), 45, "xcodebuild was stopped at the suite line, not waited for")
+        self.assertEqual(len([l for l in self.runs() if l.startswith("end")]), 2, "the class ran to its end first (setup + 1)")
 
     def test_held_leases_are_not_taken(self):
         for n in (1, 2):

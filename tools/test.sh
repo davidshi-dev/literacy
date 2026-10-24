@@ -162,7 +162,8 @@ fingerprint() {
 
 # run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
 # it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints "** TEST EXECUTE"
-# (it can stay up for many seconds after the tests, doing nothing), or at DEADLINE seconds, when it is killed (timed_out=1).
+# or the whole run's suite line ("Test Suite 'Selected tests' passed|failed"; after a failure xcodebuild can stay up until the
+# deadline, doing nothing), or at DEADLINE seconds, when it is killed (timed_out=1).
 run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
@@ -172,7 +173,7 @@ run_tests() {
     sleep 1
     [ -n "$rt_tick" ] && "$rt_tick"
     rt_now=$(date +%s)
-    if grep -q '^\*\* TEST EXECUTE' "$rt_log"; then
+    if grep -qE "^\*\* TEST EXECUTE|^Test Suite '(Selected tests|All tests)' (passed|failed)" "$rt_log"; then
       [ "$rt_done" -eq 0 ] && rt_done=$rt_now
       if [ $((rt_now - rt_done)) -ge 2 ]; then
         pkill -TERM -P "$rt_pid" 2>/dev/null || true; kill -TERM "$rt_pid" 2>/dev/null || true; break
@@ -404,7 +405,7 @@ group() {
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
   log=build/ui-$tag.log
   # A run never hangs: XCTest cuts a test off after 90 s, run_tests the whole job after the deadline (a job never runs past
-  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after it prints "** TEST EXECUTE".
+  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after it prints "** TEST EXECUTE" or the run's suite result.
   deadline=600
   case "$ONLY" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
