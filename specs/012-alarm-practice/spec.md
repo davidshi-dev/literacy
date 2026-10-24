@@ -13,7 +13,7 @@ half-awake brain still gets a short, real review.
 - There is no give-up and no way to stop without practising; a user who keeps failing gets easier
   cards instead.
 - Stopping the ringing from outside the app before the challenge is met only silences it for a
-  minute.
+  minute and adds one card, like a snooze.
 - Alarms play the phone's default alarm sound; there is no sound choice.
 - Alarms have their own button in the main screen's bottom bar.
 
@@ -44,8 +44,10 @@ are phone checks (research R2 "To verify first").
 - Opening a ringing alarm shows a practice session of checked cards only (write the reading, choose
   the meaning), with large targets and no typing beyond the reading.
 - The alarm keeps sounding until 5 cards are answered right, then stops.
-- Stopping the ringing any other way before then silences it for a minute, then it rings again, as
-  many times as it takes.
+- Stopping the ringing any other way before then silences it for a minute and adds one card to the
+  challenge, then it rings again, as many times as it takes. The challenge screen says how many cards
+  stopping and snoozing added.
+- Answer opens the challenge screen at once; it shows the first card as soon as it is ready.
 - A wrong answer shows the right one and the next card comes; it does not count.
 - Answers count as practice: they move each word's schedule and familiarity.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.

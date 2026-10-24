@@ -47,7 +47,7 @@ final class AlarmServices {
     func start() async {
         if !settings.alarms.isEmpty { await coordinator.scheduleAll() }
         #if DEBUG
-        if let id = UITestProfile.ringAtLaunch(settings) { await answer(id) }
+        if let id = UITestProfile.ringAtLaunch(settings) { answer(id) }
         #endif
         guard let started else { return }
         for await ids in started {
@@ -64,9 +64,10 @@ final class AlarmServices {
         if !had { await coordinator.challenge?.start() }
     }
 
-    /// "Answer" was pressed on a ringing alarm: show its challenge, resuming a pending one after the app was killed.
-    func answer(_ id: UUID?) async {
-        await ring(id.map { [$0] } ?? [])
+    /// "Answer" was pressed on a ringing alarm: the challenge screen opens at once and fills in when the ring is
+    /// handled, resuming a pending challenge after the app was killed.
+    func answer(_ id: UUID?) {
         isAnswering = true
+        Task { await ring(id.map { [$0] } ?? []) }
     }
 }

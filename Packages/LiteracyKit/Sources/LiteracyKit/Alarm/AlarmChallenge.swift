@@ -14,7 +14,7 @@ struct ChallengeProgress: Equatable {
 
     var isMet: Bool { needed == 0 }
 
-    mutating func snooze() { needed += 1 }
+    mutating func addCard() { needed += 1 }
 
     /// Picks up a challenge that was interrupted with `needed` cards left.
     mutating func resume(needed: Int) { self.needed = needed }
@@ -37,7 +37,7 @@ struct ChallengeProgress: Equatable {
     }
 }
 
-/// The cards that stop a ringing alarm: 5 answered right, one more per snooze. It runs word-practice sessions
+/// The cards that stop a ringing alarm: 5 answered right, one more per snooze or Stop. It runs word-practice sessions
 /// of checked cards only (write the reading, choose the meaning) and, after 3 wrong answers in a row, asks
 /// easier ones. A right answer resets the count and keeps the step. Answers are recorded by the session.
 @MainActor
@@ -50,6 +50,8 @@ public final class AlarmChallenge {
     public private(set) var answered = 0
     public private(set) var right = 0
     public private(set) var snoozes = 0
+    /// Times the system Stop was pressed during this challenge.
+    public private(set) var stops = 0
     /// Milliseconds from `start()` to the first card being ready; the debug timings line shows it (target: under 1000).
     public private(set) var firstCardMs: Int?
     /// Told after every answer with whether it was right.
@@ -114,8 +116,14 @@ public final class AlarmChallenge {
 
     /// Snooze: one more card.
     public func snooze() {
-        progress.snooze()
+        progress.addCard()
         snoozes += 1
+    }
+
+    /// The system Stop was pressed before the challenge was met: one more card.
+    public func stopped() {
+        progress.addCard()
+        stops += 1
     }
 
     /// Moves on from an answered card: the next card, from a new session when the difficulty changed or the
