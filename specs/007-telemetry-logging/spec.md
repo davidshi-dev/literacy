@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Draft · Partly met (0 of 7 stories met). Capture telemetry, delivery to the server and the
+**Status**: Approved · Partly met (0 of 7 stories met). Capture telemetry, delivery to the server and the
 "what is sent" screen are built on dedicated types; the general event library and feature-usage events are not.
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it

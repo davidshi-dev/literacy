@@ -171,5 +171,14 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_1", "lease-literacy_sim_2"])
 
 
+class DeviceProbeLabel(unittest.TestCase):
+    def test_label_that_is_not_a_plain_name_is_refused_before_anything_is_deleted(self):
+        for label in ["../..", ".", "..", "a/b", "-x", "a..b"]:
+            r = subprocess.run(["bash", str(ROOT / "tools/device_probe.sh"), label, "SomeUITests"],
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 1, label)
+            self.assertIn("plain name", r.stderr, label)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -80,6 +80,8 @@ What each open story still needs to be Met, found by assessing the code against 
 
 - [x] Story 1 (#27): every sighting of a multi-sentence passage gets its sentence translation even if the capture is closed before the paragraph translation arrives **Done:** the sentence pass no longer checks `run`'s cancellation or the paragraph translation (the translator's session is not tied to a view) and is bounded by `CaptureSession.sentenceDeadline` (30 s); `CaptureSessionTests.closingTheCaptureBeforeTheParagraphTranslationArrivesStillTranslatesItsSentences`, `aSentencePassThatNeverAnswersEndsAtItsDeadline`.
 
+- [ ] Story 10 (#29 item 2): lay the boxes out once with room for the summary chip from the start, so no box resizes when the chip appears or hides. Unit test in `PassageOverlayLayout` (same layout with chip shown and hidden); `test15c` checks a box's frame is unchanged across the chip hiding.
+
 **Close out**
 
 - [x] Story 2: owner-approved spec edit: move the "crop retention is decided later" line from the story to Assumptions, since a deferral can never be Met (partial) **Done:** the deferral is in Assumptions.

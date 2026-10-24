@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs an on-device UI test against the owner's phone and reports what it left, with no manual steps: the phone-only
 # bug procedure in CLAUDE.md. Installs on the owner's phone, so run it only with the owner's yes.
+# Takes a plain-name label only. The app ignores the flags that reset data off a simulator (UITestProfile).
 # Refuses when the phone is disconnected or locked, when this checkout is behind main (the store holds the owner's
 # data), or when the build fails. Prints the build tags the app or keyboard logged during the run: a run that shows
 # an old tag ran stale code and says nothing. Each xcodebuild step stops after 12 minutes.
@@ -11,6 +12,8 @@ cd "$(dirname "$0")/.."
 . tools/bounded.sh
 DEV=${DEVICE_ID:-00008160-001C74E20A00000A}
 LABEL=${1:?label}; ONLY=LiteracyUITests/${2:?UI test class}; LOG=${3:-Library/Diagnostics.log}
+[[ $LABEL =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && $LABEL != *..* ]] \
+  || { echo "The label must be a plain name (letters, digits, . _ -): it names a directory that is deleted." >&2; exit 1; }
 OUT=build/device-probe/$LABEL
 rm -rf "$OUT" "$OUT.xcresult"; mkdir -p "$OUT"
 
