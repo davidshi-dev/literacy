@@ -157,10 +157,17 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["3 · Know"].tap()                                            // tap 2: the only level-3 word
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
         for _ in 0..<6 where !app.buttons["3"].isHittable { app.swipeDown() }   // back to the filters at the top
-        // A tap on a list still coasting from the swipe only stops it: wait until the list has stopped.
+        // A tap on a list still coasting from the swipe only stops it (the failure screenshot showed "All" still
+        // selected): wait until the list has stopped, then tap until the segment is selected, each wait bounded.
         settle(app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch)
         settle(app.buttons["3"])
-        app.buttons["3"].tap()
+        let level3 = app.buttons["3"]
+        for _ in 0..<3 where !level3.isSelected {
+            level3.tap()
+            let selected = NSPredicate(format: "isSelected == true")
+            _ = XCTWaiter().wait(for: [expectation(for: selected, evaluatedWith: level3)], timeout: 2)
+        }
+        XCTAssertTrue(level3.isSelected, "the level-3 filter is selected")
         XCTAssertTrue(waitForCount(app, 1), "only the level-3 word is listed")
         shot("filtered")
         app.buttons["All"].tap()
