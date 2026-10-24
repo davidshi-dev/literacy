@@ -182,6 +182,26 @@ struct AlarmCoordinatorTests {
         #expect(settings.lockReason(for: alarm.id) == nil)
     }
 
+    @Test func anotherAlarmRingingAfterTheAppWasKilledJoinsTheAlarmStillPendingInOneChallenge() async throws {
+        let a = Alarm(hour: 7, minute: 0, repeatDays: [2]), b = Alarm(hour: 7, minute: 5, repeatDays: [2])
+        settings.add(a)
+        settings.add(b)
+        let first = coordinator()
+        let challenge = try await startRing(first, [a.id])
+        await answerRight(challenge)
+        await first.snooze()   // 5 - 1 + 1 = 5 cards still needed
+
+        let second = coordinator()   // killed; A is still pending when B rings
+        let joined = try await startRing(second, [b.id])
+        #expect(joined.needed == 5)
+        #expect(settings.cardsNeeded == 5 && settings.pendingAlarmIDs == [a.id, b.id])
+        for _ in 0..<5 { await answerRight(joined) }
+        #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
+        #expect(settings.cardsNeeded == nil && second.challenge == nil)
+        #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
+        #expect(await scheduler.followUps.isEmpty)
+    }
+
     @Test func aSnoozeAfterTheAppWasKilledStillAddsToTheSameRecord() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

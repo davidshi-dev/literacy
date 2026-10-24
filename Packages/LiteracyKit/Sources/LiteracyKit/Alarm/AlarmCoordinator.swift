@@ -49,8 +49,8 @@ public final class AlarmCoordinator {
         }
     }
 
-    /// The alarms rang. Alarms already ringing (a follow-up, also after the app was killed) keep their challenge
-    /// and history record; new ones join.
+    /// The alarms rang. Alarms already ringing or still pending (a follow-up, also after the app was killed) keep
+    /// their challenge and history record; new ones join.
     public func ring(_ alarmIDs: [UUID]) async {
         for id in alarmIDs {
             try? await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(Self.followUpDelay))
@@ -77,9 +77,11 @@ public final class AlarmCoordinator {
     }
 
     /// Locks the alarms and keeps one history record per ringing episode: the one still open for a pending
-    /// alarm, else a new one.
+    /// alarm, else a new one. Every alarm still pending (left by a killed app) joins the ringing ones: one
+    /// challenge, one saved count, and meeting it ends them all.
     private func open(_ ids: [UUID]) {
         let pending = settings.pendingAlarmIDs
+        let ids = ids + pending.subtracting(ids).sorted { $0.uuidString < $1.uuidString }
         for id in ids where rings[id] == nil {
             let resumed = pending.contains(id) ? history.rings.last { $0.alarmID == id && $0.stoppedAt == nil } : nil
             let ring = resumed ?? AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
