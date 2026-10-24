@@ -85,6 +85,8 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
 6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue, small
    enough for one 30-minute worker run: split anything bigger (one feature of a tool per unit) before dispatch.
    A worker still running at 30 minutes is stuck: stop its runs and its worktree, keep its diff.
+   - Before dispatch, say in one line what the owner gains if it is fixed. A low-impact unit (test hygiene,
+     cleanup nobody sees) is not dispatched without the owner's yes.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
@@ -112,7 +114,7 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
    - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). A
      conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
      known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
-     gate again), remove the worktree and branch (`git branch --merged main` first), close its issue, and
+     gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove the worktree and branch (`git branch --merged main` first), close its issue, and
      **push main** (`git push origin main`; first check the new commits for private files and secrets).
      Deploys still need their own yes.
    - `CHANGES`: send only the `blocking` findings back to a worker. A `minor` one becomes a follow-up issue only

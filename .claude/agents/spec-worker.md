@@ -19,6 +19,7 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
+   For a timing, hang or crash fix, show from the code or the logs where the slow or failing step runs first.
 3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests
    (and any earlier test they rely on) in one run, once: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or
    `keyboard`); each run costs a build. Whole classes are the gate's. A failure listed in `docs/testing.md` "Known failures on main", or in a
@@ -41,6 +42,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
      not the store it calls); assert the bound or effect itself, not only a result that the old code also produced.
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
+   - A `tools/` change: run `tools/test.sh unit` (the tools suite, inside its limit); take any xcodebuild marker
+     from a real log in `build/`, not from the issue text.
    - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
    - `git branch --show-current` is your branch and the commit you report is its tip (`git log -1`).
