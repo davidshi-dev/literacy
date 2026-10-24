@@ -17,6 +17,7 @@
 # Several worktrees can run this at once: a simulator is leased for the length of a group, so two runs never
 # share one (SIM_POOL is how many numbered simulators exist, the keyboard's plain-named one aside). At most SIM_MAX
 # (default 3) are leased at once across all runs; a group beyond that waits for a free lease.
+# A UI test that passed is not run again on the same code: see "Passed-test cache" below (TEST_FORCE=1 runs everything).
 # Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
 cd "$(dirname "$0")/.."
@@ -220,12 +221,50 @@ scan_container() {
   return $bad
 }
 
+# Passed-test cache. A UI test that passed is recorded under a hash of everything it is built from (App, Keyboard, Share,
+# Packages, UITests, project.yml, Config except the install key Config/Server.xcconfig, which only some checkouts have; this script), taken from the working tree so uncommitted edits count. Any
+# worktree with the same files shares the record. A later sim/keyboard run skips those tests; a failed test is never
+# recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
+CACHE_ROOT=/tmp/literacy-test-cache
+build_hash() {
+  find App Keyboard Share Packages UITests Config project.yml tools/test.sh -type f \
+    ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
+}
+# every test in the classes of $1 as Class/test; an item that already names a test is kept as it is
+expand_tests() {
+  for c in $1; do
+    case "$c" in
+      */*) echo "$c" ;;
+      *) awk -v want="$c" '/^[ \t]*(final )?class [A-Za-z0-9_]+/ { for (i = 1; i <= NF; i++) if ($i == "class") { n = $(i + 1); sub(/[^A-Za-z0-9_].*/, "", n); cur = n } }
+                          /func test[A-Za-z0-9_]*\(/ { if (cur == want) { t = $0; sub(/.*func /, "", t); sub(/\(.*/, "", t); print want "/" t } }' UITests/*.swift ;;
+    esac
+  done
+}
+is_cached() { [ -z "${TEST_FORCE:-}" ] && [ -e "$CACHE_DIR/$(echo "$1" | tr / .)" ]; }
+# the tests of $1 that have no record
+pending_tests() { for t in $(expand_tests "$1"); do is_cached "$t" || echo "$t"; done; }
+# records every test the log $1 shows as passed
+record_passed() {
+  grep -E "Test Case .* passed" "$1" | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' passed.*/\1.\2/" | while read -r t; do : > "$CACHE_DIR/$t"; done
+}
+
 # One group of UI test classes on its own simulator: group TAG "SIMULATOR NAME" "Class Class ...". A SIMULATOR
 # NAME of "pool" takes whichever numbered simulator is free. Writes build/group-TAG.status (0 or 1); every line it
 # prints starts with [TAG].
 group() {
-  tag=$1; want=$2; classes=$3
+  tag=$1; want=$2; classes=$3; scan_ok=""
   names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
+  # A group with whole-run scans (stored images, telemetry) records its tests only when it ran in full and the scans
+  # passed, so it skips nothing unless the whole group is recorded; any other group records and skips per test.
+  scan=""
+  case " $names " in *" CaptureFlowsUITests "*) scan=container ;; *" ViewingFlowsUITests "*) scan=images ;; esac
+  skips=""
+  if [ -z "$scan" ]; then
+    for t in $(expand_tests "$classes"); do is_cached "$t" && skips="$skips -skip-testing:LiteracyUITests/$t"; done
+  fi
+  if [ -z "$(pending_tests "$classes")" ]; then
+    echo "[$tag] skipped, all passed on this code already: $classes"; echo 0 > "build/group-$tag.status"; return 0
+  fi
   if [ "$want" = pool ]; then simname=$(lease_wait) || simname=""; else simname=$(lease_wait "$want") || simname=""; fi
   if [ -z "$simname" ]; then echo "[$tag] FAILED: no simulator"; echo 1 > "build/group-$tag.status"; return 0; fi
   sim=$(simulator_id "$simname")
@@ -235,6 +274,7 @@ group() {
   case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" ViewingFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
+  for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
   log=build/ui-$tag.log
   : > "$log"
   # A run never hangs: XCTest cuts a test off after 90 s, this loop the whole group after the deadline, and
@@ -244,7 +284,7 @@ group() {
   rm -rf "build/ui-$tag.xcresult"
   # shellcheck disable=SC2086
   xcodebuild test-without-building -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
-    $only -resultBundlePath "build/ui-$tag.xcresult" \
+    $only $skips -resultBundlePath "build/ui-$tag.xcresult" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240 \
     > "$log" 2>&1 &
   pid=$!
@@ -273,20 +313,22 @@ group() {
   grep -qE "Test Suite '(Selected tests|All tests)' passed" "$log" && ! grep -qE "Test Case .* failed" "$log" && ok=1
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
-  case " $names " in *" CaptureFlowsUITests "*)
-    case "$ONLY" in */*) ;; *)
-      scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
-    esac ;;
-  esac
-  case " $names " in *" ViewingFlowsUITests "*)
-    case "$ONLY" in */*) ;; *)
-      scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
-      sed "s/^/[$tag] /" "build/scan-$tag.txt" ;;
-    esac ;;
-  esac
+  if [ -n "$scan" ]; then
+    case "$classes" in
+      */*) echo "[$tag] stored-image and telemetry scans skipped and nothing recorded: tests were picked by name; they are recorded when the group runs in full" ;;
+      *) if [ "$scan" = container ]; then
+           scan_container "$sim" > "build/scan-$tag.txt" 2>&1 || rc=1
+         else
+           scan_images "$sim" extension > "build/scan-$tag.txt" 2>&1 || rc=1
+         fi
+         sed "s/^/[$tag] /" "build/scan-$tag.txt"
+         [ "$rc" -eq 0 ] && scan_ok=1 ;;
+    esac
+  fi
   # The last word: a failed test in the log fails the group, whatever else ran or reset rc above.
   if grep -qE "Test Case .* failed|Test Suite '(Selected tests|All tests)' failed" "$log"; then rc=1; fi
+  # Record last: a scan or a test that failed leaves nothing, so a re-run runs it all again.
+  if [ -z "$scan" ] || [ -n "${scan_ok:-}" ]; then record_passed "$log"; fi
   echo "$rc" > "build/group-$tag.status"
   release "$simname"
   echo "[$tag] $([ "$rc" -eq 0 ] && echo PASSED || echo FAILED) ($(( $(date +%s) - t0 )) s)"
@@ -314,6 +356,21 @@ check_no_server_identity() {
 # Builds once, then runs the groups at the same time, each on its own simulator.
 ui() {
   echo "== simulator"
+  KB="KeyboardFlowsUITests KeyboardTouchUITests"
+  case "$WHAT" in
+    keyboard) requested="$KB" ;;
+    sim)      requested="CaptureFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
+    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests ViewingFlowsUITests CaptureScaleFlowsUITests" ;;
+  esac
+  [ -n "$ONLY" ] && requested="$ONLY"
+  mkdir -p "$CACHE_ROOT"
+  find "$CACHE_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null || true
+  CACHE_DIR="$CACHE_ROOT/$(build_hash)"
+  mkdir -p "$CACHE_DIR"
+  if [ -z "$(pending_tests "$requested")" ]; then
+    echo "every requested test already passed on this code ($CACHE_DIR); nothing built or run. TEST_FORCE=1 runs them again."
+    echo "simulator PASSED (cached, $(elapsed) s)"; return
+  fi
   xcodegen generate >/dev/null
   bounded 600 xcodebuild build-for-testing -scheme Literacy -destination "generic/platform=iOS Simulator" -derivedDataPath build \
     -only-testing:LiteracyUITests > build/test-build.log 2>&1 || { grep -E "error:" build/test-build.log | sort -u | head -10; status=1; return; }
@@ -329,7 +386,7 @@ ui() {
     # An explicit class/test: one group. Otherwise the groups below, longest first. The shared launch of the
     # keyboard flows is per simulator, so keyboard classes can't share one.
     case "$WHAT" in
-      keyboard) EXPECT=keyboard; group keyboard "$NAME" "KeyboardFlowsUITests KeyboardTouchUITests" ;;
+      keyboard) EXPECT=keyboard; group keyboard "$NAME" "$KB" ;;
       sim)      start group capture pool "CaptureFlowsUITests LanguagesUITests"
                 start group behaviour pool "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests"
                 start group practice pool "PracticeFlowsUITests"

@@ -20,6 +20,15 @@ Measured on the owner's Mac (10 cores): unit 10 s, whole simulator run about 3.5
 capture group run on two simulators at the same time; each is about 3 min alone). Before this guide it was 4 min for
 the keyboard flows alone, and the capture checks were a separate script that needed a simulator set to Chinese.
 
+A UI test that passed is not run again on the same code. `tools/test.sh sim`/`keyboard` records each passed test under a hash of
+`App/`, `Keyboard/`, `Share/`, `Packages/`, `UITests/`, `project.yml`, `Config/` (not `Server.xcconfig`, which only some checkouts have) and `tools/test.sh` (the working tree, so uncommitted edits
+count; docs, specs and `.claude` do not) in `/tmp/literacy-test-cache/<hash>/`, shared by every worktree and deleted after a week.
+A later run names the tests it skips (`-skip-testing`); failed tests are never recorded, so they always run again. When every requested
+test is recorded, nothing is built and no simulator is leased. A group with stored-image and telemetry scans (capture, viewing)
+records its tests only when it ran in full and the scans passed, and skips nothing unless all of it is recorded; picking its tests by
+name runs no scans and records nothing, and says so. Other groups record per test.
+`TEST_FORCE=1 tools/test.sh sim ...` ignores the records.
+
 Simulators are leased machine-wide (every worktree shares `/tmp/literacy-sim-locks`): at most `SIM_MAX` (default 3)
 are held at once, and a group beyond that waits up to 20 minutes for a free one. Several agents can therefore run
 `tools/test.sh` at once without exhausting memory.
