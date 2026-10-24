@@ -163,8 +163,6 @@ What fails on main today, so a worker or reviewer notes it instead of diagnosing
 - `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (unit).
 - `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
-- `CaptureBehaviourFlowsUITests/test15` on a freshly erased simulator (#35).
-- `DeliveryFlowsUITests/test03`: the offline report arrives with only its 'report' image (#36).
 
 ## Timing budgets
 
