@@ -196,7 +196,7 @@ Expected files: `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift
 
 - [x] [Story 2] `KitTests/SentenceScoreTests.swift` first: a sentence's score is the mean of log(frequency + 1) of its
   words and its word count; each word count has its own line (5th percentile of its corpus bucket of at least 100,
-  the last line for longer ones, no crash on an empty corpus); a sentence of common words scores above a technical one; the line read from the dictionary's
+  the last line for longer ones, no crash on an empty corpus); at least half of research R8's technical sample (labels, ingredient lists, contract text) fails the line; the line read from the dictionary's
   `meta.sentence_lines` makes `isGood` true at or above it; a dictionary with no line makes nothing good and says
   so (no hidden default)
 - [x] [Story 2] `LearningLanguage.sentenceScore(_:)` and `goodSentenceLines` (defaults: none), Chinese from the

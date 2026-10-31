@@ -221,7 +221,6 @@ def write_sentence_line(dictionary: Path, sentences, tool=sentence_line_tool):
         corpus.write_text("".join(f"{s}\n" for s in sentences), encoding="utf-8")
         lines = tool(dictionary, corpus)
     db = sqlite3.connect(dictionary)
-    db.execute("DELETE FROM meta WHERE key = 'sentence_line'")  # the single line of the first version
     db.execute("INSERT OR REPLACE INTO meta VALUES ('sentence_lines', ?)", (json.dumps(lines),))
     db.commit()
     db.close()

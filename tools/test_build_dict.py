@@ -82,10 +82,8 @@ class SentenceLineTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'sentence_lines'").fetchall(),
                          [("[1.5, 1234.5]",)])
 
-    def test_a_second_run_replaces_the_lines_and_the_old_single_line_and_leaves_every_other_row(self):
+    def test_a_second_run_replaces_the_lines_and_leaves_every_other_row(self):
         before = dict(self.db.execute("SELECT key, value FROM meta"))
-        self.db.execute("INSERT INTO meta VALUES ('sentence_line', '7.0')")
-        self.db.commit()
         with contextlib.redirect_stdout(io.StringIO()):
             build_dict.write_sentence_line(self.path, ["a"], lambda *_: [1.0])
             build_dict.write_sentence_line(self.path, ["a"], lambda *_: [2.0, 3.0])
