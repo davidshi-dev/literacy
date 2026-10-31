@@ -44,9 +44,9 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 
 ## Fix: Answer, Stop and the alert tap always reach the cards (owner 2026-10-31, #66)
 
-- [ ] [Story 2] The minute before ringing again starts when the first card is on screen, not when Answer runs (unit: the follow-up is rescheduled at first card; a slow start never uses up the minute)
-- [ ] [Story 2] The app shows the challenge whenever it becomes active while a challenge is unmet, not only from the Answer intent (simulator: open the app plainly while the stand-in rings → cards show)
-- [ ] [Story 3] Stop and a tap of the alert snooze and open the app on the cards (stop intent opens the app; simulator through the stand-in)
-- [ ] [Story 2, Story 3] Timed alarm log lines (Answer/Stop intent run, silence scheduled, first card shown, next ring) in the App Group log, for the phone check
+- [x] [Story 2] The minute before ringing again starts when the first card is on screen, not when Answer runs (unit: the follow-up is rescheduled at first card; a slow start never uses up the minute)
+- [x] [Story 2] The app shows the challenge whenever it becomes active while a challenge is unmet, not only from the Answer intent (simulator: open the app plainly while the stand-in rings → cards show)
+- [x] [Story 3] Stop and a tap of the alert snooze and open the app on the cards (stop intent opens the app; simulator through the stand-in)
+- [x] [Story 2, Story 3] Timed alarm log lines (Answer/Stop intent run, silence scheduled, first card shown, next ring) in the App Group log, for the phone check
 - [ ] Open (phone): Answer after a slow cold launch or unlock never rings before a minute after the first card; Stop and the alert tap open the cards; watch Answer opens the cards on the phone
 

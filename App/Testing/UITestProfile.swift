@@ -44,10 +44,12 @@ import os
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
-/// - `-uitest-alarm on | refused | failing | ring`: alarms are set with `FakeAlarmScheduler` instead of AlarmKit, from a
-///   clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it is asked to
-///   set (later ones succeed); `ring` also adds an alarm and rings it at launch, so its challenge is
-///   pending (012-alarm-practice).
+/// - `-uitest-alarm on | refused | failing | ring | pending | stop`: alarms are set with `FakeAlarmScheduler` instead of
+///   AlarmKit, from a clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it
+///   is asked to set (later ones succeed); `ring` also adds an alarm and presses Answer on it at launch, so its
+///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
+///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
+///   (012-alarm-practice).
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -150,12 +152,15 @@ enum UITestProfile {
         }
     }
 
-    /// `-uitest-alarm ring`: the alarm that rings at launch (added here), else nil.
-    static func ringAtLaunch(_ settings: AlarmSettings) -> UUID? {
-        guard alarmMode == "ring" else { return nil }
+    enum AlarmLaunch: String { case answer = "ring", pending, stop }
+
+    /// `-uitest-alarm ring | pending | stop`: the alarm that is added at launch and how it reaches the app, else nil.
+    static func ringAtLaunch(_ settings: AlarmSettings) -> (id: UUID, how: AlarmLaunch)? {
+        guard let how = alarmMode.flatMap(AlarmLaunch.init) else { return nil }
         let alarm = Alarm(hour: 7, minute: 30, label: "Wake up")
         settings.add(alarm)
-        return alarm.id
+        if how == .pending { settings.markPending([alarm.id]) }
+        return (alarm.id, how)
     }
 
     /// `-uitest-long-translation`: see the list above.

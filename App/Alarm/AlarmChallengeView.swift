@@ -48,6 +48,7 @@ struct AlarmChallengeView: View {
                     CardScreen(session: challenge.session, answers: CardAnswers(challenge), card: card, services: services)
                         .controlSize(.extraLarge)
                         .id(card.id)
+                        .task(id: card.id) { await alarms.coordinator.cardShown() }
                 }
             default:
                 ProgressView().frame(maxHeight: .infinity)
