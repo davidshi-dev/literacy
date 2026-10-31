@@ -55,7 +55,7 @@ under **Open**.
     list of 5,000 words; choosing cards runs off the main actor.
   - No answer is lost when the app is closed mid-session (yes/no).
 
-**Open**: the word-level order is not built.
+**Open**: the word-level order's first-card time is unmeasured on the phone.
 
 ### Story 2: Read the word where I met it and recall its meaning (P1) · Partly met
 
