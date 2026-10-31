@@ -360,3 +360,28 @@ struct PracticeSessionTests {
         #expect(configuration.kinds == [.read, .chooseMeaning])
     }
 }
+
+@MainActor
+struct PracticeCollectsWordOfTheHourTests {
+    @Test func startingASessionCollectsTheShownWordsBeforeChoosingTheNewWords() async throws {
+        let store = try VocabularyStore.inMemory()
+        let clock = FakeWallClock()
+        let token = Words.token("一", "yī", "yi", ["one"])
+        let language = SimplifiedChinese(dictionary: FrequentDictionary(common: [token]))
+        let folder = FileManager.default.temporaryDirectory.appending(path: "practice-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = WordScheduleFile(url: folder.appending(path: "w.json"))
+        let key = WordSchedule.key(language: language.id, native: "en")
+        try file.update {
+            $0.pairs[key, default: PairSchedule()].plan(ScheduledWord(id: UUID(), date: clock.now.addingTimeInterval(-60), word: "一",
+                reading: "yī", meaning: "one", sentence: nil, collected: false))
+        }
+        let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5), store: store,
+                                      language: language, native: "en", clock: clock,
+                                      wordOfTheHour: WordOfTheHourService(file: file, store: store, language: language,
+                                                                          native: "en", clock: clock))
+        await session.start()
+        #expect(session.state == .asking)
+        #expect(session.card?.word.text == "一")
+    }
+}

@@ -43,27 +43,19 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         let languageID = language.id
-        var failure: Error?
-        let found = language.learnableWords(after: 0, limit: 1, skipping: { words in
+        return try language.learnableWords(after: 0, limit: 1, skipping: { words in
             let open = words.filter { !shown.contains($0) }
-            guard failure == nil, !open.isEmpty else { return Set(words) }
-            do {
-                let predicate = #Predicate<VocabEntry> {
-                    $0.languageRaw == languageID && $0.nativeRaw == native && open.contains($0.text)
-                }
-                let listed = try context.fetchCount(FetchDescriptor(predicate: predicate))
-                if listed == 0 { return shown }
-                if listed == open.count { return Set(words) }
-                var descriptor = FetchDescriptor<VocabEntry>(predicate: predicate)
-                descriptor.propertiesToFetch = [\.text]
-                return shown.union(try context.fetch(descriptor).map(\.text))
-            } catch {
-                failure = error
-                return Set(words)
+            guard !open.isEmpty else { return Set(words) }
+            let predicate = #Predicate<VocabEntry> {
+                $0.languageRaw == languageID && $0.nativeRaw == native && open.contains($0.text)
             }
-        })
-        if let failure { throw failure }
-        return found.first
+            let listed = try context.fetchCount(FetchDescriptor(predicate: predicate))
+            if listed == 0 { return shown }
+            if listed == open.count { return Set(words) }
+            var descriptor = FetchDescriptor<VocabEntry>(predicate: predicate)
+            descriptor.propertiesToFetch = [\.text]
+            return shown.union(try context.fetch(descriptor).map(\.text))
+        }).first
     }
 
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {

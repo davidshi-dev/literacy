@@ -44,6 +44,7 @@ public final class PracticeSession {
     private let clock: any WallClock
     private let shuffle: @Sendable ([String]) -> [String]
     private let translator: (any TextTranslating)?
+    private let wordOfTheHour: WordOfTheHourService?
 
     /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
     private var translated: [String: String] = [:]
@@ -61,9 +62,10 @@ public final class PracticeSession {
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
-                translator: (any TextTranslating)? = nil,
+                translator: (any TextTranslating)? = nil, wordOfTheHour: WordOfTheHourService? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         self.translator = translator
+        self.wordOfTheHour = wordOfTheHour
         self.configuration = configuration
         self.store = store
         self.language = language
@@ -92,6 +94,8 @@ public final class PracticeSession {
     /// Chooses the words and shows the first card. The store work runs on its worker, off the main actor.
     public func start() async {
         guard state == .loading else { return }
+        // The shown words join the list before the choice. A failed collection is retried by the next run.
+        try? await wordOfTheHour?.collectDue()
         let words = (try? await chooseWords()) ?? []
         guard !words.isEmpty else {
             state = .nothingToPractise

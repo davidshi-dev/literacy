@@ -153,7 +153,7 @@ struct EntryDetailView: View {
         return WordReporter(store: services.store, feedback: .app, language: language, native: entry.native)
     }
 
-    /// The sighting as captured: its words in the order they appear in the passage. A keyboard
+    /// The sighting as captured: its words in the order they appear in the passage. A keyboard or word-of-the-hour
     /// sighting has no image, so only reading/meaning can be reported.
     private func draft(for occasion: Occasion) -> WordReportDraft {
         let text = occasion.text
@@ -161,7 +161,7 @@ struct EntryDetailView: View {
             (text.range(of: $0)?.lowerBound ?? text.endIndex) < (text.range(of: $1)?.lowerBound ?? text.endIndex)
         }
         return WordReportDraft(word: entry.text, passageText: text, split: split,
-                               occasion: occasion.origin == .keyboard ? nil : occasion.id,
+                               occasion: [.keyboard, .wordOfTheHour].contains(occasion.origin) ? nil : occasion.id,
                                image: occasion.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .toLearn,
                                languagePairID: "\(entry.language)>\(entry.native)")
     }

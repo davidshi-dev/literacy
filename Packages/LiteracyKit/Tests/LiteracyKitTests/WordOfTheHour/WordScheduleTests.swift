@@ -14,7 +14,7 @@ struct WordScheduleTests {
     @Test func theFileRoundTrips() throws {
         let file = WordScheduleFile(url: url)
         let planned = entry("你", at: 100)
-        file.update { $0.pairs[pair, default: PairSchedule()].plan(planned) }
+        try file.update { $0.pairs[pair, default: PairSchedule()].plan(planned) }
         let read = WordScheduleFile(url: url).read()
         #expect(read.pairs[pair]?.entries == [planned])
         #expect(read.pairs[pair]?.shown == ["你"])
@@ -25,7 +25,7 @@ struct WordScheduleTests {
         #expect(file.read().pairs.isEmpty)
         try Data("not json {".utf8).write(to: url)
         #expect(file.read().pairs.isEmpty)
-        file.update { $0.pairs[pair, default: PairSchedule()].plan(entry("好", at: 1)) }
+        try file.update { $0.pairs[pair, default: PairSchedule()].plan(entry("好", at: 1)) }
         #expect(file.read().pairs[pair]?.shown == ["好"])
     }
 
@@ -36,7 +36,7 @@ struct WordScheduleTests {
             for (writer, name) in [(a, "a"), (b, "b")] {
                 group.addTask {
                     for i in 0..<25 {
-                        writer.update { $0.pairs[pair, default: PairSchedule()]
+                        try? writer.update { $0.pairs[pair, default: PairSchedule()]
                             .plan(ScheduledWord(id: UUID(), date: Date(timeIntervalSince1970: Double(i)), word: "\(name)\(i)",
                                                 reading: "", meaning: "", sentence: nil, collected: false)) }
                     }
@@ -65,5 +65,15 @@ struct WordScheduleTests {
         #expect(schedule.entries.map(\.word) == ["old-uncollected", "current", "future"])
         #expect(schedule.shown.contains("old-collected"), "a pruned word was shown once and stays shown")
         #expect(schedule.current(at: Date(timeIntervalSince1970: 35))?.word == "current")
+    }
+}
+
+struct WordScheduleWriteFailureTests {
+    @Test func aWriteThatFailsThrowsInsteadOfReturningAsIfSaved() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "readonly-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path) }
+        #expect(throws: (any Error).self) { try WordScheduleFile(url: directory.appending(path: "w.json")).update { _ in 1 } }
     }
 }

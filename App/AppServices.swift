@@ -30,7 +30,9 @@ final class AppServices {
     func practiceSession(learnMore: Bool = false) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
                         store: store, language: languages.language, native: languages.native.minimalIdentifier,
-                        translator: Self.textTranslator(languages))
+                        translator: Self.textTranslator(languages),
+                        wordOfTheHour: WordOfTheHourService(file: .shared, store: store, language: languages.language,
+                                                            native: languages.native.minimalIdentifier))
     }
 
     /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in

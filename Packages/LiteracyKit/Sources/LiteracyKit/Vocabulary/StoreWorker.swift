@@ -33,7 +33,7 @@ actor StoreWorker {
         var touched = Set<String>()
         var created = Set<String>()
         // A repeated screenshot passage is one sighting; every insertion by keyboard is one.
-        for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || !storedTexts.contains(new.text)) {
+        for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || new.origin == .wordOfTheHour || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
                                     cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
             modelContext.insert(occasion)
@@ -145,8 +145,9 @@ extension ModelContext {
     /// Which of `texts` are already stored as a passage of the list for `language` → `native`: one query,
     /// reading only each sighting's text.
     func storedTexts(_ texts: [String], language: String, native: String) throws -> Set<String> {
+        let wordOfTheHour = CaptureOrigin.wordOfTheHour.rawValue
         var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
-            texts.contains(occasion.text)
+            texts.contains(occasion.text) && occasion.originRaw != wordOfTheHour
                 && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
         })
         descriptor.propertiesToFetch = [\.text]

@@ -54,17 +54,17 @@ Expected files: `Kit/Vocabulary/VocabModels.swift` (origin), `Kit/Vocabulary/Voc
 collect), `Kit/WordOfTheHour/WordOfTheHourService.swift` (`collectDue` only), `Kit/Practice/PracticeSession.swift`,
 `KitTests/WordOfTheHour/CollectionTests.swift`, `KitTests/Practice/` (a test file).
 
-- [ ] [Story 1] `CaptureOrigin.wordOfTheHour` (title, symbol); compile every switch over it; grep `.keyboard` for
+- [x] [Story 1] `CaptureOrigin.wordOfTheHour` (title, symbol); compile every switch over it; grep `.keyboard` for
   the others; a test that an unknown stored origin still reads as before
-- [ ] [Story 1] `CollectionTests` first, a seeded schedule, fake clock, in-memory store: every due entry becomes one
+- [x] [Story 1] `CollectionTests` first, a seeded schedule, fake clock, in-memory store: every due entry becomes one
   entry with exactly one word-of-the-hour sighting (the sentence or the word as text) and none of the sentence's
   other words; a word already in the list gets a sighting added; a word of the hour met later in a capture gets
   that capture's sighting too (the edge case); a collected word the user deletes is not collected again; a
   repeated `collectDue` after a simulated crash (collected, not marked) adds nothing (same sighting id); future
   entries are not collected; nothing due reads one small file and writes none
-- [ ] [Story 1] Through the real entry point: starting a `PracticeSession` with a due entry in the schedule puts
+- [x] [Story 1] Through the real entry point: starting a `PracticeSession` with a due entry in the schedule puts
   the word among the session's new words (practice's own rules) because `collectDue` ran first
-- [ ] [Story 1] `WordOfTheHourService.collectDue` and the id-guarded collect; the hook in `PracticeSession.start`
+- [x] [Story 1] `WordOfTheHourService.collectDue` and the id-guarded collect; the hook in `PracticeSession.start`
 
 ## Unit U4: the timeline, the next step and the year (Story 1)
 

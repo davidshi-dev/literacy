@@ -56,14 +56,14 @@ public struct SimplifiedChinese: LearningLanguage {
     }
 
     public func learnableWords(after rank: Int, limit: Int,
-                              skipping: ([String]) -> Set<String>) -> [RankedWord] {
+                              skipping: ([String]) throws -> Set<String>) rethrows -> [RankedWord] {
         var found: [RankedWord] = []
         var last = rank
         while found.count < limit {
             let batch = dictionary.orderedWords(after: last, limit: max(limit - found.count, 50))
             guard let end = batch.last else { break }
             last = end.rank
-            let skipped = skipping(batch.map(\.word))
+            let skipped = try skipping(batch.map(\.word))
             for item in batch where found.count < limit && !skipped.contains(item.word) {
                 let word = WordToken(text: item.word, readings: dictionary.readings(for: item.word))
                 if isLearnable(word) { found.append(RankedWord(rank: item.rank, word: word)) }

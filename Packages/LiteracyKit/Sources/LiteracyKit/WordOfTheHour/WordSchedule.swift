@@ -38,6 +38,10 @@ public struct PairSchedule: Codable, Sendable, Equatable {
         if !shown.contains(entry.word) { shown.append(entry.word); shown.sort() }
     }
 
+    public mutating func markCollected(_ ids: Set<UUID>) {
+        for index in entries.indices where ids.contains(entries[index].id) { entries[index].collected = true }
+    }
+
     public func current(at now: Date) -> ScheduledWord? { entries.last { $0.date <= now } }
 
     /// Forgets the entries after `now` and lets their words be chosen again (a changed setting or language pair).
@@ -85,18 +89,21 @@ public struct WordScheduleFile: Sendable {
         return result
     }
 
-    /// Runs `change` on the current schedule and writes the result, atomically, as one coordinated step.
+    /// Runs `change` on the current schedule and writes the result, atomically, as one coordinated step. Throws when
+    /// the step could not run or the write failed, so a caller never treats an unsaved change as saved.
     @discardableResult
-    public func update<T>(_ change: (inout WordSchedule) -> T) -> T? {
-        var outcome: T?
+    public func update<T>(_ change: (inout WordSchedule) -> T) throws -> T {
+        var outcome: Result<T, Error>?
         var error: NSError?
         NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &error) { url in
             var schedule = WordSchedule()
             Self.load(url, into: &schedule)
-            outcome = change(&schedule)
-            if let data = try? JSONEncoder().encode(schedule) { try? data.write(to: url, options: .atomic) }
+            let value = change(&schedule)
+            outcome = Result { try JSONEncoder().encode(schedule).write(to: url, options: .atomic) }.map { value }
         }
-        return outcome
+        if let error { throw error }
+        guard let outcome else { throw CocoaError(.fileWriteUnknown) }
+        return try outcome.get()
     }
 
     private static func load(_ url: URL, into schedule: inout WordSchedule) {

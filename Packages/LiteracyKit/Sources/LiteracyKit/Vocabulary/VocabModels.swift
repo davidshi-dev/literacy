@@ -19,13 +19,14 @@ public enum CardKind: String, CaseIterable, Codable, Sendable {
 /// Where a sighting came from. Stored values never change; `title` is what the app shows: screenshots
 /// and shared text are Reading, the keyboard is Writing, photos and shared images and PDFs are Viewing.
 public enum CaptureOrigin: String, Codable, Sendable {
-    case screenshot, keyboard, viewing
+    case screenshot, keyboard, viewing, wordOfTheHour
 
     public var title: String {
         switch self {
         case .screenshot: "Reading"
         case .keyboard: "Writing"
         case .viewing: "Viewing"
+        case .wordOfTheHour: "Word of the Hour"
         }
     }
 
@@ -35,6 +36,7 @@ public enum CaptureOrigin: String, Codable, Sendable {
         case .screenshot: "text.viewfinder"
         case .keyboard: "keyboard"
         case .viewing: "camera"
+        case .wordOfTheHour: "sun.max"
         }
     }
 }
@@ -124,7 +126,7 @@ public enum SchemaV5: VersionedSchema {
         public internal(set) var translation: String?
         /// Small crop of the passage area; nil for keyboard occasions (004-keyboard-translate-and-capture).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
-        private var originRaw: String
+        var originRaw: String
         public private(set) var capturedAt: Date
         public internal(set) var entries: [WordEntry] = []
 

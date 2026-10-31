@@ -55,6 +55,25 @@ struct WordPickerTests {
         #expect(try await WordPicker(language: StandInLanguage(), native: "en", store: store).pick(shown: []) == nil)
     }
 
+    @Test func aFailedBatchCheckStopsTheWalkAtOnce() throws {
+        struct Failure: Error {}
+        final class Reads: @unchecked Sendable { var batches = 0 }
+        struct Counting: DictionaryLookup {
+            let reads: Reads
+            func readings(for simplified: String) -> [Reading] { [Reading(pinyin: "p", pinyinPlain: "p", definitions: ["d"])] }
+            func contains(_ simplified: String) -> Bool { true }
+            func words(meaning: String, limit: Int) -> [WordToken] { [] }
+            func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
+                reads.batches += 1
+                return (rank..<min(rank + limit, 500)).map { (rank: $0 + 1, word: "字\($0)") }
+            }
+        }
+        let reads = Reads()
+        let language = SimplifiedChinese(dictionary: Counting(reads: reads))
+        #expect(throws: Failure.self) { try language.learnableWords(after: 0, limit: 1, skipping: { _ in throw Failure() }) }
+        #expect(reads.batches == 1)
+    }
+
     /// The worst case: the list holds the first 5,000 words of the real learning order, so the pick walks past all of them.
     @Test func latencyPickingOnA5000WordListIsQuickAndOffTheMainThread() async throws {
         let language = try SimplifiedChinese.bundled()
