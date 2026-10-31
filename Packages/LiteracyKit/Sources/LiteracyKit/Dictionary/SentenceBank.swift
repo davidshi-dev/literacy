@@ -2,8 +2,9 @@ import Foundation
 import SQLite3
 
 /// Read-only lookup over the bundled sentence bank (`sentences.sqlite`, tools/build_sentences.py): Tatoeba sentences
-/// that pass the dictionary's pass line, each with its score (011-word-practice research R10). No per-word index:
-/// the lookup scans the table, best score first.
+/// that pass the dictionary's pass line, each with its score (011-word-practice research R10). The build indexes
+/// each sentence under the words the kit's segmenter cuts out of it (`sentence_words`), so a lookup is one indexed
+/// query, best score first, and never segments or scans: a character inside many longer words (什) costs no more.
 ///
 /// `@unchecked Sendable`: the connection is opened serialized (SQLITE_OPEN_FULLMUTEX) and each lookup prepares its
 /// own statement.
@@ -27,19 +28,19 @@ public final class SentenceBank: @unchecked Sendable {
     /// Whether SQLite holds the connection read-only (the open flag, checked by tests).
     var isReadOnly: Bool { sqlite3_db_readonly(db, "main") == 1 }
 
-    /// Up to `limit` sentences holding the text `word` that `accepts` (the language's check that it holds the word as
-    /// a word), best score first.
-    func sentences(containing word: String, limit: Int, accepts: (String) -> Bool) -> [String] {
+    /// Up to `limit` sentences that hold `word` as a word (as the build's segmenter cut them), best score first.
+    func sentences(containing word: String, limit: Int) -> [String] {
         var statement: OpaquePointer?
-        guard limit > 0, sqlite3_prepare_v2(db, "SELECT text FROM sentences WHERE instr(text, ?) > 0 ORDER BY score DESC, id",
-                                            -1, &statement, nil) == SQLITE_OK else { return [] }
+        guard limit > 0, sqlite3_prepare_v2(db, """
+            SELECT s.text FROM sentence_words w JOIN sentences s ON s.n = w.n
+            WHERE w.word = ? ORDER BY s.score DESC, s.n LIMIT ?
+            """, -1, &statement, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(statement) }
         sqlite3_bind_text(statement, 1, word, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_int(statement, 2, Int32(clamping: limit))
         var found: [String] = []
-        while found.count < limit, sqlite3_step(statement) == SQLITE_ROW {
-            guard let c = sqlite3_column_text(statement, 0) else { continue }
-            let text = String(cString: c)
-            if accepts(text) { found.append(text) }
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let c = sqlite3_column_text(statement, 0) { found.append(String(cString: c)) }
         }
         return found
     }

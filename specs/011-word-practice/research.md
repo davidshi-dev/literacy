@@ -180,7 +180,7 @@ character breakdown add to cards without running sessions.
   FR) in `docs/LICENSES.md` for the grammar model, with attribution in About.
 - **Coverage**: of HSK words found in Tatoeba: level 1 100%, falling to 89% at level 5, 84% at level 6, 63% at
   levels 7-9. Words absent there get the word alone.
-- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.37 MiB as one table (id, text, score): 82,788 sentences from
+- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.37 MiB as one table (id, text, score; 11.35 MiB with the word index below): 82,788 sentences from
   86,165 corpus rows (89,190 lines, test sentences left out), because 40,000 of the lines are traditional and, once
   converted, pass the line like the rest (this note first said 1.5 MB, counting only the 49,312 simplified-only lines).
   A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
@@ -193,8 +193,12 @@ character breakdown add to cards without running sessions.
   牠 (49) and 於. `rime_corpus.sentence_rows` drops a line OpenCC changed when the kit's segmenter (`sentence-line words`)
   cuts a CC-CEDICT traditional form with a different simplified form out of it (1,362 lines: 著 834, 么 369, 妳 79,
   牠 49, 於 3, a few rarer); a line Tatoeba already had in simplified is kept as it is (131 bank sentences still hold 著). `tw2s` fixes 著 but turns the sentence-final particle 么 into 幺 in 47 rows, so it is not used.
-- **Lookup**: `instr(text, word)` over the table, best score first, then verified by segmenting the few rows
-  returned (a substring such as 大 in 大家 is not the word). No per-word index.
+- **Lookup**: one indexed query on `sentence_words(word, n)` joined to the sentences, best score first, limited. The
+  build segments each bank sentence once with the kit's segmenter (`sentence-line words`) and indexes its Han words, so
+  a substring such as 大 in 大家 is not the word and nothing is segmented at lookup time. The first version scanned with
+  `instr` and segmented every match, which cost 308 ms for 什 (inside 什么, 2,671 rows) and 235 ms for 欢; the index
+  costs 7 MiB (11.35 MiB the bank, 560,000 word entries over 19,981 words) and the slowest lookup over the bank's 200
+  most indexed words and 什 is 3 ms.
 - **Attribution**: Tatoeba credit is a blanket line in About plus the licence entry; the table keeps each Tatoeba
   id so a per-sentence link can be added without a rebuild.
 - **Translation**: not bundled (the owner's native language is a setting); translated on device like passages.

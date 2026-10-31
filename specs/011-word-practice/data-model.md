@@ -62,4 +62,7 @@ V4 plus one field, lightweight migration (the field is defaulted; V4 is copied u
 
 Dictionary (build outputs, not the store): `cedict.sqlite` `meta.sentence_lines` (the pass lines, a JSON array of numbers: entry n - 1 is the line for sentences of n words, the last for longer ones) and the new
 `sentences.sqlite` (`sentences(id INTEGER NOT NULL, text TEXT NOT NULL, score REAL NOT NULL)`: `id` is the Tatoeba id and is
-shared by the sentences cut from one row; each text occurs once; no index, a lookup is an `instr` scan).
+shared by the sentences cut from one row; each text occurs once) with `n INTEGER PRIMARY KEY` (numbers them from 1) and
+`sentence_words(word TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (word, n)) WITHOUT ROWID`: each Han word the kit's
+segmenter cuts out of a sentence, so a lookup is one indexed query (round 2 of U5b: an `instr` scan matched thousands of
+rows for a character inside longer words, 什 308 ms).

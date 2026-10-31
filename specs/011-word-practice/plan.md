@@ -83,8 +83,8 @@ behind `LearningLanguage`:
   runs on the store worker (off the main actor) and a unit test holds the 0.5 s first card on 5,000 words.
 - **Fallback** (research R10): `sentences.sqlite` (new resource in `LiteracyDictionary`) holds the corpus
   sentences that pass the line, with score and Tatoeba id, built by `tools/build_sentences.py` through the same
-  executable. `LearningLanguage.exampleSentences(containing:limit:)` (default none; Chinese reads the bank by
-  `instr`, then keeps only sentences whose segmented words include the word). It is asked only when the word has
+  executable. `LearningLanguage.exampleSentences(containing:limit:)` (default none; Chinese reads the bank through
+  its word index, built with the bank by the kit's segmenter: one indexed query, nothing segmented at lookup). It is asked only when the word has
   no good sentence of its own, and its sentences rotate by the same count; with none there either the card shows
   the word alone. The bank is built from converted lines (OpenCC, below), each row cut into sentences by the
   kit's `sentences(in:)` and each sentence scored alone; a text appears once, and a cut row's sentences share its id.
@@ -110,7 +110,7 @@ Constitution Check additions:
 - IV Test-first: `SentenceScoreTests`, `ReadSentenceChoiceTests`, `SentenceBankTests`, a V4 to V5 migration test,
   a tools test for the line and the bank; one simulator flow for the read card. Reuses the translation stand-in
   (confirm in U4d). Pass.
-- V YAGNI: no per-word sentence index (an `instr` scan of about 45,000 short rows is enough, measured by a test), no
+- V YAGNI: the bank carries a word index (the `instr` scan measured 308 ms for 什, over the first card's budget), no
   stored cursor, no native-language sentence pairs. Pass.
 - VI Fewest taps: a read card is still 2 taps (reveal, grade); sentences add no control. Pass.
 - Dataset licence: Tatoeba sentences are CC BY 2.0 FR. They are already a build input; shipping them needs

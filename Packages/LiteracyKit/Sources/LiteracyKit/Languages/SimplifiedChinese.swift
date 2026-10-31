@@ -80,9 +80,10 @@ public struct SimplifiedChinese: LearningLanguage {
 
     public var goodSentenceLines: SentenceLines? { dictionary.sentenceLines }
 
-    /// Bank sentences that hold `word` as a word the segmenter finds (a substring such as 大 in 大家 does not count).
+    /// Bank sentences that hold `word` as a word (the build indexed each by the words the segmenter cut out of it, so
+    /// a substring such as 大 in 大家 does not count).
     public func exampleSentences(containing word: String, limit: Int) -> [String] {
-        bank?.sentences(containing: word, limit: limit) { segmenter.words(in: $0).contains { $0.text == word } } ?? []
+        bank?.sentences(containing: word, limit: limit) ?? []
     }
 
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {

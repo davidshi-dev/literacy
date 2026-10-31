@@ -279,7 +279,7 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
 
 - [x] [Story 2] `KitTests/SentenceBankTests.swift` first: sentences holding the word as a word come back best score
   first (a substring that is not the word is dropped); a word the bank lacks returns none; a lookup on the whole
-  bank is fast (bounded test, no per-word index); the file is opened read-only
+  bank is fast (bounded test; round 2 below indexes the words); the file is opened read-only
 - [x] [Story 2] `SentenceBank` and the language hook; `LearningLanguages.load` takes the bank file the way it takes the
   dictionary
 - [x] [Story 2] Through the session: a word with no good sentence of its own gets a bank sentence, rotated by the same
@@ -287,6 +287,13 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
   sentence never reads the bank (the bank's lookup is not called)
 - [x] [Story 2] Edge cases: a word whose sightings are all typed uses its inserted text as the sentence; a word whose
   passage is gone uses the bank or the word alone
+
+- [x] [Story 2] Round 2 (review: the `instr` scan took 308 ms for 什 and held the store worker): the bank gets
+  `sentence_words(word, n)` built with it (`build_sentences.py`, the kit's segmenter via `rime_corpus.segment_tool`);
+  the lookup is one indexed query with no segmentation; bank rebuilt (11.35 MiB, 82,788 sentences, 560,000 word
+  entries). Tests: the whole-bank test bounds the slowest of the 200 most indexed words and 什 (3 ms measured; the
+  old scan 301 ms); the 5,000-word first card also runs a word that falls back to the bank; "never reads the bank" counts
+  the lookups; a word with no sighting at all gets a bank sentence or shows alone
 
 ### Closing for Phase 13
 
