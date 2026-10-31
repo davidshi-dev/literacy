@@ -6,21 +6,26 @@ import LiteracyKit
 // segmenter, and prints the pass lines (SentenceLines.json) of the scores.
 // sentence-line bank <cedict.sqlite> <sentences.tsv>: for each sentence of each "id<TAB>text" line that the kit judges
 // good (at or above the dictionary's line), prints "id<TAB>score<TAB>sentence" (a cut line's sentences share its id).
-// Both are run by tools/ (build_dict.py, build_sentences.py).
+// sentence-line words <cedict.sqlite> <sentences.txt>: for each line prints its words as the segmenter cuts them,
+// tab-separated (tools/rime_corpus.py drops the converted lines that hold a traditional form).
+// All are run by tools/ (build_dict.py, build_sentences.py, rime_corpus.py).
 func fail(_ message: String, _ code: Int32) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(code)
 }
 
-let usage = "usage: sentence-line [bank] <cedict.sqlite> <sentences file>"
+let usage = "usage: sentence-line [bank|words] <cedict.sqlite> <sentences file>"
 var arguments = Array(CommandLine.arguments.dropFirst())
 let bank = arguments.first == "bank"
-if bank { arguments.removeFirst() }
+let words = arguments.first == "words"
+if bank || words { arguments.removeFirst() }
 guard arguments.count == 2 else { fail(usage, 2) }
 do {
     let language = try SimplifiedChinese(dictionaryAt: URL(fileURLWithPath: arguments[0]))
-    let lines = try String(contentsOfFile: arguments[1], encoding: .utf8).split(separator: "\n")
-    if bank {
+    let lines = try String(contentsOfFile: arguments[1], encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: !words)
+    if words {
+        for line in lines { print(language.segmenter.words(in: String(line)).map(\.text).joined(separator: "\t")) }
+    } else if bank {
         guard language.goodSentenceLines != nil else { fail("sentence-line: \(arguments[0]) has no sentence_lines", 1) }
         for line in lines {
             let fields = line.split(separator: "\t", maxSplits: 1)

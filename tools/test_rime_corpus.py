@@ -1,7 +1,10 @@
 """Tests for tools/rime_corpus.py: python3 -m unittest discover -s tools -p 'test_*.py'"""
 import functools
+import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import build_dict
 import build_rime_dict
@@ -36,6 +39,30 @@ class ConverterTests(unittest.TestCase):
     def test_text_that_is_already_simplified_comes_back_as_it_was(self):
         for text in ["什么是学习？", "我们后天去干什么。", "他住在这里,3.14!"]:
             self.assertEqual(self.convert(text), text)
+
+
+class TraditionalFormTests(unittest.TestCase):
+    """sentence_rows with a stand-in segmenter (no swift): the rule from the data, not a list."""
+    ROWS = "1\t我看著他。\n2\t我看着他。\n3\t我喜歡貓。\n4\t著名的作家\n"
+
+    def rows(self, words, traditional):
+        corpus = Path(tempfile.mkdtemp()) / "cmn.tsv"
+        corpus.write_text(self.ROWS, encoding="utf-8")
+        seen = []
+        with mock.patch.object(rime_corpus, "CORPUS", corpus), mock.patch.object(rime_corpus, "fetch"), \
+                mock.patch.object(rime_corpus, "traditional_forms", return_value=traditional), \
+                mock.patch.object(rime_corpus, "held_out", return_value=(set(), set())), \
+                mock.patch.object(rime_corpus, "converter", return_value=mock.Mock(convert=lambda t: t.replace("著", "着").replace("歡", "欢").replace("貓", "猫"))):
+            result = rime_corpus.sentence_rows.__wrapped__("dictionary", lambda d, lines: seen.append(lines) or [words[l] for l in lines])
+        return result, seen
+
+    def test_a_converted_line_with_a_traditional_form_is_dropped_and_simplified_lines_are_kept(self):
+        words = {"我看着他。": ["我", "看", "著"], "我喜欢猫。": ["我", "喜欢", "猫"], "着名的作家": ["着名"]}
+        result, seen = self.rows(words, {"著", "牠"})
+        # Line 1 was converted (著 → 着) and the segmenter cuts 著 out of it: dropped. Line 2 was simplified as it came: kept
+        # and never segmented. Line 3 converted with no traditional form: kept.
+        self.assertEqual([i for i, _ in result], ["2", "3", "4"])
+        self.assertEqual(seen, [["我看着他。", "我喜欢猫。", "着名的作家"]])
 
 
 @functools.lru_cache(maxsize=None)
@@ -118,6 +145,20 @@ class FitTests(unittest.TestCase):
         texts = rime_corpus.sentences()
         self.assertEqual([t for t in texts if "麽" in t], [])
         self.assertTrue(any("什么" in t for t in texts))
+
+    def test_no_converted_bank_sentence_has_a_traditional_form_whose_simplified_form_differs(self):
+        # 著 for 着 (about 800 lines), 牠, 於: the kit's segmenter, the dictionary's traditional forms, the shipped bank.
+        # A sentence Tatoeba already had in simplified (its row OpenCC did not change) is kept as it is, 著 or 么 included.
+        rows = dict(line.split("\t")[::2] for line in rime_corpus.CORPUS.read_text().splitlines())
+        convert = rime_corpus.converter().convert
+        bank = [t for i, t in sqlite3.connect(build_dict.OUT.with_name("sentences.sqlite")).execute("SELECT id, text FROM sentences")
+                if convert(rows[str(i)]) != rows[str(i)]]
+        self.assertGreater(len(bank), 20000)
+        traditional = rime_corpus.traditional_forms(build_dict.OUT)
+        self.assertTrue({"著", "牠", "於"} <= traditional)
+        found = [(t, w) for t, words in zip(bank, rime_corpus.segment_tool(build_dict.OUT, bank))
+                 for w in traditional.intersection(words)]
+        self.assertEqual(found[:5], [])
 
     def test_a_fit_sentence_is_typed_as_pinyin_letters(self):
         _, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())

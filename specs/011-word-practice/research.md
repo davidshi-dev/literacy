@@ -189,8 +189,10 @@ character breakdown add to cards without running sessions.
   (1,390, up to 500 characters) is cut with the kit's own `sentences(in:)` inside the `sentence-line` tool and each
   sentence is scored alone, so the pieces of a row share its Tatoeba id (`id` is not unique) and the longest bank
   sentence is 175 characters. The pass line is drawn from the same converted, cut sentences, so the bank is judged by
-  the line of its own kind of text. Known residue of `t2s`: 著 written for the particle 着 (about 800 rows), 牠 (49)
-  and 於 (2 in the bank). `tw2s` fixes 著 but turns the sentence-final particle 么 into 幺 in 47 rows, so it is not used.
+  the line of its own kind of text. Residue of `t2s` (owner, 2026-10-31: drop the doubtful ones): 著 written for the particle 着 (about 800 rows),
+  牠 (49) and 於. `rime_corpus.sentence_rows` drops a line OpenCC changed when the kit's segmenter (`sentence-line words`)
+  cuts a CC-CEDICT traditional form with a different simplified form out of it (1,362 lines: 著 834, 么 369, 妳 79,
+  牠 49, 於 3, a few rarer); a line Tatoeba already had in simplified is kept as it is (131 bank sentences still hold 著). `tw2s` fixes 著 but turns the sentence-final particle 么 into 幺 in 47 rows, so it is not used.
 - **Lookup**: `instr(text, word)` over the table, best score first, then verified by segmenting the few rows
   returned (a substring such as 大 in 大家 is not the word). No per-word index.
 - **Attribution**: Tatoeba credit is a blanket line in About plus the licence entry; the table keeps each Tatoeba

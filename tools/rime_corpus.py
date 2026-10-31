@@ -10,8 +10,11 @@ that downloads it: the builds call it through sentence_runs(), and tools/test.sh
 `python3 tools/rime_corpus.py` before the unit tests. LITERACY_CORPUS_URL overrides the address (a test of the
 offline case points it somewhere unreachable).
 """
+import functools
 import os
 import re
+import sqlite3
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -98,12 +101,46 @@ def held_out():
 FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
 
 
-def sentence_rows():
-    """(Tatoeba id, simplified text) of each corpus sentence, test sentences left out."""
+SEGMENT_SECONDS = 600
+
+
+def segment_tool(dictionary, lines):
+    """The words of each of `lines`, as the kit's segmenter (its `sentence-line words` tool) cuts them."""
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "lines.txt"
+        file.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        try:
+            done = subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "sentence-line", "words",
+                                   str(dictionary), str(file)],
+                                  check=True, stdout=subprocess.PIPE, text=True, timeout=SEGMENT_SECONDS)
+        except subprocess.TimeoutExpired:
+            sys.exit(f"sentence-line words timed out after {SEGMENT_SECONDS} s")
+    words = [row.split("\t") for row in done.stdout.split("\n")[:len(lines)]]
+    if len(words) != len(lines):
+        sys.exit("sentence-line words returned a different number of lines")
+    return words
+
+
+def traditional_forms(dictionary):
+    """The CC-CEDICT traditional forms whose simplified form differs (看著 → 看着, 牠 → 它, 於 → 于)."""
+    db = sqlite3.connect(dictionary)
+    try:
+        return {row[0] for row in db.execute("SELECT traditional FROM entries WHERE traditional != simplified")}
+    finally:
+        db.close()
+
+
+@functools.lru_cache(maxsize=None)
+def sentence_rows(dictionary=None, segment=segment_tool):
+    """(Tatoeba id, simplified text) of each corpus sentence, test sentences left out. A line OpenCC changed is dropped
+    when the kit's segmenter cuts a traditional form of the dictionary out of it (t2s leaves 著 for 着, 牠 and 於 in
+    places), so it cannot be trusted as simplified. A line Tatoeba already had in simplified is kept as it was."""
+    import build_dict
     fetch()
+    dictionary = dictionary or build_dict.OUT
     to_simplified = converter().convert
     skip, phrases = held_out()
-    out = []
+    out, changed = [], []
     for line in CORPUS.read_text().splitlines():
         fields = line.split("\t")
         text = to_simplified(fields[-1])
@@ -111,7 +148,12 @@ def sentence_rows():
         if "".join(runs) in skip or any(run in skip or any(p in run for p in phrases) for run in runs):
             continue
         out.append((fields[0], text))
-    return out
+        changed.append(text != fields[-1])
+    converted = [i for i, c in enumerate(changed) if c]
+    traditional = traditional_forms(dictionary)
+    dropped = {i for i, words in zip(converted, segment(dictionary, [out[i][1] for i in converted]))
+               if traditional.intersection(words)}
+    return [row for i, row in enumerate(out) if i not in dropped]
 
 
 def sentences():

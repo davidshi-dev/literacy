@@ -268,6 +268,8 @@ the About screen in `App/`, `docs/testing.md`.
   `docs/LICENSES.md`) for the bank and the pass line alike; `sentence-line` cuts multi-sentence rows with the kit's
   `sentences(in:)` in both modes; the bank keeps each text once (the id is no longer unique); `meta.sentence_lines`
   and `sentences.sqlite` rebuilt
+- [x] [Story 2] Review round 3: a converted line holding a CC-CEDICT traditional form whose simplified form differs
+  (as the kit segments it: 著, 牠, 於) is dropped in `rime_corpus.sentence_rows`; pass line and bank rebuilt
 
 ### Unit U5b: fallback sentences on the read card (Story 2)
 
