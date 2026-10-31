@@ -180,8 +180,8 @@ character breakdown add to cards without running sessions.
   FR) in `docs/LICENSES.md` for the grammar model, with attribution in About.
 - **Coverage**: of HSK words found in Tatoeba: level 1 100%, falling to 89% at level 5, 84% at level 6, 63% at
   levels 7-9. Words absent there get the word alone.
-- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.46 MiB as one table (id, text, score): 84,214 sentences from
-  87,527 corpus rows (89,190 lines, test sentences left out), because 40,000 of the lines are traditional and, once
+- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.37 MiB as one table (id, text, score): 82,788 sentences from
+  86,165 corpus rows (89,190 lines, test sentences left out), because 40,000 of the lines are traditional and, once
   converted, pass the line like the rest (this note first said 1.5 MB, counting only the 49,312 simplified-only lines).
   A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
 - **Build**: traditional lines are converted by OpenCC `t2s` (phrase-aware; a per-character table had left 什麽, 於 and

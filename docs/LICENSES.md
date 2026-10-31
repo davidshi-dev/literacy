@@ -57,7 +57,9 @@ literacy ships no third-party code. Bundled data:
 ## Tatoeba Mandarin sentences (grammar model and example sentences)
 
 - **What**: about 89,000 Mandarin sentences. Used to count character sequences (2 to 4 characters, plus sentence
-  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram`
+  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (the committed
+  keyboard files, `RimeEngine/Resources/rime/*` and the `.gram`, predate the OpenCC corpus: they were built from the old
+  character-table corpus and are rebuilt from the cleaned one in a separate, measured keyboard unit, owner 2026-10-31)
   (004-keyboard-translate-and-capture, type the learning language); to draw the example-sentence pass line
   (`tools/build_dict.py`, 011-word-practice Story 2): a few dozen numbers, `meta.sentence_lines` in `cedict.sqlite`;
   and **shipped as text**: the sentences that pass that line are bundled as `sentences.sqlite`
@@ -76,8 +78,9 @@ literacy ships no third-party code. Bundled data:
 - **Build tool**: `tools/rime_corpus.py` uses OpenCC 1.4.2 (`pip install opencc==1.4.2`, released 2026-08-22;
   Apache-2.0, https://github.com/BYVoid/OpenCC), its `t2s` configuration, to make the traditional lines simplified by
   phrase (什麽 to 什么, 於 to 于). It is installed into the gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py`,
-  used only while building the grammar model, the pass line and the sentence bank, and is neither shipped nor linked
-  into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
+  used only while building the pass line and the sentence bank (the keyboard's grammar model is rebuilt through it in a
+  separate, measured keyboard unit; until that lands the committed prediction files were built from the old
+  character-table corpus), and is neither shipped nor linked into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
 
 ## Server development tools (not shipped)
 

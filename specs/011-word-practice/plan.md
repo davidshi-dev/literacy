@@ -101,8 +101,10 @@ Constitution Check additions:
   `docs/LICENSES.md`). Reason: Tatoeba's traditional lines (about 40,000 of 89,000) must become standard simplified
   by phrase; CC-CEDICT's per-character pairs left 什麽, 於 and 著 forms nobody writes. It is installed into the
   gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py` (run by `tools/test.sh unit`), never linked from
-  another checkout. `rime_corpus.converter()` is the one place that converts; the grammar model, the pass line and the
-  bank all read through it. Pass.
+  another checkout. `rime_corpus.converter()` is the one place that converts; the pass line and the bank read through it
+  now; the keyboard's grammar model and prediction files (`RimeEngine/Resources/rime/*`, `zh-hans-literacy.gram`) were built
+  from the old character-table corpus and are rebuilt from the cleaned one in a separate, measured keyboard unit (owner
+  2026-10-31); until it lands they predate the OpenCC corpus. Pass.
 - III Shared core: cut, score, rotation and fallback are kit code behind `LearningLanguage`; the read card only
   renders the card it is given (a second routine reusing practice gets the same sentences). Pass.
 - IV Test-first: `SentenceScoreTests`, `ReadSentenceChoiceTests`, `SentenceBankTests`, a V4 to V5 migration test,
