@@ -257,3 +257,9 @@ on the first showing the keyboard adds the 17 pt itself (content kept at the bot
 is the same height on the phone (2026-10-24).
 Two numbers are this phone's (the 17 pt, and the default being more than 17 pt below our height); the simulator doesn't
 add the space (R23), so the workaround is phone-only. Remove it when iOS stops adding the space.
+
+**R30 The keyboard files are rebuilt from the OpenCC-cleaned corpus.** `build_rime_grammar.py` and `build_rime_dict.py`
+rebuilt `zh-hans-literacy.gram` and the prediction tables from the 82,788 cleaned Tatoeba sentences (fitted weight scale
+3000; the R27 build used 1000). Quality sets, R27 build -> this build: sentences top 3 92% -> 91%, words top 5 100% -> 100%,
+phrases first 73% -> 75%, phrases top 3 87% -> 86% (target 90%, still the known failure). The owner accepted the rebuild
+(2026-10-31).
