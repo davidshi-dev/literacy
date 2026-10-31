@@ -73,6 +73,9 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
    local to one spec, and already covered by the constitution or an existing spec. Otherwise it is a
    digest question. When the owner is at the terminal, ask the open questions in one `AskUserQuestion`
    round (at most 4) instead of waiting for comments. Never interrupt per agent.
+   - In any doubt about what the owner means or wants, ask; never guess (owner, 2026-10-31). Meanwhile do every
+     part that doesn't hang on the answer: investigate, run the units it doesn't touch, draft the spec wording
+     each option implies, so the answer only picks one.
    - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
      review. A heuristic, a crop, a hidden limit or a hand list of special cases is approach-level.
    - Check every option before offering it: its feasibility and side effects measured on the current tip
