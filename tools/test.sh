@@ -132,10 +132,10 @@ unit_main() {
 }
 
 # The failing unit tests, one per line, each marked known (a bullet of docs/testing.md "Known failures on main" names it as
-# `Suite.test`) or new. Read from the logs unit_main and unit_latency wrote: swift-testing "✘ Test name() failed after" and
+# `Suite.test`) or new. Read from the logs unit_main and unit_latency wrote: swift-testing "✘ Test name() failed after" / "✘ Test name(x:) with 3 test cases failed after" and
 # unittest "FAIL: name (module.Class.name)" / "ERROR: ...".
 list_failed_tests() {
-  { grep -hE '^✘ Test .*\(\) failed after' build/unit-tests.log build/unit-latency-tests.log 2>/dev/null | sed -E 's/^✘ Test ([^( ]+)\(\) failed.*/\1/'
+  { grep -hE '^✘ Test [^ ]+ (with [0-9]+ test cases )?failed after' build/unit-tests.log build/unit-latency-tests.log 2>/dev/null | sed -E 's/^✘ Test ([^( ]+)\([^ ]*\) .*/\1/'
     grep -hE '^(FAIL|ERROR): ' build/tools-tests.log 2>/dev/null | sed -E 's/^(FAIL|ERROR): ([^ ]+) .*/\2/'
   } | sort -u | while read -r t; do
     if sed -n '/^## Known failures on main/,/^## /p' docs/testing.md | grep -E '^- `' | sed -E 's/^- `([^`]*)`.*/\1/' | sed -E 's/.*\.//; s/\(\)$//' | grep -qxF "$t"

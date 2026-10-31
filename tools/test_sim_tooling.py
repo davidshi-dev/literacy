@@ -6,6 +6,7 @@ The script runs from a copy in a temp directory, with its lease, state and cache
 import os
 import shutil
 import subprocess
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -241,6 +242,8 @@ class SimTooling(unittest.TestCase):
                  "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() recorded an issue at RimeDecoderQualityTests.swift:52:9: x'\n"
                  "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() failed after 0.303 seconds with 1 issue.'\n"
                  "echo '✘ Test brandNewBreakage() failed after 0.1 seconds with 1 issue.'\n"
+                 "echo '✘ Test param(x:) recorded an issue with 1 argument x → 2 at T.swift:2:46: x'\n"
+                 "echo '✘ Test paramBreakage(x:) with 3 test cases failed after 0.001 seconds with 1 issue.'\n"
                  "echo '✘ Suite Quality failed after 0.595 seconds with 1 issue.'\n"
                  "echo '✘ Test run with 30 tests in 4 suites failed after 2.444 seconds with 1 issue.'\n"
                  "exit 1\n")
@@ -256,6 +259,8 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("failed (known): conversationalPhrasesAreFirstAndInTheTopThree\n", r.stdout)
         self.assertIn("failed (new): brandNewBreakage\n", r.stdout)
+        self.assertIn("failed (new): paramBreakage\n", r.stdout)
+        self.assertNotIn("param(x:)", r.stdout)
         self.assertIn("failed (new): test_bad\n", r.stdout)
         self.assertIn("unit FAILED", r.stdout)
 
@@ -270,6 +275,17 @@ class Bounded(unittest.TestCase):
         self.assertEqual((r.returncode, r.stderr), (0, ""))
         r = self.bounded(2, "false")
         self.assertEqual((r.returncode, r.stderr), (1, ""))
+
+    def test_no_child_process_outlives_a_command_that_finishes_first(self):
+        script = ('. "$0"; for i in $(seq 40); do bounded 30 true; done; '
+                  'bounded 30 sh -c "sleep 0.2"; ps -o pid=,ppid=,command= -ax | grep "[s]leep 30" || true')
+        r = subprocess.run(["sh", "-c", script, str(ROOT / "tools/bounded.sh")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.stdout.strip(), r.stderr), ("", ""))
+
+    def test_a_real_stop_does_not_wait_for_the_kill_grace(self):
+        t = time.monotonic()
+        self.bounded(1, "sleep", "20")
+        self.assertLess(time.monotonic() - t, 4)
 
     def test_a_command_that_overruns_is_stopped_and_says_so(self):
         r = self.bounded(1, "sleep", "20")
