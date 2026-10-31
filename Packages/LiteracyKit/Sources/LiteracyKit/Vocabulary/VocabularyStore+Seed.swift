@@ -3,19 +3,38 @@ import Foundation
 import SwiftData
 
 extension VocabularyStore {
+    /// Each object on its own: a batch delete of words is refused while sightings still link to them.
+    private func clear() throws {
+        try context.fetch(FetchDescriptor<PracticeAnswer>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<VocabEntry>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<Occasion>()).forEach(context.delete)
+        try context.save()
+    }
+
+    /// The first sentence of `seedSentence`'s sighting, the one a read card shows.
+    public static let seededSentence = "今天天气很好。"
+
+    /// A list of one word, 天气 ("tiān qì", meaning "test weather"), met in one sighting of two sentences, the first a
+    /// good example of it: what a read card's sentence and its translation need (the seeded "passage N" are not
+    /// sentences). Replaces the whole list. The sighting has no translation, so the card's translator makes it.
+    public func seedSentence(language: String, native: String) throws {
+        try clear()
+        let reading = Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["test weather"])
+        let entry = VocabEntry(language: language, native: native, text: "天气", readings: [reading], createdAt: .now)
+        context.insert(entry)
+        let occasion = Occasion(id: UUID(), text: Self.seededSentence + "我们明天去公园玩。", cropJPEG: nil, origin: .screenshot, capturedAt: .now)
+        context.insert(occasion)
+        context.link(entry, occasion)
+        try context.save()
+    }
+
     /// A list of `count` words, each with one reading ("cè shì", meaning "test meaning N") and one sighting whose
     /// text ("passage N") and translation ("tN") are its own: what the simulator's `-uitest-seed` and the scale
     /// tests use to make the list large, and what practice's flows ask.
     /// Does nothing when the list already holds the first of them, so a relaunch does not seed twice; with
     /// `replacing`, the whole list (and its practice answers) is cleared first so a flow starts from the same words.
     public func seed(_ count: Int, language: String, native: String, replacing: Bool = false) throws {
-        if replacing {
-            // Each object on its own: a batch delete of words is refused while sightings still link to them.
-            try context.fetch(FetchDescriptor<PracticeAnswer>()).forEach(context.delete)
-            try context.fetch(FetchDescriptor<VocabEntry>()).forEach(context.delete)
-            try context.fetch(FetchDescriptor<Occasion>()).forEach(context.delete)
-            try context.save()
-        }
+        if replacing { try clear() }
         guard try entry(for: "测试0", language: language, native: native) == nil else { return }
         for i in 0..<count {
             let reading = Reading(pinyin: "cè shì", pinyinPlain: "ceshi", definitions: ["test meaning \(i)"])

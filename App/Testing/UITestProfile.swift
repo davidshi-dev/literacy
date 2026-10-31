@@ -19,6 +19,8 @@ import os
 /// - `-uitest-no-collect`: collection is skipped, so a flow can time the view on its own.
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
+/// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
+///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2).
 /// - `-uitest-reread changes`: the second read changes the first kept passage (its text reversed).
 /// - `-uitest-intent translate-screen`: the debug capture (`LITERACY_DEBUG_CAPTURE`) is handed to the
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
@@ -129,6 +131,8 @@ enum UITestProfile {
 
     static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
+    static var seedSentence: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-seed-sentence") }
+
     /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
     static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }
 
@@ -212,6 +216,10 @@ enum UITestProfile {
     }
     @MainActor private static var storeFailed = false
 
+    static var textTranslator: (any TextTranslating)? {
+        defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:)).map(FakeTextTranslator.init)
+    }
+
     static var translator: PassageTranslating? {
         defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
             .map(FakeTranslator.init)
@@ -285,6 +293,20 @@ struct FakeTranslator: PassageTranslating {
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+/// Translates text to `"EN: <text>"` as the practice card's translator, following `-uitest-translator`
+/// (installed answers; missing throws `TranslationNotInstalled`; failing fails).
+struct FakeTextTranslator: TextTranslating {
+    let mode: FakeTranslator.Mode
+
+    func translate(_ text: String) async throws -> String {
+        switch mode {
+        case .installed: return "EN: \(text)"
+        case .missing: throw TranslationNotInstalled()
+        case .failing: throw FakeTranslator.Failure()
         }
     }
 }

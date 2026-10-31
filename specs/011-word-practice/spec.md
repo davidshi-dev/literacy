@@ -76,7 +76,8 @@ under **Open**.
   - Answering a read card takes 2 taps (reveal, grade).
   - Choosing the sentence keeps the first card within Story 1's 0.5 s on a 5,000-word list (yes/no).
 
-**Open**: the sentence cut, the good-example rule, the rotation and the bundled corpus are not built.
+**Open**: the sentence cut, the good-example rule, the rotation, the translation (a cut sentence is translated on-device after the card
+is shown; a whole sighting keeps its stored one) and the reveal are built; the bundled corpus (a good sentence for a word with none of its own) is not.
 
 ### Story 3: Write the word's reading (P1) · Met
 

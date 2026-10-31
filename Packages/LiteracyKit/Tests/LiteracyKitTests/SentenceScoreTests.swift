@@ -90,17 +90,17 @@ struct SentenceScoreTests {
         // One word must score 8, two words 5, three or more 9.
         let lines = try #require(SentenceLines(json: "[8, 5, 9]"))
         let language = language(lines: lines)
-        #expect(language.isGoodSentence("天气"))           // 1 word: log(9001) = 9.1
-        #expect(!language.isGoodSentence("协议"))          // 1 word: log(201) = 5.3
-        #expect(language.isGoodSentence("协议天气"))       // 2 words: (5.3 + 9.1) / 2 = 7.2
-        #expect(!language.isGoodSentence("天气很好"))      // 3 words: 8.8 < 9
-        #expect(!language.isGoodSentence("123"))          // no words, no score
+        #expect(language.goodSentenceScore("天气") != nil)           // 1 word: log(9001) = 9.1
+        #expect(language.goodSentenceScore("协议") == nil)          // 1 word: log(201) = 5.3
+        #expect(language.goodSentenceScore("协议天气") != nil)       // 2 words: (5.3 + 9.1) / 2 = 7.2
+        #expect(language.goodSentenceScore("天气很好") == nil)      // 3 words: 8.8 < 9
+        #expect(language.goodSentenceScore("123") == nil)          // no words, no score
     }
 
     @Test func aDictionaryWithNoLinesMakesNothingGood() {
         let language = language(lines: nil)
         #expect(language.goodSentenceLines == nil)
-        #expect(!language.isGoodSentence("天气"))
+        #expect(language.goodSentenceScore("天气") == nil)
     }
 
     // The shipped lines, from the build over the corpus (tools/build_dict.py), against what they are for.
@@ -116,7 +116,7 @@ struct SentenceScoreTests {
         let language = try SimplifiedChinese.bundled()
         #expect(language.goodSentenceLines != nil, "cedict.sqlite has no meta.sentence_lines: run tools/build_dict.py")
         let held = try lines(of: "sentences.tsv", in: "RimeEngineTests/Fixtures").map { String($0.split(separator: "\t")[1]) }
-        let passed = held.filter(language.isGoodSentence).count
+        let passed = held.filter { language.goodSentenceScore($0) != nil }.count
         #expect(Double(passed) / Double(held.count) >= 0.95, "passed \(passed) of \(held.count)")
     }
 
@@ -126,7 +126,7 @@ struct SentenceScoreTests {
         let language = try SimplifiedChinese.bundled()
         let technical = try lines(of: "technical-sentences.txt", in: "LiteracyKitTests/Fixtures")
         #expect(technical.count == 23)
-        let passed = technical.filter(language.isGoodSentence)
+        let passed = technical.filter { language.goodSentenceScore($0) != nil }
         #expect(passed.count <= technical.count / 2, "still passed: \(passed)")
     }
 }

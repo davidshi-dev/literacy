@@ -43,7 +43,11 @@ public final class PracticeSession {
     private let native: String
     private let clock: any WallClock
     private let shuffle: @Sendable ([String]) -> [String]
+    private let translator: (any TextTranslating)?
 
+    /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
+    private var translated: [String: String] = [:]
+    private var translating: Task<Void, Never>?
     private var pending: [PracticeWord] = []
     private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
@@ -57,13 +61,22 @@ public final class PracticeSession {
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
+                translator: (any TextTranslating)? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+        self.translator = translator
         self.configuration = configuration
         self.store = store
         self.language = language
         self.native = native
         self.clock = clock
         self.shuffle = shuffle
+    }
+
+    /// The translation of the card's sentence: the sighting's own when the sentence is the whole sighting, else the
+    /// on-device translation once it has arrived; nil before then, when no pack is installed and for a card with no sentence.
+    public var sentenceTranslation: String? {
+        guard let passage = card?.passage else { return nil }
+        return passage.translation ?? translated[passage.text]
     }
 
     /// The level of the word on the card, for its detail (nil when beyond the list or no card). The dictionary
@@ -205,6 +218,7 @@ public final class PracticeSession {
     public func leave() {
         prefetched?.cancel()
         prefetched = nil
+        translating?.cancel()
         card = nil
         state = .finished
         canUndoKnown = false
@@ -239,7 +253,19 @@ public final class PracticeSession {
         card = next
         state = .asking
         asked += 1
+        translate(next.passage)
         if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
+    }
+
+    /// Translates a sentence that has no stored translation, after the card is on screen. A missing pack or a failure
+    /// leaves the translation out.
+    private func translate(_ passage: PracticePassage?) {
+        translating?.cancel()
+        guard let passage, passage.translation == nil, translated[passage.text] == nil, let translator else { return }
+        translating = Task { [weak self] in
+            guard let text = try? await translator.translate(passage.text), !Task.isCancelled else { return }
+            self?.translated[passage.text] = text
+        }
     }
 
     private func takePrefetched() async -> Card? {

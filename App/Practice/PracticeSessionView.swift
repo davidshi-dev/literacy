@@ -132,6 +132,7 @@ struct CardScreen: View {
                     .accessibilityHidden(true)
             }
             Text(highlighted(passage.text, word: card.word.text)).font(.title3)
+                .accessibilityIdentifier("practice-sentence")
         } else {
             Text(card.word.text).font(.system(size: 56))
         }
@@ -166,8 +167,9 @@ struct CardScreen: View {
                     Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                 }
             }
-            if let translation = card.passage?.translation {
+            if let translation = session.sentenceTranslation {
                 Text(translation).font(.subheadline).padding(.top, 4)
+                    .accessibilityIdentifier("practice-translation")
             }
         }
     }

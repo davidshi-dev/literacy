@@ -98,7 +98,6 @@ extension LearningLanguage {
         return score.value
     }
 
-    public func isGoodSentence(_ text: String) -> Bool { goodSentenceScore(text) != nil }
     public func punctuation(for key: String) -> String? { nil }
 
     public var lineSeparator: String { " " }

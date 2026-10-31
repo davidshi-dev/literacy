@@ -138,17 +138,21 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
 
     // MARK: What the owner reads on each card
 
-    /// Story 2: the reading is hidden until the answer is revealed, and the revealed word opens its detail. (The seeded
-    /// passages are not good sentences, so no translation shows; U4d restores its check with a translation stand-in.)
-    func test06_theReadingWaitsForTheRevealAndTheWordOpensItsDetail() throws {
+    /// Story 2: a read card shows one sentence (not the sighting), its translation and the word's reading only after the
+    /// reveal (the translator stand-in answers `EN: <sentence>`), and the revealed word opens its detail.
+    func test06_theReadingAndTranslationWaitForTheRevealAndTheWordOpensItsDetail() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-translator", "installed"])
         openPractice(app)
         start(app)
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["practice-sentence"].label, "今天天气很好。", "one sentence, not the whole sighting")
         XCTAssertFalse(app.staticTexts["practice-reading"].exists, "no reading before the answer is revealed")
+        XCTAssertFalse(app.staticTexts["practice-translation"].exists, "no translation before the answer is revealed")
         app.buttons["practice-reveal"].tap()
         XCTAssertTrue(app.staticTexts["practice-reading"].waitForExistence(timeout: 5), "revealing shows the word's reading")
+        XCTAssertTrue(app.staticTexts["practice-translation"].waitForExistence(timeout: 5), "the sentence's translation shows")
+        XCTAssertEqual(app.staticTexts["practice-translation"].label, "EN: 今天天气很好。", "revealing shows the sentence's translation")
         app.buttons["practice-word"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "the revealed word opens its To Learn detail")

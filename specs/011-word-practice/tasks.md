@@ -238,17 +238,17 @@ Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Practice/Practice
 
 ### Unit U4d: the sentence's translation and the read card (Story 2)
 
-Expected files: `Kit/Practice/PracticeSession.swift`, `App/Practice/ReadCardView.swift`, `App/Testing/UITestProfile.swift`
-(only if the translation stand-in needs it), `UITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
+Expected files: `Kit/Practice/PracticeSession.swift`, `App/Practice/PracticeSessionView.swift` (the read card), `App/Testing/UITestProfile.swift`, `App/AppServices.swift`, `Kit/Vocabulary/VocabularyStore+Seed.swift`, `UITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
 
-- [ ] [Story 2] Test first: a cut sentence's translation comes from the injected `TextTranslating` after the card is
+- [x] [Story 2] Test first: a cut sentence's translation comes from the injected `TextTranslating` after the card is
   shown and does not delay the first card; a whole-sighting sentence keeps its stored translation; a missing
   language pack leaves the translation out and the reveal still shows the reading, definitions and speak control
-- [ ] [Story 2] The session asks for the translation after the card is shown; `ReadCardView` renders the sentence with
+- [x] [Story 2] The session asks for the translation after the card is shown; the read card renders the sentence with
   the word highlighted and the translation when it arrives; reveal and grade stay 2 taps
-- [ ] [Story 2] Simulator: `tools/test.sh sim "PracticeFlowsUITests/<read test>"`: a seeded multi-sentence sighting shows
-  one sentence, not the passage; a second read card of the same word shows the next good sentence; the
-  accessibility audit passes; own `executionTimeAllowance`
+- [x] [Story 2] Simulator: `tools/test.sh sim "PracticeFlowsUITests/<read test>"`: a seeded multi-sentence sighting shows
+  one sentence, not the passage, its translation hidden before the reveal and shown after (`-uitest-seed-sentence`);
+  own `executionTimeAllowance`. The rotation to the next good sentence is the kit test of U4c (a second read card of
+  one word needs a second session, which the seeded list does not offer); the audit is `test05`'s, at the largest size
 
 ### Unit U5a: the bundled sentence bank and its attribution (Story 2)
 
