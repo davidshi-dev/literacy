@@ -47,14 +47,21 @@ extension StoreWorker {
         return try context.fetch(descriptor).map(PracticeWord.init)
     }
 
-    func newWords(language: String, native: String, limit: Int) throws -> [PracticeWord] {
+    /// The language's new words, lowest level first (a word beyond the list after the highest level), then most
+    /// seen, then oldest. `levels` is the language's batch lookup; the sort needs it, so it runs here in memory.
+    func newWords(language: String, native: String, limit: Int,
+                  levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+        let entries = try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.introducedAt == nil && $0.familiarityRaw != 5
-        }, sortBy: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt)])
-        descriptor.fetchLimit = limit
-        return try context.fetch(descriptor).map(PracticeWord.init)
+        }))
+        let levelOf = levels(entries.map(\.text))
+        let rank = { (e: VocabEntry) in levelOf[e.text] ?? Int.max }
+        let ordered = entries.sorted {
+            (rank($0), -$0.sightingCount, $0.createdAt) < (rank($1), -$1.sightingCount, $1.createdAt)
+        }
+        return ordered.prefix(limit).map(PracticeWord.init)
     }
 
     /// Words in practice, the best known (highest familiarity below 5) first.

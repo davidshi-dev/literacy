@@ -95,7 +95,10 @@ public final class PracticeSession {
             words = try await store.dueWords(language: id, native: native, limit: configuration.length, now: clock.now)
             let room = configuration.length - words.count
             let newLimit = configuration.beyondDailyLimit ? room : min(counts.newLeftToday, room)
-            if newLimit > 0 { words += try await store.newWords(language: id, native: native, limit: newLimit) }
+            if newLimit > 0 {
+                let language = language
+                words += try await store.newWords(language: id, native: native, limit: newLimit, levels: { language.levels(of: $0) })
+            }
         case .bestKnownFirst:
             words = try await store.bestKnownWords(language: id, native: native, limit: configuration.length)
         }
