@@ -60,7 +60,7 @@ are phone checks (research R2 "To verify first").
   - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
     silence adds a card (yes/no).
 
-**Open**: the minute counted from the first card, and the challenge on any opening, are not built. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
+**Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
 ### Story 3: Snooze at the cost of one more card (P2) · Partly met
 
@@ -70,7 +70,7 @@ are phone checks (research R2 "To verify first").
 - The challenge screen says how many cards snoozing and stopping added.
 - Closing the cards after a snooze keeps the snooze; an answer ends it.
 
-**Open**: opening the cards on Stop or a tap of the alert is not built. That the system Stop runs the snooze, that it can open the app, and that the app silencing the alarm itself does not, are phone checks.
+**Open**: the Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen does not yet say how many cards the stop added (the saved count holds only the total). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 

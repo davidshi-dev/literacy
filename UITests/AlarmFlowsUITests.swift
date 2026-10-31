@@ -103,8 +103,8 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     // MARK: The challenge (stories 2 and 3)
 
     /// A ringing alarm over twelve seeded words ("测试N", reading "cè shì", meaning "test meaning N"), cards shown.
-    func ring(extra: [String] = []) -> XCUIApplication {
-        launch(capture: nil, extra: ["-uitest-alarm", "ring", "-uitest-seed", "12", "-uitest-reseed", "YES"] + extra)
+    func ring(mode: String = "ring", extra: [String] = []) -> XCUIApplication {
+        launch(capture: nil, extra: ["-uitest-alarm", mode, "-uitest-seed", "12", "-uitest-reseed", "YES"] + extra)
     }
 
     func left(_ app: XCUIApplication) -> String {
@@ -155,6 +155,29 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.switches["alarm-toggle"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["alarm-locked-reason"].exists, "the alarm is unlocked")
         XCTAssertTrue(app.switches["alarm-toggle"].isEnabled, "and can be turned off again")
+    }
+
+    /// Story 2: opening the app in any way, not only through Answer, shows the cards while the challenge is unmet:
+    /// at launch, and again when the app comes back to the front after the cards were closed.
+    func test06_openingTheAppPlainlyWhileAChallengeIsUnmetShowsTheCards() throws {
+        executionTimeAllowance = 150
+        let app = ring(mode: "pending")
+        XCTAssertEqual(left(app), "Right answers to go: 5", "a plain launch with a challenge pending shows the cards")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["alarm-left"].waitForNonExistence(timeout: 5), "Close leaves the cards")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app went to the background")
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "the app is back in front")
+        XCTAssertEqual(left(app), "Right answers to go: 5", "opening the app again shows the cards again")
+    }
+
+    /// Story 3: the system Stop (and a tap of the alert, which runs it) snoozes and opens the app on the cards, with
+    /// the card it added.
+    func test07_stopSnoozesAndOpensTheCardsWithTheCardItAdded() throws {
+        executionTimeAllowance = 120
+        let app = ring(mode: "stop")
+        XCTAssertEqual(left(app), "Right answers to go: 6", "Stop added a card")
     }
 
     /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds a card.

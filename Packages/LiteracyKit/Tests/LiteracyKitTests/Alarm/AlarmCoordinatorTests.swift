@@ -137,6 +137,99 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "closing rings a minute later")
     }
 
+    // MARK: The minute counts from the first card (Story 2)
+
+    @Test func theMinuteRestartsWhenTheFirstCardIsShownSoASlowStartNeverUsesItUp() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        _ = try await startRing(coordinator, [alarm.id])
+        await coordinator.attend()   // Answer ran: the alarm falls silent at once
+        let silencedAt = clock.now
+        #expect(await scheduler.followUps[alarm.id] == silencedAt.addingTimeInterval(60))
+        clock.now += 55   // a slow cold launch or unlock
+        await coordinator.cardShown()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "a full minute from the card, not from Answer")
+        #expect(clock.now.addingTimeInterval(60) > silencedAt.addingTimeInterval(60))
+    }
+
+    @Test func onlyTheFirstCardOfAnOpeningRestartsTheMinuteAndAnotherRingOrOpeningArmsItAgain() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        _ = try await startRing(coordinator, [alarm.id])
+        await coordinator.cardShown()
+        let calls = await scheduler.calls
+        clock.now += 20
+        await coordinator.cardShown()   // the next card
+        #expect(await scheduler.calls == calls, "a later card moves nothing: only an answer does")
+        await coordinator.ring([alarm.id])   // Answer pressed again after the cards were closed
+        clock.now += 5
+        await coordinator.cardShown()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+        clock.now += 30
+        coordinator.resume()   // the app opened plainly
+        await coordinator.cardShown()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
+    }
+
+    @Test func showingTheCardsAfterAStopKeepsTheNineMinuteSnoozeUntilAnAnswer() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()   // the app was killed: the Stop intent starts it
+        await coordinator.stopped(alarmID: alarm.id)
+        let stoppedAt = clock.now
+        coordinator.resume()   // and it opens on the cards
+        let challenge = try #require(coordinator.challenge)
+        #expect(challenge.needed == 6, "the Stop added a card")
+        await challenge.start()
+        clock.now += 15
+        await coordinator.cardShown()
+        #expect(await scheduler.followUps[alarm.id] == stoppedAt.addingTimeInterval(9 * 60), "the snooze stands while the cards are only open")
+        await coordinator.stopped(alarmID: alarm.id)   // a second Stop in this process: still a snooze
+        clock.now += 5
+        await answerRight(challenge)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
+    }
+
+    @Test func openingAPendingChallengeResumesItWithoutScheduling() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let first = coordinator()
+        let challenge = try await startRing(first, [alarm.id])
+        await answerRight(challenge)
+        let recordID = try #require(history.rings.first?.id)
+        let second = coordinator()   // killed and opened again
+        second.resume()
+        #expect(second.challenge?.needed == 4)
+        #expect(history.rings.count == 1 && history.rings.first?.id == recordID)
+        let calls = await scheduler.calls
+        second.resume()
+        #expect(await scheduler.calls == calls, "opening schedules nothing: the follow-up is already set")
+    }
+
+    @Test func theAlarmLogGetsTheRingTheFollowUpTheFirstCardAndTheStop() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let lines = Stages()
+        let (store, clock, dictionary) = (store, clock, dictionary)
+        let coordinator = AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
+                                           log: { lines.add($0) }) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+        }
+        await coordinator.ring([alarm.id])
+        await coordinator.attend()
+        await coordinator.cardShown()
+        await coordinator.stopped(alarmID: alarm.id)
+        let all = lines.all
+        let id = String(alarm.id.uuidString.prefix(8))
+        #expect(all.contains { $0.hasPrefix("ring ") && $0.contains(id) })
+        #expect(all.contains { $0.hasPrefix("followUp ") && $0.contains("stage=alarmFollowUpAttend") && $0.contains(id) && $0.contains("at=") })
+        #expect(all.contains { $0.hasPrefix("silenced ") && $0.contains(id) })
+        #expect(all.contains { $0.hasPrefix("firstCard ") })
+        #expect(all.contains { $0.hasPrefix("stopped ") && $0.contains(id) })
+    }
+
     @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsACard() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
