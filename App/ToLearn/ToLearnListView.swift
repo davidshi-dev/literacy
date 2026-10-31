@@ -217,8 +217,11 @@ private struct EntryRow: View {
             }
             Text(item.gloss ?? "no definition")
                 .font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? nil : 1)
+            if let label { Text(label).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("entry-level") }
         }
     }
+
+    private var label: String? { services.languages.language.levelLabel(item.level) }
 
     @ViewBuilder private var controls: some View {
         SpeakButton(services: services, text: item.text, id: "entry:\(item.text)")
