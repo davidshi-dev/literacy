@@ -57,5 +57,5 @@ Expected files: `Kit/Vocabulary/EntryListItem.swift`, `VocabularyStore+List.swif
 
 ## Closing (after U1-U3 and 011's U4-U5)
 
-- [ ] Run the affected unit and simulator checks through `tools/test.sh`; update the story statuses and Status line
+- [x] Run the affected unit and simulator checks through `tools/test.sh`; update the story statuses and Status line
   in `spec.md`; `tools/spec_coverage.py 024` passes

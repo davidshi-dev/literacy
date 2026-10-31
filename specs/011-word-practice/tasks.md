@@ -297,5 +297,5 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
 
 ### Closing for Phase 13
 
-- [ ] Update `spec.md`: Story 1 and Story 2 statuses and their **Open** lines from the results; the Status line
+- [x] Update `spec.md`: Story 1 and Story 2 statuses and their **Open** lines from the results; the Status line
   counts; `tools/spec_coverage.py 011` passes; `docs/testing.md` maps any new class or stand-in

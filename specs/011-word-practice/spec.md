@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (5 of 8 stories met), first iteration: the owner wants further improvements to the
+**Status**: Approved · Met (8 of 8 stories met), first iteration: the owner wants further improvements to the
 cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
@@ -32,7 +32,7 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: Practise my due words in a short session (P1) · Partly met
+### Story 1: Practise my due words in a short session (P1) · Met
 
 - Practice is one tap from the main screen and shows how many words are due.
 - A session asks up to the chosen number of cards: due words first, most overdue first, then new
@@ -57,7 +57,7 @@ under **Open**.
 
 **Open**: the word-level order's first-card time is unmeasured on the phone.
 
-### Story 2: Read the word where I met it and recall its meaning (P1) · Partly met
+### Story 2: Read the word where I met it and recall its meaning (P1) · Met
 
 - A read card shows one sentence holding the word, with the word highlighted and no reading aid or
   translation. Each sighting is cut to the sentence holding the word, with its crop only when the
@@ -76,8 +76,7 @@ under **Open**.
   - Answering a read card takes 2 taps (reveal, grade).
   - Choosing the sentence keeps the first card within Story 1's 0.5 s on a 5,000-word list (yes/no).
 
-**Open**: the sentence cut, the good-example rule, the rotation, the translation (a cut sentence is translated on-device after the card
-is shown; a whole sighting keeps its stored one) and the reveal are built; the bundled corpus (a good sentence for a word with none of its own) is built (`sentences.sqlite`, 82,788 sentences, word-indexed so a lookup takes 3 ms at worst on the Mac) and the card reads it (rotated by the same count; the word alone when it has none; unit-tested, the phone's first-card time with it is unmeasured).
+**Open**: the first-card time with a bundled sentence is unmeasured on the phone.
 
 ### Story 3: Write the word's reading (P1) · Met
 

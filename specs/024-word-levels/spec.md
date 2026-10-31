@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Approved · Partly met (1 of 2 stories met)
+**Status**: Implemented · Met (2 of 2 stories met)
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -30,7 +30,7 @@ under **Open**.
 
 **Open**: none.
 
-### Story 2: Practise easier words first (P1) · Partly met
+### Story 2: Practise easier words first (P1) · Met
 
 - New words enter practice lowest level first, in word practice's order within a level; words beyond
   the list come after the highest level.
