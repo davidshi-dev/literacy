@@ -9,11 +9,12 @@ Simulator builds never carry the install key or the live server URL (`Config/App
 
 ```sh
 tools/test.sh            # = all: unit and server beside the simulator classes
-tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~60 s
+tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~60 s; a failing run ends with each failing test marked known or new
 tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
 tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~11 s
 tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
+tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
 ```
 
 Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 500 s (29 launches,
@@ -160,7 +161,7 @@ A check that has never failed proves little: break the behaviour once and see it
 
 ## Known failures on main
 
-What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges.
+What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges. `tools/test.sh unit` marks a failing test "known" when a bullet here names it as `Suite.test` (matched on the test name), so keep that form.
 
 - `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (unit).
 - `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).

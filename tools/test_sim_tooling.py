@@ -227,6 +227,56 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_1", "lease-literacy_sim_2"])
 
 
+    def test_extra_arguments_after_the_mode_exit_2_and_run_nothing(self):
+        r = self.run_script("sim", "CaptureFlowsUITests", "LanguagesUITests")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("one quoted argument", r.stderr)
+        self.assertEqual(self.runs(), [])
+        self.assertEqual(self.calls("xcodebuild"), [])
+
+    def test_unit_ends_with_failing_tests_marked_known_or_new(self):
+        # Marker lines are copied from a real swift test log and a real unittest -v log.
+        swift = ("#!/bin/sh\n"
+                 "case \"$*\" in *--filter*) echo 'Test run with 1 test in 1 suite passed after 0.1 seconds.'; exit 0;; esac\n"
+                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() recorded an issue at RimeDecoderQualityTests.swift:52:9: x'\n"
+                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() failed after 0.303 seconds with 1 issue.'\n"
+                 "echo '✘ Test brandNewBreakage() failed after 0.1 seconds with 1 issue.'\n"
+                 "echo '✘ Suite Quality failed after 0.595 seconds with 1 issue.'\n"
+                 "echo '✘ Test run with 30 tests in 4 suites failed after 2.444 seconds with 1 issue.'\n"
+                 "exit 1\n")
+        p = self.fake / "bin" / "swift"
+        p.write_text(swift)
+        p.chmod(0o755)
+        (self.repo / "Packages" / "LiteracyKit").mkdir()
+        (self.repo / "docs").mkdir()
+        shutil.copy(ROOT / "docs" / "testing.md", self.repo / "docs" / "testing.md")
+        (self.repo / "tools" / "test_bad.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_bad(self): self.fail('x')\n")
+        r = self.run_script("unit")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("failed (known): conversationalPhrasesAreFirstAndInTheTopThree\n", r.stdout)
+        self.assertIn("failed (new): brandNewBreakage\n", r.stdout)
+        self.assertIn("failed (new): test_bad\n", r.stdout)
+        self.assertIn("unit FAILED", r.stdout)
+
+
+class Bounded(unittest.TestCase):
+    def bounded(self, limit, *cmd):
+        return subprocess.run(["sh", "-c", '. "$0"; bounded "$@"', str(ROOT / "tools/bounded.sh"), str(limit), *cmd],
+                              capture_output=True, text=True, timeout=30)
+
+    def test_a_command_that_finishes_prints_no_stopping_message(self):
+        r = self.bounded(2, "true")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        r = self.bounded(2, "false")
+        self.assertEqual((r.returncode, r.stderr), (1, ""))
+
+    def test_a_command_that_overruns_is_stopped_and_says_so(self):
+        r = self.bounded(1, "sleep", "20")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("stopping 'sleep 20' after 1s", r.stderr)
+
+
 class DeviceProbeLabel(unittest.TestCase):
     def test_label_that_is_not_a_plain_name_is_refused_before_anything_is_deleted(self):
         for label in ["../..", ".", "..", "a/b", "-x", "a..b"]:

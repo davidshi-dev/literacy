@@ -24,6 +24,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
+# A mode takes one selector; the shell would silently drop the rest of `sim A B C`.
+[ "$#" -le 2 ] || { echo "tools/test.sh takes one selector after the mode: pass several tests or classes as one quoted argument, e.g. tools/test.sh sim \"A B C\"" >&2; exit 2; }
 WHAT="${1:-all}"
 ONLY="${2:-}"
 NAME="${SIM_NAME:-literacy sim}"
@@ -129,6 +131,18 @@ unit_main() {
   return $ok
 }
 
+# The failing unit tests, one per line, each marked known (a bullet of docs/testing.md "Known failures on main" names it as
+# `Suite.test`) or new. Read from the logs unit_main and unit_latency wrote: swift-testing "✘ Test name() failed after" and
+# unittest "FAIL: name (module.Class.name)" / "ERROR: ...".
+list_failed_tests() {
+  { grep -hE '^✘ Test .*\(\) failed after' build/unit-tests.log build/unit-latency-tests.log 2>/dev/null | sed -E 's/^✘ Test ([^( ]+)\(\) failed.*/\1/'
+    grep -hE '^(FAIL|ERROR): ' build/tools-tests.log 2>/dev/null | sed -E 's/^(FAIL|ERROR): ([^ ]+) .*/\2/'
+  } | sort -u | while read -r t; do
+    if sed -n '/^## Known failures on main/,/^## /p' docs/testing.md | grep -E '^- `' | sed -E 's/^- `([^`]*)`.*/\1/' | sed -E 's/.*\.//; s/\(\)$//' | grep -qxF "$t"
+    then echo "failed (known): $t"; else echo "failed (new): $t"; fi
+  done
+}
+
 # unit_latency MAIN_RC: the serialized pass, then the unit verdict (MAIN_RC is unit_main's).
 unit_latency() {
   ok=$1
@@ -140,6 +154,7 @@ unit_latency() {
     echo "unit PASSED ($(elapsed) s)"
   else
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "error:|failed|Fatal" | grep -v "CoreData:" | tail -15
+    list_failed_tests
     echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; return 1
   fi
 }
