@@ -10,8 +10,8 @@ struct EntryDetailView: View {
     @State private var report: WordReportDraft?
     /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
-    /// The word's level label, looked up off the main actor when the screen appears.
-    @State private var levelLabel: String?
+    /// The word's level as its list row has it (nil from the practice sheet, which has no row, or when beyond the list).
+    var level: Int?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -37,14 +37,12 @@ struct EntryDetailView: View {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
                 }
+                if let label = services.languages.language.levelLabel(level) {
+                    Text(label).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("detail-level")
+                }
                 ForEach(entry.readings, id: \.self) { reading in
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(reading.pronunciation).font(.headline)
-                            if let levelLabel {
-                                Text(levelLabel).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("detail-level")
-                            }
-                        }
+                        Text(reading.pronunciation).font(.headline)
                         Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                     }
                 }
@@ -95,12 +93,6 @@ struct EntryDetailView: View {
             }
         }
         .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }
-        .task {
-            let language = services.languages.language
-            let text = entry.text
-            let level = await Task.detached { language.levels(of: [text])[text] }.value
-            levelLabel = language.levelLabel(level)
-        }
         .onDisappear {
             services.speaker.stop()
             let run = afterLeaving

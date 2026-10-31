@@ -214,8 +214,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForCount(app, before - 1), "the word is gone")
     }
 
-    /// 024 Story 1: a collected word's row and detail show its level; a seeded word beyond the list says so; the audit is
-    /// green at the largest text size with the level on the rows.
+    /// 024 Story 1: a collected word's row and detail show its level; a seeded word beyond the list says so.
     func test09b_theLevelShowsOnTheRowAndTheDetail() throws {
         executionTimeAllowance = 150
         let app = try collectChineseScreen(reseed: true)
