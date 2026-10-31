@@ -38,8 +38,8 @@ them, and subtitled watching comes last (owner); the order in between is a propo
   adds a card; failing brings easier cards, never a give-up.
 - **Cards before distracting apps** (`specs/016-app-gate-practice`): opening a chosen app first
   asks a couple of cards, like the one sec app.
-- **Daily word** (`specs/017-daily-word`): a new word you haven't met, on the lock screen and home
-  screen each day.
+- **Word of the hour** (`specs/017-daily-word`): a new word you haven't met, on the lock screen and
+  home screen every waking hour.
 - **Watch taps** (`specs/019-watch-practice`): a few one-tap cards on the wrist through the day.
 - **Re-reading** (`specs/021-rereading-practice`): old captured passages with no help; tap only
   what you can't read.
@@ -63,7 +63,7 @@ them, and subtitled watching comes last (owner); the order in between is a propo
 - More to come.
 
 Common thread: the material is the user's own words, from Phase 1, so practice is relevant by
-construction. The daily word is the one deliberate exception: it brings in a word the user has
+construction. The word of the hour is the one deliberate exception: it brings in a word the user has
 not met.
 
 ## Phase 3: Monetise

@@ -2,10 +2,10 @@
 
 <!--
 Sync Impact Report (5.2.0 → 5.3.0, 2026-10-31, owner-approved, 017-daily-word)
-- Principle I: a daily word the user chooses to add becomes a To Learn entry with one daily-word sighting
+- Principle I: every word of the hour shown becomes a To Learn entry with one word-of-the-hour sighting
   holding its example sentence; it is the first way into the list that is not a capture. Nothing leaves
   the device.
-- Templates: none need changes. Specs citing it: 017-daily-word (keep a daily word I want to learn).
+- Templates: none need changes. Specs citing it: 017-daily-word (see a new word every hour at a glance).
 
 Sync Impact Report (5.1.0 → 5.2.0, 2026-10-12, owner-approved, 006-error-and-feature-reports)
 - Principle I: what the user voluntarily submits (a bug, feature or word report, with its capture)
@@ -101,9 +101,9 @@ Sync Impact Report (3.0.0 → 4.0.0, 2026-09-29, owner-approved, docs/vision.md)
   passage text only; a keyboard sighting keeps only the
   text typed to produce the word and the text inserted for it. The keyboard also keeps learned
   choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
-  last-used time) to rank them first; they stay on-device and the user can clear them. A daily word
-  the user chooses to add becomes a To Learn entry with one daily-word sighting holding its example
-  sentence. Nothing else captured or typed is persisted.
+  last-used time) to rank them first; they stay on-device and the user can clear them. Every word of
+  the hour shown on the widgets becomes a To Learn entry with one word-of-the-hour sighting holding its
+  example sentence. Nothing else captured or typed is persisted.
 - Users MUST be able to delete any entry together with all its sightings.
 
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if

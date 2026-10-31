@@ -1,18 +1,19 @@
-# Spec 017: Daily Word (Lock Screen and Home Screen)
+# Spec 017: Word of the Hour (Lock Screen and Home Screen)
 
-**Status**: Draft, clarified · Not met (0 of 2 stories met)
+**Status**: Approved · Not met (0 of 1 stories met)
 **Depends on**: language selection (the language pair), word levels (the order words come in), word practice (the
 bundled example sentences and the good-example rule).
 
-Each day the app picks one new word the user has not met and shows it on the lock screen and the
-home screen. Practice uses the user's own words; the daily word adds something new, so a glance at
-the phone teaches a word they would not otherwise meet.
+Every waking hour the app picks one new word the user has not met and shows it on the lock screen
+and the home screen. Practice uses the user's own words; the word of the hour adds something new,
+so a glance at the phone teaches a word they would not otherwise meet.
 
 **Decisions** (owner):
-- The daily word is chosen automatically and is never a word already in the To Learn list.
-- Daily words come easiest level first, like new words in practice.
+- The word of the hour is chosen automatically and is never a word already in the To Learn list.
+- A new word comes every hour during waking hours, easiest level first, like new words in practice.
+- A next control on both widgets moves on to a new word at once.
 - The example sentence comes from the bundled sentences read cards fall back on; there is no second dataset.
-- A daily word the user chooses to add is a way into the To Learn list.
+- Every word of the hour that is shown goes into the To Learn list.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -20,33 +21,32 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: See a new word each day at a glance (P1) · Not met
+### Story 1: See a new word every hour at a glance (P1) · Not met
 
-- One daily word is chosen per day per language pair, at local midnight: the word of the lowest level,
-  most common first within it, that is neither in the To Learn list nor an earlier daily word; words
-  beyond the level list come after the highest level.
-- A lock-screen widget shows the word and its reading aid; a home-screen widget also shows its main
-  meaning and one good example sentence holding it, or no sentence when the bundled sentences have none.
-- The home-screen meaning can be set to stay hidden until tapped.
-- Tapping a widget opens the word in the app: readings, definitions, example, a speak control, and
+- During waking hours (8:00 to 22:00 by default, set in settings) a new word is chosen per language
+  pair on each hour: the word of the lowest level, most common first within it, that is neither in the
+  To Learn list nor shown before; words beyond the level list come after the highest level. Outside
+  waking hours the last word stays.
+- Each word shown is collected into the To Learn list with one word-of-the-hour sighting holding its
+  example sentence, so it enters practice like any new word.
+- A lock-screen widget and a home-screen widget each show the word, its reading aid and its main
+  meaning; the home-screen widget also shows one good example sentence holding it, or none when the
+  bundled sentences have none.
+- Each widget has a next control that shows the next word in its place at once; that word is shown
+  and collected, and the hour's schedule carries on from it.
+- Tapping the word on a widget opens it in the app: readings, definitions, example, a speak control, and
   its character breakdown once that exists.
 - Targets:
-  - The widgets show the new word within 5 minutes after midnight; choosing it takes < 50 ms on a
-    5,000-word list.
-  - Over 365 simulated days, no daily word repeats or was already in the list (yes/no).
-
-### Story 2: Keep a daily word I want to learn (P2) · Not met
-
-- The word's screen offers "Add to To Learn", which adds it with a daily-word sighting holding the
-  example sentence.
-- Past daily words are listed in the app, newest first.
-- Targets:
-  - Adding a daily word takes 2 taps from the widget.
+  - The widgets show the new word within 5 minutes of the hour; the next control shows its word within
+    1 s; choosing a word takes < 50 ms on a 5,000-word list.
+  - Over a simulated year of waking hours and next taps, no word repeats or was already in the list
+    (yes/no); every word shown is in the list (yes/no).
+  - Getting the next word takes 1 tap.
 
 ## Edge Cases
 
-- Language pair changed → the next day's word is chosen for the new pair.
-- A daily word met later in a capture → it is collected like any word.
+- Language pair changed → the next hour's word is chosen for the new pair.
+- A word of the hour met later in a capture → the capture adds a sighting to its entry, like any word.
 
 ## Assumptions
 
@@ -55,4 +55,6 @@ under **Open**.
 
 ## Platform Notes (iOS)
 
-- Lock-screen and home-screen widgets (WidgetKit) read the list through the App Group.
+- Lock-screen and home-screen widgets (WidgetKit) read the list through the App Group; the next control is
+  an interactive widget button (App Intents). Whether the lock screen allows the button and three lines of
+  text is checked first in the plan; if it does not, that goes back to the owner.
