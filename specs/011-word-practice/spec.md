@@ -62,8 +62,9 @@ under **Open**.
 - A read card shows one sentence holding the word, with the word highlighted and no reading aid or
   translation. Each sighting is cut to the sentence holding the word, with its crop only when the
   sentence is the whole sighting.
-- A sentence is a good example when its words are as common as those of ordinary sentences of the
-  learning language; the line is drawn from a bundled corpus of ordinary sentences, not tuned by hand.
+- A sentence is a good example when its words are on average as common as those of ordinary sentences
+  of the learning language with as many words; the line is drawn from a bundled corpus of ordinary
+  sentences, not tuned by hand.
 - Successive read cards of a word rotate through its good sentences, best first.
 - A word with no good sentence of its own uses a good sentence from the bundled corpus; with none
   there either, the card shows the word alone.
