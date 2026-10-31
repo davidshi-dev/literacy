@@ -62,6 +62,16 @@ struct AlarmChallengeTests {
         #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 2)
     }
 
+    @Test func aChosenMeaningShowsTheWordsReadingInTheAlarmToo() async throws {
+        let challenge = try await challenge()
+        var card = try #require(challenge.session.card)
+        while card.kind != .chooseMeaning { await answer(challenge, right: true); card = try #require(challenge.session.card) }
+        #expect(challenge.session.result == nil)
+        await challenge.choose(card.rightChoice!)
+        #expect(challenge.session.result?.reading == card.word.readings.first?.pronunciation)
+        #expect(challenge.session.result?.reading != nil)
+    }
+
     @Test func onlyCheckedCardsAreAsked() async throws {
         let challenge = try await challenge()
         var kinds = Set<CardKind>()

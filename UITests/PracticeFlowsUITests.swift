@@ -52,7 +52,13 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         let meaning = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning'")).firstMatch
         XCTAssertTrue(meaning.waitForExistence(timeout: 5), "a choose-meaning card follows")
         XCTAssertFalse(app.buttons["practice-continue"].exists, "a reading typed with tone digits was right")
-        meaning.tap()
+        XCTAssertFalse(app.staticTexts["practice-right-reading"].exists, "no reading before the tap")
+        // A wrong tap waits on Continue (a right one moves on after 700 ms), so the reading can be read.
+        let word = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.exists, "the card shows its word")
+        let right = "test meaning " + word.label.dropFirst(2)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning ' AND label != %@", right)).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["practice-right-reading"].waitForExistence(timeout: 3), "the tap shows the word's reading")
         let result = app.staticTexts["practice-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 3) || app.buttons["practice-reveal"].waitForExistence(timeout: 3),
                       "a tap says at once whether it was right")

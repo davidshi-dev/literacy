@@ -176,8 +176,8 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [x] [Story 8] Simulator: finish a session → the summary counts match the answers given
 ## Phase 12: Story 4, the reading after the tap (owner 2026-10-31)
 
-- [ ] [Story 4] Choose-meaning card: no reading before the tap; after it, the word's reading shows with the right meaning (checked and alarm sessions alike)
-- [ ] [Story 4] Simulator: tap a meaning → the reading appears; before the tap it is absent
+- [x] [Story 4] Choose-meaning card: no reading before the tap; after it, the word's reading shows with the right meaning (checked and alarm sessions alike)
+- [x] [Story 4] Simulator: tap a meaning → the reading appears; before the tap it is absent
 
 - [ ] Open (phone, advisory): a week of daily sessions feels right; typing pinyin with the system
   keyboard is comfortable; the migration keeps the owner's real list (see `quickstart.md`)

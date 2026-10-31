@@ -21,6 +21,8 @@ public final class PracticeSession {
         /// Write cards: syllables of the right reading that were not typed right.
         public let wrongSyllables: [Int]
         public let right: String?
+        /// Choose-meaning cards: how the word is said (pinyin for Chinese), shown only after the tap.
+        public let reading: String?
     }
 
     public private(set) var state = State.loading
@@ -144,7 +146,8 @@ public final class PracticeSession {
         let at = clock.now
         let given = GivenAnswer(card: card, correct: correct, at: at)
         answers.append(given)
-        result = Result(correct: correct, wrongSyllables: wrongSyllables, right: right)
+        result = Result(correct: correct, wrongSyllables: wrongSyllables, right: right,
+                        reading: card.kind == .chooseMeaning ? card.word.readings.first?.pronunciation : nil)
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
                                             updatesMemory: !card.isRepeat)

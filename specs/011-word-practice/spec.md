@@ -91,7 +91,7 @@ under **Open**.
   - Every typed reading that differs from a dictionary reading only by tones, case, spacing or a
     spelling variant is accepted (yes/no).
 
-### Story 4: Choose the word's meaning (P1) · Partly met
+### Story 4: Choose the word's meaning (P1) · Met
 
 - A choose-meaning card shows the word and four meanings, one right, with no reading aid; a tap says at
   once whether it was right and shows the right one and the word's reading (pinyin for Chinese).
@@ -99,8 +99,6 @@ under **Open**.
   identical to the right one.
 - Targets:
   - Answering takes 1 tap.
-
-**Open**: showing the reading after the tap is not built (owner, 2026-10-31).
 
 ### Story 5: The app remembers how well I know each word (P1) · Met
 

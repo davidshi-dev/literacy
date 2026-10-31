@@ -253,6 +253,9 @@ struct CardScreen: View {
                     .accessibilityIdentifier("practice-definitions")
             }
         } else if card.kind == .chooseMeaning, let right = result.right {
+            if let reading = result.reading {
+                Text(reading).font(.title2).accessibilityIdentifier("practice-right-reading")
+            }
             Text(right).foregroundStyle(.secondary)
         }
         if !result.correct {
