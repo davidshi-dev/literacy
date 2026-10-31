@@ -50,7 +50,7 @@ let package = Package(
         .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine", "LiteracyKit"], resources: [.copy("Fixtures")]),
         .target(
             name: "LiteracyDictionary",
-            resources: [.copy("Resources/cedict.sqlite")]
+            resources: [.copy("Resources/cedict.sqlite"), .copy("Resources/sentences.sqlite")]
         ),
         .testTarget(
             name: "LiteracyKitTests",

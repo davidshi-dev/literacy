@@ -1,5 +1,7 @@
 import Foundation
+import SQLite3
 import Testing
+import LiteracyDictionary
 @testable import LiteracyKit
 
 /// 011 Story 2: a sentence is a good example when its words are on average as common as those of ordinary sentences
@@ -118,6 +120,29 @@ struct SentenceScoreTests {
         let held = try lines(of: "sentences.tsv", in: "RimeEngineTests/Fixtures").map { String($0.split(separator: "\t")[1]) }
         let passed = held.filter { language.goodSentenceScore($0) != nil }.count
         #expect(Double(passed) / Double(held.count) >= 0.95, "passed \(passed) of \(held.count)")
+    }
+
+    /// The bundled bank (tools/build_sentences.py) holds only sentences that pass the dictionary's line, each with
+    /// the score the kit gives it and a Tatoeba id; every eighth is checked.
+    @Test func everySentenceInTheShippedBankPassesTheShippedLineWithItsStoredScore() throws {
+        let language = try SimplifiedChinese.bundled()
+        let url = try #require(BundledDictionary.sentencesURL, "sentences.sqlite is not bundled: run tools/build_sentences.py")
+        var db: OpaquePointer?
+        #expect(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        #expect(sqlite3_prepare_v2(db, "SELECT id, text, score FROM sentences WHERE id % 8 = 0", -1, &statement, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        var rows = 0, wrong = 0
+        while sqlite3_step(statement) == SQLITE_ROW {
+            rows += 1
+            let text = String(cString: sqlite3_column_text(statement, 1))
+            if language.goodSentenceScore(text) != sqlite3_column_double(statement, 2) || sqlite3_column_int64(statement, 0) <= 0 {
+                wrong += 1
+            }
+        }
+        #expect(rows >= 1_000, "the bank has \(rows) sentences")
+        #expect(wrong == 0, "\(wrong) of \(rows) bank sentences fail the line or lack an id")
     }
 
     /// The line must also refuse: research R8's technical sample (labels, ingredient lists, contract and

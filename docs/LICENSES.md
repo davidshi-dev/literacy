@@ -54,17 +54,22 @@ literacy ships no third-party code. Bundled data:
 - **Not used**: the Rime project's pinyin data (rime-luna-pinyin, rime-prelude, rime-octagram-data,
   LGPL-3.0) and rime-ice (GPL-3.0). Our schema's dictionary is generated from CC-CEDICT and jieba.
 
-## Tatoeba Mandarin sentences (grammar model)
+## Tatoeba Mandarin sentences (grammar model and example sentences)
 
-- **What**: about 89,000 Mandarin sentences, used only to count character sequences (2 to 4
-  characters, plus sentence ends) for the keyboard's grammar model, built by
-  `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture, type the
-  learning language), and to draw the example-sentence pass line (`tools/build_dict.py`, 011-word-practice Story 2): a few dozen numbers, `meta.sentence_lines` in `cedict.sqlite`. The sentences are not shipped; only the counts and those numbers are. Traditional characters are made simplified
-  with CC-CEDICT's character pairs.
+- **What**: about 89,000 Mandarin sentences. Used to count character sequences (2 to 4 characters, plus sentence
+  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram`
+  (004-keyboard-translate-and-capture, type the learning language); to draw the example-sentence pass line
+  (`tools/build_dict.py`, 011-word-practice Story 2): a few dozen numbers, `meta.sentence_lines` in `cedict.sqlite`;
+  and **shipped as text**: the sentences that pass that line are bundled as `sentences.sqlite`
+  (`tools/build_sentences.py`, `LiteracyDictionary`), used as the example sentence of a word that has no good
+  sentence of its own (011-word-practice, 017). Each row keeps its Tatoeba sentence id, so a per-sentence credit
+  link needs no rebuild. Traditional characters are made simplified with CC-CEDICT's character pairs. Sentences are
+  not modified otherwise; translations are not bundled.
 - **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
-- **Obligations**: attribution in the app's About screen: "Sentence statistics from Tatoeba
-  (https://tatoeba.org), CC BY 2.0 FR." The test sentences are left out of the counts.
+- **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
+  Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors." with a link to tatoeba.org (a blanket
+  credit; the contributors are credited at tatoeba.org by sentence id). The keyboard's test sentences are left out.
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
   https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
 

@@ -78,19 +78,25 @@ def held_out():
 FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
 
 
-def sentences():
-    """The simplified text of each corpus sentence, test sentences left out."""
+def sentence_rows():
+    """(Tatoeba id, simplified text) of each corpus sentence, test sentences left out."""
     fetch()
     to_simplified = simplifier()
     skip, phrases = held_out()
     out = []
     for line in CORPUS.read_text().splitlines():
-        text = "".join(to_simplified.get(c, c) for c in line.split("\t")[-1])
+        fields = line.split("\t")
+        text = "".join(to_simplified.get(c, c) for c in fields[-1])
         runs = HAN_RUN.findall(text)
         if "".join(runs) in skip or any(run in skip or any(p in run for p in phrases) for run in runs):
             continue
-        out.append(text)
+        out.append((fields[0], text))
     return out
+
+
+def sentences():
+    """The simplified text of each corpus sentence, test sentences left out."""
+    return [text for _, text in sentence_rows()]
 
 
 def sentence_runs():

@@ -256,12 +256,12 @@ Expected files: `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/b
 `Packages/LiteracyKit/Package.swift`, `Sources/LiteracyDictionary/Resources/sentences.sqlite`, `docs/LICENSES.md`,
 the About screen in `App/`, `docs/testing.md`.
 
-- [ ] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
+- [x] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
   sentences at or above the line, each with its Tatoeba id and score, and nothing else
-- [ ] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
-  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the file stays
-  about 1.5 MB (the build prints its size)
-- [ ] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
+- [x] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
+  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 4.3 MiB, not the 1.5 MB R10 expected (83,505 sentences; the corpus has about 88,000 once
+  traditional ones are made simplified, R10 counted only the 49,000 simplified-only lines)
+- [x] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
   id kept per row); the About screen's Tatoeba line says the app shows sentences from Tatoeba, not only statistics;
   a test or simulator check that the About text is present
 

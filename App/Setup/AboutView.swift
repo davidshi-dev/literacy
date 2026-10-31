@@ -12,6 +12,10 @@ struct AboutView: View {
                     Text(attribution)
                     Link("Licence", destination: URL(string: "https://creativecommons.org/licenses/by-sa/4.0/")!)
                 }
+                Section("Example sentences") {
+                    Text("Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.")
+                    Link("Tatoeba", destination: URL(string: "https://tatoeba.org")!)
+                }
                 Section("Privacy") {
                     Text("Screenshots are processed on your iPhone and never saved. Only the words you choose to save are kept, with the sentence and a small crop of where you saw them.")
                 }
