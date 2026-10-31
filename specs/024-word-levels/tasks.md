@@ -12,18 +12,18 @@ Expected files: `tools/build_dict.py`, its tools test, `cedict.sqlite`, `Kit/Dic
 `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`, `KitTests/CEDICTDictionaryTests.swift`,
 `KitTests/SimplifiedChineseTests.swift`, `docs/LICENSES.md`.
 
-- [ ] [Story 1] Tools test first (a stubbed CSV, no network): the build joins `hsk_level`, a word at two levels
+- [x] [Story 1] Tools test first (a stubbed CSV, no network): the build joins `hsk_level`, a word at two levels
   gets the lower on every row, a list word the dictionary lacks is counted in the build's output, `meta.level_source`
   is set; then `download_levels` and the join in `tools/build_dict.py`
-- [ ] [Story 1] Rebuild `cedict.sqlite` with the real list; the build's output shows the unmatched count (about 0.2%)
-- [ ] [Story 1] `KitTests/CEDICTDictionaryTests.swift` first: `levels(for:)` over a batch larger than the variable
+- [x] [Story 1] Rebuild `cedict.sqlite` with the real list; the build's output shows the unmatched count (about 0.2%)
+- [x] [Story 1] `KitTests/CEDICTDictionaryTests.swift` first: `levels(for:)` over a batch larger than the variable
   chunk returns every listed word's level and none for a word beyond the list, in one pass per chunk; then
   `CEDICTDictionary.levels(for:)`
-- [ ] [Story 1] `LearningLanguage.levels(of:)` and `levelLabel(_:)` (defaults: none, nil); `SimplifiedChinese`
+- [x] [Story 1] `LearningLanguage.levels(of:)` and `levelLabel(_:)` (defaults: none, nil); `SimplifiedChinese`
   implements them (research R4); `KitTests/SimplifiedChineseTests.swift` covers label text for 1-6, 7 and none, and
   that a language without a list shows no label
-- [ ] [Story 1] Unit: every word of the list that the dictionary has gets its level when looked up (the target)
-- [ ] [Story 1] `docs/LICENSES.md`: the hsk30 MIT notice, the Ministry of Education origin note and the
+- [x] [Story 1] Unit: every word of the list that the dictionary has gets its level when looked up (the target)
+- [x] [Story 1] `docs/LICENSES.md`: the hsk30 MIT notice, the Ministry of Education origin note and the
   accepted-risk line (research R1)
 
 ## Unit U2: new words enter by level (Story 2)

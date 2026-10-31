@@ -68,12 +68,19 @@ public protocol LearningLanguage: Sendable {
     var lineSeparator: String { get }
     /// `text` split into its sentences, in order, each with its closing punctuation.
     func sentences(in text: String) -> [String]
+    /// The level of each of `words` that is on the language's level list (HSK for Chinese), in one batch;
+    /// a word beyond the list is absent. Empty when the language has no list.
+    func levels(of words: [String]) -> [String: Int]
+    /// What to show for a level (`nil` is beyond the list); nil when the language has no list.
+    func levelLabel(_ level: Int?) -> String?
 }
 
 extension LearningLanguage {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
+    public func levels(of words: [String]) -> [String: Int] { [:] }
+    public func levelLabel(_ level: Int?) -> String? { nil }
     public func punctuation(for key: String) -> String? { nil }
 
     public var lineSeparator: String { " " }

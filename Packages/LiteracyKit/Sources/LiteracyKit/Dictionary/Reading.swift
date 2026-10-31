@@ -24,8 +24,12 @@ public protocol DictionaryLookup: Sendable {
     /// The most frequent words, commonest first, at most `limit`, never one of `excluding`; `[]` when the
     /// dictionary has no frequencies.
     func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
+    /// The level of each of `words` that has one on the dictionary's level list; a word beyond the list
+    /// is absent. `[:]` when the dictionary has no list.
+    func levels(for words: [String]) -> [String: Int]
 }
 
 extension DictionaryLookup {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
+    public func levels(for words: [String]) -> [String: Int] { [:] }
 }

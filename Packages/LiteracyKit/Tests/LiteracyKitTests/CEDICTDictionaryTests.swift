@@ -1,3 +1,6 @@
+import Foundation
+import LiteracyDictionary
+import SQLite3
 import Testing
 @testable import LiteracyKit
 
@@ -60,5 +63,34 @@ extension CEDICTDictionaryTests {
             return await group.reduce(true) { $0 && $1 }
         }
         #expect(ok)
+    }
+
+    /// Every word the build gave a level, read straight from the file.
+    private func listedLevels() -> [String: Int] {
+        var handle: OpaquePointer?
+        sqlite3_open_v2(BundledDictionary.url!.path, &handle, SQLITE_OPEN_READONLY, nil)
+        defer { sqlite3_close(handle) }
+        var statement: OpaquePointer?
+        sqlite3_prepare_v2(handle, "SELECT simplified, MIN(hsk_level) FROM entries WHERE hsk_level IS NOT NULL GROUP BY simplified",
+                           -1, &statement, nil)
+        defer { sqlite3_finalize(statement) }
+        var result: [String: Int] = [:]
+        while sqlite3_step(statement) == SQLITE_ROW {
+            result[String(cString: sqlite3_column_text(statement, 0))] = Int(sqlite3_column_int(statement, 1))
+        }
+        return result
+    }
+
+    /// The target: every list word the dictionary has gets its level, in a batch larger than one chunk;
+    /// a word beyond the list gets none.
+    @Test func levelsOfABatchLargerThanOneChunkCoverEveryListedWord() {
+        let listed = listedLevels()
+        #expect(listed.count > 10_000)
+        #expect(listed.count > CEDICTDictionary.levelChunk * 2)
+        let batch = Array(listed.keys) + ["不存在的词语", "龘龘龘"]
+        #expect(dictionary.levels(for: batch) == listed)
+        #expect(Set(listed.values) == [1, 2, 3, 4, 5, 6, 7])
+        #expect(dictionary.levels(for: ["爱好", "不存在的词语"]) == ["爱好": 1])
+        #expect(dictionary.levels(for: []) == [:])
     }
 }

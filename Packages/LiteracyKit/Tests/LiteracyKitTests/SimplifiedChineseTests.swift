@@ -6,6 +6,24 @@ import Testing
 struct SimplifiedChineseTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["天气", "很好", "你好"]))
 
+    @Test func labelsLevelsOneToSixSevenAndNone() {
+        #expect((1...6).map { chinese.levelLabel($0) } == ["HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6"])
+        #expect(chinese.levelLabel(7) == "HSK 7-9")
+        #expect(chinese.levelLabel(nil) == "Beyond HSK")
+    }
+
+    @Test func asksTheDictionaryForLevels() {
+        let language = SimplifiedChinese(dictionary: LeveledDictionary())
+        #expect(language.levels(of: ["你好", "天气"]) == ["你好": 1])
+    }
+
+    @Test func aLanguageWithoutAListShowsNoLabel() {
+        let language = StandInLanguage()
+        #expect(language.levels(of: ["a"]).isEmpty)
+        #expect(language.levelLabel(1) == nil)
+        #expect(language.levelLabel(nil) == nil)
+    }
+
     @Test func describesItself() {
         #expect(chinese.id == "zh-Hans")
         #expect(chinese.locale == Locale.Language(identifier: "zh-Hans"))
@@ -97,4 +115,11 @@ struct SimplifiedChineseTests {
         #expect(common.allSatisfy { !$0.readings.isEmpty && language.isLearnable($0) })
         #expect(Set(common.map(\.text)).count == 40)
     }
+}
+
+private struct LeveledDictionary: DictionaryLookup {
+    func readings(for simplified: String) -> [Reading] { [] }
+    func contains(_ simplified: String) -> Bool { false }
+    func words(meaning: String, limit: Int) -> [WordToken] { [] }
+    func levels(for words: [String]) -> [String: Int] { words.contains("你好") ? ["你好": 1] : [:] }
 }

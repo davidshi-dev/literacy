@@ -52,6 +52,19 @@ public struct SimplifiedChinese: LearningLanguage {
             .filter { isLearnable($0) && $0.readings.first?.definitions.isEmpty == false }
     }
 
+    public func levels(of words: [String]) -> [String: Int] {
+        dictionary.levels(for: words)
+    }
+
+    /// HSK 3.0: levels 1-6, and 7 for the 7-9 band; no level is beyond the list.
+    public func levelLabel(_ level: Int?) -> String? {
+        switch level {
+        case nil: "Beyond HSK"
+        case 7: "HSK 7-9"
+        case let level?: "HSK \(level)"
+        }
+    }
+
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
         Pinyin.check(typed, against: readings)
     }
