@@ -92,6 +92,14 @@ class FitTests(unittest.TestCase):
                 self.assertNotIn(run, sentences)
                 self.assertFalse(any(p in run for p in phrases), run)
 
+    def test_sentences_are_the_runs_sentences_as_whole_simplified_text(self):
+        texts, runs = rime_corpus.sentences(), rime_corpus.sentence_runs()
+        self.assertEqual(len(texts), len(runs))
+        self.assertTrue(all(rime_corpus.HAN_RUN.findall(t) == r for t, r in zip(texts, runs)))
+        exact, _ = rime_corpus.held_out()
+        self.assertEqual(set(texts) & exact, set())
+        self.assertTrue(any(not t.isalnum() for t in texts))  # punctuation is kept: the kit segments the whole text
+
     def test_a_fit_sentence_is_typed_as_pinyin_letters(self):
         _, fit = rime_corpus.fit_split(rime_corpus.sentence_runs())
         for letters, text in build_rime_dict.fit_sentences(fit):

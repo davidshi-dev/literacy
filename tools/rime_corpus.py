@@ -1,6 +1,7 @@
 """The sentence corpus behind the keyboard's pinyin typing (Tatoeba Mandarin, CC BY 2.0 FR).
 
-Read by build_rime_grammar.py (n-gram counts) and build_rime_dict.py (the weight fit). Everything the quality
+Read by build_rime_grammar.py (n-gram counts), build_rime_dict.py (the weight fit) and build_dict.py (the
+example-sentence line). Everything the quality
 tests type is held out so they measure the model, not memory: a sentence that is a test sentence or a test word,
 and any sentence that contains a test phrase (research R27).
 
@@ -77,8 +78,8 @@ def held_out():
 FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
 
 
-def sentence_runs():
-    """One list of simplified Han runs per corpus sentence, test sentences left out."""
+def sentences():
+    """The simplified text of each corpus sentence, test sentences left out."""
     fetch()
     to_simplified = simplifier()
     skip, phrases = held_out()
@@ -88,8 +89,13 @@ def sentence_runs():
         runs = HAN_RUN.findall(text)
         if "".join(runs) in skip or any(run in skip or any(p in run for p in phrases) for run in runs):
             continue
-        out.append(runs)
+        out.append(text)
     return out
+
+
+def sentence_runs():
+    """One list of simplified Han runs per corpus sentence, test sentences left out."""
+    return [HAN_RUN.findall(text) for text in sentences()]
 
 
 def fit_split(sentences):

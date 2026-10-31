@@ -59,7 +59,7 @@ literacy ships no third-party code. Bundled data:
 - **What**: about 89,000 Mandarin sentences, used only to count character sequences (2 to 4
   characters, plus sentence ends) for the keyboard's grammar model, built by
   `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture, type the
-  learning language). The sentences are not shipped; only the counts are. Traditional characters are made simplified
+  learning language), and to draw the example-sentence pass line (`tools/build_dict.py`, 011-word-practice Story 2): one number, `meta.sentence_line` in `cedict.sqlite`. The sentences are not shipped; only the counts and that number are. Traditional characters are made simplified
   with CC-CEDICT's character pairs.
 - **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).

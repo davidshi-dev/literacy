@@ -63,6 +63,34 @@ class LevelTests(unittest.TestCase):
         self.assertEqual(meta(built({})[0]), "none")
 
 
+class SentenceLineTests(unittest.TestCase):
+    def setUp(self):
+        self.db, _ = built({})
+        self.path = Path(self.db.execute("PRAGMA database_list").fetchone()[2])
+
+    def test_the_tool_scores_the_corpus_one_sentence_per_line_and_its_line_is_stored(self):
+        seen = {}
+
+        def tool(dictionary, corpus):
+            seen["dictionary"], seen["corpus"] = dictionary, corpus.read_text(encoding="utf-8").splitlines()
+            return 1234.5
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            build_dict.write_sentence_line(self.path, ["我喜欢猫。", "今天天气很好！"], tool)
+        self.assertEqual(seen, {"dictionary": self.path, "corpus": ["我喜欢猫。", "今天天气很好！"]})
+        db = sqlite3.connect(self.path)
+        self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'sentence_line'").fetchall(), [("1234.5",)])
+
+    def test_a_second_run_replaces_the_line_and_leaves_every_other_row(self):
+        before = dict(self.db.execute("SELECT key, value FROM meta"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            build_dict.write_sentence_line(self.path, ["a"], lambda *_: 1.0)
+            build_dict.write_sentence_line(self.path, ["a"], lambda *_: 2.0)
+        after = dict(sqlite3.connect(self.path).execute("SELECT key, value FROM meta"))
+        self.assertEqual(after.pop("sentence_line"), "2.0")
+        self.assertEqual(after, before)
+
+
 class SourceTests(unittest.TestCase):
     def test_no_source_given_does_not_fall_back_to_a_cached_file(self):
         out = Path(tempfile.mkdtemp()) / "d.sqlite"

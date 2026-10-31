@@ -194,17 +194,17 @@ Expected files: `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift
 `Packages/LiteracyKit/Package.swift`, `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/rime_corpus.py`,
 `tools/build_dict.py`, the tools test, `cedict.sqlite`, `KitTests/SentenceScoreTests.swift`.
 
-- [ ] [Story 2] `KitTests/SentenceScoreTests.swift` first: a sentence's score is the median dictionary frequency of its
+- [x] [Story 2] `KitTests/SentenceScoreTests.swift` first: a sentence's score is the median dictionary frequency of its
   words; a sentence of common words scores above a technical one; the line read from the dictionary's
   `meta.sentence_line` makes `isGood` true at or above it; a dictionary with no line makes nothing good and says
   so (no hidden default)
-- [ ] [Story 2] `LearningLanguage.sentenceScore(_:)` and `goodSentenceLine` (defaults: none), Chinese from the
+- [x] [Story 2] `LearningLanguage.sentenceScore(_:)` and `goodSentenceLine` (defaults: none), Chinese from the
   dictionary's frequency column and meta; a batch frequency lookup in `CEDICTDictionary`
-- [ ] [Story 2] `Sources/SentenceLine` executable (kit scorer, kit segmenter): prints the corpus's 5th-percentile
+- [x] [Story 2] `Sources/SentenceLine` executable (kit scorer, kit segmenter): prints the corpus's 5th-percentile
   score; `tools/rime_corpus.py` gets `sentences()` (simplified text per sentence) and `sentence_runs` calls it;
   `tools/build_dict.py` runs the executable (bounded, like `rime-compile`) and writes `meta.sentence_line`; a tools
   test with a stubbed executable and a small corpus checks the percentile and the written value
-- [ ] [Story 2] Rebuild `cedict.sqlite`; a kit test that the shipped line passes about 95% of a held-out slice of
+- [x] [Story 2] Rebuild `cedict.sqlite`; a kit test that the shipped line passes about 95% of a held-out slice of
   the corpus and fails a few technical sentences written for the test (in the spirit of research R8's sample)
 
 ### Unit U4b: SchemaV5 and the rotation count (Story 2)

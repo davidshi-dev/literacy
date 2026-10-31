@@ -3,11 +3,13 @@
 
     python3 tools/build_dict.py --download          # fetch latest CC-CEDICT and word frequencies, build
     python3 tools/build_dict.py --input cedict.txt  # build from a local file (one of the two is required)
+    python3 tools/build_dict.py --sentence-line     # only recompute meta.sentence_line of the built database
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
 CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT);
-HSK 3.0 levels come from ivankra/hsk30 (MIT). See docs/LICENSES.md.
+HSK 3.0 levels come from ivankra/hsk30 (MIT); the example-sentence line is drawn from Tatoeba (CC BY 2.0 FR,
+tools/rime_corpus.py). See docs/LICENSES.md.
 """
 import argparse
 import csv
@@ -16,12 +18,15 @@ import gzip
 import json
 import re
 import sqlite3
+import subprocess
 import sys
+import tempfile
 import unicodedata
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = ROOT / "Packages/LiteracyKit"
 OUT = ROOT / "Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/cedict.sqlite"
 CACHE = ROOT / "tools/.cache/cedict_1_0_ts_utf-8_mdbg.txt"
 FREQ_CACHE = ROOT / "tools/.cache/jieba_dict.txt"
@@ -191,6 +196,37 @@ def build(lines, out: Path, frequencies=None, levels=None):
     return len(rows), release
 
 
+SENTENCE_LINE_SECONDS = 600  # one `swift run` (a release build the first time) never runs longer
+
+
+def sentence_line_tool(dictionary: Path, corpus: Path) -> float:
+    """The pass line the kit's `sentence-line` tool computes over the corpus file (one sentence per line),
+    scored by the kit's own scorer with `dictionary`'s frequencies."""
+    try:
+        done = subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "sentence-line",
+                               str(dictionary), str(corpus)],
+                              check=True, stdout=subprocess.PIPE, text=True, timeout=SENTENCE_LINE_SECONDS)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"sentence-line timed out after {SENTENCE_LINE_SECONDS} s")
+    return float(done.stdout.strip().splitlines()[-1])
+
+
+def write_sentence_line(dictionary: Path, sentences, tool=sentence_line_tool):
+    """Stores meta.sentence_line: what an ordinary sentence of the corpus scores in 95% of cases (research R8,
+    specs/011-word-practice). The scorer is the kit's (a Python copy would drift), so `tool` runs it. The
+    dictionary's own frequencies score the sentences, so this runs after every build and on its own after a
+    scorer change (--sentence-line)."""
+    with tempfile.TemporaryDirectory() as folder:
+        corpus = Path(folder) / "sentences.txt"
+        corpus.write_text("".join(f"{s}\n" for s in sentences), encoding="utf-8")
+        line = tool(dictionary, corpus)
+    db = sqlite3.connect(dictionary)
+    db.execute("INSERT OR REPLACE INTO meta VALUES ('sentence_line', ?)", (repr(line),))
+    db.commit()
+    db.close()
+    print(f"sentence_line {line} from {len(sentences)} corpus sentences")
+
+
 def download() -> Path:
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(CEDICT_URL) as r:
@@ -224,9 +260,14 @@ def main():
     ap.add_argument("--input", type=Path)
     ap.add_argument("--output", type=Path, default=OUT)
     ap.add_argument("--query")
+    ap.add_argument("--sentence-line", action="store_true",
+                    help="only recompute meta.sentence_line of the existing --output file")
     args = ap.parse_args()
     if args.query:
         return query(args.query)
+    if args.sentence_line:
+        import rime_corpus  # the corpus is Tatoeba, downloaded on first use
+        return write_sentence_line(args.output, rime_corpus.sentences())
     # No implicit cache: a leftover download from an older release once replaced the shipped dictionary silently.
     if not (args.download or args.input):
         sys.exit("no source: pass --download (latest CC-CEDICT) or --input FILE")
@@ -239,6 +280,8 @@ def main():
         download_levels()
     with open(src, encoding="utf-8") as f:
         n, release = build(f, args.output, load_frequencies(FREQ_CACHE), load_levels(LEVEL_CACHE))
+    import rime_corpus
+    write_sentence_line(args.output, rime_corpus.sentences())
     size = args.output.stat().st_size / 1024 / 1024
     print(f"wrote {args.output} — {n} entries, release {release}, {size:.1f} MiB")
 

@@ -65,6 +65,19 @@ public struct SimplifiedChinese: LearningLanguage {
         }
     }
 
+    /// The median dictionary frequency of the sentence's words (0 for a word with none); the mean of the two
+    /// middle ones for an even count.
+    public func sentenceScore(_ text: String) -> Double? {
+        let words = segmenter.words(in: text).map(\.text)
+        guard !words.isEmpty else { return nil }
+        let known = dictionary.frequencies(for: Array(Set(words)))
+        let counts = words.map { known[$0] ?? 0 }.sorted()
+        let middle = counts.count / 2
+        return counts.count % 2 == 1 ? Double(counts[middle]) : Double(counts[middle - 1] + counts[middle]) / 2
+    }
+
+    public var goodSentenceLine: Double? { dictionary.sentenceLine }
+
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
         Pinyin.check(typed, against: readings)
     }

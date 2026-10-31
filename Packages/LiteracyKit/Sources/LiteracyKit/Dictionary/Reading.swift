@@ -27,9 +27,17 @@ public protocol DictionaryLookup: Sendable {
     /// The level of each of `words` that has one on the dictionary's level list; a word beyond the list
     /// is absent. `[:]` when the dictionary has no list.
     func levels(for words: [String]) -> [String: Int]
+    /// The frequency of each of `words` that has one; a word the dictionary lacks, or has no frequency for,
+    /// is absent. `[:]` when the dictionary has no frequencies.
+    func frequencies(for words: [String]) -> [String: Int]
+    /// The score a sentence must reach to be a good example: the build's 5th percentile of the corpus's
+    /// sentence scores (tools/build_dict.py, `SentenceScore.line`). nil when the build recorded none.
+    var sentenceLine: Double? { get }
 }
 
 extension DictionaryLookup {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
     public func levels(for words: [String]) -> [String: Int] { [:] }
+    public func frequencies(for words: [String]) -> [String: Int] { [:] }
+    public var sentenceLine: Double? { nil }
 }

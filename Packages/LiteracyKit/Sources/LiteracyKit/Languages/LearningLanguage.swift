@@ -73,6 +73,12 @@ public protocol LearningLanguage: Sendable {
     func levels(of words: [String]) -> [String: Int]
     /// What to show for a level (`nil` is beyond the list); nil when the language has no list.
     func levelLabel(_ level: Int?) -> String?
+    /// How common a sentence's words are (higher is more common): the median frequency of its words. nil when
+    /// it has no words or the language has no frequencies.
+    func sentenceScore(_ text: String) -> Double?
+    /// The score an ordinary sentence of the language reaches in 95% of cases (the build's 5th percentile of its
+    /// corpus); nil when none was recorded, and then no sentence is good.
+    var goodSentenceLine: Double? { get }
 }
 
 extension LearningLanguage {
@@ -81,6 +87,14 @@ extension LearningLanguage {
     public var typesByReading: Bool { false }
     public func levels(of words: [String]) -> [String: Int] { [:] }
     public func levelLabel(_ level: Int?) -> String? { nil }
+    public func sentenceScore(_ text: String) -> Double? { nil }
+    public var goodSentenceLine: Double? { nil }
+
+    /// Whether `text` is as common as an ordinary sentence: scored, and at or above the line. Never without a line.
+    public func isGoodSentence(_ text: String) -> Bool {
+        guard let line = goodSentenceLine, let score = sentenceScore(text) else { return false }
+        return score >= line
+    }
     public func punctuation(for key: String) -> String? { nil }
 
     public var lineSeparator: String { " " }
@@ -92,6 +106,18 @@ extension LearningLanguage {
         return tokenizer.tokens(for: text.startIndex..<text.endIndex)
             .map { String(text[$0]).trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+    }
+}
+
+/// The pass line for good example sentences (research R8): drawn from a corpus of ordinary sentences, not set by hand.
+public enum SentenceScore {
+    /// The share of ordinary sentences that pass.
+    static let passing = 0.95
+
+    /// The score that `passing` of `scores` reach or exceed (the 5th percentile).
+    public static func line(of scores: [Double]) -> Double {
+        let sorted = scores.sorted()
+        return sorted[Int(Double(sorted.count) * (1 - passing))]
     }
 }
 

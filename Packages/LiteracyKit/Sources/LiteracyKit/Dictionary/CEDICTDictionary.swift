@@ -13,6 +13,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     private let readingsStatement: OpaquePointer
     private let containsStatement: OpaquePointer
     private let lock = NSLock()
+    public let sentenceLine: Double?
 
     public init(url: URL) throws {
         var handle: OpaquePointer?
@@ -23,6 +24,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
             throw Error.open(message)
         }
         db = handle
+        sentenceLine = Self.metaValue("sentence_line", on: handle).flatMap(Double.init)
         do {
             readingsStatement = try Self.prepare(
                 "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
@@ -37,6 +39,14 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         sqlite3_finalize(readingsStatement)
         sqlite3_finalize(containsStatement)
         sqlite3_close(db)
+    }
+
+    private static func metaValue(_ key: String, on db: OpaquePointer) -> String? {
+        guard let statement = try? prepare("SELECT value FROM meta WHERE key = ?", on: db) else { return nil }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, key, -1, SQLITE_TRANSIENT)
+        guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0) else { return nil }
+        return String(cString: text)
     }
 
     private static func prepare(_ sql: String, on db: OpaquePointer) throws -> OpaquePointer {
@@ -76,12 +86,21 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     static let levelChunk = 500
 
     public func levels(for words: [String]) -> [String: Int] {
+        perWord(words, column: "MIN(hsk_level)", condition: "hsk_level IS NOT NULL")
+    }
+
+    public func frequencies(for words: [String]) -> [String: Int] {
+        perWord(words, column: "MAX(frequency)", condition: "frequency > 0")
+    }
+
+    /// One batched query per `levelChunk` words: `column` (an aggregate) of each word's rows that meet `condition`.
+    private func perWord(_ words: [String], column: String, condition: String) -> [String: Int] {
         var result: [String: Int] = [:]
         for start in stride(from: 0, to: words.count, by: Self.levelChunk) {
             let chunk = words[start..<min(start + Self.levelChunk, words.count)]
             let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
             var statement: OpaquePointer?
-            let sql = "SELECT simplified, MIN(hsk_level) FROM entries WHERE simplified IN (\(marks)) AND hsk_level IS NOT NULL GROUP BY simplified"
+            let sql = "SELECT simplified, \(column) FROM entries WHERE simplified IN (\(marks)) AND \(condition) GROUP BY simplified"
             guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { continue }
             defer { sqlite3_finalize(statement) }
             for (index, word) in chunk.enumerated() {

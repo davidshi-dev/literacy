@@ -15,6 +15,8 @@ let package = Package(
         .library(name: "RimeEngine", targets: ["RimeEngine"]),
         // Build-time tool: compiles the pinyin schema and dictionary (tools/build_rime_dict.py).
         .executable(name: "rime-compile", targets: ["RimeCompile"]),
+        // Build-time tool: the pass line for good example sentences (tools/build_dict.py).
+        .executable(name: "sentence-line", targets: ["SentenceLine"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ghostflyby/librime-xcframework.git", exact: "1.17.0-pack.9.1.0"),
@@ -44,6 +46,7 @@ let package = Package(
             linkerSettings: [.linkedLibrary("c++")]
         ),
         .executableTarget(name: "RimeCompile", dependencies: ["RimeEngine"]),
+        .executableTarget(name: "SentenceLine", dependencies: ["LiteracyKit"]),
         .testTarget(name: "RimeEngineTests", dependencies: ["RimeEngine", "LiteracyKit"], resources: [.copy("Fixtures")]),
         .target(
             name: "LiteracyDictionary",
