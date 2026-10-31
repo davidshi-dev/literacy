@@ -32,7 +32,10 @@ final class AppServices {
                         store: store, language: languages.language, native: languages.native.minimalIdentifier,
                         translator: Self.textTranslator(languages),
                         wordOfTheHour: WordOfTheHourService(file: .shared, store: store, language: languages.language,
-                                                            native: languages.native.minimalIdentifier))
+                                                            native: languages.native.minimalIdentifier),
+                        report: { [telemetry, pairID = languages.pairID] stage, error in
+            telemetry.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: pairID, appVersion: AppVersion.current))
+        })
     }
 
     /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in

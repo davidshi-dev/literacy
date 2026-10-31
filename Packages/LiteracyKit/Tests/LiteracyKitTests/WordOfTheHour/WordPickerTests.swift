@@ -3,7 +3,7 @@ import Testing
 @testable import LiteracyKit
 
 /// A dictionary with a learning order: `order[i]` has rank i + 1; words in `unreadable` have no reading.
-private struct OrderedDictionary: DictionaryLookup {
+struct OrderedDictionary: DictionaryLookup {
     let order: [String]
     var unreadable: Set<String> = []
     func readings(for simplified: String) -> [Reading] {

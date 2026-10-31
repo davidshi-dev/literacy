@@ -29,19 +29,20 @@ struct WordScheduleTests {
         #expect(file.read().pairs[pair]?.shown == ["好"])
     }
 
-    @Test func twoWritersNeverLoseAnEntry() async {
+    @Test func twoWritersNeverLoseAnEntry() async throws {
         let (a, b) = (WordScheduleFile(url: url), WordScheduleFile(url: url))
         let pair = pair
-        await withTaskGroup(of: Void.self) { group in
+        try await withThrowingTaskGroup(of: Void.self) { group in
             for (writer, name) in [(a, "a"), (b, "b")] {
                 group.addTask {
                     for i in 0..<25 {
-                        try? writer.update { $0.pairs[pair, default: PairSchedule()]
+                        try writer.update { $0.pairs[pair, default: PairSchedule()]
                             .plan(ScheduledWord(id: UUID(), date: Date(timeIntervalSince1970: Double(i)), word: "\(name)\(i)",
                                                 reading: "", meaning: "", sentence: nil, collected: false)) }
                     }
                 }
             }
+            try await group.waitForAll()
         }
         #expect(a.read().pairs[pair]?.entries.count == 50)
         #expect(a.read().pairs[pair]?.shown.count == 50)

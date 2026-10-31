@@ -45,6 +45,7 @@ public final class PracticeSession {
     private let shuffle: @Sendable ([String]) -> [String]
     private let translator: (any TextTranslating)?
     private let wordOfTheHour: WordOfTheHourService?
+    private let report: @Sendable (_ stage: String, _ error: Error) -> Void
 
     /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
     private var translated: [String: String] = [:]
@@ -63,9 +64,11 @@ public final class PracticeSession {
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
                 translator: (any TextTranslating)? = nil, wordOfTheHour: WordOfTheHourService? = nil,
+                report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         self.translator = translator
         self.wordOfTheHour = wordOfTheHour
+        self.report = report
         self.configuration = configuration
         self.store = store
         self.language = language
@@ -94,8 +97,9 @@ public final class PracticeSession {
     /// Chooses the words and shows the first card. The store work runs on its worker, off the main actor.
     public func start() async {
         guard state == .loading else { return }
-        // The shown words join the list before the choice. A failed collection is retried by the next run.
-        try? await wordOfTheHour?.collectDue()
+        // The shown words join the list before the choice. A failed collection is reported (the app sends it to
+        // telemetry) and retried by the next run; it never blocks practice.
+        do { try await wordOfTheHour?.collectDue() } catch { report("word-of-the-hour", error) }
         let words = (try? await chooseWords()) ?? []
         guard !words.isEmpty else {
             state = .nothingToPractise

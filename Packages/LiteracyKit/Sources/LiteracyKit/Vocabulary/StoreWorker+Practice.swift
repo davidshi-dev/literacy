@@ -36,14 +36,15 @@ extension StoreWorker {
                               practisedToday: practisedToday, nextDueAt: try context.fetch(next).first?.dueAt)
     }
 
-    /// The first word of the language's learning order that is learnable, not in `shown` and not in the list. Each
+    /// The first `count` words of the language's learning order that are learnable, not in `shown` and not in the
+    /// list, from one walk of the order. Each
     /// batch of the order is checked against the list before any reading is looked up: by a count while all or none
     /// of it is listed (no row is loaded), and by loading only the matching texts otherwise.
-    func firstUnlisted(in language: any LearningLanguage, native: String, shown: Set<String>) throws -> RankedWord? {
+    func unlisted(in language: any LearningLanguage, native: String, shown: Set<String>, count: Int) throws -> [RankedWord] {
         noteThread()
         let context = ModelContext(modelContainer)
         let languageID = language.id
-        return try language.learnableWords(after: 0, limit: 1, skipping: { words in
+        return try language.learnableWords(after: 0, limit: count, skipping: { words in
             let open = words.filter { !shown.contains($0) }
             guard !open.isEmpty else { return Set(words) }
             let predicate = #Predicate<VocabEntry> {
@@ -55,7 +56,7 @@ extension StoreWorker {
             var descriptor = FetchDescriptor<VocabEntry>(predicate: predicate)
             descriptor.propertiesToFetch = [\.text]
             return shown.union(try context.fetch(descriptor).map(\.text))
-        }).first
+        })
     }
 
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {

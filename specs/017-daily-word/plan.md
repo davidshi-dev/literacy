@@ -8,7 +8,7 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
   in rank order. `SimplifiedChinese` implements it over the dictionary; the default returns none.
 - `WordOfTheHour/` in the kit: `WordSchedule` (the file, data-model.md), `WordOfTheHourSettings`, `WordPicker`
   (first word in rank order that is learnable, not in the list and not in `shown`, in batches, off the main actor),
-  `WordOfTheHourService` (the one entry point: `timeline(now)`, `next(now)`, `current(now)`, `collectDue()`,
+  `WordOfTheHourService` (the one entry point: `timeline()`, `next()`, `current()` (the service's clock is now), `collectDue()`,
   `resetFuture()`), and `SentenceSource` (a protocol; the bank plugs in at U7).
 - `CaptureOrigin.wordOfTheHour`; collection stores one sighting per due entry through the existing
   `VocabularyStore.collect`, the sighting's id being the entry's id.
@@ -43,7 +43,8 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
   tap on the widget; waking hours 2 taps from settings to the picker (one row per bound, no confirmation).
   Nothing can be removed. Pass.
 - **Performance and UX**: choosing a word < 50 ms (a unit test on 5,000 words, no job on the main actor, bounded
-  batches); no dictionary load in the extension; `collectDue` is one small file read when nothing is due, so the
+  batches); the extension never loads the dictionary: it queries it with SQLite (indexed queries on `word_order` and `entries`, read
+  only) and its memory is measured in U5; `collectDue` is one small file read when nothing is due, so the
   list and practice pay nothing in the common case; the widget shows what is in the schedule before any work.
   Latency numbers on the phone are unmeasured. Widget text: VoiceOver reads word, reading, meaning and
   sentence as one label; the next button is labelled "Next word".

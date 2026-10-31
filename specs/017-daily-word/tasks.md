@@ -44,7 +44,7 @@ fit), `KitTests/WordOfTheHour/WordScheduleTests.swift`, `WordPickerTests.swift`.
 - [x] [Story 1] Test: on a 5,000-word list the pick takes < 50 ms and no store job ran on the main thread
   (`VocabularyStore.offMain`)
 - [x] [Story 1] `WordOfTheHourSettings` (first/last hour, defaults 8 and 22, last never before first); its test
-- [x] [Story 1] `WordSchedule`, `WordPicker`; the batched store read (a count per batch of the order, `StoreWorker.firstUnlisted`:
+- [x] [Story 1] `WordSchedule`, `WordPicker`; the batched store read (a count per batch of the order, `StoreWorker.unlisted`:
   loading 5,000 rows to test membership took 80-110 ms, a count loads none; `learnableWords` takes a `skipping` closure
   so a listed word costs no reading); delete anything they make unused (nothing)
 
@@ -71,16 +71,22 @@ collect), `Kit/WordOfTheHour/WordOfTheHourService.swift` (`collectDue` only), `K
 Expected files: `Kit/WordOfTheHour/WordOfTheHourService.swift`, `SentenceSource.swift` (empty default),
 `KitTests/WordOfTheHour/TimelineTests.swift`, `YearSimulationTests.swift`.
 
-- [ ] [Story 1] `TimelineTests` first, fake clock and in-memory store: `timeline(now)` returns an entry for now and
+- [x] [Story 1] `TimelineTests` first, fake clock and in-memory store: `timeline()` returns an entry for now and
   each remaining waking hour of the day, and the first hour of the next day once today's are over; outside waking
   hours the last word stays (no entry added); with no entry a word is made for now even outside the hours;
-  `next(now)` collects what is due, returns a different word at once, collects it, and the hours planned later
+  `next()` collects what is due, returns a different word at once, collects it, and the hours planned later
   keep their words; the language pair or the hours changed: the future entries are dropped and the next timeline
   plans for the new pair; nothing is planned by `collectDue` alone
-- [ ] [Story 1] `WordOfTheHourService.timeline`, `next`, `current`, `resetFuture`; `SentenceSource` (empty default)
-- [ ] [Story 1] `YearSimulationTests` (the target): a fake clock over a simulated year of waking hours and next taps,
+- [x] [Story 1] `WordOfTheHourService.timeline`, `next`, `current`, `resetFuture`; `SentenceSource` (empty default). A timeline picks all
+  its missing hours from one walk of the order (`WordPicker.pick(shown:count:)`) and plans them in one write
+- [x] [Story 1] `YearSimulationTests` (the target): a fake clock over a simulated year of waking hours and next taps,
   the list growing from collection and from captures added on some days; no word repeats, none was in the list
   when chosen, every shown word is in the list before the list opens (each yes/no)
+
+Measured (debug build, this machine): the year test runs in 27-31 s (it is most of the kit run's growth); `latencyNext...` holds < 1 s on a 5,000-word list.
+Also from U3's review: `collectDue` marks only what the store saved; `PracticeSession` reports a failed collection
+(`report`, the app sends it to telemetry) and carries on; the plan's Performance and UX line says the extension queries
+the dictionary with SQLite and its memory is measured in U5.
 
 ## Unit U5: the widget extension (Story 1)
 

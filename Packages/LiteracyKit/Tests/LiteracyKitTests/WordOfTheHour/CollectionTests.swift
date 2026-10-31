@@ -50,7 +50,10 @@ struct CollectionTests {
         let second = try #require(try sightings("二").first)
         #expect(second.text == "二" && second.reading == "r-二")
         #expect(try store.count() == 2)
-        #expect(file.read().pairs[pair]?.entries.map(\.collected) == [true, true, false])
+        // The collected entry older than the current one is pruned; its word stays shown.
+        #expect(file.read().pairs[pair]?.entries.map(\.word) == ["二", "三"])
+        #expect(file.read().pairs[pair]?.entries.map(\.collected) == [true, false])
+        #expect(file.read().pairs[pair]?.shown == ["一", "三", "二"].sorted())
     }
 
     @Test func aWordAlreadyInTheListGetsASightingAndALaterCaptureGetsItsOwn() async throws {
@@ -83,6 +86,16 @@ struct CollectionTests {
         try await service.collectDue()
         #expect(file.read().pairs[pair]?.entries.map(\.collected) == [true])
         #expect(try sightings("一").count == 1)
+    }
+
+    @Test func aWordTheStoreCannotKeepIsNotMarkedCollected() async throws {
+        // "A1" is not all Han, so collection drops it; only what was saved is marked.
+        try plan("A1", hoursFromNow: -2)
+        try plan("一", hoursFromNow: -1)
+        try await service.collectDue()
+        let entries = try #require(file.read().pairs[pair]?.entries)
+        #expect(entries.map(\.word) == ["A1", "一"] && entries.map(\.collected) == [false, true])
+        #expect(try store.count() == 1)
     }
 
     @Test func nothingDueWritesNoFile() async throws {

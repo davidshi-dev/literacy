@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 import Testing
 @testable import LiteracyKit
@@ -383,5 +384,32 @@ struct PracticeCollectsWordOfTheHourTests {
         await session.start()
         #expect(session.state == .asking)
         #expect(session.card?.word.text == "一")
+    }
+
+    @Test func aFailedCollectionIsReportedAndDoesNotBlockPractice() async throws {
+        let store = try VocabularyStore.inMemory()
+        let clock = FakeWallClock()
+        let token = Words.token("一", "yī", "yi", ["one"])
+        let language = SimplifiedChinese(dictionary: FrequentDictionary(common: [token]))
+        try await store.collect([Words.occasion([token])])
+        let folder = FileManager.default.temporaryDirectory.appending(path: "practice-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = WordScheduleFile(url: folder.appending(path: "w.json"))
+        try file.update {
+            $0.pairs[WordSchedule.key(language: language.id, native: "en"), default: PairSchedule()].plan(ScheduledWord(
+                id: UUID(), date: clock.now.addingTimeInterval(-60), word: "一", reading: "yī", meaning: "one", sentence: nil, collected: false))
+        }
+        // A folder nothing can be written to: the schedule cannot be marked, so the collection fails.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        let reports = OSAllocatedUnfairLock(initialState: [String]())
+        let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5), store: store,
+                                      language: language, native: "en", clock: clock,
+                                      wordOfTheHour: WordOfTheHourService(file: file, store: store, language: language,
+                                                                          native: "en", clock: clock),
+                                      report: { stage, _ in reports.withLock { $0.append(stage) } })
+        await session.start()
+        #expect(reports.withLock { $0 } == ["word-of-the-hour"])
+        #expect(session.state == .asking && session.card?.word.text == "一")
     }
 }
