@@ -51,7 +51,7 @@ Expected files: `Kit/Vocabulary/EntryListItem.swift`, `VocabularyStore+List.swif
   have levels without a new capture (an existing seeded entry)
 - [x] [Story 1] `EntryListItem.level` and its fill in `VocabularyStore+List.swift`
 - [x] [Story 1] App: the row shows `levelLabel(level)` (nothing when the language has no scale; "Beyond HSK" for none)
-  and the detail shows it beside the reading; the VoiceOver label includes it; readable at the largest text size
+  and the detail shows it once, with the readings; the VoiceOver label includes it; readable at the largest text size
 - [x] [Story 1] Simulator (`tools/test.sh sim "<Class>/<test>"`): a seeded word's row and detail show its level and a
   seeded word beyond the list shows "Beyond HSK"; the accessibility audit passes; own `executionTimeAllowance`
 
