@@ -8,12 +8,10 @@ and any sentence that contains a test phrase (research R27).
 The corpus is pinned. Tatoeba serves only its latest export, which changes daily, and the shipped keyboard files, pass
 lines and sentence bank were built from one export, so tools/corpus.lock holds that export's sha256 and line count. fetch() is
 the one place that reads the cache: every build goes through it (sentence_rows()) and refuses a cache that is missing or
-differs from the lock, saying how to refresh. `python3 tools/rime_corpus.py` checks it (tools/test.sh runs it before the unit
-tests and fails the unit run with that message: a gate cannot pass on a corpus it did not check); `python3 tools/rime_corpus.py --refresh` is the deliberate way to change
-it: it installs the converter, downloads the latest export, rewrites the lock and rebuilds everything that reads the corpus,
-and puts the cache and lock back as they were when any of that fails.
+differs from the lock, saying how to change it. `python3 tools/rime_corpus.py` checks it (tools/test.sh runs it before the unit
+tests and fails the unit run with that message: a gate cannot pass on a corpus it did not check). Changing the corpus is a manual
+procedure (docs/testing.md); `--write-lock` is its lock step.
 """
-import datetime
 import functools
 import hashlib
 import json
@@ -22,14 +20,12 @@ import sqlite3
 import tempfile
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
 CORPUS = ROOT / "tools" / ".cache" / "corpora" / "cmn.tsv"
 LOCK = ROOT / "tools" / "corpus.lock"
-URL = "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2"
 DOWNLOAD_SECONDS = 120
 OPENCC = "opencc==1.4.2"  # Apache-2.0; build-time only, never shipped
 OPENCC_FOLDER = ROOT / "tools" / ".cache" / "py"
@@ -42,26 +38,15 @@ class CorpusUnavailable(Exception):
     pass
 
 
-REFRESH = f"python3 tools/{Path(__file__).name} --refresh"
-REBUILD_SECONDS = 1500  # the whole refresh rebuild never runs longer (bounded runs, CLAUDE.md)
-REBUILD = [  # every build that reads the corpus, in the order they depend on each other
-    ["tools/build_rime_grammar.py"],
-    ["tools/build_dict.py", "--sentence-line"],  # meta.sentence_lines in the shipped cedict.sqlite
-    ["tools/build_sentences.py"],  # needs those lines
-    ["tools/build_rime_dict.py"],
-]
-
-
 def describe(data):
     """{"sha256", "lines"} of the bytes of a corpus export."""
     return {"sha256": hashlib.sha256(data).hexdigest(), "lines": data.count(b"\n")}
 
 
 def check():
-    """Raises CorpusUnavailable, saying how to refresh, unless CORPUS is the export tools/corpus.lock names."""
+    """Raises CorpusUnavailable, saying how to change it, unless CORPUS is the export tools/corpus.lock names."""
     where = CORPUS.relative_to(ROOT) if CORPUS.is_relative_to(ROOT) else CORPUS
-    how = f"Copy that export from a checkout that has it, or refresh deliberately: {REFRESH} (downloads the latest Tatoeba export, " \
-          f"rewrites {LOCK.name} and rebuilds the grammar, the dictionary fit, the pass lines and the sentence bank; commit what it changes)."
+    how = "Copy that export from a checkout that has it, or change the corpus deliberately (docs/testing.md, \"The Tatoeba corpus is pinned\")."
     try:
         locked = json.loads(LOCK.read_text())
     except (OSError, ValueError):
@@ -88,54 +73,9 @@ def fetch():
     check()
 
 
-def download():
-    """The latest Tatoeba export, unpacked (at most DOWNLOAD_SECONDS for the transfer). Raises CorpusUnavailable."""
-    url = URL
-    try:
-        curl = subprocess.run(["curl", "-fsSL", "--max-time", str(DOWNLOAD_SECONDS), url], stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS + 10)
-        if curl.returncode != 0:
-            raise CorpusUnavailable(f"download from {url} failed: {curl.stderr.decode().strip() or curl.returncode}")
-        unpacked = subprocess.run(["bunzip2"], input=curl.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
-    except subprocess.TimeoutExpired:
-        raise CorpusUnavailable(f"download from {url} timed out") from None
-    if unpacked.returncode != 0 or not unpacked.stdout:
-        raise CorpusUnavailable(f"{url} did not give a bzip2 file: {unpacked.stderr.decode().strip()}")
-    return unpacked.stdout
-
-
-def run_rebuild(step, seconds):
-    """Runs one of REBUILD; raises CorpusUnavailable when it fails or runs out of `seconds`."""
-    try:
-        done = subprocess.run([sys.executable, *step], cwd=ROOT, timeout=seconds)
-    except subprocess.TimeoutExpired:
-        raise CorpusUnavailable(f"{' '.join(step)} ran out of time") from None
-    if done.returncode != 0:
-        raise CorpusUnavailable(f"{' '.join(step)} failed ({done.returncode})")
-
-
-def refresh(get=download, rebuild=run_rebuild, install=lambda: install_converter()):
-    """The one deliberate change of the corpus: installs the converter, downloads the latest export, makes it CORPUS and
-    rewrites the lock (the rebuilds read the corpus through fetch(), so both must be in place for them), then runs every build
-    that reads it. When anything fails, the cache and the lock are put back exactly as they were (or removed if they did not
-    exist); files a rebuild already wrote are for git to undo."""
-    install()
-    data = get()
-    before = [(path, path.read_bytes() if path.exists() else None) for path in (CORPUS, LOCK)]
-    try:
-        CORPUS.parent.mkdir(parents=True, exist_ok=True)
-        CORPUS.write_bytes(data)
-        LOCK.write_text(json.dumps({**describe(data), "downloaded": datetime.date.today().isoformat(), "url": URL}, indent=2) + "\n")
-        started = time.time()
-        for step in REBUILD:
-            rebuild(step, max(REBUILD_SECONDS - (time.time() - started), 1))
-    except BaseException:
-        for path, content in before:
-            if content is None:
-                path.unlink(missing_ok=True)
-            else:
-                path.write_bytes(content)
-        raise
+def write_lock():
+    """Writes the lock from the cache: the last manual step of changing the corpus (docs/testing.md)."""
+    LOCK.write_text(json.dumps(describe(CORPUS.read_bytes()), indent=2) + "\n")
 
 
 def converter():
@@ -255,11 +195,11 @@ def fit_split(sentences):
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:] == ["--refresh"]:
-            refresh()
-            print(f"corpus refreshed: {LOCK.name} rewritten and every build that reads it rerun; commit what changed")
+        if sys.argv[1:] == ["--write-lock"]:
+            write_lock()
+            print(f"{LOCK.name} written from {CORPUS}")
         elif sys.argv[1:]:
-            sys.exit(f"usage: python3 tools/{Path(__file__).name} [--refresh]")
+            sys.exit(f"usage: python3 tools/{Path(__file__).name} [--write-lock]")
         install_converter()
         fetch()
     except CorpusUnavailable as reason:

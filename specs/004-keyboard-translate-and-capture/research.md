@@ -266,6 +266,5 @@ phrases first 73% -> 75%, phrases top 3 87% -> 86% (target 90%, still the known 
 Measured again from the export main's bank and pass lines use (a 2026-10-31 download, 89,248 lines, 86,165 rows kept as
 sentences; the first rebuild had read a 2026-10-17 copy of 89,190 lines): the same numbers, 91% / 100% / 75% / 86%, the same
 fitted scale (3000) and the same misses. The corpus is now pinned: `tools/corpus.lock` holds the sha256 and line count of that
-export, `fetch()` (so every build that reads the corpus) refuses any other file and says how to refresh, and
-`python3 tools/rime_corpus.py --refresh` is the deliberate way to download a newer export, rewrite the lock and rebuild the
-grammar, the pass lines, the sentence bank and the fit. The corpus tests skip, with that message, when the cache differs.
+export, `fetch()` (so every build that reads the corpus) refuses any other file and says how to change it (the manual
+procedure is in docs/testing.md). The corpus tests fail, with that message, when the cache differs.
