@@ -41,3 +41,12 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 - [x] A simulator flow `AlarmFlowsUITests` (Story 1, 2, 3): set an alarm and see its next ring time; a ring
   opens the challenge, 5 right answers stop it, a wrong one shows the answer; snooze adds a card; the
   list blocks turning off a pending alarm; accessibility audit at default and large type
+
+## Fix: Answer, Stop and the alert tap always reach the cards (owner 2026-10-31, #66)
+
+- [ ] [Story 2] The minute before ringing again starts when the first card is on screen, not when Answer runs (unit: the follow-up is rescheduled at first card; a slow start never uses up the minute)
+- [ ] [Story 2] The app shows the challenge whenever it becomes active while a challenge is unmet, not only from the Answer intent (simulator: open the app plainly while the stand-in rings → cards show)
+- [ ] [Story 3] Stop and a tap of the alert snooze and open the app on the cards (stop intent opens the app; simulator through the stand-in)
+- [ ] [Story 2, Story 3] Timed alarm log lines (Answer/Stop intent run, silence scheduled, first card shown, next ring) in the App Group log, for the phone check
+- [ ] Open (phone): Answer after a slow cold launch or unlock never rings before a minute after the first card; Stop and the alert tap open the cards; watch Answer opens the cards on the phone
+

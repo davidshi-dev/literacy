@@ -1,6 +1,6 @@
 # Spec 019: Watch Practice (Words on the Wrist)
 
-**Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
+**Status**: Draft idea, not clarified · Not met (0 of 4 stories met)
 **Depends on**: word practice (due words and checked cards).
 
 A few times a day the watch taps the user's wrist with one due word and two meanings to choose from.
@@ -31,6 +31,11 @@ under **Open**.
 ### Story 3: Practise on the watch on demand (P3) · Not met
 
 - The watch app runs a 5-card session on demand.
+
+### Story 4: Stop a ringing alarm on my wrist (P3) · Not met
+
+- A ringing alarm's Answer on the watch opens its challenge on the watch; the answers count toward
+  the same challenge as on the phone, and meeting it there stops the alarm everywhere.
 
 ## Edge Cases
 
