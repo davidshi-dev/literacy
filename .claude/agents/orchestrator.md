@@ -114,7 +114,9 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts
      as the worker and holds simulators): it merges main in, resolves conflicts and runs the unit tests and the classes the change affects.
-   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). A
+   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). Check
+     its list of classes against the diff (seed, launch path, store, list load reach more classes) before merging; never
+     skip the gate because main hasn't moved. A
      conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
      known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
      gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove the worktree and branch (`git branch --merged main` first), close its issue, and

@@ -30,6 +30,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    Never run the full suite or whole groups (`tools/test.sh` with no argument, `all`, or bare `sim`/`keyboard`)
    outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, no simulator;
    the reviewer makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
+   This machine: zsh (quote globs: `--include='*.swift'`), BSD `sed -i ''`, no Monitor tool. Run tests in the
+   foreground; never background and sleep-poll them. Failures: `grep -hE '✘|error:' build/unit-*.log`.
+   `tools/.cache` is never linked: `build_dict.py` takes `--input`/`--download`.
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
    at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
    is BLOCKED with a proposed split, not a longer run.
@@ -57,7 +60,10 @@ worktree, `git merge main` into the branch; resolve conflicts keeping both sides
 side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, only the UI classes affected by the
 branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
 (`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
-(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list. A
+(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list (its load
+included). A change to `App/Testing/`, the UI-test seed, the app's launch or scene-active path reaches every class
+that launches through it. Several classes go in one quoted argument: `tools/test.sh sim "A B C"` (extra arguments
+are ignored). A known flake (`docs/testing.md`, #34) that fails once is re-run alone once; never a whole class twice. A
 docs- or spec-only merge runs nothing; unit runs only when the merged changes touch `Packages/` or `tools/`. List which classes you ran and why. Report DONE with the merge commit, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.
