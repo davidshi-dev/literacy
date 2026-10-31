@@ -9,8 +9,10 @@ public struct EntryListItem: Identifiable, Sendable {
     public let gloss: String?
     public let sightingCount: Int
     public var familiarity: Familiarity
+    /// The language's level for the word; nil when it is beyond the list (or the language has none).
+    public let level: Int?
 
-    public init(_ entry: VocabEntry) {
+    public init(_ entry: VocabEntry, level: Int? = nil) {
         id = entry.persistentModelID
         text = entry.text
         let reading = entry.readings.first
@@ -18,5 +20,6 @@ public struct EntryListItem: Identifiable, Sendable {
         gloss = reading?.definitions.first
         sightingCount = entry.sightingCount
         familiarity = entry.familiarity
+        self.level = level
     }
 }

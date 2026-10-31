@@ -66,6 +66,14 @@ public final class PracticeSession {
         self.shuffle = shuffle
     }
 
+    /// The level of the word on the card, for its detail (nil when beyond the list or no card). The dictionary
+    /// lookup runs off the main actor.
+    public func currentLevel() async -> Int? {
+        guard let text = card?.word.text else { return nil }
+        let language = language
+        return await Task.detached { language.levels(of: [text])[text] }.value
+    }
+
     // MARK: Starting
 
     /// Chooses the words and shows the first card. The store work runs on its worker, off the main actor.

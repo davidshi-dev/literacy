@@ -95,6 +95,7 @@ struct CardScreen: View {
     let services: AppServices
     @State private var typed = ""
     @State private var detail: VocabEntry?
+    @State private var detailLevel: Int?
 
     var body: some View {
         ScrollView {
@@ -116,7 +117,7 @@ struct CardScreen: View {
         }
         .sheet(item: $detail) { entry in
             NavigationStack {
-                EntryDetailView(entry: entry, services: services, onChange: {})
+                EntryDetailView(entry: entry, services: services, onChange: {}, level: detailLevel)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detail = nil } } }
             }
         }
@@ -180,7 +181,10 @@ struct CardScreen: View {
 
     private func open() {
         guard let id = card.word.entryID else { return }
-        detail = try? services.store.entries(withIDs: [id]).first
+        Task {
+            detailLevel = await session.currentLevel()
+            detail = try? services.store.entries(withIDs: [id]).first
+        }
     }
 
     private func highlighted(_ text: String, word: String) -> AttributedString {

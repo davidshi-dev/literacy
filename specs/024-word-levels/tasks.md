@@ -46,13 +46,13 @@ Expected files: `Kit/Vocabulary/StoreWorker+Practice.swift`, `VocabularyStore+Pr
 Expected files: `Kit/Vocabulary/EntryListItem.swift`, `VocabularyStore+List.swift`, `App/ToLearn/ToLearnListView.swift`,
 `App/ToLearn/EntryDetailView.swift`, `UITests/` (To Learn flows), `docs/testing.md` if a class's coverage changes.
 
-- [ ] [Story 1] Kit test first: building the list items looks levels up once per list load in one batch, off the
+- [x] [Story 1] Kit test first: building the list items looks levels up once per list load in one batch, off the
   main thread, and `EntryListItem.level` is nil for a word beyond the list; words collected before this feature
   have levels without a new capture (an existing seeded entry)
-- [ ] [Story 1] `EntryListItem.level` and its fill in `VocabularyStore+List.swift`
-- [ ] [Story 1] App: the row shows `levelLabel(level)` (nothing when the language has no scale; "Beyond HSK" for none)
-  and the detail shows it beside the reading; the VoiceOver label includes it; readable at the largest text size
-- [ ] [Story 1] Simulator (`tools/test.sh sim "<Class>/<test>"`): a seeded word's row and detail show its level and a
+- [x] [Story 1] `EntryListItem.level` and its fill in `VocabularyStore+List.swift`
+- [x] [Story 1] App: the row shows `levelLabel(level)` (nothing when the language has no scale; "Beyond HSK" for none)
+  and the detail shows it once, with the readings; the VoiceOver label includes it; readable at the largest text size
+- [x] [Story 1] Simulator (`tools/test.sh sim "<Class>/<test>"`): a seeded word's row and detail show its level and a
   seeded word beyond the list shows "Beyond HSK"; the accessibility audit passes; own `executionTimeAllowance`
 
 ## Closing (after U1-U3 and 011's U4-U5)

@@ -154,6 +154,8 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         app.buttons["practice-word"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "the revealed word opens its To Learn detail")
+        XCTAssertTrue(app.staticTexts["detail-level"].waitForExistence(timeout: 5),
+                      "the detail opened from practice shows the word's level beside its reading")
     }
 
     /// Story 3: a wrong reading shows the right one and the word's definitions.

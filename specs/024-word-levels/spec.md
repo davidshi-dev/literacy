@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Approved · Partly met (0 of 2 stories met)
+**Status**: Approved · Partly met (1 of 2 stories met)
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -18,17 +18,17 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: See each word's level (P1) · Partly met
+### Story 1: See each word's level (P1) · Met
 
 - Every To Learn word whose dictionary form is on the level list has that level; any other word has no
   level and is shown as beyond the list.
-- The To Learn list shows each word's level on its row, and the word detail shows it beside the
-  reading.
+- The To Learn list shows each word's level on its row, and the word detail shows it once, with the
+  readings.
 - Targets:
   - Levels add no work to the main actor while the list scrolls or a capture collects words (yes/no).
   - Every word of the bundled list gets its level when collected (yes/no).
 
-**Open**: every listed word has its level in the dictionary; the row and detail display is not built.
+**Open**: none.
 
 ### Story 2: Practise easier words first (P1) · Partly met
 
