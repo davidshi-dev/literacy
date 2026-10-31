@@ -57,9 +57,7 @@ literacy ships no third-party code. Bundled data:
 ## Tatoeba Mandarin sentences (grammar model and example sentences)
 
 - **What**: about 89,000 Mandarin sentences. Used to count character sequences (2 to 4 characters, plus sentence
-  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (the committed
-  keyboard files, `RimeEngine/Resources/rime/*` and the `.gram`, predate the OpenCC corpus: they were built from the old
-  character-table corpus and are rebuilt from the cleaned one in a separate, measured keyboard unit, owner 2026-10-31)
+  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram`
   (004-keyboard-translate-and-capture, type the learning language); to draw the example-sentence pass line
   (`tools/build_dict.py`, 011-word-practice Story 2): a few dozen numbers, `meta.sentence_lines` in `cedict.sqlite`;
   and **shipped as text**: the sentences that pass that line are bundled as `sentences.sqlite`
@@ -68,7 +66,7 @@ literacy ships no third-party code. Bundled data:
   link needs no rebuild. Traditional characters are made simplified by OpenCC (see Build tool below). A row of several
   sentences is cut into sentences with the kit's own split, and a text is kept once; sentences are not modified
   otherwise. Translations are not bundled.
-- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
+- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, pinned by `tools/corpus.lock`; `python3 tools/rime_corpus.py --refresh` downloads a newer one deliberately).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
 - **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
   Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors." with a link to tatoeba.org (a blanket

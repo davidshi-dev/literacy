@@ -6,9 +6,6 @@ sentences (CC BY 2.0 FR), made simplified by OpenCC (rime_corpus.converter), in 
 The corpus is read by rime_corpus.py, which also says where to get it.
 
     python3 tools/build_rime_grammar.py
-
-The committed keyboard files (RimeEngine/Resources/rime/*, zh-hans-literacy.gram) predate the OpenCC corpus: they were
-built from the old character-table corpus until a separate, measured keyboard unit rebuilds them.
 """
 import argparse
 import collections

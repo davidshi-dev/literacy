@@ -1,5 +1,6 @@
 """Tests for tools/rime_corpus.py: python3 -m unittest discover -s tools -p 'test_*.py'"""
 import functools
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -11,18 +12,6 @@ import build_rime_dict
 import rime_corpus
 
 
-def converter_available():
-    try:
-        rime_corpus.converter()
-        return True
-    except rime_corpus.CorpusUnavailable:
-        return False
-
-
-NO_CONVERTER = f"OpenCC is not installed and tools/test.sh could not install it (offline?): python3 tools/{Path(rime_corpus.__file__).name}"
-
-
-@unittest.skipUnless(converter_available(), NO_CONVERTER)
 class ConverterTests(unittest.TestCase):
     def convert(self, text):
         return rime_corpus.converter().convert(text)
@@ -102,9 +91,75 @@ class JiebaWordTests(unittest.TestCase):
         self.assertTrue(added.isdisjoint(cedict))
 
 
-@unittest.skipUnless(rime_corpus.CORPUS.exists() and converter_available(),
-                     f"{rime_corpus.CORPUS.relative_to(rime_corpus.ROOT)} is missing and tools/test.sh could not download it, or OpenCC is missing (offline?)")
+class LockTests(unittest.TestCase):
+    """The pin on the corpus: stand-in files, no download, no rebuild."""
+    EXPORT = "1\t我看着他。\n2\t我喜欢猫。\n".encode()
+
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        self.corpus, self.lock = folder / "cmn.tsv", folder / "corpus.lock"
+        for name, value in [("CORPUS", self.corpus), ("LOCK", self.lock)]:
+            patch = mock.patch.object(rime_corpus, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def lock_for(self, data):
+        self.lock.write_text(json.dumps(rime_corpus.describe(data)))
+
+    def test_the_locked_export_is_accepted_by_fetch_and_mismatch(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(self.EXPORT)
+        rime_corpus.fetch()
+        self.assertIsNone(rime_corpus.mismatch())
+        self.assertEqual(rime_corpus.describe(self.EXPORT)["lines"], 2)
+
+    def test_another_export_is_refused_with_both_hashes_and_where_the_procedure_is(self):
+        self.corpus.write_bytes(self.EXPORT + "3\t他来了。\n".encode())  # a later export: one line more
+        self.lock_for(self.EXPORT)
+        with self.assertRaises(rime_corpus.CorpusUnavailable) as refused:
+            rime_corpus.fetch()
+        message = str(refused.exception)
+        self.assertIn(rime_corpus.describe(self.EXPORT)["sha256"][:12], message)
+        self.assertIn(rime_corpus.describe(self.corpus.read_bytes())["sha256"][:12], message)
+        self.assertIn("2 lines", message)
+        self.assertIn("3 lines", message)
+        self.assertIn("docs/testing.md", message)
+        self.assertEqual(rime_corpus.mismatch(), message)
+
+    def test_a_missing_cache_or_lock_is_refused(self):
+        self.lock_for(self.EXPORT)
+        with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "is missing.*docs/testing.md"):
+            rime_corpus.fetch()
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock.unlink()
+        with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "corpus.lock is missing.*docs/testing.md"):
+            rime_corpus.fetch()
+
+    def test_every_build_that_reads_the_corpus_is_refused_through_sentence_rows(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(b"another export")
+        with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "docs/testing.md"):
+            rime_corpus.sentence_rows.__wrapped__("dictionary", lambda d, lines: self.fail("read the corpus"))
+
+    def test_write_lock_names_the_cache_and_the_cache_is_then_accepted(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(b"an older export")
+        self.assertIsNotNone(rime_corpus.mismatch())
+        rime_corpus.write_lock()
+        self.assertEqual(json.loads(self.lock.read_text()), rime_corpus.describe(self.EXPORT))
+        self.assertIsNone(rime_corpus.mismatch())
+
+    def test_the_committed_lock_names_a_sha256_and_a_line_count(self):
+        locked = json.loads((rime_corpus.ROOT / "tools" / "corpus.lock").read_text())
+        self.assertRegex(locked["sha256"], r"^[0-9a-f]{64}$")
+        self.assertGreater(locked["lines"], 80000)
+
+
 class FitTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rime_corpus.fetch()  # a missing or different corpus is an error with the lock message, never a skip
+
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()
         rest, fit = rime_corpus.fit_split(sentences)

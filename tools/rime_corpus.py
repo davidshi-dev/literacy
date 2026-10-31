@@ -5,13 +5,16 @@ example-sentence line). Everything the quality
 tests type is held out so they measure the model, not memory: a sentence that is a test sentence or a test word,
 and any sentence that contains a test phrase (research R27).
 
-The corpus is downloaded on first use into the gitignored cache, with a time limit, by fetch(). That is the one place
-that downloads it: the builds call it through sentence_runs(), and tools/test.sh runs
-`python3 tools/rime_corpus.py` before the unit tests. LITERACY_CORPUS_URL overrides the address (a test of the
-offline case points it somewhere unreachable).
+The corpus is pinned. Tatoeba serves only its latest export, which changes daily, and the shipped keyboard files, pass
+lines and sentence bank were built from one export, so tools/corpus.lock holds that export's sha256 and line count. fetch() is
+the one place that reads the cache: every build goes through it (sentence_rows()) and refuses a cache that is missing or
+differs from the lock, saying how to change it. `python3 tools/rime_corpus.py` checks it (tools/test.sh runs it before the unit
+tests and fails the unit run with that message: a gate cannot pass on a corpus it did not check). Changing the corpus is a manual
+procedure (docs/testing.md); `--write-lock` is its lock step.
 """
 import functools
-import os
+import hashlib
+import json
 import re
 import sqlite3
 import tempfile
@@ -22,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
 CORPUS = ROOT / "tools" / ".cache" / "corpora" / "cmn.tsv"
-URL = "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2"
+LOCK = ROOT / "tools" / "corpus.lock"
 DOWNLOAD_SECONDS = 120
 OPENCC = "opencc==1.4.2"  # Apache-2.0; build-time only, never shipped
 OPENCC_FOLDER = ROOT / "tools" / ".cache" / "py"
@@ -35,28 +38,44 @@ class CorpusUnavailable(Exception):
     pass
 
 
-def fetch():
-    """Makes sure CORPUS exists, downloading it (at most DOWNLOAD_SECONDS) when it does not.
-    Raises CorpusUnavailable with the reason when it cannot."""
-    if CORPUS.exists():
-        return
-    url = os.environ.get("LITERACY_CORPUS_URL", URL)
-    CORPUS.parent.mkdir(parents=True, exist_ok=True)
-    partial = CORPUS.with_name(CORPUS.name + ".part")
+def describe(data):
+    """{"sha256", "lines"} of the bytes of a corpus export."""
+    return {"sha256": hashlib.sha256(data).hexdigest(), "lines": data.count(b"\n")}
+
+
+def check():
+    """Raises CorpusUnavailable, saying how to change it, unless CORPUS is the export tools/corpus.lock names."""
+    where = CORPUS.relative_to(ROOT) if CORPUS.is_relative_to(ROOT) else CORPUS
+    how = "Copy that export from a checkout that has it, or change the corpus deliberately (docs/testing.md, \"The Tatoeba corpus is pinned\")."
     try:
-        curl = subprocess.run(["curl", "-fsSL", "--max-time", str(DOWNLOAD_SECONDS), url], stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS + 10)
-        if curl.returncode != 0:
-            raise CorpusUnavailable(f"download from {url} failed: {curl.stderr.decode().strip() or curl.returncode}")
-        unpacked = subprocess.run(["bunzip2"], input=curl.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
-        if unpacked.returncode != 0 or not unpacked.stdout:
-            raise CorpusUnavailable(f"{url} did not give a bzip2 file: {unpacked.stderr.decode().strip()}")
-        partial.write_bytes(unpacked.stdout)
-        partial.replace(CORPUS)
-    except subprocess.TimeoutExpired:
-        raise CorpusUnavailable(f"download from {url} timed out") from None
-    finally:
-        partial.unlink(missing_ok=True)
+        locked = json.loads(LOCK.read_text())
+    except (OSError, ValueError):
+        raise CorpusUnavailable(f"{LOCK.name} is missing or unreadable. {how}") from None
+    want = f"sha256 {locked['sha256'][:12]}…, {locked['lines']:,} lines"
+    if not CORPUS.exists():
+        raise CorpusUnavailable(f"{where} is missing; {LOCK.name} names the export it must be ({want}), and Tatoeba serves only its latest. {how}")
+    have = describe(CORPUS.read_bytes())
+    if have["sha256"] != locked["sha256"]:
+        raise CorpusUnavailable(f"{where} is not the export the shipped files were built from. {LOCK.name}: {want}; the cache: "
+                                f"sha256 {have['sha256'][:12]}…, {have['lines']:,} lines. {how}")
+
+
+def mismatch():
+    """Why the cached corpus cannot be used (the check() message), or None when it can."""
+    try:
+        check()
+    except CorpusUnavailable as reason:
+        return str(reason)
+
+
+def fetch():
+    """Makes sure CORPUS is the locked export. Raises CorpusUnavailable with the reason when it is not."""
+    check()
+
+
+def write_lock():
+    """Writes the lock from the cache: the last manual step of changing the corpus (docs/testing.md)."""
+    LOCK.write_text(json.dumps(describe(CORPUS.read_bytes()), indent=2) + "\n")
 
 
 def converter():
@@ -176,8 +195,13 @@ def fit_split(sentences):
 
 if __name__ == "__main__":
     try:
-        fetch()
+        if sys.argv[1:] == ["--write-lock"]:
+            write_lock()
+            print(f"{LOCK.name} written from {CORPUS}")
+        elif sys.argv[1:]:
+            sys.exit(f"usage: python3 tools/{Path(__file__).name} [--write-lock]")
         install_converter()
+        fetch()
     except CorpusUnavailable as reason:
         print(f"corpus unavailable: {reason}", file=sys.stderr)
         sys.exit(1)
