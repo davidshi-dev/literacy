@@ -92,6 +92,61 @@ class SentenceLineTests(unittest.TestCase):
         self.assertEqual(after, before)
 
 
+ORDER_CEDICT = [
+    "#! date=2026-01-01\n",
+    "常 常 [chang2] /often/\n",
+    "稀 稀 [xi1] /sparse/\n",
+    "高 高 [gao1] /high/\n",
+    "甲 甲 [jia3] /first/\n",
+    "乙 乙 [yi3] /second/\n",
+    "乙 乙 [yi4] /second, again/\n",
+    "丙 丙 [bing3] /third/\n",
+    "丁 丁 [ding1] /fourth/\n",
+    "戊 戊 [wu4] /fifth/\n",
+    "龘 龘 [da2] /dragon/\n",
+]
+ORDER_LEVELS = {"高": 2, "甲": 1, "乙": 1, "稀": 7, "龘": 7}
+ORDER_FREQUENCIES = {"常": 900, "高": 50, "甲": 10, "乙": 40, "丙": 60, "丁": 60, "稀": 5}
+
+
+class WordOrderTests(unittest.TestCase):
+    def setUp(self):
+        path = Path(tempfile.mkdtemp()) / "d.sqlite"
+        self.out = io.StringIO()
+        with contextlib.redirect_stdout(self.out):
+            build_dict.build(iter(ORDER_CEDICT), path, ORDER_FREQUENCIES, ORDER_LEVELS)
+        self.path = path
+        self.db = sqlite3.connect(path)
+
+    def order(self):
+        return [w for _, w in self.db.execute("SELECT rank, word FROM word_order ORDER BY rank")]
+
+    def test_level_ascending_then_frequency_then_entry_order_and_none_after_the_highest(self):
+        # level 1: 乙 (40) before 甲 (10); level 2: 高; level 7: 稀 (5) before 龘 (none); no level: by frequency,
+        # 常 (900), then 丙 and 丁 (60 each, dictionary order)
+        self.assertEqual(self.order(), list("乙甲高稀龘常丙丁"))
+
+    def test_a_word_with_a_level_but_no_frequency_is_in_and_one_with_neither_is_not(self):
+        self.assertIn("龘", self.order())
+        self.assertNotIn("戊", self.order())
+
+    def test_every_word_once_with_ranks_from_1(self):
+        words = self.order()
+        self.assertEqual(len(words), len(set(words)))
+        self.assertEqual([r for (r,) in self.db.execute("SELECT rank FROM word_order ORDER BY rank")],
+                         list(range(1, len(words) + 1)))
+
+    def test_the_build_prints_the_row_count_and_the_file_size(self):
+        self.assertRegex(self.out.getvalue(), r"word_order: 8 words, [\d.]+ MiB")
+
+    def test_the_order_is_rewritten_on_an_existing_file(self):
+        self.db.execute("DROP TABLE word_order")
+        self.db.commit()
+        with contextlib.redirect_stdout(io.StringIO()):
+            build_dict.write_word_order(self.path)
+        self.assertEqual(self.order(), list("乙甲高稀龘常丙丁"))
+
+
 class SourceTests(unittest.TestCase):
     def test_no_source_given_does_not_fall_back_to_a_cached_file(self):
         out = Path(tempfile.mkdtemp()) / "d.sqlite"

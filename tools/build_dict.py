@@ -191,9 +191,29 @@ def build(lines, out: Path, frequencies=None, levels=None):
         ("level_source", "hsk30 (ivankra/hsk30)" if levels else "none"),
     ])
     db.commit()
+    db.close()
+    write_word_order(out)
+    return len(rows), release
+
+
+def write_word_order(dictionary: Path):
+    """(Re)writes `word_order(rank, word)`: every word with a level or a frequency, once, lowest HSK level first
+    (a word with no level after the highest), then most common, then dictionary order (research R3, specs/017-daily-word).
+    The level of a word is its lowest, as the kit's `levels(for:)` reads it, so practice's new-word order and this
+    one agree on levels. Runs after every build and on its own (--word-order) for a dictionary whose source is gone."""
+    db = sqlite3.connect(dictionary)
+    db.execute("DROP TABLE IF EXISTS word_order")
+    db.execute("CREATE TABLE word_order(rank INTEGER PRIMARY KEY, word TEXT NOT NULL)")
+    db.execute("""
+        INSERT INTO word_order(word)
+        SELECT simplified FROM entries WHERE hsk_level IS NOT NULL OR frequency > 0 GROUP BY simplified
+        ORDER BY COALESCE(MIN(hsk_level), 99), MAX(frequency) DESC, MIN(id)
+    """)
+    count = db.execute("SELECT COUNT(*) FROM word_order").fetchone()[0]
+    db.commit()
     db.execute("VACUUM")
     db.close()
-    return len(rows), release
+    print(f"word_order: {count} words, {dictionary.stat().st_size / 1024 / 1024:.2f} MiB file")
 
 
 SENTENCE_LINE_SECONDS = 600  # one `swift run` (a release build the first time) never runs longer
@@ -262,9 +282,13 @@ def main():
     ap.add_argument("--query")
     ap.add_argument("--sentence-line", action="store_true",
                     help="only recompute meta.sentence_lines of the existing --output file")
+    ap.add_argument("--word-order", action="store_true",
+                    help="only rewrite word_order of the existing --output file")
     args = ap.parse_args()
     if args.query:
         return query(args.query)
+    if args.word_order:
+        return write_word_order(args.output)
     if args.sentence_line:
         import rime_corpus  # the corpus is Tatoeba, pinned by tools/corpus.lock
         return write_sentence_line(args.output, rime_corpus.sentences())

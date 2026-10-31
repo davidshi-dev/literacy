@@ -15,6 +15,17 @@ public protocol WordSegmenting: Sendable {
 
 extension Segmenter: WordSegmenting {}
 
+/// A word of a language's learning order and its place in it (from 1).
+public struct RankedWord: Sendable {
+    public let rank: Int
+    public let word: WordToken
+
+    public init(rank: Int, word: WordToken) {
+        self.rank = rank
+        self.word = word
+    }
+}
+
 /// Everything that differs between languages the app can teach. Code outside a conformer
 /// must not make language-specific decisions.
 public protocol LearningLanguage: Sendable {
@@ -52,6 +63,10 @@ public protocol LearningLanguage: Sendable {
     func words(meaning: String, limit: Int) -> [WordToken]
     /// The language's most common learnable words, commonest first, at most `limit`, none of `excluding`.
     func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
+    /// Up to `limit` learnable words of the language's learning order (lowest level first, then most common) after
+    /// rank `rank`, with their ranks; words it cannot teach are skipped and do not count. Empty past the end, or when
+    /// the language has no order.
+    func learnableWords(after rank: Int, limit: Int) -> [RankedWord]
     /// Checks a typed reading (pinyin for Chinese) against a word's readings; nil when the language has no
     /// reading aid, so reading cards are not offered.
     func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck?
@@ -86,6 +101,7 @@ public protocol LearningLanguage: Sendable {
 
 extension LearningLanguage {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
+    public func learnableWords(after rank: Int, limit: Int) -> [RankedWord] { [] }
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
     public func levels(of words: [String]) -> [String: Int] { [:] }

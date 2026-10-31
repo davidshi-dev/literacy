@@ -11,6 +11,37 @@ struct CEDICTDictionaryTests {
         dictionary = try CEDICTDictionary.bundled()
     }
 
+    @Test func orderedWordsFollowTheRankAfterAGivenRankAndStopAtTheEnd() {
+        let first = dictionary.orderedWords(after: 0, limit: 5)
+        #expect(first.map(\.rank) == [1, 2, 3, 4, 5])
+        let next = dictionary.orderedWords(after: 3, limit: 3)
+        #expect(next.map(\.rank) == [4, 5, 6])
+        #expect(next.map(\.word) == first.map(\.word).dropFirst(3) + [dictionary.orderedWords(after: 5, limit: 1)[0].word])
+        #expect(dictionary.orderedWords(after: 10_000_000, limit: 5).isEmpty)
+        #expect(dictionary.orderedWords(after: 0, limit: 0).isEmpty)
+    }
+
+    @Test func theOrderStartsAtLevelOneMostCommonFirstAndKeepsTheLevelsAscending() {
+        let ordered = dictionary.orderedWords(after: 0, limit: 5_000)
+        let levels = dictionary.levels(for: ordered.map(\.word))
+        #expect(levels[ordered[0].word] == 1)
+        // The same level read the way practice's new-word order reads it (`levels(for:)`, none after the highest).
+        let keys = ordered.map { levels[$0.word] ?? Int.max }
+        #expect(keys == keys.sorted())
+        let frequencies = dictionary.frequencies(for: ordered.map(\.word))
+        let levelOne = ordered.prefix { levels[$0.word] == 1 }.map { frequencies[$0.word] ?? 0 }
+        #expect(levelOne.count > 100 && levelOne == levelOne.sorted(by: >))
+        #expect(Set(ordered.map(\.word)).count == ordered.count)
+    }
+
+    @Test func aReadOfTwoHundredWordsFromTheStartIsBounded() {
+        let clock = ContinuousClock()
+        var words: [(rank: Int, word: String)] = []
+        let elapsed = clock.measure { words = dictionary.orderedWords(after: 0, limit: 200) }
+        #expect(words.count == 200)
+        #expect(elapsed < .milliseconds(20))
+    }
+
     @Test func looksUpPinyinAndDefinitions() {
         let readings = dictionary.readings(for: "天气")
         #expect(readings.first?.pinyin == "tiān qì")

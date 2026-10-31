@@ -13,18 +13,18 @@ Expected files: `tools/build_dict.py`, its tools test, `cedict.sqlite`, `Kit/Lan
 `Kit/Languages/SimplifiedChinese.swift`, `Kit/Dictionary/CEDICTDictionary.swift`,
 `KitTests/CEDICTDictionaryTests.swift`, `KitTests/SimplifiedChineseTests.swift`.
 
-- [ ] [Story 1] Tools test first (a stubbed list, no network): `word_order` holds every word with a level or a
+- [x] [Story 1] Tools test first (a stubbed list, no network): `word_order` holds every word with a level or a
   frequency once, ranks run level ascending (a word with no level after the highest level), then frequency
   descending, then `entries.id`; a word with neither is absent; the build prints the row count and the file size
-- [ ] [Story 1] `tools/build_dict.py` writes `word_order`; rebuild `cedict.sqlite` with the real inputs
+- [x] [Story 1] `tools/build_dict.py` writes `word_order`; rebuild `cedict.sqlite` with the real inputs
   (`--input`/`--download`; `tools/.cache` is not linked) and report the file's size growth
-- [ ] [Story 1] `KitTests/CEDICTDictionaryTests.swift` first: `learnableWords(after:limit:)` returns the next words
+- [x] [Story 1] `KitTests/CEDICTDictionaryTests.swift` first: `learnableWords(after:limit:)` returns the next words
   in rank order after a given rank, with their ranks, and none past the end; the file opens read-only; a read of
   200 words from rank 0 of the real dictionary is bounded (< 20 ms)
-- [ ] [Story 1] `LearningLanguage.learnableWords(after:limit:)` (default none) and `CEDICTDictionary`'s query;
+- [x] [Story 1] `LearningLanguage.learnableWords(after:limit:)` (default none) and `CEDICTDictionary`'s query;
   `SimplifiedChinese` returns only words its `isLearnable` accepts; `KitTests/SimplifiedChineseTests.swift` covers
   that a non-Han entry is skipped and that a language without a list returns none
-- [ ] [Story 1] Unit (the target's source): the first words of the real order are level 1, most common first
+- [x] [Story 1] Unit (the target's source): the first words of the real order are level 1, most common first
 
 ## Unit U2: schedule, settings and picker (Story 1)
 

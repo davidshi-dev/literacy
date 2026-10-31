@@ -117,6 +117,42 @@ struct SimplifiedChineseTests {
     }
 }
 
+struct LearnableWordsTests {
+    private struct Ordered: DictionaryLookup {
+        let order: [String]
+        func readings(for simplified: String) -> [Reading] {
+            order.contains(simplified) && simplified != "无" ? [Reading(pinyin: "p", pinyinPlain: "p", definitions: ["d"])] : []
+        }
+        func contains(_ simplified: String) -> Bool { order.contains(simplified) }
+        func words(meaning: String, limit: Int) -> [WordToken] { [] }
+        func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
+            order.enumerated().map { (rank: $0.offset + 1, word: $0.element) }.filter { $0.rank > rank }.prefix(limit).map { $0 }
+        }
+    }
+
+    @Test func skipsWhatIsNotLearnableAndStillFillsTheLimitWithRanks() {
+        let language = SimplifiedChinese(dictionary: Ordered(order: ["ab", "你", "无", "好", "OK", "他", "她"]))
+        let words = language.learnableWords(after: 0, limit: 3)
+        #expect(words.map(\.word.text) == ["你", "好", "他"])
+        #expect(words.map(\.rank) == [2, 4, 6])
+        #expect(language.learnableWords(after: 6, limit: 3).map(\.word.text) == ["她"])
+        #expect(language.learnableWords(after: 7, limit: 3).isEmpty)
+    }
+
+    @Test func theRealOrderGivesLearnableWordsWithReadings() throws {
+        let language = try SimplifiedChinese.bundled()
+        let words = language.learnableWords(after: 0, limit: 50)
+        #expect(words.count == 50)
+        #expect(words.allSatisfy { language.isLearnable($0.word) })
+        #expect(words.map(\.rank) == words.map(\.rank).sorted())
+    }
+
+    @Test func aLanguageWithoutAListReturnsNone() {
+        #expect(StandInLanguage().learnableWords(after: 0, limit: 10).isEmpty)
+        #expect(SimplifiedChinese(dictionary: FakeDictionary(words: ["你"])).learnableWords(after: 0, limit: 10).isEmpty)
+    }
+}
+
 private struct LeveledDictionary: DictionaryLookup {
     func readings(for simplified: String) -> [Reading] { [] }
     func contains(_ simplified: String) -> Bool { false }
