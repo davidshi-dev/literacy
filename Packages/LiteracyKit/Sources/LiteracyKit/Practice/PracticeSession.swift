@@ -45,7 +45,7 @@ public final class PracticeSession {
     private let shuffle: @Sendable ([String]) -> [String]
 
     private var pending: [PracticeWord] = []
-    private var repeats: [(word: PracticeWord, kind: CardKind)] = []
+    private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
     /// Words brought back by undo, asked before the rest.
     private var front: [PracticeWord] = []
@@ -164,7 +164,7 @@ public final class PracticeSession {
                                             updatesMemory: !card.isRepeat)
             if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
         }
-        if !correct, !card.isRepeat { repeats.append((card.word, card.kind)) }
+        if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }
 
     /// Moves on from an answered card to the next one, or ends the session after the last.
@@ -257,6 +257,7 @@ public final class PracticeSession {
             let word: PracticeWord
             var kind: CardKind?
             var isRepeat = false
+            var repeated: PracticePassage?
             if cursor < pending.count {
                 word = pending[cursor]
                 cursor += 1
@@ -264,6 +265,7 @@ public final class PracticeSession {
                 let again = repeats.removeFirst()
                 word = again.word
                 kind = again.kind
+                repeated = again.passage
                 isRepeat = true
                 planned += 1
             } else {
@@ -273,21 +275,23 @@ public final class PracticeSession {
                 guard let stored = try? await store.word(id: id), stored.familiarity == familiarities[id] else { continue }
                 if stored.familiarity == .fullyFamiliar { continue }
             }
-            if let built = await build(word, kind: kind, isRepeat: isRepeat) { return built }
+            if let built = await build(word, kind: kind, isRepeat: isRepeat, repeated: repeated) { return built }
         }
     }
 
-    private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool) async -> Card? {
+    /// `repeated` is the sentence a wrong word's repeat keeps.
+    private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool,
+                       repeated: PracticePassage? = nil) async -> Card? {
         let kind = requested ?? nextKind(for: word)
         switch kind {
         case .read:
-            let passage = await store.passage(for: word)
+            let passage = isRepeat ? repeated : await store.passage(for: word, language: language)
             return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .writeReading:
             return Card(kind: .writeReading, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .chooseMeaning:
             guard let right = word.readings.first?.definitions.first else {
-                return Card(kind: .read, word: word, passage: await store.passage(for: word), choices: [],
+                return Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
                             rightChoice: nil, isRepeat: isRepeat)
             }
             let wrong = await wrongMeanings(for: word, right: right)

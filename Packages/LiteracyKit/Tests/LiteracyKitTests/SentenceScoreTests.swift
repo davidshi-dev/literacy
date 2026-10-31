@@ -6,7 +6,7 @@ import Testing
 /// with as many words.
 struct SentenceScoreTests {
     /// Words with set frequencies and optional pass lines; every word it knows is a dictionary word.
-    private struct Frequencies: DictionaryLookup {
+    struct Frequencies: DictionaryLookup {
         let counts: [String: Int]
         var sentenceLines: SentenceLines?
         func readings(for simplified: String) -> [Reading] {

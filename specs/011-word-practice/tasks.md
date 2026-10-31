@@ -225,16 +225,16 @@ Expected files: `Kit/Vocabulary/SchemaV4.swift`, `VocabModels.swift`, `StoreMigr
 Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Practice/PracticeTypes.swift`, `PracticeSession.swift`,
 `StoreWorker+Practice.swift`, `VocabularyStore+Practice.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
 
-- [ ] [Story 2] `KitTests/Practice/ReadSentenceChoiceTests.swift` first, through the session: a sighting is cut to the
+- [x] [Story 2] `KitTests/Practice/ReadSentenceChoiceTests.swift` first, through the session: a sighting is cut to the
   sentence holding the word (a substring that is not the word does not count); the crop is kept only when the
   sentence is the whole sighting; sentences below the line are never chosen; best score first, ties newest;
   successive read cards of the word rotate through its good sentences and a wrong word's repeat keeps its
   sentence; a word with no good sentence of its own gets none from this step (U5b adds the fallback)
-- [ ] [Story 2] `ReadSentenceChooser` (pure; the language's `sentences(in:)`, `sentenceScore`, `goodSentenceLine`);
+- [x] [Story 2] `ReadSentenceChooser` (pure; the language's `sentences(in:)`, `sentenceScore`, `goodSentenceLine`);
   `StoreWorker.passage(for:)` becomes the sighting fetch (newest, bounded) plus the rotation count; delete the
   "newest with a translation, else newest, whole text" rule it replaces; `PracticePassage` becomes the sentence
   (text, stored translation if the sentence is the whole sighting, crop)
-- [ ] [Story 2] Unit: the first card on 5,000 words stays within 0.5 s and no job ran on the main thread
+- [x] [Story 2] Unit: the first card on 5,000 words stays within 0.5 s and no job ran on the main thread
 
 ### Unit U4d: the sentence's translation and the read card (Story 2)
 

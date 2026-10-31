@@ -207,12 +207,12 @@ struct PracticeSessionTests {
 
     // MARK: Story 2
 
-    @Test func aReadCardShowsThePassageAndNeedsARevealBeforeItsGrade() async throws {
+    @Test func aReadCardNeedsARevealBeforeItsGrade() async throws {
         try await seed(1)
         let session = session(configuration())
         await session.start()
         let card = try #require(session.card)
-        #expect(card.kind == .read && card.passage?.text == "passage 一" && card.passage?.translation == "tr 一")
+        #expect(card.kind == .read)
         #expect(!session.isRevealed)
         await session.grade(knew: true)
         #expect(session.answers.isEmpty)

@@ -44,9 +44,10 @@ extension VocabularyStore {
         try await offMain { try await $0.restore(snapshot) }
     }
 
-    public func passage(for word: PracticeWord) async -> PracticePassage? {
+    /// The sentence a read card shows for `word`; nil when it has no good sentence of its own.
+    public func passage(for word: PracticeWord, language: any LearningLanguage) async -> PracticePassage? {
         guard let id = word.entryID else { return nil }
-        return try? await offMain { await $0.passage(for: id) }
+        return try? await offMain { try await $0.passage(for: id, language: language) }
     }
 
     public func meaningPool(language: String, native: String, excluding: PersistentIdentifier?,

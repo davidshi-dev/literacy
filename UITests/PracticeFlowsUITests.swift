@@ -138,19 +138,17 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
 
     // MARK: What the owner reads on each card
 
-    /// Story 2: the passage's translation is hidden until the answer is revealed, and the revealed word opens its detail.
-    func test06_theTranslationWaitsForTheRevealAndTheWordOpensItsDetail() throws {
+    /// Story 2: the reading is hidden until the answer is revealed, and the revealed word opens its detail. (The seeded
+    /// passages are not good sentences, so no translation shows; U4d restores its check with a translation stand-in.)
+    func test06_theReadingWaitsForTheRevealAndTheWordOpensItsDetail() throws {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
         openPractice(app)
         start(app)
-        let translation = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "t[0-9]+")).firstMatch
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5))
-        XCTAssertFalse(translation.exists, "no translation before the answer is revealed")
         XCTAssertFalse(app.staticTexts["practice-reading"].exists, "no reading before the answer is revealed")
         app.buttons["practice-reveal"].tap()
-        XCTAssertTrue(translation.waitForExistence(timeout: 5), "revealing shows the passage's translation")
-        XCTAssertTrue(app.staticTexts["practice-reading"].exists, "and the word's reading")
+        XCTAssertTrue(app.staticTexts["practice-reading"].waitForExistence(timeout: 5), "revealing shows the word's reading")
         app.buttons["practice-word"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "the revealed word opens its To Learn detail")

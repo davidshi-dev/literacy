@@ -148,16 +148,28 @@ extension StoreWorker {
         try context.save()
     }
 
-    /// The passage for a read card: the newest sighting with a translation, else the newest.
-    func passage(for id: PersistentIdentifier) -> PracticePassage? {
+    /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
+    /// its turn in the rotation (research R9). nil when it has none. The sightings are found through the word's
+    /// text, language and native language: a predicate on the entry's id returns only some of them.
+    func passage(for id: PersistentIdentifier, language: any LearningLanguage) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let sightings = entry.occasions.sorted { $0.capturedAt > $1.capturedAt }
-        guard let chosen = sightings.first(where: { $0.translation != nil }) ?? sightings.first else { return nil }
-        return PracticePassage(text: chosen.text, translation: chosen.translation, reading: chosen.reading,
-                               cropJPEG: chosen.cropJPEG, capturedAt: chosen.capturedAt)
+        let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
+            $0.entries.contains { $0.text == word && $0.languageRaw == languageID && $0.nativeRaw == native }
+        }, sortBy: [SortDescriptor(\.capturedAt, order: .reverse)])
+        descriptor.fetchLimit = Self.sightingsExamined
+        let sightings = try context.fetch(descriptor).map {
+            Sighting(text: $0.text, translation: $0.translation, cropJPEG: $0.cropJPEG, capturedAt: $0.capturedAt)
+        }
+        let good = ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
+        guard !good.isEmpty else { return nil }
+        return good[try readAnswerCount(for: id) % good.count]
     }
+
+    /// How many of a word's newest sightings a read card looks at.
+    static let sightingsExamined = 50
 
     /// First definitions of the list's most seen words other than `excluding`, for wrong choices.
     func meaningPool(language: String, native: String, excluding: PersistentIdentifier?, limit: Int) throws -> [String] {

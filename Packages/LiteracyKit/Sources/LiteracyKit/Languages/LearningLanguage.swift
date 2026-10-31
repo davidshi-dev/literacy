@@ -90,12 +90,15 @@ extension LearningLanguage {
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }
     public var goodSentenceLines: SentenceLines? { nil }
 
-    /// Whether `text` is as common as an ordinary sentence of its length: scored, and at or above the line for its
-    /// word count. Never without lines.
-    public func isGoodSentence(_ text: String) -> Bool {
-        guard let lines = goodSentenceLines, let score = sentenceScore(text) else { return false }
-        return score.value >= lines.line(forWords: score.words)
+    /// The score of `text` when it is as common as an ordinary sentence of its length: at or above the line for its
+    /// word count. nil when it has no score or no line is recorded, so never without lines.
+    public func goodSentenceScore(_ text: String) -> Double? {
+        guard let lines = goodSentenceLines, let score = sentenceScore(text),
+              score.value >= lines.line(forWords: score.words) else { return nil }
+        return score.value
     }
+
+    public func isGoodSentence(_ text: String) -> Bool { goodSentenceScore(text) != nil }
     public func punctuation(for key: String) -> String? { nil }
 
     public var lineSeparator: String { " " }

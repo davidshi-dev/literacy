@@ -25,13 +25,13 @@ public struct PracticeWord: Equatable, Sendable {
     }
 }
 
-/// Where the user met a word, for a read card.
+/// The sentence a read card shows: one that held the word where the user met it.
 public struct PracticePassage: Equatable, Sendable {
     public let text: String
+    /// The stored translation, kept only when the sentence is the whole sighting.
     public let translation: String?
-    public let reading: String?
+    /// The crop of the sighting, kept only when the sentence is the whole sighting.
     public let cropJPEG: Data?
-    public let capturedAt: Date
 }
 
 /// What the practice screen shows (Story 8) and whether "Learn more" is offered (Story 1).
