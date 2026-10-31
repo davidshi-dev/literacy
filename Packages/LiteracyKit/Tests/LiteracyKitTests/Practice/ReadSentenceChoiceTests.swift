@@ -15,6 +15,13 @@ struct ReadSentenceChoiceTests {
 
     init() throws { store = try VocabularyStore.inMemory() }
 
+    /// The same language with a bank of these sentences.
+    func language(bank rows: [(String, Double)]) throws -> any LearningLanguage {
+        SimplifiedChinese(dictionary: SentenceScoreTests.Frequencies(
+            counts: ["天气": 9000, "很": 7000, "好": 5000, "今天": 8000, "序列化": 3], sentenceLines: SentenceLines(json: "[7]")),
+                          bank: try SentenceBank(url: SentenceBankTests.makeBank(rows)))
+    }
+
     func sight(_ words: [WordToken], _ text: String, at t: TimeInterval, translation: String? = nil) async throws {
         let plain = Words.occasion(words, text: text, at: t)
         try await store.collect([NewOccasion(id: plain.id, text: text, translation: translation, cropJPEG: plain.cropJPEG,
@@ -30,7 +37,8 @@ struct ReadSentenceChoiceTests {
     }
 
     /// A session for the best known words: a word answered before is still asked.
-    func card(wrong: Set<String> = []) async -> [Card] {
+    func card(wrong: Set<String> = [], language: (any LearningLanguage)? = nil) async -> [Card] {
+        let language = language ?? self.language
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], order: .bestKnownFirst, newPerDay: 10),
                                       store: store, language: language, clock: clock, shuffle: { $0.sorted() })
         await session.start()
@@ -86,6 +94,40 @@ struct ReadSentenceChoiceTests {
     @Test func aWordWithNoGoodSentenceOfItsOwnGetsNone() async throws {
         try await sight([Words.weather], "序列化天气。", at: 10)
         #expect(try #require(await card().first).passage == nil)
+    }
+
+    /// Fallback (research R10): the bank's sentences, rotated by the same read-answer count; translated later by the
+    /// session like any cut sentence, so none is stored.
+    @Test func aWordWithNoGoodSentenceOfItsOwnGetsABankSentenceRotatedLikeItsOwn() async throws {
+        try await sight([Words.weather], "序列化天气。", at: 10)
+        let language = try language(bank: [("天气好。", 8.8), ("今天天气很好。", 9.1)])
+        var shown: [PracticePassage] = []
+        for _ in 0..<3 { shown.append(try #require(await card(language: language).first?.passage)) }
+        #expect(shown.map(\.text) == ["今天天气很好。", "天气好。", "今天天气很好。"])
+        #expect(shown[0].translation == nil && shown[0].cropJPEG == nil)
+        #expect(await store.worker.mainThreadRuns == 0, "the bank lookup ran on the main thread")
+    }
+
+    @Test func aWordWithNoSentenceAnywhereShowsTheWordAloneAndStillWorks() async throws {
+        try await sight([Words.weather], "序列化天气。", at: 10)
+        let language = try language(bank: [("今天很好。", 9)])
+        let cards = await card(language: language)
+        #expect(cards.count == 1 && cards[0].passage == nil && cards[0].kind == .read)
+    }
+
+    @Test func aWordWithAGoodSentenceOfItsOwnNeverReadsTheBank() async throws {
+        try await sight([Words.weather], "天气很好。", at: 10)
+        let language = try language(bank: [("天气好。", 9.9)])
+        #expect(try #require(await card(language: language).first?.passage).text == "天气很好。")
+    }
+
+    /// A word whose sightings are all typed (the keyboard's inserted text) uses that text as its sentence.
+    @Test func aWordWhoseSightingsAreAllTypedUsesTheInsertedText() async throws {
+        let plain = Words.occasion([Words.weather], text: "天气很好。", at: 10)
+        try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: nil,
+                                             origin: .keyboard, capturedAt: plain.capturedAt, words: [Words.weather])])
+        let language = try language(bank: [("天气好。", 9.9)])
+        #expect(try #require(await card(language: language).first?.passage).text == "天气很好。")
     }
 
     /// Latency (Story 1's budget): on 5,000 words the first card, whose word has more sightings than are looked at,

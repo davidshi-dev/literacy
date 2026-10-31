@@ -149,7 +149,7 @@ extension StoreWorker {
     }
 
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
-    /// its turn in the rotation (research R9). nil when it has none. The sightings are found through the word's
+    /// its turn in the rotation (research R9), else one from the bundled corpus. nil when it has none. The sightings are found through the word's
     /// text, language and native language: a predicate on the entry's id returns only some of them.
     func passage(for id: PersistentIdentifier, language: any LearningLanguage) throws -> PracticePassage? {
         noteThread()
@@ -164,9 +164,15 @@ extension StoreWorker {
             Sighting(text: $0.text, translation: $0.translation, cropJPEG: $0.cropJPEG, capturedAt: $0.capturedAt)
         }
         let good = ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
-        guard !good.isEmpty else { return nil }
-        return good[try readAnswerCount(for: id) % good.count]
+        if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
+        // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
+        let bank = language.exampleSentences(containing: word, limit: Self.bankSentencesRotated)
+        guard !bank.isEmpty else { return nil }
+        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
     }
+
+    /// How many of the bank's best sentences for a word the rotation turns through.
+    static let bankSentencesRotated = 10
 
     /// How many of a word's newest sightings a read card looks at.
     static let sightingsExamined = 50

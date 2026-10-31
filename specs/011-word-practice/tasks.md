@@ -277,15 +277,15 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
 (`exampleSentences(containing:limit:)`), `LearningLanguages.load`, `Kit/Practice/ReadSentenceChooser.swift`,
 `PracticeSession.swift`, `KitTests/SentenceBankTests.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
 
-- [ ] [Story 2] `KitTests/SentenceBankTests.swift` first: sentences holding the word as a word come back best score
+- [x] [Story 2] `KitTests/SentenceBankTests.swift` first: sentences holding the word as a word come back best score
   first (a substring that is not the word is dropped); a word the bank lacks returns none; a lookup on the whole
   bank is fast (bounded test, no per-word index); the file is opened read-only
-- [ ] [Story 2] `SentenceBank` and the language hook; `LearningLanguages.load` takes the bank file the way it takes the
+- [x] [Story 2] `SentenceBank` and the language hook; `LearningLanguages.load` takes the bank file the way it takes the
   dictionary
-- [ ] [Story 2] Through the session: a word with no good sentence of its own gets a bank sentence, rotated by the same
+- [x] [Story 2] Through the session: a word with no good sentence of its own gets a bank sentence, rotated by the same
   count; with none in the bank either the card shows the word alone and still works; a word with a good own
   sentence never reads the bank (the bank's lookup is not called)
-- [ ] [Story 2] Edge cases: a word whose sightings are all typed uses its inserted text as the sentence; a word whose
+- [x] [Story 2] Edge cases: a word whose sightings are all typed uses its inserted text as the sentence; a word whose
   passage is gone uses the bank or the word alone
 
 ### Closing for Phase 13

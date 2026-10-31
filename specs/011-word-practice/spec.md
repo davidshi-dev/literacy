@@ -77,7 +77,7 @@ under **Open**.
   - Choosing the sentence keeps the first card within Story 1's 0.5 s on a 5,000-word list (yes/no).
 
 **Open**: the sentence cut, the good-example rule, the rotation, the translation (a cut sentence is translated on-device after the card
-is shown; a whole sighting keeps its stored one) and the reveal are built; the bundled corpus (a good sentence for a word with none of its own) is built (`sentences.sqlite`, 82,788 sentences) but the card does not read it yet.
+is shown; a whole sighting keeps its stored one) and the reveal are built; the bundled corpus (a good sentence for a word with none of its own) is built (`sentences.sqlite`, 82,788 sentences) and the card reads it (rotated by the same count; the word alone when it has none; unit-tested, the phone's first-card time with it is unmeasured).
 
 ### Story 3: Write the word's reading (P1) · Met
 

@@ -18,13 +18,16 @@ public struct SimplifiedChinese: LearningLanguage {
     public let segmenter: any WordSegmenting
     private let dictionary: DictionaryLookup
 
-    public init(dictionary: DictionaryLookup) {
+    private let bank: SentenceBank?
+
+    public init(dictionary: DictionaryLookup, bank: SentenceBank? = nil) {
         self.dictionary = dictionary
+        self.bank = bank
         segmenter = Segmenter(dictionary: dictionary)
     }
 
-    public init(dictionaryAt url: URL) throws {
-        self.init(dictionary: try CEDICTDictionary(url: url))
+    public init(dictionaryAt url: URL, sentencesAt bankURL: URL? = nil) throws {
+        self.init(dictionary: try CEDICTDictionary(url: url), bank: try bankURL.map(SentenceBank.init(url:)))
     }
 
     public func containsLearnableText(_ text: String) -> Bool {
@@ -76,6 +79,11 @@ public struct SimplifiedChinese: LearningLanguage {
     }
 
     public var goodSentenceLines: SentenceLines? { dictionary.sentenceLines }
+
+    /// Bank sentences that hold `word` as a word the segmenter finds (a substring such as 大 in 大家 does not count).
+    public func exampleSentences(containing word: String, limit: Int) -> [String] {
+        bank?.sentences(containing: word, limit: limit) { segmenter.words(in: $0).contains { $0.text == word } } ?? []
+    }
 
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
         Pinyin.check(typed, against: readings)

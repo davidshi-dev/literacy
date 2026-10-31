@@ -79,6 +79,9 @@ public protocol LearningLanguage: Sendable {
     /// The score an ordinary sentence with as many words reaches in 95% of cases (the build's 5th percentile of
     /// its corpus, per word count); nil when none was recorded, and then no sentence is good.
     var goodSentenceLines: SentenceLines? { get }
+    /// Up to `limit` good sentences of the language's bundled corpus that hold `word` as a word, best score first.
+    /// Empty when it has none or the language has no corpus.
+    func exampleSentences(containing word: String, limit: Int) -> [String]
 }
 
 extension LearningLanguage {
@@ -89,6 +92,7 @@ extension LearningLanguage {
     public func levelLabel(_ level: Int?) -> String? { nil }
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }
     public var goodSentenceLines: SentenceLines? { nil }
+    public func exampleSentences(containing word: String, limit: Int) -> [String] { [] }
 
     /// The score of `text` when it is as common as an ordinary sentence of its length: at or above the line for its
     /// word count. nil when it has no score or no line is recorded, so never without lines.
@@ -164,10 +168,11 @@ public enum LearningLanguages {
     public static let supported = ["zh-Hans"]
     public static let defaultID = "zh-Hans"
 
-    /// `dictionary` is the bundled database file (`DictionaryFile`, `BundledDictionary`).
-    public static func load(_ id: String, dictionary: URL) throws -> any LearningLanguage {
+    /// `dictionary` is the bundled database file and `sentences` the bundled sentence bank, if any
+    /// (`DictionaryFile`, `BundledDictionary`).
+    public static func load(_ id: String, dictionary: URL, sentences: URL? = nil) throws -> any LearningLanguage {
         switch id {
-        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary)
+        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary, sentencesAt: sentences)
         default: throw Error.unsupported(id)
         }
     }
