@@ -98,7 +98,8 @@ extension StoreWorker {
             throw PracticeError.wordGone
         }
         let before = entry.familiarity
-        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind, correct: input.correct))
+        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind,
+                                      correct: input.correct, isRepeat: !input.updatesMemory))
         if input.updatesMemory {
             var state = entry.memory
             // A word from before practice has no schedule yet: its run starts from the level it was given.
@@ -113,6 +114,17 @@ extension StoreWorker {
         }
         try context.save()
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
+    }
+
+    /// How many read cards of this word were answered, not counting a wrong answer's repeat: the word's turn in its
+    /// rotation through good sentences (research R9).
+    func readAnswerCount(for id: PersistentIdentifier) throws -> Int {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let read = CardKind.read.rawValue
+        return try context.fetchCount(FetchDescriptor<PracticeAnswer>(predicate: #Predicate {
+            $0.entry?.persistentModelID == id && $0.kindRaw == read && !$0.isRepeat
+        }))
     }
 
     func markKnown(_ word: PracticeWord, at now: Date) throws -> MemorySnapshot {

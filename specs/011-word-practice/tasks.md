@@ -213,11 +213,11 @@ Expected files: `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift
 Expected files: `Kit/Vocabulary/SchemaV4.swift`, `VocabModels.swift`, `StoreMigration.swift`,
 `StoreWorker+Practice.swift`, `KitTests/StoreMigrationTests.swift`, `KitTests/Practice/` (a new test file).
 
-- [ ] [Story 2] `KitTests/StoreMigrationTests.swift` first: a V4 store opens as V5 with every entry, answer and
+- [x] [Story 2] `KitTests/StoreMigrationTests.swift` first: a V4 store opens as V5 with every entry, answer and
   schedule intact and `isRepeat` false
-- [ ] [Story 2] SchemaV5: `PracticeAnswer.isRepeat`; V4 copied to its own file; lightweight stage; retarget
+- [x] [Story 2] SchemaV5: `PracticeAnswer.isRepeat`; V4 copied to its own file; lightweight stage; retarget
   `VocabEntry`, `Occasion`, `PracticeAnswer` and `VocabularyStore.schema`
-- [ ] [Story 2] `record` sets `isRepeat` from `updatesMemory == false`; `readAnswerCount(for:)` on the worker; test:
+- [x] [Story 2] `record` sets `isRepeat` from `updatesMemory == false`; `readAnswerCount(for:)` on the worker; test:
   the count ignores repeats and other card kinds
 
 ### Unit U4c: cut, choose and rotate over the word's own sightings (Story 2)
