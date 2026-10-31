@@ -181,3 +181,107 @@ Each is a unit test or simulator flow; never mark one done without running it.
 
 - [ ] Open (phone, advisory): a week of daily sessions feels right; typing pinyin with the system
   keyboard is comfortable; the migration keeps the owner's real list (see `quickstart.md`)
+
+## Phase 13: Stories 1 and 2, new words by level and good read-card sentences (owner 2026-10-31)
+
+Story 1's order is units U1 and U2 of `specs/024-word-levels/tasks.md` (they come first; U3 there is independent).
+Story 2 is units U4a-U4d and U5a-U5b below, in order. U4a and U5a rebuild `cedict.sqlite` like 024's U1, so the three run one after another, never in parallel. Each unit is one worker run (about 30 minutes). Paths:
+`Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`.
+
+### Unit U4a: the sentence score and the pass line from the corpus (Story 2)
+
+Expected files: `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`, `Kit/Dictionary/CEDICTDictionary.swift`,
+`Packages/LiteracyKit/Package.swift`, `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/rime_corpus.py`,
+`tools/build_dict.py`, the tools test, `cedict.sqlite`, `KitTests/SentenceScoreTests.swift`.
+
+- [ ] [Story 2] `KitTests/SentenceScoreTests.swift` first: a sentence's score is the median dictionary frequency of its
+  words; a sentence of common words scores above a technical one; the line read from the dictionary's
+  `meta.sentence_line` makes `isGood` true at or above it; a dictionary with no line makes nothing good and says
+  so (no hidden default)
+- [ ] [Story 2] `LearningLanguage.sentenceScore(_:)` and `goodSentenceLine` (defaults: none), Chinese from the
+  dictionary's frequency column and meta; a batch frequency lookup in `CEDICTDictionary`
+- [ ] [Story 2] `Sources/SentenceLine` executable (kit scorer, kit segmenter): prints the corpus's 5th-percentile
+  score; `tools/rime_corpus.py` gets `sentences()` (simplified text per sentence) and `sentence_runs` calls it;
+  `tools/build_dict.py` runs the executable (bounded, like `rime-compile`) and writes `meta.sentence_line`; a tools
+  test with a stubbed executable and a small corpus checks the percentile and the written value
+- [ ] [Story 2] Rebuild `cedict.sqlite`; a kit test that the shipped line passes about 95% of a held-out slice of
+  the corpus and fails a few technical sentences written for the test (in the spirit of research R8's sample)
+
+### Unit U4b: SchemaV5 and the rotation count (Story 2)
+
+Expected files: `Kit/Vocabulary/SchemaV4.swift`, `VocabModels.swift`, `StoreMigration.swift`,
+`StoreWorker+Practice.swift`, `KitTests/StoreMigrationTests.swift`, `KitTests/Practice/` (a new test file).
+
+- [ ] [Story 2] `KitTests/StoreMigrationTests.swift` first: a V4 store opens as V5 with every entry, answer and
+  schedule intact and `isRepeat` false
+- [ ] [Story 2] SchemaV5: `PracticeAnswer.isRepeat`; V4 copied to its own file; lightweight stage; retarget
+  `VocabEntry`, `Occasion`, `PracticeAnswer` and `VocabularyStore.schema`
+- [ ] [Story 2] `record` sets `isRepeat` from `updatesMemory == false`; `readAnswerCount(for:)` on the worker; test:
+  the count ignores repeats and other card kinds
+
+### Unit U4c: cut, choose and rotate over the word's own sightings (Story 2)
+
+Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Practice/PracticeTypes.swift`, `PracticeSession.swift`,
+`StoreWorker+Practice.swift`, `VocabularyStore+Practice.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
+
+- [ ] [Story 2] `KitTests/Practice/ReadSentenceChoiceTests.swift` first, through the session: a sighting is cut to the
+  sentence holding the word (a substring that is not the word does not count); the crop is kept only when the
+  sentence is the whole sighting; sentences below the line are never chosen; best score first, ties newest;
+  successive read cards of the word rotate through its good sentences and a wrong word's repeat keeps its
+  sentence; a word with no good sentence of its own gets none from this step (U5b adds the fallback)
+- [ ] [Story 2] `ReadSentenceChooser` (pure; the language's `sentences(in:)`, `sentenceScore`, `goodSentenceLine`);
+  `StoreWorker.passage(for:)` becomes the sighting fetch (newest, bounded) plus the rotation count; delete the
+  "newest with a translation, else newest, whole text" rule it replaces; `PracticePassage` becomes the sentence
+  (text, stored translation if the sentence is the whole sighting, crop)
+- [ ] [Story 2] Unit: the first card on 5,000 words stays within 0.5 s and no job ran on the main thread
+
+### Unit U4d: the sentence's translation and the read card (Story 2)
+
+Expected files: `Kit/Practice/PracticeSession.swift`, `App/Practice/ReadCardView.swift`, `App/Testing/UITestProfile.swift`
+(only if the translation stand-in needs it), `UITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
+
+- [ ] [Story 2] Test first: a cut sentence's translation comes from the injected `TextTranslating` after the card is
+  shown and does not delay the first card; a whole-sighting sentence keeps its stored translation; a missing
+  language pack leaves the translation out and the reveal still shows the reading, definitions and speak control
+- [ ] [Story 2] The session asks for the translation after the card is shown; `ReadCardView` renders the sentence with
+  the word highlighted and the translation when it arrives; reveal and grade stay 2 taps
+- [ ] [Story 2] Simulator: `tools/test.sh sim "PracticeFlowsUITests/<read test>"`: a seeded multi-sentence sighting shows
+  one sentence, not the passage; a second read card of the same word shows the next good sentence; the
+  accessibility audit passes; own `executionTimeAllowance`
+
+### Unit U5a: the bundled sentence bank and its attribution (Story 2)
+
+Expected files: `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/build_sentences.py`, the tools test,
+`Packages/LiteracyKit/Package.swift`, `Sources/LiteracyDictionary/Resources/sentences.sqlite`, `docs/LICENSES.md`,
+the About screen in `App/`, `docs/testing.md`.
+
+- [ ] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
+  sentences at or above the line, each with its Tatoeba id and score, and nothing else
+- [ ] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
+  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the file stays
+  about 1.5 MB (the build prints its size)
+- [ ] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
+  id kept per row); the About screen's Tatoeba line says the app shows sentences from Tatoeba, not only statistics;
+  a test or simulator check that the About text is present
+
+### Unit U5b: fallback sentences on the read card (Story 2)
+
+Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`
+(`exampleSentences(containing:limit:)`), `LearningLanguages.load`, `Kit/Practice/ReadSentenceChooser.swift`,
+`PracticeSession.swift`, `KitTests/SentenceBankTests.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
+
+- [ ] [Story 2] `KitTests/SentenceBankTests.swift` first: sentences holding the word as a word come back best score
+  first (a substring that is not the word is dropped); a word the bank lacks returns none; a lookup on the whole
+  bank is fast (bounded test, no per-word index); the file is opened read-only
+- [ ] [Story 2] `SentenceBank` and the language hook; `LearningLanguages.load` takes the bank file the way it takes the
+  dictionary
+- [ ] [Story 2] Through the session: a word with no good sentence of its own gets a bank sentence, rotated by the same
+  count; with none in the bank either the card shows the word alone and still works; a word with a good own
+  sentence never reads the bank (the bank's lookup is not called)
+- [ ] [Story 2] Edge cases: a word whose sightings are all typed uses its inserted text as the sentence; a word whose
+  passage is gone uses the bank or the word alone
+
+### Closing for Phase 13
+
+- [ ] Update `spec.md`: Story 1 and Story 2 statuses and their **Open** lines from the results; the Status line
+  counts; `tools/spec_coverage.py 011` passes; `docs/testing.md` maps any new class or stand-in

@@ -142,3 +142,41 @@ character breakdown add to cards without running sessions.
 - **Decision**: `LearningLanguage.commonWords(limit:excluding:)` reads the dictionary's frequency
   column (jieba counts, already bundled). Practice uses it for wrong meanings and for routines that
   need more words than the list has; the daily word reuses it.
+
+### R8 Good-example rule (research 2026-10-31, owner choices applied)
+
+- **Decision**: cut to the sentence, score by word commonness, draw the pass line from an ordinary corpus.
+  Measured (jieba-style segmentation; a hand-written technical sample, n = 23, against Tatoeba simplified,
+  n = 49,312): the median word frequency rank of a sentence is 290 for ordinary sentences and 7.7k for the
+  technical sample; a line at the ordinary 95th percentile flags 16 of 23 technical and 5.0% of ordinary
+  sentences. HSK-level share and rare-word share separate them about as well (14 of 23). "Not in CC-CEDICT" is
+  useless as a signal. Length confounds a whole-passage score, so the score is per sentence, after the cut.
+- **Median frequency** is used instead of rank: the same order, with no extra column.
+- **Why the build computes it**: the line is a statistic of the corpus and the scorer, so it moves with both and
+  nothing is typed in. The scorer is the kit's (the app's segmenter is Apple's tokenizer, which Python cannot
+  reproduce), so the build runs a package executable that prints the line; `build_dict.py` writes it to `meta`.
+- **Rejected**: a hand-set rare-word count or frequency cut; a Python re-implementation of the scorer (two
+  implementations drift).
+
+### R9 Rotation
+
+- **Decision**: index = the word's read answers that are not repeats, modulo its good sentences (best first).
+  Derived from stored answers, so no cursor. A repeat is indistinguishable from an answer in the V4 store (a wrong
+  answer's repeat is saved as an ordinary read answer), and counting it would stall a two-sentence rotation, so
+  `PracticeAnswer` gains `isRepeat` in SchemaV5 (lightweight: a defaulted field; old rows count as answers).
+- **Rejected**: a stored cursor on the entry (a field that every other change must keep in step); counting all read
+  answers (stalls after a wrong answer).
+
+### R10 Bundled Tatoeba fallback
+
+- **Source**: `tools/.cache/corpora/cmn.tsv` (89,190 lines; 49,312 simplified-only), already a build input (CC BY 2.0
+  FR) in `docs/LICENSES.md` for the grammar model, with attribution in About.
+- **Coverage**: of HSK words found in Tatoeba: level 1 100%, falling to 89% at level 5, 84% at level 6, 63% at
+  levels 7-9. Words absent there get the word alone.
+- **Size**: the whole `cmn` file is 4.1 MB; simplified sentences with the pass line are about 1.5 MB as one
+  table (id, text, score). A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
+- **Lookup**: `instr(text, word)` over the table, best score first, then verified by segmenting the few rows
+  returned (a substring such as 大 in 大家 is not the word). No per-word index.
+- **Attribution**: Tatoeba credit is a blanket line in About plus the licence entry; the table keeps each Tatoeba
+  id so a per-sentence link can be added without a rebuild.
+- **Translation**: not bundled (the owner's native language is a setting); translated on device like passages.

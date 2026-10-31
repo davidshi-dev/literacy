@@ -50,3 +50,16 @@ moves `stability`, `run`, `dueAt` and familiarity 1–4 (a wrong answer sets `ru
 a wrong word changes none of them) → familiarity 5 by hand or "I know this" clears `dueAt`; setting
 1–4 by hand sets `run`, `stability` and `dueAt` from that level (research R2). Undoing "I know this"
 restores the previous values from the session's snapshot.
+
+## Phase 13: SchemaV5 (read-card rotation)
+
+V4 plus one field, lightweight migration (the field is defaulted; V4 is copied unchanged to `SchemaV4.swift` like
+`SchemaV2.swift`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `PracticeAnswer.isRepeat` | `Bool`, default `false` | The answer was a wrong word's repeat (`updatesMemory == false`). Read-card rotation counts the word's read answers where this is false (research R9). Rows from before V5 are `false`. |
+
+Dictionary (build outputs, not the store): `cedict.sqlite` `meta.sentence_line` (the pass line, a number) and the new
+`sentences.sqlite` (`sentences(id INTEGER PRIMARY KEY, tatoeba_id INTEGER, text TEXT, score REAL)`, indexed by
+score; `meta` with the corpus release and the line it was built with).
