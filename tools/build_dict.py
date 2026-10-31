@@ -3,7 +3,7 @@
 
     python3 tools/build_dict.py --download          # fetch latest CC-CEDICT and word frequencies, build
     python3 tools/build_dict.py --input cedict.txt  # build from a local file (one of the two is required)
-    python3 tools/build_dict.py --sentence-line     # only recompute meta.sentence_line of the built database
+    python3 tools/build_dict.py --sentence-line     # only recompute meta.sentence_lines of the built database
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
@@ -199,32 +199,33 @@ def build(lines, out: Path, frequencies=None, levels=None):
 SENTENCE_LINE_SECONDS = 600  # one `swift run` (a release build the first time) never runs longer
 
 
-def sentence_line_tool(dictionary: Path, corpus: Path) -> float:
-    """The pass line the kit's `sentence-line` tool computes over the corpus file (one sentence per line),
-    scored by the kit's own scorer with `dictionary`'s frequencies."""
+def sentence_line_tool(dictionary: Path, corpus: Path) -> list:
+    """The pass lines (one per word count) the kit's `sentence-line` tool computes over the corpus file (one
+    sentence per line), scored by the kit's own scorer with `dictionary`'s frequencies."""
     try:
         done = subprocess.run(["swift", "run", "-c", "release", "--package-path", str(PACKAGE), "sentence-line",
                                str(dictionary), str(corpus)],
                               check=True, stdout=subprocess.PIPE, text=True, timeout=SENTENCE_LINE_SECONDS)
     except subprocess.TimeoutExpired:
         sys.exit(f"sentence-line timed out after {SENTENCE_LINE_SECONDS} s")
-    return float(done.stdout.strip().splitlines()[-1])
+    return json.loads(done.stdout.strip().splitlines()[-1])
 
 
 def write_sentence_line(dictionary: Path, sentences, tool=sentence_line_tool):
-    """Stores meta.sentence_line: what an ordinary sentence of the corpus scores in 95% of cases (research R8,
-    specs/011-word-practice). The scorer is the kit's (a Python copy would drift), so `tool` runs it. The
+    """Stores meta.sentence_lines: a JSON array, entry n - 1 being what an ordinary corpus sentence of n words
+    scores in 95% of cases (research R8, specs/011-word-practice). The scorer is the kit's (a Python copy would drift), so `tool` runs it. The
     dictionary's own frequencies score the sentences, so this runs after every build and on its own after a
     scorer change (--sentence-line)."""
     with tempfile.TemporaryDirectory() as folder:
         corpus = Path(folder) / "sentences.txt"
         corpus.write_text("".join(f"{s}\n" for s in sentences), encoding="utf-8")
-        line = tool(dictionary, corpus)
+        lines = tool(dictionary, corpus)
     db = sqlite3.connect(dictionary)
-    db.execute("INSERT OR REPLACE INTO meta VALUES ('sentence_line', ?)", (repr(line),))
+    db.execute("DELETE FROM meta WHERE key = 'sentence_line'")  # the single line of the first version
+    db.execute("INSERT OR REPLACE INTO meta VALUES ('sentence_lines', ?)", (json.dumps(lines),))
     db.commit()
     db.close()
-    print(f"sentence_line {line} from {len(sentences)} corpus sentences")
+    print(f"sentence_lines for 1 to {len(lines)} words from {len(sentences)} corpus sentences")
 
 
 def download() -> Path:
@@ -261,7 +262,7 @@ def main():
     ap.add_argument("--output", type=Path, default=OUT)
     ap.add_argument("--query")
     ap.add_argument("--sentence-line", action="store_true",
-                    help="only recompute meta.sentence_line of the existing --output file")
+                    help="only recompute meta.sentence_lines of the existing --output file")
     args = ap.parse_args()
     if args.query:
         return query(args.query)

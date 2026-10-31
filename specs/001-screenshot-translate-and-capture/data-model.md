@@ -35,4 +35,4 @@ left with no entries; `collect` skips occasion ids already stored.
 
 `entries(id, simplified, traditional, pinyin, pinyin_plain, definitions JSON, frequency, sense_count, hsk_level)` indexed on
 `simplified`; `meta(key, value)` holds the CC-CEDICT release, build date, entry count and the level list's source
-(`level_source`, 024-word-levels) and the example-sentence pass line (`sentence_line`, 011-word-practice Story 2).
+(`level_source`, 024-word-levels) and the example-sentence pass lines (`sentence_lines`, 011-word-practice Story 2).

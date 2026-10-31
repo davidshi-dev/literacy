@@ -60,6 +60,6 @@ V4 plus one field, lightweight migration (the field is defaulted; V4 is copied u
 |---|---|---|
 | `PracticeAnswer.isRepeat` | `Bool`, default `false` | The answer was a wrong word's repeat (`updatesMemory == false`). Read-card rotation counts the word's read answers where this is false (research R9). Rows from before V5 are `false`. |
 
-Dictionary (build outputs, not the store): `cedict.sqlite` `meta.sentence_line` (the pass line, a number) and the new
+Dictionary (build outputs, not the store): `cedict.sqlite` `meta.sentence_lines` (the pass lines, a JSON array of numbers: entry n - 1 is the line for sentences of n words, the last for longer ones) and the new
 `sentences.sqlite` (`sentences(id INTEGER PRIMARY KEY, tatoeba_id INTEGER, text TEXT, score REAL)`, indexed by
-score; `meta` with the corpus release and the line it was built with).
+score; `meta` with the corpus release and the lines it was built with).

@@ -145,16 +145,23 @@ character breakdown add to cards without running sessions.
 
 ### R8 Good-example rule (research 2026-10-31, owner choices applied)
 
-- **Decision**: cut to the sentence, score by word commonness, draw the pass line from an ordinary corpus.
-  Measured (jieba-style segmentation; a hand-written technical sample, n = 23, against Tatoeba simplified,
-  n = 49,312): the median word frequency rank of a sentence is 290 for ordinary sentences and 7.7k for the
-  technical sample; a line at the ordinary 95th percentile flags 16 of 23 technical and 5.0% of ordinary
-  sentences. HSK-level share and rare-word share separate them about as well (14 of 23). "Not in CC-CEDICT" is
-  useless as a signal. Length confounds a whole-passage score, so the score is per sentence, after the cut.
-- **Median frequency** is used instead of rank: the same order, with no extra column.
-- **Why the build computes it**: the line is a statistic of the corpus and the scorer, so it moves with both and
+- **Decision**: cut to the sentence, score by word commonness, draw the pass line per word count from an ordinary
+  corpus. Measured first (jieba-style segmentation; a hand-written technical sample, n = 23, against Tatoeba
+  simplified, n = 49,312): the median word frequency rank of a sentence is 290 for ordinary sentences and 7.7k for
+  the technical sample. The first figure, "16 of 23 flagged at the ordinary 95th percentile", came from a line
+  matched to each sentence's length; a single corpus-wide line flags 9 of 23. HSK-level share and rare-word share
+  separate them about as well. "Not in CC-CEDICT" is useless as a signal. Length confounds a score, so the score is
+  per sentence, after the cut, and each line is for sentences with as many words.
+- **Owner decision 2026-10-31, from a second measurement** (the kit segmenter, unknown words 0, no backing off to a
+  compound's characters): **score = mean of log(frequency + 1) over the sentence's words**; **line = 5th
+  percentile of the corpus scores per word count**, a count having its own line only while the corpus has at least
+  100 sentences of it (22 words on today's corpus), and longer sentences use the last line. The median of a
+  sentence is dominated by function words (的, 了, 在), which is why it passed technical text; the mean log does not
+  have that weakness. Result: 14 of 23 technical lines refused, all 100 keyboard sentences and the everyday phrases
+  pass. A Python copy of the scorer or a hand-set cut stays rejected.
+- **Why the build computes it**: the lines are a statistic of the corpus and the scorer, so it moves with both and
   nothing is typed in. The scorer is the kit's (the app's segmenter is Apple's tokenizer, which Python cannot
-  reproduce), so the build runs a package executable that prints the line; `build_dict.py` writes it to `meta`.
+  reproduce), so the build runs a package executable that prints the lines; `build_dict.py` writes them to `meta`.
 - **Rejected**: a hand-set rare-word count or frequency cut; a Python re-implementation of the scorer (two
   implementations drift).
 

@@ -67,11 +67,12 @@ behind `LearningLanguage`:
 
 - **Cut**: a sighting is split with `LearningLanguage.sentences(in:)`; the sentences holding the word (as a
   segmented word, not a substring) are the candidates. The crop is kept only when the sentence is the whole sighting.
-- **Score and line** (research R8): `LearningLanguage.sentenceScore(_:)` is the median dictionary frequency of the
-  sentence's words (Chinese: `entries.frequency`, segmented by the app's own segmenter). The pass line is the 5th
-  percentile of that score over the ordinary corpus (Tatoeba), computed by the build with the same kit scorer
+- **Score and line** (research R8): `LearningLanguage.sentenceScore(_:)` is the word count and the mean of log(frequency + 1)
+  over the sentence's words (Chinese: `entries.frequency`, segmented by the app's own segmenter, unknown words 0). The
+  pass line is the 5th percentile of that score over the ordinary corpus (Tatoeba) per word count (a count with at
+  least 100 corpus sentences; longer sentences use the last line), computed by the build with the same kit scorer
   through a package executable `sentence-line`, run by `tools/build_dict.py` like `rime-compile`, and stored in
-  `cedict.sqlite` `meta.sentence_line`. A sentence is good when its score is at or above the line. No line is
+  `cedict.sqlite` `meta.sentence_lines`. A sentence is good when its score is at or above the line for its word count. No line is
   tuned: the one choice is "ordinary" = the corpus, and the percentile is its tolerance (95% of ordinary
   sentences pass).
 - **Choose and rotate** (research R9): good sentences ranked best score first, then newest; the card shows

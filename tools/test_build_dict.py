@@ -73,21 +73,24 @@ class SentenceLineTests(unittest.TestCase):
 
         def tool(dictionary, corpus):
             seen["dictionary"], seen["corpus"] = dictionary, corpus.read_text(encoding="utf-8").splitlines()
-            return 1234.5
+            return [1.5, 1234.5]
 
         with contextlib.redirect_stdout(io.StringIO()):
             build_dict.write_sentence_line(self.path, ["我喜欢猫。", "今天天气很好！"], tool)
         self.assertEqual(seen, {"dictionary": self.path, "corpus": ["我喜欢猫。", "今天天气很好！"]})
         db = sqlite3.connect(self.path)
-        self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'sentence_line'").fetchall(), [("1234.5",)])
+        self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'sentence_lines'").fetchall(),
+                         [("[1.5, 1234.5]",)])
 
-    def test_a_second_run_replaces_the_line_and_leaves_every_other_row(self):
+    def test_a_second_run_replaces_the_lines_and_the_old_single_line_and_leaves_every_other_row(self):
         before = dict(self.db.execute("SELECT key, value FROM meta"))
+        self.db.execute("INSERT INTO meta VALUES ('sentence_line', '7.0')")
+        self.db.commit()
         with contextlib.redirect_stdout(io.StringIO()):
-            build_dict.write_sentence_line(self.path, ["a"], lambda *_: 1.0)
-            build_dict.write_sentence_line(self.path, ["a"], lambda *_: 2.0)
+            build_dict.write_sentence_line(self.path, ["a"], lambda *_: [1.0])
+            build_dict.write_sentence_line(self.path, ["a"], lambda *_: [2.0, 3.0])
         after = dict(sqlite3.connect(self.path).execute("SELECT key, value FROM meta"))
-        self.assertEqual(after.pop("sentence_line"), "2.0")
+        self.assertEqual(after.pop("sentence_lines"), "[2.0, 3.0]")
         self.assertEqual(after, before)
 
 

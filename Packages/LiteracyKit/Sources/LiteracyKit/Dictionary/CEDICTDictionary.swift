@@ -13,7 +13,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     private let readingsStatement: OpaquePointer
     private let containsStatement: OpaquePointer
     private let lock = NSLock()
-    public let sentenceLine: Double?
+    public let sentenceLines: SentenceLines?
 
     public init(url: URL) throws {
         var handle: OpaquePointer?
@@ -24,7 +24,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
             throw Error.open(message)
         }
         db = handle
-        sentenceLine = Self.metaValue("sentence_line", on: handle).flatMap(Double.init)
+        sentenceLines = Self.metaValue("sentence_lines", on: handle).flatMap(SentenceLines.init(json:))
         do {
             readingsStatement = try Self.prepare(
                 "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
@@ -83,7 +83,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     }
 
     /// Words per query: under SQLite's variable limit.
-    static let levelChunk = 500
+    static let batchSize = 500
 
     public func levels(for words: [String]) -> [String: Int] {
         perWord(words, column: "MIN(hsk_level)", condition: "hsk_level IS NOT NULL")
@@ -93,11 +93,11 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         perWord(words, column: "MAX(frequency)", condition: "frequency > 0")
     }
 
-    /// One batched query per `levelChunk` words: `column` (an aggregate) of each word's rows that meet `condition`.
+    /// One batched query per `batchSize` words: `column` (an aggregate) of each word's rows that meet `condition`.
     private func perWord(_ words: [String], column: String, condition: String) -> [String: Int] {
         var result: [String: Int] = [:]
-        for start in stride(from: 0, to: words.count, by: Self.levelChunk) {
-            let chunk = words[start..<min(start + Self.levelChunk, words.count)]
+        for start in stride(from: 0, to: words.count, by: Self.batchSize) {
+            let chunk = words[start..<min(start + Self.batchSize, words.count)]
             let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
             var statement: OpaquePointer?
             let sql = "SELECT simplified, \(column) FROM entries WHERE simplified IN (\(marks)) AND \(condition) GROUP BY simplified"

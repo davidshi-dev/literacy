@@ -86,7 +86,7 @@ extension CEDICTDictionaryTests {
     @Test func levelsOfABatchLargerThanOneChunkCoverEveryListedWord() {
         let listed = listedLevels()
         #expect(listed.count > 10_000)
-        #expect(listed.count > CEDICTDictionary.levelChunk * 2)
+        #expect(listed.count > CEDICTDictionary.batchSize * 2)
         let batch = Array(listed.keys) + ["不存在的词语", "龘龘龘"]
         #expect(dictionary.levels(for: batch) == listed)
         #expect(Set(listed.values) == [1, 2, 3, 4, 5, 6, 7])

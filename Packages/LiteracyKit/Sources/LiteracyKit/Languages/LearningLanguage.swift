@@ -73,12 +73,12 @@ public protocol LearningLanguage: Sendable {
     func levels(of words: [String]) -> [String: Int]
     /// What to show for a level (`nil` is beyond the list); nil when the language has no list.
     func levelLabel(_ level: Int?) -> String?
-    /// How common a sentence's words are (higher is more common): the median frequency of its words. nil when
-    /// it has no words or the language has no frequencies.
-    func sentenceScore(_ text: String) -> Double?
-    /// The score an ordinary sentence of the language reaches in 95% of cases (the build's 5th percentile of its
-    /// corpus); nil when none was recorded, and then no sentence is good.
-    var goodSentenceLine: Double? { get }
+    /// How common a sentence's words are (higher is more common) and how many it has. nil when it has no words
+    /// or the language has no frequencies.
+    func sentenceScore(_ text: String) -> SentenceScore?
+    /// The score an ordinary sentence with as many words reaches in 95% of cases (the build's 5th percentile of
+    /// its corpus, per word count); nil when none was recorded, and then no sentence is good.
+    var goodSentenceLines: SentenceLines? { get }
 }
 
 extension LearningLanguage {
@@ -87,13 +87,14 @@ extension LearningLanguage {
     public var typesByReading: Bool { false }
     public func levels(of words: [String]) -> [String: Int] { [:] }
     public func levelLabel(_ level: Int?) -> String? { nil }
-    public func sentenceScore(_ text: String) -> Double? { nil }
-    public var goodSentenceLine: Double? { nil }
+    public func sentenceScore(_ text: String) -> SentenceScore? { nil }
+    public var goodSentenceLines: SentenceLines? { nil }
 
-    /// Whether `text` is as common as an ordinary sentence: scored, and at or above the line. Never without a line.
+    /// Whether `text` is as common as an ordinary sentence of its length: scored, and at or above the line for its
+    /// word count. Never without lines.
     public func isGoodSentence(_ text: String) -> Bool {
-        guard let line = goodSentenceLine, let score = sentenceScore(text) else { return false }
-        return score >= line
+        guard let lines = goodSentenceLines, let score = sentenceScore(text) else { return false }
+        return score.value >= lines.line(forWords: score.words)
     }
     public func punctuation(for key: String) -> String? { nil }
 
@@ -109,16 +110,49 @@ extension LearningLanguage {
     }
 }
 
-/// The pass line for good example sentences (research R8): drawn from a corpus of ordinary sentences, not set by hand.
-public enum SentenceScore {
+/// How common a sentence's words are, and how many it has (research R8).
+public struct SentenceScore: Equatable, Sendable {
+    public let words: Int
+    /// The mean of log(frequency + 1) over its words; a word with no frequency counts 0.
+    public let value: Double
+    public init(words: Int, value: Double) { self.words = words; self.value = value }
+}
+
+/// The pass lines for good example sentences (research R8), drawn from a corpus of ordinary sentences, not set by hand.
+/// Sentences of different length score differently, so each word count has its own line: the 5th percentile of the
+/// corpus sentences with that many words.
+public struct SentenceLines: Equatable, Sendable {
     /// The share of ordinary sentences that pass.
     static let passing = 0.95
+    /// A word count has a line only when the corpus has this many sentences of it.
+    public static let bucketSize = 100
 
-    /// The score that `passing` of `scores` reach or exceed (the 5th percentile).
-    public static func line(of scores: [Double]) -> Double {
-        let sorted = scores.sorted()
-        return sorted[Int(Double(sorted.count) * (1 - passing))]
+    /// `lines[n - 1]` is the line for sentences of `n` words. The last one serves every longer sentence.
+    public let lines: [Double]
+
+    /// From the corpus's scores: one line per word count 1, 2, ... while the corpus has at least `bucketSize`
+    /// sentences of that count. nil when it has not even that for one word.
+    public init?(of scores: [SentenceScore]) {
+        let byWords = Dictionary(grouping: scores, by: \.words)
+        var lines: [Double] = []
+        while let bucket = byWords[lines.count + 1], bucket.count >= Self.bucketSize {
+            let sorted = bucket.map(\.value).sorted()
+            lines.append(sorted[Int(Double(sorted.count) * (1 - Self.passing))])
+        }
+        guard !lines.isEmpty else { return nil }
+        self.lines = lines
     }
+
+    /// From the stored form (a JSON array of numbers); nil when it is not one or is empty.
+    public init?(json: String) {
+        guard let lines = try? JSONDecoder().decode([Double].self, from: Data(json.utf8)), !lines.isEmpty else { return nil }
+        self.lines = lines
+    }
+
+    public var json: String { "[" + lines.map { "\($0)" }.joined(separator: ",") + "]" }
+
+    /// The line for a sentence of `words` words (at least one).
+    public func line(forWords words: Int) -> Double { lines[min(max(words, 1), lines.count) - 1] }
 }
 
 /// The languages the app can teach.

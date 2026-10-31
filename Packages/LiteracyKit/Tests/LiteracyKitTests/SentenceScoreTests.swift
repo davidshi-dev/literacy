@@ -2,12 +2,13 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// 011 Story 2: a sentence is a good example when its words are as common as an ordinary sentence's.
+/// 011 Story 2: a sentence is a good example when its words are on average as common as those of ordinary sentences
+/// with as many words.
 struct SentenceScoreTests {
-    /// Words with set frequencies and an optional pass line; every word it knows is a dictionary word.
+    /// Words with set frequencies and optional pass lines; every word it knows is a dictionary word.
     private struct Frequencies: DictionaryLookup {
         let counts: [String: Int]
-        var sentenceLine: Double?
+        var sentenceLines: SentenceLines?
         func readings(for simplified: String) -> [Reading] {
             counts[simplified] == nil ? [] : [Reading(pinyin: "x", pinyinPlain: "x", definitions: ["d"])]
         }
@@ -16,77 +17,116 @@ struct SentenceScoreTests {
         func frequencies(for words: [String]) -> [String: Int] { counts.filter { words.contains($0.key) } }
     }
 
-    private func language(line: Double?) -> SimplifiedChinese {
+    private func language(lines: SentenceLines?) -> SimplifiedChinese {
         SimplifiedChinese(dictionary: Frequencies(counts: ["天气": 9000, "很": 7000, "好": 5000, "协议": 200, "序列化": 3],
-                                                  sentenceLine: line))
+                                                  sentenceLines: lines))
     }
 
-    @Test func aSentenceScoresTheMedianFrequencyOfItsWords() {
-        let language = language(line: nil)
-        #expect(language.sentenceScore("天气") == 9000)
-        // Three words: the middle one.
-        #expect(language.sentenceScore("天气很好") == 7000)
-        // Two words: the mean of both.
-        #expect(language.sentenceScore("协议序列化") == 101.5)
+    private func scores(words: Int, count: Int, values: (Int) -> Double) -> [SentenceScore] {
+        (0..<count).map { SentenceScore(words: words, value: values($0)) }
     }
 
-    @Test func aWordTheDictionaryLacksCountsAsFrequencyZero() {
-        // 天气 (9000), 很 (7000), then the single characters 不 and 存 that the dictionary has no entry for.
-        #expect(language(line: nil).sentenceScore("天气很不存") == 3500)
+    @Test func aSentenceScoresTheMeanLogFrequencyOfItsWordsAndCountsThem() throws {
+        let language = language(lines: nil)
+        #expect(language.sentenceScore("天气") == SentenceScore(words: 1, value: log(9001)))
+        let three = try #require(language.sentenceScore("天气很好"))
+        #expect(three.words == 3)
+        #expect(abs(three.value - (log(9001) + log(7001) + log(5001)) / 3) < 1e-9)
+    }
+
+    @Test func aWordTheDictionaryLacksCountsAsFrequencyZero() throws {
+        // 天气 (9000), then the single characters 不 and 存 that the dictionary has no entry for: log(1) = 0 each.
+        let score = try #require(language(lines: nil).sentenceScore("天气不存"))
+        #expect(score.words == 3)
+        #expect(abs(score.value - log(9001) / 3) < 1e-9)
     }
 
     @Test func aSentenceWithNoWordsHasNoScore() {
-        #expect(language(line: nil).sentenceScore("123, abc!") == nil)
+        #expect(language(lines: nil).sentenceScore("123, abc!") == nil)
     }
 
-    @Test func commonWordsScoreAboveTechnicalOnesInTheBundledDictionary() throws {
-        let language = try SimplifiedChinese.bundled()
-        let ordinary = try #require(language.sentenceScore("今天天气很好，我想去公园玩。"))
-        let technical = try #require(language.sentenceScore("该协议规定了异步序列化的拓扑约束。"))
-        #expect(ordinary > technical)
+    // The line per length: 5th percentile of each word count's corpus scores, a bucket only with enough sentences.
+    @Test func eachWordCountGetsTheLineThatPassesNinetyFivePercentOfItsOwnScores() throws {
+        let corpus = scores(words: 1, count: 200) { Double($0 + 1) } + scores(words: 2, count: 200) { Double(($0 + 1) * 10) }
+        let lines = try #require(SentenceLines(of: corpus))
+        #expect(lines.lines.count == 2)
+        for (words, own) in [(1, corpus.filter { $0.words == 1 }), (2, corpus.filter { $0.words == 2 })] {
+            let line = lines.line(forWords: words)
+            #expect(own.filter { $0.value >= line }.count == 190)   // 95% of this length passes
+        }
+        #expect(lines.line(forWords: 2) > lines.line(forWords: 1))
     }
 
-    @Test func aSentenceIsGoodAtOrAboveTheLineFromTheDictionary() {
-        let language = language(line: 7000)
-        #expect(language.goodSentenceLine == 7000)
-        #expect(language.isGoodSentence("天气很好"))      // 7000: at the line
-        #expect(language.isGoodSentence("天气"))          // 9000
-        #expect(!language.isGoodSentence("协议序列化"))   // 101.5
-        #expect(!language.isGoodSentence("123"))         // no words, no score
+    @Test func tiesPass() throws {
+        let lines = try #require(SentenceLines(of: scores(words: 1, count: 100) { _ in 3 }))
+        #expect(lines.line(forWords: 1) == 3)
     }
 
-    @Test func aDictionaryWithNoLineMakesNothingGood() {
-        let language = language(line: nil)
-        #expect(language.goodSentenceLine == nil)
+    @Test func theTableStopsAtTheFirstWordCountWithTooFewSentencesAndLongerSentencesUseTheLastLine() throws {
+        // 1 to 3 words have a full bucket; 4 words only 99 sentences; 5 words again 200 (beyond the gap, unused).
+        let corpus = (1...3).flatMap { words in scores(words: words, count: SentenceLines.bucketSize) { Double($0) + Double(words) * 1000 } }
+            + scores(words: 4, count: SentenceLines.bucketSize - 1) { _ in 9 } + scores(words: 5, count: 200) { _ in 9 }
+        let lines = try #require(SentenceLines(of: corpus))
+        #expect(lines.lines.count == 3)
+        #expect(lines.line(forWords: 3) == lines.lines[2])
+        #expect(lines.line(forWords: 4) == lines.lines[2])
+        #expect(lines.line(forWords: 40) == lines.lines[2])
+    }
+
+    @Test func noCorpusOrNoFullBucketMakesNoLinesAndDoesNotCrash() {
+        #expect(SentenceLines(of: []) == nil)
+        #expect(SentenceLines(of: scores(words: 1, count: SentenceLines.bucketSize - 1) { _ in 1 }) == nil)
+        #expect(SentenceLines(of: scores(words: 2, count: 500) { _ in 1 }) == nil)   // no one-word bucket
+    }
+
+    @Test func theLinesSurviveTheirStoredForm() throws {
+        let lines = try #require(SentenceLines(of: scores(words: 1, count: 100) { Double($0) / 7 }))
+        #expect(SentenceLines(json: lines.json) == lines)
+        #expect(SentenceLines(json: "[]") == nil)
+        #expect(SentenceLines(json: "not json") == nil)
+    }
+
+    @Test func aSentenceIsGoodAtOrAboveTheLineForItsWordCount() throws {
+        // One word must score 8, two words 5, three or more 9.
+        let lines = try #require(SentenceLines(json: "[8, 5, 9]"))
+        let language = language(lines: lines)
+        #expect(language.isGoodSentence("天气"))           // 1 word: log(9001) = 9.1
+        #expect(!language.isGoodSentence("协议"))          // 1 word: log(201) = 5.3
+        #expect(language.isGoodSentence("协议天气"))       // 2 words: (5.3 + 9.1) / 2 = 7.2
+        #expect(!language.isGoodSentence("天气很好"))      // 3 words: 8.8 < 9
+        #expect(!language.isGoodSentence("123"))          // no words, no score
+    }
+
+    @Test func aDictionaryWithNoLinesMakesNothingGood() {
+        let language = language(lines: nil)
+        #expect(language.goodSentenceLines == nil)
         #expect(!language.isGoodSentence("天气"))
     }
 
-    @Test func theLinePassesTheGivenShareOfTheScoresAndTheRestFail() {
-        let scores = (1...200).map(Double.init)
-        let line = SentenceScore.line(of: scores)
-        #expect(scores.filter { $0 >= line }.count == 190)   // 95%
-        #expect(SentenceScore.line(of: [3, 3, 3, 3]) == 3)    // ties pass
+    // The shipped lines, from the build over the corpus (tools/build_dict.py), against what they are for.
+    private func lines(of fixture: String, in folder: String) throws -> [String] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "\(folder)/\(fixture)")
+        return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
-    // The shipped line, from the build over the corpus (tools/build_dict.py), on sentences the build never saw:
-    // the keyboard's held-out typing sentences (tools/rime_corpus.py leaves them out of the corpus).
-    @Test func theShippedLinePassesOrdinarySentencesItNeverSawAndFailsTechnicalOnes() throws {
+    /// Ordinary sentences the build never saw: the keyboard's typing sentences, which tools/rime_corpus.py leaves out
+    /// of the corpus. The line is built to pass 95% of ordinary sentences.
+    @Test func theShippedLinesPassOrdinarySentencesTheBuildNeverSaw() throws {
         let language = try SimplifiedChinese.bundled()
-        #expect(language.goodSentenceLine != nil, "cedict.sqlite has no meta.sentence_line: run tools/build_dict.py")
-        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "RimeEngineTests/Fixtures/sentences.tsv")
-        let held = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
-            .map { String($0.split(separator: "\t")[1]) }
+        #expect(language.goodSentenceLines != nil, "cedict.sqlite has no meta.sentence_lines: run tools/build_dict.py")
+        let held = try lines(of: "sentences.tsv", in: "RimeEngineTests/Fixtures").map { String($0.split(separator: "\t")[1]) }
         let passed = held.filter(language.isGoodSentence).count
-        #expect(Double(passed) / Double(held.count) >= 0.85, "passed \(passed) of \(held.count)")
+        #expect(Double(passed) / Double(held.count) >= 0.95, "passed \(passed) of \(held.count)")
+    }
 
-        let technical = ["该协议规定了异步序列化的拓扑约束。", "线粒体通过氧化磷酸化合成三磷酸腺苷。",
-                         "编译器在中间表示上执行常量折叠和死代码消除。", "该算法的渐近时间复杂度为对数线性。",
-                         "离心泵的汽蚀余量取决于叶轮入口的压力。"]
-        // The median is dominated by function words (的, 了, 在), so a technical sentence with enough of them still
-        // passes (research R8 measured 16 of 23 flagged); the line only has to refuse the clearly rare ones.
-        let refused = technical.filter { !language.isGoodSentence($0) }
-        #expect(refused.count >= 2, "refused \(refused.count) of \(technical.count)")
-        #expect(refused.contains("线粒体通过氧化磷酸化合成三磷酸腺苷。"))
+    /// The line must also refuse: research R8's technical sample (labels, ingredient lists, contract and
+    /// instruction text), 23 lines. Measured 14 refused; the target is at least half.
+    @Test func theShippedLinesRefuseAtLeastHalfOfResearchsTechnicalSample() throws {
+        let language = try SimplifiedChinese.bundled()
+        let technical = try lines(of: "technical-sentences.txt", in: "LiteracyKitTests/Fixtures")
+        #expect(technical.count == 23)
+        let passed = technical.filter(language.isGoodSentence)
+        #expect(passed.count <= technical.count / 2, "still passed: \(passed)")
     }
 }
