@@ -57,6 +57,7 @@ public final class AlarmChallenge {
 
     private var progress = ChallengeProgress()
     private var sessionStep = 0
+    @ObservationIgnored private var starting: Task<Void, Never>?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
@@ -82,11 +83,17 @@ public final class AlarmChallenge {
                              fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
     }
 
+    /// Starts the first session once: a ring, a launch and the scene becoming active can all ask for it, and a
+    /// second ask waits for the first instead of choosing the cards again (which would swap the first card).
     public func start() async {
-        let began = ContinuousClock.now
-        await session.start()
-        let took = ContinuousClock.now - began
-        firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+        let starting = starting ?? Task { @MainActor in
+            let began = ContinuousClock.now
+            await session.start()
+            let took = ContinuousClock.now - began
+            firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+        }
+        self.starting = starting
+        await starting.value
     }
 
     /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them
