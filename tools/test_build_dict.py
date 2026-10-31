@@ -4,6 +4,7 @@ import io
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import build_dict
@@ -60,6 +61,16 @@ class LevelTests(unittest.TestCase):
         meta = lambda db: dict(db.execute("SELECT key, value FROM meta"))["level_source"]
         self.assertEqual(meta(self.db), "hsk30 (ivankra/hsk30)")
         self.assertEqual(meta(built({})[0]), "none")
+
+
+class SourceTests(unittest.TestCase):
+    def test_no_source_given_does_not_fall_back_to_a_cached_file(self):
+        out = Path(tempfile.mkdtemp()) / "d.sqlite"
+        with unittest.mock.patch("sys.argv", ["build_dict.py", "--output", str(out)]):
+            with self.assertRaises(SystemExit) as raised:
+                build_dict.main()
+        self.assertIn("no source", str(raised.exception))
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

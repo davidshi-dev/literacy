@@ -2,7 +2,7 @@
 """Build LiteracyKit's bundled dictionary from CC-CEDICT.
 
     python3 tools/build_dict.py --download          # fetch latest CC-CEDICT and word frequencies, build
-    python3 tools/build_dict.py --input cedict.txt  # build from a local file
+    python3 tools/build_dict.py --input cedict.txt  # build from a local file (one of the two is required)
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
@@ -227,9 +227,12 @@ def main():
     args = ap.parse_args()
     if args.query:
         return query(args.query)
-    src = download() if args.download else (args.input or CACHE)
+    # No implicit cache: a leftover download from an older release once replaced the shipped dictionary silently.
+    if not (args.download or args.input):
+        sys.exit("no source: pass --download (latest CC-CEDICT) or --input FILE")
+    src = download() if args.download else args.input
     if not src.exists():
-        sys.exit(f"no input: {src} (use --download)")
+        sys.exit(f"no input: {src}")
     if args.download or not FREQ_CACHE.exists():
         download_frequencies()
     if args.download or not LEVEL_CACHE.exists():
