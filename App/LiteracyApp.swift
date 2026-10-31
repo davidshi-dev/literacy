@@ -149,7 +149,9 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background: router.sceneWentToBackground()
-                case .active: router.sceneBecameActive()
+                case .active:
+                    router.sceneBecameActive()
+                    Task { await alarms.show() }
                 default: break
                 }
             }

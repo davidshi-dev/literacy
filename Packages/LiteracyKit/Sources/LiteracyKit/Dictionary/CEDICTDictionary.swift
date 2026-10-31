@@ -72,6 +72,28 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         return sqlite3_step(containsStatement) == SQLITE_ROW
     }
 
+    /// Words per query: under SQLite's variable limit.
+    static let levelChunk = 500
+
+    public func levels(for words: [String]) -> [String: Int] {
+        var result: [String: Int] = [:]
+        for start in stride(from: 0, to: words.count, by: Self.levelChunk) {
+            let chunk = words[start..<min(start + Self.levelChunk, words.count)]
+            let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
+            var statement: OpaquePointer?
+            let sql = "SELECT simplified, MIN(hsk_level) FROM entries WHERE simplified IN (\(marks)) AND hsk_level IS NOT NULL GROUP BY simplified"
+            guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { continue }
+            defer { sqlite3_finalize(statement) }
+            for (index, word) in chunk.enumerated() {
+                sqlite3_bind_text(statement, Int32(index + 1), word, -1, SQLITE_TRANSIENT)
+            }
+            while sqlite3_step(statement) == SQLITE_ROW {
+                result[String(cString: sqlite3_column_text(statement, 0))] = Int(sqlite3_column_int(statement, 1))
+            }
+        }
+        return result
+    }
+
     public func words(meaning: String, limit: Int) -> [WordToken] {
         guard limit > 0, let query = Self.normalized(meaning) else { return [] }
         var forms = [query]

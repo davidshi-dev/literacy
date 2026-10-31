@@ -27,6 +27,17 @@ literacy ships no third-party code. Bundled data:
 - **Licence**: MIT (Copyright (c) 2013 Sun Junyi).
 - **Obligations**: keep this notice and the licence text with the app's licences.
 
+## HSK 3.0 word levels
+
+- **What**: the level of each word in `hsk30-expanded.csv`, joined to dictionary entries by
+  `tools/build_dict.py` as `entries.hsk_level` (1-6, 7 for the 7-9 band) to order new words and label them
+  (024-word-levels). The list itself is not shipped; only the level per word is.
+- **Source**: https://github.com/ivankra/hsk30 (`hsk30-expanded.csv`)
+- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky).
+- **Origin**: the list reproduces the Ministry of Education's HSK 3.0 standard (2021), which states no licence.
+  Accepted risk: the owner accepted this residual risk on 2026-10-31.
+- **Obligations**: keep this notice and the licence text with the app's licences.
+
 ## librime (pinyin input engine)
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt

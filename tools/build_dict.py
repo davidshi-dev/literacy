@@ -2,13 +2,15 @@
 """Build LiteracyKit's bundled dictionary from CC-CEDICT.
 
     python3 tools/build_dict.py --download          # fetch latest CC-CEDICT and word frequencies, build
-    python3 tools/build_dict.py --input cedict.txt  # build from a local file
+    python3 tools/build_dict.py --input cedict.txt  # build from a local file (one of the two is required)
     python3 tools/build_dict.py --query 天气         # look up in the built database
 
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
-CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT). See docs/LICENSES.md.
+CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT);
+HSK 3.0 levels come from ivankra/hsk30 (MIT). See docs/LICENSES.md.
 """
 import argparse
+import csv
 import datetime
 import gzip
 import json
@@ -24,6 +26,8 @@ OUT = ROOT / "Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/cedict.s
 CACHE = ROOT / "tools/.cache/cedict_1_0_ts_utf-8_mdbg.txt"
 FREQ_CACHE = ROOT / "tools/.cache/jieba_dict.txt"
 FREQ_URL = "https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt"
+LEVEL_CACHE = ROOT / "tools/.cache/hsk30-expanded.csv"
+LEVEL_URL = "https://raw.githubusercontent.com/ivankra/hsk30/master/hsk30-expanded.csv"
 CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
 
 LINE = re.compile(r"^(\S+) (\S+) \[([^\]]*)\] /(.*)/\s*$")
@@ -122,7 +126,19 @@ def load_frequencies(path: Path):
     return freq
 
 
-def build(lines, out: Path, frequencies=None):
+def load_levels(path: Path):
+    """hsk30-expanded.csv: Simplified and Level ('1'-'6', or '7-9', stored as 7). A word listed at
+    two levels keeps the lower."""
+    levels = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            level = int(row["Level"].split("-")[0])
+            word = row["Simplified"]
+            levels[word] = min(level, levels.get(word, level))
+    return levels
+
+
+def build(lines, out: Path, frequencies=None, levels=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
@@ -136,7 +152,8 @@ def build(lines, out: Path, frequencies=None):
             pinyin_plain TEXT NOT NULL,
             definitions TEXT NOT NULL,
             frequency INTEGER NOT NULL DEFAULT 0,
-            sense_count INTEGER NOT NULL DEFAULT 0
+            sense_count INTEGER NOT NULL DEFAULT 0,
+            hsk_level INTEGER
         );
         -- One row per sense; exact, prefix and whole-word (stemmed: "eating" finds "eat") search all use it.
         CREATE VIRTUAL TABLE sense_fts USING fts5(
@@ -148,21 +165,25 @@ def build(lines, out: Path, frequencies=None):
         release = release or rel
         rows.append(row)
     frequencies = frequencies or {}
+    levels = levels or {}
     for row in rows:
         entry_senses = senses(json.loads(row[4]))
         cursor = db.execute(
-            "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions, frequency, sense_count)"
-            " VALUES (?,?,?,?,?,?,?)",
-            row + (frequencies.get(row[0], 0), len(entry_senses)),
+            "INSERT INTO entries(simplified, traditional, pinyin, pinyin_plain, definitions, frequency, sense_count, hsk_level)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            row + (frequencies.get(row[0], 0), len(entry_senses), levels.get(row[0])),
         )
         db.executemany("INSERT INTO sense_fts(sense, entry_id) VALUES (?,?)",
                        [(sense, cursor.lastrowid) for sense in entry_senses])
+    unmatched = set(levels) - {row[0] for row in rows}
+    print(f"{len(unmatched)} of {len(levels)} level-list words are not in the dictionary")
     db.execute("CREATE INDEX entries_simplified ON entries(simplified)")
     db.executemany("INSERT INTO meta VALUES (?,?)", [
         ("cedict_release", release or "unknown"),
         ("build_date", datetime.date.today().isoformat()),
         ("entry_count", str(len(rows))),
         ("frequency_source", "jieba dict.txt" if frequencies else "none"),
+        ("level_source", "hsk30 (ivankra/hsk30)" if levels else "none"),
     ])
     db.commit()
     db.execute("VACUUM")
@@ -184,6 +205,13 @@ def download_frequencies() -> Path:
     return FREQ_CACHE
 
 
+def download_levels() -> Path:
+    LEVEL_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(LEVEL_URL, timeout=60) as r:
+        LEVEL_CACHE.write_bytes(r.read())
+    return LEVEL_CACHE
+
+
 def query(word: str):
     db = sqlite3.connect(OUT)
     for py, defs in db.execute("SELECT pinyin, definitions FROM entries WHERE simplified = ?", (word,)):
@@ -199,13 +227,18 @@ def main():
     args = ap.parse_args()
     if args.query:
         return query(args.query)
-    src = download() if args.download else (args.input or CACHE)
+    # No implicit cache: a leftover download from an older release once replaced the shipped dictionary silently.
+    if not (args.download or args.input):
+        sys.exit("no source: pass --download (latest CC-CEDICT) or --input FILE")
+    src = download() if args.download else args.input
     if not src.exists():
-        sys.exit(f"no input: {src} (use --download)")
+        sys.exit(f"no input: {src}")
     if args.download or not FREQ_CACHE.exists():
         download_frequencies()
+    if args.download or not LEVEL_CACHE.exists():
+        download_levels()
     with open(src, encoding="utf-8") as f:
-        n, release = build(f, args.output, load_frequencies(FREQ_CACHE))
+        n, release = build(f, args.output, load_frequencies(FREQ_CACHE), load_levels(LEVEL_CACHE))
     size = args.output.stat().st_size / 1024 / 1024
     print(f"wrote {args.output} — {n} entries, release {release}, {size:.1f} MiB")
 
