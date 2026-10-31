@@ -130,7 +130,9 @@ public final class AlarmCoordinator {
         awaitingFirstCard = true
         guard challenge == nil else { return }
         let challenge = makeChallenge()
-        if let needed = settings.cardsNeeded { challenge.resume(needed: needed) }
+        if let needed = settings.cardsNeeded {
+            challenge.resume(needed: needed, snoozes: rings.values.map(\.snoozes).max() ?? 0)
+        }
         settings.cardsNeeded = challenge.needed
         challenge.onAnswer = { [weak self] correct in await self?.answered(correct: correct) }
         self.challenge = challenge

@@ -70,7 +70,7 @@ are phone checks (research R2 "To verify first").
 - The challenge screen says how many cards snoozing and stopping added.
 - Closing the cards after a snooze keeps the snooze; an answer ends it.
 
-**Open**: the Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen does not yet say how many cards the stop added (the saved count holds only the total). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
+**Open**: the Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen still says how many cards snoozing and stopping added (the kit takes the count from the open history record; kit tests). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 

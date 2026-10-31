@@ -89,8 +89,12 @@ public final class AlarmChallenge {
         firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
     }
 
-    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included.
-    public func resume(needed: Int) { progress.resume(needed: needed) }
+    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them
+    /// were added by snoozing or stopping.
+    public func resume(needed: Int, snoozes: Int) {
+        progress.resume(needed: needed)
+        self.snoozes = snoozes
+    }
 
     // MARK: Answering (each records through the session)
 

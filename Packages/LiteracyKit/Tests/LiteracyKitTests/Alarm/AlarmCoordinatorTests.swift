@@ -182,6 +182,7 @@ struct AlarmCoordinatorTests {
         coordinator.resume()   // and it opens on the cards
         let challenge = try #require(coordinator.challenge)
         #expect(challenge.needed == 6, "the Stop added a card")
+        #expect(challenge.snoozes == 1, "and the screen can say so")
         await challenge.start()
         clock.now += 15
         await coordinator.cardShown()
@@ -190,6 +191,20 @@ struct AlarmCoordinatorTests {
         clock.now += 5
         await answerRight(challenge)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
+    }
+
+    @Test func aChallengeResumedAfterTheAppWasKilledStillCountsTheCardsSnoozingAndStoppingAdded() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let first = coordinator()
+        let challenge = try await startRing(first, [alarm.id])
+        await first.snooze()
+        await first.stopped(alarmID: alarm.id)
+        #expect(challenge.snoozes == 2)
+        let second = coordinator()   // killed, then opened by Stop or the alert
+        second.resume()
+        #expect(second.challenge?.needed == 7)
+        #expect(second.challenge?.snoozes == 2, "the open history record holds the snoozes")
     }
 
     @Test func openingAPendingChallengeResumesItWithoutScheduling() async throws {
