@@ -17,7 +17,8 @@ Expected files: `tools/build_dict.py`, its tools test, `cedict.sqlite`, `Kit/Lan
   frequency once, ranks run level ascending (a word with no level after the highest level), then frequency
   descending, then `entries.id`; a word with neither is absent; the build prints the row count and the file size
 - [x] [Story 1] `tools/build_dict.py` writes `word_order`; rebuild `cedict.sqlite` with the real inputs
-  (`--input`/`--download`; `tools/.cache` is not linked) and report the file's size growth
+  (`--input`/`--download`; `tools/.cache` is not linked) and report the file's size growth. The shipped file was
+  patched in place with `--word-order` (the CEDICT source release is no longer downloadable): 87,183 rows, +1.35 MiB
 - [x] [Story 1] `KitTests/CEDICTDictionaryTests.swift` first: `learnableWords(after:limit:)` returns the next words
   in rank order after a given rank, with their ranks, and none past the end; the file opens read-only; a read of
   200 words from rank 0 of the real dictionary is bounded (< 20 ms)

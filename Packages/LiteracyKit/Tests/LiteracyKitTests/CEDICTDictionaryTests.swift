@@ -34,7 +34,7 @@ struct CEDICTDictionaryTests {
         #expect(Set(ordered.map(\.word)).count == ordered.count)
     }
 
-    @Test func aReadOfTwoHundredWordsFromTheStartIsBounded() {
+    @Test func latencyAReadOfTwoHundredWordsFromTheStartIsBounded() {
         let clock = ContinuousClock()
         var words: [(rank: Int, word: String)] = []
         let elapsed = clock.measure { words = dictionary.orderedWords(after: 0, limit: 200) }

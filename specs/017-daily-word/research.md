@@ -46,8 +46,8 @@ Sizes and the extension memory figure are the only numbers not from Apple (R2 no
   every word with a level or a frequency, one row each, ordered level ascending (a word with no level after level 7),
   frequency descending, then `entries.id`. A pick reads `rank` ascending in small batches and takes the first word
   that is not excluded and is learnable (the language's rule): no sort, no `GROUP BY`, and only the pages it reads.
-- **Cost**: the table adds a few MB at most (the build prints its size, as `sentences.sqlite` does); about
-  125,000 rows of short text. A list of 5,000 words means a pick skips up to about 10,000 rows (list plus shown
+- **Cost** (measured): 87,183 rows of short text, +1.35 MiB in `cedict.sqlite` (the build prints its size, as
+  `sentences.sqlite` does). A list of 5,000 words means a pick skips up to about 10,000 rows (list plus shown
   words): a read of a few ms, the basis of the 50 ms target. No cursor is kept: a word the user deletes from the list
   becomes eligible again unless it was shown, and a cursor would hide it.
 - **Excluded words**: the To Learn words of the pair (one batched store query per batch of candidates, off the main
