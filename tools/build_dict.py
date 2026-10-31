@@ -266,7 +266,7 @@ def main():
     if args.query:
         return query(args.query)
     if args.sentence_line:
-        import rime_corpus  # the corpus is Tatoeba, downloaded on first use
+        import rime_corpus  # the corpus is Tatoeba, pinned by tools/corpus.lock
         return write_sentence_line(args.output, rime_corpus.sentences())
     # No implicit cache: a leftover download from an older release once replaced the shipped dictionary silently.
     if not (args.download or args.input):

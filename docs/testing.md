@@ -153,6 +153,12 @@ A check that has never failed proves little: break the behaviour once and see it
   `AppleKeyboardsExpanded` is set, which the base setup does.
 - **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
+- **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass
+  lines and sentence bank were built from; Tatoeba serves only its latest export, so a fresh download is never the same).
+  `tools/test.sh unit` checks `tools/.cache/corpora/cmn.tsv` against it (`python3 tools/rime_corpus.py`); on a mismatch or a
+  missing file the corpus tests in `tools/test_rime_corpus.py` print `SKIPPED:` with the reason, and they are not counted as
+  passed. Copy the file from a checkout that has it. Changing the corpus is deliberate: `python3 tools/rime_corpus.py --refresh`
+  downloads the latest export, rewrites the lock and reruns every build that reads it (grammar, `--sentence-line`, bank, fit).
 - A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
 - Unit tests that assert a wall-clock budget (they use `bestTime`) have a name starting `latency`. `tools/test.sh unit`
   skips them in the parallel run and runs them in a second pass with `--no-parallel` (`swift test --no-parallel

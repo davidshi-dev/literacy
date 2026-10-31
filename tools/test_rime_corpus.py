@@ -1,5 +1,6 @@
 """Tests for tools/rime_corpus.py: python3 -m unittest discover -s tools -p 'test_*.py'"""
 import functools
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -102,8 +103,96 @@ class JiebaWordTests(unittest.TestCase):
         self.assertTrue(added.isdisjoint(cedict))
 
 
-@unittest.skipUnless(rime_corpus.CORPUS.exists() and converter_available(),
-                     f"{rime_corpus.CORPUS.relative_to(rime_corpus.ROOT)} is missing and tools/test.sh could not download it, or OpenCC is missing (offline?)")
+class LockTests(unittest.TestCase):
+    """The pin on the corpus: stand-in files, no download, no rebuild."""
+    EXPORT = "1\t我看着他。\n2\t我喜欢猫。\n".encode()
+
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        self.corpus, self.lock = folder / "cmn.tsv", folder / "corpus.lock"
+        for name, value in [("CORPUS", self.corpus), ("LOCK", self.lock)]:
+            patch = mock.patch.object(rime_corpus, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def lock_for(self, data):
+        self.lock.write_text(json.dumps(rime_corpus.describe(data)))
+
+    def test_the_locked_export_is_accepted_by_fetch_and_mismatch(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(self.EXPORT)
+        rime_corpus.fetch()
+        self.assertIsNone(rime_corpus.mismatch())
+        self.assertEqual(rime_corpus.describe(self.EXPORT)["lines"], 2)
+
+    def test_another_export_is_refused_with_both_hashes_and_how_to_refresh(self):
+        self.corpus.write_bytes(self.EXPORT + "3\t他来了。\n".encode())  # a later export: one line more
+        self.lock_for(self.EXPORT)
+        with self.assertRaises(rime_corpus.CorpusUnavailable) as refused:
+            rime_corpus.fetch()
+        message = str(refused.exception)
+        self.assertIn(rime_corpus.describe(self.EXPORT)["sha256"][:12], message)
+        self.assertIn(rime_corpus.describe(self.corpus.read_bytes())["sha256"][:12], message)
+        self.assertIn("2 lines", message)
+        self.assertIn("3 lines", message)
+        self.assertIn("python3 tools/rime_corpus.py --refresh", message)
+        self.assertEqual(rime_corpus.mismatch(), message)
+
+    def test_a_missing_cache_or_lock_is_refused_not_downloaded(self):
+        self.lock_for(self.EXPORT)
+        with mock.patch.object(rime_corpus, "download", side_effect=AssertionError("fetch must not download")):
+            with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "is missing.*--refresh"):
+                rime_corpus.fetch()
+            self.corpus.write_bytes(self.EXPORT)
+            self.lock.unlink()
+            with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "corpus.lock is missing.*--refresh"):
+                rime_corpus.fetch()
+
+    def test_every_build_that_reads_the_corpus_is_refused_through_sentence_rows(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(b"another export")
+        with self.assertRaisesRegex(rime_corpus.CorpusUnavailable, "--refresh"):
+            rime_corpus.sentence_rows.__wrapped__("dictionary", lambda d, lines: self.fail("read the corpus"))
+
+    def test_refresh_downloads_writes_the_lock_then_rebuilds_in_order_and_the_corpus_is_accepted_after(self):
+        self.corpus.write_bytes(b"an older export")
+        self.lock_for(b"an older export")
+        steps = []
+
+        def rebuild(step, seconds):
+            self.assertEqual(rime_corpus.describe(self.EXPORT)["sha256"], json.loads(self.lock.read_text())["sha256"])
+            self.assertEqual(self.corpus.read_bytes(), self.EXPORT)
+            self.assertGreater(seconds, 0)
+            steps.append(step[0])
+
+        rime_corpus.refresh(get=lambda: self.EXPORT, rebuild=rebuild)
+        self.assertEqual(steps, [step[0] for step in rime_corpus.REBUILD])
+        for reader in ["build_rime_grammar", "build_rime_dict", "build_sentences", "build_dict"]:
+            self.assertTrue(any(reader in step for step in steps), reader)
+        self.assertEqual(json.loads(self.lock.read_text())["lines"], 2)
+        self.assertIsNone(rime_corpus.mismatch())
+
+    def test_a_failed_download_leaves_the_cache_and_the_lock_as_they_were(self):
+        self.corpus.write_bytes(self.EXPORT)
+        self.lock_for(self.EXPORT)
+        before = self.lock.read_text()
+
+        def offline():
+            raise rime_corpus.CorpusUnavailable("download failed")
+
+        with self.assertRaises(rime_corpus.CorpusUnavailable):
+            rime_corpus.refresh(get=offline, rebuild=lambda *a: self.fail("rebuilt"))
+        self.assertEqual(self.corpus.read_bytes(), self.EXPORT)
+        self.assertEqual(self.lock.read_text(), before)
+
+    def test_the_committed_lock_names_a_sha256_and_a_line_count(self):
+        locked = json.loads((rime_corpus.ROOT / "tools" / "corpus.lock").read_text())
+        self.assertRegex(locked["sha256"], r"^[0-9a-f]{64}$")
+        self.assertGreater(locked["lines"], 80000)
+
+
+@unittest.skipUnless(rime_corpus.mismatch() is None and converter_available(),
+                     rime_corpus.mismatch() or NO_CONVERTER)
 class FitTests(unittest.TestCase):
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()

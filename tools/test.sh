@@ -123,9 +123,10 @@ unit_main() {
   echo "== unit"
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
-  # The Tatoeba corpus is downloaded once into tools/.cache (rime_corpus.py, with its own time limit). Offline, the tests
-  # that need it are skipped with the reason below; they are never counted as passed.
-  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || echo "corpus or its OpenCC converter not available, their tests are skipped: $(cat build/corpus.log)"
+  # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; a refresh is deliberate,
+  # docs/testing.md). When it is missing or differs, the tests that need it are skipped with the reason below; they are never
+  # counted as passed.
+  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || echo "corpus (or its OpenCC converter) not usable, their tests are skipped: $(cat build/corpus.log)"
   (cd tools && bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   grep -E "skipped '" build/tools-tests.log | sed 's/^/SKIPPED: /' || true
   return $ok

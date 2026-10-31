@@ -55,7 +55,7 @@ def build(dictionary: Path, rows, output: Path, tool=bank_tool):
 
 
 def main():
-    import rime_corpus  # the corpus is Tatoeba, downloaded on first use
+    import rime_corpus  # the corpus is Tatoeba, pinned by tools/corpus.lock
     build(build_dict.OUT, rime_corpus.sentence_rows(), OUT)
 
 

@@ -259,7 +259,13 @@ Two numbers are this phone's (the 17 pt, and the default being more than 17 pt b
 add the space (R23), so the workaround is phone-only. Remove it when iOS stops adding the space.
 
 **R30 The keyboard files are rebuilt from the OpenCC-cleaned corpus.** `build_rime_grammar.py` and `build_rime_dict.py`
-rebuilt `zh-hans-literacy.gram` and the prediction tables from the 82,788 cleaned Tatoeba sentences (fitted weight scale
+rebuilt `zh-hans-literacy.gram` and the prediction tables from the cleaned Tatoeba sentences (86,165; fitted weight scale
 3000; the R27 build used 1000). Quality sets, R27 build -> this build: sentences top 3 92% -> 91%, words top 5 100% -> 100%,
 phrases first 73% -> 75%, phrases top 3 87% -> 86% (target 90%, still the known failure). The owner accepted the rebuild
 (2026-10-31).
+Measured again from the export main's bank and pass lines use (a 2026-10-31 download, 89,248 lines, 86,165 rows kept as
+sentences; the first rebuild had read a 2026-10-17 copy of 89,190 lines): the same numbers, 91% / 100% / 75% / 86%, the same
+fitted scale (3000) and the same misses. The corpus is now pinned: `tools/corpus.lock` holds the sha256 and line count of that
+export, `fetch()` (so every build that reads the corpus) refuses any other file and says how to refresh, and
+`python3 tools/rime_corpus.py --refresh` is the deliberate way to download a newer export, rewrite the lock and rebuild the
+grammar, the pass lines, the sentence bank and the fit. The corpus tests skip, with that message, when the cache differs.
