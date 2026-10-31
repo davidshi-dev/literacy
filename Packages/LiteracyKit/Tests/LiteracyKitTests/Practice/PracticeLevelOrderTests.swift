@@ -97,4 +97,19 @@ struct PracticeLevelOrderTests {
         #expect(took < .milliseconds(500), "first card took \(took)")
         #expect(await store.worker.mainThreadRuns == 0)
     }
+
+    @Test func theCardsWordLevelIsAvailableForItsDetailAndNilBeyondTheList() async throws {
+        try await seed(["一", "二"])
+        let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5),
+                                      store: store, language: language(["一": 3]), clock: clock, shuffle: { $0.sorted() })
+        #expect(await session.currentLevel() == nil, "no card yet")
+        await session.start()
+        #expect(session.card?.word.text == "一")
+        #expect(await session.currentLevel() == 3)
+        session.reveal()
+        await session.grade(knew: true)
+        await session.advance()
+        #expect(session.card?.word.text == "二")
+        #expect(await session.currentLevel() == nil, "beyond the list")
+    }
 }
