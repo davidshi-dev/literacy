@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (7 of 8 stories met), first iteration: the owner wants further improvements to the
+**Status**: Approved · Partly met (5 of 8 stories met), first iteration: the owner wants further improvements to the
 cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
@@ -9,8 +9,8 @@ per language pair), speak words (hearing a word).
 
 The user practises the words in their To Learn list as short flashcard sessions. The app picks
 which words are due using spaced repetition, asks each word as a card, and moves the word's
-familiarity from the answers, so the list turns into learning with no setup. Cards use the passages
-where the user actually met the word. Other routines (the alarm, the app gate, the watch) run the
+familiarity from the answers, so the list turns into learning with no setup. Cards use the sentences
+where the user actually met the word, when they are good examples. Other routines (the alarm, the app gate, the watch) run the
 same sessions, so some cards are checked by the app rather than self-graded.
 
 **Decisions** (owner):
@@ -32,14 +32,15 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: Practise my due words in a short session (P1) · Met
+### Story 1: Practise my due words in a short session (P1) · Partly met
 
 - Practice is one tap from the main screen and shows how many words are due.
 - A session asks up to the chosen number of cards: due words first, most overdue first, then new
   words.
 - At most the chosen number of new words enter practice per day; the day rolls over at local
   midnight, and a word is new until its first answer.
-- New words enter most-seen first, then by oldest first sighting.
+- New words enter easiest word level first (word levels), then most-seen first, then by oldest first
+  sighting.
 - Words at familiarity 5 (Fully familiar) are never asked.
 - When nothing is due and today's new-word limit is used up, the practice screen says nothing is due
   and when the next word is, and offers "Learn more new words": a session of new words beyond the
@@ -54,17 +55,27 @@ under **Open**.
     list of 5,000 words; choosing cards runs off the main actor.
   - No answer is lost when the app is closed mid-session (yes/no).
 
-### Story 2: Read the word where I met it and recall its meaning (P1) · Met
+**Open**: the word-level order is not built.
 
-- A read card shows a passage where the user met the word, with the word highlighted and no reading
-  aid or translation: the newest sighting with a translation, or the newest if none has one, with
-  its crop if it has one.
-- Revealing shows the word's reading, its definitions, the passage's translation and a control that
+### Story 2: Read the word where I met it and recall its meaning (P1) · Partly met
+
+- A read card shows one sentence holding the word, with the word highlighted and no reading aid or
+  translation. Each sighting is cut to the sentence holding the word, with its crop only when the
+  sentence is the whole sighting.
+- A sentence is a good example when its words are as common as those of ordinary sentences of the
+  learning language; the line is drawn from a bundled corpus of ordinary sentences, not tuned by hand.
+- Successive read cards of a word rotate through its good sentences, best first.
+- A word with no good sentence of its own uses a good sentence from the bundled corpus; with none
+  there either, the card shows the word alone.
+- Revealing shows the word's reading, its definitions, the sentence's translation and a control that
   speaks the word.
 - After revealing, the user grades the card "Forgot" or "Knew".
 - Tapping the revealed word opens its To Learn detail.
 - Targets:
   - Answering a read card takes 2 taps (reveal, grade).
+  - Choosing the sentence keeps the first card within Story 1's 0.5 s on a 5,000-word list (yes/no).
+
+**Open**: the sentence cut, the good-example rule, the rotation and the bundled corpus are not built.
 
 ### Story 3: Write the word's reading (P1) · Met
 
