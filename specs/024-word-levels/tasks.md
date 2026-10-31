@@ -31,13 +31,13 @@ Expected files: `tools/build_dict.py`, its tools test, `cedict.sqlite`, `Kit/Dic
 Expected files: `Kit/Vocabulary/StoreWorker+Practice.swift`, `VocabularyStore+Practice.swift`,
 `Kit/Practice/PracticeSession.swift` (where it asks for new words), `KitTests/Practice/` (a new test file).
 
-- [ ] [Story 2] Tests first, through the session: a simulated list of mixed levels never lets a word enter
+- [x] [Story 2] Tests first, through the session: a simulated list of mixed levels never lets a word enter
   practice while a lower-level new word waits; ties go to most seen, then oldest; beyond-the-list words come last;
   due words, the daily limit and best-known-first routines are unchanged; a language with no list orders as
   before (the edge cases)
-- [ ] [Story 2] Test: on a 5,000-word list the first card is chosen within 0.5 s and no job ran on the main thread
+- [x] [Story 2] Test: on a 5,000-word list the first card is chosen within 0.5 s and no job ran on the main thread
   (`VocabularyStore.offMain`)
-- [ ] [Story 2] `StoreWorker.newWords` takes the language's level lookup and sorts as in research R3; the
+- [x] [Story 2] `StoreWorker.newWords` takes the language's level lookup and sorts as in research R3; the
   session passes `language.levels(of:)`; delete the SwiftData sort it replaces (`sightingCount` order lives in the
   in-memory sort)
 

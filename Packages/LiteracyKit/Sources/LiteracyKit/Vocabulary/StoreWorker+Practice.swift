@@ -47,14 +47,31 @@ extension StoreWorker {
         return try context.fetch(descriptor).map(PracticeWord.init)
     }
 
-    func newWords(language: String, native: String, limit: Int) throws -> [PracticeWord] {
+    /// The language's new words, lowest level first (a word beyond the list after the highest level), then most
+    /// seen, then oldest. `levels` is the language's batch lookup; the sort needs it, so it runs here in memory,
+    /// over a light fetch (text, sighting count, created date); only the chosen entries are then loaded in full.
+    func newWords(language: String, native: String, limit: Int,
+                  levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+        var light = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.introducedAt == nil && $0.familiarityRaw != 5
-        }, sortBy: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt)])
-        descriptor.fetchLimit = limit
-        return try context.fetch(descriptor).map(PracticeWord.init)
+        })
+        light.propertiesToFetch = [\.text, \.sightingCount, \.createdAt]
+        let candidates = try context.fetch(light)
+        // Read each model's fields once: a sort that touches the models compares n log n times through them.
+        let texts = candidates.map(\.text)
+        let levelOf = levels(texts)
+        let keys = candidates.indices.map { i in
+            (rank: levelOf[texts[i]] ?? Int.max, seen: -candidates[i].sightingCount, created: candidates[i].createdAt, index: i)
+        }
+        let chosen = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
+            .prefix(limit).map { candidates[$0.index] }
+        var words: [PracticeWord] = []
+        for candidate in chosen {
+            if let full = entry(candidate.persistentModelID, in: context) { words.append(PracticeWord(full)) }
+        }
+        return words
     }
 
     /// Words in practice, the best known (highest familiarity below 5) first.
