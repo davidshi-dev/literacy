@@ -53,14 +53,15 @@ final class AlarmServices {
         #if DEBUG
         let launched = UITestProfile.ringAtLaunch(settings)
         #endif
-        await show()
+        // The cards load while the alarms are put back and the listener starts: neither waits for the first card.
+        Task { await show() }
         if !settings.alarms.isEmpty { await coordinator.scheduleAll() }
         #if DEBUG
         if let (id, how) = launched {
             switch how {
             case .answer: answer(id)
             case .stop: await stopped(id)
-            case .pending: break   // `show` above found it, as it finds a challenge left by a killed app
+            case .pending: break   // `show` finds it, as it finds a challenge left by a killed app
             }
         }
         #endif
@@ -76,9 +77,8 @@ final class AlarmServices {
     /// shows (`AlarmChallengeView`).
     func ring(_ ids: [UUID]) async {
         isAnswering = true
-        let had = coordinator.challenge != nil
         await coordinator.ring(ids)
-        if !had { await coordinator.challenge?.start() }
+        await coordinator.challenge?.start()
     }
 
     /// The app opened (launch, or the scene became active) or Stop ran: a challenge left unmet shows its cards, the
@@ -86,9 +86,8 @@ final class AlarmServices {
     func show() async {
         guard !settings.pendingAlarmIDs.isEmpty else { return }
         isAnswering = true
-        let had = coordinator.challenge != nil
         coordinator.resume()
-        if !had { await coordinator.challenge?.start() }
+        await coordinator.challenge?.start()
     }
 
     /// "Answer" was pressed on a ringing alarm: the challenge screen opens at once and fills in when the ring is
