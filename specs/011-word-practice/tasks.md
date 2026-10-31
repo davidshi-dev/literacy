@@ -259,7 +259,7 @@ the About screen in `App/`, `docs/testing.md`.
 - [x] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
   sentences at or above the line, each with its Tatoeba id and score, and nothing else
 - [x] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
-  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 4.37 MiB (82,788 sentences from 86,165 corpus rows), not the 1.5 MB R10 first expected (it
+  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 11.35 MiB with the word index (82,788 sentences from 86,165 corpus rows; 4.37 MiB before the index), not the 1.5 MB R10 first expected (it
   counted only the 49,000 simplified-only lines; the corpus has 86,165 usable rows once traditional ones are converted)
 - [x] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
   id kept per row); the About screen's Tatoeba line says the app shows sentences from Tatoeba, not only statistics;

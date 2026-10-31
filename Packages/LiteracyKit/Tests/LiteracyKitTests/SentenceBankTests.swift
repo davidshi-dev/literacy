@@ -77,7 +77,7 @@ struct SentenceBankTests {
     /// The shipped bank, worst case: a lookup is an index search, so the slowest word is the one with the most
     /// sentences. Checks the bank's 200 most indexed words and 什 (a character inside many longer words), each at
     /// the read card's limit, against a bound far under the first card's 0.5 s; the worst is in the failure message.
-    @Test func theSlowestLookupOnTheWholeBankIsFast() throws {
+    @Test func latencyTheSlowestLookupOnTheWholeBankIsFast() throws {
         var db: OpaquePointer?
         #expect(sqlite3_open_v2(BundledDictionary.sentencesURL!.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
         defer { sqlite3_close(db) }
