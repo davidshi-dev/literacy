@@ -123,7 +123,8 @@ struct SentenceScoreTests {
     }
 
     /// The bundled bank (tools/build_sentences.py) holds only sentences that pass the dictionary's line, each with
-    /// the score the kit gives it and a Tatoeba id; every eighth is checked.
+    /// the score the kit gives it and a Tatoeba id, each one sentence by the kit's own split, and each text once (a
+    /// rotation must not show one twice); every eighth id is checked for the first three.
     @Test func everySentenceInTheShippedBankPassesTheShippedLineWithItsStoredScore() throws {
         let language = try SimplifiedChinese.bundled()
         let url = try #require(BundledDictionary.sentencesURL, "sentences.sqlite is not bundled: run tools/build_sentences.py")
@@ -133,16 +134,24 @@ struct SentenceScoreTests {
         var statement: OpaquePointer?
         #expect(sqlite3_prepare_v2(db, "SELECT id, text, score FROM sentences WHERE id % 8 = 0", -1, &statement, nil) == SQLITE_OK)
         defer { sqlite3_finalize(statement) }
-        var rows = 0, wrong = 0
+        var rows = 0, wrong = 0, notOneSentence = 0
         while sqlite3_step(statement) == SQLITE_ROW {
             rows += 1
             let text = String(cString: sqlite3_column_text(statement, 1))
             if language.goodSentenceScore(text) != sqlite3_column_double(statement, 2) || sqlite3_column_int64(statement, 0) <= 0 {
                 wrong += 1
             }
+            if language.sentences(in: text) != [text] { notOneSentence += 1 }
         }
         #expect(rows >= 1_000, "the bank has \(rows) sentences")
         #expect(wrong == 0, "\(wrong) of \(rows) bank sentences fail the line or lack an id")
+        #expect(notOneSentence == 0, "\(notOneSentence) of \(rows) bank rows hold more than one sentence")
+
+        var counts: OpaquePointer?
+        #expect(sqlite3_prepare_v2(db, "SELECT count(*), count(DISTINCT text) FROM sentences", -1, &counts, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(counts) }
+        #expect(sqlite3_step(counts) == SQLITE_ROW)
+        #expect(sqlite3_column_int64(counts, 0) == sqlite3_column_int64(counts, 1), "the bank repeats a text")
     }
 
     /// The line must also refuse: research R8's technical sample (labels, ingredient lists, contract and

@@ -2,7 +2,7 @@
 """Builds the grammar model for the keyboard's pinyin typing.
 
 A character n-gram model (n = 2..4, plus a sentence-end marker) counted over Tatoeba's Mandarin
-sentences (CC BY 2.0 FR), made simplified with CC-CEDICT's own character pairs, in the format librime's octagram plugin reads.
+sentences (CC BY 2.0 FR), made simplified by OpenCC (rime_corpus.converter), in the format librime's octagram plugin reads.
 The corpus is read by rime_corpus.py, which also says where to get it.
 
     python3 tools/build_rime_grammar.py

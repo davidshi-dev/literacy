@@ -86,7 +86,8 @@ behind `LearningLanguage`:
   executable. `LearningLanguage.exampleSentences(containing:limit:)` (default none; Chinese reads the bank by
   `instr`, then keeps only sentences whose segmented words include the word). It is asked only when the word has
   no good sentence of its own, and its sentences rotate by the same count; with none there either the card shows
-  the word alone.
+  the word alone. The bank is built from converted lines (OpenCC, below), each row cut into sentences by the
+  kit's `sentences(in:)` and each sentence scored alone; a text appears once, and a cut row's sentences share its id.
 - **Translation**: an own sighting that is the whole sentence keeps its stored translation; a cut sentence and a
   bank sentence are translated on device by the existing `TextTranslating` the session is given, after the first
   card shows (the reveal waits for it only to fill in the translation line; a missing language pack leaves the
@@ -95,7 +96,13 @@ behind `LearningLanguage`:
 Constitution Check additions:
 
 - I On-device: the bank is bundled; translation is on-device; nothing is sent or downloaded. Pass.
-- II Apple frameworks: SQLite, NaturalLanguage; the executable uses the kit. No new dependency. Pass.
+- II Apple frameworks: SQLite, NaturalLanguage; the executable uses the kit. One build-time dependency, not shipped:
+  OpenCC (PyPI `opencc`, pinned 1.4.2 released 2026-08-22, past the two-week rule; Apache-2.0; entry in
+  `docs/LICENSES.md`). Reason: Tatoeba's traditional lines (about 40,000 of 89,000) must become standard simplified
+  by phrase; CC-CEDICT's per-character pairs left 什麽, 於 and 著 forms nobody writes. It is installed into the
+  gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py` (run by `tools/test.sh unit`), never linked from
+  another checkout. `rime_corpus.converter()` is the one place that converts; the grammar model, the pass line and the
+  bank all read through it. Pass.
 - III Shared core: cut, score, rotation and fallback are kit code behind `LearningLanguage`; the read card only
   renders the card it is given (a second routine reusing practice gets the same sentences). Pass.
 - IV Test-first: `SentenceScoreTests`, `ReadSentenceChoiceTests`, `SentenceBankTests`, a V4 to V5 migration test,

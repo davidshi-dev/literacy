@@ -180,8 +180,17 @@ character breakdown add to cards without running sessions.
   FR) in `docs/LICENSES.md` for the grammar model, with attribution in About.
 - **Coverage**: of HSK words found in Tatoeba: level 1 100%, falling to 89% at level 5, 84% at level 6, 63% at
   levels 7-9. Words absent there get the word alone.
-- **Size**: the whole `cmn` file is 4.1 MB; simplified sentences with the pass line are about 1.5 MB as one
-  table (id, text, score). A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
+- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.46 MiB as one table (id, text, score): 84,214 sentences from
+  87,527 corpus rows (89,190 lines, test sentences left out), because 40,000 of the lines are traditional and, once
+  converted, pass the line like the rest (this note first said 1.5 MB, counting only the 49,312 simplified-only lines).
+  A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
+- **Build**: traditional lines are converted by OpenCC `t2s` (phrase-aware; a per-character table had left 什麽, 於 and
+  non-standard forms in 2,272, 480 and 837 rows). Repeated texts are kept once, and a row of several sentences
+  (1,390, up to 500 characters) is cut with the kit's own `sentences(in:)` inside the `sentence-line` tool and each
+  sentence is scored alone, so the pieces of a row share its Tatoeba id (`id` is not unique) and the longest bank
+  sentence is 175 characters. The pass line is drawn from the same converted, cut sentences, so the bank is judged by
+  the line of its own kind of text. Known residue of `t2s`: 著 written for the particle 着 (about 800 rows), 牠 (49)
+  and 於 (2 in the bank). `tw2s` fixes 著 but turns the sentence-final particle 么 into 幺 in 47 rows, so it is not used.
 - **Lookup**: `instr(text, word)` over the table, best score first, then verified by segmenting the few rows
   returned (a substring such as 大 in 大家 is not the word). No per-word index.
 - **Attribution**: Tatoeba credit is a blanket line in About plus the licence entry; the table keeps each Tatoeba

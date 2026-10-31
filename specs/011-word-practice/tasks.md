@@ -259,11 +259,15 @@ the About screen in `App/`, `docs/testing.md`.
 - [x] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
   sentences at or above the line, each with its Tatoeba id and score, and nothing else
 - [x] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
-  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 4.3 MiB, not the 1.5 MB R10 expected (83,505 sentences; the corpus has about 88,000 once
-  traditional ones are made simplified, R10 counted only the 49,000 simplified-only lines)
+  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 4.46 MiB (84,214 sentences from 87,527 corpus rows), not the 1.5 MB R10 first expected (it
+  counted only the 49,000 simplified-only lines; the corpus has 87,527 usable rows once traditional ones are converted)
 - [x] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
   id kept per row); the About screen's Tatoeba line says the app shows sentences from Tatoeba, not only statistics;
   a test or simulator check that the About text is present
+- [x] [Story 2] Review round 2: traditional lines converted by OpenCC `t2s` (pinned 1.4.2, build-time, plan Phase 13,
+  `docs/LICENSES.md`) for the bank and the pass line alike; `sentence-line` cuts multi-sentence rows with the kit's
+  `sentences(in:)` in both modes; the bank keeps each text once (the id is no longer unique); `meta.sentence_lines`
+  and `sentences.sqlite` rebuilt
 
 ### Unit U5b: fallback sentences on the read card (Story 2)
 

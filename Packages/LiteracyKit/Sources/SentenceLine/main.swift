@@ -1,10 +1,12 @@
 import Foundation
 import LiteracyKit
 
-// sentence-line <cedict.sqlite> <sentences.txt>: scores each line of the file with the kit's scorer and the
-// dictionary's segmenter, and prints the pass lines (SentenceLines.json) of the scores.
-// sentence-line bank <cedict.sqlite> <sentences.tsv>: for each "id<TAB>text" line the kit judges good (at or above
-// the dictionary's line), prints "id<TAB>score". Both are run by tools/ (build_dict.py, build_sentences.py).
+// A line of the file may hold several sentences: each is cut with the kit's own `sentences(in:)` and judged alone.
+// sentence-line <cedict.sqlite> <sentences.txt>: scores each sentence with the kit's scorer and the dictionary's
+// segmenter, and prints the pass lines (SentenceLines.json) of the scores.
+// sentence-line bank <cedict.sqlite> <sentences.tsv>: for each sentence of each "id<TAB>text" line that the kit judges
+// good (at or above the dictionary's line), prints "id<TAB>score<TAB>sentence" (a cut line's sentences share its id).
+// Both are run by tools/ (build_dict.py, build_sentences.py).
 func fail(_ message: String, _ code: Int32) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(code)
@@ -23,10 +25,12 @@ do {
         for line in lines {
             let fields = line.split(separator: "\t", maxSplits: 1)
             guard fields.count == 2 else { fail("sentence-line: not \"id<TAB>text\": \(line)", 1) }
-            if let score = language.goodSentenceScore(String(fields[1])) { print("\(fields[0])\t\(score)") }
+            for sentence in language.sentences(in: String(fields[1])) {
+                if let score = language.goodSentenceScore(sentence) { print("\(fields[0])\t\(score)\t\(sentence)") }
+            }
         }
     } else {
-        let scores = lines.compactMap { language.sentenceScore(String($0)) }
+        let scores = lines.flatMap { language.sentences(in: String($0)) }.compactMap { language.sentenceScore($0) }
         guard let lines = SentenceLines(of: scores) else {
             fail("sentence-line: fewer than \(SentenceLines.bucketSize) one-word sentences in \(arguments[1])", 1)
         }

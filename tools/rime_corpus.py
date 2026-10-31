@@ -1,4 +1,4 @@
-"""The sentence corpus behind the keyboard's pinyin typing (Tatoeba Mandarin, CC BY 2.0 FR).
+"""The sentence corpus behind the keyboard's pinyin typing and the example sentences (Tatoeba Mandarin, CC BY 2.0 FR).
 
 Read by build_rime_grammar.py (n-gram counts), build_rime_dict.py (the weight fit) and build_dict.py (the
 example-sentence line). Everything the quality
@@ -12,17 +12,17 @@ offline case points it somewhere unreachable).
 """
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages" / "LiteracyKit"
-DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.sqlite"
 CORPUS = ROOT / "tools" / ".cache" / "corpora" / "cmn.tsv"
 URL = "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2"
 DOWNLOAD_SECONDS = 120
+OPENCC = "opencc==1.4.2"  # Apache-2.0; build-time only, never shipped
+OPENCC_FOLDER = ROOT / "tools" / ".cache" / "py"
 FIXTURES = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures"
 
 HAN_RUN = re.compile(r"[一-鿿]+")
@@ -56,14 +56,34 @@ def fetch():
         partial.unlink(missing_ok=True)
 
 
-def simplifier():
-    """Traditional → simplified, from CC-CEDICT's one-character entries. A character that is itself a
-    simplified form is left alone (CC-CEDICT also lists 么 as the traditional form of 幺, but 么 is what 什么 is written with)."""
-    db = sqlite3.connect(DICTIONARY)
-    rows = db.execute("SELECT simplified, traditional FROM entries WHERE length(simplified) = 1").fetchall()
-    db.close()
-    simplified = {s for s, _ in rows}
-    return {t: s for s, t in rows if t != s and t not in simplified}
+def converter():
+    """Traditional → simplified by OpenCC's `t2s` (phrase-aware: 什麽 → 什么, 於 → 于, 後 → 后, but 著名 stays), an
+    object with convert(text). A build-time tool only, pinned as OPENCC and installed into OPENCC_FOLDER by
+    `python3 tools/rime_corpus.py` (research R10, docs/LICENSES.md). Text that is already simplified comes back as it was."""
+    if str(OPENCC_FOLDER) not in sys.path:
+        sys.path.insert(0, str(OPENCC_FOLDER))
+    try:
+        import opencc
+    except ImportError:
+        raise CorpusUnavailable(f"OpenCC is not installed: run python3 {Path(__file__).relative_to(ROOT)}") from None
+    return opencc.OpenCC("t2s")
+
+
+def install_converter():
+    """Installs the pinned OpenCC into OPENCC_FOLDER (at most DOWNLOAD_SECONDS) when it is not importable."""
+    try:
+        converter()
+        return
+    except CorpusUnavailable:
+        pass
+    try:
+        done = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", str(OPENCC_FOLDER), OPENCC],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise CorpusUnavailable(f"installing {OPENCC} timed out") from None
+    if done.returncode != 0:
+        raise CorpusUnavailable(f"installing {OPENCC} failed: {done.stderr.decode().strip()}")
+    converter()
 
 
 def fixture(name):
@@ -81,12 +101,12 @@ FIT_EVERY = 10  # every 10th training sentence is the fit split (see fit_split)
 def sentence_rows():
     """(Tatoeba id, simplified text) of each corpus sentence, test sentences left out."""
     fetch()
-    to_simplified = simplifier()
+    to_simplified = converter().convert
     skip, phrases = held_out()
     out = []
     for line in CORPUS.read_text().splitlines():
         fields = line.split("\t")
-        text = "".join(to_simplified.get(c, c) for c in fields[-1])
+        text = to_simplified(fields[-1])
         runs = HAN_RUN.findall(text)
         if "".join(runs) in skip or any(run in skip or any(p in run for p in phrases) for run in runs):
             continue
@@ -115,7 +135,8 @@ def fit_split(sentences):
 if __name__ == "__main__":
     try:
         fetch()
+        install_converter()
     except CorpusUnavailable as reason:
         print(f"corpus unavailable: {reason}", file=sys.stderr)
         sys.exit(1)
-    print(f"corpus ready: {CORPUS}")
+    print(f"corpus ready: {CORPUS}; converter ready: {OPENCC}")

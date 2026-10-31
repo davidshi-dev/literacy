@@ -63,8 +63,9 @@ literacy ships no third-party code. Bundled data:
   and **shipped as text**: the sentences that pass that line are bundled as `sentences.sqlite`
   (`tools/build_sentences.py`, `LiteracyDictionary`), used as the example sentence of a word that has no good
   sentence of its own (011-word-practice, 017). Each row keeps its Tatoeba sentence id, so a per-sentence credit
-  link needs no rebuild. Traditional characters are made simplified with CC-CEDICT's character pairs. Sentences are
-  not modified otherwise; translations are not bundled.
+  link needs no rebuild. Traditional characters are made simplified by OpenCC (see Build tool below). A row of several
+  sentences is cut into sentences with the kit's own split, and a text is kept once; sentences are not modified
+  otherwise. Translations are not bundled.
 - **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
 - **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
@@ -72,6 +73,11 @@ literacy ships no third-party code. Bundled data:
   credit; the contributors are credited at tatoeba.org by sentence id). The keyboard's test sentences are left out.
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
   https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
+- **Build tool**: `tools/rime_corpus.py` uses OpenCC 1.4.2 (`pip install opencc==1.4.2`, released 2026-08-22;
+  Apache-2.0, https://github.com/BYVoid/OpenCC), its `t2s` configuration, to make the traditional lines simplified by
+  phrase (什麽 to 什么, 於 to 于). It is installed into the gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py`,
+  used only while building the grammar model, the pass line and the sentence bank, and is neither shipped nor linked
+  into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
 
 ## Server development tools (not shipped)
 
