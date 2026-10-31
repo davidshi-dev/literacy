@@ -282,6 +282,11 @@ class Bounded(unittest.TestCase):
         r = subprocess.run(["sh", "-c", script, str(ROOT / "tools/bounded.sh")], capture_output=True, text=True, timeout=60)
         self.assertEqual((r.stdout.strip(), r.stderr), ("", ""))
 
+    def test_cleanup_never_fails_a_caller_running_under_set_e(self):
+        script = 'set -eu; . "$0"; for i in $(seq 40); do bounded 37 true; done; echo ok'
+        r = subprocess.run(["sh", "-c", script, str(ROOT / "tools/bounded.sh")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (0, "ok", ""))
+
     def test_a_real_stop_does_not_wait_for_the_kill_grace(self):
         t = time.monotonic()
         self.bounded(1, "sleep", "20")

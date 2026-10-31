@@ -9,6 +9,6 @@ bounded() {
   rc=0; wait "$pid" || rc=$?
   # Freeze the watchdog so it forks nothing more, kill its sleep, then it: no process outlives bounded (a TERM trap can
   # miss a signal that arrives while the watchdog is still starting its sleep).
-  kill -STOP "$dog" 2>/dev/null; pkill -P "$dog" 2>/dev/null; kill -KILL "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
+  kill -STOP "$dog" 2>/dev/null; pkill -P "$dog" 2>/dev/null || true; kill -KILL "$dog" 2>/dev/null; wait "$dog" 2>/dev/null || true
   return $rc
 }
