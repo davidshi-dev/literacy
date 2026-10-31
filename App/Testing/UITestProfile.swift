@@ -45,7 +45,7 @@ import os
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
 /// - `-uitest-alarm on | refused | failing | ring | pending | stop`: alarms are set with `FakeAlarmScheduler` instead of
-///   AlarmKit, from a clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it
+///   AlarmKit; every `-uitest-` launch starts from a clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it
 ///   is asked to set (later ones succeed); `ring` also adds an alarm and presses Answer on it at launch, so its
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
@@ -144,9 +144,10 @@ enum UITestProfile {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
 
-    /// With `-uitest-alarm`, a flow starts from no alarms and no ring in progress.
+    /// Every UI-test launch (any `-uitest-` argument) starts from no alarms and no ring in progress, so a challenge
+    /// an earlier flow left unmet in the app group's defaults doesn't open over this one; `-uitest-alarm` then sets its own.
     static func resetAlarms(_ defaults: UserDefaults) {
-        guard alarmMode != nil else { return }
+        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
         for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
             defaults.removeObject(forKey: key)
         }
