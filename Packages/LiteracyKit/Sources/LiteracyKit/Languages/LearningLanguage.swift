@@ -64,9 +64,11 @@ public protocol LearningLanguage: Sendable {
     /// The language's most common learnable words, commonest first, at most `limit`, none of `excluding`.
     func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
     /// Up to `limit` learnable words of the language's learning order (lowest level first, then most common) after
-    /// rank `rank`, with their ranks; words it cannot teach are skipped and do not count. Empty past the end, or when
+    /// rank `rank`, with their ranks; words it cannot teach, and words `skipping` names (asked of each batch of
+    /// words before any reading is looked up), are skipped and do not count. Empty past the end, or when
     /// the language has no order.
-    func learnableWords(after rank: Int, limit: Int) -> [RankedWord]
+    func learnableWords(after rank: Int, limit: Int,
+                        skipping: ([String]) -> Set<String>) -> [RankedWord]
     /// Checks a typed reading (pinyin for Chinese) against a word's readings; nil when the language has no
     /// reading aid, so reading cards are not offered.
     func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck?
@@ -101,7 +103,8 @@ public protocol LearningLanguage: Sendable {
 
 extension LearningLanguage {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
-    public func learnableWords(after rank: Int, limit: Int) -> [RankedWord] { [] }
+    public func learnableWords(after rank: Int, limit: Int,
+                                      skipping: ([String]) -> Set<String>) -> [RankedWord] { [] }
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
     public func levels(of words: [String]) -> [String: Int] { [:] }

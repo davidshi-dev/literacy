@@ -132,24 +132,29 @@ struct LearnableWordsTests {
 
     @Test func skipsWhatIsNotLearnableAndStillFillsTheLimitWithRanks() {
         let language = SimplifiedChinese(dictionary: Ordered(order: ["ab", "你", "无", "好", "OK", "他", "她"]))
-        let words = language.learnableWords(after: 0, limit: 3)
+        let words = language.learnableWords(after: 0, limit: 3, skipping: { _ in [] })
         #expect(words.map(\.word.text) == ["你", "好", "他"])
         #expect(words.map(\.rank) == [2, 4, 6])
-        #expect(language.learnableWords(after: 6, limit: 3).map(\.word.text) == ["她"])
-        #expect(language.learnableWords(after: 7, limit: 3).isEmpty)
+        #expect(language.learnableWords(after: 6, limit: 3, skipping: { _ in [] }).map(\.word.text) == ["她"])
+        #expect(language.learnableWords(after: 7, limit: 3, skipping: { _ in [] }).isEmpty)
+    }
+
+    @Test func excludedWordsAreSkippedWithoutCountingAgainstTheLimit() {
+        let language = SimplifiedChinese(dictionary: Ordered(order: ["你", "好", "他", "她", "们"]))
+        #expect(language.learnableWords(after: 0, limit: 2, skipping: { Set($0).intersection(["你", "他"]) }).map(\.word.text) == ["好", "她"])
     }
 
     @Test func theRealOrderGivesLearnableWordsWithReadings() throws {
         let language = try SimplifiedChinese.bundled()
-        let words = language.learnableWords(after: 0, limit: 50)
+        let words = language.learnableWords(after: 0, limit: 50, skipping: { _ in [] })
         #expect(words.count == 50)
         #expect(words.allSatisfy { language.isLearnable($0.word) })
         #expect(words.map(\.rank) == words.map(\.rank).sorted())
     }
 
     @Test func aLanguageWithoutAListReturnsNone() {
-        #expect(StandInLanguage().learnableWords(after: 0, limit: 10).isEmpty)
-        #expect(SimplifiedChinese(dictionary: FakeDictionary(words: ["你"])).learnableWords(after: 0, limit: 10).isEmpty)
+        #expect(StandInLanguage().learnableWords(after: 0, limit: 10, skipping: { _ in [] }).isEmpty)
+        #expect(SimplifiedChinese(dictionary: FakeDictionary(words: ["你"])).learnableWords(after: 0, limit: 10, skipping: { _ in [] }).isEmpty)
     }
 }
 

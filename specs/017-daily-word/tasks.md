@@ -33,18 +33,20 @@ Expected files: `Kit/WordOfTheHour/WordSchedule.swift`, `WordOfTheHourSettings.s
 `Kit/Vocabulary/VocabularyStore.swift` (or `+Practice.swift`, a batched exists-read if `sightingCounts` does not
 fit), `KitTests/WordOfTheHour/WordScheduleTests.swift`, `WordPickerTests.swift`.
 
-- [ ] [Story 1] `WordScheduleTests` first: the file round-trips; a missing or corrupt file reads as empty and is
+- [x] [Story 1] `WordScheduleTests` first: the file round-trips; a missing or corrupt file reads as empty and is
   replaced on the next write; two writers (the test runs two tasks, as the app and the extension would) never lose
   an entry (`NSFileCoordinator`); dropping the future entries removes their words from `shown` and keeps the
   past ones; pruning keeps the current entry and the uncollected ones
-- [ ] [Story 1] `WordPickerTests` first, through `WordPicker.pick`: the first learnable word in rank order that is
+- [x] [Story 1] `WordPickerTests` first, through `WordPicker.pick`: the first learnable word in rank order that is
   neither in the list nor in `shown`; a word deleted from the list becomes eligible again unless it was shown; a
   words-beyond-the-level-list pick comes after the highest level; words skipped (non-learnable, excluded) do not
   count against the batch; a pair with no words returns nil
-- [ ] [Story 1] Test: on a 5,000-word list the pick takes < 50 ms and no store job ran on the main thread
+- [x] [Story 1] Test: on a 5,000-word list the pick takes < 50 ms and no store job ran on the main thread
   (`VocabularyStore.offMain`)
-- [ ] [Story 1] `WordOfTheHourSettings` (first/last hour, defaults 8 and 22, last never before first); its test
-- [ ] [Story 1] `WordSchedule`, `WordPicker`; the batched store read; delete anything they make unused
+- [x] [Story 1] `WordOfTheHourSettings` (first/last hour, defaults 8 and 22, last never before first); its test
+- [x] [Story 1] `WordSchedule`, `WordPicker`; the batched store read (a count per batch of the order, `StoreWorker.firstUnlisted`:
+  loading 5,000 rows to test membership took 80-110 ms, a count loads none; `learnableWords` takes a `skipping` closure
+  so a listed word costs no reading); delete anything they make unused (nothing)
 
 ## Unit U3: the sighting origin and collection (Story 1)
 

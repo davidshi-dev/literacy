@@ -55,14 +55,16 @@ public struct SimplifiedChinese: LearningLanguage {
             .filter { isLearnable($0) && $0.readings.first?.definitions.isEmpty == false }
     }
 
-    public func learnableWords(after rank: Int, limit: Int) -> [RankedWord] {
+    public func learnableWords(after rank: Int, limit: Int,
+                              skipping: ([String]) -> Set<String>) -> [RankedWord] {
         var found: [RankedWord] = []
         var last = rank
         while found.count < limit {
             let batch = dictionary.orderedWords(after: last, limit: max(limit - found.count, 50))
             guard let end = batch.last else { break }
             last = end.rank
-            for item in batch where found.count < limit {
+            let skipped = skipping(batch.map(\.word))
+            for item in batch where found.count < limit && !skipped.contains(item.word) {
                 let word = WordToken(text: item.word, readings: dictionary.readings(for: item.word))
                 if isLearnable(word) { found.append(RankedWord(rank: item.rank, word: word)) }
             }
