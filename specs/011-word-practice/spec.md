@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Met (8 of 8 stories met), first iteration: the owner wants further improvements to the
+**Status**: Approved · Partly met (7 of 8 stories met), first iteration: the owner wants further improvements to the
 cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
@@ -80,14 +80,16 @@ under **Open**.
   - Every typed reading that differs from a dictionary reading only by tones, case, spacing or a
     spelling variant is accepted (yes/no).
 
-### Story 4: Choose the word's meaning (P1) · Met
+### Story 4: Choose the word's meaning (P1) · Partly met
 
-- A choose-meaning card shows the word and four meanings, one right; a tap says at once whether it
-  was right and shows the right one.
+- A choose-meaning card shows the word and four meanings, one right, with no reading aid; a tap says at
+  once whether it was right and shows the right one and the word's reading (pinyin for Chinese).
 - Wrong meanings come from other words in the same list, else from the dictionary, and are never
   identical to the right one.
 - Targets:
   - Answering takes 1 tap.
+
+**Open**: showing the reading after the tap is not built (owner, 2026-10-31).
 
 ### Story 5: The app remembers how well I know each word (P1) · Met
 
