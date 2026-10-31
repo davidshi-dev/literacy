@@ -9,15 +9,14 @@ The corpus is pinned. Tatoeba serves only its latest export, which changes daily
 lines and sentence bank were built from one export, so tools/corpus.lock holds that export's sha256 and line count. fetch() is
 the one place that reads the cache: every build goes through it (sentence_rows()) and refuses a cache that is missing or
 differs from the lock, saying how to refresh. `python3 tools/rime_corpus.py` checks it (tools/test.sh runs it before the unit
-tests, whose corpus tests skip with that message); `python3 tools/rime_corpus.py --refresh` is the deliberate way to change
-it: it downloads the latest export, rewrites the lock and rebuilds everything that reads the corpus. LITERACY_CORPUS_URL
-overrides the address of that download.
+tests and fails the unit run with that message: a gate cannot pass on a corpus it did not check); `python3 tools/rime_corpus.py --refresh` is the deliberate way to change
+it: it installs the converter, downloads the latest export, rewrites the lock and rebuilds everything that reads the corpus,
+and puts the cache and lock back as they were when any of that fails.
 """
 import datetime
 import functools
 import hashlib
 import json
-import os
 import re
 import sqlite3
 import tempfile
@@ -91,7 +90,7 @@ def fetch():
 
 def download():
     """The latest Tatoeba export, unpacked (at most DOWNLOAD_SECONDS for the transfer). Raises CorpusUnavailable."""
-    url = os.environ.get("LITERACY_CORPUS_URL", URL)
+    url = URL
     try:
         curl = subprocess.run(["curl", "-fsSL", "--max-time", str(DOWNLOAD_SECONDS), url], stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS + 10)
@@ -115,17 +114,28 @@ def run_rebuild(step, seconds):
         raise CorpusUnavailable(f"{' '.join(step)} failed ({done.returncode})")
 
 
-def refresh(get=download, rebuild=run_rebuild):
-    """The one deliberate change of the corpus: downloads the latest export, makes it CORPUS, rewrites the lock, then runs every
-    build that reads it. The cache and lock are untouched when the download fails. When a rebuild step fails the new lock stays:
-    fix the step and run it alone, or go back with git."""
+def refresh(get=download, rebuild=run_rebuild, install=lambda: install_converter()):
+    """The one deliberate change of the corpus: installs the converter, downloads the latest export, makes it CORPUS and
+    rewrites the lock (the rebuilds read the corpus through fetch(), so both must be in place for them), then runs every build
+    that reads it. When anything fails, the cache and the lock are put back exactly as they were (or removed if they did not
+    exist); files a rebuild already wrote are for git to undo."""
+    install()
     data = get()
-    CORPUS.parent.mkdir(parents=True, exist_ok=True)
-    CORPUS.write_bytes(data)
-    LOCK.write_text(json.dumps({**describe(data), "downloaded": datetime.date.today().isoformat(), "url": URL}, indent=2) + "\n")
-    started = time.time()
-    for step in REBUILD:
-        rebuild(step, max(REBUILD_SECONDS - (time.time() - started), 1))
+    before = [(path, path.read_bytes() if path.exists() else None) for path in (CORPUS, LOCK)]
+    try:
+        CORPUS.parent.mkdir(parents=True, exist_ok=True)
+        CORPUS.write_bytes(data)
+        LOCK.write_text(json.dumps({**describe(data), "downloaded": datetime.date.today().isoformat(), "url": URL}, indent=2) + "\n")
+        started = time.time()
+        for step in REBUILD:
+            rebuild(step, max(REBUILD_SECONDS - (time.time() - started), 1))
+    except BaseException:
+        for path, content in before:
+            if content is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(content)
+        raise
 
 
 def converter():
@@ -250,8 +260,8 @@ if __name__ == "__main__":
             print(f"corpus refreshed: {LOCK.name} rewritten and every build that reads it rerun; commit what changed")
         elif sys.argv[1:]:
             sys.exit(f"usage: python3 tools/{Path(__file__).name} [--refresh]")
-        fetch()
         install_converter()
+        fetch()
     except CorpusUnavailable as reason:
         print(f"corpus unavailable: {reason}", file=sys.stderr)
         sys.exit(1)

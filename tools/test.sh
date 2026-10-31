@@ -124,11 +124,10 @@ unit_main() {
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
   # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; a refresh is deliberate,
-  # docs/testing.md). When it is missing or differs, the tests that need it are skipped with the reason below; they are never
-  # counted as passed.
-  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || echo "corpus (or its OpenCC converter) not usable, their tests are skipped: $(cat build/corpus.log)"
+  # docs/testing.md). When it is missing or differs, or OpenCC cannot be installed, the unit run fails with the reason (the
+  # corpus tests then fail too): a gate cannot pass on a corpus check that did not run.
+  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || { echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; }
   (cd tools && bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
-  grep -E "skipped '" build/tools-tests.log | sed 's/^/SKIPPED: /' || true
   return $ok
 }
 

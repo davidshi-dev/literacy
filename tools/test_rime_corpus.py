@@ -12,18 +12,6 @@ import build_rime_dict
 import rime_corpus
 
 
-def converter_available():
-    try:
-        rime_corpus.converter()
-        return True
-    except rime_corpus.CorpusUnavailable:
-        return False
-
-
-NO_CONVERTER = f"OpenCC is not installed and tools/test.sh could not install it (offline?): python3 tools/{Path(rime_corpus.__file__).name}"
-
-
-@unittest.skipUnless(converter_available(), NO_CONVERTER)
 class ConverterTests(unittest.TestCase):
     def convert(self, text):
         return rime_corpus.converter().convert(text)
@@ -165,12 +153,53 @@ class LockTests(unittest.TestCase):
             self.assertGreater(seconds, 0)
             steps.append(step[0])
 
-        rime_corpus.refresh(get=lambda: self.EXPORT, rebuild=rebuild)
+        rime_corpus.refresh(get=lambda: self.EXPORT, rebuild=rebuild, install=lambda: None)
         self.assertEqual(steps, [step[0] for step in rime_corpus.REBUILD])
         for reader in ["build_rime_grammar", "build_rime_dict", "build_sentences", "build_dict"]:
             self.assertTrue(any(reader in step for step in steps), reader)
         self.assertEqual(json.loads(self.lock.read_text())["lines"], 2)
         self.assertIsNone(rime_corpus.mismatch())
+
+    def test_a_failed_rebuild_step_puts_the_cache_and_the_lock_back(self):
+        old = b"an older export"
+        self.corpus.write_bytes(old)
+        self.lock_for(old)
+        before = self.lock.read_text()
+        calls = []
+
+        def rebuild(step, seconds):
+            calls.append(step[0])
+            if len(calls) == 2:
+                raise rime_corpus.CorpusUnavailable("no OpenCC")
+
+        with self.assertRaises(rime_corpus.CorpusUnavailable):
+            rime_corpus.refresh(get=lambda: self.EXPORT, rebuild=rebuild, install=lambda: None)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(self.corpus.read_bytes(), old)
+        self.assertEqual(self.lock.read_text(), before)
+
+    def test_a_failed_rebuild_with_no_cache_before_leaves_none(self):
+        def rebuild(step, seconds):
+            raise rime_corpus.CorpusUnavailable("failed")
+
+        with self.assertRaises(rime_corpus.CorpusUnavailable):
+            rime_corpus.refresh(get=lambda: self.EXPORT, rebuild=rebuild, install=lambda: None)
+        self.assertFalse(self.corpus.exists())
+        self.assertFalse(self.lock.exists())
+
+    def test_the_converter_is_installed_before_anything_is_downloaded_or_written(self):
+        old = b"an older export"
+        self.corpus.write_bytes(old)
+        self.lock_for(old)
+        before = self.lock.read_text()
+
+        def no_install():
+            raise rime_corpus.CorpusUnavailable("installing opencc failed")
+
+        with self.assertRaises(rime_corpus.CorpusUnavailable):
+            rime_corpus.refresh(get=lambda: self.fail("downloaded"), rebuild=lambda *a: self.fail("rebuilt"), install=no_install)
+        self.assertEqual(self.corpus.read_bytes(), old)
+        self.assertEqual(self.lock.read_text(), before)
 
     def test_a_failed_download_leaves_the_cache_and_the_lock_as_they_were(self):
         self.corpus.write_bytes(self.EXPORT)
@@ -181,7 +210,7 @@ class LockTests(unittest.TestCase):
             raise rime_corpus.CorpusUnavailable("download failed")
 
         with self.assertRaises(rime_corpus.CorpusUnavailable):
-            rime_corpus.refresh(get=offline, rebuild=lambda *a: self.fail("rebuilt"))
+            rime_corpus.refresh(get=offline, rebuild=lambda *a: self.fail("rebuilt"), install=lambda: None)
         self.assertEqual(self.corpus.read_bytes(), self.EXPORT)
         self.assertEqual(self.lock.read_text(), before)
 
@@ -191,9 +220,11 @@ class LockTests(unittest.TestCase):
         self.assertGreater(locked["lines"], 80000)
 
 
-@unittest.skipUnless(rime_corpus.mismatch() is None and converter_available(),
-                     rime_corpus.mismatch() or NO_CONVERTER)
 class FitTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rime_corpus.fetch()  # a missing or different corpus is an error with the lock message, never a skip
+
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()
         rest, fit = rime_corpus.fit_split(sentences)
