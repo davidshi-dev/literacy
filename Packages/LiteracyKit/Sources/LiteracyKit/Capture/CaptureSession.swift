@@ -207,12 +207,15 @@ public final class CaptureSession {
     private func startSentenceTranslation() {
         let (pipeline, store, telemetry) = (pipeline, store, telemetry)
         let (deadline, collecting) = (sentenceDeadline, collecting)
-        // The pass holds the session only to read what it translates, then lets go: it never keeps the
-        // screenshot alive after the capture is closed (Story 11). Not a child of `run`: closing the capture
-        // cancels `run` but not this pass, which the deadline bounds.
-        let pass = Task { [weak self] in
+        // Reading what to translate holds the session until collection ends, then lets go: the translation
+        // pass keeps only the sentences, never the screenshot, after the capture is closed (Story 11). Not a
+        // child of `run`: closing the capture cancels `run` but not this pass, which the deadline bounds.
+        let reading = Task {
             await collecting?.value
-            let wanted = self?.sentencesToTranslate() ?? []
+            return sentencesToTranslate()
+        }
+        let pass = Task {
+            let wanted = await reading.value
             guard !wanted.isEmpty else { return }
             // Saved in batches off the main actor: one fetch and one save per batch, not per sentence.
             var batch: [UUID: String] = [:]

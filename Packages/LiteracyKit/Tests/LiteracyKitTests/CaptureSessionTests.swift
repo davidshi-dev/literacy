@@ -235,6 +235,27 @@ struct CaptureSessionTests {
         #expect(released == nil)
     }
 
+    @Test func closingTheCaptureDuringCollectionStillTranslatesItsSentencesAndReleasesTheScreenshot() async throws {
+        weak var released: CaptureSession?
+        do {
+            let capture = session([paragraph], gate: .delay(.milliseconds(300)))
+            released = capture
+            let run = Task { await capture.run(mode: "overlay", startup: .zero) }
+            try await waitForUpdate(of: capture) { !capture.prepared.isEmpty }
+            run.cancel()
+            await run.value
+            // Closed here: the last reference goes while collection is still running.
+        }
+        var translated: [String] = []
+        for _ in 0..<100 where translated.count < 2 {
+            try await Task.sleep(for: .milliseconds(50))
+            translated = try occasions(of: "好").compactMap(\.translation)
+        }
+
+        #expect(translated.sorted() == ["EN:天气很好。", "EN:好！"].sorted())
+        #expect(released == nil)
+    }
+
     @Test func aMergeAcrossTwoSentencesIsRefused() async throws {
         let capture = session([paragraph])
         await capture.run(mode: "overlay", startup: .zero)
