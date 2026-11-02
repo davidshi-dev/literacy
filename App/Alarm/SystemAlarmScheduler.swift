@@ -52,9 +52,11 @@ struct SystemAlarmScheduler: AlarmScheduling {
         try? manager.cancel(id: Self.followUpID(alarmID))
     }
 
+    /// Stops the alarm and its follow-up only while they alert: `stop` on a one-shot alarm deletes it, and the
+    /// coordinator has just scheduled the follow-up that brings the alarm back.
     func stopRinging(alarmID: UUID) async {
-        try? manager.stop(id: alarmID)
-        try? manager.stop(id: Self.followUpID(alarmID))
+        let alerting = Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id))
+        for id in [alarmID, Self.followUpID(alarmID)] where alerting.contains(id) { try? manager.stop(id: id) }
     }
 
     /// The system alarms that started ringing, as the ids of the alarms they may belong to (itself, or the alarm it

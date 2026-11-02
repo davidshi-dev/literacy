@@ -10,6 +10,8 @@ struct EntryDetailView: View {
     @State private var report: WordReportDraft?
     /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
+    /// The word's level as its list row has it (nil from the practice sheet, which has no row, or when beyond the list).
+    var level: Int?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -34,6 +36,9 @@ struct EntryDetailView: View {
             Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
+                }
+                if let label = services.languages.language.levelLabel(level) {
+                    Text(label).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("detail-level")
                 }
                 ForEach(entry.readings, id: \.self) { reading in
                     VStack(alignment: .leading, spacing: 4) {

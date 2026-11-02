@@ -12,7 +12,7 @@ import XCTest
 final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
 
-    /// Fresh install shows setup; About shows the dictionary's attribution.
+    /// Fresh install shows setup; About shows the dictionary's attribution and the Tatoeba credit.
     func test01_setupAndAbout() throws {
         executionTimeAllowance = 240
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
@@ -24,6 +24,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         openMore(app, "About")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'CC-CEDICT'")).firstMatch
             .waitForExistence(timeout: 5), "dictionary attribution shown")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Example sentences come from Tatoeba'")).firstMatch
+            .waitForExistence(timeout: 5), "Tatoeba credit for the shown sentences")
         shot("about")
         app.terminate()
 
@@ -212,6 +214,25 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["Delete"].tap()
         // The count says exactly this entry went; looking for the row again would scroll the whole list to prove it.
         XCTAssertTrue(waitForCount(app, before - 1), "the word is gone")
+    }
+
+    /// 024 Story 1: a collected word's row and detail show its level; a seeded word beyond the list says so.
+    func test09b_theLevelShowsOnTheRowAndTheDetail() throws {
+        executionTimeAllowance = 150
+        let app = try collectChineseScreen(reseed: true)
+        let listed = try XCTUnwrap(row(app, "通用"), "a word of the screen is listed")
+        XCTAssertTrue(listed.label.contains("HSK 5"), "the row shows the level: \(listed.label)")
+        shot("level-row")
+        listed.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["HSK 5"].waitForExistence(timeout: 5), "the detail shows the level beside the reading")
+        shot("level-detail")
+        app.navigationBars.buttons.firstMatch.tap()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("测试")
+        let seeded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(seeded.waitForExistence(timeout: 10), "the seeded word is listed")
+        XCTAssertTrue(seeded.label.contains("Beyond HSK"), "a word beyond the list says so: \(seeded.label)")
     }
 
     // MARK: Translation states and speech

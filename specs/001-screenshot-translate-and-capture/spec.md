@@ -78,7 +78,8 @@ checked is under **Open** in that story.
 - A word is stored at most once per list, with no limit on its sightings.
 - A sighting stores the passage text, its crop (if any), origin and date, and the passage's reading
   (one group per word as segmented, other text as is; none for a language without a reading aid),
-  updated on merge or split. It stores the passage's translation once available; that is optional.
+  updated on merge or split. It stores the passage's translation once available; that is optional. The
+  translation still finishes for a capture closed early, within 30 s, without keeping the screenshot.
 - The view shows, unobtrusively, for 8 s after collection finishes, how many words were collected and
   how many are new; a tap in that time opens the new words.
 - A passage whose text is already stored in the list is not collected again: no new sighting, no new

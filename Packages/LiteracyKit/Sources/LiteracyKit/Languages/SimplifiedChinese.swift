@@ -18,13 +18,16 @@ public struct SimplifiedChinese: LearningLanguage {
     public let segmenter: any WordSegmenting
     private let dictionary: DictionaryLookup
 
-    public init(dictionary: DictionaryLookup) {
+    private let bank: SentenceBank?
+
+    public init(dictionary: DictionaryLookup, bank: SentenceBank? = nil) {
         self.dictionary = dictionary
+        self.bank = bank
         segmenter = Segmenter(dictionary: dictionary)
     }
 
-    public init(dictionaryAt url: URL) throws {
-        self.init(dictionary: try CEDICTDictionary(url: url))
+    public init(dictionaryAt url: URL, sentencesAt bankURL: URL? = nil) throws {
+        self.init(dictionary: try CEDICTDictionary(url: url), bank: try bankURL.map(SentenceBank.init(url:)))
     }
 
     public func containsLearnableText(_ text: String) -> Bool {
@@ -50,6 +53,52 @@ public struct SimplifiedChinese: LearningLanguage {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] {
         dictionary.commonWords(limit: limit, excluding: excluding)
             .filter { isLearnable($0) && $0.readings.first?.definitions.isEmpty == false }
+    }
+
+    public func learnableWords(after rank: Int, limit: Int) -> [RankedWord] {
+        var found: [RankedWord] = []
+        var last = rank
+        while found.count < limit {
+            let batch = dictionary.orderedWords(after: last, limit: max(limit - found.count, 50))
+            guard let end = batch.last else { break }
+            last = end.rank
+            for item in batch where found.count < limit {
+                let word = WordToken(text: item.word, readings: dictionary.readings(for: item.word))
+                if isLearnable(word) { found.append(RankedWord(rank: item.rank, word: word)) }
+            }
+        }
+        return found
+    }
+
+    public func levels(of words: [String]) -> [String: Int] {
+        dictionary.levels(for: words)
+    }
+
+    /// HSK 3.0: levels 1-6, and 7 for the 7-9 band; no level is beyond the list.
+    public func levelLabel(_ level: Int?) -> String? {
+        switch level {
+        case nil: "Beyond HSK"
+        case 7: "HSK 7-9"
+        case let level?: "HSK \(level)"
+        }
+    }
+
+    /// The mean of log(frequency + 1) over the sentence's words as the segmenter cuts them (0 for a word with no
+    /// frequency, no backing off to a compound's characters).
+    public func sentenceScore(_ text: String) -> SentenceScore? {
+        let words = segmenter.words(in: text).map(\.text)
+        guard !words.isEmpty else { return nil }
+        let known = dictionary.frequencies(for: Array(Set(words)))
+        let total = words.reduce(0.0) { $0 + log(Double(known[$1] ?? 0) + 1) }
+        return SentenceScore(words: words.count, value: total / Double(words.count))
+    }
+
+    public var goodSentenceLines: SentenceLines? { dictionary.sentenceLines }
+
+    /// Bank sentences that hold `word` as a word (the build indexed each by the words the segmenter cut out of it, so
+    /// a substring such as 大 in 大家 does not count).
+    public func exampleSentences(containing word: String, limit: Int) -> [String] {
+        bank?.sentences(containing: word, limit: limit) ?? []
     }
 
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {

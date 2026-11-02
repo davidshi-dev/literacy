@@ -22,6 +22,32 @@ struct AlarmChallengeTests {
         return challenge
     }
 
+    /// Issue #67: Answer, a launch and the scene becoming active can all ask for the start at once; the first card
+    /// must be shown once and stay.
+    @Test func concurrentStartsShowTheFirstCardOnce() async throws {
+        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(6).enumerated() {
+            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
+        }
+        let challenge = AlarmChallenge(store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+        let changes = Changes()
+        changes.watch(challenge)
+        async let first: Void = challenge.start()
+        async let second: Void = challenge.start()
+        _ = await (first, second)
+        await Task.yield()
+        #expect(challenge.session.card != nil)
+        #expect(changes.count == 1)
+    }
+
+    @MainActor final class Changes {
+        var count = 0
+        func watch(_ challenge: AlarmChallenge) {
+            withObservationTracking({ _ = challenge.session.card }, onChange: { [self] in
+                Task { @MainActor in count += 1; watch(challenge) }
+            })
+        }
+    }
+
     /// Answers the card on screen right or wrong, then moves on.
     func answer(_ challenge: AlarmChallenge, right: Bool) async {
         guard let card = challenge.session.card else { Issue.record("no card on screen"); return }
@@ -60,6 +86,16 @@ struct AlarmChallengeTests {
         await answer(challenge, right: true)
         await answer(challenge, right: false)
         #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 2)
+    }
+
+    @Test func aChosenMeaningShowsTheWordsReadingInTheAlarmToo() async throws {
+        let challenge = try await challenge()
+        var card = try #require(challenge.session.card)
+        while card.kind != .chooseMeaning { await answer(challenge, right: true); card = try #require(challenge.session.card) }
+        #expect(challenge.session.result == nil)
+        await challenge.choose(card.rightChoice!)
+        #expect(challenge.session.result?.reading == card.word.readings.first?.pronunciation)
+        #expect(challenge.session.result?.reading != nil)
     }
 
     @Test func onlyCheckedCardsAreAsked() async throws {

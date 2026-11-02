@@ -19,6 +19,7 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
+   For a timing, hang or crash fix, show from the code or the logs where the slow or failing step runs first.
 3. **Check.** `tools/test.sh unit`, in the foreground. If you wrote or changed UI flows, run only those tests
    (and any earlier test they rely on) in one run, once: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or
    `keyboard`); each run costs a build. Whole classes are the gate's. A failure listed in `docs/testing.md` "Known failures on main", or in a
@@ -29,6 +30,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    Never run the full suite or whole groups (`tools/test.sh` with no argument, `all`, or bare `sim`/`keyboard`)
    outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, no simulator;
    the reviewer makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
+   This machine: zsh (quote globs: `--include='*.swift'`), BSD `sed -i ''`, no Monitor tool. Run tests in the
+   foreground; never background and sleep-poll them. Failures: `grep -hE '✘|error:' build/unit-*.log`.
+   `tools/.cache` is never linked: `build_dict.py` takes `--input`/`--download`.
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
    at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
    is BLOCKED with a proposed split, not a longer run.
@@ -40,7 +44,11 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
      not the store it calls); assert the bound or effect itself, not only a result that the old code also produced.
+   - A rule a research step measured: your test reproduces its headline number on the same sample and method, else
+     BLOCKED with both numbers. A latency test uses the worst case the data allows and is named `latency…`.
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
+   - A `tools/` change: run `tools/test.sh unit` (the tools suite, inside its limit); take any xcodebuild marker
+     from a real log in `build/`, not from the issue text.
    - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
    - `git branch --show-current` is your branch and the commit you report is its tip (`git log -1`).
@@ -54,7 +62,10 @@ worktree, `git merge main` into the branch; resolve conflicts keeping both sides
 side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, only the UI classes affected by the
 branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
 (`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
-(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list. A
+(`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list (its load
+included). A change to `App/Testing/`, the UI-test seed, the app's launch or scene-active path reaches every class
+that launches through it. Several classes go in one quoted argument: `tools/test.sh sim "A B C"` (extra arguments
+are ignored). A known flake (`docs/testing.md`, #34) that fails once is re-run alone once; never a whole class twice. A
 docs- or spec-only merge runs nothing; unit runs only when the merged changes touch `Packages/` or `tools/`. List which classes you ran and why. Report DONE with the merge commit, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.

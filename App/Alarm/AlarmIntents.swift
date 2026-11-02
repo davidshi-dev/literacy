@@ -1,9 +1,10 @@
 import AppIntents
 
-/// Run by the system when the alarm's Stop is pressed, in the app's process: the alarm comes back a minute later
-/// unless its challenge was met (012-alarm-practice, research R2).
+/// Run by the system when the alarm's Stop is pressed (or its alert tapped), in the app's process: a snooze, and the
+/// app opens on the cards (012-alarm-practice, research R2).
 struct StopAlarmIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop alarm"
+    static let openAppWhenRun = true
     static let isDiscoverable = false
 
     @Parameter(title: "Alarm") var alarmID: String
@@ -12,7 +13,7 @@ struct StopAlarmIntent: LiveActivityIntent {
     init(alarmID: String) { self.alarmID = alarmID }
 
     @MainActor func perform() async throws -> some IntentResult {
-        if let id = UUID(uuidString: alarmID) { await AlarmServices.shared.coordinator.stopped(alarmID: id) }
+        await AlarmServices.shared.stopped(UUID(uuidString: alarmID))
         return .result()
     }
 }
@@ -29,7 +30,7 @@ struct AnswerAlarmIntent: LiveActivityIntent {
     init(alarmID: String) { self.alarmID = alarmID }
 
     @MainActor func perform() async throws -> some IntentResult {
-        await AlarmServices.shared.answer(UUID(uuidString: alarmID))
+        AlarmServices.shared.answer(UUID(uuidString: alarmID))
         return .result()
     }
 }

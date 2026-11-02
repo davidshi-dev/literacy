@@ -40,12 +40,12 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV4.WordEntry
-public typealias Occasion = SchemaV4.Occasion
-public typealias PracticeAnswer = SchemaV4.PracticeAnswer
+public typealias VocabEntry = SchemaV5.WordEntry
+public typealias Occasion = SchemaV5.Occasion
+public typealias PracticeAnswer = SchemaV5.PracticeAnswer
 
-public enum SchemaV4: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(4, 0, 0)
+public enum SchemaV5: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(5, 0, 0)
     public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self, PracticeAnswer.self] }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
@@ -148,17 +148,21 @@ public enum SchemaV4: VersionedSchema {
         @Attribute(.unique) public private(set) var id: UUID
         public internal(set) var entry: WordEntry?
         public private(set) var answeredAt: Date
-        private var kindRaw: String
+        private(set) var kindRaw: String
         public private(set) var correct: Bool
+        /// The answer was a wrong word's repeat (`PracticeAnswerInput.updatesMemory == false`). Rows from before
+        /// SchemaV5 are false.
+        public private(set) var isRepeat: Bool = false
 
         public var kind: CardKind { CardKind(rawValue: kindRaw) ?? .read }
 
-        init(id: UUID = UUID(), entry: WordEntry, answeredAt: Date, kind: CardKind, correct: Bool) {
+        init(id: UUID = UUID(), entry: WordEntry, answeredAt: Date, kind: CardKind, correct: Bool, isRepeat: Bool = false) {
             self.id = id
             self.entry = entry
             self.answeredAt = answeredAt
             self.kindRaw = kind.rawValue
             self.correct = correct
+            self.isRepeat = isRepeat
         }
     }
 }
@@ -224,9 +228,12 @@ public enum EntrySort: Sendable {
 }
 
 /// V2 and V3 differ only by an index, which SwiftData does not tell apart, so one stage opens a store of either
-/// and adds practice's fields (all optional or defaulted) and the answers model. Every entry and sighting
-/// carries over untouched.
+/// and adds practice's fields (all optional or defaulted) and the answers model; a second adds
+/// `PracticeAnswer.isRepeat`, false for every earlier answer. Every entry, sighting and answer carries over untouched.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self] }
-    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV4.self)] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self, SchemaV5.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV4.self),
+         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)]
+    }
 }

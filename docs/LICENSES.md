@@ -27,6 +27,17 @@ literacy ships no third-party code. Bundled data:
 - **Licence**: MIT (Copyright (c) 2013 Sun Junyi).
 - **Obligations**: keep this notice and the licence text with the app's licences.
 
+## HSK 3.0 word levels
+
+- **What**: the level of each word in `hsk30-expanded.csv`, joined to dictionary entries by
+  `tools/build_dict.py` as `entries.hsk_level` (1-6, 7 for the 7-9 band) to order new words and label them
+  (024-word-levels). The list itself is not shipped; only the level per word is.
+- **Source**: https://github.com/ivankra/hsk30 (`hsk30-expanded.csv`)
+- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky).
+- **Origin**: the list reproduces the Ministry of Education's HSK 3.0 standard (2021), which states no licence.
+  Accepted risk: the owner accepted this residual risk on 2026-10-31.
+- **Obligations**: keep this notice and the licence text with the app's licences.
+
 ## librime (pinyin input engine)
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt
@@ -43,19 +54,31 @@ literacy ships no third-party code. Bundled data:
 - **Not used**: the Rime project's pinyin data (rime-luna-pinyin, rime-prelude, rime-octagram-data,
   LGPL-3.0) and rime-ice (GPL-3.0). Our schema's dictionary is generated from CC-CEDICT and jieba.
 
-## Tatoeba Mandarin sentences (grammar model)
+## Tatoeba Mandarin sentences (grammar model and example sentences)
 
-- **What**: about 89,000 Mandarin sentences, used only to count character sequences (2 to 4
-  characters, plus sentence ends) for the keyboard's grammar model, built by
-  `tools/build_rime_grammar.py` into `zh-hans-literacy.gram` (004-keyboard-translate-and-capture, type the
-  learning language). The sentences are not shipped; only the counts are. Traditional characters are made simplified
-  with CC-CEDICT's character pairs.
-- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, downloaded by the script's instructions).
+- **What**: about 89,000 Mandarin sentences. Used to count character sequences (2 to 4 characters, plus sentence
+  ends) for the keyboard's grammar model, built by `tools/build_rime_grammar.py` into `zh-hans-literacy.gram`
+  (004-keyboard-translate-and-capture, type the learning language); to draw the example-sentence pass line
+  (`tools/build_dict.py`, 011-word-practice Story 2): a few dozen numbers, `meta.sentence_lines` in `cedict.sqlite`;
+  and **shipped as text**: the sentences that pass that line are bundled as `sentences.sqlite`
+  (`tools/build_sentences.py`, `LiteracyDictionary`), used as the example sentence of a word that has no good
+  sentence of its own (011-word-practice, 017). Each row keeps its Tatoeba sentence id, so a per-sentence credit
+  link needs no rebuild. Traditional characters are made simplified by OpenCC (see Build tool below). A row of several
+  sentences is cut into sentences with the kit's own split, and a text is kept once; sentences are not modified
+  otherwise. Translations are not bundled.
+- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, pinned by `tools/corpus.lock`; `python3 tools/rime_corpus.py --refresh` downloads a newer one deliberately).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
-- **Obligations**: attribution in the app's About screen: "Sentence statistics from Tatoeba
-  (https://tatoeba.org), CC BY 2.0 FR." The test sentences are left out of the counts.
+- **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
+  Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors." with a link to tatoeba.org (a blanket
+  credit; the contributors are credited at tatoeba.org by sentence id). The keyboard's test sentences are left out.
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,
   https://github.com/s-yata/darts-clone), downloaded at build time and not shipped as source.
+- **Build tool**: `tools/rime_corpus.py` uses OpenCC 1.4.2 (`pip install opencc==1.4.2`, released 2026-08-22;
+  Apache-2.0, https://github.com/BYVoid/OpenCC), its `t2s` configuration, to make the traditional lines simplified by
+  phrase (什麽 to 什么, 於 to 于). It is installed into the gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py`,
+  used only while building the pass line and the sentence bank (the keyboard's grammar model is rebuilt through it in a
+  separate, measured keyboard unit; until that lands the committed prediction files were built from the old
+  character-table corpus), and is neither shipped nor linked into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
 
 ## Server development tools (not shipped)
 

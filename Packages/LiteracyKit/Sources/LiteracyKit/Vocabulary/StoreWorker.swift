@@ -81,7 +81,9 @@ actor StoreWorker {
         let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
                                                    sort: sort, words: words)
         fetches += 1
-        return try modelContext.fetch(descriptor).matching(query, in: language).map(EntryListItem.init)
+        let entries = try modelContext.fetch(descriptor).matching(query, in: language)
+        let levels = language.levels(of: entries.map(\.text))
+        return entries.map { EntryListItem($0, level: levels[$0.text]) }
     }
 
     /// See `VocabularyStore.setTranslationsInBackground`: the sightings in one query, then one save.

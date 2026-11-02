@@ -142,3 +142,63 @@ character breakdown add to cards without running sessions.
 - **Decision**: `LearningLanguage.commonWords(limit:excluding:)` reads the dictionary's frequency
   column (jieba counts, already bundled). Practice uses it for wrong meanings and for routines that
   need more words than the list has; the daily word reuses it.
+
+### R8 Good-example rule (research 2026-10-31, owner choices applied)
+
+- **Decision**: cut to the sentence, score by word commonness, draw the pass line per word count from an ordinary
+  corpus. Measured first (jieba-style segmentation; a hand-written technical sample, n = 23, against Tatoeba
+  simplified, n = 49,312): the median word frequency rank of a sentence is 290 for ordinary sentences and 7.7k for
+  the technical sample. The first figure, "16 of 23 flagged at the ordinary 95th percentile", came from a line
+  matched to each sentence's length; a single corpus-wide line flags 9 of 23. HSK-level share and rare-word share
+  separate them about as well. "Not in CC-CEDICT" is useless as a signal. Length confounds a score, so the score is
+  per sentence, after the cut, and each line is for sentences with as many words.
+- **Owner decision 2026-10-31, from a second measurement** (the kit segmenter, unknown words 0, no backing off to a
+  compound's characters): **score = mean of log(frequency + 1) over the sentence's words**; **line = 5th
+  percentile of the corpus scores per word count**, a count having its own line only while the corpus has at least
+  100 sentences of it (22 words on today's corpus), and longer sentences use the last line. The median of a
+  sentence is dominated by function words (的, 了, 在), which is why it passed technical text; the mean log does not
+  have that weakness. Result: 14 of 23 technical lines refused, all 100 keyboard sentences and the everyday phrases
+  pass. A Python copy of the scorer or a hand-set cut stays rejected.
+- **Why the build computes it**: the lines are a statistic of the corpus and the scorer, so it moves with both and
+  nothing is typed in. The scorer is the kit's (the app's segmenter is Apple's tokenizer, which Python cannot
+  reproduce), so the build runs a package executable that prints the lines; `build_dict.py` writes them to `meta`.
+- **Rejected**: a hand-set rare-word count or frequency cut; a Python re-implementation of the scorer (two
+  implementations drift).
+
+### R9 Rotation
+
+- **Decision**: index = the word's read answers that are not repeats, modulo its good sentences (best first).
+  Derived from stored answers, so no cursor. A repeat is indistinguishable from an answer in the V4 store (a wrong
+  answer's repeat is saved as an ordinary read answer), and counting it would stall a two-sentence rotation, so
+  `PracticeAnswer` gains `isRepeat` in SchemaV5 (lightweight: a defaulted field; old rows count as answers).
+- **Rejected**: a stored cursor on the entry (a field that every other change must keep in step); counting all read
+  answers (stalls after a wrong answer).
+
+### R10 Bundled Tatoeba fallback
+
+- **Source**: `tools/.cache/corpora/cmn.tsv` (89,190 lines; 49,312 simplified-only), already a build input (CC BY 2.0
+  FR) in `docs/LICENSES.md` for the grammar model, with attribution in About.
+- **Coverage**: of HSK words found in Tatoeba: level 1 100%, falling to 89% at level 5, 84% at level 6, 63% at
+  levels 7-9. Words absent there get the word alone.
+- **Size**: the whole `cmn` file is 4.1 MB. The bank is 4.37 MiB as one table (id, text, score; 11.35 MiB with the word index below): 82,788 sentences from
+  86,165 corpus rows (89,190 lines, test sentences left out), because 40,000 of the lines are traditional and, once
+  converted, pass the line like the rest (this note first said 1.5 MB, counting only the 49,312 simplified-only lines).
+  A separate `sentences.sqlite`, so the keyboard's dictionary stays small.
+- **Build**: traditional lines are converted by OpenCC `t2s` (phrase-aware; a per-character table had left 什麽, 於 and
+  non-standard forms in 2,272, 480 and 837 rows). Repeated texts are kept once, and a row of several sentences
+  (1,390, up to 500 characters) is cut with the kit's own `sentences(in:)` inside the `sentence-line` tool and each
+  sentence is scored alone, so the pieces of a row share its Tatoeba id (`id` is not unique) and the longest bank
+  sentence is 175 characters. The pass line is drawn from the same converted, cut sentences, so the bank is judged by
+  the line of its own kind of text. Residue of `t2s` (owner, 2026-10-31: drop the doubtful ones): 著 written for the particle 着 (about 800 rows),
+  牠 (49) and 於. `rime_corpus.sentence_rows` drops a line OpenCC changed when the kit's segmenter (`sentence-line words`)
+  cuts a CC-CEDICT traditional form with a different simplified form out of it (1,362 lines: 著 834, 么 369, 妳 79,
+  牠 49, 於 3, a few rarer); a line Tatoeba already had in simplified is kept as it is (131 bank sentences still hold 著). `tw2s` fixes 著 but turns the sentence-final particle 么 into 幺 in 47 rows, so it is not used.
+- **Lookup**: one indexed query on `sentence_words(word, n)` joined to the sentences, best score first, limited. The
+  build segments each bank sentence once with the kit's segmenter (`sentence-line words`) and indexes its Han words, so
+  a substring such as 大 in 大家 is not the word and nothing is segmented at lookup time. The first version scanned with
+  `instr` and segmented every match, which cost 308 ms for 什 (inside 什么, 2,671 rows) and 235 ms for 欢; the index
+  costs 7 MiB (11.35 MiB the bank, 560,000 word entries over 19,981 words) and the slowest lookup over the bank's 200
+  most indexed words and 什 is 3 ms.
+- **Attribution**: Tatoeba credit is a blanket line in About plus the licence entry; the table keeps each Tatoeba
+  id so a per-sentence link can be added without a rebuild.
+- **Translation**: not bundled (the owner's native language is a setting); translated on device like passages.

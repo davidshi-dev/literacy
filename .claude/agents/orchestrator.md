@@ -73,6 +73,11 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
    local to one spec, and already covered by the constitution or an existing spec. Otherwise it is a
    digest question. When the owner is at the terminal, ask the open questions in one `AskUserQuestion`
    round (at most 4) instead of waiting for comments. Never interrupt per agent.
+   - In any doubt about what the owner means or wants, ask; never guess (owner, 2026-10-31). Meanwhile do every
+     part that doesn't hang on the answer: investigate, run the units it doesn't touch, draft the spec wording
+     each option implies, so the answer only picks one.
+   - A new feature: the first question round asks what the owner pictures (cadence, surfaces, what a tap does, what is
+     saved) before drafted options. Each option's label says exactly what its description does.
    - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
      review. A heuristic, a crop, a hidden limit or a hand list of special cases is approach-level.
    - Check every option before offering it: its feasibility and side effects measured on the current tip
@@ -85,6 +90,10 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
 6. **Dispatch** what the rules above allow. A unit is one user story, one task group or one issue, small
    enough for one 30-minute worker run: split anything bigger (one feature of a tool per unit) before dispatch.
    A worker still running at 30 minutes is stuck: stop its runs and its worktree, keep its diff.
+   - Before dispatch, say in one line what the owner gains if it is fixed. A low-impact unit (test hygiene,
+     cleanup nobody sees) is not dispatched without the owner's yes.
+   - A unit changing a shared build input (corpus, dictionary source, seed, cache): grep its consumers and put each in
+     the unit or an owner question. Pin a downloaded input (checksum lock) the day it is first used.
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
@@ -109,12 +118,16 @@ spec for the old wording and fix or cross-reference each hit in the same commit.
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
      yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts
      as the worker and holds simulators): it merges main in, resolves conflicts and runs the unit tests and the classes the change affects.
-   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). A
+   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). Check
+     its list of classes against the diff (seed, launch path, store, list load reach more classes) before merging; never
+     skip the gate because main hasn't moved. A
      conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
      known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
-     gate again), remove the worktree and branch (`git branch --merged main` first), close its issue, and
+     gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove the worktree and branch (`git branch --merged main` first), close its issue, and
      **push main** (`git push origin main`; first check the new commits for private files and secrets).
      Deploys still need their own yes.
+   - Units on one branch: review each, gate and merge the batch once. Findings that are only renames, doc numbers or
+     one line go to the gate worker to make before gating, not a separate round.
    - `CHANGES`: send only the `blocking` findings back to a worker. A `minor` one becomes a follow-up issue only
      if fixing it changes something real (a broken check, a UX or privacy rule, a main-actor or dead-code rule);
      extreme edge cases and low-impact nits are dropped, not filed (owner, 2026-10-24). Reports from the app are

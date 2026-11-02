@@ -1,6 +1,6 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Implemented · Partly met (2 of 4 stories met)
+**Status**: Implemented · Partly met (1 of 4 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
@@ -12,8 +12,10 @@ half-awake brain still gets a short, real review.
 - The challenge starts at 5 cards and each snooze adds one.
 - There is no give-up and no way to stop without practising; a user who keeps failing gets easier
   cards instead.
-- Stopping the ringing from outside the app before the challenge is met only silences it for a
-  minute.
+- Stopping the ringing from outside the app before the challenge is met is a snooze: 9 minutes and
+  one more card, and the app opens on the cards.
+- The alarm is silent while its cards are answered; a minute without an answer, or a minute after
+  the cards are closed, it rings again.
 - Alarms play the phone's default alarm sound; there is no sound choice.
 - Alarms have their own button in the main screen's bottom bar.
 
@@ -43,24 +45,32 @@ are phone checks (research R2 "To verify first").
 
 - Opening a ringing alarm shows a practice session of checked cards only (write the reading, choose
   the meaning), with large targets and no typing beyond the reading.
-- The alarm keeps sounding until 5 cards are answered right, then stops.
-- Stopping the ringing any other way before then silences it for a minute, then it rings again, as
-  many times as it takes.
+- The alarm falls silent when its cards open and stays silent while they are answered. It rings again
+  a minute after the last answer (or after the first card appears) and a minute after the cards are
+  closed, as many times as it takes, until 5 cards are answered right. Time spent launching or
+  unlocking before the first card appears never counts toward that minute.
+- Answer opens the challenge screen at once; it shows the first card as soon as it is ready.
+- Opening the app in any way while a challenge is unmet shows the challenge.
 - A wrong answer shows the right one and the next card comes; it does not count.
 - Answers count as practice: they move each word's schedule and familiarity.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.
 - Targets:
   - The first card appears within 1 s of opening the ringing alarm.
   - Stopping takes no taps beyond the answers themselves.
-  - No path stops the alarm for more than a minute without meeting the challenge (yes/no).
+  - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
+    silence adds a card (yes/no).
 
-**Open**: built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
+**Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
-### Story 3: Snooze at the cost of one more card (P2) · Met
+### Story 3: Snooze at the cost of one more card (P2) · Partly met
 
 - Snooze silences the alarm for 9 minutes and adds one card to the challenge, any number of times.
+- Stopping the ringing on the alert (the system Stop), or tapping the alert, is a snooze and opens the
+  app on the cards.
+- The challenge screen says how many cards snoozing and stopping added.
+- Closing the cards after a snooze keeps the snooze; an answer ends it.
 
-**Open**: none.
+**Open**: the Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen still says how many cards snoozing and stopping added (the kit takes the count from the open history record; kit tests). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 
@@ -85,8 +95,10 @@ are phone checks (research R2 "To verify first").
 
 ## Platform Notes (iOS)
 
+- A paired watch shows the ringing alarm with its buttons; the watch has no alarm API, so its Answer
+  and Stop run on the phone and open the cards there (a phone check). Answering on the wrist is watch practice's.
 - Alarms that sound through silent mode and focus use AlarmKit (iOS 26). Since iOS 26.1 its Stop
   button is drawn by the system and cannot be hidden or delayed, but the app's stop intent runs when
-  it is pressed: that intent schedules the alarm again a minute later until the challenge is met. A
+  it is pressed: that intent snoozes the alarm (9 minutes, one more card) until the challenge is met. A
   secondary "Answer" button opens the app on the challenge. The ring is stood in for in simulator
   flows.

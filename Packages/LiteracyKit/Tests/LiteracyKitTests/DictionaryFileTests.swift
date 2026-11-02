@@ -19,6 +19,12 @@ struct DictionaryFileTests {
         #expect(DictionaryFile.url(inPlugIns: folder)?.resolvingSymlinksInPath() == found.resolvingSymlinksInPath())
     }
 
+    @Test func findsTheSentenceBankBesideTheDictionary() throws {
+        try place("LiteracyKeyboard.appex/LiteracyKit_LiteracyDictionary.bundle/cedict.sqlite")
+        let bank = try place("LiteracyKeyboard.appex/LiteracyKit_LiteracyDictionary.bundle/sentences.sqlite")
+        #expect(DictionaryFile.sentencesURL(inPlugIns: folder)?.resolvingSymlinksInPath() == bank.resolvingSymlinksInPath())
+    }
+
     @Test func nilWhenNoExtensionCarriesIt() throws {
         try place("Other.appex/Info.plist")
         #expect(DictionaryFile.url(inPlugIns: folder) == nil)

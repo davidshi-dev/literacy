@@ -15,6 +15,17 @@ public protocol WordSegmenting: Sendable {
 
 extension Segmenter: WordSegmenting {}
 
+/// A word of a language's learning order and its place in it (from 1).
+public struct RankedWord: Sendable {
+    public let rank: Int
+    public let word: WordToken
+
+    public init(rank: Int, word: WordToken) {
+        self.rank = rank
+        self.word = word
+    }
+}
+
 /// Everything that differs between languages the app can teach. Code outside a conformer
 /// must not make language-specific decisions.
 public protocol LearningLanguage: Sendable {
@@ -52,6 +63,10 @@ public protocol LearningLanguage: Sendable {
     func words(meaning: String, limit: Int) -> [WordToken]
     /// The language's most common learnable words, commonest first, at most `limit`, none of `excluding`.
     func commonWords(limit: Int, excluding: Set<String>) -> [WordToken]
+    /// Up to `limit` learnable words of the language's learning order (lowest level first, then most common) after
+    /// rank `rank`, with their ranks; words it cannot teach are skipped and do not count. Empty past the end, or when
+    /// the language has no order.
+    func learnableWords(after rank: Int, limit: Int) -> [RankedWord]
     /// Checks a typed reading (pinyin for Chinese) against a word's readings; nil when the language has no
     /// reading aid, so reading cards are not offered.
     func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck?
@@ -68,12 +83,41 @@ public protocol LearningLanguage: Sendable {
     var lineSeparator: String { get }
     /// `text` split into its sentences, in order, each with its closing punctuation.
     func sentences(in text: String) -> [String]
+    /// The level of each of `words` that is on the language's level list (HSK for Chinese), in one batch;
+    /// a word beyond the list is absent. Empty when the language has no list.
+    func levels(of words: [String]) -> [String: Int]
+    /// What to show for a level (`nil` is beyond the list); nil when the language has no list.
+    func levelLabel(_ level: Int?) -> String?
+    /// How common a sentence's words are (higher is more common) and how many it has. nil when it has no words
+    /// or the language has no frequencies.
+    func sentenceScore(_ text: String) -> SentenceScore?
+    /// The score an ordinary sentence with as many words reaches in 95% of cases (the build's 5th percentile of
+    /// its corpus, per word count); nil when none was recorded, and then no sentence is good.
+    var goodSentenceLines: SentenceLines? { get }
+    /// Up to `limit` good sentences of the language's bundled corpus that hold `word` as a word, best score first.
+    /// Empty when it has none or the language has no corpus.
+    func exampleSentences(containing word: String, limit: Int) -> [String]
 }
 
 extension LearningLanguage {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
+    public func learnableWords(after rank: Int, limit: Int) -> [RankedWord] { [] }
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
+    public func levels(of words: [String]) -> [String: Int] { [:] }
+    public func levelLabel(_ level: Int?) -> String? { nil }
+    public func sentenceScore(_ text: String) -> SentenceScore? { nil }
+    public var goodSentenceLines: SentenceLines? { nil }
+    public func exampleSentences(containing word: String, limit: Int) -> [String] { [] }
+
+    /// The score of `text` when it is as common as an ordinary sentence of its length: at or above the line for its
+    /// word count. nil when it has no score or no line is recorded, so never without lines.
+    public func goodSentenceScore(_ text: String) -> Double? {
+        guard let lines = goodSentenceLines, let score = sentenceScore(text),
+              score.value >= lines.line(forWords: score.words) else { return nil }
+        return score.value
+    }
+
     public func punctuation(for key: String) -> String? { nil }
 
     public var lineSeparator: String { " " }
@@ -88,6 +132,51 @@ extension LearningLanguage {
     }
 }
 
+/// How common a sentence's words are, and how many it has (research R8).
+public struct SentenceScore: Equatable, Sendable {
+    public let words: Int
+    /// The mean of log(frequency + 1) over its words; a word with no frequency counts 0.
+    public let value: Double
+    public init(words: Int, value: Double) { self.words = words; self.value = value }
+}
+
+/// The pass lines for good example sentences (research R8), drawn from a corpus of ordinary sentences, not set by hand.
+/// Sentences of different length score differently, so each word count has its own line: the 5th percentile of the
+/// corpus sentences with that many words.
+public struct SentenceLines: Equatable, Sendable {
+    /// The share of ordinary sentences that pass.
+    static let passing = 0.95
+    /// A word count has a line only when the corpus has this many sentences of it.
+    public static let bucketSize = 100
+
+    /// `lines[n - 1]` is the line for sentences of `n` words. The last one serves every longer sentence.
+    public let lines: [Double]
+
+    /// From the corpus's scores: one line per word count 1, 2, ... while the corpus has at least `bucketSize`
+    /// sentences of that count. nil when it has not even that for one word.
+    public init?(of scores: [SentenceScore]) {
+        let byWords = Dictionary(grouping: scores, by: \.words)
+        var lines: [Double] = []
+        while let bucket = byWords[lines.count + 1], bucket.count >= Self.bucketSize {
+            let sorted = bucket.map(\.value).sorted()
+            lines.append(sorted[Int(Double(sorted.count) * (1 - Self.passing))])
+        }
+        guard !lines.isEmpty else { return nil }
+        self.lines = lines
+    }
+
+    /// From the stored form (a JSON array of numbers); nil when it is not one or is empty.
+    public init?(json: String) {
+        guard let lines = try? JSONDecoder().decode([Double].self, from: Data(json.utf8)), !lines.isEmpty else { return nil }
+        self.lines = lines
+    }
+
+    public var json: String { "[" + lines.map { "\($0)" }.joined(separator: ",") + "]" }
+
+    /// The line for a sentence of `words` words (at least one).
+    public func line(forWords words: Int) -> Double { lines[min(max(words, 1), lines.count) - 1] }
+}
+
 /// The languages the app can teach.
 public enum LearningLanguages {
     public enum Error: Swift.Error { case unsupported(String) }
@@ -95,10 +184,11 @@ public enum LearningLanguages {
     public static let supported = ["zh-Hans"]
     public static let defaultID = "zh-Hans"
 
-    /// `dictionary` is the bundled database file (`DictionaryFile`, `BundledDictionary`).
-    public static func load(_ id: String, dictionary: URL) throws -> any LearningLanguage {
+    /// `dictionary` is the bundled database file and `sentences` the bundled sentence bank, if any
+    /// (`DictionaryFile`, `BundledDictionary`).
+    public static func load(_ id: String, dictionary: URL, sentences: URL? = nil) throws -> any LearningLanguage {
         switch id {
-        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary)
+        case "zh-Hans": try SimplifiedChinese(dictionaryAt: dictionary, sentencesAt: sentences)
         default: throw Error.unsupported(id)
         }
     }

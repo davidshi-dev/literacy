@@ -50,3 +50,19 @@ moves `stability`, `run`, `dueAt` and familiarity 1–4 (a wrong answer sets `ru
 a wrong word changes none of them) → familiarity 5 by hand or "I know this" clears `dueAt`; setting
 1–4 by hand sets `run`, `stability` and `dueAt` from that level (research R2). Undoing "I know this"
 restores the previous values from the session's snapshot.
+
+## Phase 13: SchemaV5 (read-card rotation)
+
+V4 plus one field, lightweight migration (the field is defaulted; V4 is copied unchanged to `SchemaV4.swift` like
+`SchemaV2.swift`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `PracticeAnswer.isRepeat` | `Bool`, default `false` | The answer was a wrong word's repeat (`updatesMemory == false`). Read-card rotation counts the word's read answers where this is false (research R9). Rows from before V5 are `false`. |
+
+Dictionary (build outputs, not the store): `cedict.sqlite` `meta.sentence_lines` (the pass lines, a JSON array of numbers: entry n - 1 is the line for sentences of n words, the last for longer ones) and the new
+`sentences.sqlite` (`sentences(id INTEGER NOT NULL, text TEXT NOT NULL, score REAL NOT NULL)`: `id` is the Tatoeba id and is
+shared by the sentences cut from one row; each text occurs once) with `n INTEGER PRIMARY KEY` (numbers them from 1) and
+`sentence_words(word TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (word, n)) WITHOUT ROWID`: each Han word the kit's
+segmenter cuts out of a sentence, so a lookup is one indexed query (round 2 of U5b: an `instr` scan matched thousands of
+rows for a character inside longer words, 什 308 ms).

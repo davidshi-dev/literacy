@@ -149,7 +149,9 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background: router.sceneWentToBackground()
-                case .active: router.sceneBecameActive()
+                case .active:
+                    router.sceneBecameActive()
+                    Task { await alarms.show() }
                 default: break
                 }
             }
@@ -159,7 +161,7 @@ struct RootView: View {
             .task { await alarms.start() }
             .sheet(isPresented: $alarmsOpen) { AlarmListView(alarms: alarms, onClose: { alarmsOpen = false }) }
             .fullScreenCover(isPresented: $alarms.isAnswering) {
-                AlarmChallengeView(alarms: alarms, services: services, onClose: { alarms.isAnswering = false })
+                AlarmChallengeView(alarms: alarms, services: services, onClose: alarms.close)
             }
             .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
                 PracticeView(services: services, onClose: { practicing = false })

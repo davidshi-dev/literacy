@@ -24,7 +24,8 @@ final class LanguageSettings {
         guard let dictionary = DictionaryFile.url(inPlugIns: plugIns) else {
             throw CocoaError(.fileNoSuchFile)
         }
-        language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary)
+        language = try LearningLanguages.load(store.pair.learning, dictionary: dictionary,
+                                          sentences: DictionaryFile.sentencesURL(inPlugIns: plugIns))
         fellBack = store.fellBack
     }
 

@@ -12,6 +12,8 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
 1. Read the spec story (what must be true), then the diff (`git diff main...<branch>` from the worktree).
 2. Only if the diff touches `Packages/` or `tools/`: run `tools/test.sh unit` from the worktree, foreground. A
    failure not in `docs/testing.md` "Known failures on main": stop and report. Otherwise skip it (it can't change).
+   Failures: `grep -hE '✘|error:' build/unit-*.log`. A test the script skips as "passed on this code already" was
+   not run by you: say so in EVIDENCE.
 3. Run only the UI tests that cover the story and those the diff changed, plus any earlier test they rely on,
    in one run: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or `keyboard`); each run costs a build. Whole
    classes are the merge gate's, the full suite runs weekly on main. The script leases a simulator and waits

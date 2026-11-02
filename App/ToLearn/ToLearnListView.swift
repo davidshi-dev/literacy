@@ -50,7 +50,7 @@ struct ToLearnListView: View {
                 ForEach(items) { item in
                     NavigationLink {
                         if let entry = try? services.store.entries(withIDs: [item.id]).first {
-                            EntryDetailView(entry: entry, services: services, onChange: reload)
+                            EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
                         }
                     } label: {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item]) }
@@ -217,8 +217,11 @@ private struct EntryRow: View {
             }
             Text(item.gloss ?? "no definition")
                 .font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? nil : 1)
+            if let label { Text(label).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("entry-level") }
         }
     }
+
+    private var label: String? { services.languages.language.levelLabel(item.level) }
 
     @ViewBuilder private var controls: some View {
         SpeakButton(services: services, text: item.text, id: "entry:\(item.text)")

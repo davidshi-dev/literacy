@@ -174,5 +174,128 @@ Each is a unit test or simulator flow; never mark one done without running it.
 - [x] [Story 6] Simulator: turn off all but one kind → the last control is disabled and says why
 - [x] [Story 7] Unit: a routine session ignores the preferences and the dictionary fill records nothing
 - [x] [Story 8] Simulator: finish a session → the summary counts match the answers given
+## Phase 12: Story 4, the reading after the tap (owner 2026-10-31)
+
+- [x] [Story 4] Choose-meaning card: no reading before the tap; after it, the word's reading shows with the right meaning (checked and alarm sessions alike)
+- [x] [Story 4] Simulator: tap a meaning → the reading appears; before the tap it is absent
+
 - [ ] Open (phone, advisory): a week of daily sessions feels right; typing pinyin with the system
   keyboard is comfortable; the migration keeps the owner's real list (see `quickstart.md`)
+
+## Phase 13: Stories 1 and 2, new words by level and good read-card sentences (owner 2026-10-31)
+
+Story 1's order is units U1 and U2 of `specs/024-word-levels/tasks.md` (they come first; U3 there is independent).
+Story 2 is units U4a-U4d and U5a-U5b below, in order. U4a and U5a rebuild `cedict.sqlite` like 024's U1, so the three run one after another, never in parallel. Each unit is one worker run (about 30 minutes). Paths:
+`Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`.
+
+### Unit U4a: the sentence score and the pass line from the corpus (Story 2)
+
+Expected files: `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`, `Kit/Dictionary/CEDICTDictionary.swift`,
+`Packages/LiteracyKit/Package.swift`, `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/rime_corpus.py`,
+`tools/build_dict.py`, the tools test, `cedict.sqlite`, `KitTests/SentenceScoreTests.swift`.
+
+- [x] [Story 2] `KitTests/SentenceScoreTests.swift` first: a sentence's score is the mean of log(frequency + 1) of its
+  words and its word count; each word count has its own line (5th percentile of its corpus bucket of at least 100,
+  the last line for longer ones, no crash on an empty corpus); at least half of research R8's technical sample (labels, ingredient lists, contract text) fails the line; the line read from the dictionary's
+  `meta.sentence_lines` makes `isGood` true at or above it; a dictionary with no line makes nothing good and says
+  so (no hidden default)
+- [x] [Story 2] `LearningLanguage.sentenceScore(_:)` and `goodSentenceLines` (defaults: none), Chinese from the
+  dictionary's frequency column and meta; a batch frequency lookup in `CEDICTDictionary`
+- [x] [Story 2] `Sources/SentenceLine` executable (kit scorer, kit segmenter): prints the corpus's 5th-percentile
+  score per word count; `tools/rime_corpus.py` gets `sentences()` (simplified text per sentence) and `sentence_runs` calls it;
+  `tools/build_dict.py` runs the executable (bounded, like `rime-compile`) and writes `meta.sentence_lines`; a tools
+  test with a stubbed executable and a small corpus checks the percentile and the written value
+- [x] [Story 2] Rebuild `cedict.sqlite`; kit tests that the shipped lines pass at least 95% of the keyboard's held-out sentences and refuse at least half of
+  research R8's technical sample (a fixture, 23 lines; measured 14)
+
+### Unit U4b: SchemaV5 and the rotation count (Story 2)
+
+Expected files: `Kit/Vocabulary/SchemaV4.swift`, `VocabModels.swift`, `StoreMigration.swift`,
+`StoreWorker+Practice.swift`, `KitTests/StoreMigrationTests.swift`, `KitTests/Practice/` (a new test file).
+
+- [x] [Story 2] `KitTests/StoreMigrationTests.swift` first: a V4 store opens as V5 with every entry, answer and
+  schedule intact and `isRepeat` false
+- [x] [Story 2] SchemaV5: `PracticeAnswer.isRepeat`; V4 copied to its own file; lightweight stage; retarget
+  `VocabEntry`, `Occasion`, `PracticeAnswer` and `VocabularyStore.schema`
+- [x] [Story 2] `record` sets `isRepeat` from `updatesMemory == false`; `readAnswerCount(for:)` on the worker; test:
+  the count ignores repeats and other card kinds
+
+### Unit U4c: cut, choose and rotate over the word's own sightings (Story 2)
+
+Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Practice/PracticeTypes.swift`, `PracticeSession.swift`,
+`StoreWorker+Practice.swift`, `VocabularyStore+Practice.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
+
+- [x] [Story 2] `KitTests/Practice/ReadSentenceChoiceTests.swift` first, through the session: a sighting is cut to the
+  sentence holding the word (a substring that is not the word does not count); the crop is kept only when the
+  sentence is the whole sighting; sentences below the line are never chosen; best score first, ties newest;
+  successive read cards of the word rotate through its good sentences and a wrong word's repeat keeps its
+  sentence; a word with no good sentence of its own gets none from this step (U5b adds the fallback)
+- [x] [Story 2] `ReadSentenceChooser` (pure; the language's `sentences(in:)`, `sentenceScore`, `goodSentenceLine`);
+  `StoreWorker.passage(for:)` becomes the sighting fetch (newest, bounded) plus the rotation count; delete the
+  "newest with a translation, else newest, whole text" rule it replaces; `PracticePassage` becomes the sentence
+  (text, stored translation if the sentence is the whole sighting, crop)
+- [x] [Story 2] Unit: the first card on 5,000 words stays within 0.5 s and no job ran on the main thread
+
+### Unit U4d: the sentence's translation and the read card (Story 2)
+
+Expected files: `Kit/Practice/PracticeSession.swift`, `App/Practice/PracticeSessionView.swift` (the read card), `App/Testing/UITestProfile.swift`, `App/AppServices.swift`, `Kit/Vocabulary/VocabularyStore+Seed.swift`, `UITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
+
+- [x] [Story 2] Test first: a cut sentence's translation comes from the injected `TextTranslating` after the card is
+  shown and does not delay the first card; a whole-sighting sentence keeps its stored translation; a missing
+  language pack leaves the translation out and the reveal still shows the reading, definitions and speak control
+- [x] [Story 2] The session asks for the translation after the card is shown; the read card renders the sentence with
+  the word highlighted and the translation when it arrives; reveal and grade stay 2 taps
+- [x] [Story 2] Simulator: `tools/test.sh sim "PracticeFlowsUITests/<read test>"`: a seeded multi-sentence sighting shows
+  one sentence, not the passage, its translation hidden before the reveal and shown after (`-uitest-seed-sentence`);
+  own `executionTimeAllowance`. The rotation to the next good sentence is the kit test of U4c (a second read card of
+  one word needs a second session, which the seeded list does not offer); the audit is `test05`'s, at the largest size
+
+### Unit U5a: the bundled sentence bank and its attribution (Story 2)
+
+Expected files: `Packages/LiteracyKit/Sources/SentenceLine/main.swift`, `tools/build_sentences.py`, the tools test,
+`Packages/LiteracyKit/Package.swift`, `Sources/LiteracyDictionary/Resources/sentences.sqlite`, `docs/LICENSES.md`,
+the About screen in `App/`, `docs/testing.md`.
+
+- [x] [Story 2] Tools test first (a stubbed executable, a small corpus): the bank holds exactly the corpus
+  sentences at or above the line, each with its Tatoeba id and score, and nothing else
+- [x] [Story 2] `SentenceLine` gains a `bank` mode (score per sentence, kit scorer); `tools/build_sentences.py` builds
+  `sentences.sqlite` from it and the line in `cedict.sqlite`; `Package.swift` copies the resource; the build prints its size: 11.35 MiB with the word index (82,788 sentences from 86,165 corpus rows; 4.37 MiB before the index), not the 1.5 MB R10 first expected (it
+  counted only the 49,000 simplified-only lines; the corpus has 86,165 usable rows once traditional ones are converted)
+- [x] [Story 2] `docs/LICENSES.md`: shipping Tatoeba sentences (CC BY 2.0 FR, blanket credit, link to tatoeba.org, the
+  id kept per row); the About screen's Tatoeba line says the app shows sentences from Tatoeba, not only statistics;
+  a test or simulator check that the About text is present
+- [x] [Story 2] Review round 2: traditional lines converted by OpenCC `t2s` (pinned 1.4.2, build-time, plan Phase 13,
+  `docs/LICENSES.md`) for the bank and the pass line alike; `sentence-line` cuts multi-sentence rows with the kit's
+  `sentences(in:)` in both modes; the bank keeps each text once (the id is no longer unique); `meta.sentence_lines`
+  and `sentences.sqlite` rebuilt
+- [x] [Story 2] Review round 3: a converted line holding a CC-CEDICT traditional form whose simplified form differs
+  (as the kit segments it: 著, 牠, 於) is dropped in `rime_corpus.sentence_rows`; pass line and bank rebuilt
+
+### Unit U5b: fallback sentences on the read card (Story 2)
+
+Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`
+(`exampleSentences(containing:limit:)`), `LearningLanguages.load`, `Kit/Practice/ReadSentenceChooser.swift`,
+`PracticeSession.swift`, `KitTests/SentenceBankTests.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`.
+
+- [x] [Story 2] `KitTests/SentenceBankTests.swift` first: sentences holding the word as a word come back best score
+  first (a substring that is not the word is dropped); a word the bank lacks returns none; a lookup on the whole
+  bank is fast (bounded test; round 2 below indexes the words); the file is opened read-only
+- [x] [Story 2] `SentenceBank` and the language hook; `LearningLanguages.load` takes the bank file the way it takes the
+  dictionary
+- [x] [Story 2] Through the session: a word with no good sentence of its own gets a bank sentence, rotated by the same
+  count; with none in the bank either the card shows the word alone and still works; a word with a good own
+  sentence never reads the bank (the bank's lookup is not called)
+- [x] [Story 2] Edge cases: a word whose sightings are all typed uses its inserted text as the sentence; a word whose
+  passage is gone uses the bank or the word alone
+
+- [x] [Story 2] Round 2 (review: the `instr` scan took 308 ms for 什 and held the store worker): the bank gets
+  `sentence_words(word, n)` built with it (`build_sentences.py`, the kit's segmenter via `rime_corpus.segment_tool`);
+  the lookup is one indexed query with no segmentation; bank rebuilt (11.35 MiB, 82,788 sentences, 560,000 word
+  entries). Tests: the whole-bank test bounds the slowest of the 200 most indexed words and 什 (3 ms measured; the
+  old scan 301 ms); the 5,000-word first card also runs a word that falls back to the bank; "never reads the bank" counts
+  the lookups; a word with no sighting at all gets a bank sentence or shows alone
+
+### Closing for Phase 13
+
+- [x] Update `spec.md`: Story 1 and Story 2 statuses and their **Open** lines from the results; the Status line
+  counts; `tools/spec_coverage.py 011` passes; `docs/testing.md` maps any new class or stand-in

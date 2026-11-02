@@ -1,10 +1,10 @@
 __build_info:
   rime_version: 1.17.0
   timestamps:
-    default: 1792233622
+    default: 1793472713
     default.custom: 0
     literacy_pinyin.custom: 0
-    literacy_pinyin.schema: 1792233622
+    literacy_pinyin.schema: 1793472713
 engine:
   filters:
     - uniquifier

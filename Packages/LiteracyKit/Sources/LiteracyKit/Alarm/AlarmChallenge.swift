@@ -14,7 +14,7 @@ struct ChallengeProgress: Equatable {
 
     var isMet: Bool { needed == 0 }
 
-    mutating func snooze() { needed += 1 }
+    mutating func addCard() { needed += 1 }
 
     /// Picks up a challenge that was interrupted with `needed` cards left.
     mutating func resume(needed: Int) { self.needed = needed }
@@ -37,7 +37,7 @@ struct ChallengeProgress: Equatable {
     }
 }
 
-/// The cards that stop a ringing alarm: 5 answered right, one more per snooze. It runs word-practice sessions
+/// The cards that stop a ringing alarm: 5 answered right, one more per snooze (the system Stop is one). It runs word-practice sessions
 /// of checked cards only (write the reading, choose the meaning) and, after 3 wrong answers in a row, asks
 /// easier ones. A right answer resets the count and keeps the step. Answers are recorded by the session.
 @MainActor
@@ -57,6 +57,7 @@ public final class AlarmChallenge {
 
     private var progress = ChallengeProgress()
     private var sessionStep = 0
+    @ObservationIgnored private var starting: Task<Void, Never>?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
@@ -82,15 +83,25 @@ public final class AlarmChallenge {
                              fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
     }
 
+    /// Starts the first session once: a ring, a launch and the scene becoming active can all ask for it, and a
+    /// second ask waits for the first instead of choosing the cards again (which would swap the first card).
     public func start() async {
-        let began = ContinuousClock.now
-        await session.start()
-        let took = ContinuousClock.now - began
-        firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+        let starting = starting ?? Task { @MainActor in
+            let began = ContinuousClock.now
+            await session.start()
+            let took = ContinuousClock.now - began
+            firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+        }
+        self.starting = starting
+        await starting.value
     }
 
-    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included.
-    public func resume(needed: Int) { progress.resume(needed: needed) }
+    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them
+    /// were added by snoozing or stopping.
+    public func resume(needed: Int, snoozes: Int) {
+        progress.resume(needed: needed)
+        self.snoozes = snoozes
+    }
 
     // MARK: Answering (each records through the session)
 
@@ -114,7 +125,7 @@ public final class AlarmChallenge {
 
     /// Snooze: one more card.
     public func snooze() {
-        progress.snooze()
+        progress.addCard()
         snoozes += 1
     }
 

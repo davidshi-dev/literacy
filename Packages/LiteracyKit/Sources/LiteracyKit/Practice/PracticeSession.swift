@@ -21,6 +21,8 @@ public final class PracticeSession {
         /// Write cards: syllables of the right reading that were not typed right.
         public let wrongSyllables: [Int]
         public let right: String?
+        /// Choose-meaning cards: how the word is said (pinyin for Chinese), shown only after the tap.
+        public let reading: String?
     }
 
     public private(set) var state = State.loading
@@ -41,9 +43,13 @@ public final class PracticeSession {
     private let native: String
     private let clock: any WallClock
     private let shuffle: @Sendable ([String]) -> [String]
+    private let translator: (any TextTranslating)?
 
+    /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
+    private var translated: [String: String] = [:]
+    private var translating: Task<Void, Never>?
     private var pending: [PracticeWord] = []
-    private var repeats: [(word: PracticeWord, kind: CardKind)] = []
+    private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
     /// Words brought back by undo, asked before the rest.
     private var front: [PracticeWord] = []
@@ -55,13 +61,30 @@ public final class PracticeSession {
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
+                translator: (any TextTranslating)? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+        self.translator = translator
         self.configuration = configuration
         self.store = store
         self.language = language
         self.native = native
         self.clock = clock
         self.shuffle = shuffle
+    }
+
+    /// The translation of the card's sentence: the sighting's own when the sentence is the whole sighting, else the
+    /// on-device translation once it has arrived; nil before then, when no pack is installed and for a card with no sentence.
+    public var sentenceTranslation: String? {
+        guard let passage = card?.passage else { return nil }
+        return passage.translation ?? translated[passage.text]
+    }
+
+    /// The level of the word on the card, for its detail (nil when beyond the list or no card). The dictionary
+    /// lookup runs off the main actor.
+    public func currentLevel() async -> Int? {
+        guard let text = card?.word.text else { return nil }
+        let language = language
+        return await Task.detached { language.levels(of: [text])[text] }.value
     }
 
     // MARK: Starting
@@ -93,7 +116,10 @@ public final class PracticeSession {
             words = try await store.dueWords(language: id, native: native, limit: configuration.length, now: clock.now)
             let room = configuration.length - words.count
             let newLimit = configuration.beyondDailyLimit ? room : min(counts.newLeftToday, room)
-            if newLimit > 0 { words += try await store.newWords(language: id, native: native, limit: newLimit) }
+            if newLimit > 0 {
+                let language = language
+                words += try await store.newWords(language: id, native: native, limit: newLimit, levels: { language.levels(of: $0) })
+            }
         case .bestKnownFirst:
             words = try await store.bestKnownWords(language: id, native: native, limit: configuration.length)
         }
@@ -144,13 +170,14 @@ public final class PracticeSession {
         let at = clock.now
         let given = GivenAnswer(card: card, correct: correct, at: at)
         answers.append(given)
-        result = Result(correct: correct, wrongSyllables: wrongSyllables, right: right)
+        result = Result(correct: correct, wrongSyllables: wrongSyllables, right: right,
+                        reading: card.kind == .chooseMeaning ? card.word.readings.first?.pronunciation : nil)
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
                                             updatesMemory: !card.isRepeat)
             if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
         }
-        if !correct, !card.isRepeat { repeats.append((card.word, card.kind)) }
+        if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }
 
     /// Moves on from an answered card to the next one, or ends the session after the last.
@@ -191,6 +218,7 @@ public final class PracticeSession {
     public func leave() {
         prefetched?.cancel()
         prefetched = nil
+        translating?.cancel()
         card = nil
         state = .finished
         canUndoKnown = false
@@ -225,7 +253,19 @@ public final class PracticeSession {
         card = next
         state = .asking
         asked += 1
+        translate(next.passage)
         if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
+    }
+
+    /// Translates a sentence that has no stored translation, after the card is on screen. A missing pack or a failure
+    /// leaves the translation out.
+    private func translate(_ passage: PracticePassage?) {
+        translating?.cancel()
+        guard let passage, passage.translation == nil, translated[passage.text] == nil, let translator else { return }
+        translating = Task { [weak self] in
+            guard let text = try? await translator.translate(passage.text), !Task.isCancelled else { return }
+            self?.translated[passage.text] = text
+        }
     }
 
     private func takePrefetched() async -> Card? {
@@ -243,6 +283,7 @@ public final class PracticeSession {
             let word: PracticeWord
             var kind: CardKind?
             var isRepeat = false
+            var repeated: PracticePassage?
             if cursor < pending.count {
                 word = pending[cursor]
                 cursor += 1
@@ -250,6 +291,7 @@ public final class PracticeSession {
                 let again = repeats.removeFirst()
                 word = again.word
                 kind = again.kind
+                repeated = again.passage
                 isRepeat = true
                 planned += 1
             } else {
@@ -259,21 +301,23 @@ public final class PracticeSession {
                 guard let stored = try? await store.word(id: id), stored.familiarity == familiarities[id] else { continue }
                 if stored.familiarity == .fullyFamiliar { continue }
             }
-            if let built = await build(word, kind: kind, isRepeat: isRepeat) { return built }
+            if let built = await build(word, kind: kind, isRepeat: isRepeat, repeated: repeated) { return built }
         }
     }
 
-    private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool) async -> Card? {
+    /// `repeated` is the sentence a wrong word's repeat keeps.
+    private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool,
+                       repeated: PracticePassage? = nil) async -> Card? {
         let kind = requested ?? nextKind(for: word)
         switch kind {
         case .read:
-            let passage = await store.passage(for: word)
+            let passage = isRepeat ? repeated : await store.passage(for: word, language: language)
             return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .writeReading:
             return Card(kind: .writeReading, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .chooseMeaning:
             guard let right = word.readings.first?.definitions.first else {
-                return Card(kind: .read, word: word, passage: await store.passage(for: word), choices: [],
+                return Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
                             rightChoice: nil, isRepeat: isRepeat)
             }
             let wrong = await wrongMeanings(for: word, right: right)

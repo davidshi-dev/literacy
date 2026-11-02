@@ -47,14 +47,31 @@ extension StoreWorker {
         return try context.fetch(descriptor).map(PracticeWord.init)
     }
 
-    func newWords(language: String, native: String, limit: Int) throws -> [PracticeWord] {
+    /// The language's new words, lowest level first (a word beyond the list after the highest level), then most
+    /// seen, then oldest. `levels` is the language's batch lookup; the sort needs it, so it runs here in memory,
+    /// over a light fetch (text, sighting count, created date); only the chosen entries are then loaded in full.
+    func newWords(language: String, native: String, limit: Int,
+                  levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+        var light = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.introducedAt == nil && $0.familiarityRaw != 5
-        }, sortBy: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt)])
-        descriptor.fetchLimit = limit
-        return try context.fetch(descriptor).map(PracticeWord.init)
+        })
+        light.propertiesToFetch = [\.text, \.sightingCount, \.createdAt]
+        let candidates = try context.fetch(light)
+        // Read each model's fields once: a sort that touches the models compares n log n times through them.
+        let texts = candidates.map(\.text)
+        let levelOf = levels(texts)
+        let keys = candidates.indices.map { i in
+            (rank: levelOf[texts[i]] ?? Int.max, seen: -candidates[i].sightingCount, created: candidates[i].createdAt, index: i)
+        }
+        let chosen = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
+            .prefix(limit).map { candidates[$0.index] }
+        var words: [PracticeWord] = []
+        for candidate in chosen {
+            if let full = entry(candidate.persistentModelID, in: context) { words.append(PracticeWord(full)) }
+        }
+        return words
     }
 
     /// Words in practice, the best known (highest familiarity below 5) first.
@@ -81,7 +98,8 @@ extension StoreWorker {
             throw PracticeError.wordGone
         }
         let before = entry.familiarity
-        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind, correct: input.correct))
+        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind,
+                                      correct: input.correct, isRepeat: !input.updatesMemory))
         if input.updatesMemory {
             var state = entry.memory
             // A word from before practice has no schedule yet: its run starts from the level it was given.
@@ -96,6 +114,17 @@ extension StoreWorker {
         }
         try context.save()
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
+    }
+
+    /// How many read cards of this word were answered, not counting a wrong answer's repeat: the word's turn in its
+    /// rotation through good sentences (research R9).
+    func readAnswerCount(for id: PersistentIdentifier) throws -> Int {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let read = CardKind.read.rawValue
+        return try context.fetchCount(FetchDescriptor<PracticeAnswer>(predicate: #Predicate {
+            $0.entry?.persistentModelID == id && $0.kindRaw == read && !$0.isRepeat
+        }))
     }
 
     func markKnown(_ word: PracticeWord, at now: Date) throws -> MemorySnapshot {
@@ -119,16 +148,34 @@ extension StoreWorker {
         try context.save()
     }
 
-    /// The passage for a read card: the newest sighting with a translation, else the newest.
-    func passage(for id: PersistentIdentifier) -> PracticePassage? {
+    /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
+    /// its turn in the rotation (research R9), else one from the bundled corpus. nil when it has none. The sightings are found through the word's
+    /// text, language and native language: a predicate on the entry's id returns only some of them.
+    func passage(for id: PersistentIdentifier, language: any LearningLanguage) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let sightings = entry.occasions.sorted { $0.capturedAt > $1.capturedAt }
-        guard let chosen = sightings.first(where: { $0.translation != nil }) ?? sightings.first else { return nil }
-        return PracticePassage(text: chosen.text, translation: chosen.translation, reading: chosen.reading,
-                               cropJPEG: chosen.cropJPEG, capturedAt: chosen.capturedAt)
+        let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
+            $0.entries.contains { $0.text == word && $0.languageRaw == languageID && $0.nativeRaw == native }
+        }, sortBy: [SortDescriptor(\.capturedAt, order: .reverse)])
+        descriptor.fetchLimit = Self.sightingsExamined
+        let sightings = try context.fetch(descriptor).map {
+            Sighting(text: $0.text, translation: $0.translation, cropJPEG: $0.cropJPEG, capturedAt: $0.capturedAt)
+        }
+        let good = ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
+        if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
+        // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
+        let bank = language.exampleSentences(containing: word, limit: Self.bankSentencesRotated)
+        guard !bank.isEmpty else { return nil }
+        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
     }
+
+    /// How many of the bank's best sentences for a word the rotation turns through.
+    static let bankSentencesRotated = 10
+
+    /// How many of a word's newest sightings a read card looks at.
+    static let sightingsExamined = 50
 
     /// First definitions of the list's most seen words other than `excluding`, for wrong choices.
     func meaningPool(language: String, native: String, excluding: PersistentIdentifier?, limit: Int) throws -> [String] {

@@ -6,6 +6,7 @@ The script runs from a copy in a temp directory, with its lease, state and cache
 import os
 import shutil
 import subprocess
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,15 +46,25 @@ done
 name=$(cat "$FAKE/sims/$id/name")
 lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' ' '_')" ] || lease=MISSING ;; esac
 [ "$(cat "$FAKE/sims/$id/state")" = Booted ] || echo Booted > "$FAKE/sims/$id/state"
+bundle=""; prev=""
+for a in "$@"; do [ "$prev" = -resultBundlePath ] && bundle=$a; prev=$a; done
+mode=pass; [ -n "$FAKE_FAIL" ] && echo "$classes" | grep -q "$FAKE_FAIL" && mode=${FAKE_MODE:-fail}
 for c in $classes; do
   echo "start $c $name lease=$lease" >> "$FAKE/runs.log"
   sleep 1
-  echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."
+  if [ "$mode" != pass ] && [ "$mode" != relaunch ] && [ "$FAKE_FAIL" = "$c" ]; then echo "Test Case '-[LiteracyUITests.$c testOne]' failed (2.0 seconds)."; echo "Test Suite '$c' failed at now."
+  else echo "Test Case '-[LiteracyUITests.$c testOne]' passed (2.0 seconds)."; fi
   echo "end $c" >> "$FAKE/runs.log"
 done
-echo "Test Suite 'Selected tests' passed at now."
-echo "** TEST EXECUTE SUCCEEDED **"
-sleep 60   # xcodebuild stays up after the tests; the script must stop it
+# Real xcodebuild prints the suite line, then 10 to 16 s later (here 1) writes the result bundle and prints its summary.
+if [ "$mode" = fail ]; then echo "Test Suite 'Selected tests' failed at now."
+else echo "Test Suite 'Selected tests' passed at now."; fi   # relaunch: only the relaunch's totals, and it says passed
+case "$mode" in
+  stuck) sleep 600 ;;   # nothing more is ever printed
+  pass) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
+  *) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
+esac
+sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
@@ -176,6 +187,34 @@ class SimTooling(unittest.TestCase):
         self.assertNotIn("Terminated", r.stderr)
         self.assertNotIn("stopping", r.stderr)
 
+    def failing_run(self, mode, **env):
+        return self.run_script("sim", "LanguagesUITests", extra_env={"FAKE_FAIL": "LanguagesUITests", "FAKE_MODE": mode, **env})
+
+    def assert_failed_promptly(self, r, limit):
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("FAILED", r.stdout)
+        self.assertNotIn("PASSED", r.stdout.replace("FAILED", ""))
+        self.assertNotIn("TIMED OUT", r.stderr)
+        self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), limit)
+
+    def test_a_failure_waits_for_the_summary_and_keeps_the_result_bundle(self):
+        r = self.failing_run("fail")
+        self.assert_failed_promptly(r, 30)
+        self.assertTrue((self.repo / "build" / "ui-one.xcresult").is_dir(), "stopped before the bundle was written")
+        self.assertIn("** TEST EXECUTE FAILED **", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_a_stuck_xcodebuild_is_stopped_after_the_wait_for_a_summary_and_fails(self):
+        r = self.failing_run("stuck", SUMMARY_WAIT="4")   # 30 in real runs; the wait is the same code
+        self.assert_failed_promptly(r, 40)
+        self.assertIn("printed no summary 4 s", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_a_relaunch_that_says_passed_still_fails_from_the_summary(self):
+        r = self.failing_run("relaunch")
+        self.assert_failed_promptly(r, 30)
+        log = (self.repo / "build" / "ui-one.log").read_text()
+        self.assertIn("Test Suite 'Selected tests' passed", log)
+        self.assertNotIn("Test Case '-[LiteracyUITests.LanguagesUITests testOne]' failed", log)
+
     def test_held_leases_are_not_taken(self):
         for n in (1, 2):
             h = subprocess.Popen(["sleep", "120"])
@@ -187,6 +226,76 @@ class SimTooling(unittest.TestCase):
         used = {l.split(" ", 2)[2].rsplit(" lease=", 1)[0] for l in self.runs() if l.startswith("start Languages")}
         self.assertEqual(used, {"literacy sim 3"})
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_1", "lease-literacy_sim_2"])
+
+
+    def test_extra_arguments_after_the_mode_exit_2_and_run_nothing(self):
+        r = self.run_script("sim", "CaptureFlowsUITests", "LanguagesUITests")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("one quoted argument", r.stderr)
+        self.assertEqual(self.runs(), [])
+        self.assertEqual(self.calls("xcodebuild"), [])
+
+    def test_unit_ends_with_failing_tests_marked_known_or_new(self):
+        # Marker lines are copied from a real swift test log and a real unittest -v log.
+        swift = ("#!/bin/sh\n"
+                 "case \"$*\" in *--filter*) echo 'Test run with 1 test in 1 suite passed after 0.1 seconds.'; exit 0;; esac\n"
+                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() recorded an issue at RimeDecoderQualityTests.swift:52:9: x'\n"
+                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() failed after 0.303 seconds with 1 issue.'\n"
+                 "echo '✘ Test brandNewBreakage() failed after 0.1 seconds with 1 issue.'\n"
+                 "echo '✘ Test param(x:) recorded an issue with 1 argument x → 2 at T.swift:2:46: x'\n"
+                 "echo '✘ Test paramBreakage(x:) with 3 test cases failed after 0.001 seconds with 1 issue.'\n"
+                 "echo '✘ Suite Quality failed after 0.595 seconds with 1 issue.'\n"
+                 "echo '✘ Test run with 30 tests in 4 suites failed after 2.444 seconds with 1 issue.'\n"
+                 "exit 1\n")
+        p = self.fake / "bin" / "swift"
+        p.write_text(swift)
+        p.chmod(0o755)
+        (self.repo / "Packages" / "LiteracyKit").mkdir()
+        (self.repo / "docs").mkdir()
+        shutil.copy(ROOT / "docs" / "testing.md", self.repo / "docs" / "testing.md")
+        (self.repo / "tools" / "test_bad.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_bad(self): self.fail('x')\n")
+        r = self.run_script("unit")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("failed (known): conversationalPhrasesAreFirstAndInTheTopThree\n", r.stdout)
+        self.assertIn("failed (new): brandNewBreakage\n", r.stdout)
+        self.assertIn("failed (new): paramBreakage\n", r.stdout)
+        self.assertNotIn("param(x:)", r.stdout)
+        self.assertIn("failed (new): test_bad\n", r.stdout)
+        self.assertIn("unit FAILED", r.stdout)
+
+
+class Bounded(unittest.TestCase):
+    def bounded(self, limit, *cmd):
+        return subprocess.run(["sh", "-c", '. "$0"; bounded "$@"', str(ROOT / "tools/bounded.sh"), str(limit), *cmd],
+                              capture_output=True, text=True, timeout=30)
+
+    def test_a_command_that_finishes_prints_no_stopping_message(self):
+        r = self.bounded(2, "true")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        r = self.bounded(2, "false")
+        self.assertEqual((r.returncode, r.stderr), (1, ""))
+
+    def test_no_child_process_outlives_a_command_that_finishes_first(self):
+        script = ('. "$0"; for i in $(seq 40); do bounded 30 true; done; '
+                  'bounded 30 sh -c "sleep 0.2"; ps -o pid=,ppid=,command= -ax | grep "[s]leep 30" || true')
+        r = subprocess.run(["sh", "-c", script, str(ROOT / "tools/bounded.sh")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.stdout.strip(), r.stderr), ("", ""))
+
+    def test_cleanup_never_fails_a_caller_running_under_set_e(self):
+        script = 'set -eu; . "$0"; for i in $(seq 40); do bounded 37 true; done; echo ok'
+        r = subprocess.run(["sh", "-c", script, str(ROOT / "tools/bounded.sh")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (0, "ok", ""))
+
+    def test_a_real_stop_does_not_wait_for_the_kill_grace(self):
+        t = time.monotonic()
+        self.bounded(1, "sleep", "20")
+        self.assertLess(time.monotonic() - t, 4)
+
+    def test_a_command_that_overruns_is_stopped_and_says_so(self):
+        r = self.bounded(1, "sleep", "20")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("stopping 'sleep 20' after 1s", r.stderr)
 
 
 class DeviceProbeLabel(unittest.TestCase):

@@ -1,7 +1,7 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
 **Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
-**Depends on**: word practice (sessions), daily word (when the list is empty).
+**Depends on**: word practice (sessions), word of the hour (when the list is empty).
 
 The user picks apps they open too often. Opening one of them first asks a few word cards; once they
 are answered, the app opens for a while before asking again. The pause breaks the reflex and turns
@@ -37,7 +37,7 @@ under **Open**.
 
 ## Edge Cases
 
-- To Learn list empty → the gate shows today's daily word for 5 s instead of cards.
+- To Learn list empty → the gate shows the word of the hour for 5 s instead of cards.
 - Several gated apps opened in a row → one passed gate covers all of them for the open window.
 - The gate's automation turned off in system settings → that app is simply not gated.
 

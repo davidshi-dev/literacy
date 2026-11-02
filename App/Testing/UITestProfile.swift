@@ -19,6 +19,8 @@ import os
 /// - `-uitest-no-collect`: collection is skipped, so a flow can time the view on its own.
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
+/// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
+///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2).
 /// - `-uitest-reread changes`: the second read changes the first kept passage (its text reversed).
 /// - `-uitest-intent translate-screen`: the debug capture (`LITERACY_DEBUG_CAPTURE`) is handed to the
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
@@ -44,10 +46,12 @@ import os
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
-/// - `-uitest-alarm on | refused | failing | ring`: alarms are set with `FakeAlarmScheduler` instead of AlarmKit, from a
-///   clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it is asked to
-///   set (later ones succeed); `ring` also adds an alarm and rings it at launch, so its challenge is
-///   pending (012-alarm-practice).
+/// - `-uitest-alarm on | refused | failing | ring | pending | stop`: alarms are set with `FakeAlarmScheduler` instead of
+///   AlarmKit; every `-uitest-` launch starts from a clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it
+///   is asked to set (later ones succeed); `ring` also adds an alarm and presses Answer on it at launch, so its
+///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
+///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
+///   (012-alarm-practice).
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -127,6 +131,8 @@ enum UITestProfile {
 
     static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
+    static var seedSentence: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-seed-sentence") }
+
     /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
     static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }
 
@@ -142,20 +148,24 @@ enum UITestProfile {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
 
-    /// With `-uitest-alarm`, a flow starts from no alarms and no ring in progress.
+    /// Every UI-test launch (any `-uitest-` argument) starts from no alarms and no ring in progress, so a challenge
+    /// an earlier flow left unmet in the app group's defaults doesn't open over this one; `-uitest-alarm` then sets its own.
     static func resetAlarms(_ defaults: UserDefaults) {
-        guard alarmMode != nil else { return }
+        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
         for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
             defaults.removeObject(forKey: key)
         }
     }
 
-    /// `-uitest-alarm ring`: the alarm that rings at launch (added here), else nil.
-    static func ringAtLaunch(_ settings: AlarmSettings) -> UUID? {
-        guard alarmMode == "ring" else { return nil }
+    enum AlarmLaunch: String { case answer = "ring", pending, stop }
+
+    /// `-uitest-alarm ring | pending | stop`: the alarm that is added at launch and how it reaches the app, else nil.
+    static func ringAtLaunch(_ settings: AlarmSettings) -> (id: UUID, how: AlarmLaunch)? {
+        guard let how = alarmMode.flatMap(AlarmLaunch.init) else { return nil }
         let alarm = Alarm(hour: 7, minute: 30, label: "Wake up")
         settings.add(alarm)
-        return alarm.id
+        if how == .pending { settings.markPending([alarm.id]) }
+        return (alarm.id, how)
     }
 
     /// `-uitest-long-translation`: see the list above.
@@ -205,6 +215,10 @@ enum UITestProfile {
         return true
     }
     @MainActor private static var storeFailed = false
+
+    static var textTranslator: (any TextTranslating)? {
+        defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:)).map(FakeTextTranslator.init)
+    }
 
     static var translator: PassageTranslating? {
         defaults.string(forKey: "uitest-translator").flatMap(FakeTranslator.Mode.init(rawValue:))
@@ -279,6 +293,20 @@ struct FakeTranslator: PassageTranslating {
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+/// Translates text to `"EN: <text>"` as the practice card's translator, following `-uitest-translator`
+/// (installed answers; missing throws `TranslationNotInstalled`; failing fails).
+struct FakeTextTranslator: TextTranslating {
+    let mode: FakeTranslator.Mode
+
+    func translate(_ text: String) async throws -> String {
+        switch mode {
+        case .installed: return "EN: \(text)"
+        case .missing: throw TranslationNotInstalled()
+        case .failing: throw FakeTranslator.Failure()
         }
     }
 }

@@ -12,7 +12,9 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     private let db: OpaquePointer
     private let readingsStatement: OpaquePointer
     private let containsStatement: OpaquePointer
+    private let orderStatement: OpaquePointer
     private let lock = NSLock()
+    public let sentenceLines: SentenceLines?
 
     public init(url: URL) throws {
         var handle: OpaquePointer?
@@ -23,10 +25,12 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
             throw Error.open(message)
         }
         db = handle
+        sentenceLines = Self.metaValue("sentence_lines", on: handle).flatMap(SentenceLines.init(json:))
         do {
             readingsStatement = try Self.prepare(
                 "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
             containsStatement = try Self.prepare("SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", on: handle)
+            orderStatement = try Self.prepare("SELECT rank, word FROM word_order WHERE rank > ?1 ORDER BY rank LIMIT ?2", on: handle)
         } catch {
             sqlite3_close(handle)   // init failed, so deinit will not run
             throw error
@@ -36,7 +40,16 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     deinit {
         sqlite3_finalize(readingsStatement)
         sqlite3_finalize(containsStatement)
+        sqlite3_finalize(orderStatement)
         sqlite3_close(db)
+    }
+
+    private static func metaValue(_ key: String, on db: OpaquePointer) -> String? {
+        guard let statement = try? prepare("SELECT value FROM meta WHERE key = ?", on: db) else { return nil }
+        defer { sqlite3_finalize(statement) }
+        sqlite3_bind_text(statement, 1, key, -1, SQLITE_TRANSIENT)
+        guard sqlite3_step(statement) == SQLITE_ROW, let text = sqlite3_column_text(statement, 0) else { return nil }
+        return String(cString: text)
     }
 
     private static func prepare(_ sql: String, on db: OpaquePointer) throws -> OpaquePointer {
@@ -72,6 +85,37 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         return sqlite3_step(containsStatement) == SQLITE_ROW
     }
 
+    /// Words per query: under SQLite's variable limit.
+    static let batchSize = 500
+
+    public func levels(for words: [String]) -> [String: Int] {
+        perWord(words, column: "MIN(hsk_level)", condition: "hsk_level IS NOT NULL")
+    }
+
+    public func frequencies(for words: [String]) -> [String: Int] {
+        perWord(words, column: "MAX(frequency)", condition: "frequency > 0")
+    }
+
+    /// One batched query per `batchSize` words: `column` (an aggregate) of each word's rows that meet `condition`.
+    private func perWord(_ words: [String], column: String, condition: String) -> [String: Int] {
+        var result: [String: Int] = [:]
+        for start in stride(from: 0, to: words.count, by: Self.batchSize) {
+            let chunk = words[start..<min(start + Self.batchSize, words.count)]
+            let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
+            var statement: OpaquePointer?
+            let sql = "SELECT simplified, \(column) FROM entries WHERE simplified IN (\(marks)) AND \(condition) GROUP BY simplified"
+            guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { continue }
+            defer { sqlite3_finalize(statement) }
+            for (index, word) in chunk.enumerated() {
+                sqlite3_bind_text(statement, Int32(index + 1), word, -1, SQLITE_TRANSIENT)
+            }
+            while sqlite3_step(statement) == SQLITE_ROW {
+                result[String(cString: sqlite3_column_text(statement, 0))] = Int(sqlite3_column_int(statement, 1))
+            }
+        }
+        return result
+    }
+
     public func words(meaning: String, limit: Int) -> [WordToken] {
         guard limit > 0, let query = Self.normalized(meaning) else { return [] }
         var forms = [query]
@@ -87,6 +131,20 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         // One letter would match every sense that starts with it: too many rows, and no help.
         for form in forms where form.count > 1 { add(otherMatches(form, limit)) }
         return found.map { WordToken(text: $0, readings: readings(for: $0)) }
+    }
+
+    public func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
+        guard limit > 0 else { return [] }
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(orderStatement)
+        sqlite3_bind_int64(orderStatement, 1, Int64(rank))
+        sqlite3_bind_int(orderStatement, 2, Int32(clamping: limit))
+        var found: [(rank: Int, word: String)] = []
+        while sqlite3_step(orderStatement) == SQLITE_ROW {
+            found.append((Int(sqlite3_column_int64(orderStatement, 0)), String(cString: sqlite3_column_text(orderStatement, 1))))
+        }
+        return found
     }
 
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] {
@@ -185,4 +243,4 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     }
 }
 
-private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)

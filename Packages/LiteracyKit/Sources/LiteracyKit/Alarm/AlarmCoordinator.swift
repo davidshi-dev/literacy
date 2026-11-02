@@ -7,9 +7,9 @@ import Observation
 @MainActor
 @Observable
 public final class AlarmCoordinator {
-    /// Seconds before the system alarm rings again after Stop.
+    /// Seconds before the alarm rings again once it rang, the cards were closed, or the last answer was given.
     public static let followUpDelay: TimeInterval = 60
-    /// Seconds a snooze silences the alarm.
+    /// Seconds a snooze (or the system Stop) silences the alarm.
     public static let snoozeDelay: TimeInterval = 9 * 60
 
     /// The challenge of the ring in progress; nil while nothing rings.
@@ -25,13 +25,22 @@ public final class AlarmCoordinator {
     private let clock: any WallClock
     private let makeChallenge: @MainActor () -> AlarmChallenge
     private let report: @Sendable (_ stage: String, _ error: Error) -> Void
+    private let log: @Sendable (String) -> Void
     private var rings: [UUID: AlarmHistory.Ring] = [:]
+    /// Snoozed since the last ring or answer: closing the cards keeps the snooze.
+    private var snoozed = false
+    /// The cards were opened (a ring, Answer, Stop or any opening of the app) and none has been shown yet.
+    private var awaitingFirstCard = false
 
-    /// `report` receives every refused schedule with the stage it failed in (the app sends it to telemetry).
+    /// `report` receives every refused schedule with the stage it failed in (the app sends it to telemetry). `log`
+    /// receives one line per step of a ring (ring, follow-up and its time, silence, first card, stop) for the phone's
+    /// diagnostics log.
     public init(settings: AlarmSettings, history: AlarmHistory, scheduler: any AlarmScheduling,
                 clock: any WallClock = SystemWallClock(), report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
+                log: @escaping @Sendable (String) -> Void = { _ in },
                 makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
         self.report = report
+        self.log = log
         self.settings = settings
         self.history = history
         self.scheduler = scheduler
@@ -76,10 +85,13 @@ public final class AlarmCoordinator {
     /// refuses twice.
     private func followUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
         for attempt in 1...2 {
+            let date = clock.now.addingTimeInterval(delay)
             do {
-                try await scheduler.scheduleFollowUp(alarmID: id, at: clock.now.addingTimeInterval(delay))
+                try await scheduler.scheduleFollowUp(alarmID: id, at: date)
+                log("followUp \(Self.short(id)) stage=\(stage) at=\(DiagnosticsLog.stamp(date))")
                 return true
             } catch {
+                log("followUp \(Self.short(id)) stage=\(stage) refused attempt=\(attempt)")
                 report(stage, error)
                 if attempt == 2 { failedIDs.insert(id) }
             }
@@ -96,28 +108,57 @@ public final class AlarmCoordinator {
     /// The alarms rang. Alarms already ringing or still pending (a follow-up, also after the app was killed) keep
     /// their challenge and history record; new ones join.
     public func ring(_ alarmIDs: [UUID]) async {
+        log("ring \(alarmIDs.map(Self.short).joined(separator: ","))")
         for id in alarmIDs {
             _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
         }
         open(alarmIDs)
+        snoozed = false
+        begin()
+    }
+
+    /// The app was opened while a challenge is unmet (Stop, a tap of the alert, or any other opening): the pending
+    /// alarms' challenge and record come back, with a snooze left as it is. Nothing is scheduled, the follow-up is set.
+    public func resume() {
+        log("resume")
+        open([])
+        begin()
+    }
+
+    /// The cards are about to show: the next first card restarts the minute, and the challenge exists.
+    private func begin() {
+        awaitingFirstCard = true
         guard challenge == nil else { return }
         let challenge = makeChallenge()
-        if let needed = settings.cardsNeeded { challenge.resume(needed: needed) }
+        if let needed = settings.cardsNeeded {
+            challenge.resume(needed: needed, snoozes: rings.values.map(\.snoozes).max() ?? 0)
+        }
         settings.cardsNeeded = challenge.needed
         challenge.onAnswer = { [weak self] correct in await self?.answered(correct: correct) }
         self.challenge = challenge
     }
 
-    /// The system Stop was pressed (its intent): the alarm comes back a minute later unless the challenge is met.
+    /// The system Stop was pressed (its intent): it counts as a snooze, so the alarm comes back 9 minutes later
+    /// unless the challenge is met, and the challenge gains a card (also when the app holds only its saved count).
     /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
     /// An alarm that is off or gone has no challenge to hold it to, and neither has one whose latest ring was
     /// already met (a late Stop after the cards were answered).
     public func stopped(alarmID: UUID) async {
+        log("stopped \(Self.short(alarmID))")
         guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
         if let rang = alarm.latestRing(clock: clock),
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
-        _ = await followUp(alarmID, after: Self.followUpDelay, stage: "alarmFollowUpStop")
+        _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop")
         open([alarmID])
+        rings[alarmID]?.snoozes += 1
+        save(alarmID)
+        snoozed = true
+        if let challenge {
+            challenge.snooze()
+            settings.cardsNeeded = challenge.needed
+        } else {
+            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + 1
+        }
     }
 
     /// Locks the alarms and keeps one history record per ringing episode: the one still open for a pending
@@ -135,21 +176,55 @@ public final class AlarmCoordinator {
         settings.markPending(ids)
     }
 
-    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card. An alarm whose
-    /// snooze the system refuses keeps ringing: silencing it would end the ring with nothing to bring it back.
+    /// Silences every ringing alarm until `delay` from now. An alarm whose follow-up the system refuses keeps
+    /// ringing: silencing it would end the ring with nothing to bring it back. Returns the alarms silenced.
+    private func silence(for delay: TimeInterval, stage: String) async -> [UUID] {
+        var silenced: [UUID] = []
+        for id in rings.keys {
+            guard await followUp(id, after: delay, stage: stage) else { continue }
+            await scheduler.stopRinging(alarmID: id)
+            log("silenced \(Self.short(id)) stage=\(stage)")
+            silenced.append(id)
+        }
+        return silenced
+    }
+
+    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card.
     public func snooze() async {
         guard let challenge else { return }
-        var snoozed = false
-        for id in rings.keys {
-            guard await followUp(id, after: Self.snoozeDelay, stage: "alarmFollowUpSnooze") else { continue }
-            await scheduler.stopRinging(alarmID: id)
+        let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")
+        guard !silenced.isEmpty else { return }
+        for id in silenced {
             rings[id]?.snoozes += 1
             save(id)
-            snoozed = true
         }
-        guard snoozed else { return }
+        snoozed = true
         challenge.snooze()
         settings.cardsNeeded = challenge.needed
+    }
+
+    /// The cards are on screen, or one was just answered: the alarm falls silent and rings again a minute after
+    /// the last answer unless the challenge is met. An answer ends a snooze.
+    public func attend() async {
+        guard challenge != nil else { return }
+        snoozed = false
+        _ = await silence(for: Self.followUpDelay, stage: "alarmFollowUpAttend")
+    }
+
+    /// A card is on screen. The first one after the cards open (a ring, Answer, Stop or any opening) restarts the
+    /// minute: time spent launching or unlocking never counts toward it. Opened by a Stop, the 9-minute snooze stands
+    /// until an answer.
+    public func cardShown() async {
+        guard challenge != nil, awaitingFirstCard else { return }
+        awaitingFirstCard = false
+        log("firstCard snoozed=\(snoozed)")
+        if !snoozed { await attend() }
+    }
+
+    /// The cards were closed before the challenge was met: the alarm rings again a minute later, unless snoozed.
+    public func leave() async {
+        guard challenge != nil, !snoozed else { return }
+        for id in rings.keys { _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpLeave") }
     }
 
     private func answered(correct: Bool) async {
@@ -159,8 +234,11 @@ public final class AlarmCoordinator {
             save(id)
         }
         if let challenge { settings.cardsNeeded = challenge.needed }
-        if challenge?.isMet == true { await met() }
+        if challenge?.isMet == true { await met() } else { await attend() }
     }
+
+    /// The first 8 characters of an alarm's id: enough to tell alarms apart in the log.
+    private static func short(_ id: UUID) -> String { String(id.uuidString.prefix(8)) }
 
     private func save(_ id: UUID) {
         if let ring = rings[id] { history.save(ring) }
@@ -168,6 +246,7 @@ public final class AlarmCoordinator {
 
     /// The challenge is met: every ringing alarm stops and unlocks, and the follow-ups are cancelled last.
     private func met() async {
+        log("met")
         let ids = Array(rings.keys)
         for id in ids {
             rings[id]?.stoppedAt = clock.now
@@ -181,6 +260,7 @@ public final class AlarmCoordinator {
         }
         for id in ids { await scheduler.cancelFollowUp(alarmID: id) }
         rings = [:]
+        snoozed = false
         challenge = nil
     }
 }

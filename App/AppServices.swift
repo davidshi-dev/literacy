@@ -29,7 +29,17 @@ final class AppServices {
     /// A practice session as the user set it up, in the current languages.
     func practiceSession(learnMore: Bool = false) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
-                        store: store, language: languages.language, native: languages.native.minimalIdentifier)
+                        store: store, language: languages.language, native: languages.native.minimalIdentifier,
+                        translator: Self.textTranslator(languages))
+    }
+
+    /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in
+    /// in a debug run that chose one.
+    private static func textTranslator(_ languages: LanguageSettings) -> any TextTranslating {
+        #if DEBUG
+        if let fake = UITestProfile.textTranslator { return fake }
+        #endif
+        return AppleTranslator(source: languages.language.locale, target: languages.native, sampleText: languages.language.sampleText)
     }
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use.
@@ -97,6 +107,9 @@ final class AppServices {
         if UITestProfile.seedCount > 0, storeError == nil {
             try? store.seed(UITestProfile.seedCount, language: languages.language.id,
                             native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
+        }
+        if UITestProfile.seedSentence, storeError == nil {
+            try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier)
         }
         #endif
         warmUp()

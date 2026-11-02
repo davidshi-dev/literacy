@@ -207,17 +207,6 @@ struct PracticeStoreTests {
         #expect(last.map(\.answeredAt) == last.map(\.answeredAt).sorted(by: >))
     }
 
-    @Test func aPassageIsTheNewestWithATranslationElseTheNewest() async throws {
-        let entry = try await seed(counts: [3])[0]
-        let word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        #expect(try await store.passage(for: word)?.text == "p0-2")
-        let middle = try #require(entry.occasions.first { $0.text == "p0-1" })
-        middle.translation = "translated"
-        try store.context.save()
-        let passage = try #require(try await store.passage(for: word))
-        #expect(passage.text == "p0-1" && passage.translation == "translated")
-    }
-
     @Test func meaningPoolHoldsOtherWordsFirstDefinitionsOnly() async throws {
         try await store.collect([Words.occasion([Words.weather, Words.today, Words.coffee])])
         let weather = try #require(try store.entry(for: "天气"))

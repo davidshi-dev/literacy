@@ -52,7 +52,13 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         let meaning = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning'")).firstMatch
         XCTAssertTrue(meaning.waitForExistence(timeout: 5), "a choose-meaning card follows")
         XCTAssertFalse(app.buttons["practice-continue"].exists, "a reading typed with tone digits was right")
-        meaning.tap()
+        XCTAssertFalse(app.staticTexts["practice-right-reading"].exists, "no reading before the tap")
+        // A wrong tap waits on Continue (a right one moves on after 700 ms), so the reading can be read.
+        let word = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.exists, "the card shows its word")
+        let right = "test meaning " + word.label.dropFirst(2)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning ' AND label != %@", right)).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["practice-right-reading"].waitForExistence(timeout: 3), "the tap shows the word's reading")
         let result = app.staticTexts["practice-result"]
         XCTAssertTrue(result.waitForExistence(timeout: 3) || app.buttons["practice-reveal"].waitForExistence(timeout: 3),
                       "a tap says at once whether it was right")
@@ -132,22 +138,26 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
 
     // MARK: What the owner reads on each card
 
-    /// Story 2: the passage's translation is hidden until the answer is revealed, and the revealed word opens its detail.
-    func test06_theTranslationWaitsForTheRevealAndTheWordOpensItsDetail() throws {
+    /// Story 2: a read card shows one sentence (not the sighting), its translation and the word's reading only after the
+    /// reveal (the translator stand-in answers `EN: <sentence>`), and the revealed word opens its detail.
+    func test06_theReadingAndTranslationWaitForTheRevealAndTheWordOpensItsDetail() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-translator", "installed"])
         openPractice(app)
         start(app)
-        let translation = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "t[0-9]+")).firstMatch
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5))
-        XCTAssertFalse(translation.exists, "no translation before the answer is revealed")
+        XCTAssertEqual(app.staticTexts["practice-sentence"].label, "今天天气很好。", "one sentence, not the whole sighting")
         XCTAssertFalse(app.staticTexts["practice-reading"].exists, "no reading before the answer is revealed")
+        XCTAssertFalse(app.staticTexts["practice-translation"].exists, "no translation before the answer is revealed")
         app.buttons["practice-reveal"].tap()
-        XCTAssertTrue(translation.waitForExistence(timeout: 5), "revealing shows the passage's translation")
-        XCTAssertTrue(app.staticTexts["practice-reading"].exists, "and the word's reading")
+        XCTAssertTrue(app.staticTexts["practice-reading"].waitForExistence(timeout: 5), "revealing shows the word's reading")
+        XCTAssertTrue(app.staticTexts["practice-translation"].waitForExistence(timeout: 5), "the sentence's translation shows")
+        XCTAssertEqual(app.staticTexts["practice-translation"].label, "EN: 今天天气很好。", "revealing shows the sentence's translation")
         app.buttons["practice-word"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "the revealed word opens its To Learn detail")
+        XCTAssertTrue(app.staticTexts["detail-level"].waitForExistence(timeout: 5),
+                      "the detail opened from practice shows the word's level beside its reading")
     }
 
     /// Story 3: a wrong reading shows the right one and the word's definitions.

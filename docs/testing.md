@@ -9,11 +9,12 @@ Simulator builds never carry the install key or the live server URL (`Config/App
 
 ```sh
 tools/test.sh            # = all: unit and server beside the simulator classes
-tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~60 s
+tools/test.sh unit       # LiteracyKit's tests, then the latency-budget tests alone; ~60 s; a failing run ends with each failing test marked known or new
 tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
 tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~11 s
 tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
+tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
 ```
 
 Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 500 s (29 launches,
@@ -49,19 +50,20 @@ holding the owner's pid; a dead owner's lease is taken over), so there are never
 
 The UI classes are a queue: one job per class, longest first (the class's last full run, else 25 s a test), taken by one worker
 per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
-server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done);
-`xcodebuild` is stopped 2 s after it prints `** TEST EXECUTE`.
+server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done).
+
+A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EXECUTE SUCCEEDED **`, no `Failing tests:`), not the suite line, which after a relaunch following a timeout or crash says "passed" for the relaunch alone. `xcodebuild` is stopped 2 s after that summary, which comes after the result bundle is written, so a failing run keeps its failure screenshots. If no summary comes, it is stopped 30 s after the suite line and the run fails with a note in its log.
 
 ## Layers, fastest first
 
 | Layer | Catches | Runs |
 |---|---|---|
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
-| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a word's level on its row and detail; About's dictionary and Tatoeba credits; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage, 50 deletes | `tools/test.sh sim` |
 | Card flows (`UITests/CaptureCardFlowsUITests`) | The overlay opened from the card's "Open in literacy" (stood in for by `-uitest-card-open`) has no close button; other overlays keep theirs; after the source app was in front it opens To Learn (collected word listed once), while another overlay survives the same round trip | `tools/test.sh sim` |
-| Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, I know this with undo, Don't know, the settings' last card kind, the accessibility audit at the largest text size | `tools/test.sh sim` |
-| Alarm flows (`UITests/AlarmFlowsUITests`) | Setting an alarm and its next ring time, a refused permission's notice, the list locking a pending alarm with the reason; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, a read card's sentence and its translation, I know this with undo, Don't know, the settings' last card kind, the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Alarm flows (`UITests/AlarmFlowsUITests`) | Setting an alarm and its next ring time, a refused permission's notice, the list locking a pending alarm with the reason; the cards showing on a ring, on a plain opening with a challenge unmet (launch and back to the front) and on Stop with its extra card; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list; run alone, after the other groups | `tools/test.sh sim` |
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
@@ -79,7 +81,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | The list of translatable languages | `FakeCatalog` | `-uitest-catalog on` | language flows |
 | Speech and its voices | `FakeSynthesizer`: voice `present` or `absent`; it records each request (text, language, time), counts voice lookups and knows whether it is speaking in `SpeechRecorder`, which the flows read through the `-uitest-probes` view (`speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`) | `-uitest-voice <present\|absent>` | capture flows; practice flows; `SpeakerTests` |
 | The camera (`AVCaptureSession`) | `FixtureCamera` hands over the photo at a path (any EXIF orientation) and records the zoom and focus point of each; the preview is blank. `-uitest-camera-access denied` is a refused permission | `-uitest-camera <path>` | viewing flows |
-| The system alarm service (AlarmKit: permission, ringing through silent mode) | `FakeAlarmScheduler`: schedules nothing; `on` allowed, `refused` a refused permission, `failing` refuses the first alarm it is asked to set, `ring` also rings a seeded alarm at launch (its challenge pending) | `-uitest-alarm <on\|refused\|failing\|ring>` | alarm flows |
+| The system alarm service (AlarmKit: permission, ringing through silent mode) | `FakeAlarmScheduler`: schedules nothing; `on` allowed, `refused` a refused permission, `failing` refuses the first alarm it is asked to set, `ring` also presses Answer on a seeded alarm at launch (its challenge pending), `pending` adds one whose challenge is already pending and opens the app plainly, `stop` runs the Stop intent on one at launch; every `-uitest-` launch first clears the alarms, the pending challenge and the ring history in the app group's defaults, so a flow that left a challenge unmet doesn't open it over the next | `-uitest-alarm <on\|refused\|failing\|ring\|pending\|stop>` | alarm flows |
 | The Open Camera Shortcut | `OpenCameraIntent.perform` runs at launch (after 4 s with the probes) and from a button `open-camera-intent` | `-uitest-intent open-camera` | viewing flows |
 | A screenshot capture started from a tap, for timing | button `present-capture` shows the image at a path | `-uitest-present <path>` | viewing flows |
 | The share sheet of Photos, Files or Notes | the app opens the system share sheet on a file or text so the real share extension runs; the stand-ins reach the extension through the app group's defaults. `host-store-file` reports whether the group store exists | `-uitest-share-host`, `-uitest-share-kind`, `-uitest-share-path`, `-uitest-store hidden\|restore` | viewing flows |
@@ -94,6 +96,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | The Shortcut running the intent | the debug capture is handed to `TranslateScreenshotIntent.perform` | `-uitest-intent translate-screen` | behaviour flows |
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
 | A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting; `-uitest-reseed YES` replaces a list that is already there | `-uitest-seed <n>` | scale and practice flows |
+| A read card's sentence: the seeded "passage N" are not good sentences | the list replaced by one word (天气) met in a two-sentence sighting whose first sentence is a good example and has no stored translation; its translation comes from `FakeTextTranslator` (`EN: <text>`, following `-uitest-translator`) | `-uitest-seed-sentence YES`, `-uitest-translator installed` | practice flows (`test06`) |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
 | Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |
@@ -150,6 +153,14 @@ A check that has never failed proves little: break the behaviour once and see it
   `AppleKeyboardsExpanded` is set, which the base setup does.
 - **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
+- **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass
+  lines and sentence bank were built from; Tatoeba serves only its latest export, so a fresh download is never the same).
+  `tools/test.sh unit` checks `tools/.cache/corpora/cmn.tsv` against it (`python3 tools/rime_corpus.py`); on a mismatch or a
+  missing file (or an OpenCC that cannot be installed) the unit run fails and prints the lock message, and the corpus tests in
+  `tools/test_rime_corpus.py` error with it; nothing is skipped, so a gate cannot pass on an unchecked corpus. Copy the file from a checkout that has it.
+  To change the corpus deliberately: replace `tools/.cache/corpora/cmn.tsv`, run `python3 tools/rime_corpus.py --write-lock`, then
+  `build_rime_grammar.py`, `build_dict.py --sentence-line`, `build_sentences.py` and `build_rime_dict.py` (in that order), check
+  `tools/test.sh unit`, and commit the lock and every rebuilt file together.
 - A wall-clock budget in a unit test can still fail on a machine that is busy with other work: rerun alone first.
 - Unit tests that assert a wall-clock budget (they use `bestTime`) have a name starting `latency`. `tools/test.sh unit`
   skips them in the parallel run and runs them in a second pass with `--no-parallel` (`swift test --no-parallel
@@ -158,7 +169,7 @@ A check that has never failed proves little: break the behaviour once and see it
 
 ## Known failures on main
 
-What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges.
+What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges. `tools/test.sh unit` marks a failing test "known" when a bullet here names it as `Suite.test` (matched on the test name), so keep that form.
 
 - `RimeDecoderQualityTests.conversationalPhrasesAreFirstAndInTheTopThree` (unit).
 - `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).

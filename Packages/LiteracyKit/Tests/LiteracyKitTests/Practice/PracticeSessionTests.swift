@@ -72,6 +72,22 @@ struct PracticeSessionTests {
 
     func entry(_ text: String) throws -> VocabEntry { try #require(try store.entry(for: text)) }
 
+    // MARK: Story 4
+
+    @Test func chooseCardShowsTheReadingOnlyAfterTheTap() async throws {
+        try await seed(3)
+        for tapRight in [true, false] {
+            let s = session(configuration(kinds: [.chooseMeaning]))
+            await s.start()
+            let card = try #require(s.card)
+            #expect(s.result == nil, "no reading before the tap")
+            await s.choose(tapRight ? card.rightChoice! : "wrong")
+            let expected = try #require(card.word.readings.first?.pronunciation)
+            #expect(s.result?.reading == expected)
+            #expect(s.result?.right == card.rightChoice)
+        }
+    }
+
     // MARK: Story 1
 
     @Test func dueWordsComeMostOverdueFirstThenNewWordsOldestFirst() async throws {
@@ -191,12 +207,12 @@ struct PracticeSessionTests {
 
     // MARK: Story 2
 
-    @Test func aReadCardShowsThePassageAndNeedsARevealBeforeItsGrade() async throws {
+    @Test func aReadCardNeedsARevealBeforeItsGrade() async throws {
         try await seed(1)
         let session = session(configuration())
         await session.start()
         let card = try #require(session.card)
-        #expect(card.kind == .read && card.passage?.text == "passage 一" && card.passage?.translation == "tr 一")
+        #expect(card.kind == .read)
         #expect(!session.isRevealed)
         await session.grade(knew: true)
         #expect(session.answers.isEmpty)
@@ -226,7 +242,7 @@ struct PracticeSessionTests {
         let session = session(configuration(kinds: [.writeReading]))
         await session.start()
         await session.dontKnow()
-        #expect(session.result == PracticeSession.Result(correct: false, wrongSyllables: [], right: "yī"))
+        #expect(session.result == PracticeSession.Result(correct: false, wrongSyllables: [], right: "yī", reading: nil))
         #expect(session.answers.count == 1 && session.answers[0].correct == false)
     }
 
@@ -248,7 +264,7 @@ struct PracticeSessionTests {
         #expect(card.choices.count == 4 && Set(card.choices).count == 4)
         #expect(card.rightChoice == "one" && card.choices.contains("one"))
         await session.choose("two")
-        #expect(session.result == PracticeSession.Result(correct: false, wrongSyllables: [], right: "one"))
+        #expect(session.result == PracticeSession.Result(correct: false, wrongSyllables: [], right: "one", reading: "yī"))
     }
 
     @Test func fewWordsInTheListAreFilledFromTheDictionary() async throws {

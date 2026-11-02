@@ -95,6 +95,7 @@ struct CardScreen: View {
     let services: AppServices
     @State private var typed = ""
     @State private var detail: VocabEntry?
+    @State private var detailLevel: Int?
 
     var body: some View {
         ScrollView {
@@ -116,7 +117,7 @@ struct CardScreen: View {
         }
         .sheet(item: $detail) { entry in
             NavigationStack {
-                EntryDetailView(entry: entry, services: services, onChange: {})
+                EntryDetailView(entry: entry, services: services, onChange: {}, level: detailLevel)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { detail = nil } } }
             }
         }
@@ -131,6 +132,7 @@ struct CardScreen: View {
                     .accessibilityHidden(true)
             }
             Text(highlighted(passage.text, word: card.word.text)).font(.title3)
+                .accessibilityIdentifier("practice-sentence")
         } else {
             Text(card.word.text).font(.system(size: 56))
         }
@@ -165,8 +167,9 @@ struct CardScreen: View {
                     Text(reading.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                 }
             }
-            if let translation = card.passage?.translation {
+            if let translation = session.sentenceTranslation {
                 Text(translation).font(.subheadline).padding(.top, 4)
+                    .accessibilityIdentifier("practice-translation")
             }
         }
     }
@@ -180,7 +183,10 @@ struct CardScreen: View {
 
     private func open() {
         guard let id = card.word.entryID else { return }
-        detail = try? services.store.entries(withIDs: [id]).first
+        Task {
+            detailLevel = await session.currentLevel()
+            detail = try? services.store.entries(withIDs: [id]).first
+        }
     }
 
     private func highlighted(_ text: String, word: String) -> AttributedString {
@@ -253,6 +259,9 @@ struct CardScreen: View {
                     .accessibilityIdentifier("practice-definitions")
             }
         } else if card.kind == .chooseMeaning, let right = result.right {
+            if let reading = result.reading {
+                Text(reading).font(.title2).accessibilityIdentifier("practice-right-reading")
+            }
             Text(right).foregroundStyle(.secondary)
         }
         if !result.correct {
