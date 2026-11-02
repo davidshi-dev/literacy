@@ -189,6 +189,17 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
+        let good = try goodSentences(of: entry, in: context, language: language)
+        if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
+        // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
+        let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
+        guard !bank.isEmpty else { return nil }
+        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
+    }
+
+    /// The word's good sentences from its newest sightings (a latency cap), best first.
+    private func goodSentences(of entry: VocabEntry, in context: ModelContext,
+                               language: any LearningLanguage) throws -> [PracticePassage] {
         let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
         var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
             $0.entries.contains { $0.text == word && $0.languageRaw == languageID && $0.nativeRaw == native }
@@ -197,12 +208,23 @@ extension StoreWorker {
         let sightings = try context.fetch(descriptor).map {
             Sighting(text: $0.text, translation: $0.translation, cropJPEG: $0.cropJPEG, capturedAt: $0.capturedAt)
         }
-        let good = ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
-        if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
-        // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
-        let bank = language.exampleSentences(containing: word, limit: Self.bankSentencesRotated)
-        guard !bank.isEmpty else { return nil }
-        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
+        return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
+    }
+
+    /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.
+    /// A word that is not in the list (a common-word fill) has the bank's only.
+    func hintSentences(for word: PracticeWord, language: any LearningLanguage) throws -> [String] {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        var texts: [String] = []
+        if let id = word.entryID, let entry = entry(id, in: context) {
+            texts = try goodSentences(of: entry, in: context, language: language).map(\.text)
+        }
+        for sentence in language.exampleSentences(containing: word.text, limit: Self.bankSentencesRotated)
+        where !texts.contains(sentence) {
+            texts.append(sentence)
+        }
+        return texts
     }
 
     /// How many of the bank's best sentences for a word the rotation turns through.

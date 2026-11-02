@@ -43,6 +43,8 @@ public final class PracticeSession {
     private let native: String
     private let clock: any WallClock
     private let shuffle: @Sendable ([String]) -> [String]
+    /// An index below the count it is given; injected so tests choose the hint.
+    private let pick: @Sendable (Int) -> Int
     private let translator: (any TextTranslating)?
     private let wordOfTheHour: WordOfTheHourService?
     private let report: @Sendable (_ stage: String, _ error: Error) -> Void
@@ -65,7 +67,9 @@ public final class PracticeSession {
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
                 translator: (any TextTranslating)? = nil, wordOfTheHour: WordOfTheHourService? = nil,
                 report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
-                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
+                pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
+        self.pick = pick
         self.translator = translator
         self.wordOfTheHour = wordOfTheHour
         self.report = report
@@ -192,6 +196,16 @@ public final class PracticeSession {
     public func advance() async {
         guard result != nil else { return }
         await showNext()
+    }
+
+    // MARK: Hint
+
+    /// An example sentence for the card (Story 9): one picked at random from the word's own good sentences and the
+    /// bank's together, never the one the card shows; nil when there is none. Nothing is recorded, so grading is
+    /// unchanged. The lookup runs off the main actor.
+    public func hint(for card: Card) async -> String? {
+        let sentences = await store.hintSentences(for: card.word, language: language).filter { $0 != card.passage?.text }
+        return sentences.isEmpty ? nil : sentences[pick(sentences.count)]
     }
 
     // MARK: Know this

@@ -50,6 +50,11 @@ extension VocabularyStore {
         return try? await offMain { try await $0.passage(for: id, language: language) }
     }
 
+    /// The sentences a hint can show for `word`: its own good sentences and the bank's together (Story 9).
+    public func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [String] {
+        (try? await offMain { try await $0.hintSentences(for: word, language: language) }) ?? []
+    }
+
     public func meaningPool(language: String, native: String, excluding: PersistentIdentifier?,
                             limit: Int) async throws -> [String] {
         try await offMain { try await $0.meaningPool(language: language, native: native, excluding: excluding, limit: limit) }

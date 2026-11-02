@@ -307,11 +307,11 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
 Expected files: `Kit/Practice/PracticeSession.swift`, `Kit/Practice/ReadSentenceChooser.swift`,
 `KitTests/Practice/HintTests.swift`.
 
-- [ ] [Story 9] `HintTests` first: the hint is a random pick (injected source) from the word's own good sentences
+- [x] [Story 9] `HintTests` first: the hint is a random pick (injected source) from the word's own good sentences
   and the bank's together; it never returns the sentence the card shows; it is nil when there is no good sentence;
   it runs off the main actor and comes back within 0.3 s on a 5,000-word list (worst case: a word that reads the
   bank); a hinted answer is recorded and scheduled like any other
-- [ ] [Story 9] `PracticeSession.hint(for:)`; reuse the chooser and the bank lookup, don't copy them
+- [x] [Story 9] `PracticeSession.hint(for:)`; reuse the chooser and the bank lookup, don't copy them
 
 ### Unit H2: the Hint control (Story 9)
 
