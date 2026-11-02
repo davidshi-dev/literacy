@@ -260,7 +260,8 @@ struct TimelineTests {
     }
 
     /// The next control on a list of 5,000 words, in its worst case: the largest set (300) is made by the call, so
-    /// every attempt starts from no schedule and walks past the whole list; then collect, plan and collect again.
+    /// every attempt starts from a schedule of an earlier month that lists all 5,000 words (so the deletion check
+    /// looks every one up) and walks past the whole list; then collect, plan and collect again.
     @Test func latencyNextShowsItsWordWithinASecondOffTheMainThread() async throws {
         hours.wordsPerMonth = 300
         let real = try SimplifiedChinese.bundled()
@@ -268,10 +269,22 @@ struct TimelineTests {
         for chunk in stride(from: 0, to: first.count, by: 500) {
             try await store.collect([Words.occasion(Array(first[chunk..<chunk + 500]), text: "c\(chunk)")])
         }
+        let seed = WordScheduleFile(url: directory.appending(path: "seed.json"))
+        try seed.update { schedule in
+            var pairSchedule = PairSchedule()
+            let past = clock.now.addingTimeInterval(-40 * 86_400)
+            let entries = first.map { ScheduledWord(id: UUID(), date: past, word: $0.text, reading: "", meaning: "", sentence: nil, collected: false) }
+            for entry in entries { pairSchedule.plan(entry) }
+            pairSchedule.markCollected(Set(entries.map(\.id)))
+            schedule.pairs[pair] = pairSchedule
+        }
+        #expect(seed.read().pairs[pair]?.listed.count == first.count)
         let sentences = RecordingSentences()
         var shown: [String] = []
         let best = try await bestTime(within: .seconds(1)) {
-            let fresh = WordScheduleFile(url: directory.appending(path: "fresh-\(UUID().uuidString).json"))
+            let url = directory.appending(path: "fresh-\(UUID().uuidString).json")
+            try FileManager.default.copyItem(at: seed.url, to: url)
+            let fresh = WordScheduleFile(url: url)
             let service = WordOfTheHourService(file: fresh, store: store, language: real, native: "en", clock: clock, hours: hours,
                                                sentences: sentences)
             shown.append(try #require(try await service.next()).word)
