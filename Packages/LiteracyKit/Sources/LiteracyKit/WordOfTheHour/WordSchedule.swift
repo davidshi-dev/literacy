@@ -49,6 +49,9 @@ public struct PairSchedule: Codable, Sendable, Equatable {
     public private(set) var deck: [String] = []
     /// The words of the set that are in the To Learn list (collected). Showing one again collects nothing.
     public private(set) var listed: Set<String> = []
+    /// The words the user deleted from the list after they were collected, kept across months so no later set
+    /// offers them again. It grows only by the user's own deletions, never by the hour.
+    public private(set) var deleted: Set<String> = []
 
     public init() {}
 
@@ -68,8 +71,10 @@ public struct PairSchedule: Codable, Sendable, Equatable {
     }
 
     /// Takes words out of the set and the deck: the user deleted them from the list after they were collected.
+    /// They are remembered, so the next months' sets leave them out too.
     public mutating func remove(_ words: Set<String>) {
         guard !words.isEmpty else { return }
+        deleted.formUnion(words)
         set.removeAll { words.contains($0.word) }
         deck.removeAll { words.contains($0) }
         listed.subtract(words)

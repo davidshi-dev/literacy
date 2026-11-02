@@ -39,20 +39,23 @@ extension StoreWorker {
     /// The first `count` words of the language's learning order that are learnable and not in the list, from one
     /// walk of the order. Each batch of the order is checked against the list before any reading is looked up: by a
     /// count while all or none of it is listed (no row is loaded), and by loading only the matching texts otherwise.
-    func unlisted(in language: any LearningLanguage, native: String, count: Int) throws -> [RankedWord] {
+    func unlisted(in language: any LearningLanguage, native: String, count: Int, excluding: Set<String> = []) throws -> [RankedWord] {
         noteThread()
         let context = ModelContext(modelContainer)
         let languageID = language.id
-        return try language.learnableWords(after: 0, limit: count, skipping: { words in
+        return try language.learnableWords(after: 0, limit: count, skipping: { batch in
+            let barred = Set(batch).intersection(excluding)
+            let words = barred.isEmpty ? batch : batch.filter { !barred.contains($0) }
+            if words.isEmpty { return barred }
             let predicate = #Predicate<VocabEntry> {
                 $0.languageRaw == languageID && $0.nativeRaw == native && words.contains($0.text)
             }
             let listed = try context.fetchCount(FetchDescriptor(predicate: predicate))
-            if listed == 0 { return [] }
-            if listed == words.count { return Set(words) }
+            if listed == 0 { return barred }
+            if listed == words.count { return Set(batch) }
             var descriptor = FetchDescriptor<VocabEntry>(predicate: predicate)
             descriptor.propertiesToFetch = [\.text]
-            return Set(try context.fetch(descriptor).map(\.text))
+            return barred.union(try context.fetch(descriptor).map(\.text))
         })
     }
 

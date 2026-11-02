@@ -232,6 +232,19 @@ struct TimelineTests {
         #expect(file.read().pairs[pair]?.set.count == 49)
     }
 
+    @Test func aCollectedWordTheUserDeletesIsLeftOutOfLaterMonthsSets() async throws {
+        hours.wordsPerMonth = 50
+        let word = try #require(try await service().next())
+        let sighting = try #require(try store.entry(for: word.word, language: "zh-Hans", native: "en")?.occasions.first)
+        try store.removeOccasion(sighting.id)
+        clock.now = at(12.5, day: 31) // 1 February
+        _ = try await service().next()
+        let pairSchedule = try #require(file.read().pairs[pair])
+        #expect(pairSchedule.month == "2024-2" && pairSchedule.set.count == 50)
+        #expect(!pairSchedule.set.contains { $0.word == word.word }, "not offered again")
+        #expect(pairSchedule.deleted == [word.word])
+    }
+
     /// The next control on a list of 5,000 words, in its worst case: the largest set (300) is made by the call, so
     /// every attempt starts from no schedule and walks past the whole list; then collect, plan and collect again.
     @Test func latencyNextShowsItsWordWithinASecondOffTheMainThread() async throws {

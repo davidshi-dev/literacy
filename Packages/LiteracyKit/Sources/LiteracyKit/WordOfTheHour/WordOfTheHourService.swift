@@ -134,12 +134,13 @@ public struct WordOfTheHourService: Sendable {
         let (file, key, sentences, shuffle, month) = (file, key, sentences, shuffle, monthKey(clock.now))
         let picker = WordPicker(language: language, native: native, store: store)
         let before = await Task.detached { file.read().pairs[key] }.value
-        let made: [SetWord] = before?.month == month ? [] : try await picker.set(count: setSize(at: clock.now)).map {
-            let reading = $0.word.readings.first
-            return SetWord(word: $0.word.text, reading: reading?.pronunciation ?? "", meaning: reading?.definitions.first ?? "")
-        }
         let held = before?.listed ?? []
         let deleted = held.isEmpty ? [] : held.subtracting(try await picker.listed(among: held))
+        let made: [SetWord] = before?.month == month ? [] : try await picker
+            .set(count: setSize(at: clock.now), excluding: (before?.deleted ?? []).union(deleted)).map {
+                let reading = $0.word.readings.first
+                return SetWord(word: $0.word.text, reading: reading?.pronunciation ?? "", meaning: reading?.definitions.first ?? "")
+            }
         return try await Task.detached {
             try file.update { schedule in
                 var pair = schedule.pairs[key] ?? PairSchedule()

@@ -47,24 +47,30 @@ Sizes and the extension memory figure are the only numbers not from Apple (R2 no
   frequency descending, then `entries.id`. A pick reads `rank` ascending in small batches and takes the first word
   that is not excluded and is learnable (the language's rule): no sort, no `GROUP BY`, and only the pages it reads.
 - **Cost** (measured): 87,183 rows of short text, +1.35 MiB in `cedict.sqlite` (the build prints its size, as
-  `sentences.sqlite` does). A list of 5,000 words means a pick skips up to about 10,000 rows (list plus shown
-  words): a read of a few ms, the basis of the 50 ms target. No cursor is kept: a word the user deletes from the list
-  becomes eligible again unless it was shown, and a cursor would hide it.
+  `sentences.sqlite` does). A list of 5,000 words means making the set skips about 5,000 rows (the list, plus
+  the words the user deleted): a few light queries, the basis of the 50 ms target (a 300-word set, tested). No
+  cursor is kept: a word the user deletes from the list becomes eligible again, and a cursor would hide it.
 - **Excluded words**: the To Learn words of the pair (one batched store query per batch of candidates, off the main
-  actor) and every word ever scheduled for the pair (the schedule's `shown` set).
+  actor) and the words the user deleted after they were collected (the schedule's `deleted` set). A word of an
+  earlier month's set that was never collected is not excluded: it may come into a later set, as the order gives it.
 - **Rejected**: `ORDER BY` on a partial index (the `GROUP BY` over a word's several rows still needs a sort); a
   second copy of the word list in the schedule file; `commonWords` itself (it keeps working for its own callers).
 
 ### R4 When a shown word is collected
 
 - WidgetKit runs no code at the hour (R1), so the schedule is the record of what was shown: `(date, word, collected)`,
-  persisted in the App Group. Every entry with `date <= now` and not `collected` is **due**. Due entries are
+  persisted in the App Group, beside the month's `set`, the `deck` still to play and `listed` (the set's words
+  already in the list). Every entry with `date <= now` and not `collected` is **due**. Due entries are
   collected, each with one sighting, and marked collected, by whichever of these runs first: the app becoming active
   (before the list or practice reads), the widget's `getTimeline`, the next control's `perform()`.
 - **Always before the list or practice opens**: `collectDue` runs inside the list's load and `PracticeSession.start`
   (kit calls, so a session started by an alarm or a screen test goes through it too), not only on scene-active.
 - **A deleted word stays deleted**: the marker is on the schedule entry, not derived from the list, so a collected
-  word the user deletes is not collected again; its word stays in `shown`, so it is never chosen again either.
+  word the user deletes is not collected again. The next planning notices (a `listed` word no longer in the list), takes it out of the set and
+  the deck and adds it to `deleted`, which the sets of later months skip. `deleted` is kept for good and grows only
+  by the user's own deletions.
+- **Repeats collect nothing**: the deck shows a word several times a month. A word in `listed`, or planned and not yet
+  collected, is entered as collected, so only its first showing adds a sighting.
 - **Collected once**: the sighting's id is the schedule entry's id. A crash between "collect" and "mark" re-runs the
   collection with the same id, which adds nothing (a test). The schedule file is read-modified-written under
   `NSFileCoordinator`, because the app and the extension can run at the same moment.
@@ -80,15 +86,17 @@ Sizes and the extension memory figure are the only numbers not from Apple (R2 no
   `getTimeline` makes sure there is an entry for every waking hour from now to the end of today's waking hours (and
   the first hour of the next day when today's are over), picks words for the missing ones, and returns one
   timeline entry per hour plus one for now.
-- **Next**: collect what is due, pick a word excluding `shown`, append an entry dated now, collect it, reload both
-  widgets. The hours already planned later keep their words (they are in `shown`, so the new word cannot be one).
+- **Next**: collect what is due, draw the deck's next word (never the one just shown), append an entry dated now, collect
+  it, reload both widgets. The hours already planned later keep their words.
   "The hour's schedule carries on from it": the next hour brings its own planned word.
 - **Settings change** (waking hours) or **language pair change**: entries dated after now are dropped, and their words
-  leave `shown` (they were never shown); the next `getTimeline` plans again. Entries at or before now stay.
+  go back to the front of the deck (they were never shown); the next `getTimeline` plans again. Entries at or before now stay.
 - **First run**: with no entry for the pair, one is made for now, even outside waking hours, so the widget is never
   empty. Outside waking hours the last word stays (no entry is added).
-- **Pruning**: collected entries older than the current one are deleted; `shown` is a sorted word list kept for good
-  (about 15 words a day: some KB a year).
+- **Pruning**: collected entries older than the current one are deleted. The set (at most 300 words) is replaced each
+  month; `deleted` is the only list kept for good.
+- **The month's set**: made by the first planning of a calendar month (or of a pair), from `WordPicker.set`; the deck is
+  the set shuffled, drawn from the front; when empty it is shuffled again, so every word comes once before any repeats.
 
 ### R6 The word's data on the widget
 

@@ -16,9 +16,10 @@ public struct WordPicker: Sendable {
     /// The first `count` such words, in order, fewer when the order runs out, from one walk. Words already in the
     /// list are passed over by a count per batch of the order, so a long list costs a few light queries, not a
     /// dictionary read or a loaded row per word skipped (`StoreWorker.unlisted`).
-    public func set(count: Int) async throws -> [RankedWord] {
+    /// `excluding` are passed over too (words the user deleted after they were collected).
+    public func set(count: Int, excluding: Set<String> = []) async throws -> [RankedWord] {
         let (language, native) = (language, native)
-        return try await store.offMain { try await $0.unlisted(in: language, native: native, count: count) }
+        return try await store.offMain { try await $0.unlisted(in: language, native: native, count: count, excluding: excluding) }
     }
 
     /// Which of `words` are still in the list.
