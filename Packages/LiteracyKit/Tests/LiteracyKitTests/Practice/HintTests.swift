@@ -69,6 +69,21 @@ struct HintTests {
         }
     }
 
+    @Test func twoTapsInARowNeverReturnTheSameSentence() async throws {
+        let language = try await seed()
+        for kind in [CardKind.read, .writeReading] {
+            // A pick that always takes the first sentence would repeat it without the rule.
+            let session = await session(kind, language: language, pick: { _ in 0 })
+            let card = try #require(session.card)
+            var last = try #require(await session.hint(for: card))
+            for _ in 0..<4 {
+                let next = try #require(await session.hint(for: card))
+                #expect(next != last)
+                last = next
+            }
+        }
+    }
+
     @Test func aHintIsNilWithNoGoodSentence() async throws {
         try await sight([Words.weather], "序列化天气。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))

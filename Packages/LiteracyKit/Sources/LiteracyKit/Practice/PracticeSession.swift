@@ -60,6 +60,8 @@ public final class PracticeSession {
     private var familiarities: [PersistentIdentifier: Familiarity] = [:]
     private var originals: [PersistentIdentifier: (text: String, familiarity: Familiarity)] = [:]
     private var lastKnown: (word: PracticeWord, snapshot: MemorySnapshot)?
+    /// The last hint given and the card it was for, so a second tap on that card gives another sentence.
+    private var lastHint: (card: UUID, text: String)?
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
 
@@ -201,11 +203,18 @@ public final class PracticeSession {
     // MARK: Hint
 
     /// An example sentence for the card (Story 9): one picked at random from the word's own good sentences and the
-    /// bank's together, never the one the card shows; nil when there is none. Nothing is recorded, so grading is
-    /// unchanged. The lookup runs off the main actor.
+    /// bank's together, never the one on screen now (the card's own, or the last hint for this card) unless that is
+    /// the only one; nil when there is none. Nothing is recorded, so grading is unchanged. The lookup runs off the
+    /// main actor.
     public func hint(for card: Card) async -> String? {
-        let sentences = await store.hintSentences(for: card.word, language: language).filter { $0 != card.passage?.text }
-        return sentences.isEmpty ? nil : sentences[pick(sentences.count)]
+        let all = await store.hintSentences(for: card.word, language: language).filter { $0 != card.passage?.text }
+        let previous = lastHint?.card == card.id ? lastHint?.text : nil
+        let fresh = all.filter { $0 != previous }
+        let sentences = fresh.isEmpty ? all : fresh
+        guard !sentences.isEmpty else { return nil }
+        let text = sentences[pick(sentences.count)]
+        lastHint = (card.id, text)
+        return text
     }
 
     // MARK: Know this
