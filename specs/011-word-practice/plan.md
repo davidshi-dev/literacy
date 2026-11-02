@@ -124,3 +124,16 @@ Layout additions: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Dictionary/Sent
 (`sentences()` shared with `sentence_runs`), `tools/build_dict.py`, `tools/build_sentences.py`;
 `Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/sentences.sqlite`; `App/Practice/ReadCardView.swift`;
 About screen text in `App/`.
+
+## Phase 14: the hint (Story 9, owner 2026-11-02, #70)
+
+- Kit: `PracticeSession` gets `hint(for:)`, run off the main actor. It gathers the word's good sentences: its own,
+  from `ReadSentenceChooser.goodSentences`, plus the bank's, from `exampleSentences(containing:limit:)` with Story 2's
+  bounded lookup. It returns one at random, never the sentence the card already shows, or nil when there is none.
+  The random source is injected so tests are deterministic. The card's grading path is untouched (Story 5).
+- App: `PracticeSessionView` shows a "Hint" control on each card kind. On write and choose cards it reveals the
+  sentence once, highlighted, with no reading or translation. On read cards it swaps the shown sentence. When nothing
+  can be shown it is disabled and its label says why. It has a VoiceOver label.
+- Checks: kit unit tests (random pick over own and bank sentences, excludes the shown one, nil case, off main, within
+  Story 1's 0.3 s on a 5,000-word list), and one `PracticeFlowsUITests` test (hint on each kind, disabled state,
+  grading unchanged).

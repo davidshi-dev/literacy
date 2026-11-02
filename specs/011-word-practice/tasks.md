@@ -299,3 +299,27 @@ Expected files: `Kit/Dictionary/SentenceBank.swift`, `Kit/Languages/LearningLang
 
 - [x] Update `spec.md`: Story 1 and Story 2 statuses and their **Open** lines from the results; the Status line
   counts; `tools/spec_coverage.py 011` passes; `docs/testing.md` maps any new class or stand-in
+
+## Phase 14: the hint (Story 9, owner 2026-11-02, #70)
+
+### Unit H1: the hint in the kit (Story 9)
+
+Expected files: `Kit/Practice/PracticeSession.swift`, `Kit/Practice/ReadSentenceChooser.swift`,
+`KitTests/Practice/HintTests.swift`.
+
+- [ ] [Story 9] `HintTests` first: the hint is a random pick (injected source) from the word's own good sentences
+  and the bank's together; it never returns the sentence the card shows; it is nil when there is no good sentence;
+  it runs off the main actor and comes back within 0.3 s on a 5,000-word list (worst case: a word that reads the
+  bank); a hinted answer is recorded and scheduled like any other
+- [ ] [Story 9] `PracticeSession.hint(for:)`; reuse the chooser and the bank lookup, don't copy them
+
+### Unit H2: the Hint control (Story 9)
+
+Expected files: `App/Practice/PracticeSessionView.swift`, `App/Testing/` (if a stand-in is needed),
+`LiteracyUITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
+
+- [ ] [Story 9] `PracticeFlowsUITests` first: on write and choose cards, Hint shows a highlighted sentence once,
+  with no reading or translation; on a read card it swaps the sentence; for a word with no sentence it is disabled
+  and says why; grading after a hint is unchanged; accessibility audit passes
+- [ ] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
+  count, `tools/spec_coverage.py 011`
