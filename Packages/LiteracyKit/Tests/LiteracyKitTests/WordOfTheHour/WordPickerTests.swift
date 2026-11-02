@@ -26,33 +26,40 @@ struct WordPickerTests {
                    native: "en", store: store)
     }
 
-    @Test func picksTheFirstLearnableWordNeitherInTheListNorShown() async throws {
-        try await store.collect([Words.occasion([Words.token("一")])])
-        let picked = try await picker(["一", "二", "三", "四"]).pick(shown: ["二"])
-        #expect(picked?.word.text == "三")
-        #expect(picked?.rank == 3)
+    @Test func theSetIsTheFirstLearnableWordsNotInTheListInOrder() async throws {
+        try await store.collect([Words.occasion([Words.token("一"), Words.token("三")])])
+        let set = try await picker(["一", "二", "三", "四", "五", "六"]).set(count: 3)
+        #expect(set.map(\.word.text) == ["二", "四", "五"])
+        #expect(set.map(\.rank) == [2, 4, 5])
     }
 
-    @Test func aWordDeletedFromTheListIsEligibleAgainUnlessShown() async throws {
+    @Test func aWordDeletedFromTheListIsEligibleAgain() async throws {
         let id = UUID()
         try await store.collect([Words.occasion([Words.token("一")], id: id)])
-        #expect(try await picker(["一", "二"]).pick(shown: [])?.word.text == "二")
+        #expect(try await picker(["一", "二"]).set(count: 1).map(\.word.text) == ["二"])
         try store.removeOccasion(id)
-        #expect(try await picker(["一", "二"]).pick(shown: [])?.word.text == "一")
-        #expect(try await picker(["一", "二"]).pick(shown: ["一"])?.word.text == "二")
+        #expect(try await picker(["一", "二"]).set(count: 1).map(\.word.text) == ["一"])
     }
 
-    @Test func skippedWordsDoNotCountAgainstTheBatchAndAPairWithNoWordsIsNil() async throws {
+    @Test func fewerWordsLeftThanAskedGivesWhatIsLeft() async throws {
+        #expect(try await picker(["一", "二"]).set(count: 5).map(\.word.text) == ["一", "二"])
+        #expect(try await picker(["一", "二"], unreadable: ["一"]).set(count: 5).map(\.word.text) == ["二"])
+    }
+
+    @Test func skippedWordsDoNotCountAgainstTheBatchAndAPairWithNoWordsIsEmpty() async throws {
         // 120 words that cannot be taught, then 60 in the list, then one good word: past several batches of 50.
         let bad = (0..<120).map { "无\($0)" }
         let listed = (0..<60).map { "列\($0)" }
         try await store.collect([Words.occasion(listed.map { Words.token($0) }, text: "listed")])
         // "无N" is not all Han, so it is skipped without a reading check.
-        let picked = try await picker(bad + listed + ["好"]).pick(shown: [])
-        #expect(picked?.word.text == "好")
-        #expect(try await picker(["一"]).pick(shown: ["一"]) == nil)
-        #expect(try await picker([]).pick(shown: []) == nil)
-        #expect(try await WordPicker(language: StandInLanguage(), native: "en", store: store).pick(shown: []) == nil)
+        #expect(try await picker(bad + listed + ["好"]).set(count: 1).map(\.word.text) == ["好"])
+        #expect(try await picker([]).set(count: 1).isEmpty)
+        #expect(try await WordPicker(language: StandInLanguage(), native: "en", store: store).set(count: 1).isEmpty)
+    }
+
+    @Test func listedAmongNamesTheWordsStillInTheList() async throws {
+        try await store.collect([Words.occasion([Words.token("一")])])
+        #expect(try await picker(["一", "二"]).listed(among: ["一", "二"]) == ["一"])
     }
 
     @Test func aFailedBatchCheckStopsTheWalkAtOnce() throws {
@@ -74,19 +81,20 @@ struct WordPickerTests {
         #expect(reads.batches == 1)
     }
 
-    /// The worst case: the list holds the first 5,000 words of the real learning order, so the pick walks past all of them.
-    @Test func latencyPickingOnA5000WordListIsQuickAndOffTheMainThread() async throws {
+    /// The worst case: the list holds the first 5,000 words of the real learning order and the set is the largest
+    /// the setting allows (300), so making it walks past all 5,000 and then reads 300 more.
+    @Test func latencyMakingA300WordSetOnA5000WordListIsQuickAndOffTheMainThread() async throws {
         let language = try SimplifiedChinese.bundled()
-        let first = language.learnableWords(after: 0, limit: 5_001, skipping: { _ in [] })
+        let first = language.learnableWords(after: 0, limit: 5_300, skipping: { _ in [] })
         let words = first.prefix(5_000).map(\.word)
         for chunk in stride(from: 0, to: words.count, by: 500) {
             try await store.collect([Words.occasion(Array(words[chunk..<chunk + 500]), text: "c\(chunk)")])
         }
         let picker = WordPicker(language: language, native: "en", store: store)
-        var picked: RankedWord?
-        let best = try await bestTime(within: .milliseconds(50)) { picked = try await picker.pick(shown: []) }
-        #expect(picked?.word.text == first[5_000].word.text)
-        #expect(best < .milliseconds(50), "pick took \(best)")
+        var set: [RankedWord] = []
+        let best = try await bestTime(within: .milliseconds(50)) { set = try await picker.set(count: 300) }
+        #expect(set.map(\.word.text) == first[5_000..<5_300].map(\.word.text))
+        #expect(best < .milliseconds(50), "making the set took \(best)")
         #expect(await store.worker.mainThreadRuns == 0)
     }
 }

@@ -32,8 +32,12 @@ One JSON file, `wordofthehour.json`, in the App Group container (`AppGroup.conta
 WordSchedule { pairs: [String: PairSchedule] }
 PairSchedule {
   entries: [ScheduledWord]        // by date; the last with date <= now is the current word
-  shown: [String]                 // every word ever scheduled for the pair, sorted; never shrinks except R5
+  month: String?                  // "2026-11": the month `set` was made for; nil before any set
+  set: [SetWord]                  // the month's words (word, reading, meaning), in learning order
+  deck: [String]                  // the set's words not yet played in this shuffle; empty → shuffle the set again
+  listed: [String]                // the set's words collected into the list (a repeat of one collects nothing)
 }
+SetWord { word, reading, meaning }
 ScheduledWord {
   id: UUID                        // also the sighting's id
   date: Date
@@ -45,8 +49,15 @@ ScheduledWord {
 }
 ```
 
-Rules: a word appears in `shown` the moment it is planned; dropping future entries (settings or pair change) also
-removes their words from `shown`; collected entries older than the current one are pruned. A missing or unreadable
+Rules: the set is made when the pair has none for the current month (on the 1st, or the first timeline or next of
+a pair with none): the first words-per-month words of the learning order that are learnable and not in the list,
+cut to the share of the month left (days left, today included, over the days in the month, rounded up) when made
+mid-month; fewer left gives what is left. Each hour and each next draws the deck's next word (skipping the word just
+shown, so none is twice in a row); an empty deck is the set shuffled again. A drawn word already in `listed`, or
+planned and not yet collected, is entered as collected: a repeat adds nothing to the list. A listed word no longer
+in the list (the user deleted it) leaves `set`, `deck` and `listed` at the next plan. Dropping future entries
+(settings or pair change) returns their words to the front of the deck; collected entries older than the current one
+are pruned. A missing or unreadable
 file is an empty schedule (the next widget run plans from now); an unreadable file is replaced, never repaired.
 
 ## Settings (`WordOfTheHourSettings`, App Group defaults, like `PracticePreferences`)
@@ -55,9 +66,11 @@ file is an empty schedule (the next widget run plans from now); an unreadable fi
 |---|---|---|
 | `wordOfTheHour.firstHour` | first waking hour, 0-23 | 8 |
 | `wordOfTheHour.lastHour` | last waking hour, at or after the first | 22 |
+| `wordOfTheHour.wordsPerMonth` | words in a month's set, 50 to 300 in steps of 50 | 150 |
 
 A word is planned for each whole hour from the first through the last, so the default is 15 words a day.
-Changing either, or the language pair, drops the future entries (R5).
+Changing either hour, or the language pair, drops the future entries (R5). A changed words-per-month applies when
+the next month's set is made.
 
 ## Dictionary build (`cedict.sqlite`)
 

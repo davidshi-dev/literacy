@@ -50,10 +50,10 @@ struct CollectionTests {
         let second = try #require(try sightings("二").first)
         #expect(second.text == "二" && second.reading == "r-二")
         #expect(try store.count() == 2)
-        // The collected entry older than the current one is pruned; its word stays shown.
+        // The collected entry older than the current one is pruned; its word stays in the pair's listed words.
         #expect(file.read().pairs[pair]?.entries.map(\.word) == ["二", "三"])
         #expect(file.read().pairs[pair]?.entries.map(\.collected) == [true, false])
-        #expect(file.read().pairs[pair]?.shown == ["一", "三", "二"].sorted())
+        #expect(file.read().pairs[pair]?.listed == ["一", "二"])
     }
 
     @Test func aWordAlreadyInTheListGetsASightingAndALaterCaptureGetsItsOwn() async throws {

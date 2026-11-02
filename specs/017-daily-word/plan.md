@@ -7,7 +7,8 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
 - `tools/build_dict.py` writes `word_order` (research R3); `LearningLanguage.learnableWords(after:limit:)` reads it
   in rank order. `SimplifiedChinese` implements it over the dictionary; the default returns none.
 - `WordOfTheHour/` in the kit: `WordSchedule` (the file, data-model.md), `WordOfTheHourSettings`, `WordPicker`
-  (first word in rank order that is learnable, not in the list and not in `shown`, in batches, off the main actor),
+  (makes the month's set: the first words in rank order that are learnable and not in the list, in batches, off the
+  main actor; the schedule holds the set and the shuffled deck it is played from),
   `WordOfTheHourService` (the one entry point: `timeline()`, `next()`, `current()` (the service's clock is now), `collectDue()`,
   `resetFuture()`), and `SentenceSource` (a protocol; the bank plugs in at U7).
 - `CaptureOrigin.wordOfTheHour`; collection stores one sighting per due entry through the existing
@@ -31,8 +32,8 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
   Pass.
 - **III Shared core**: picker, schedule, collection and timeline are in LiteracyKit; the extension and the screens
   call `WordOfTheHourService`. The schedule and store are in the App Group. Pass.
-- **IV Test-first, no phone**: kit tests for every rule with a fake clock and an in-memory store, including a
-  simulated year; simulator flows for collection before the list, the deep link, the settings rows and the widget
+- **IV Test-first, no phone**: kit tests for every rule with a fake clock and an in-memory store, including the
+  month's set and its deck over a month of draws; simulator flows for collection before the list, the deep link, the settings rows and the widget
   views at both text sizes through a DEBUG stand-in (R8, a row in `docs/testing.md`). Not checked without the
   phone, advisory only: a real widget placed, the 160 x 72 fit, the 5-minute and 1 s timings, the extension's
   memory. Pass.
@@ -68,7 +69,7 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
 
 Each is one worker run (about 30 minutes), in this order (details in `tasks.md`):
 U1 `word_order` in the build and the kit accessor; U2 schedule, settings and picker; U3 the sighting origin and
-collection; U4 the timeline, next and the simulated year; U5 the widget extension; U6 the app's wiring (settings,
+collection; U4 the timeline and next; U4r the month's set played as a shuffled deck; U5 the widget extension; U6 the app's wiring (settings,
 active, list, link); U7 the sentence; U8 flows, docs and statuses.
 
 - **Starts from main with** 024 (levels in the build) merged, and 011's U4a and U5a merged: U1, 011 U4a and 011 U5a

@@ -36,27 +36,35 @@ extension StoreWorker {
                               practisedToday: practisedToday, nextDueAt: try context.fetch(next).first?.dueAt)
     }
 
-    /// The first `count` words of the language's learning order that are learnable, not in `shown` and not in the
-    /// list, from one walk of the order. Each
-    /// batch of the order is checked against the list before any reading is looked up: by a count while all or none
-    /// of it is listed (no row is loaded), and by loading only the matching texts otherwise.
-    func unlisted(in language: any LearningLanguage, native: String, shown: Set<String>, count: Int) throws -> [RankedWord] {
+    /// The first `count` words of the language's learning order that are learnable and not in the list, from one
+    /// walk of the order. Each batch of the order is checked against the list before any reading is looked up: by a
+    /// count while all or none of it is listed (no row is loaded), and by loading only the matching texts otherwise.
+    func unlisted(in language: any LearningLanguage, native: String, count: Int) throws -> [RankedWord] {
         noteThread()
         let context = ModelContext(modelContainer)
         let languageID = language.id
         return try language.learnableWords(after: 0, limit: count, skipping: { words in
-            let open = words.filter { !shown.contains($0) }
-            guard !open.isEmpty else { return Set(words) }
             let predicate = #Predicate<VocabEntry> {
-                $0.languageRaw == languageID && $0.nativeRaw == native && open.contains($0.text)
+                $0.languageRaw == languageID && $0.nativeRaw == native && words.contains($0.text)
             }
             let listed = try context.fetchCount(FetchDescriptor(predicate: predicate))
-            if listed == 0 { return shown }
-            if listed == open.count { return Set(words) }
+            if listed == 0 { return [] }
+            if listed == words.count { return Set(words) }
             var descriptor = FetchDescriptor<VocabEntry>(predicate: predicate)
             descriptor.propertiesToFetch = [\.text]
-            return shown.union(try context.fetch(descriptor).map(\.text))
+            return Set(try context.fetch(descriptor).map(\.text))
         })
+    }
+
+    /// Which of `words` are in the list.
+    func listed(among words: Set<String>, language: String, native: String) throws -> Set<String> {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && words.contains($0.text)
+        })
+        descriptor.propertiesToFetch = [\.text]
+        return Set(try context.fetch(descriptor).map(\.text))
     }
 
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {

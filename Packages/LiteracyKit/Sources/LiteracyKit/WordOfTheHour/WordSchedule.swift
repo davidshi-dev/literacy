@@ -23,35 +23,96 @@ public struct ScheduledWord: Codable, Sendable, Equatable {
     }
 }
 
-/// The plan for one language pair. `shown` holds every word ever planned, so none comes twice.
+/// One word of the month's set, with what the widget draws.
+public struct SetWord: Codable, Sendable, Equatable {
+    public let word: String
+    public let reading: String
+    public let meaning: String
+
+    public init(word: String, reading: String, meaning: String) {
+        self.word = word
+        self.reading = reading
+        self.meaning = meaning
+    }
+}
+
+/// The plan for one language pair: the month's set, the deck it is played from, and the hours planned.
 public struct PairSchedule: Codable, Sendable, Equatable {
     /// By date; the last one dated at or before now is the current word.
     public private(set) var entries: [ScheduledWord] = []
-    /// Sorted.
-    public private(set) var shown: [String] = []
+    /// The month the set was made for ("2026-11"); nil before any set.
+    public private(set) var month: String?
+    /// The month's words, in the order of the learning order.
+    public private(set) var set: [SetWord] = []
+    /// The words of the set not yet played in this shuffle; the next one is drawn from here, and when it is empty
+    /// the set is shuffled again.
+    public private(set) var deck: [String] = []
+    /// The words of the set that are in the To Learn list (collected). Showing one again collects nothing.
+    public private(set) var listed: Set<String> = []
 
     public init() {}
 
     public mutating func plan(_ entry: ScheduledWord) {
         let at = entries.firstIndex { $0.date > entry.date } ?? entries.endIndex
         entries.insert(entry, at: at)
-        if !shown.contains(entry.word) { shown.append(entry.word); shown.sort() }
+    }
+
+    /// Starts the month's set and plays it as a new deck. Does nothing when this month already has one (another
+    /// timeline made it first).
+    public mutating func makeSet(_ words: [SetWord], month: String, shuffle: ([String]) -> [String]) {
+        guard self.month != month else { return }
+        self.month = month
+        set = words
+        deck = shuffle(words.map(\.word))
+        listed = []
+    }
+
+    /// Takes words out of the set and the deck: the user deleted them from the list after they were collected.
+    public mutating func remove(_ words: Set<String>) {
+        guard !words.isEmpty else { return }
+        set.removeAll { words.contains($0.word) }
+        deck.removeAll { words.contains($0) }
+        listed.subtract(words)
+    }
+
+    /// Plans the deck's next word at `date`: every word of the set once before any repeats, then the set is shuffled
+    /// again. The word before it is passed over once so the same word never shows twice in a row (unless the set
+    /// has only that word). A word already in the list, or planned and not yet collected, is entered as collected:
+    /// a repeat adds nothing to the list. nil when the set is empty.
+    public mutating func draw(at date: Date, shuffle: ([String]) -> [String], sentence: (String) -> String?) -> ScheduledWord? {
+        guard !set.isEmpty else { return nil }
+        if deck.isEmpty { deck = shuffle(set.map(\.word)) }
+        let previous = entries.last { $0.date <= date }?.word
+        let index = deck.firstIndex { $0 != previous } ?? 0
+        let text = deck.remove(at: index)
+        guard let item = set.first(where: { $0.word == text }) else { return nil }
+        let repeated = listed.contains(text) || entries.contains { $0.word == text && !$0.collected }
+        let entry = ScheduledWord(id: UUID(), date: date, word: text, reading: item.reading, meaning: item.meaning,
+                                  sentence: sentence(text), collected: repeated)
+        plan(entry)
+        return entry
     }
 
     public mutating func markCollected(_ ids: Set<UUID>) {
-        for index in entries.indices where ids.contains(entries[index].id) { entries[index].collected = true }
+        for index in entries.indices where ids.contains(entries[index].id) {
+            entries[index].collected = true
+            listed.insert(entries[index].word)
+        }
     }
 
     public func current(at now: Date) -> ScheduledWord? { entries.last { $0.date <= now } }
 
-    /// Forgets the entries after `now` and lets their words be chosen again (a changed setting or language pair).
+    /// Forgets the entries after `now` and puts their words back at the front of the deck, in their order (a
+    /// changed setting or language pair).
     public mutating func dropFuture(after now: Date) {
-        let dropped = Set(entries.filter { $0.date > now }.map(\.word))
+        let dropped = entries.filter { $0.date > now }.map(\.word)
         entries.removeAll { $0.date > now }
-        shown.removeAll { dropped.contains($0) }
+        var back: [String] = []
+        for word in dropped where !back.contains(word) && set.contains(where: { $0.word == word }) { back.append(word) }
+        deck = back + deck.filter { !back.contains($0) }
     }
 
-    /// Keeps the current entry, the future ones and any not yet collected; the dropped words stay in `shown`.
+    /// Keeps the current entry, the future ones and any not yet collected.
     public mutating func prune(now: Date) {
         let current = self.current(at: now)
         entries.removeAll { $0.collected && $0.date < (current?.date ?? .distantPast) }

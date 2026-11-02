@@ -24,4 +24,13 @@ struct WordOfTheHourSettingsTests {
         s.firstHour = 25
         #expect(s.firstHour == 23)
     }
+
+    @Test func wordsPerMonthIsFiftyToThreeHundredInStepsOfFiftyAndDefaultsToOneFifty() {
+        let s = settings()
+        #expect(s.wordsPerMonth == 150)
+        for (set, read) in [(50, 50), (200, 200), (300, 300), (0, 50), (49, 50), (130, 150), (1000, 300), (-5, 50)] {
+            s.wordsPerMonth = set
+            #expect(s.wordsPerMonth == read, "\(set) reads as \(read)")
+        }
+    }
 }

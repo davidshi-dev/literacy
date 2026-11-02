@@ -17,7 +17,6 @@ struct WordScheduleTests {
         try file.update { $0.pairs[pair, default: PairSchedule()].plan(planned) }
         let read = WordScheduleFile(url: url).read()
         #expect(read.pairs[pair]?.entries == [planned])
-        #expect(read.pairs[pair]?.shown == ["你"])
     }
 
     @Test func aMissingOrCorruptFileReadsAsEmptyAndIsReplacedOnTheNextWrite() throws {
@@ -26,7 +25,7 @@ struct WordScheduleTests {
         try Data("not json {".utf8).write(to: url)
         #expect(file.read().pairs.isEmpty)
         try file.update { $0.pairs[pair, default: PairSchedule()].plan(entry("好", at: 1)) }
-        #expect(file.read().pairs[pair]?.shown == ["好"])
+        #expect(file.read().pairs[pair]?.entries.map(\.word) == ["好"])
     }
 
     @Test func twoWritersNeverLoseAnEntry() async throws {
@@ -45,15 +44,40 @@ struct WordScheduleTests {
             try await group.waitForAll()
         }
         #expect(a.read().pairs[pair]?.entries.count == 50)
-        #expect(a.read().pairs[pair]?.shown.count == 50)
     }
 
-    @Test func droppingTheFutureRemovesTheirWordsFromShownAndKeepsThePast() {
+    func deckSchedule(_ words: [String]) -> PairSchedule {
         var schedule = PairSchedule()
-        for (word, t) in [("一", 10.0), ("二", 20), ("三", 30), ("四", 40)] { schedule.plan(entry(word, at: t)) }
+        schedule.makeSet(words.map { SetWord(word: $0, reading: "r", meaning: "m") }, month: "2024-1", shuffle: { $0 })
+        return schedule
+    }
+
+    @Test func droppingTheFutureReturnsTheirWordsToTheFrontOfTheDeckAndKeepsThePast() {
+        var schedule = deckSchedule(["一", "二", "三", "四", "五"])
+        for t in [10.0, 20, 30, 40] { _ = schedule.draw(at: Date(timeIntervalSince1970: t), shuffle: { $0 }, sentence: { _ in nil }) }
+        #expect(schedule.deck == ["五"])
         schedule.dropFuture(after: Date(timeIntervalSince1970: 20))
         #expect(schedule.entries.map(\.word) == ["一", "二"])
-        #expect(schedule.shown == ["一", "二"])
+        #expect(schedule.deck == ["三", "四", "五"])
+    }
+
+    @Test func aSecondPassIsShuffledAgainNeverRepeatsAWordBackToBackAndAnUncollectedRepeatIsEnteredCollected() {
+        var schedule = deckSchedule(["一", "二"])
+        let reversed: ([String]) -> [String] = { $0.reversed() }
+        let drawn = (1...5).map { schedule.draw(at: Date(timeIntervalSince1970: Double($0)), shuffle: reversed, sentence: { _ in nil })! }
+        #expect(drawn.map(\.word) == ["一", "二", "一", "二", "一"], "the first pass in the deck's order, then the reversed shuffle with no word twice in a row")
+        #expect(drawn.map(\.collected) == [false, false, true, true, true], "a repeat of a word not yet collected adds nothing")
+        schedule.markCollected(Set(drawn.prefix(2).map(\.id)))
+        let later = schedule.draw(at: Date(timeIntervalSince1970: 6), shuffle: reversed, sentence: { _ in nil })
+        #expect(later?.collected == true, "a repeat of a collected word adds nothing")
+    }
+
+    @Test func removingDeletedWordsTakesThemOutOfTheSetTheDeckAndTheListed() {
+        var schedule = deckSchedule(["一", "二", "三"])
+        let first = schedule.draw(at: Date(timeIntervalSince1970: 1), shuffle: { $0 }, sentence: { _ in nil })!
+        schedule.markCollected([first.id])
+        schedule.remove(["一", "三"])
+        #expect(schedule.set.map(\.word) == ["二"] && schedule.deck == ["二"] && schedule.listed.isEmpty)
     }
 
     @Test func pruningKeepsTheCurrentEntryAndTheUncollectedOnes() {
@@ -64,7 +88,6 @@ struct WordScheduleTests {
         schedule.plan(entry("future", at: 40))
         schedule.prune(now: Date(timeIntervalSince1970: 35))
         #expect(schedule.entries.map(\.word) == ["old-uncollected", "current", "future"])
-        #expect(schedule.shown.contains("old-collected"), "a pruned word was shown once and stays shown")
         #expect(schedule.current(at: Date(timeIntervalSince1970: 35))?.word == "current")
     }
 }

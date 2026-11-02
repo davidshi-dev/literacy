@@ -17,11 +17,14 @@ public struct WordOfTheHourService: Sendable {
     public let clock: any WallClock
     public let hours: WordOfTheHourSettings
     public let sentences: any SentenceSource
+    /// How the set is shuffled into a deck; random unless a test says otherwise.
+    public let shuffle: @Sendable ([String]) -> [String]
 
     public init(file: WordScheduleFile, store: VocabularyStore, language: any LearningLanguage, native: String,
                 clock: any WallClock = SystemWallClock(),
                 hours: WordOfTheHourSettings = WordOfTheHourSettings(defaults: AppGroup.defaults),
-                sentences: any SentenceSource = NoSentences()) {
+                sentences: any SentenceSource = NoSentences(),
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         self.file = file
         self.store = store
         self.language = language
@@ -29,6 +32,7 @@ public struct WordOfTheHourService: Sendable {
         self.clock = clock
         self.hours = hours
         self.sentences = sentences
+        self.shuffle = shuffle
     }
 
     private var key: String { WordSchedule.key(language: language.id, native: native) }
@@ -87,8 +91,8 @@ public struct WordOfTheHourService: Sendable {
         return [WordTimelineEntry(date: now, word: current)] + later
     }
 
-    /// The next control: collects what is due, shows a new word at once (dated now, never one planned for a later
-    /// hour or shown before) and collects it. The hours planned later keep their words. nil when no word is left.
+    /// The next control: collects what is due, shows the deck's next word at once (dated now, never the word just
+    /// shown) and collects it. The hours planned later keep their words. nil when no word is left.
     @discardableResult
     public func next() async throws -> ScheduledWord? {
         try await collectDue()
@@ -97,7 +101,7 @@ public struct WordOfTheHourService: Sendable {
         return word
     }
 
-    /// Drops every entry dated after now, for every pair, and lets their words be chosen again: the waking hours or
+    /// Drops every entry dated after now, for every pair, and returns their words to the deck: the waking hours or
     /// the language pair changed, so the next timeline plans afresh (research R5).
     public func resetFuture() async throws {
         let (file, now) = (file, clock.now)
@@ -120,45 +124,49 @@ public struct WordOfTheHourService: Sendable {
         return Array(wholeHours(on: tomorrow).prefix(1))
     }
 
-    /// Chooses a word for each of `dates`, in order, from one read of what was shown, and plans them in one write,
-    /// each provided `isOpen` still holds under the file's lock: another timeline may have planned the same hour
-    /// or the same word since the choice, and the file is the one place that is checked. A date taken meanwhile is
-    /// dropped; a word taken meanwhile is chosen again. Returns what was planned (fewer when the language runs out).
+    /// Plans the deck's next word for each of `dates`, in order, in one write, each provided `isOpen` still holds
+    /// under the file's lock: another timeline may have planned the same hour since, and the file is the one place
+    /// that is checked. A date taken meanwhile is dropped. Before drawing it makes this month's set when the pair
+    /// has none for it, and takes out the words the user deleted after they were collected. Returns what was
+    /// planned (nothing when the language has no word to offer).
     @discardableResult
     private func plan(at dates: [Date], when isOpen: @escaping @Sendable (PairSchedule, Date) -> Bool) async throws -> [ScheduledWord] {
-        let (file, key, sentences) = (file, key, sentences)
+        let (file, key, sentences, shuffle, month) = (file, key, sentences, shuffle, monthKey(clock.now))
         let picker = WordPicker(language: language, native: native, store: store)
-        var planned: [ScheduledWord] = []
-        var remaining = dates
-        for _ in 0..<Self.planAttempts where !remaining.isEmpty {
-            let shown = await Task.detached { Set(file.read().pairs[key]?.shown ?? []) }.value
-            let ranked = try await picker.pick(shown: shown, count: remaining.count)
-            let chosen = zip(remaining, ranked).map { date, ranked in
-                let reading = ranked.word.readings.first
-                return ScheduledWord(id: UUID(), date: date, word: ranked.word.text, reading: reading?.pronunciation ?? "",
-                                     meaning: reading?.definitions.first ?? "",
-                                     sentence: sentences.sentence(containing: ranked.word.text), collected: false)
-            }
-            guard !chosen.isEmpty else { break }
-            let written = chosen
-            let (done, retry) = try await Task.detached { () -> ([ScheduledWord], [Date]) in
-                try file.update { schedule in
-                    var pair = schedule.pairs[key] ?? PairSchedule()
-                    var done: [ScheduledWord] = [], retry: [Date] = []
-                    for entry in written where isOpen(pair, entry.date) {
-                        if pair.shown.contains(entry.word) { retry.append(entry.date); continue }
-                        pair.plan(entry)
-                        done.append(entry)
-                    }
-                    schedule.pairs[key] = pair
-                    return (done, retry)
-                }
-            }.value
-            planned += done
-            remaining = retry
+        let before = await Task.detached { file.read().pairs[key] }.value
+        let made: [SetWord] = before?.month == month ? [] : try await picker.set(count: setSize(at: clock.now)).map {
+            let reading = $0.word.readings.first
+            return SetWord(word: $0.word.text, reading: reading?.pronunciation ?? "", meaning: reading?.definitions.first ?? "")
         }
-        return planned
+        let held = before?.listed ?? []
+        let deleted = held.isEmpty ? [] : held.subtracting(try await picker.listed(among: held))
+        return try await Task.detached {
+            try file.update { schedule in
+                var pair = schedule.pairs[key] ?? PairSchedule()
+                pair.makeSet(made, month: month, shuffle: shuffle)
+                pair.remove(deleted)
+                var planned: [ScheduledWord] = []
+                for date in dates where isOpen(pair, date) {
+                    guard let entry = pair.draw(at: date, shuffle: shuffle, sentence: { sentences.sentence(containing: $0) }) else { break }
+                    planned.append(entry)
+                }
+                schedule.pairs[key] = pair
+                return planned
+            }
+        }.value
     }
 
-    private static let planAttempts = 4
+    /// "2026-11": the month a set belongs to.
+    private func monthKey(_ date: Date) -> String {
+        let parts = clock.calendar.dateComponents([.year, .month], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)"
+    }
+
+    /// The words-per-month number, cut to the share of the month left (today included) when made mid-month.
+    private func setSize(at date: Date) -> Int {
+        let calendar = clock.calendar
+        let days = calendar.range(of: .day, in: .month, for: date)?.count ?? 30
+        let left = days - calendar.component(.day, from: date) + 1
+        return max(1, Int((Double(hours.wordsPerMonth) * Double(left) / Double(days)).rounded(.up)))
+    }
 }

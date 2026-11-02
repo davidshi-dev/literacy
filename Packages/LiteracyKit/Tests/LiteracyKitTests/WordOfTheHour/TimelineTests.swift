@@ -37,9 +37,16 @@ struct TimelineTests {
     var file: WordScheduleFile { WordScheduleFile(url: directory.appending(path: "wordofthehour.json")) }
     var pair: String { WordSchedule.key(language: "zh-Hans", native: "en") }
 
-    func service(native: String = "en", sentences: any SentenceSource = NoSentences()) -> WordOfTheHourService {
+    /// Plays the set in its own order (no shuffle) unless a test gives a shuffle.
+    func service(native: String = "en", sentences: any SentenceSource = NoSentences(),
+                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0 }) -> WordOfTheHourService {
         WordOfTheHourService(file: file, store: store, language: language, native: native, clock: clock, hours: hours,
-                             sentences: sentences)
+                             sentences: sentences, shuffle: shuffle)
+    }
+
+    /// Puts the first `count` words of the order in the To Learn list.
+    func list(first count: Int) async throws {
+        try await store.collect([Words.occasion(HanWords.order(200).prefix(count).map { Words.token($0) }, text: "listed")])
     }
 
     func at(_ hour: Double, day: Int = 0) -> Date { Self.day.addingTimeInterval((Double(day) * 24 + hour) * 3600) }
@@ -145,6 +152,7 @@ struct TimelineTests {
         #expect(french.map(\.date) == planned.map(\.date), "planned afresh for the new pair, from now")
         #expect(file.read().pairs[pair]?.entries.map(\.date) == [clock.now], "the old pair keeps only what was shown")
         #expect(file.read().pairs[other]?.entries.count == french.count)
+        #expect(file.read().pairs[other]?.set.count == 150 && file.read().pairs[pair]?.set.count == 150, "each pair has its own set")
         // Switching back plans the old pair's hours again.
         #expect(try await service().timeline().map(\.date) == planned.map(\.date))
     }
@@ -163,18 +171,85 @@ struct TimelineTests {
         #expect(sighting.text == word.sentence)
     }
 
-    /// The next control on a list of 5,000 words: collect, choose, plan and collect again, off the main thread.
+    @Test func theMonthsSetHoldsTheSettingsNumberOfUnlistedWordsInLevelOrder() async throws {
+        hours.wordsPerMonth = 50
+        try await list(first: 4)
+        _ = try await service().timeline()
+        let set = try #require(file.read().pairs[pair]).set.map(\.word)
+        #expect(set == Array(HanWords.order(200)[4..<54]), "50 words, the order, none in the list")
+        #expect(file.read().pairs[pair]?.month == "2024-1")
+    }
+
+    @Test func aSetMadeMidMonthIsCutToTheShareOfTheMonthLeftAndTheFirstTimelineOfAPairMakesIt() async throws {
+        clock.now = at(12.5, day: 15) // 16 of January's 31 days are left, today included
+        _ = try await service().timeline()
+        #expect(file.read().pairs[pair]?.set.count == 78, "ceil(150 * 16 / 31)")
+    }
+
+    @Test func fewerWordsLeftThanTheSettingGivesWhatIsLeft() async throws {
+        try await list(first: 190)
+        _ = try await service().timeline()
+        #expect(file.read().pairs[pair]?.set.map(\.word) == Array(HanWords.order(200)[190...]))
+    }
+
+    @Test func aChangedSettingAppliesFromTheNextMonth() async throws {
+        _ = try await service().timeline()
+        hours.wordsPerMonth = 50
+        clock.now = at(12.5, day: 3)
+        _ = try await service().timeline()
+        #expect(file.read().pairs[pair]?.set.count == 150, "this month keeps its set")
+        clock.now = at(12.5, day: 31) // 1 February
+        _ = try await service().timeline()
+        #expect(file.read().pairs[pair]?.set.count == 50 && file.read().pairs[pair]?.month == "2024-2")
+    }
+
+    @Test func theDeckPlaysEveryWordOnceBeforeAnyRepeatsThenShufflesAgainAndARepeatCollectsNothingNew() async throws {
+        try await list(first: 150) // a set of 50
+        let random = service(shuffle: { $0.shuffled() })
+        var shown: [String] = []
+        for _ in 0..<100 {
+            clock.now += 60
+            shown.append(try #require(try await random.next()).word)
+        }
+        let set = Set(try #require(file.read().pairs[pair]).set.map(\.word))
+        #expect(set.count == 50 && Set(shown.prefix(50)) == set, "every word once before any repeat")
+        #expect(Set(shown.suffix(50)) == set && Array(shown.suffix(50)) != Array(shown.prefix(50)), "shuffled again")
+        #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 != $1 }, "never the same word twice in a row")
+        #expect(try listed().count == 200, "the 150 listed and the set's 50, once each")
+        #expect(try store.entry(for: shown[0], language: "zh-Hans", native: "en")?.occasions.count == 1, "a repeat adds no sighting")
+    }
+
+    @Test func aCollectedWordTheUserDeletesLeavesTheSetAndIsNotCollectedAgain() async throws {
+        try await list(first: 150)
+        let word = try #require(try await service(shuffle: { $0.shuffled() }).next())
+        let sighting = try #require(try store.entry(for: word.word, language: "zh-Hans", native: "en")?.occasions.first)
+        try store.removeOccasion(sighting.id)
+        for _ in 0..<60 { // more than one pass of the 49 words left
+            clock.now += 60
+            #expect(try #require(try await service(shuffle: { $0.shuffled() }).next()).word != word.word)
+        }
+        #expect(try store.entry(for: word.word, language: "zh-Hans", native: "en") == nil)
+        #expect(file.read().pairs[pair]?.set.count == 49)
+    }
+
+    /// The next control on a list of 5,000 words, in its worst case: the largest set (300) is made by the call, so
+    /// every attempt starts from no schedule and walks past the whole list; then collect, plan and collect again.
     @Test func latencyNextShowsItsWordWithinASecondOffTheMainThread() async throws {
+        hours.wordsPerMonth = 300
         let real = try SimplifiedChinese.bundled()
         let first = real.learnableWords(after: 0, limit: 5_000, skipping: { _ in [] }).map(\.word)
         for chunk in stride(from: 0, to: first.count, by: 500) {
             try await store.collect([Words.occasion(Array(first[chunk..<chunk + 500]), text: "c\(chunk)")])
         }
         let sentences = RecordingSentences()
-        let service = WordOfTheHourService(file: file, store: store, language: real, native: "en", clock: clock, hours: hours,
-                                           sentences: sentences)
         var shown: [String] = []
-        let best = try await bestTime(within: .seconds(1)) { shown.append(try #require(try await service.next()).word) }
+        let best = try await bestTime(within: .seconds(1)) {
+            let fresh = WordScheduleFile(url: directory.appending(path: "fresh-\(UUID().uuidString).json"))
+            let service = WordOfTheHourService(file: fresh, store: store, language: real, native: "en", clock: clock, hours: hours,
+                                               sentences: sentences)
+            shown.append(try #require(try await service.next()).word)
+            #expect(fresh.read().pairs[WordSchedule.key(language: "zh-Hans", native: "en")]?.set.count == 300)
+        }
         #expect(best < .seconds(1), "next took \(best)")
         #expect(Set(shown).count == shown.count && shown.allSatisfy { !first.map(\.text).contains($0) })
         #expect(await store.worker.mainThreadRuns == 0)
