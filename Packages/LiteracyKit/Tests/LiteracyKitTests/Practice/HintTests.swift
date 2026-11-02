@@ -84,6 +84,15 @@ struct HintTests {
         }
     }
 
+    @Test func withOneSentenceBesidesTheCardsOwnTheSecondTapReturnsTheCardsOwn() async throws {
+        try await sight([Words.weather], "天气很好。", at: 10)
+        let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
+        let card = try #require(session.card)
+        let shown = try #require(card.passage?.text)
+        #expect(await session.hint(for: card) == "天气好。")
+        #expect(await session.hint(for: card) == shown)
+    }
+
     @Test func aHintIsNilWithNoGoodSentence() async throws {
         try await sight([Words.weather], "序列化天气。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))

@@ -204,13 +204,16 @@ public final class PracticeSession {
 
     /// An example sentence for the card (Story 9): one picked at random from the word's own good sentences and the
     /// bank's together, never the one on screen now (the card's own, or the last hint for this card) unless that is
-    /// the only one; nil when there is none. Nothing is recorded, so grading is unchanged. The lookup runs off the
-    /// main actor.
+    /// the only one left (the card's own passage comes back when it is the only other); nil when there
+    /// is none. Nothing is recorded, so grading is unchanged. The lookup runs off the main actor.
     public func hint(for card: Card) async -> String? {
-        let all = await store.hintSentences(for: card.word, language: language).filter { $0 != card.passage?.text }
+        let pool = await store.hintSentences(for: card.word, language: language)
         let previous = lastHint?.card == card.id ? lastHint?.text : nil
-        let fresh = all.filter { $0 != previous }
-        let sentences = fresh.isEmpty ? all : fresh
+        // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
+        // just shown); failing that, the last hint, when it is the only one.
+        let sentences = [pool.filter { $0 != card.passage?.text && $0 != previous },
+                         previous == nil ? [] : pool.filter { $0 != previous },
+                         pool.filter { $0 != card.passage?.text }].first { !$0.isEmpty } ?? []
         guard !sentences.isEmpty else { return nil }
         let text = sentences[pick(sentences.count)]
         lastHint = (card.id, text)
