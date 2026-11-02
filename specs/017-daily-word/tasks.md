@@ -79,10 +79,23 @@ Expected files: `Kit/WordOfTheHour/WordOfTheHourService.swift`, `SentenceSource.
   plans for the new pair; nothing is planned by `collectDue` alone
 - [x] [Story 1] `WordOfTheHourService.timeline`, `next`, `current`, `resetFuture`; `SentenceSource` (empty default). A timeline picks all
   its missing hours from one walk of the order (`WordPicker.pick(shown:count:)`) and plans them in one write
-- [x] [Story 1] `YearSimulationTests` (the target): a fake clock over a simulated year of waking hours and next taps,
-  the list growing from collection and from captures added on some days; no word repeats, none was in the list
-  when chosen, every shown word is in the list before the list opens (each yes/no)
+- [ ] ~~`YearSimulationTests`~~ dropped by the owner 2026-11-02 (spec changed to monthly shuffled sets; see U4r)
 
+## Unit U4r: the month's set, played as a shuffled deck (Story 1; owner 2026-11-02; reworks U2-U4 on the branch)
+
+Expected files: the U2-U4 files above, `data-model.md` and `plan.md` (the schedule's set and deck, the setting),
+`YearSimulationTests.swift` (deleted).
+
+- [ ] [Story 1] Tests first, fake clock: a set is made on the 1st (or the first timeline of a pair with none) with the
+  words-per-month number, cut to the share of the month left when made mid-month; level order, none in the list;
+  fewer words left → what is left; a changed setting applies from the next month
+- [ ] [Story 1] Deck: each hour and each `next` take the deck's next word; every word of the set comes once before
+  any repeats, then the deck is shuffled again (the target, over one month); a repeat collects nothing new; a
+  collected word the user deletes leaves the set; a pair change uses that pair's set
+- [ ] [Story 1] `WordOfTheHourSettings.wordsPerMonth`: 50 to 300 in steps of 50, default 150; its test
+- [ ] [Story 1] Test: making the month's set on a 5,000-word list takes < 50 ms (worst case) off the main actor
+- [ ] [Story 1] Rework `WordSchedule` (`shown` → the month's set and deck position), `WordPicker` (makes the set),
+  `WordOfTheHourService`; delete `YearSimulationTests` and whatever the rework leaves unused (`pick(shown:)` single)
 Measured (debug build, this machine): the year test runs in 27-31 s (it is most of the kit run's growth); `latencyNext...` holds < 1 s on a 5,000-word list.
 Also from U3's review: `collectDue` marks only what the store saved; `PracticeSession` reports a failed collection
 (`report`, the app sends it to telemetry) and carries on; the plan's Performance and UX line says the extension queries

@@ -44,6 +44,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
      not the store it calls); assert the bound or effect itself, not only a result that the old code also produced.
+   - A rule a research step measured: your test reproduces its headline number on the same sample and method, else
+     BLOCKED with both numbers. A latency test uses the worst case the data allows and is named `latency…`.
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
    - A `tools/` change: run `tools/test.sh unit` (the tools suite, inside its limit); take any xcodebuild marker
      from a real log in `build/`, not from the issue text.
