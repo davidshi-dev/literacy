@@ -21,6 +21,8 @@ import os
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
 ///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2).
+/// - `-uitest-practice-kinds <kind,kind>`: practice asks only those card kinds (`read`, `writeReading`, `chooseMeaning`);
+///   without it, every UI-test launch starts with all three (011 Story 9).
 /// - `-uitest-reread changes`: the second read changes the first kept passage (its text reversed).
 /// - `-uitest-intent translate-screen`: the debug capture (`LITERACY_DEBUG_CAPTURE`) is handed to the
 ///   Translate Screen intent's `perform`, as the Shortcut does, instead of straight to the router.
@@ -154,6 +156,15 @@ enum UITestProfile {
         guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
         for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
             defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// Every UI-test launch starts with the card kinds `-uitest-practice-kinds` names, else all of them.
+    static func setPracticeKinds(_ preferences: PracticePreferences, defaults: UserDefaults) {
+        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
+        defaults.removeObject(forKey: PracticePreferences.kindsKey)
+        if let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") {
+            preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
         }
     }
 
