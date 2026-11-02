@@ -35,7 +35,8 @@ PairSchedule {
   month: String?                  // "2026-11": the month `set` was made for; nil before any set
   set: [SetWord]                  // the month's words (word, reading, meaning), in learning order
   deck: [String]                  // the set's words not yet played in this shuffle; empty → shuffle the set again
-  listed: [String]                // the set's words collected into the list (a repeat of one collects nothing)
+  listed: [String]                // words collected into the list, kept across months (a repeat of one collects nothing)
+  deleted: [String]               // collected words the user deleted; kept across months so no set offers them again
 }
 SetWord { word, reading, meaning }
 ScheduledWord {

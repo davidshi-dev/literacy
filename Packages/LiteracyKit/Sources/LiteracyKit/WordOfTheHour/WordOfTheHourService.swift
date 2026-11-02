@@ -131,7 +131,7 @@ public struct WordOfTheHourService: Sendable {
     /// planned (nothing when the language has no word to offer).
     @discardableResult
     private func plan(at dates: [Date], when isOpen: @escaping @Sendable (PairSchedule, Date) -> Bool) async throws -> [ScheduledWord] {
-        let (file, key, sentences, shuffle, month) = (file, key, sentences, shuffle, monthKey(clock.now))
+        let (file, key, sentences, shuffle, month, now) = (file, key, sentences, shuffle, monthKey(clock.now), clock.now)
         let picker = WordPicker(language: language, native: native, store: store)
         let before = await Task.detached { file.read().pairs[key] }.value
         let held = before?.listed ?? []
@@ -145,7 +145,7 @@ public struct WordOfTheHourService: Sendable {
             try file.update { schedule in
                 var pair = schedule.pairs[key] ?? PairSchedule()
                 pair.makeSet(made, month: month, shuffle: shuffle)
-                pair.remove(deleted)
+                pair.remove(deleted, after: now)
                 var planned: [ScheduledWord] = []
                 for date in dates where isOpen(pair, date) {
                     guard let entry = pair.draw(at: date, shuffle: shuffle, sentence: { sentences.sentence(containing: $0) }) else { break }

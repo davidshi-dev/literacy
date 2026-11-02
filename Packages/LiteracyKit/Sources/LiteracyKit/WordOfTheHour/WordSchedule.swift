@@ -47,7 +47,8 @@ public struct PairSchedule: Codable, Sendable, Equatable {
     /// The words of the set not yet played in this shuffle; the next one is drawn from here, and when it is empty
     /// the set is shuffled again.
     public private(set) var deck: [String] = []
-    /// The words of the set that are in the To Learn list (collected). Showing one again collects nothing.
+    /// The words collected into the To Learn list, kept across months so a later deletion is still noticed. Showing
+    /// one again collects nothing.
     public private(set) var listed: Set<String> = []
     /// The words the user deleted from the list after they were collected, kept across months so no later set
     /// offers them again. It grows only by the user's own deletions, never by the hour.
@@ -67,23 +68,24 @@ public struct PairSchedule: Codable, Sendable, Equatable {
         self.month = month
         set = words
         deck = shuffle(words.map(\.word))
-        listed = []
     }
 
     /// Takes words out of the set and the deck: the user deleted them from the list after they were collected.
-    /// They are remembered, so the next months' sets leave them out too.
-    public mutating func remove(_ words: Set<String>) {
+    /// They are remembered, so the next months' sets leave them out too, and their hours planned after `now` go.
+    public mutating func remove(_ words: Set<String>, after now: Date) {
         guard !words.isEmpty else { return }
         deleted.formUnion(words)
         set.removeAll { words.contains($0.word) }
         deck.removeAll { words.contains($0) }
+        entries.removeAll { words.contains($0.word) && $0.date > now }
         listed.subtract(words)
     }
 
     /// Plans the deck's next word at `date`: every word of the set once before any repeats, then the set is shuffled
     /// again. The word before it is passed over once so the same word never shows twice in a row (unless the set
-    /// has only that word). A word already in the list, or planned and not yet collected, is entered as collected:
-    /// a repeat adds nothing to the list. nil when the set is empty.
+    /// has only that word). A word already in the list, or planned earlier and not yet collected, is entered as
+    /// collected: a repeat adds nothing to the list. A word planned for a later hour and not yet collected is
+    /// collected by this showing instead, so the later hour adds nothing either. nil when the set is empty.
     public mutating func draw(at date: Date, shuffle: ([String]) -> [String], sentence: (String) -> String?) -> ScheduledWord? {
         guard !set.isEmpty else { return nil }
         if deck.isEmpty { deck = shuffle(set.map(\.word)) }
@@ -91,9 +93,10 @@ public struct PairSchedule: Codable, Sendable, Equatable {
         let index = deck.firstIndex { $0 != previous } ?? 0
         let text = deck.remove(at: index)
         guard let item = set.first(where: { $0.word == text }) else { return nil }
-        let repeated = listed.contains(text) || entries.contains { $0.word == text && !$0.collected }
+        let repeated = listed.contains(text) || entries.contains { $0.word == text && !$0.collected && $0.date < date }
         let entry = ScheduledWord(id: UUID(), date: date, word: text, reading: item.reading, meaning: item.meaning,
                                   sentence: sentence(text), collected: repeated)
+        for index in entries.indices where entries[index].word == text && entries[index].date > date { entries[index].collected = true }
         plan(entry)
         return entry
     }

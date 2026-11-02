@@ -76,8 +76,33 @@ struct WordScheduleTests {
         var schedule = deckSchedule(["一", "二", "三"])
         let first = schedule.draw(at: Date(timeIntervalSince1970: 1), shuffle: { $0 }, sentence: { _ in nil })!
         schedule.markCollected([first.id])
-        schedule.remove(["一", "三"])
+        schedule.remove(["一", "三"], after: Date(timeIntervalSince1970: 1))
         #expect(schedule.set.map(\.word) == ["二"] && schedule.deck == ["二"] && schedule.listed.isEmpty)
+    }
+
+    @Test func removingDeletedWordsAlsoDropsTheirHoursPlannedAfterNow() {
+        var schedule = deckSchedule(["一", "二"])
+        schedule.plan(entry("一", at: 10))
+        schedule.plan(entry("一", at: 20))
+        schedule.plan(entry("二", at: 30))
+        schedule.remove(["一"], after: Date(timeIntervalSince1970: 15))
+        #expect(schedule.entries.map(\.word) == ["一", "二"], "the hour at 20 is gone; the one already shown stays")
+    }
+
+    @Test func aWordPlannedForALaterHourIsCollectedByAnEarlierShowingAndNotAgainAtItsHour() {
+        var schedule = deckSchedule(["二", "一"])
+        schedule.plan(entry("二", at: 20))
+        let shown = schedule.draw(at: Date(timeIntervalSince1970: 10), shuffle: { $0 }, sentence: { _ in nil })!
+        #expect(shown.word == "二" && !shown.collected, "the showing now is the one that brings it to the list")
+        #expect(schedule.entries.last { $0.word == "二" }?.collected == true, "the later hour adds nothing")
+    }
+
+    @Test func aListedWordStaysKnownWhenTheNextMonthsSetIsMade() {
+        var schedule = deckSchedule(["一"])
+        let first = schedule.draw(at: Date(timeIntervalSince1970: 1), shuffle: { $0 }, sentence: { _ in nil })!
+        schedule.markCollected([first.id])
+        schedule.makeSet([SetWord(word: "二", reading: "r", meaning: "m")], month: "2024-2", shuffle: { $0 })
+        #expect(schedule.listed == ["一"])
     }
 
     @Test func pruningKeepsTheCurrentEntryAndTheUncollectedOnes() {
