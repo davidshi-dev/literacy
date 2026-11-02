@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Met (8 of 8 stories met), first iteration: the owner wants further improvements to the
+**Status**: Approved · Partly met (8 of 9 stories met), first iteration: the owner wants further improvements to the
 cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
@@ -25,6 +25,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - "I know this" can be undone for the rest of the session.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 - Writing a reading is checked by its letters only; the tones are not checked.
+- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading (2026-11-02, #70).
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -145,6 +146,21 @@ under **Open**.
   familiarity changed.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
+
+### Story 9: Ask for an example sentence (P2) · Not met
+
+- Write-the-reading and choose-meaning cards offer a "Hint" control; it shows one good sentence
+  holding the word, with the word highlighted and no reading aid or translation; it is shown once
+  per card.
+- On a read card, "Hint" replaces the shown sentence with a different good sentence.
+- The sentence is picked at random from all the word's good sentences (Story 2's rule): its own and
+  the bundled corpus's together.
+- With no good sentence to show, the control is disabled and says there is no example sentence for
+  this word.
+- Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
+- Targets:
+  - Showing a hint takes 1 tap.
+  - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
 
 ## Edge Cases
 
