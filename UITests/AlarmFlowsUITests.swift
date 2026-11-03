@@ -157,6 +157,26 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.switches["alarm-toggle"].isEnabled, "and can be turned off again")
     }
 
+    /// 011 Story 9 / 012 Story 2: an alarm card offers the hint, and a hinted right answer counts.
+    func test08_anAlarmCardOffersTheHintAndAHintedRightAnswerCounts() throws {
+        executionTimeAllowance = 150
+        let app = ring(extra: ["-uitest-seed-sentence", "YES"]) 
+        XCTAssertEqual(left(app), "Right answers to go: 5")
+        let hint = app.buttons["practice-hint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 10), "the alarm's card offers Hint")
+        XCTAssertTrue(hint.isEnabled, "天气 has example sentences")
+        hint.tap()
+        XCTAssertTrue(app.staticTexts["practice-hint-sentence"].waitForExistence(timeout: 5), "the hint shows a sentence")
+        let field = app.textFields["practice-reading-field"]
+        if field.exists {
+            field.tap()
+            field.typeText("tian1 qi4\n")
+        } else {
+            app.buttons["test weather"].tap()
+        }
+        waitForLeft(app, 4)
+    }
+
     /// Story 2: opening the app in any way, not only through Answer, shows the cards while the challenge is unmet:
     /// at launch, and again when the app comes back to the front after the cards were closed.
     func test06_openingTheAppPlainlyWhileAChallengeIsUnmetShowsTheCards() throws {

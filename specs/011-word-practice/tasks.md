@@ -323,3 +323,4 @@ Expected files: `App/Practice/PracticeSessionView.swift`, `App/Testing/` (if a s
   and says why; grading after a hint is unchanged; accessibility audit passes
 - [x] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
   count, `tools/spec_coverage.py 011`
+- [x] [Story 9] `AlarmFlowsUITests.test08`: an alarm card offers Hint and a hinted right answer counts (owner 2026-11-03)
