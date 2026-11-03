@@ -52,6 +52,7 @@ are phone checks (research R2 "To verify first").
 - Answer opens the challenge screen at once; it shows the first card as soon as it is ready.
 - Opening the app in any way while a challenge is unmet shows the challenge.
 - A wrong answer shows the right one and the next card comes; it does not count.
+- Its cards offer practice's hint (011 Story 9); a right answer after a hint counts (owner 2026-11-03).
 - Answers count as practice: they move each word's schedule and familiarity.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.
 - Targets:

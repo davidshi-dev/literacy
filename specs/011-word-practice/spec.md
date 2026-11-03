@@ -158,6 +158,7 @@ under **Open**.
 - With no good sentence to show, the control is disabled and says there is no example sentence for
   this word.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
+- Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too (owner 2026-11-03).
 - Targets:
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
