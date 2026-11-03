@@ -115,15 +115,16 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
 
     /// Answers the card on screen. A right answer moves on by itself after 0.7 s, so only the count shows it (the
     /// caller waits for that); a wrong one stays marked with its Continue button.
-    func answerCard(_ app: XCUIApplication, right: Bool) {
+    /// `reading` and `meaning` are the right answers of a seeded list word; by default the ones of "测试 N".
+    func answerCard(_ app: XCUIApplication, right: Bool, reading: String = "ce shi", meaning rightMeaning: String? = nil) {
         let field = app.textFields["practice-reading-field"]
         let word = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "测试")).firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10) || word.waitForExistence(timeout: 10), "a card is shown")
+        XCTAssertTrue(rightMeaning != nil || field.waitForExistence(timeout: 10) || word.waitForExistence(timeout: 10), "a card is shown")
         if field.exists {
             field.tap()
-            field.typeText((right ? "ce shi" : "zzz") + "\n")
+            field.typeText((right ? reading : "zzz") + "\n")
         } else {
-            let meaning = "test meaning " + word.label.dropFirst(2)
+            let meaning = rightMeaning ?? "test meaning " + word.label.dropFirst(2)
             let wrong = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning ' AND label != %@", meaning)).firstMatch
             let button = right ? app.buttons[meaning] : wrong
             XCTAssertTrue(button.waitForExistence(timeout: 5), "the card offers its choices")
@@ -160,20 +161,14 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     /// 011 Story 9 / 012 Story 2: an alarm card offers the hint, and a hinted right answer counts.
     func test08_anAlarmCardOffersTheHintAndAHintedRightAnswerCounts() throws {
         executionTimeAllowance = 150
-        let app = ring(extra: ["-uitest-seed-sentence", "YES"]) 
+        let app = ring(extra: ["-uitest-seed-sentence", "YES"])
         XCTAssertEqual(left(app), "Right answers to go: 5")
         let hint = app.buttons["practice-hint"]
         XCTAssertTrue(hint.waitForExistence(timeout: 10), "the alarm's card offers Hint")
         XCTAssertTrue(hint.isEnabled, "天气 has example sentences")
         hint.tap()
         XCTAssertTrue(app.staticTexts["practice-hint-sentence"].waitForExistence(timeout: 5), "the hint shows a sentence")
-        let field = app.textFields["practice-reading-field"]
-        if field.exists {
-            field.tap()
-            field.typeText("tian1 qi4\n")
-        } else {
-            app.buttons["test weather"].tap()
-        }
+        answerCard(app, right: true, reading: "tian1 qi4", meaning: "test weather")
         waitForLeft(app, 4)
     }
 
