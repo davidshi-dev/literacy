@@ -29,6 +29,8 @@ targets:
     platform: iOS
     sources:
       - App
+      # The widget's view, drawn by the debug gallery (WordWidgetView.swift compiles only in debug here).
+      - AlarmWidget/WordWidgetView.swift
     dependencies:
       - package: LiteracyKit
       - target: LiteracyKeyboard
@@ -149,22 +151,32 @@ targets:
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text"
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url").@count >= 1).@count >= 1
 
-  # The live presentation AlarmKit asks for when an alarm rings (012-alarm-practice, research R1).
+  # The live presentation AlarmKit asks for when an alarm rings (012-alarm-practice, research R1), and the word
+  # widgets (017-daily-word).
   LiteracyAlarmWidget:
     type: app-extension
     platform: iOS
     sources:
       - AlarmWidget
       - App/Alarm/AlarmData.swift
+      - App/Languages/LanguageSettings.swift
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: AlarmWidget/LiteracyAlarmWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.alarmwidget
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WORD_WIDGET_EXTENSION
     info:
       path: AlarmWidget/Info.plist
       properties:
-        CFBundleDisplayName: Literacy Alarm
+        CFBundleDisplayName: Literacy
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

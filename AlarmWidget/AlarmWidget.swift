@@ -7,7 +7,10 @@ import WidgetKit
 /// itself; the system asks this extension for the lock screen and Dynamic Island views.
 @main
 struct AlarmWidgetBundle: WidgetBundle {
-    var body: some Widget { AlarmLiveActivity() }
+    var body: some Widget {
+        AlarmLiveActivity()
+        WordWidget()
+    }
 }
 
 struct AlarmLiveActivity: Widget {

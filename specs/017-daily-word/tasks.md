@@ -108,18 +108,18 @@ Expected files: `AlarmWidget/AlarmWidget.swift` (bundle), `WordWidget.swift`, `W
 `NextWordIntent.swift`, `AlarmWidget/LiteracyAlarmWidget.entitlements`, `project.yml`, `docs/testing.md`.
 Compile with `xcodegen generate` and `xcodebuild` (the app target builds the extension); no test run of its own.
 
-- [ ] [Story 1] `project.yml`: `LiteracyAlarmWidget` depends on `LiteracyKit`, gets the App Group entitlement and
+- [x] [Story 1] `project.yml`: `LiteracyAlarmWidget` depends on `LiteracyKit`, gets the App Group entitlement and
   its file; the Info plist keeps `widgetkit-extension`; the extension's display name reads "Literacy" widgets
-- [ ] [Story 1] `WordWidgetView` (compiled into the extension and, under `#if DEBUG`, the app: `sources` in
+- [x] [Story 1] `WordWidgetView` (compiled into the extension and, under `#if DEBUG`, the app: `sources` in
   `project.yml`): the lock-screen layout (word and reading, then meaning; at accessibility text sizes two lines,
   the word with its reading first), the home layout (word, reading, meaning, the sentence when there is one, the
   Next button); one accessibility label for the text, "Next word" on the button; `widgetURL` carrying the word
-- [ ] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline(now)` and returns
+- [x] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline(now)` and returns
   `.after(last entry)`; its placeholder and snapshot use the schedule without planning; the family list is
   `accessoryRectangular` and `systemMedium`; no dictionary is opened outside the service's pick
-- [ ] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next(now)`, then
+- [x] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next(now)`, then
   `WidgetCenter.shared.reloadAllTimelines()`; a bounded run (the pick's own bounds)
-- [ ] [Story 1] Build the app and the extension for the simulator and for `generic/platform=iOS`; record the
+- [x] [Story 1] Build the app and the extension for the simulator and for `generic/platform=iOS`; record the
   extension's size change in the commit message; `docs/testing.md` is updated at U8
 
 ## Unit U6: the app's wiring (Story 1)
