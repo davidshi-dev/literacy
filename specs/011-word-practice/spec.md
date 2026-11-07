@@ -1,8 +1,8 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Draft (Story 10 awaits the owner's approval of its wording; Stories 1-9 approved) · Partly met (9 of
-10 stories met). The practice engine, the three recall card kinds, the schedule, setup, settings and the word detail are
-built and checked by unit tests and simulator flows; the phone checks in `quickstart.md` are open.
+**Status**: Approved · Partly met (9 of 10 stories met). The practice engine, the three recall card kinds, the
+schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
+`quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
 per language pair), speak words (hearing a word).
 
@@ -189,7 +189,8 @@ under **Open**.
   read cards and hints (Stories 2 and 9) when it is a good example.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
-  - The comment appears within the owner's budget on the phone (to be set); the model runs off the main actor.
+  - The comment's time from submitting is shown on the debug timings line; the model runs off the main actor. Its
+    budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
 ## Edge Cases
