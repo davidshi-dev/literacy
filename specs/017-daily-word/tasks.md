@@ -149,12 +149,12 @@ Expected files: `Kit/WordOfTheHour/SentenceSource.swift`, `Kit/WordOfTheHour/Wor
 `KitTests/WordOfTheHour/WordOfTheHourSentenceTests.swift`, `AlarmWidget/WordWidgetView.swift` (if it needs a layout
 tweak).
 
-- [ ] [Story 1] Tests first: the entry's sentence is the best-scored bundled sentence holding the word as a word
+- [x] [Story 1] Tests first: the entry's sentence is the best-scored bundled sentence holding the word as a word
   (not a substring), nil when the bank has none; the sighting's text is that sentence; a word with no sentence
   collects with the word as text; the bank is read once per pick, not per render
-- [ ] [Story 1] `SentenceSource` backed by the language's `exampleSentences(containing:limit:)`; the extension
+- [x] [Story 1] `SentenceSource` backed by the language's `exampleSentences(containing:limit:)`; the extension
   opens the bank read-only through `DictionaryFile` like the dictionary
-- [ ] [Story 1] The home layout shows the sentence, with its reading if the card does; none when nil
+- [x] [Story 1] The home layout shows the sentence, with its reading if the card does; none when nil
 
 ## Unit U8: simulator flows, docs, statuses (Story 1)
 

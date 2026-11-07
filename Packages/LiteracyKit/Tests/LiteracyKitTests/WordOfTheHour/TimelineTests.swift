@@ -38,7 +38,7 @@ struct TimelineTests {
     var pair: String { WordSchedule.key(language: "zh-Hans", native: "en") }
 
     /// Plays the set in its own order (no shuffle) unless a test gives a shuffle.
-    func service(native: String = "en", sentences: any SentenceSource = NoSentences(),
+    func service(native: String = "en", sentences: (any SentenceSource)? = nil,
                  shuffle: @escaping @Sendable ([String]) -> [String] = { $0 }) -> WordOfTheHourService {
         WordOfTheHourService(file: file, store: store, language: language, native: native, clock: clock, hours: hours,
                              sentences: sentences, shuffle: shuffle)
