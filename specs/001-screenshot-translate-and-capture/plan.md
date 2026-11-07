@@ -60,7 +60,7 @@ looks for a translation without the engine and yields those at once, then sends 
 `ModelContext.removeOccasion` (`ModelContext+Edits.swift`) with one difference as a parameter, not a second copy:
 `removeOccasion` (word reports) deletes words left with no sightings; `removeSighting` keeps them. Each word's
 `sightingCount` drops with the unlink (the "Seen N times" and Most seen source), the crop goes with the `Occasion`, and
-the remembered re-read corrections leading to the text are forgotten as today (`forgetCorrections`). An unknown id is a
+the remembered re-read corrections leading to the text are forgotten as today (`forgetCorrections`). It also removes every other sighting with the same passage text that any of the removed sighting's words has (one fetch by text, indexed), so the counts drop by that many; the word is the one the delete was made from, or each word the passage gave on the capture screen. An unknown id is a
 no-op. A capture screen's passage may hold several sentence sightings (`CaptureSession.sentences`), so
 `CaptureSession.removePassage(_:)` removes every one of them, drops the passage from `state`, `passageModels` and
 `tokens`, and leaves the other passages as they are; its box leaves the picture because the overlay draws `passageModels`.
@@ -71,7 +71,7 @@ store, not the view, as `replaceTextInBackground` does.
 sentence also carries the id of the sighting it was cut from when it comes from the owner's captures (`ChosenSentence` gains
 `sightingID`; `wholeSighting` stays, since the crop and translation belong to a sentence only when it is the whole sighting)
 and nil for a bundled library sentence. `PracticePassage` gains `sightingID: UUID?`; `hintSentences` returns sentences with that id.
-Deleting a sentence of a multi-sentence sighting removes the whole sighting (Story 12). `PracticeSession.deleteSighting(of:)` removes it through the store, drops the sentence from the cached hint pool and
+Deleting a card's sentence removes the whole sighting, even when the card showed one sentence of it, and the word's other sightings with the same passage text (Story 12). `PracticeSession.deleteSighting(of:)` removes it through the store, drops the sentence from the cached hint pool and
 the card, and asks the store for the word's next good sentence (the same rotation, else the library fallback). The card's
 grading, run and repeat list are untouched. A delete in the card's own sentence and in a hint share one call.
 
