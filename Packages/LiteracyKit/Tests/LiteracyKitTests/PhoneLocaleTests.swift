@@ -22,6 +22,7 @@ struct PhoneLocaleTests {
         "TranslatedScreenView.swift": [".formatted("],
         "ReportsListView.swift": [".formatted("],
         "AlarmListView.swift": [".formatted("],
+        "WordOfTheHourSections.swift": [".formatted("],
     ]
 
     static func readers(in source: String) -> [String] { localeReaders.filter { source.contains($0) } }

@@ -154,7 +154,7 @@ tweak).
   collects with the word as text; the bank is read once per pick, not per render
 - [x] [Story 1] `SentenceSource` backed by the language's `exampleSentences(containing:limit:)`; the extension
   opens the bank read-only through `DictionaryFile` like the dictionary
-- [x] [Story 1] The home layout shows the sentence, with its reading if the card does; none when nil
+- [x] [Story 1] The home layout shows the sentence; none when nil (the spec carries no reading for the sentence)
 
 ## Unit U8: simulator flows, docs, statuses (Story 1)
 
