@@ -109,7 +109,8 @@ struct ToLearnListView: View {
                 }
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
-            .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, onDone: { showSetup = false }) }
+            .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, wordSettings: services.wordOfTheHourSettings,
+                                                           onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution) }
             .sheet(isPresented: $showWhatIsSent) { WhatIsSentView() }
@@ -170,6 +171,7 @@ struct ToLearnListView: View {
         loadedQuery = query
         loading?.cancel()
         loading = Task {
+            await services.collectWordsDue()   // the words shown so far are in the list before it reads (017-daily-word)
             let found = try? await services.store.listItems(in: language, native: native, familiarity: familiarity,
                                                             matching: query, sort: sort, words: scope)
             guard !Task.isCancelled else { return }

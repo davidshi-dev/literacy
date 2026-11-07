@@ -46,9 +46,13 @@ final class LanguageSettings {
         return "Definitions in \(LanguageNames.englishShort(language.definitionLanguage))"
     }
 
+    /// Runs after the pair is saved, whoever changed it (the widgets plan words per pair, 017-daily-word).
+    var onPairSaved: () -> Void = {}
+
     func setNative(_ native: Locale.Language) {
         pair.native = native
         store.pair = pair
+        onPairSaved()
     }
 
     /// Resets to English if translation no longer supports the chosen language (005-language-selection research R8).

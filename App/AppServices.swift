@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import LiteracyKit
 import Observation
+import WidgetKit
 
 /// Long-lived services shared by the screens.
 @MainActor @Observable
@@ -31,11 +32,50 @@ final class AppServices {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
                         store: store, language: languages.language, native: languages.native.minimalIdentifier,
                         translator: Self.textTranslator(languages),
-                        wordOfTheHour: WordOfTheHourService(file: .shared, store: store, language: languages.language,
-                                                            native: languages.native.minimalIdentifier),
-                        report: { [telemetry, pairID = languages.pairID] stage, error in
+                        wordOfTheHour: wordOfTheHour, report: errorReporter)
+    }
+
+    /// Sends a failure to telemetry, tagged with the current pair.
+    private var errorReporter: @Sendable (String, Error) -> Void {
+        { [telemetry, pairID = languages.pairID] stage, error in
             telemetry.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: pairID, appVersion: AppVersion.current))
-        })
+        }
+    }
+
+    /// The waking hours and the month's set size (017-daily-word), shared with setup.
+    let wordOfTheHourSettings = WordOfTheHourSettings(defaults: AppGroup.defaults)
+
+    /// The word of the hour for the current pair.
+    private var wordOfTheHour: WordOfTheHourService {
+        WordOfTheHourService(file: .shared, store: store, language: languages.language,
+                             native: languages.native.minimalIdentifier, hours: wordOfTheHourSettings)
+    }
+
+    /// Makes the words shown so far To Learn entries, off the main actor. A run already going is awaited, not repeated,
+    /// so the app becoming active and the list's load share one. A failure is reported and the app carries on.
+    func collectWordsDue() async {
+        if let collecting { return await collecting.value }
+        let service = wordOfTheHour, report = errorReporter
+        let task = Task.detached { do { try await service.collectDue() } catch { report("word-of-the-hour", error) } }
+        collecting = task
+        await task.value
+        collecting = nil
+    }
+    @ObservationIgnored private var collecting: Task<Void, Never>?
+
+    /// The waking hours or the language pair changed: the words planned for later are dropped, so the widgets plan
+    /// afresh, and the widgets are asked to reload.
+    func wordPlanChanged() {
+        let service = wordOfTheHour, report = errorReporter
+        Task.detached(priority: .utility) {
+            do { try await service.resetFuture() } catch { report("word-of-the-hour", error) }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    /// The entry for a widget's word, nil when the list has none (a word is collected before its widget shows it).
+    func entry(for link: WordLink) -> VocabEntry? {
+        try? store.entry(for: link.text, language: link.language, native: link.native)
     }
 
     /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in
@@ -118,6 +158,7 @@ final class AppServices {
             try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier)
         }
         #endif
+        languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }
         warmUp()
         Task { [languages] in
             await languages.resetNativeIfUnsupported(catalog: Self.catalog)

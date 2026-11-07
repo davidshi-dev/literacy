@@ -63,6 +63,10 @@ targets:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
         NSAlarmKitUsageDescription: literacy sets alarms that ring until you answer some of your word cards.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.davidshi.literacy.word
+            CFBundleURLSchemes:
+              - literacy
 
   LiteracyKeyboard:
     type: app-extension
@@ -159,6 +163,7 @@ targets:
     sources:
       - AlarmWidget
       - App/Alarm/AlarmData.swift
+      - App/AppVersion.swift
       - App/Languages/LanguageSettings.swift
     dependencies:
       - package: LiteracyKit

@@ -24,6 +24,14 @@ enum WordWidgetServices {
         return WordScheduleFile.shared.read().pairs[key]?.current(at: now)
     }
 
+    /// A failure the widget or its next control met, to the group's telemetry (the app sends it), like the app's own.
+    static func report(_ stage: String, _ error: Error) {
+        let pair = LanguageSettingsStore(defaults: AppGroup.defaults).pair
+        TelemetryWriter.group.record(TelemetryErrorEntry(
+            stage: stage, error: error, languagePairID: "\(pair.learning)>\(pair.native.minimalIdentifier)",
+            appVersion: AppVersion.current))
+    }
+
     static func link(_ word: ScheduledWord) -> URL {
         let pair = LanguageSettingsStore(defaults: AppGroup.defaults).pair
         return WordLink(language: pair.learning, native: pair.native.minimalIdentifier, text: word.word).url
@@ -50,8 +58,10 @@ struct WordProvider: TimelineProvider {
         Task {
             var entries: [WordEntry] = []
             if let service = await WordWidgetServices.service() {
-                try? await service.collectDue()
-                entries = ((try? await service.timeline()) ?? []).map { WordEntry(date: $0.date, word: $0.word) }
+                do { try await service.collectDue() } catch { WordWidgetServices.report("word-of-the-hour", error) }
+                do {
+                    entries = try await service.timeline().map { WordEntry(date: $0.date, word: $0.word) }
+                } catch { WordWidgetServices.report("word-of-the-hour", error) }
             }
             let end = entries.last?.date ?? .now.addingTimeInterval(3600)
             completion(Timeline(entries: entries.isEmpty ? [WordEntry(date: .now, word: nil)] : entries, policy: .after(end)))

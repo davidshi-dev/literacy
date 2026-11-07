@@ -47,7 +47,7 @@ struct WordWidgetView<NextButton: View>: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(word.word).font(.title.bold()).lineLimit(1).minimumScaleFactor(0.5)
-                Text(word.reading).font(.subheadline)
+                if !word.reading.isEmpty { Text(word.reading).font(.subheadline) }
                 Text(word.meaning).font(.subheadline).lineLimit(2)
                 if let sentence = word.sentence {
                     Text(sentence).font(.footnote).foregroundStyle(.secondary).lineLimit(2)

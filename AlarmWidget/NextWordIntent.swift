@@ -8,7 +8,9 @@ struct NextWordIntent: AppIntent {
     static let openAppWhenRun = false
 
     func perform() async throws -> some IntentResult {
-        if let service = await WordWidgetServices.service() { _ = try? await service.next() }
+        if let service = await WordWidgetServices.service() {
+            do { _ = try await service.next() } catch { WordWidgetServices.report("word-of-the-hour", error) }
+        }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }

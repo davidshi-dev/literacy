@@ -114,30 +114,34 @@ Compile with `xcodegen generate` and `xcodebuild` (the app target builds the ext
   `project.yml`): the lock-screen layout (word and reading, then meaning; at accessibility text sizes two lines,
   the word with its reading first), the home layout (word, reading, meaning, the sentence when there is one, the
   Next button); one accessibility label for the text, "Next word" on the button; `widgetURL` carrying the word
-- [x] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline(now)` and returns
+- [x] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline()` and returns
   `.after(last entry)`; its placeholder and snapshot use the schedule without planning; the family list is
   `accessoryRectangular` and `systemMedium`; no dictionary is opened outside the service's pick
-- [x] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next(now)`, then
+- [x] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next()`, then
   `WidgetCenter.shared.reloadAllTimelines()`; a bounded run (the pick's own bounds)
 - [x] [Story 1] Build the app and the extension for the simulator and for `generic/platform=iOS`; record the
   extension's size change in the commit message; `docs/testing.md` is updated at U8
 
 ## Unit U6: the app's wiring (Story 1)
 
-Expected files: `App/Setup/` (a waking-hours row; the file `SetupView.swift` or a new small view),
+Expected files: `App/Setup/` (the waking-hours and words-per-month rows: `WordOfTheHourSections.swift`, placed in `SetupView.swift`),
 `App/LiteracyApp.swift`, `App/ToLearn/ToLearnListView.swift`, `App/Resources/` plist (`CFBundleURLTypes`) via `project.yml`, `App/AppServices.swift`,
 `Kit/WordOfTheHour/WordLink.swift`, `KitTests/WordOfTheHour/WordLinkTests.swift`.
 
-- [ ] [Story 1] `WordLinkTests` first: a word's link round-trips (language, native, text with non-ASCII and
+- [x] [Story 1] `WordLinkTests` first (delivered by U5): a word's link round-trips (language, native, text with non-ASCII and
   reserved characters); a malformed or foreign link is nil; then `WordLink`
-- [ ] [Story 1] Settings: first and last hour rows (VoiceOver labels; the last cannot go before the first, shown
+- [x] [Story 1] Settings: first and last hour rows (VoiceOver labels; the last cannot go before the first, shown
   by the picker's range, not an error); a change drops the future entries and calls `reloadAllTimelines()`; the
-  language pair change does the same (where the pair is saved, one call)
-- [ ] [Story 1] The app becoming active runs `collectDue` once (off the main actor), and the To Learn list's load
+  language pair change does the same (where the pair is saved, one call: `LanguageSettings.onPairSaved`)
+- [x] [Story 1] Settings: a words-per-month row (50 to 300 in steps of 50, default 150); a change applies from the
+  next month, so it drops nothing (owner 2026-11-02)
+- [x] [Story 1] The app becoming active runs `collectDue` once (off the main actor), and the To Learn list's load
   (`App/ToLearn/ToLearnListView.swift`, through `AppServices`) awaits it before it reads: the flow is U8's
-- [ ] [Story 1] `.onOpenURL`: parse with `WordLink`, `collectDue`, open `EntryDetailView` for the entry; a word not
+- [x] [Story 1] `.onOpenURL`: parse with `WordLink`, `collectDue`, open `EntryDetailView` for the entry; a word not
   in the list (cannot normally happen) shows nothing and does not crash
-- [ ] [Story 1] Compile the App; the UI flows are U8
+- [x] [Story 1] Compile the App; the UI flows are U8
+- [x] [Story 1] From U5's review: `NextWordIntent` and the provider report a failure to the group's telemetry
+  (`WordWidgetServices.report`) as `PracticeSession` does; the home layout drops the reading line when it is empty
 
 ## Unit U7: the example sentence (Story 1; needs 011 U5b on main)
 
