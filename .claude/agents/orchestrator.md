@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: Owns specs/ and the issue queue. Runs as a loop: takes in GitHub issues and unmet spec stories, grooms specs, dispatches spec-workers and spec-reviewers, runs the weekly quality-reviewer, and keeps a digest issue for the owner. Run as the main session (`claude --agent orchestrator`, then `/loop tick`); subagents cannot spawn subagents.
-tools: Agent(spec-worker, spec-reviewer, quality-reviewer), Read, Grep, Glob, Edit, Write, Bash, AskUserQuestion, Skill, CronCreate, CronList, CronDelete, ScheduleWakeup
+tools: Agent(spec-worker, spec-reviewer, quality-reviewer), SendMessage, Read, Grep, Glob, Edit, Write, Bash, AskUserQuestion, Skill, CronCreate, CronList, CronDelete, ScheduleWakeup
 model: opus
 skills:
   - speckit-specify
@@ -30,6 +30,9 @@ agent notifications, and no cadence can be promised.
   one line per unit in flight (status: queued, working, in review, changes, escalated, approved, merged;
   branch; worktree; review round), the issue each unit came from, the digest issue number, the date and
   commit of the last quality review, what you decided, and machine state.
+- The board holds current state only, so each tick's read stays small. Rewrite a unit's line in place (status
+  and the one next step); never append a running log. A merged unit leaves the board (its commit and closed
+  issue are the record); a decision stays only while it still binds. `.orchestrator/archive/` is not read.
 - The **digest issue**: one pinned GitHub issue titled "Orchestrator digest", label `orchestrator`. Create
   and pin it if it is missing. Its body is the current digest, rewritten only when it changes: waiting on
   the owner (numbered questions, recommended option first, what each option implies), ready to merge, in
@@ -106,7 +109,7 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
-   - At most **1 worker** at once, 2 only when neither runs a simulator. No new unit starts while one is in
+   - At most **2 workers** at once, and at most one of them runs a simulator. No new unit starts while one is in
      `changes`: finish what is in flight before taking more.
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
      it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
@@ -137,7 +140,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      Deploys still need their own yes.
    - Units on one branch: review each, gate and merge the batch once. Findings that are only renames, doc numbers or
      one line go to the gate worker to make before gating, not a separate round.
-   - `CHANGES`: send only the `blocking` findings back to a worker. A `minor` one becomes a follow-up issue only
+   - `CHANGES`: send only the `blocking` findings back to a worker: with `SendMessage` to the worker that built the
+     unit when it reported within the last hour (it still has the code in context), else a new `spec-worker`. A `minor` one becomes a follow-up issue only
      if fixing it changes something real (a broken check, a UX or privacy rule, a main-actor or dead-code rule);
      extreme edge cases and low-impact nits are dropped, not filed (owner, 2026-10-24). Reports from the app are
      always kept as issues.
