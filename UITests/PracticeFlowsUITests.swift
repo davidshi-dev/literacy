@@ -270,4 +270,91 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         speak.tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
     }
+
+    // MARK: Story 9: the hint
+
+    /// A session on 天气 (one sighting, so the bank's sentences are the other examples) asking only `kinds`.
+    private func practiceWord(_ kinds: String, extra: [String] = ["-uitest-seed-sentence", "YES"]) -> XCUIApplication {
+        let app = launch(capture: nil, extra: extra + ["-uitest-practice-kinds", kinds])
+        openPractice(app)
+        start(app)
+        return app
+    }
+
+    /// A write card: Hint shows one highlighted sentence, with no reading or translation, once; grading is as usual.
+    func test13_aWriteCardsHintShowsOneSentenceOnceAndGradingIsUnchanged() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("writeReading")
+        let hint = app.buttons["practice-hint"]
+        XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 10), "a write card")
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertTrue(hint.isEnabled, "天气 has example sentences")
+        hint.tap()
+        let sentence = app.staticTexts["practice-hint-sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 5), "the hint shows a sentence")
+        XCTAssertTrue(sentence.label.contains("天气"), "that holds the word: \(sentence.label)")
+        XCTAssertFalse(app.staticTexts["practice-reading"].exists || app.staticTexts["practice-translation"].exists,
+                       "with no reading aid or translation")
+        XCTAssertFalse(hint.isEnabled, "a write card's hint is given once")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.textFields["practice-reading-field"].tap()
+        app.textFields["practice-reading-field"].typeText("tian1 qi4")
+        app.buttons["practice-check"].tap()
+        XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 5), "a hinted right answer is right")
+    }
+
+    /// A choose card: Hint shows the sentence once and the answer is graded as usual.
+    func test14_aChooseCardsHintShowsOneSentenceOnceAndGradingIsUnchanged() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("chooseMeaning")
+        let hint = app.buttons["practice-hint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 10))
+        XCTAssertTrue(hint.isEnabled)
+        hint.tap()
+        XCTAssertTrue(app.staticTexts["practice-hint-sentence"].waitForExistence(timeout: 5), "the hint shows a sentence")
+        XCTAssertFalse(hint.isEnabled, "given once")
+        app.buttons["test weather"].tap()
+        XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 5), "a hinted right answer is right")
+    }
+
+    /// A read card: each Hint tap swaps the sentence for a different one; the reveal shows the card's own again.
+    func test15_aReadCardsHintSwapsTheSentenceEachTap() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("read")
+        let sentence = app.staticTexts["practice-sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        let own = sentence.label
+        let hint = app.buttons["practice-hint"]
+        XCTAssertTrue(hint.isEnabled)
+        hint.tap()
+        XCTAssertTrue(labelChanges(sentence, from: own), "the first tap replaces the sentence")
+        let first = sentence.label
+        XCTAssertNotEqual(first, own)
+        XCTAssertTrue(first.contains("天气"))
+        XCTAssertTrue(hint.isEnabled, "a read card's hint can be taken again")
+        hint.tap()
+        XCTAssertTrue(labelChanges(sentence, from: first), "the next tap gives a different sentence")
+        let second = sentence.label
+        XCTAssertNotEqual(second, first, "the next tap gives a different sentence")
+        app.buttons["practice-reveal"].tap()
+        XCTAssertTrue(app.staticTexts["practice-translation"].waitForExistence(timeout: 5))
+        XCTAssertEqual(sentence.label, own, "the reveal shows the card's own sentence with its translation")
+        XCTAssertFalse(hint.exists, "no hint after the reveal")
+    }
+
+    private func labelChanges(_ element: XCUIElement, from old: String) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", old), object: element)],
+                         timeout: 5) == .completed
+    }
+
+    /// A word with no example sentence: Hint is disabled and says why.
+    func test16_withNoExampleSentenceTheHintIsOffAndSaysWhy() throws {
+        executionTimeAllowance = 90
+        let app = practiceWord("writeReading", extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let hint = app.buttons["practice-hint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["practice-hint-unavailable"].waitForExistence(timeout: 5), "the card says why")
+        XCTAssertFalse(hint.isEnabled, "the control is disabled")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
 }

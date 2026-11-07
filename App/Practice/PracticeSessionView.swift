@@ -96,6 +96,9 @@ struct CardScreen: View {
     @State private var typed = ""
     @State private var detail: VocabEntry?
     @State private var detailLevel: Int?
+    /// Story 9: the sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
+    @State private var hint: String?
+    @State private var hintAvailable: Bool?
 
     var body: some View {
         ScrollView {
@@ -110,6 +113,7 @@ struct CardScreen: View {
             .padding()
         }
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
+        .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
         .task(id: session.result) {
             guard session.result?.correct == true else { return }
             try? await Task.sleep(for: .milliseconds(700))
@@ -127,11 +131,14 @@ struct CardScreen: View {
 
     @ViewBuilder private var read: some View {
         if let passage = card.passage {
-            if let crop = passage.cropJPEG, let image = UIImage(data: crop) {
+            if hint == nil || session.isRevealed, let crop = passage.cropJPEG, let image = UIImage(data: crop) {
                 Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 160).clipShape(.rect(cornerRadius: 8))
                     .accessibilityHidden(true)
             }
-            Text(highlighted(passage.text, word: card.word.text)).font(.title3)
+        }
+        // A hint swaps the sentence until the answer is revealed, which shows the card's own with its translation.
+        if let sentence = session.isRevealed ? card.passage?.text : hint ?? card.passage?.text {
+            Text(highlighted(sentence, word: card.word.text)).font(.title3)
                 .accessibilityIdentifier("practice-sentence")
         } else {
             Text(card.word.text).font(.system(size: 56))
@@ -149,6 +156,7 @@ struct CardScreen: View {
             Button("Show answer") { session.reveal() }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("practice-reveal")
+            hintControl
         }
     }
 
@@ -202,6 +210,7 @@ struct CardScreen: View {
 
     @ViewBuilder private var write: some View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
+        hintSentence
         if session.result == nil {
             TextField("Type its reading", text: $typed)
                 .textFieldStyle(.roundedBorder).font(.title2)
@@ -217,6 +226,7 @@ struct CardScreen: View {
                     .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .controlSize(.large).frame(maxWidth: .infinity)
+            hintControl
         }
     }
 
@@ -229,6 +239,7 @@ struct CardScreen: View {
 
     @ViewBuilder private var choose: some View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
+        hintSentence
         ForEach(card.choices, id: \.self) { meaning in
             Button { Task { await answers.choose(meaning) } } label: {
                 Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
@@ -237,11 +248,39 @@ struct CardScreen: View {
             .tint(tint(for: meaning))
             .disabled(session.result != nil)
         }
+        if session.result == nil { hintControl }
     }
 
     private func tint(for meaning: String) -> Color {
         guard session.result != nil else { return .accentColor }
         return meaning == card.rightChoice ? .green : .gray
+    }
+
+    // MARK: Hint
+
+    /// The hint on a write or choose card: the sentence, highlighted, with no reading or translation.
+    @ViewBuilder private var hintSentence: some View {
+        if let hint {
+            Text(highlighted(hint, word: card.word.text)).font(.title3)
+                .accessibilityIdentifier("practice-hint-sentence")
+        }
+    }
+
+    /// Hint on every kind of card (Story 9): once on a write or choose card, a different sentence each tap on a read
+    /// card; disabled, with the reason beside it, when the word has no sentence to show.
+    private var hintControl: some View {
+        VStack(spacing: 4) {
+            Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card) } }
+                .buttonStyle(.bordered)
+                .disabled(hintAvailable != true || (card.kind != .read && hint != nil))
+                .accessibilityHint("Shows an example sentence that holds the word")
+                .accessibilityIdentifier("practice-hint")
+            if hintAvailable == false {
+                Text("No example sentence for this word.").font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("practice-hint-unavailable")
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: Feedback

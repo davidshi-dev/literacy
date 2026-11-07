@@ -207,17 +207,26 @@ public final class PracticeSession {
     /// the only one left (the card's own passage comes back when it is the only other); nil when there
     /// is none. Nothing is recorded, so grading is unchanged. The lookup runs off the main actor.
     public func hint(for card: Card) async -> String? {
-        let pool = await store.hintSentences(for: card.word, language: language)
-        let previous = lastHint?.card == card.id ? lastHint?.text : nil
-        // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
-        // just shown); failing that, the last hint, when it is the only one.
-        let sentences = [pool.filter { $0 != card.passage?.text && $0 != previous },
-                         previous == nil ? [] : pool.filter { $0 != previous },
-                         pool.filter { $0 != card.passage?.text }].first { !$0.isEmpty } ?? []
+        let sentences = await hintCandidates(for: card)
         guard !sentences.isEmpty else { return nil }
         let text = sentences[pick(sentences.count)]
         lastHint = (card.id, text)
         return text
+    }
+
+    /// Whether `hint(for:)` would give a sentence now; asking changes nothing, so a read card's first tap is kept.
+    public func hintAvailable(for card: Card) async -> Bool {
+        !(await hintCandidates(for: card)).isEmpty
+    }
+
+    private func hintCandidates(for card: Card) async -> [String] {
+        let pool = await store.hintSentences(for: card.word, language: language)
+        let previous = lastHint?.card == card.id ? lastHint?.text : nil
+        // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
+        // just shown); failing that, the last hint, when it is the only one.
+        return [pool.filter { $0 != card.passage?.text && $0 != previous },
+                previous == nil ? [] : pool.filter { $0 != previous },
+                pool.filter { $0 != card.passage?.text }].first { !$0.isEmpty } ?? []
     }
 
     // MARK: Know this

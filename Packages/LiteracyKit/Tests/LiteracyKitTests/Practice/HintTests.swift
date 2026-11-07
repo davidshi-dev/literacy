@@ -93,6 +93,23 @@ struct HintTests {
         #expect(await session.hint(for: card) == shown)
     }
 
+    @Test func askingWhetherAHintIsAvailableUsesUpNothing() async throws {
+        try await sight([Words.weather], "天气很好。", at: 10)
+        let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
+        let card = try #require(session.card)
+        #expect(await session.hintAvailable(for: card))
+        #expect(await session.hintAvailable(for: card))
+        // Had asking taken the hint, the first tap would now give the card's own sentence.
+        #expect(await session.hint(for: card) == "天气好。")
+    }
+
+    @Test func noHintIsAvailableWithNoGoodSentence() async throws {
+        try await sight([Words.weather], "序列化天气。", at: 10)
+        let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))
+        let card = try #require(session.card)
+        #expect(await session.hintAvailable(for: card) == false)
+    }
+
     @Test func aHintIsNilWithNoGoodSentence() async throws {
         try await sight([Words.weather], "序列化天气。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))

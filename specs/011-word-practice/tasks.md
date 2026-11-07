@@ -318,8 +318,9 @@ Expected files: `Kit/Practice/PracticeSession.swift`, `Kit/Practice/ReadSentence
 Expected files: `App/Practice/PracticeSessionView.swift`, `App/Testing/` (if a stand-in is needed),
 `LiteracyUITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
 
-- [ ] [Story 9] `PracticeFlowsUITests` first: on write and choose cards, Hint shows a highlighted sentence once,
+- [x] [Story 9] `PracticeFlowsUITests` first: on write and choose cards, Hint shows a highlighted sentence once,
   with no reading or translation; on a read card it swaps the sentence; for a word with no sentence it is disabled
   and says why; grading after a hint is unchanged; accessibility audit passes
-- [ ] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
+- [x] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
   count, `tools/spec_coverage.py 011`
+- [x] [Story 9] `AlarmFlowsUITests.test08`: an alarm card offers Hint and a hinted right answer counts (owner 2026-11-03)

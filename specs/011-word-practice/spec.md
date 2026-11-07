@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (8 of 9 stories met), first iteration: the owner wants further improvements to the
+**Status**: Approved · Partly met (9 of 9 stories met), first iteration: the owner wants further improvements to the
 cards, which come into this spec. The practice engine, the three card kinds, the schedule,
 setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
@@ -147,7 +147,7 @@ under **Open**.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
 
-### Story 9: Ask for an example sentence (P2) · Not met
+### Story 9: Ask for an example sentence (P2) · Met
 
 - Write-the-reading and choose-meaning cards offer a "Hint" control; it shows one good sentence
   holding the word, with the word highlighted and no reading aid or translation; it is shown once

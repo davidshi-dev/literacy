@@ -109,6 +109,7 @@ final class AppServices {
             fatalError("Bundled dictionary missing: \(error)")
         }
         #if DEBUG
+        UITestProfile.setPracticeKinds(practicePreferences, defaults: AppGroup.defaults)
         if UITestProfile.seedCount > 0, storeError == nil {
             try? store.seed(UITestProfile.seedCount, language: languages.language.id,
                             native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
