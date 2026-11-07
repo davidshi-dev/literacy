@@ -39,10 +39,13 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'First word'")).firstMatch
         let last = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Last word'")).firstMatch
-        for _ in 0..<15 where !(last.exists && last.isHittable) { app.swipeUp(velocity: .fast) }
+        let perMonth = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Words per month'")).firstMatch
+        // Scroll (bounded) until the last section's row is on screen; the rows above it are then in reach.
+        for _ in 0..<15 where !(perMonth.exists && perMonth.isHittable) { app.swipeUp() }
+        XCTAssertTrue(perMonth.waitForExistence(timeout: 5), "the words-per-month row is in setup")
+        if !last.isHittable { app.swipeDown() }
         XCTAssertTrue(first.waitForExistence(timeout: 5), "the first-hour row is in setup")
         XCTAssertTrue(last.waitForExistence(timeout: 5) && last.isHittable, "the last-hour row is in setup")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Words per month'")).firstMatch.exists, "the words-per-month row is in setup")
         last.tap()
         let hours = app.buttons.matching(NSPredicate(format: "label MATCHES '[0-9]+.*(AM|PM)'"))
         XCTAssertTrue(hours.firstMatch.waitForExistence(timeout: 5), "the last-hour menu lists hours")
@@ -69,10 +72,15 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             XCTAssertLessThanOrEqual(lock.frame.height, name == "largest" ? headline + caption + 8 : 72,
                                      "the lock layout is two lines at the largest size and fits 72 pt at the default (\(name))")
             shot("word-widgets-\(name)")
-            // Excludes text clipping: a widget's text lives in a fixed area (160 x 72 pt) and its line limits are the
-            // design, so the audit flags them as "may be clipped" (the screenshot above is kept). What the limits must
-            // hold is asserted above: the lock layout is two lines at the largest size.
-            try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
+            // A widget's text lives in a fixed area (160 x 72 pt) and its line limits are the design, so the audit
+            // flags text inside the two widget views as "may be clipped" (the screenshot above is kept). Only those
+            // issues are accepted; what the limits must hold is asserted above. An issue with no element is not.
+            let widgets = [lock.frame, home.frame].map { $0.insetBy(dx: -1, dy: -1) }
+            try app.performAccessibilityAudit(for: .all) { issue in
+                guard issue.auditType == .textClipped, let frame = issue.element?.frame,
+                      widgets.contains(where: { $0.contains(frame) }) else { return false }
+                return true
+            }
             app.terminate()
         }
     }
