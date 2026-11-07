@@ -81,6 +81,34 @@ What each open story still needs to be Met, found by assessing the code against 
 
 - [x] Story 10 (#29 item 2): lay the boxes out once with room for the summary chip from the start, so no box resizes when the chip appears or hides; the chip is one line. **Done:** `test15c` checks each box's frame is the same before the chip appears, while it shows and after it hides.
 
+**Remove a sighting (Story 12, #78)** (plan.md "Remove a sighting"). Four units, one worker run each, in this order; tests first. Paths from the repo root; `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`.
+
+*Unit 1: kit delete of one sighting, word kept, counts* (expected files: `Kit/Vocabulary/ModelContext+Edits.swift`, `Kit/Vocabulary/StoreWorker.swift`, `Kit/Vocabulary/VocabularyStore.swift`, `KitTests/VocabularyStoreTests.swift` or a new `KitTests/RemoveSightingTests.swift`, `specs/001-.../data-model.md`)
+
+- [ ] [P] Test `VocabularyStore.removeSighting` (Story 12): a sighting shared by three words leaves all three, each `sightingCount` drops by one and "Most seen" order follows; a word left with no sightings stays in the list (unlike `removeOccasion`); the crop is gone; another sighting of the same word is untouched; an unknown id is a no-op; the remembered re-read correction leading to the text is forgotten.
+- [ ] [P] Test it runs off the main actor (a store job recorded on a non-main thread, as the other `...InBackground` tests do) and that deleting a sighting right as the caller is released still saves.
+- [ ] Add `removeSighting(_:)` to `VocabularyStore` and `StoreWorker`, sharing the core of `ModelContext.removeOccasion` with a "keep words" parameter (no second copy); make `removeOccasion` and `removeOccasionInBackground` call the same core with "remove words".
+- [ ] Check the code that assumed a word has a sighting (`deriveMissingReadings`, `passage(for:)`, search, list counts) with a zero-sighting word in `KitTests`; fix what breaks. Amend `data-model.md`'s "an entry with no occasions does not exist" line (Story 12 exception).
+
+*Unit 2: word detail* (expected files: `App/ToLearn/EntryDetailView.swift`, `UITests/CaptureBehaviourFlowsUITests.swift`, `docs/testing.md` only if a stand-in is added)
+
+- [ ] Story 12 flow: in a word's detail with two own sightings, delete one after the confirmation: it leaves the list at once, "Seen N×" drops by one, the other stays; cancelling keeps it. Delete the last one: the word stays in To Learn with "Seen 0×" and the To Learn list still shows it. A bundled library sentence shows no delete. `tools/test.sh sim "CaptureBehaviourFlowsUITests/<test>"`, with `executionTimeAllowance` and bounded waits.
+- [ ] `EntryDetailView`: a "Delete sentence" button per sighting, a confirmation dialog saying the sentence, reading, translation and picture go and the word stays; the row is removed from the view first, then `removeSighting` is awaited off the main actor; VoiceOver label on the control.
+
+*Unit 3: practice card and hint (011's views)* (expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Practice/PracticeTypes.swift`, `Kit/Vocabulary/StoreWorker+Practice.swift`, `Kit/Vocabulary/VocabularyStore+Practice.swift`, `Kit/Practice/PracticeSession.swift`, `KitTests/Practice/PracticeSessionTests.swift`, `KitTests/Practice/HintTests.swift`, `KitTests/Practice/ReadSentenceChoiceTests.swift`, `App/Practice/PracticeSessionView.swift`, `UITests/PracticeFlowsUITests.swift`)
+
+- [ ] [P] Test the chooser and the store: every chosen sentence from a sighting carries that sighting's id (also when the sighting holds several sentences); bundled library sentences carry nil; `passage(for:)` and `hintSentences` return it.
+- [ ] [P] Test `PracticeSession.deleteSighting(of:)` with fakes: a read card whose sentence is deleted shows the word's next good sentence, or the library one when none is left; the hint pool no longer offers it; grading, run, due date and the repeat list are unchanged; a library sentence cannot be deleted (no-op).
+- [ ] Carry the sighting id through `ChosenSentence`, `PracticePassage` and `hintSentences`; add `PracticeSession.deleteSighting(of:)` calling `removeSighting` and refreshing the card and the hint pool.
+- [ ] `PracticeSessionView`: a delete control beside the card's sentence and the hint sentence, only when the sentence has a sighting id, with a confirmation dialog. Flow: delete on a read card, then on a hint (write and read cards), the next sentence shows and the grade buttons work as before; a library sentence shows no delete. Run the new tests only: `tools/test.sh sim "PracticeFlowsUITests/<test>"`.
+
+*Unit 4: capture screen* (expected files: `Kit/Capture/CaptureSession.swift`, `KitTests/CaptureSessionTests.swift`, `App/Overlay/TranslatedScreenView.swift`, `App/WordSheet/WordSheetView.swift`, `App/WordSheet/WordSheetModel.swift`, `UITests/CaptureBehaviourFlowsUITests.swift`)
+
+- [ ] [P] Test `CaptureSession.removePassage` (Story 12): a multi-sentence passage's every sighting is removed from every word it gave and the words stay with lower counts; the passage leaves `state`, `passageModels` and `tokens`, other passages are unchanged; before collection finishes, removal is refused (the screen disables the control with the reason, as for merge and split, Story 3); closing the capture right after the call still completes the store write.
+- [ ] Add `CaptureSession.removePassage(_:)`: update the screen, then remove each sentence's sighting through `removeSighting` off the main actor.
+- [ ] `WordSheetView`/`TranslatedScreenView`: a delete control for the tapped passage with a confirmation dialog (disabled with the reason until collection finishes); flow: delete a passage on a drawn capture, its box leaves the picture and the other boxes stay, the words stay in To Learn with counts one lower. Run only the new tests.
+- [ ] Story 12: delete dead code the four units leave and grep `UITests/` and the kit tests for screens whose text or counts changed; run those tests. The status and Open paragraph in `spec.md` are set by the Close out task below.
+
 **Close out**
 
 - [x] Story 2: owner-approved spec edit: move the "crop retention is decided later" line from the story to Assumptions, since a deferral can never be Met (partial) **Done:** the deferral is in Assumptions.
