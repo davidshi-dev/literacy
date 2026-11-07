@@ -66,7 +66,7 @@ literacy ships no third-party code. Bundled data:
   link needs no rebuild. Traditional characters are made simplified by OpenCC (see Build tool below). A row of several
   sentences is cut into sentences with the kit's own split, and a text is kept once; sentences are not modified
   otherwise. Translations are not bundled.
-- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, pinned by `tools/corpus.lock`; `python3 tools/rime_corpus.py --refresh` downloads a newer one deliberately).
+- **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, pinned by `tools/corpus.lock`; moving to a newer export is the manual procedure in `docs/testing.md`).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
 - **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
   Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors." with a link to tatoeba.org (a blanket
@@ -76,9 +76,7 @@ literacy ships no third-party code. Bundled data:
 - **Build tool**: `tools/rime_corpus.py` uses OpenCC 1.4.2 (`pip install opencc==1.4.2`, released 2026-08-22;
   Apache-2.0, https://github.com/BYVoid/OpenCC), its `t2s` configuration, to make the traditional lines simplified by
   phrase (什麽 to 什么, 於 to 于). It is installed into the gitignored `tools/.cache/py` by `python3 tools/rime_corpus.py`,
-  used only while building the pass line and the sentence bank (the keyboard's grammar model is rebuilt through it in a
-  separate, measured keyboard unit; until that lands the committed prediction files were built from the old
-  character-table corpus), and is neither shipped nor linked into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
+  used only while building the pass line, the sentence bank and the keyboard's prediction files, and is neither shipped nor linked into the app, so it needs no notice in About. The earlier per-character table left forms such as 什麽 in the bank.
 
 ## Server development tools (not shipped)
 
