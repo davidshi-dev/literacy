@@ -148,6 +148,7 @@ under **Open**.
   familiarity changed.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
+- A sentence from the user's own captures can be deleted from the card (001 Story 12).
 
 ### Story 9: Ask for an example sentence (P2) · Met
 
@@ -161,6 +162,7 @@ under **Open**.
   this word.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
 - Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too (owner 2026-11-03).
+- A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
 - Targets:
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.

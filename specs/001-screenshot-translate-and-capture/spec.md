@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (8 of 11 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (8 of 12 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -232,6 +232,22 @@ truncates, so it has no growing to do.
 - A captured screenshot never leaves the device. Recognized text and translations may be sent, and
   reports may include a screenshot the user attaches.
 - The whole flow works in airplane mode after setup.
+
+### Story 12: Remove a bad sentence or picture (P3) · Not met
+
+- A sighting from the user's own captures can be deleted, after confirmation, from the word's detail, from a
+  practice card or hint showing it (011), and from its passage on the capture screen.
+- Deleting removes the whole sighting: sentence, reading, translation and picture.
+- On the capture screen, deleting a passage removes its sighting from every word it gave, and its box leaves
+  the picture.
+- A word left with no sightings stays in To Learn (unlike "Not text" and merge or split, which remove it).
+- Bundled library sentences show no delete.
+- The sighting leaves the screen at once and counts ("seen N times", Most seen) drop with it; the store write
+  runs off the main actor and is safe whatever instant the screen closes (Story 6).
+- A practice card whose sentence is deleted shows the word's next good sentence, or the library fallback;
+  the card's grading is unchanged.
+
+**Open:** not built (#78).
 
 ## Edge Cases
 
