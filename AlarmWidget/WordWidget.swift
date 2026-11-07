@@ -28,7 +28,7 @@ enum WordWidgetServices {
     static func report(_ stage: String, _ error: Error) {
         let pair = LanguageSettingsStore(defaults: AppGroup.defaults).pair
         TelemetryWriter.group.record(TelemetryErrorEntry(
-            stage: stage, error: error, languagePairID: "\(pair.learning)>\(pair.native.minimalIdentifier)",
+            stage: stage, error: error, languagePairID: pair.telemetryID,
             appVersion: AppVersion.current))
     }
 
@@ -86,7 +86,7 @@ private struct WordWidgetEntryView: View {
 
     var body: some View {
         WordWidgetView(word: entry.word, link: entry.word.map(WordWidgetServices.link), family: family) {
-            Button(intent: NextWordIntent()) { Image(systemName: "forward.fill") }
+            Button(intent: NextWordIntent()) { NextWordLabel() }
                 .accessibilityLabel("Next word")
         }
         .containerBackground(.fill.tertiary, for: .widget)

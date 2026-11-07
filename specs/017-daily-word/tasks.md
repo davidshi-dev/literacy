@@ -161,14 +161,14 @@ tweak).
 Expected files: `UITests/WordOfTheHourFlowsUITests.swift`, `App/Testing/` (the DEBUG seed and widget gallery),
 `docs/testing.md`, `specs/017-daily-word/spec.md`.
 
-- [ ] [Story 1] `WordOfTheHourFlowsUITests` (own `executionTimeAllowance`, bounded waits), run once with
+- [x] [Story 1] `WordOfTheHourFlowsUITests` (own `executionTimeAllowance`, bounded waits), run once with
   `tools/test.sh sim "WordOfTheHourFlowsUITests"`: a seeded schedule with due entries shows those words in the
   list the first time it opens (collection before the list); the seeded word's link opens its detail with its
   example and a speak control; the waking-hours rows exist and the last cannot precede the first; the widget
   gallery (`-uitest-word-widget`) draws both families at default and at the largest text size, passing the
   accessibility audit, with the lock-screen layout at two lines at the largest size
-- [ ] [Story 1] `docs/testing.md`: the class's row, the gallery stand-in's row (what the simulator lacks: a placed
+- [x] [Story 1] `docs/testing.md`: the class's row, the gallery stand-in's row (what the simulator lacks: a placed
   widget; `-uitest-word-widget`); the phone-only checks under advisory (placement, 160 x 72 fit, the 5-minute and 1 s
   timings, extension memory)
-- [ ] [Story 1] `spec.md`: the story's status and **Open** line from the results (the phone checks stay open);
+- [x] [Story 1] `spec.md`: the story's status and **Open** line from the results (the phone checks stay open);
   `tools/spec_coverage.py 017` passes

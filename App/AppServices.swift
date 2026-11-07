@@ -73,9 +73,13 @@ final class AppServices {
         }
     }
 
-    /// The entry for a widget's word, nil when the list has none (a word is collected before its widget shows it).
-    func entry(for link: WordLink) -> VocabEntry? {
-        try? store.entry(for: link.text, language: link.language, native: link.native)
+    /// The list row for a widget's word, found off the main actor; nil when the list has none or the link is for
+    /// another language pair (a word is collected before its widget shows it).
+    func listItem(for link: WordLink) async -> EntryListItem? {
+        let language = languages.language, native = languages.native.minimalIdentifier
+        guard link.language == language.id, link.native == native else { return nil }
+        let items = try? await store.listItems(in: language, native: native, words: [link.text])
+        return items?.first
     }
 
     /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in
@@ -153,6 +157,9 @@ final class AppServices {
         if UITestProfile.seedCount > 0, storeError == nil {
             try? store.seed(UITestProfile.seedCount, language: languages.language.id,
                             native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
+        }
+        if storeError == nil {
+            UITestProfile.seedWordSchedule(store: store, language: languages.language, native: languages.native.minimalIdentifier)
         }
         if UITestProfile.seedSentence, storeError == nil {
             try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier)

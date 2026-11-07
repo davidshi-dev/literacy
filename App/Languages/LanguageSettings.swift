@@ -34,7 +34,7 @@ final class LanguageSettings {
     var nativeName: String { LanguageNames.english(pair.native) }
     var nativeShortName: String { LanguageNames.englishShort(pair.native) }
     /// Identifiers only, e.g. "zh-Hans>en" — for telemetry (007-telemetry-logging), never shown to the owner.
-    var pairID: String { "\(pair.learning)>\(pair.native.minimalIdentifier)" }
+    var pairID: String { pair.telemetryID }
     /// "Chinese (Simplified) → French": the translation direction, for language downloads.
     var pairName: String { "\(learningName) → \(nativeName)" }
     /// "French → Chinese (Simplified)": from the owner's language to the one being learned.
@@ -64,4 +64,9 @@ final class LanguageSettings {
         setNative(LanguagePair.initial.native)
         fellBack = true
     }
+}
+
+extension LanguagePair {
+    /// "zh-Hans>en": the one form of a pair in telemetry, for the app and the widgets.
+    var telemetryID: String { "\(learning)>\(native.minimalIdentifier)" }
 }

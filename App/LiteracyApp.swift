@@ -37,6 +37,8 @@ struct LiteracyApp: App {
                 KeyboardTestHost()
             } else if ProcessInfo.processInfo.arguments.contains(ShareTestHost.launchArgument) {
                 ShareTestHost()
+            } else if UITestProfile.wordWidgetGallery {
+                WordWidgetGallery()
             } else {
                 root
             }
@@ -114,6 +116,13 @@ extension LiteracyApp {
 }
 #endif
 
+/// The word a widget's link opened: its stored entry (resolved by id, as the list does) and its level.
+private struct OpenedWord: Identifiable {
+    let entry: VocabEntry
+    let level: Int?
+    var id: PersistentIdentifier { entry.persistentModelID }
+}
+
 struct RootView: View {
     let services: AppServices
     let router: CaptureRouter
@@ -124,7 +133,7 @@ struct RootView: View {
     @State private var practiceRefresh = false
     @State private var alarmsOpen = false
     @Bindable private var alarms = AlarmServices.shared
-    @State private var openedWord: VocabEntry?
+    @State private var openedWord: OpenedWord?
 
     var body: some View {
         content
@@ -163,9 +172,15 @@ struct RootView: View {
             }
             .task { await alarms.start() }
             .onOpenURL(perform: openWord)
-            .sheet(item: $openedWord) { entry in
+            #if DEBUG
+            .task {
+                if let url = UITestProfile.wordLinkToOpen(language: services.languages.language.id,
+                                                          native: services.languages.native.minimalIdentifier) { openWord(url) }
+            }
+            #endif
+            .sheet(item: $openedWord) { opened in
                 NavigationStack {
-                    EntryDetailView(entry: entry, services: services, onChange: {})
+                    EntryDetailView(entry: opened.entry, services: services, onChange: {}, level: opened.level)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { openedWord = nil } } }
                 }
             }
@@ -184,7 +199,9 @@ struct RootView: View {
         guard let link = WordLink(url: url) else { return }
         Task {
             await services.collectWordsDue()
-            openedWord = services.entry(for: link)
+            guard let item = await services.listItem(for: link),
+                  let entry = try? services.store.entries(withIDs: [item.id]).first else { return }
+            openedWord = OpenedWord(entry: entry, level: item.level)
         }
     }
 

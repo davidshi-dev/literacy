@@ -50,7 +50,7 @@ struct WordWidgetView<NextButton: View>: View {
                 if !word.reading.isEmpty { Text(word.reading).font(.subheadline) }
                 Text(word.meaning).font(.subheadline).lineLimit(2)
                 if let sentence = word.sentence {
-                    Text(sentence).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    Text(sentence).font(.footnote).lineLimit(2)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -62,6 +62,15 @@ struct WordWidgetView<NextButton: View>: View {
 
     private func label(_ word: ScheduledWord) -> String {
         [word.word, word.reading, word.meaning].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+#endif
+
+#if DEBUG || WORD_WIDGET_EXTENSION
+/// The next control's picture: 44 pt square, hit area included, inside the button's label.
+struct NextWordLabel: View {
+    var body: some View {
+        Image(systemName: "forward.fill").frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }
 #endif
