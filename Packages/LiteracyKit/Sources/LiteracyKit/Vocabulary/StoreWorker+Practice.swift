@@ -189,8 +189,17 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language, withCrops: true)
-        if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
+        let good = try goodSentences(of: entry, in: context, language: language)
+        if !good.isEmpty {
+            let chosen = good[try readAnswerCount(for: id) % good.count]
+            guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil) }
+            // Only the shown sentence's crop is fetched, not the examined sightings'.
+            let sightingID = sighting.id
+            var crop = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == sightingID })
+            crop.fetchLimit = 1
+            return PracticePassage(text: chosen.text, translation: sighting.translation,
+                                   cropJPEG: try context.fetch(crop).first?.cropJPEG)
+        }
         // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
         let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
         guard !bank.isEmpty else { return nil }
@@ -198,29 +207,19 @@ extension StoreWorker {
     }
 
     /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images
-    /// are fetched only for `withCrops` (a read card shows one); a hint shows the sentence alone.
-    private func goodSentences(of entry: VocabEntry, in context: ModelContext, language: any LearningLanguage,
-                       withCrops: Bool) throws -> [PracticePassage] {
+    /// are never fetched here: a read card fetches the one it shows (`passage`), a hint shows the sentence alone.
+    private func goodSentences(of entry: VocabEntry, in context: ModelContext,
+                               language: any LearningLanguage) throws -> [ChosenSentence] {
         let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
         var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
             $0.entries.contains { $0.text == word && $0.languageRaw == languageID && $0.nativeRaw == native }
         }, sortBy: [SortDescriptor(\.capturedAt, order: .reverse)])
         descriptor.fetchLimit = Self.sightingsExamined
-        if !withCrops { descriptor.propertiesToFetch = [\.text, \.translation, \.capturedAt] }
+        descriptor.propertiesToFetch = [\.id, \.text, \.translation, \.capturedAt]
         let sightings = try context.fetch(descriptor).map {
-            Sighting(text: $0.text, translation: $0.translation, cropJPEG: withCrops ? $0.cropJPEG : nil,
-                     capturedAt: $0.capturedAt)
+            Sighting(text: $0.text, translation: $0.translation, capturedAt: $0.capturedAt, id: $0.id)
         }
         return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
-    }
-
-    /// `goodSentences` for the word with this id, on a context of its own; empty when the word is gone.
-    func goodSentences(for id: PersistentIdentifier, language: any LearningLanguage,
-                       withCrops: Bool) throws -> [PracticePassage] {
-        noteThread()
-        let context = ModelContext(modelContainer)
-        guard let entry = entry(id, in: context) else { return [] }
-        return try goodSentences(of: entry, in: context, language: language, withCrops: withCrops)
     }
 
     /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.
@@ -229,7 +228,10 @@ extension StoreWorker {
         noteThread()
         var texts: [String] = []
         if let id = word.entryID {
-            texts = try goodSentences(for: id, language: language, withCrops: false).map(\.text)
+            let context = ModelContext(modelContainer)
+            if let entry = entry(id, in: context) {
+                texts = try goodSentences(of: entry, in: context, language: language).map(\.text)
+            }
         }
         for sentence in language.exampleSentences(containing: word.text, limit: Self.bankSentencesRotated)
         where !texts.contains(sentence) {

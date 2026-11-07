@@ -62,6 +62,8 @@ public final class PracticeSession {
     private var lastKnown: (word: PracticeWord, snapshot: MemorySnapshot)?
     /// The last hint given and the card it was for, so a second tap on that card gives another sentence.
     private var lastHint: (card: UUID, text: String)?
+    /// The sentences a hint can show for the card on screen, chosen once: the availability check and the tap share it.
+    private var hintPool: (card: UUID, sentences: [String])?
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
 
@@ -220,7 +222,13 @@ public final class PracticeSession {
     }
 
     private func hintCandidates(for card: Card) async -> [String] {
-        let pool = await store.hintSentences(for: card.word, language: language)
+        let pool: [String]
+        if let cached = hintPool, cached.card == card.id {
+            pool = cached.sentences
+        } else {
+            pool = await store.hintSentences(for: card.word, language: language)
+            hintPool = (card.id, pool)
+        }
         let previous = lastHint?.card == card.id ? lastHint?.text : nil
         // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
         // just shown); failing that, the last hint, when it is the only one.

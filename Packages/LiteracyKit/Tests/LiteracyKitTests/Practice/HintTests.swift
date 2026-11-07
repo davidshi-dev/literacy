@@ -145,17 +145,32 @@ struct HintTests {
         #expect(hinted.correct == plain.correct && hintedFamiliarity == plainFamiliarity)
     }
 
-    /// A hint shows the sentence alone, so the sightings' crop images are not fetched for it (#71); a read card's are.
-    @Test func theHintLookupDoesNotFetchTheSightingsCropImages() async throws {
+    /// #71: asking whether a hint exists and then tapping it is one sentence choice, not two.
+    @Test func theAvailabilityCheckAndTheTapShareOneSentenceChoice() async throws {
+        let language = try await seed()
+        let counted = CountBox()
+        let session = await session(.writeReading, language: language, pick: { counted.set($0); return 0 })
+        let card = try #require(session.card)
+        #expect(await session.hintAvailable(for: card))
+        // A sentence met after the check is not in the choice the check made.
+        try await sight([Words.weather], "天气今天很好。", at: 40)
+        _ = await session.hint(for: card)
+        #expect(counted.value == 4, "the tap chose its sentences again")
+    }
+
+    /// #71: a read card fetches the crop of the one sentence it shows, and it is that sentence's own, not another
+    /// sighting's, for each turn of the rotation.
+    @Test func aReadCardShowsTheCropOfItsOwnSightingOnly() async throws {
         let language = try language(bank: [])
-        let plain = Words.occasion([Words.weather], text: "天气很好。", at: 30)
-        try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: Data([1, 2, 3]),
-                                             origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+        for (text, crop, at) in [("天气很好。", Data([1]), 30.0), ("今天天气很好。", Data([2]), 20.0)] {
+            let plain = Words.occasion([Words.weather], text: text, at: at)
+            try await store.collect([NewOccasion(id: plain.id, text: text, translation: nil, cropJPEG: crop,
+                                                 origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+        }
         let id = try #require(try store.entry(for: "天气")).persistentModelID
-        let hint = try await store.worker.goodSentences(for: id, language: language, withCrops: false).map(\.cropJPEG)
-        let read = try await store.worker.goodSentences(for: id, language: language, withCrops: true).map(\.cropJPEG)
-        #expect(!read.compactMap { $0 }.isEmpty, "the read card lost its crop")
-        #expect(hint.compactMap { $0 }.isEmpty, "the hint lookup fetched crop images")
+        let first = try #require(try await store.worker.passage(for: id, language: language))
+        #expect(first.cropJPEG == (first.text == "天气很好。" ? Data([1]) : Data([2])))
+        #expect(first.cropJPEG != nil)
     }
 
     /// Latency (Story 1's 0.3 s) on a 5,000-word list, for the slowest word: 什 sits inside longer words, none of
