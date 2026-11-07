@@ -149,6 +149,7 @@ under **Open**.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
 - A sentence from the user's own captures can be deleted from the card (001 Story 12).
+- The card's sentence can be reported as a word report, picking its wrong words (008 Story 2).
 
 ### Story 9: Ask for an example sentence (P2) · Met
 
