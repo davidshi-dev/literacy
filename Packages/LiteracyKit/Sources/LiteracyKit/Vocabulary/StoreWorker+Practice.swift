@@ -189,7 +189,7 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language)
+        let good = try goodSentences(of: entry, in: context, language: language, withCrops: true)
         if !good.isEmpty { return good[try readAnswerCount(for: id) % good.count] }
         // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
         let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
@@ -197,28 +197,39 @@ extension StoreWorker {
         return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
     }
 
-    /// The word's good sentences from its newest sightings (a latency cap), best first.
-    private func goodSentences(of entry: VocabEntry, in context: ModelContext,
-                               language: any LearningLanguage) throws -> [PracticePassage] {
+    /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images
+    /// are fetched only for `withCrops` (a read card shows one); a hint shows the sentence alone.
+    private func goodSentences(of entry: VocabEntry, in context: ModelContext, language: any LearningLanguage,
+                       withCrops: Bool) throws -> [PracticePassage] {
         let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
         var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate {
             $0.entries.contains { $0.text == word && $0.languageRaw == languageID && $0.nativeRaw == native }
         }, sortBy: [SortDescriptor(\.capturedAt, order: .reverse)])
         descriptor.fetchLimit = Self.sightingsExamined
+        if !withCrops { descriptor.propertiesToFetch = [\.text, \.translation, \.capturedAt] }
         let sightings = try context.fetch(descriptor).map {
-            Sighting(text: $0.text, translation: $0.translation, cropJPEG: $0.cropJPEG, capturedAt: $0.capturedAt)
+            Sighting(text: $0.text, translation: $0.translation, cropJPEG: withCrops ? $0.cropJPEG : nil,
+                     capturedAt: $0.capturedAt)
         }
         return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
+    }
+
+    /// `goodSentences` for the word with this id, on a context of its own; empty when the word is gone.
+    func goodSentences(for id: PersistentIdentifier, language: any LearningLanguage,
+                       withCrops: Bool) throws -> [PracticePassage] {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        guard let entry = entry(id, in: context) else { return [] }
+        return try goodSentences(of: entry, in: context, language: language, withCrops: withCrops)
     }
 
     /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.
     /// A word that is not in the list (a common-word fill) has the bank's only.
     func hintSentences(for word: PracticeWord, language: any LearningLanguage) throws -> [String] {
         noteThread()
-        let context = ModelContext(modelContainer)
         var texts: [String] = []
-        if let id = word.entryID, let entry = entry(id, in: context) {
-            texts = try goodSentences(of: entry, in: context, language: language).map(\.text)
+        if let id = word.entryID {
+            texts = try goodSentences(for: id, language: language, withCrops: false).map(\.text)
         }
         for sentence in language.exampleSentences(containing: word.text, limit: Self.bankSentencesRotated)
         where !texts.contains(sentence) {

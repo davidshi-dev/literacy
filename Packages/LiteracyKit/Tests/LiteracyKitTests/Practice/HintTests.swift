@@ -145,6 +145,19 @@ struct HintTests {
         #expect(hinted.correct == plain.correct && hintedFamiliarity == plainFamiliarity)
     }
 
+    /// A hint shows the sentence alone, so the sightings' crop images are not fetched for it (#71); a read card's are.
+    @Test func theHintLookupDoesNotFetchTheSightingsCropImages() async throws {
+        let language = try language(bank: [])
+        let plain = Words.occasion([Words.weather], text: "天气很好。", at: 30)
+        try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: Data([1, 2, 3]),
+                                             origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+        let id = try #require(try store.entry(for: "天气")).persistentModelID
+        let hint = try await store.worker.goodSentences(for: id, language: language, withCrops: false).map(\.cropJPEG)
+        let read = try await store.worker.goodSentences(for: id, language: language, withCrops: true).map(\.cropJPEG)
+        #expect(!read.compactMap { $0 }.isEmpty, "the read card lost its crop")
+        #expect(hint.compactMap { $0 }.isEmpty, "the hint lookup fetched crop images")
+    }
+
     /// Latency (Story 1's 0.3 s) on a 5,000-word list, for the slowest word: 什 sits inside longer words, none of
     /// its 60 sightings holds it as a word, so the hint reads the bank. No store job ran on the main thread.
     @Test func latencyTheHintOn5000WordsStaysWithinThreeTenthsOfASecondAndOffTheMainThread() async throws {
