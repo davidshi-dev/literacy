@@ -25,9 +25,9 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 - Writing a reading is checked by its letters only; the tones are not checked.
 - A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading (2026-11-02, #70).
-- Once a word is at familiarity 2 it is also practised in sentences: writing, translating, saying and filling the
-  gap. The phone's on-device language model comments on a sentence; the user grades it. Sentences graded right can
-  become the word's examples. The phone may download its speech model for the spoken card.
+- Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
+  translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Sentences graded right can
+  become the word's examples.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -172,27 +172,25 @@ under **Open**.
   - Write a sentence: the card shows the word; the user writes a sentence of their own using it.
   - Translate: the card shows the native-language translation of one of the word's good sentences (Story 2); the
     user writes it in the learning language.
-  - Say a sentence: the user speaks a sentence using the word; the phone transcribes it on the device and the user
-    can correct the text before submitting.
+  - Write in the reading aid: the card shows the word; the user types a sentence of their own using it in the
+    reading aid alone (pinyin for Chinese), tones optional.
   - Fill the gap: the card shows a good sentence with the word blanked out; the user types the word.
 - Fill the gap is a checked kind: right when the typed text is the word, ignoring spacing. It offers no hint.
-- After a write, translate or say card is submitted, it shows the user's sentence, a comment from the phone's
+- After a write, reading-aid or translate card is submitted, it shows the user's sentence, a comment from the phone's
   on-device language model (whether the sentence is right, and one line on its main problem) and, on a translate
   card, the original sentence. The user grades it "Forgot" or "Knew"; the comment is advice and is not recorded as
   the grade.
 - Grading never waits for the comment; until it arrives the card says it is checking. When the phone has no
   language model for the learning language, the card says so and the user grades without a comment.
-- The first say card asks the phone for its learning-language speech model; until the phone has it, say cards are
-  skipped and the card kind's setting says why.
-- Write, translate and say cards are self-graded, so routines (Story 7) don't offer them; fill the gap is offered
+- Write, reading-aid and translate cards are self-graded, so routines (Story 7) don't offer them; fill the gap is offered
   like the other checked kinds.
-- Every sentence the user writes, translates or says is kept with the word, with its time, card kind and grade,
+- Every sentence the user writes or translates is kept with the word, with its time, card kind and grade,
   and listed in the word's To Learn detail. A sentence graded "Knew" counts as one of the word's own sentences for
   read cards and hints (Stories 2 and 9) when it is a good example.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
   - The comment appears within the owner's budget on the phone (to be set); the model runs off the main actor.
-  - Nothing the user types or says leaves the phone (yes/no).
+  - Nothing the user types leaves the phone (yes/no).
 
 ## Edge Cases
 
@@ -203,7 +201,7 @@ under **Open**.
   passage, and works the same way.
 - Fewer than four words in the list → choose-meaning fills choices from the dictionary.
 - A word with several readings → reveals show every reading; any one is accepted when writing it.
-- A learning language with no reading aid → write-the-reading is not offered.
+- A learning language with no reading aid → write-the-reading and write-in-the-reading-aid are not offered.
 - A word deleted, or its familiarity set by hand, during a session → the session skips it from then
   on; answers already given stay recorded.
 - No practice for weeks → overdue words come most overdue first; nothing is lost or reset.
@@ -214,13 +212,13 @@ under **Open**.
   difficulty, its run of consecutive right answers, and its next due time.
 - **Answer**: one card answered: entry, time, card kind, right or wrong.
 - **Practice preferences**: enabled card kinds, cards per session, new words per day.
-- **Own sentence**: per To Learn entry: a sentence the user wrote, translated or said, its time, card kind and
+- **Own sentence**: per To Learn entry: a sentence the user wrote or translated, its time, card kind and
   grade.
 
 ## Assumptions
 
 - v1 scope: English native, Simplified Chinese learning; definitions come from the bundled
-  dictionary; nothing is downloaded except the phone's own speech model for the say card.
+  dictionary; nothing is downloaded.
 - Practice data stays on-device with the To Learn list, is deleted with its entry, and needs a
   migration of the stored list. Practice sends nothing and needs no account.
 - Target recall (90%) is fixed, not a preference.
