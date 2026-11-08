@@ -54,7 +54,9 @@ struct AlarmChallengeTests {
         switch card.kind {
         case .writeReading: await challenge.submit(reading: right ? card.word.readings[0].pinyin : "zzz")
         case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")
-        case .read: Issue.record("an alarm never asks a read card")
+        case .read, .writeSentence, .writeSentenceReading, .translate:
+            Issue.record("an alarm never asks a \(card.kind) card")
+        case .fillGap: Issue.record("fill gap cards are built in unit SP4")
         }
         await challenge.advance()
     }
@@ -132,7 +134,8 @@ struct AlarmChallengeTests {
     @Test func eachStepIsAConfigurationOfCheckedKindsFilledFromCommonWords() {
         let steps = (0...3).map(AlarmChallenge.configuration(step:))
         #expect(steps.allSatisfy { !$0.kinds.contains(.read) && $0.fillFromCommonWords })
-        #expect(steps.map(\.kinds) == [[.writeReading, .chooseMeaning], [.chooseMeaning], [.chooseMeaning], [.chooseMeaning]])
+        #expect(steps.map(\.kinds) == [[.writeReading, .chooseMeaning, .fillGap], [.chooseMeaning], [.chooseMeaning], [.chooseMeaning]])
+        #expect(steps.allSatisfy { $0.kinds.allSatisfy(\.isChecked) }, "no self-graded sentence kind in a routine")
         #expect(steps.map(\.order) == [.mostDue, .mostDue, .bestKnownFirst, .bestKnownFirst])
         #expect(steps.map(\.meanings) == [4, 4, 4, 2])
     }

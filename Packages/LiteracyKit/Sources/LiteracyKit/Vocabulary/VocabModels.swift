@@ -14,6 +14,25 @@ public enum LearningStatus: String, Codable, Sendable {
 /// How a practice card asks its word (011-word-practice).
 public enum CardKind: String, CaseIterable, Codable, Sendable {
     case read, writeReading, chooseMeaning
+    /// Story 10: the word used in a sentence, from familiarity 2.
+    case writeSentence, writeSentenceReading, translate, fillGap
+
+    public var isSentence: Bool {
+        switch self {
+        case .writeSentence, .writeSentenceReading, .translate, .fillGap: true
+        case .read, .writeReading, .chooseMeaning: false
+        }
+    }
+
+    /// The app checks the answer; routines offer only these.
+    public var isChecked: Bool { self == .writeReading || self == .chooseMeaning || self == .fillGap }
+
+    /// Sentence kinds start at familiarity 2; the kinds that type a reading need the language to have a reading aid.
+    public func canBeAsked(at familiarity: Familiarity, hasReadingAid: Bool) -> Bool {
+        if isSentence, familiarity == .unfamiliar { return false }
+        if self == .writeReading || self == .writeSentenceReading { return hasReadingAid }
+        return true
+    }
 }
 
 /// Where a sighting came from. Stored values never change; `title` is what the app shows: screenshots

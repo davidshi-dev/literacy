@@ -17,7 +17,7 @@ struct PracticePreferencesSections: View {
 
     var body: some View {
         Section {
-            ForEach(CardKind.allCases, id: \.self) { kind in
+            ForEach(CardKind.allCases.filter { !$0.isSentence }, id: \.self) { kind in
                 Toggle(kind.title, isOn: Binding(get: { kinds.contains(kind) }, set: { on in
                     if on { kinds.insert(kind) } else { kinds.remove(kind) }
                     preferences.kinds = kinds
@@ -55,6 +55,10 @@ extension CardKind {
         case .read: "Read the word where you met it"
         case .writeReading: "Write the word's reading"
         case .chooseMeaning: "Choose the word's meaning"
+        case .writeSentence: "Write a sentence with the word"
+        case .writeSentenceReading: "Write a sentence in the reading aid"
+        case .translate: "Translate a sentence"
+        case .fillGap: "Fill the gap in a sentence"
         }
     }
 }

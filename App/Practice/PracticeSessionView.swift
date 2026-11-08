@@ -111,6 +111,7 @@ struct CardScreen: View {
                 case .read: read
                 case .writeReading: write
                 case .chooseMeaning: choose
+                case .writeSentence, .writeSentenceReading, .translate, .fillGap: EmptyView() // unit SP6 and SP7
                 }
                 if let result = session.result { feedback(result) }
             }

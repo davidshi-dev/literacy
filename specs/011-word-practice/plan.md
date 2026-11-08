@@ -187,9 +187,9 @@ About screen text in `App/`.
   `commentLatency: Duration?` is measured from submit to `.ready`/`.failed` with the injected clock.
 - The session gets a `SentenceCommenting` through its initializer (default: `SystemSentenceCommenter`), like
   `translator`. Routines build their sessions with their own kinds, so they never ask for a comment: no routine
-  config contains a self-graded sentence kind (`AlarmChallenge` step 0 adds `.fillGap`).
-- `PracticePreferences.kinds`: a stored choice written before this phase has three kinds; reading it adds nothing, so
-  the owner's existing set stays. New installs and "never chosen" give all kinds. The settings and setup lists show the
+  config contains a self-graded sentence kind (`AlarmChallenge` step 0 adds `.fillGap`; steps 1 to 3 stay choose-meaning only, because the easier steps must stay guessable: see the unit-test model in `AlarmChallengeTests`).
+- `PracticePreferences.kinds`: "never chosen" gives all kinds. Whether an existing install's stored three-kind choice gets the
+  new kinds is the owner's open decision; the code is not changed for it. The settings and setup lists show the
   four new kinds (a language without a reading aid hides the reading-aid kind, as it hides write-the-reading).
 
 ### Store and migration (data-model.md, Phase 15)

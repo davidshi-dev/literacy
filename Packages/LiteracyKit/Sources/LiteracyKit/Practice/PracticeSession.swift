@@ -475,6 +475,8 @@ public final class PracticeSession {
             let wrong = await wrongMeanings(for: word, right: right)
             return Card(kind: .chooseMeaning, word: word, passage: nil, choices: shuffle(wrong + [right]),
                         rightChoice: right, isRepeat: isRepeat)
+        case .writeSentence, .writeSentenceReading, .translate, .fillGap:
+            return nil // unit SP4; nextKind does not pick them yet
         }
     }
 
@@ -483,7 +485,9 @@ public final class PracticeSession {
         let kinds = configuration.kinds.isEmpty ? [.read] : configuration.kinds
         for offset in 0..<kinds.count {
             let kind = kinds[(nextKindIndex + offset) % kinds.count]
-            if kind == .writeReading, word.readings.isEmpty || language.checkReading("", readings: word.readings) == nil { continue }
+            let hasReadingAid = !word.readings.isEmpty && language.checkReading("", readings: word.readings) != nil
+            // Sentence cards are not built yet (Story 10, unit SP4 lifts this): the rotation passes them by.
+            if kind.isSentence || !kind.canBeAsked(at: word.familiarity, hasReadingAid: hasReadingAid) { continue }
             nextKindIndex = (nextKindIndex + offset + 1) % kinds.count
             return kind
         }

@@ -78,7 +78,7 @@ public final class AlarmChallenge {
 
     /// The cards of one difficulty step: checked kinds only, filled from common words when the list is short.
     static func configuration(step: Int) -> SessionConfiguration {
-        SessionConfiguration(length: sessionLength, kinds: step == 0 ? [.writeReading, .chooseMeaning] : [.chooseMeaning],
+        SessionConfiguration(length: sessionLength, kinds: step == 0 ? [.writeReading, .chooseMeaning, .fillGap] : [.chooseMeaning],
                              meanings: step >= 3 ? 2 : 4, order: step >= 2 ? .bestKnownFirst : .mostDue,
                              fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
     }

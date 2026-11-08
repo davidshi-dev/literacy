@@ -334,14 +334,16 @@ and SP6; SP8 needs all. Each unit is one worker run. Paths: `Kit/` = `Packages/L
 ### Unit SP1: the four kinds and their rules (Story 10)
 
 Expected files: `Kit/Vocabulary/VocabModels.swift` (`CardKind`), `Kit/Practice/Card.swift`,
-`Kit/Practice/PracticePreferences.swift`, `Kit/Practice/Sentences/GapCheck.swift`, `Kit/Practice/PracticeSession.swift`
-(`nextKind`'s two cheap rules only), `Kit/Alarm/AlarmChallenge.swift`, `KitTests/Practice/SentenceKindTests.swift`,
-`KitTests/Practice/PracticePreferencesTests.swift`.
+`Kit/Practice/GapCheck.swift`, `Kit/Practice/PracticeSession.swift`
+(`nextKind`'s two cheap rules only), `Kit/Alarm/AlarmChallenge.swift`, `KitTests/Practice/SentenceKindTests.swift`; the
+switches over `CardKind` in `App/Practice/` and the tests that compile (`AlarmChallengeTests`, `PracticeSessionTests`).
 
-- [ ] [Story 10] `SentenceKindTests` first: `GapCheck` is right for the word typed with or without spaces and wrong for
+- [x] [Story 10] `SentenceKindTests` first: `GapCheck` is right for the word typed with or without spaces and wrong for
   anything else (a reading, a longer word); `isSentence` and `isChecked` per kind; `nextKind` skips sentence kinds
-  below familiarity 2 and the reading-aid kind for a language without a reading aid; a stored three-kind choice stays three kinds; the alarm's step 0 has `.fillGap` and no self-graded kind
-- [ ] [Story 10] The `CardKind` cases, `isSentence`, `isChecked`, `GapCheck`, `nextKind` rules, alarm step 0
+  below familiarity 2 and the reading-aid kind for a language without a reading aid (as `CardKind.canBeAsked`); the alarm's step 0 has
+  `.fillGap` and no routine has a self-graded kind. Held by the owner, not built: whether an existing install's stored three-kind choice gets the new kinds
+- [x] [Story 10] The `CardKind` cases, `isSentence`, `isChecked`, `canBeAsked`, `GapCheck`, alarm step 0. Until SP4 `nextKind` passes
+  sentence kinds by, `build` returns nil for them, the preferences list hides them and the card view draws nothing; SP4, SP6 and SP7 remove each of these
 
 ### Unit SP2: SchemaV6 and the own-sentence store (Story 10)
 

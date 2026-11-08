@@ -63,6 +63,8 @@ struct PracticeSessionTests {
                 await session.submit(reading: correct ? card.word.readings[0].pinyin : "zzz")
             case .chooseMeaning:
                 await session.choose(correct ? card.rightChoice! : "wrong")
+            case .writeSentence, .writeSentenceReading, .translate, .fillGap:
+                Issue.record("sentence cards are built in unit SP4")
             }
             await session.advance()
         }
