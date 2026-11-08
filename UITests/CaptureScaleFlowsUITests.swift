@@ -127,14 +127,8 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
         for _ in 0..<8 { app.swipeUp(velocity: .fast) }
         let scrolling = longestStall(app)
         add(XCTAttachment(string: "10,000 words: search took \(waited) s with a longest stall of \(searching) ms; scrolling \(scrolling) ms"))
-        // The match runs off the main actor now (`VocabularyStore.listItems`). In isolation the stall is under 100 ms and
-        // the result under 0.6 s (eleven of twelve runs); run after the other scale flows it was 430-620 ms in three
-        // of four, which is a 10,000-row list being replaced on the main thread once per keystroke that outlasts the
-        // typing pause. So neither is strict (research.md R6).
-        XCTExpectFailure("searching 10,000 words can stall the main thread over 100 ms or take over 0.6 s", strict: false) {
-            XCTAssertLessThanOrEqual(searching, 100, "no stall over 100 ms while searching")
-            XCTAssertLessThan(waited, 0.6, "results within the typing pause (about 0.2 s) plus 0.3 s: took \(waited) s")
-        }
+        XCTAssertLessThanOrEqual(searching, 100, "no stall over 100 ms while searching")
+        XCTAssertLessThan(waited, 0.6, "results within the typing pause (about 0.2 s) plus 0.3 s: took \(waited) s")
         XCTAssertLessThanOrEqual(scrolling, 100, "no stall over 100 ms while scrolling")
     }
 }
