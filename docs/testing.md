@@ -219,8 +219,9 @@ directly instead. After the scale group (or alone: `tools/test.sh sim stall`) it
    the log lacks a restart, the collection or the results line (a run that measured nothing must not pass). Every wait is
    bounded (polls for 60 s, the stream 100 s).
 
-Direct-launch readings on 2026-11-08 (debug build, simulator): capture 59-125 ms (about one run in eight is over 100 ms, so it
-is flaky near the 100 ms line), search stall under 50 ms (none logged), results 194-225 ms after the pause. With a 300 ms
+Direct-launch readings on 2026-11-08 (debug build, simulator): capture 56-79 ms over 20 runs on a quiet machine (the earlier 63-125 ms
+readings were taken while another stall run loaded it; the check now holds every pool simulator while it runs, so no other run
+has a simulator going), search stall under 50 ms (none logged), results 194-225 ms after the pause. With a 300 ms
 main-thread sleep added to the search the check fails (search stall 301 ms, results 493 ms).
 
 A pass is kept in the passed-test cache under the code's hash, like a flow (`TEST_FORCE=1` runs it again). A launch that logs nothing means the app on the simulator is not the built one (the fixture run installs none, so the step

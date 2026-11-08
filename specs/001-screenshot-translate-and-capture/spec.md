@@ -143,8 +143,10 @@ flow. The 85% split target is unmeasured: no reference set yet.
   stall over 100 ms.
 - Held by the stall check (`tools/test.sh`, docs/testing.md "Stall check"), on the app launched without XCUITest
   (`research.md` R6): searching 10,000 words stalls the main thread under 50 ms and shows results 194-225 ms after
-  the typing pause. A 70-passage capture stalled it 59-125 ms across runs in the simulator's debug build, so the check
-  is flaky near the 100 ms line; making the capture screen's first frame lighter is the next work. Unmeasured on the phone.
+  the typing pause. A 70-passage capture stalled it 56-79 ms over 20 runs on a quiet machine in the simulator's debug build.
+  The earlier 63-125 ms readings were taken while another stall run was loading the machine; the check now holds every
+  simulator while it runs. A lighter first frame was tried and found nothing to change (a deferred toolbar read 51-59 ms,
+  5-10 ms lower, which is not clear of the noise). Unmeasured on the phone.
 - Search: the store worker keeps each word's text and readings after the first search, so a later search loads only
   the matched rows (`research.md`, To Learn list performance). The first search after launch still loads every row
   once. The 300 ms search result is unmeasured on the phone; in the simulator the stall check holds it and the

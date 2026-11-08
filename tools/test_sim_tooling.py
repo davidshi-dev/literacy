@@ -6,8 +6,8 @@ The script runs from a copy in a temp directory, with its lease, state and cache
 import os
 import shutil
 import subprocess
-import time
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -29,6 +29,7 @@ case "$cmd" in
   boot) echo Booted > "$FAKE/sims/$1/state"; exit 0 ;;
   shutdown) [ -d "$FAKE/sims/$1" ] && echo Shutdown > "$FAKE/sims/$1/state"; exit 0 ;;
   get_app_container) exit 1 ;;
+  launch) ls "$LOCKS" | tr '\n' ' ' >> "$FAKE/launch-locks.log"; echo >> "$FAKE/launch-locks.log"; exit 0 ;;
   spawn)
     # the app's stall meter log, both phases: the capture's restart, a stall of $FAKE_STALL ms (default 60) and the finished
     # capture; the search's restart, a stall of $FAKE_SEARCH_STALL ms (none by default) and its results $FAKE_SEARCH_MS ms
@@ -189,6 +190,29 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(len(self.calls("simctl install")), 2, "the base simulator's, and the stall check's: the fixture run installs no app")
         self.assertLess(max(i for i, l in enumerate(allcalls) if "simctl install" in l), next(i for i, l in enumerate(allcalls) if "simctl launch" in l))
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), [], "its lease is released")
+
+    def test_the_stall_check_holds_every_lease_and_waits_for_a_simulator_another_run_uses(self):
+        holder = subprocess.Popen(["sleep", "120"])
+        self.addCleanup(lambda: (holder.kill(), holder.wait()))
+        (self.locks / "lease-literacy_sim_3").mkdir(parents=True)
+        (self.locks / "lease-literacy_sim_3" / "pid").write_text(str(holder.pid))
+        env = dict(os.environ, PATH=f"{self.fake}/bin:{os.environ['PATH']}", FAKE=str(self.fake), LOCKS=str(self.locks),
+                   SIM_LOCKS=str(self.locks), SIM_STATE=str(self.state), TEST_CACHE=str(self.tmp / "cache"),
+                   STALL_WAIT="2", STALL_PAUSE="0")
+        env.pop("TEST_FORCE", None)
+        run = subprocess.Popen(["sh", "tools/test.sh", "sim", "stall"], cwd=self.repo, env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(lambda: (run.kill(), run.wait()))
+        time.sleep(8)
+        self.assertIsNone(run.poll(), "the stall check waits while another run holds a simulator")
+        self.assertEqual(self.calls("simctl launch"), [], "and measures nothing meanwhile")
+        holder.kill()
+        holder.wait()
+        out, _ = run.communicate(timeout=120)
+        self.assertEqual(run.returncode, 0, out)
+        self.assertEqual((self.fake / "launch-locks.log").read_text().split(),
+                         ["lease-literacy_sim_1", "lease-literacy_sim_2", "lease-literacy_sim_3"], "all three held at launch")
+        self.assertEqual(sorted(p.name for p in self.locks.iterdir()), [], "all released after")
 
     def test_a_capture_stall_over_100_ms_fails_the_run(self):
         r = self.run_script("sim", "stall", extra_env={"FAKE_STALL": "250"})

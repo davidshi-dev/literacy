@@ -613,13 +613,33 @@ stall_check_on() {
   echo "stall check PASSED"
 }
 
-# stall_check: leases a pool simulator for it.
+# lease_all: every pool simulator at once, so no other run (of any worktree) has a simulator running while this one
+# measures the main thread. A run that gets some but not all gives them back and tries again, so two runs
+# cannot each hold part of the pool and wait for the rest. Waits at most 20 minutes.
+lease_all() {
+  la_t=$(date +%s)
+  while :; do
+    la_n=1; la_ok=1
+    while [ "$la_n" -le "$POOL" ]; do
+      try_lease "$NAME $la_n" || { la_ok=0; break; }
+      la_n=$((la_n + 1))
+    done
+    [ "$la_ok" -eq 1 ] && return 0
+    while [ "$la_n" -gt 1 ]; do la_n=$((la_n - 1)); release "$NAME $la_n"; done
+    [ $(( $(date +%s) - la_t )) -ge 1200 ] && { echo "no free simulators after 20 minutes (see $LOCKS)" >&2; return 1; }
+    sleep 2
+  done
+}
+
+# stall_check: holds the whole pool, since the stall it measures is the main thread's and other simulators load the Mac.
+# Unit and server tests (WHAT=all) have finished by now or are what a full run does beside it; only runs of other worktrees matter.
 stall_check() {
   echo "== stall check"
-  sck_sim=$(lease_wait) || { echo "stall check FAILED: no simulator"; return 1; }
+  lease_all || { echo "stall check FAILED: no simulator"; return 1; }
+  sck_sim="$NAME 1"
   sck_rc=0
   if ensure_clone "$sck_sim"; then stall_check_on "$sck_sim" || sck_rc=1; else echo "stall check FAILED: $sck_sim could not be made"; sck_rc=1; fi
-  release "$sck_sim"
+  sck_n=1; while [ "$sck_n" -le "$POOL" ]; do release "$NAME $sck_n"; sck_n=$((sck_n + 1)); done
   [ "$sck_rc" -ne 0 ] || { : > "$CACHE_DIR/stall-check"; }
   return $sck_rc
 }
