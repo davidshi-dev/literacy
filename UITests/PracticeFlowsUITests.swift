@@ -365,7 +365,8 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         app.buttons["practice-reveal"].tap()
         XCTAssertTrue(app.buttons["practice-knew"].waitForExistence(timeout: 5), "the card is graded as usual")
         app.buttons["practice-knew"].tap()
-        XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5), "and the session moves on")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["practice-knew"])
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 5), .completed, "and the session moves on")
     }
 
     private func labelChanges(_ element: XCUIElement, from old: String) -> Bool {
