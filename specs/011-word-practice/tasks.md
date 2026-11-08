@@ -318,7 +318,7 @@ Expected files: `Kit/Practice/PracticeSession.swift`, `Kit/Practice/ReadSentence
 Expected files: `App/Practice/PracticeSessionView.swift`, `App/Testing/` (if a stand-in is needed),
 `LiteracyUITests/PracticeFlowsUITests.swift`, `docs/testing.md`.
 
-- [x] [Story 9] `PracticeFlowsUITests` first: on write and choose cards, Hint shows a highlighted sentence once,
+- [x] [Story 9] `PracticeSentenceFlowsUITests` first: on write and choose cards, Hint shows a highlighted sentence once,
   with no reading or translation; on a read card it swaps the sentence; for a word with no sentence it is disabled
   and says why; grading after a hint is unchanged; accessibility audit passes
 - [x] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
@@ -410,7 +410,7 @@ Expected files: `App/Testing/UITestProfile.swift` (commenter, `-uitest-seed-leve
 `App/Practice/PracticeSessionView.swift`, `App/Practice/PracticePreferencesView.swift` (title cases), `docs/testing.md`,
 `UITests/PracticeFlowsUITests.swift`.
 
-- [x] [Story 10] `PracticeFlowsUITests` first (own `executionTimeAllowance` each): flows 2, 3 and 5 of the plan: write, reading-aid and translate cards, with the
+- [x] [Story 10] `PracticeSentenceFlowsUITests` first (own `executionTimeAllowance` each): flows 2, 3 and 5 of the plan: write, reading-aid and translate cards, with the
   slow commenter (checking, grade before the comment, then the comment) and the unavailable reason; bounded waits, named.
   `test19` to `test22` pass together; each fails with the sentence view removed, and `test19` and `test20` fail with the grade buttons held back until the comment.
 - [x] [Story 10] `UITestSentenceCommenter` and its launch arguments, the level-2 seed, the three screens with VoiceOver labels,
