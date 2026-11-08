@@ -193,15 +193,15 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     }
 
     /// Story 3: the system Stop (and a tap of the alert, which runs it) snoozes and opens the app on the cards, with
-    /// the card it added.
-    func test07_stopSnoozesAndOpensTheCardsWithTheCardItAdded() throws {
+    /// the cards it added.
+    func test07_stopSnoozesAndOpensTheCardsWithTheCardsItAdded() throws {
         executionTimeAllowance = 120
         let app = ring(mode: "stop")
-        XCTAssertEqual(left(app), "Right answers to go: 6", "Stop added a card")
+        XCTAssertEqual(left(app), "Right answers to go: 10", "Stop added 5 cards")
     }
 
-    /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds a card.
-    func test05_aWrongAnswerShowsTheRightOneAndSnoozeAddsACard() throws {
+    /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds 5 cards.
+    func test05_aWrongAnswerShowsTheRightOneAndSnoozeAdds5Cards() throws {
         executionTimeAllowance = 180
         let app = ring(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertEqual(left(app), "Right answers to go: 5")
@@ -218,8 +218,8 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         let snooze = app.buttons["alarm-snooze"]
         XCTAssertTrue(snooze.waitForExistence(timeout: 5), "the cards offer a snooze")
         snooze.tap()
-        XCTAssertEqual(left(app), "Right answers to go: 6", "a snooze adds one card")
-        XCTAssertEqual(app.staticTexts["alarm-added"].label, "+1 for snoozing or stopping", "and the screen says so")
+        XCTAssertEqual(left(app), "Right answers to go: 10", "a snooze adds 5 cards")
+        XCTAssertEqual(app.staticTexts["alarm-added"].label, "+5 for snoozing or stopping", "and the screen says so")
         XCTAssertTrue(app.staticTexts["alarm-left"].exists, "the alarm is still waiting for its cards")
     }
 }

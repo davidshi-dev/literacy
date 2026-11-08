@@ -115,12 +115,12 @@ struct AlarmChallengeTests {
         #expect(challenge.needed == needed && challenge.answered == answered + 1 && challenge.right == right)
     }
 
-    @Test func eachSnoozeAddsOneCard() async throws {
+    @Test func eachSnoozeAdds5Cards() async throws {
         let challenge = try await challenge()
         challenge.snooze()
         challenge.snooze()
-        #expect(challenge.needed == 7 && challenge.snoozes == 2)
-        for _ in 0..<7 { await answer(challenge, right: true) }
+        #expect(challenge.needed == 15 && challenge.snoozes == 2 && challenge.added == 10)
+        for _ in 0..<15 { await answer(challenge, right: true) }
         #expect(challenge.isMet)
     }
 
@@ -190,12 +190,12 @@ struct AlarmChallengeTests {
     }
 
     @Test func aSessionThatRunsOutIsReplacedUntilMet() async throws {
-        // 1 word of the list + 5 common words make 6 cards; 3 snoozes need 8 right answers.
+        // 1 word of the list + 5 common words make 6 cards; 1 snooze needs 10 right answers.
         let challenge = try await challenge(seed: 1)
-        for _ in 0..<3 { challenge.snooze() }
+        challenge.snooze()
         let first = challenge.session
-        for _ in 0..<8 { await answer(challenge, right: true) }
-        #expect(challenge.isMet && challenge.right == 8)
+        for _ in 0..<10 { await answer(challenge, right: true) }
+        #expect(challenge.isMet && challenge.right == 10)
         #expect(challenge.session !== first, "the first session ran out and a new one was started")
     }
 

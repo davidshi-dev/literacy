@@ -53,4 +53,4 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 
 ## Change: each snooze or Stop adds 5 cards (owner 2026-11-08)
 
-- [ ] [Story 3] Snooze and Stop add 5 cards, not 1 (unit: the kit's challenge count goes 5, 10, 15; simulator: `AlarmFlowsUITests` snooze case shows the new count and how many snoozing added)
+- [x] [Story 3] Snooze and Stop add 5 cards, not 1 (unit: the kit's challenge count goes 5, 10, 15; simulator: `AlarmFlowsUITests` snooze case shows the new count and how many snoozing added)

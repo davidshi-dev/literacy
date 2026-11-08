@@ -32,8 +32,8 @@ struct AlarmChallengeView: View {
         VStack(spacing: 0) {
             Text("Right answers to go: \(challenge.needed)").font(.headline).padding(.top, 8)
                 .accessibilityIdentifier("alarm-left")
-            if challenge.snoozes > 0 {
-                Text("+\(challenge.snoozes) for snoozing or stopping").font(.subheadline.weight(.semibold))
+            if challenge.added > 0 {
+                Text("+\(challenge.added) for snoozing or stopping").font(.subheadline.weight(.semibold))
                     .foregroundStyle(.orange)
                     .accessibilityIdentifier("alarm-added")
             }
@@ -53,7 +53,7 @@ struct AlarmChallengeView: View {
             default:
                 ProgressView().frame(maxHeight: .infinity)
             }
-            Button("Snooze 9 minutes, one more card", systemImage: "zzz") {
+            Button("Snooze 9 minutes, 5 more cards", systemImage: "zzz") {
                 Task { await alarms.coordinator.snooze() }
             }
             .buttonStyle(.bordered).controlSize(.large).lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding()

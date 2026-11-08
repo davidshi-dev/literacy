@@ -148,7 +148,7 @@ public final class AlarmCoordinator {
     }
 
     /// The system Stop was pressed (its intent): it counts as a snooze, so the alarm comes back 9 minutes later
-    /// unless the challenge is met, and the challenge gains a card (also when the app holds only its saved count).
+    /// unless the challenge is met, and the challenge gains 5 cards (also when the app holds only its saved count).
     /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
     /// An alarm that is off or gone has no challenge to hold it to, and neither has one whose latest ring was
     /// already met (a late Stop after the cards were answered).
@@ -166,7 +166,7 @@ public final class AlarmCoordinator {
             challenge.snooze()
             settings.cardsNeeded = challenge.needed
         } else {
-            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + 1
+            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + ChallengeProgress.cardsPerSnooze
         }
     }
 
@@ -198,7 +198,7 @@ public final class AlarmCoordinator {
         return silenced
     }
 
-    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card.
+    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains 5 cards.
     public func snooze() async {
         guard let challenge else { return }
         let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")
