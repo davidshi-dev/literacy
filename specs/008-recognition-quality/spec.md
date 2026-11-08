@@ -95,7 +95,7 @@ The user reports the kind of mistake and, where they can, the correction; To Lea
 - Reporting a not-text word takes at most 3 taps from the word, and To Learn shows the fix without
   relaunching.
 
-**Open:** built for one word; picking several words (#80) and the practice-card entry are not built; the simulator checks for each kind are not written.
+**Open:** built, including picking several words (#80) from the capture word sheet, a To Learn sighting and a practice card's or hint's own sentence (a library sentence has no Report). Simulator-checked: opening from To Learn (chips, Save disabled with none picked, Not text on two words) and from the capture word sheet (reading/meaning with a note), and the practice entry's chips and sentence swap; the sheet's picture is not seen on a practice card (the seeded sighting has no crop), a keyboard sighting's meaning-only report and the 100-word / 1000-character refusal are kit-tested only; the simulator checks for the misread and split kinds are not written.
 
 ### Story 3: Backtest against every past mistake (P1) · Partly met
 
@@ -121,7 +121,7 @@ back.
   report filed on the phone is a case in the next run once sent, with no cable and no script
   (yes/no).
 
-**Open:** the replay is built; the Mac run is not automated as a check. Copying cases from the
+**Open:** the replay is built and names every picked word of a report (an old one-word report is still one case); the Mac run is not automated as a check. Copying cases from the
 server is not built.
 
 ### Story 4: Uncertain text is checked from a closer look (P1) · Partly met

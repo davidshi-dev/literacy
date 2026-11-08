@@ -369,6 +369,27 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 5), .completed, "and the session moves on")
     }
 
+    /// 008 Story 2: a read card's own sentence is reported with the card's word picked; Not text on it swaps the card to
+    /// the library's sentence, which has no Report.
+    func test18_aReadCardsSentenceIsReportedWithItsWordPickedAndTheLibrarysHasNoReport() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("read", extra: ["-uitest-seed-sentence", "PAIR"])
+        let sentence = app.staticTexts["practice-sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        let own = sentence.label
+        let report = app.buttons["practice-report-sentence"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5), "the owner's own sentence has a Report")
+        report.tap()
+        XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5))
+        let word = app.buttons["天气"], other = app.buttons["公园"]
+        XCTAssertTrue(word.waitForExistence(timeout: 5) && other.exists, "the sentence's words are chips")
+        XCTAssertTrue(word.isSelected, "the card's word starts picked")
+        XCTAssertFalse(other.isSelected)
+        app.buttons["Save"].tap()   // Not text
+        XCTAssertTrue(labelChanges(sentence, from: own), "the library's sentence replaces it")
+        XCTAssertFalse(report.waitForExistence(timeout: 2), "a library sentence has no Report")
+    }
+
     private func labelChanges(_ element: XCUIElement, from old: String) -> Bool {
         XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", old), object: element)],
                          timeout: 5) == .completed

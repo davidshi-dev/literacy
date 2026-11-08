@@ -158,6 +158,23 @@ struct WordReportView: View {
     }
 }
 
+extension WordReporter {
+    /// Files a word report from To Learn or practice, with the recent telemetry; a failure is recorded, not shown.
+    /// True when it was filed.
+    @MainActor func fileInApp(_ report: WordReport, occasion: UUID?, image: ReportImage?, languagePairID: String) async -> Bool {
+        do {
+            try await file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
+                           telemetry: await TelemetryWriter.app.recent(10))
+            AppServices.shared.reportChanged()
+            return true
+        } catch {
+            TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error, languagePairID: languagePairID,
+                                                           appVersion: AppVersion.current))
+            return false
+        }
+    }
+}
+
 private extension ReportImage {
     /// For the preview; the report itself is encoded when saved.
     var uiImage: UIImage? {

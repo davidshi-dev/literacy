@@ -196,15 +196,7 @@ struct EntryDetailView: View {
     /// leave the screen first, as Delete does.
     private func file(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?, with reporter: WordReporter) {
         let file: @MainActor () async -> Void = {
-            do {
-                try await reporter.file(checked, occasion: draft.occasion, image: image, appVersion: AppVersion.current,
-                                        telemetry: await TelemetryWriter.app.recent(10))
-                AppServices.shared.reportChanged()
-            } catch {
-                TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error,
-                                                               languagePairID: draft.languagePairID,
-                                                               appVersion: AppVersion.current))
-            }
+            _ = await reporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID)
             onChange()
         }
         guard checked.mistake != .meaning else {
