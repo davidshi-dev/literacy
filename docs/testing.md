@@ -65,7 +65,8 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, a read card's sentence and its translation, the Hint control on each card kind (shown once on write and choose, swapped on read, disabled with its reason), I know this with undo, Don't know, the settings' last card kind, the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Alarm flows (`UITests/AlarmFlowsUITests`) | Setting an alarm and its next ring time, a refused permission's notice, the list locking a pending alarm with the reason; the cards showing on a ring, on a plain opening with a challenge unmet (launch and back to the front) and on Stop with its extra card, the Hint on an alarm card and a hinted right answer counting; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Word of the hour flows (`UITests/WordOfTheHourFlowsUITests`) | A seeded schedule's due words are in the list the first time it opens (collection before the list); the widget's link opens the word's detail with its example sentence and a speak control; setup has the waking-hours and words-per-month rows and the last-hour menu offers no hour before the first; the widget gallery draws the lock-screen and home layouts at default and the largest text size, passing the accessibility audit, the lock layout in two lines | `tools/test.sh sim` |
-| Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list; run alone, after the other groups | `tools/test.sh sim` |
+| Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list (search and scrolling stalls included); run alone, after the other groups | `tools/test.sh sim` |
+| Stall check (`tools/test.sh`, `stall_check`) | The longest main-thread stall while a 70-passage capture runs on a 10,000-word list, on the app launched without XCUITest ("Stall check" below) | `tools/test.sh sim` (after the scale group); `tools/test.sh sim stall` alone |
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
 | Phone probes (`UITests/KeyboardHeightProbeUITests`) | Only what the phone does and the simulator doesn't: the iOS 26 space above the keyboard (spec 004 R29). Skipped on the simulator; screenshots in the result bundle | `tools/device_probe.sh` (with the owner's yes to install; the app ignores the data-resetting launch flags off a simulator) |
@@ -102,7 +103,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | A placed widget (the simulator cannot place one) | the schedule file holds three due, uncollected words (天气 with an example sentence, 朋友, 学习) and the list holds nothing else; every `-uitest-` launch starts with no schedule. `-uitest-word-open YES` hands the app the first word's widget link, as a tap on the widget does. `-uitest-word-widget YES` shows `WordWidgetGallery`: the widgets' own views (`WordWidgetView`, compiled into the app in DEBUG) at 160 x 72 and 329 x 155 | `-uitest-word-seed YES`, `-uitest-word-open YES`, `-uitest-word-widget YES` | word of the hour flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
-| Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings` | `-uitest-probes`, `-debugMode YES` | scale flows |
+| Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings`. The stall meter also logs (subsystem `com.davidshi.literacy`, category `stall`): `stall N ms` for each stall over 50 ms, `stall meter reset, was N ms` when it restarts, and the capture's `figures …` | `-uitest-probes`, `-debugMode YES` | scale flows; the stall check |
 | A phone set to Chinese | the app's own locale | `-AppleLanguages (zh-Hans)` | language flows |
 | Another app's text field | the app's keyboard test host | `-keyboard-test-host` | keyboard flows |
 | Time and size ("within 0.5 s", "no full screenshot", "no Han text in telemetry") | fake clocks and slow fakes in unit tests; a scan of the app's container after the capture flows | | unit; `tools/test.sh sim` |
@@ -196,6 +197,26 @@ state, and the stand-in's time is left out. The simulator runs on the Mac's CPU,
 the budget bounds the app's own work (off the main actor, bounded, streamed), which is what a regression changes.
 Relative budgets ("within 0.1 s of a build without collection", "no slower than the overlay") hold on any machine.
 Apple's engine speed and the phone's chip are not ours to test and are only advisory phone notes.
+
+## Stall check
+
+XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so a flow cannot hold the 100 ms budget of
+001 Story 4 for a 70-passage capture (specs/001 `research.md` R6). `tools/test.sh` measures it on the app launched
+directly instead. After the scale group (or alone: `tools/test.sh sim stall`) it leases a pool simulator and:
+
+1. draws the 70-passage screen of `CaptureScaleFlowsUITests/test04` (`CaptureFixture.seventy`) with
+   `UITests/StallFixtureUITests`, which only writes the image to `build/stall-fixture.png`;
+2. wipes the simulator's data, installs the built app and streams the app's `stall` log to `build/stall-log.txt`;
+3. launches the app with `xcrun simctl launch` (no XCUITest) with the seed, translator and arguments of `test04`
+   (`-uitest-probes -uitest-seed 10000 -debugMode YES`) and `LITERACY_DEBUG_CAPTURE` set to the image. The capture opens four
+   seconds after launch and the meter restarts as it does;
+4. reads the log after the meter's restart line: the longest `stall N ms` is the number, and a `figures` line with
+   `collect=` proves the capture was shown and collected. It fails above 100 ms, and when the log shows no restart or no
+   finished collection (a run that measured nothing must not pass). Every wait is bounded (settle 12 s, then polls for
+   45 s, the stream 100 s).
+
+A pass is kept in the passed-test cache under the code's hash, like a flow (`TEST_FORCE=1` runs it again). A launch that logs nothing means the app on the simulator is not the built one (the fixture run installs none, so the step
+installs it). The result is in `build/stall-result.txt`.
 
 ## Stand-ins still to build
 

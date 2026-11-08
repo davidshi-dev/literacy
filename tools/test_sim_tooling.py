@@ -29,6 +29,14 @@ case "$cmd" in
   boot) echo Booted > "$FAKE/sims/$1/state"; exit 0 ;;
   shutdown) [ -d "$FAKE/sims/$1" ] && echo Shutdown > "$FAKE/sims/$1/state"; exit 0 ;;
   get_app_container) exit 1 ;;
+  spawn)
+    # the app's stall meter log: the restart, a stall of $FAKE_STALL ms (default 60), the finished capture
+    if [ "$2" = log ] && [ "$3" = stream ]; then
+      echo "2026-11-08 09:00:00.000 Df Literacy[1:1] [com.davidshi.literacy:stall] stall meter reset, was 90 ms"
+      echo "2026-11-08 09:00:01.000 Df Literacy[1:1] [com.davidshi.literacy:stall] stall ${FAKE_STALL:-60} ms"
+      [ -n "$FAKE_NO_CAPTURE" ] || echo "2026-11-08 09:00:02.000 Df Literacy[1:1] [com.davidshi.literacy:stall] figures firstShown=800 collect=900"
+    fi
+    exit 0 ;;
 esac
 exit 0
 '''
@@ -44,6 +52,7 @@ for a in "$@"; do
   esac
 done
 name=$(cat "$FAKE/sims/$id/name")
+case "$classes" in *StallFixtureUITests*) echo "start StallFixtureUITests $name" >> "$FAKE/runs.log"; echo png > "$TEST_RUNNER_STALL_FIXTURE_PATH"; classes="" ;; esac
 lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' ' '_')" ] || lease=MISSING ;; esac
 [ "$(cat "$FAKE/sims/$id/state")" = Booted ] || echo Booted > "$FAKE/sims/$id/state"
 bundle=""; prev=""
@@ -112,6 +121,7 @@ class SimTooling(unittest.TestCase):
     def run_script(self, *args, extra_env=None):
         env = dict(os.environ, PATH=f"{self.fake}/bin:{os.environ['PATH']}", FAKE=str(self.fake), LOCKS=str(self.locks),
                    SIM_LOCKS=str(self.locks), SIM_STATE=str(self.state), TEST_CACHE=str(self.tmp / "cache"))
+        env.setdefault("STALL_SETTLE", "0")
         env.pop("TEST_FORCE", None)  # the weekly full run sets it; these tests count what runs, so they own it
         env.update(extra_env or {})
         r = subprocess.run(["sh", "tools/test.sh", *args], cwd=self.repo, env=env, capture_output=True, text=True, timeout=240)
@@ -140,7 +150,7 @@ class SimTooling(unittest.TestCase):
                                               "literacy sim 6", "literacy sim base"]))
         self.assertEqual(len(self.calls("simctl create")), 1, "one base, made once")
         self.assertEqual(len(self.calls("simctl clone")), 3, "three pool simulators cloned from it")
-        order = [l.split()[1] for l in self.runs() if l.startswith("start") and "SimSetup" not in l]
+        order = [l.split()[1] for l in self.runs() if l.startswith("start") and "SimSetup" not in l and "StallFixture" not in l]
         self.assertEqual(order[:3], ["CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests"])
         self.assertEqual(order[-1], "CaptureScaleFlowsUITests")
         runs = self.runs()
@@ -153,6 +163,42 @@ class SimTooling(unittest.TestCase):
                 self.assertEqual((d / "state").read_text().strip(), "Shutdown", f"{n} is shut down")
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_6"], "our leases are released")
         self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), 55, "xcodebuild was stopped after TEST EXECUTE, not waited for")
+
+    def test_the_stall_check_runs_after_the_scale_group_and_passes_on_a_short_stall(self):
+        r = self.run_script("sim")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("stall check PASSED: longest main-thread stall during a 70-passage capture 60 ms", r.stdout)
+        runs = self.runs()
+        scale_end = runs.index("end CaptureScaleFlowsUITests")
+        self.assertIn("start StallFixtureUITests", " ".join(runs[scale_end:]), "the fixture is drawn after the scale group ended")
+        launch = self.calls("simctl launch")
+        self.assertEqual(len(launch), 1, "the app is launched once, by simctl")
+        for word in ("-uitest-probes", "-uitest-seed 10000", "-debugMode YES"):
+            self.assertIn(word, launch[0])
+        allcalls = (self.fake / "calls.log").read_text().splitlines()
+        self.assertEqual(len(self.calls("simctl install")), 2, "the base simulator's, and the stall check's: the fixture run installs no app")
+        self.assertLess(max(i for i, l in enumerate(allcalls) if "simctl install" in l), next(i for i, l in enumerate(allcalls) if "simctl launch" in l))
+        self.assertEqual(sorted(p.name for p in self.locks.iterdir()), [], "its lease is released")
+
+    def test_a_stall_over_100_ms_fails_the_run(self):
+        r = self.run_script("sim", extra_env={"FAKE_STALL": "250"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("stall check FAILED: longest main-thread stall during a 70-passage capture 250 ms, over 100 ms", r.stdout)
+
+    def test_a_log_without_the_finished_capture_fails_the_stall_check(self):
+        r = self.run_script("sim", extra_env={"FAKE_NO_CAPTURE": "1"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("stall check FAILED: the log shows no finished 70-passage capture", r.stdout)
+
+    def test_sim_stall_runs_the_stall_check_alone_and_a_pass_is_not_repeated(self):
+        r = self.run_script("sim", "stall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([l for l in self.runs() if l.startswith("start") and "SimSetup" not in l], ["start StallFixtureUITests literacy sim 1"],
+                         "no flow class ran")
+        before = len(self.calls("simctl launch"))
+        r = self.run_script("sim", "stall")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(self.calls("simctl launch")), before, "passed on this code already: not launched again")
 
     def test_the_base_simulator_has_keyboard_clicks_off_before_it_is_cloned(self):
         self.assertEqual(self.run_script("sim", "LanguagesUITests").returncode, 0)

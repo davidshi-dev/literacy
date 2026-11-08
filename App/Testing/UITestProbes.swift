@@ -53,9 +53,12 @@ final class StallMeter {
 
     private func record(_ ms: Int) {
         maxMs = max(maxMs, ms)
-        if ms > 50 { Logger(subsystem: "com.davidshi.literacy", category: "stall").notice("stall \(ms) ms") }
+        if ms > 50 { DebugMode.stallLog.notice("stall \(ms) ms") }
     }
-    func reset() { maxMs = 0 }
+    func reset() {
+        DebugMode.stallLog.notice("stall meter reset, was \(self.maxMs) ms")
+        maxMs = 0
+    }
 }
 
 /// The delivery probe's numbers, read from the stand-in server's folder and the telemetry stores.

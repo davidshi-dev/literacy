@@ -105,7 +105,7 @@ The numbers bound what the app adds; the phone's are advisory.
 | Repeat of a screen: passages asked of the engine | 0 of 14 (asserted) | 0 | Met |
 | Repeat: all translated after the view | under 1 s (asserted); under 0.3 s in most runs, 360 ms in one under load | ≤ stand-in latency + 0.3 s | Partly met |
 | Mostly-known screen: engine asked for | its 2 new passages, plus those the second read corrected | only what is new | Partly met |
-| Longest main-thread stall, 70-passage capture, 10,000 words stored | 140–190 ms in three flow runs after the store work left the main thread (108–151 before; once under 100); a Time Profiler run shows no CPU burst over 41 ms in any 150 ms window. Re-measured 2026-11-08 on 690b000: the stall is presenting the screen (SwiftUI view-graph update, hosting-view layout, first render, and the main thread waiting on the dyld lock in system logging), not the picture: with the picture replaced by a grey view it is unchanged. Launched without XCUITest it is about 90 ms in debug and 85-119 ms in release; under XCUITest, accessibility loading adds 60-200 ms | ≤ 100 ms | **Not met** on the simulator; unmeasured on the phone |
+| Longest main-thread stall, 70-passage capture, 10,000 words stored | Measured on the app launched without XCUITest (`tools/test.sh` stall check, docs/testing.md): 52-69 ms in five runs on the tip (debug build, simulator). Earlier, under XCUITest: 140–190 ms in three flow runs after the store work left the main thread (108–151 before; once under 100); a Time Profiler run shows no CPU burst over 41 ms in any 150 ms window. Re-measured 2026-11-08 on 690b000: the stall is presenting the screen (SwiftUI view-graph update, hosting-view layout, first render, and the main thread waiting on the dyld lock in system logging), not the picture: with the picture replaced by a grey view it is unchanged; launched without XCUITest it is about 90 ms in debug and 85-119 ms in release; under XCUITest, accessibility loading adds 60-200 ms | ≤ 100 ms, measured without XCUITest | **Met** on the simulator (checked by `tools/test.sh`); unmeasured on the phone |
 | 10,000-word list, search | in isolation: no stall over 100 ms and under 0.6 s from the last keystroke (eleven of twelve runs); after the other scale flows: 430–620 ms stalls in three of four (was 0.5–1.1 s with the match on the main thread) | ≤ 0.3 s after typing pauses; no stall over 100 ms | Partly met |
 | 10,000-word list, scrolling | no stall over 100 ms (asserted) | ≤ 100 ms | Met |
 | Stored-translation lookup, 10,000 sightings in 10,000 words | under 50 ms (unit test); 61–62 ms in two full runs before the lookup stopped joining on entries | ≤ 50 ms | Met |
@@ -122,9 +122,13 @@ expires after 90 days (008-recognition-quality Story 4).
 needs the decoded readings. The fetch, the match and each row's decoded reading now run on the store's background
 actor (`VocabularyStore.listItems`) and only row values come back; a newer reload cancels one still running.
 
-**What a stall reading includes.** XCUITest's own accessibility queries stall the app for 100–400 ms each, so the
-flows ask the app nothing while a capture runs and read the meter once, before anything else. The stall meter
-restarts when the capture opens (four seconds after launch under `-uitest-probes`).
+**What a stall reading includes.** XCUITest's own accessibility queries stall the app for 100–400 ms each and its
+accessibility loading adds 60-200 ms to the presentation itself, so a flow cannot hold the capture to 100 ms (the owner
+chose, 2026-11-08, to measure it without the harness). `test04` no longer asserts the capture's stall; `tools/test.sh`
+launches the app with `simctl` and reads the stall meter's log line (docs/testing.md, "Stall check"). The meter
+restarts when the capture opens (four seconds after launch under `-uitest-probes`) and logs that restart, so launch-time
+stalls are not counted. A stall that spans several 10 ms meter ticks logs one line per tick (153, 142, 132 …): the
+first is the longest. The search and scrolling stalls are still read by flows, where the queries come after the measured action.
 
 **The store worker was on the main thread.** A Time Profiler run of a 70-passage capture (`xctrace record` attached to
 the app on the simulator, the fixture opened by `LITERACY_DEBUG_CAPTURE`) showed `StoreWorker.collect` and its SQLite

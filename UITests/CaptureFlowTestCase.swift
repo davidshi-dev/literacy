@@ -262,6 +262,9 @@ struct CaptureFixture {
         return CaptureFixture(name: name, lines: lines, firstY: 60, step: 90, fontSize: 30,
                               size: CGSize(width: 1206, height: 60 + CGFloat(rows) * 90 + 60), columns: columns)
     }
+    /// The 70-passage screen of the stall check (`test04` and `tools/test.sh`'s launch without XCUITest, which draws the
+    /// same image through `StallFixtureUITests`).
+    static let seventy = list("seventy", count: 70)
     /// A second screen of fourteen passages no other has, for a test that needs a cold capture of its own.
     static let timingB = CaptureFixture(name: "timingB", lines: [
         "打印队列管理", "扫描文件存档", "传真发送记录", "网络共享设置", "蓝牙设备列表", "无线网络密码", "移动热点开关",

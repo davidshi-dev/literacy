@@ -81,13 +81,15 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
                                  "collection ends within 2 s of the view: \(full)")
     }
 
-    /// A 70-passage screen against a list of 10,000: collected within 1 s of the view with no stall over 100 ms,
-    /// and search stays quick. The flow asks the app nothing while the capture runs (a query is itself a stall
+    /// A 70-passage screen against a list of 10,000: collected within 1 s of the view, and search stays quick with no
+    /// stall over 100 ms. The capture's own stall is attached, not asserted: XCUITest's accessibility work adds 60-200 ms
+    /// to it, so `tools/test.sh` checks it on the app launched without XCUITest (docs/testing.md, "Stall check").
+    /// The flow asks the app nothing while the capture runs (a query is itself a stall
     /// the app would measure): the capture opens four seconds after launch, the meter restarts as it does, and
     /// the flow reads everything once, ten seconds later.
     func test04_aSeventyPassageCaptureAndASearchOnATenThousandWordList() throws {
         executionTimeAllowance = 200
-        let app = launch(capture: try fixture(.list("seventy", count: 70)),
+        let app = launch(capture: try fixture(.seventy),
                          extra: debug + ["-uitest-probes", "-uitest-seed", "10000"])
         Thread.sleep(forTimeInterval: 14)
         let during = longestStall(app)   // first: reading the screen is itself a stall, and comes after this value
@@ -95,13 +97,6 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
         add(XCTAttachment(string: "70-passage capture on 10,000 words: longest stall \(during) ms; \(capture)"))
         XCTAssertLessThanOrEqual(try XCTUnwrap(capture["collect"]) - (try XCTUnwrap(capture["firstShown"])), 1000,
                                  "collected within 1 s of the view: \(capture)")
-        // Measured 116 ms on the simulator's debug build, building the first frame of 70 passages: over the budget
-        // and expected until it is brought under (specs/001 research.md, "UI-thread stalls"). Not strict, so
-        // it starts passing without an edit once fixed.
-        XCTExpectFailure("a 70-passage capture's first frame stalls the main thread over 100 ms in a debug build",
-                         strict: false) {
-            XCTAssertLessThanOrEqual(during, 100, "no main-thread stall over 100 ms during the capture")
-        }
         app.buttons["Close"].tap()
 
         let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch

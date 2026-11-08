@@ -2,11 +2,13 @@
 # One entry point for every automated check. Nothing here needs the phone (docs/testing.md).
 #
 #     tools/test.sh [unit|keyboard|sim|server|all] [UITestClass[/testName]]
+#     tools/test.sh sim stall     the stall check alone (below)
 #
 #   unit      LiteracyKit's tests (swift test), a few seconds
 #   keyboard  the keyboard's flows in the app's test host on the simulator
 #   sim       the capture, viewing, list, speech and language flows on the simulator, then the stored-image scan
-#             (viewing: app, group and share extension containers) and the telemetry scan
+#             (viewing: app, group and share extension containers) and the telemetry scan, and, with the scale group,
+#             the stall check (the app launched without XCUITest; "Stall check" below)
 #   server    the Worker's tests (vitest in Miniflare), no simulator and no network
 #   all       unit, server and every simulator class (unit and server beside the classes, once the build is done), the default
 #
@@ -536,6 +538,83 @@ class_weight() {
   if [ -f "$SIMSTATE/seconds-$1" ]; then cat "$SIMSTATE/seconds-$1"; else echo $(( $(expand_tests "$1" | wc -l) * 25 )); fi
 }
 
+# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall
+# (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the seed and the
+# fixture of CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms, its
+# restart when the capture opens, and the capture's figures; this reads that log. A run whose log shows no restart, or
+# no finished collection after it, did not measure the capture and fails. STALL_SETTLE: seconds before the first read.
+STALL_LIMIT=100
+STALL_SETTLE=${STALL_SETTLE:-12}
+stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
+stall_pending() { stall_wanted && ! is_cached stall-check; }
+
+# stall_read: prints "<longest stall ms> <1 when the capture's collection finished>" from the log streamed so far
+# (build/stall-log.txt), or nothing when it has no restart of the meter yet.
+stall_read() {
+  awk 'index($0, "stall meter reset") { max = 0; figures = 0; reset = 1; next }
+       reset && match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0; if (n > max) max = n }
+       reset && /figures .*collect=/ { figures = 1 }
+       END { if (reset) print max, figures }' build/stall-log.txt
+}
+
+# stall_check_on SIMULATOR_NAME: the leased, prepared simulator.
+stall_check_on() {
+  sc_id=$(simulator_id "$1")
+  sc_png="$PWD/build/stall-fixture.png"
+  rm -f "$sc_png"
+  boot "$sc_id"
+  ( export TEST_RUNNER_STALL_FIXTURE_PATH="$sc_png"
+    run_tests build/stall-fixture.log 150 "" -scheme Literacy -destination "platform=iOS Simulator,id=$sc_id" -derivedDataPath build \
+      -only-testing:LiteracyUITests/StallFixtureUITests -test-timeouts-enabled YES \
+      -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 )
+  run_passed build/stall-fixture.log && [ -s "$sc_png" ] || { echo "stall check FAILED: the 70-passage fixture was not drawn (log: build/stall-fixture.log)"; return 1; }
+  wipe_data "$sc_id"
+  boot "$sc_id"
+  xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
+  # Streamed from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.
+  : > build/stall-log.txt
+  bounded 100 xcrun simctl spawn "$sc_id" log stream --level info --style compact \
+    --predicate 'subsystem == "com.davidshi.literacy" AND category == "stall"' > build/stall-log.txt 2>&1 &
+  sc_stream=$!
+  sleep $(( STALL_SETTLE < 3 ? STALL_SETTLE : 3 ))
+  SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png" xcrun simctl launch "$sc_id" "$BUNDLE" \
+    -uitest-translator installed -uitest-voice present -setupComplete YES \
+    -debugMode YES -uitest-probes -uitest-seed 10000 > build/stall-launch.log 2>&1 \
+    || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
+  sleep "$STALL_SETTLE"
+  sc_t=$(date +%s); sc_result=""
+  while :; do
+    sc_result=$(stall_read)
+    case "$sc_result" in *" 1") break ;; esac
+    [ $(( $(date +%s) - sc_t )) -ge 45 ] && break
+    sleep 3
+  done
+  xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
+  pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; wait "$sc_stream" 2>/dev/null || true
+  echo "$sc_result" > build/stall-result.txt
+  case "$sc_result" in
+    *" 1") ;;
+    *) echo "stall check FAILED: the log shows no finished 70-passage capture after the meter restarted (result: '$sc_result'; logs: build/stall-launch.log, build/stall-log.txt)"; return 1 ;;
+  esac
+  sc_max=${sc_result%% *}
+  if [ "$sc_max" -le "$STALL_LIMIT" ]; then
+    echo "stall check PASSED: longest main-thread stall during a 70-passage capture ${sc_max} ms (limit ${STALL_LIMIT} ms)"
+  else
+    echo "stall check FAILED: longest main-thread stall during a 70-passage capture ${sc_max} ms, over ${STALL_LIMIT} ms"; return 1
+  fi
+}
+
+# stall_check: leases a pool simulator for it.
+stall_check() {
+  echo "== stall check"
+  sck_sim=$(lease_wait) || { echo "stall check FAILED: no simulator"; return 1; }
+  sck_rc=0
+  if ensure_clone "$sck_sim"; then stall_check_on "$sck_sim" || sck_rc=1; else echo "stall check FAILED: $sck_sim could not be made"; sck_rc=1; fi
+  release "$sck_sim"
+  [ "$sck_rc" -ne 0 ] || { : > "$CACHE_DIR/stall-check"; }
+  return $sck_rc
+}
+
 # Stops before any test when a simulator build (the app or an extension) carries the install key or a live server URL.
 # Never prints the key.
 check_no_server_identity() {
@@ -575,6 +654,9 @@ ui() {
     sim)      requested="CaptureFlowsUITests CaptureWordFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
     *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureWordFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
+  # `sim stall` is the stall check alone (no flow, so nothing but it is built for).
+  STALL_ONLY=""
+  if [ "$ONLY" = stall ]; then STALL_ONLY=1; ONLY=""; requested=CaptureScaleFlowsUITests; fi
   [ -n "$ONLY" ] && requested="$ONLY"
   # A name that matches nothing would run nothing and pass (#58).
   unknown=$(unknown_tests "$ONLY")
@@ -583,7 +665,8 @@ ui() {
   find "$CACHE_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null || true
   CACHE_DIR="$CACHE_ROOT/$(build_hash)"
   mkdir -p "$CACHE_DIR"
-  if [ -z "$(pending_tests "$requested")" ]; then
+  pending=""; [ -n "$STALL_ONLY" ] || pending=$(pending_tests "$requested")
+  if [ -z "$pending" ] && ! stall_pending; then
     echo "every requested test already passed on this code ($CACHE_DIR); nothing built or run. TEST_FORCE=1 runs them again."
     start_alongside
     echo "simulator PASSED (cached, $(elapsed) s)"; return
@@ -600,8 +683,10 @@ ui() {
   # at once, the rest longest first. The scale group's timings are read with nothing else running, and it seeds
   # 10,000 words, so it runs alone after the queue.
   : > build/jobs.txt; TAGS=""; scale=""
-  if [ -n "$ONLY" ]; then
-    echo "one|$ONLY" >> build/jobs.txt; TAGS=one
+  if [ -n "$STALL_ONLY" ]; then
+    :
+  elif [ -n "$ONLY" ]; then
+    [ -z "$pending" ] || { echo "one|$ONLY" >> build/jobs.txt; TAGS=one; }
   else
     for c in $requested; do
       if [ -z "$(pending_tests "$c")" ]; then
@@ -620,6 +705,8 @@ ui() {
   if [ -n "$scale" ]; then
     echo "$scale|$scale" > build/jobs.txt; run_jobs 1
   fi
+  stall_ran=""
+  if stall_wanted && stall_pending; then stall_ran=1; stall_check || status=1; fi
   for tag in $TAGS; do
     [ -e "build/group-$tag.status" ] || { echo "[$tag] never finished"; status=1; }
   done
@@ -629,7 +716,7 @@ ui() {
     ran=1
     [ "$(cat "$f")" = 0 ] || status=1
   done
-  [ "$ran" -eq 1 ] || status=1
+  [ "$ran" -eq 1 ] || [ -n "$stall_ran" ] || status=1
   echo "simulator $([ $status -eq 0 ] && echo PASSED || echo FAILED) ($(elapsed) s)"
 }
 

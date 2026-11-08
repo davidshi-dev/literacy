@@ -66,6 +66,9 @@ struct TranslatedScreenView: View {
                             .accessibilityValue(model.figures)
                     }
                 }
+                #if DEBUG
+                .onChange(of: model.figures) { _, figures in DebugMode.stallLog.notice("figures \(figures, privacy: .public)") }
+                #endif
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if showsClose {
