@@ -410,9 +410,9 @@ Expected files: `App/Testing/UITestProfile.swift` (commenter, `-uitest-seed-leve
 `App/Practice/PracticeSessionView.swift`, `App/Practice/PracticePreferencesView.swift` (title cases), `docs/testing.md`,
 `UITests/PracticeFlowsUITests.swift`.
 
-- [ ] [Story 10] `PracticeFlowsUITests` first (own `executionTimeAllowance` each): flows 2, 3 and 5 of the plan: write, reading-aid and translate cards, with the
+- [x] [Story 10] `PracticeFlowsUITests` first (own `executionTimeAllowance` each): flows 2, 3 and 5 of the plan: write, reading-aid and translate cards, with the
   slow commenter (checking, grade before the comment, then the comment) and the unavailable reason; bounded waits, named.
-  Written (`test19`-`test22`), compiled, NOT RUN: the simulator was in use (tick when `tools/test.sh sim "PracticeFlowsUITests/test19_... "` passes)
+  `test19` to `test22` pass together; each fails with the sentence view removed, and `test19` and `test20` fail with the grade buttons held back until the comment.
 - [x] [Story 10] `UITestSentenceCommenter` and its launch arguments, the level-2 seed, the three screens with VoiceOver labels,
   the comment block, the `comment-ms` element; the `docs/testing.md` stand-in row. Also `LearningLanguage.readingAidName` ("pinyin"), the
   reading-aid card's label. Fill gap still draws nothing (unit SP7)
