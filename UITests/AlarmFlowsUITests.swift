@@ -150,8 +150,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5")
         let timings = figures(app, waitingFor: ["firstCard"])
         XCTAssertLessThan(timings["firstCard"] ?? .max, 1_000, "the first card is ready within 1 s: \(timings)")
-        // Clipped text is left out here: the audit flags the single-line reading field (#62), see the report
-        try app.performAccessibilityAudit(for: Self.audited.subtracting(.textClipped))
+        try app.performAccessibilityAudit(for: Self.audited)
         for expected in [4, 3, 2, 1] {
             answerCard(app, right: true)
             waitForLeft(app, expected)

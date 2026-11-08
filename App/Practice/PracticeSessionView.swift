@@ -232,7 +232,14 @@ struct CardScreen: View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         hintSentence
         if session.result == nil {
-            TextField("Type its reading", text: $typed)
+            // Multi-line so it grows at large text sizes (a single-line field clips); Return still submits.
+            TextField("Type its reading", text: $typed, axis: .vertical)
+                .lineLimit(1...3)
+                .onChange(of: typed) {
+                    guard typed.contains(where: \.isNewline) else { return }
+                    typed.removeAll(where: \.isNewline)
+                    submit()
+                }
                 .textFieldStyle(.roundedBorder).font(.title2)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.done)
