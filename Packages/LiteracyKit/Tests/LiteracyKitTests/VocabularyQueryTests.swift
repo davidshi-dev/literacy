@@ -18,51 +18,51 @@ struct VocabularyQueryTests {
         ])
     }
 
-    func words(_ query: String? = nil, familiarity: Familiarity? = nil, sort: EntrySort = .newest) throws -> [String] {
-        try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, matching: query, sort: sort).map(\.text)
+    func words(_ query: String? = nil, familiarity: Familiarity? = nil, sort: EntrySort = .newest) async throws -> [String] {
+        try await store.entries(in: Words.chinese, native: "en", familiarity: familiarity, matching: query, sort: sort).map(\.text)
     }
 
     @Test func listsNewestFirstByFirstSighting() async throws {
-        #expect(try words() == ["咖啡", "今天", "天气"])
+        #expect(try await words() == ["咖啡", "今天", "天气"])
     }
 
     @Test func sortsByMostSeenThenNewest() async throws {
         try await store.collect([Words.occasion([Words.today], at: 6)])   // 今天 now 2×, like 咖啡
-        #expect(try words(sort: .mostSeen) == ["天气", "咖啡", "今天"])
+        #expect(try await words(sort: .mostSeen) == ["天气", "咖啡", "今天"])
     }
 
     @Test func matchesCharacters() async throws {
-        #expect(try words("天") == ["今天", "天气"])
+        #expect(try await words("天") == ["今天", "天气"])
     }
 
     @Test func matchesPinyinWithOrWithoutTonesAndSpaces() async throws {
-        #expect(try words("tianqi") == ["天气"])
-        #expect(try words("tiān qì") == ["天气"])
-        #expect(try words("Tian Qi") == ["天气"])
+        #expect(try await words("tianqi") == ["天气"])
+        #expect(try await words("tiān qì") == ["天气"])
+        #expect(try await words("Tian Qi") == ["天气"])
     }
 
     @Test func matchesEnglishCaseInsensitively() async throws {
-        #expect(try words("COFFEE") == ["咖啡"])
-        #expect(try words("present") == ["今天"])
+        #expect(try await words("COFFEE") == ["咖啡"])
+        #expect(try await words("present") == ["今天"])
     }
 
     @Test func blankQueryMatchesAll() async throws {
-        #expect(try words("  ").count == 3)
+        #expect(try await words("  ").count == 3)
     }
 
     @Test func setsAndFiltersByFamiliarity() async throws {
         try store.setFamiliarity(.know, for: try #require(try store.entry(for: "今天")))
         #expect(try store.entry(for: "今天")?.familiarity == .know)
-        #expect(try words(familiarity: .know) == ["今天"])
-        #expect(try words(familiarity: .unfamiliar) == ["咖啡", "天气"])
-        #expect(try words("coffee", familiarity: .know) == [])
+        #expect(try await words(familiarity: .know) == ["今天"])
+        #expect(try await words(familiarity: .unfamiliar) == ["咖啡", "天气"])
+        #expect(try await words("coffee", familiarity: .know) == [])
     }
 
     @Test func onlyListsTheGivenLanguage() async throws {
         try await store.collect([Words.occasion([Words.weather])], language: StandInLanguage())
-        #expect(try store.entries(in: StandInLanguage(), native: "en").map(\.text) == ["天气"])
-        #expect(try store.entries(in: Words.chinese, native: "fr").isEmpty)
-        #expect(try words().count == 3)
+        #expect(try await store.entries(in: StandInLanguage(), native: "en").map(\.text) == ["天气"])
+        #expect(try await store.entries(in: Words.chinese, native: "fr").isEmpty)
+        #expect(try await words().count == 3)
     }
 }
 
@@ -152,42 +152,42 @@ struct ToLearnListStoreTests {
         ])
     }
 
-    func entries(words: [String]? = nil, familiarity: Familiarity? = nil) throws -> [VocabEntry] {
-        try store.entries(in: Words.chinese, native: "en", familiarity: familiarity, words: words)
+    func entries(words: [String]? = nil, familiarity: Familiarity? = nil) async throws -> [VocabEntry] {
+        try await store.entries(in: Words.chinese, native: "en", familiarity: familiarity, words: words)
     }
 
-    @Test func limitsTheListToGivenWords() throws {
-        #expect(try entries(words: ["咖啡", "天气"]).map(\.text) == ["咖啡", "天气"])
-        #expect(try entries(words: []).isEmpty)
-        #expect(try entries(words: ["咖啡"], familiarity: .know).isEmpty)
+    @Test func limitsTheListToGivenWords() async throws {
+        #expect(try await entries(words: ["咖啡", "天气"]).map(\.text) == ["咖啡", "天气"])
+        #expect(try await entries(words: []).isEmpty)
+        #expect(try await entries(words: ["咖啡"], familiarity: .know).isEmpty)
     }
 
-    @Test func countsTheWholeList() throws {
+    @Test func countsTheWholeList() async throws {
         #expect(try store.count(language: Words.chinese.id, native: "en") == 3)
         #expect(try store.count(language: Words.chinese.id, native: "fr") == 0)
     }
 
-    @Test func marksManyKnownAndUndoes() throws {
-        let all = try entries()
+    @Test func marksManyKnownAndUndoes() async throws {
+        let all = try await entries()
         try store.setFamiliarity(.recognize, for: [all[0]])
         let previous = try store.setFamiliarity(.know, for: all)
-        #expect(try entries(familiarity: .know).count == 3)
+        #expect(try await entries(familiarity: .know).count == 3)
         try store.restore(previous)
-        #expect(try entries(familiarity: .know).isEmpty)
-        #expect(try entries(familiarity: .recognize).map(\.text) == [all[0].text])
+        #expect(try await entries(familiarity: .know).isEmpty)
+        #expect(try await entries(familiarity: .recognize).map(\.text) == [all[0].text])
     }
 
     @Test func rowsBuiltOffTheMainActorMatchTheMainActorList() async throws {
         let rows = try await store.listItems(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen)
-        let onMain = try store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).map(\.text)
+        let onMain = try await store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).map(\.text)
         #expect(rows.map(\.text) == onMain)
         let ids = try store.entries(withIDs: rows.map(\.id)).map(\.text)
         #expect(Set(ids) == Set(rows.map(\.text)))
-        let first = try #require(try store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).first)
+        let first = try #require(try await store.entries(in: Words.chinese, native: "en", matching: "tian", sort: .mostSeen).first)
         #expect(rows.first?.sightingCount == first.sightingCount && rows.first?.pronunciation == EntryListItem(first).pronunciation)
     }
 
-    @Test func rowSnapshotHoldsWhatTheRowShows() throws {
+    @Test func rowSnapshotHoldsWhatTheRowShows() async throws {
         let item = EntryListItem(try #require(try store.entry(for: "天气")))
         #expect(item.text == "天气")
         #expect(item.pronunciation == "tiān qì")
@@ -213,5 +213,15 @@ struct ToLearnListStoreTests {
         occasion.reading = "kept"
         try store.deriveMissingReadings(of: entry, language: chinese)
         #expect(occasion.reading == "kept")
+    }
+}
+
+extension VocabularyStore {
+    /// The stored words `listItems` shows, in its order (the rows carry ids, not models).
+    func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
+                 matching query: String? = nil, sort: EntrySort = .newest, words: [String]? = nil) async throws -> [VocabEntry] {
+        let rows = try await listItems(in: language, native: native, familiarity: familiarity, matching: query, sort: sort, words: words)
+        let byID = Dictionary(uniqueKeysWithValues: try entries(withIDs: rows.map(\.id)).map { ($0.persistentModelID, $0) })
+        return rows.compactMap { byID[$0.id] }
     }
 }

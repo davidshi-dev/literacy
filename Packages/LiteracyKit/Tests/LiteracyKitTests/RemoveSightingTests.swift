@@ -75,8 +75,8 @@ struct RemoveSightingTests {
         try await store.removeSighting(only.id)
         let entry = try #require(try store.entry(for: "咖啡"))
         try store.deriveMissingReadings(of: entry, language: Words.chinese)
-        #expect(try store.entries(in: Words.chinese, native: "en").count == 1)
-        #expect(try store.entries(in: Words.chinese, native: "en", matching: "kafei").count == 1)
+        #expect(try await store.entries(in: Words.chinese, native: "en").count == 1)
+        #expect(try await store.entries(in: Words.chinese, native: "en", matching: "kafei").count == 1)
         #expect(try store.count() == 1)
     }
 
