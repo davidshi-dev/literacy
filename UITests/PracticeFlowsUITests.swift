@@ -103,23 +103,51 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         openPractice(app)
         app.buttons["Settings"].tap()
         let read = app.switches["Read the word where you met it"]
-        let write = app.switches["Write the word's reading"]
-        let choose = app.switches["Choose the word's meaning"]
+        let others = ["Write the word's reading", "Choose the word's meaning", "Write a sentence with the word",
+                      "Write a sentence in the reading aid", "Translate a sentence", "Fill the gap in a sentence"]
+            .map { app.switches[$0] }
         XCTAssertTrue(read.waitForExistence(timeout: 5))
-        flip(write)
-        flip(choose)
-        XCTAssertEqual(write.value as? String, "0", "Write is off")
-        XCTAssertEqual(choose.value as? String, "0", "Choose is off")
+        for toggle in others {
+            flip(toggle)
+            XCTAssertEqual(toggle.value as? String, "0", "\(toggle.label) is off")
+        }
+        scrollTo(read)
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
         // Put them back for the next launch (the choices live in the shared defaults).
-        flip(write)
-        flip(choose)
+        others.forEach(flip)
+    }
+
+    /// Story 10: the four sentence kinds are listed, on by default, and each can be turned off.
+    func test04b_theFourSentenceKindsAreListedAndOnByDefault() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        app.buttons["Settings"].tap()
+        let titles = ["Write a sentence with the word", "Write a sentence in the reading aid", "Translate a sentence",
+                      "Fill the gap in a sentence"]
+        XCTAssertTrue(app.switches[titles[0]].waitForExistence(timeout: 5), "the sentence kinds are in the list")
+        for title in titles {
+            XCTAssertEqual(app.switches[title].value as? String, "1", "\(title) is on by default")
+        }
+        flip(app.switches[titles[3]])
+        XCTAssertEqual(app.switches[titles[3]].value as? String, "0", "a kind can be turned off")
+        flip(app.switches[titles[3]])
+        XCTAssertEqual(app.switches[titles[3]].value as? String, "1", "and on again")
+    }
+
+    /// Scrolls the settings form until `element` can be tapped (down first, then back up); at most four swipes.
+    private func scrollTo(_ element: XCUIElement) {
+        let app = XCUIApplication()
+        for up in [true, true, false, false, false] where !element.isHittable {
+            if up { app.swipeUp() } else { app.swipeDown() }
+        }
     }
 
     /// A form switch is turned by its control at the row's trailing edge; the middle of the row is its label.
     private func flip(_ toggle: XCUIElement) {
+        scrollTo(toggle)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     }
 
@@ -404,5 +432,196 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["practice-hint-unavailable"].waitForExistence(timeout: 5), "the card says why")
         XCTAssertFalse(hint.isEnabled, "the control is disabled")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    // MARK: Story 10: use the word in a sentence
+
+    /// 天气 at familiarity 2 with a good, translated sentence, asked as `kind` only, the stand-in model answering as `commenter`
+    /// says (`slow` after `delay` ms); the probes carry the comment's time.
+    private func sentenceCard(_ kind: String, commenter: String = "available", delay: Int = 1500,
+                              extra: [String] = []) -> XCUIApplication {
+        practiceWord(kind, extra: ["-uitest-seed-sentence", "YES", "-uitest-seed-level", "2", "-uitest-commenter", commenter,
+                                   "-uitest-comment-delay", "\(delay)", "-uitest-probes"] + extra)
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Types `text` into the sentence field and submits it.
+    private func submitSentence(_ app: XCUIApplication, _ text: String) {
+        let field = element(app, "practice-sentence-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "a sentence card has its field")
+        XCTAssertFalse(app.buttons["practice-submit"].isEnabled, "Submit waits for a sentence")
+        field.tap()
+        field.typeText(text)
+        app.buttons["practice-submit"].tap()
+    }
+
+    /// Waits up to `seconds` for the comment block's label to hold `text`.
+    private func commentShows(_ app: XCUIApplication, _ text: String, within seconds: TimeInterval) -> Bool {
+        let comment = element(app, "practice-comment")
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: comment)],
+                                timeout: seconds) == .completed
+    }
+
+    /// A write card: no Hint; Submit shows "checking" while the model is slow, the grades are there before the comment,
+    /// then the comment arrives with its time, and Knew ends the session.
+    func test19_aWrittenSentenceIsGradableWhileTheCommentIsStillChecking() throws {
+        executionTimeAllowance = 120
+        let app = sentenceCard("writeSentence", commenter: "slow", delay: 4000)
+        XCTAssertFalse(app.buttons["practice-hint"].exists, "no hint on a sentence card")
+        submitSentence(app, "今天天气很好")
+        XCTAssertTrue(commentShows(app, "Checking", within: 3), "the card says it is checking")
+        XCTAssertTrue(app.buttons["practice-knew"].exists && app.buttons["practice-forgot"].exists,
+                      "grading is offered before the comment")
+        XCTAssertTrue(element(app, "practice-your-sentence").label.contains("天气"), "the card shows the sentence as written")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        XCTAssertTrue(commentShows(app, "Looks right", within: 15), "the comment arrives into the block")
+        let probe = element(app, "comment-ms")
+        XCTAssertTrue(probe.waitForExistence(timeout: 5), "the comment's time is on screen")
+        let ms = Int((probe.value as? String ?? "").replacingOccurrences(of: ",", with: "")) ?? -1
+        XCTAssertGreaterThanOrEqual(ms, 3500, "the debug timings carry the comment's time from submitting; value \(String(describing: probe.value))")
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade ended the session")
+    }
+
+    /// A reading-aid card says so in its prompt; grading does not wait for a comment that will not come for 20 s.
+    func test20_aReadingAidCardAsksForPinyinAndGradesWithoutWaiting() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("writeSentenceReading", commenter: "slow", delay: 20000)
+        let field = element(app, "practice-sentence-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pinyin, tones optional'")).firstMatch.exists,
+                      "the prompt names the reading aid")
+        submitSentence(app, "jintian tianqi hen hao")
+        XCTAssertTrue(commentShows(app, "Checking", within: 3))
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade did not wait for the model")
+    }
+
+    /// A translate card shows the translation as its prompt and, once submitted, the original beside the sentence.
+    func test21_aTranslateCardShowsTheOriginalAfterSubmitting() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("translate")
+        let prompt = element(app, "practice-translate-prompt")
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        // The card takes any good sentence that has a translation: the seeded one (stored) or a bank one (stand-in "EN: ...").
+        let translation = prompt.label
+        XCTAssertFalse(element(app, "practice-original").exists, "the original waits for the answer")
+        submitSentence(app, "今天天气很好")
+        let original = element(app, "practice-original").label.replacingOccurrences(of: "Original, ", with: "")
+        XCTAssertEqual(translation, original == "今天天气很好。" ? "The weather is nice today." : "EN: \(original)",
+                       "the prompt is the translation of the original shown after the answer")
+        XCTAssertTrue(commentShows(app, "Looks right", within: 10))
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+    }
+
+    /// With no model the card says why and Knew still records, at the largest text size.
+    func test22_withNoModelTheCardSaysWhyAndGradingStillWorks() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("writeSentence", commenter: "unavailable-notEnabled",
+                               extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        submitSentence(app, "今天天气很好")
+        XCTAssertTrue(commentShows(app, "Apple Intelligence is off", within: 5), "the card names the reason")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+    }
+
+    /// Fill the gap, typed right: the blanked sentence is shown with no Hint, "Right" at once, and the session goes on.
+    func test23_fillTheGapRight() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("fillGap")
+        let sentence = element(app, "practice-gap-sentence")
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10), "the sentence is shown")
+        XCTAssertFalse(sentence.label.contains("天气"), "with the word blanked out: \(sentence.label)")
+        XCTAssertFalse(app.buttons["practice-hint"].exists, "no hint on a sentence card")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        let field = element(app, "practice-gap-field")
+        field.tap()
+        field.typeText("天 气")
+        app.buttons["practice-check"].tap()
+        // A right answer moves on by itself after 0.7 s; a wrong one would wait on Continue.
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 10), "spacing is ignored and the right answer moved on")
+        XCTAssertFalse(app.buttons["practice-continue"].exists)
+    }
+
+    /// Fill the gap, typed wrong, at the largest text size: it says so, shows the word, and Continue goes on.
+    func test24_fillTheGapWrongShowsTheWord() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("fillGap", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let field = element(app, "practice-gap-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("朋友")
+        // With the gap field and its keyboard on screen; the keyboard's own cells are not ours, so only clipping is audited here.
+        try app.performAccessibilityAudit(for: .textClipped)
+        app.buttons["practice-check"].tap()
+        XCTAssertEqual(element(app, "practice-result").label, "Not quite")
+        XCTAssertEqual(element(app, "practice-right-word").label, "天气", "the right word is shown")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.buttons["practice-continue"].tap()
+        XCTAssertTrue(element(app, "practice-gap-field").waitForExistence(timeout: 5), "a wrong word comes again")
+    }
+
+    /// A word at familiarity 1 gets no sentence card even when only sentence kinds come first: it is asked as read.
+    func test25_aLevelOneWordGetsNoSentenceCard() throws {
+        executionTimeAllowance = 90
+        let app = practiceWord("fillGap,writeSentence,translate,writeSentenceReading,read")
+        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "a read card")
+        for id in ["practice-gap-field", "practice-sentence-field", "practice-translate-prompt"] {
+            XCTAssertFalse(element(app, id).exists, id)
+        }
+    }
+
+    /// Opens 天气's detail from the list, for a test that is on the list screen.
+    private func openWordDetail(_ app: XCUIApplication) throws {
+        let word = try XCTUnwrap(row(app, "天气"), "天气 is in the list")
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+    }
+
+    /// Flow 2's end: a sentence graded Knew is listed in the word's detail, with its kind and grade.
+    func test26_aGradedSentenceIsListedInTheWordsDetail() throws {
+        executionTimeAllowance = 120
+        let app = sentenceCard("writeSentence")
+        submitSentence(app, "今天天气很好")
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+        app.buttons["practice-done"].tap()
+        try openWordDetail(app)
+        let kept = element(app, "own-sentence")
+        XCTAssertTrue(kept.waitForExistence(timeout: 10), "the detail lists the sentence")
+        XCTAssertTrue(kept.label.contains("今天天气很好") && kept.label.contains("Knew"), "with its grade: \(kept.label)")
+        XCTAssertEqual(element(app, "own-sentences-header").label, "Your sentences (1)")
+    }
+
+    /// Flow 6b and the list's rules: newest first, 20 of the 25 with the count, and a row goes only after the confirmation.
+    func test27_keptSentencesAreNewestFirstCappedAndDeletedOnlyAfterConfirming() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-own-sentences", "25"])
+        try openWordDetail(app)
+        let header = element(app, "own-sentences-header")
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        XCTAssertEqual(header.label, "Your sentences: newest 20 of 25", "the cap and the count")
+        let first = element(app, "own-sentence")
+        XCTAssertTrue(first.label.contains("kept 24"), "newest first: \(first.label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        let delete = app.buttons["own-sentence-delete"].firstMatch
+        delete.tap()
+        let alert = app.alerts["Delete this sentence of yours?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Delete asks first")
+        alert.buttons["Cancel"].tap()
+        XCTAssertEqual(header.label, "Your sentences: newest 20 of 25", "Cancel keeps it")
+        XCTAssertTrue(element(app, "own-sentence").label.contains("kept 24"))
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Delete"].tap()
+        let gone = NSPredicate(format: "label == %@", "Your sentences: newest 20 of 24")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: header)], timeout: 10), .completed,
+                       "the count drops after the confirmation; header \(header.label)")
+        XCTAssertTrue(element(app, "own-sentence").label.contains("kept 23"), "the newest one is gone")
+        XCTAssertTrue(app.staticTexts["天气"].exists || app.navigationBars["天气"].exists, "the word stays")
     }
 }

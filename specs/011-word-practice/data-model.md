@@ -66,3 +66,24 @@ shared by the sentences cut from one row; each text occurs once) with `n INTEGER
 `sentence_words(word TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (word, n)) WITHOUT ROWID`: each Han word the kit's
 segmenter cuts out of a sentence, so a lookup is one indexed query (round 2 of U5b: an `instr` scan matched thousands of
 rows for a character inside longer words, 什 308 ms).
+
+## Phase 15: SchemaV6 (own sentences, Story 10)
+
+V5 plus one new model; lightweight migration (a model is added, nothing existing changes; V5 is copied unchanged to
+`SchemaV5.swift`). Existing entries, sightings and answers carry over untouched and start with no sentences.
+
+### OwnSentence (new)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | `UUID` | Unique. |
+| `entry` | `WordEntry?` | The word it was written for. Cascade delete with the entry (the inverse `WordEntry.ownSentences`, default `[]`). |
+| `text` | `String` | What the user typed, as submitted. |
+| `original` | `String?` | Translate cards: the sentence that was translated. |
+| `kindRaw` | `String` | `writeSentence`, `writeSentenceReading` or `translate`. |
+| `knew` | `Bool` | The user's grade. |
+| `writtenAt` | `Date` | When it was graded. |
+
+`PracticeAnswer.kindRaw` takes the four new raw values; no change. The model's comment is not stored. A kept sentence can be deleted from the word's detail (`deleteOwnSentence`); the word's answers stay. A sentence is an
+example for read cards and hints when `knew`, `kind` is not `writeSentenceReading`, it contains the word and
+`goodSentenceScore` passes (computed on read). Only graded sentences are kept.

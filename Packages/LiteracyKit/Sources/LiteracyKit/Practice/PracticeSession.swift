@@ -15,6 +15,20 @@ public final class PracticeSession {
         case nothingToPractise
     }
 
+    /// A sentence the user submitted: what they typed and, on a translate card, the original they translated.
+    public struct SentenceResult: Equatable, Sendable {
+        public let typed: String
+        public let original: String?
+    }
+
+    /// Where the comment on a submitted sentence stands. It is advice: grading never waits for it.
+    public enum CommentState: Equatable, Sendable {
+        case checking
+        case ready(SentenceComment)
+        case unavailable(CommentAvailability.Reason)
+        case failed
+    }
+
     /// What answering a card showed: for write and choose cards, the feedback before moving on.
     public struct Result: Equatable, Sendable {
         public let correct: Bool
@@ -33,6 +47,12 @@ public final class PracticeSession {
     public private(set) var answers: [GivenAnswer] = []
     /// A word set to fully familiar that `undoKnown()` can bring back.
     public private(set) var canUndoKnown = false
+    /// Write, reading-aid and translate cards: what the user submitted, awaiting the grade.
+    public private(set) var submitted: SentenceResult?
+    /// The language model's comment on the submitted sentence; nil before a sentence is submitted.
+    public private(set) var comment: CommentState?
+    /// From submitting to the comment (or its failure), measured with the session's clock; nil until then.
+    public private(set) var commentLatency: Duration?
     /// Cards asked so far and the number planned (repeats of wrong words are added as they happen).
     public private(set) var asked = 0
     public private(set) var planned = 0
@@ -46,6 +66,7 @@ public final class PracticeSession {
     /// An index below the count it is given; injected so tests choose the hint.
     private let pick: @Sendable (Int) -> Int
     private let translator: (any TextTranslating)?
+    private let commenter: any SentenceCommenting
     private let wordOfTheHour: WordOfTheHourService?
     private let report: @Sendable (_ stage: String, _ error: Error) -> Void
 
@@ -68,15 +89,21 @@ public final class PracticeSession {
     private var deleted: Set<UUID> = []
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
+    private var commenting: Task<Void, Never>?
+    private var translatingAhead: Task<Void, Never>?
+    /// How many of a word's pool sentences are translated ahead for translate cards.
+    static let translatedAheadPerWord = 2
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
-                translator: (any TextTranslating)? = nil, wordOfTheHour: WordOfTheHourService? = nil,
+                translator: (any TextTranslating)? = nil,
+                commenter: any SentenceCommenting = SystemSentenceCommenter(), wordOfTheHour: WordOfTheHourService? = nil,
                 report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
                 pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
         self.pick = pick
         self.translator = translator
+        self.commenter = commenter
         self.wordOfTheHour = wordOfTheHour
         self.report = report
         self.configuration = configuration
@@ -122,6 +149,7 @@ public final class PracticeSession {
         }
         pending = words
         planned = words.count
+        translateAhead(words)
         await showNext()
     }
 
@@ -159,9 +187,55 @@ public final class PracticeSession {
     }
 
     /// Read cards: the user's own grade after revealing.
+    /// Write, reading-aid and translate cards: the same, once a sentence is submitted. It does not wait for the comment.
     public func grade(knew: Bool) async {
-        guard let card, card.kind == .read, isRevealed, result == nil else { return }
-        await finish(card, correct: knew, wrongSyllables: [], right: nil)
+        guard let card, result == nil else { return }
+        if card.kind == .read, isRevealed {
+            await finish(card, correct: knew, wrongSyllables: [], right: nil)
+        } else if card.kind.isSentence, !card.kind.isChecked, let submitted {
+            let own = OwnSentenceInput(text: submitted.typed, original: submitted.original, kind: card.kind, knew: knew,
+                                       writtenAt: clock.now)
+            await finish(card, correct: knew, wrongSyllables: [], right: nil, ownSentence: own)
+        }
+    }
+
+    /// Write, reading-aid and translate cards: keeps what the user wrote and asks the phone's language model for a
+    /// comment, off the main actor. The card can be graded at once.
+    public func submit(sentence typed: String) async {
+        guard let card, card.kind.isSentence, !card.kind.isChecked, result == nil, submitted == nil else { return }
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { return }
+        var original: String?
+        if case .translate(_, let sentence) = card.sentence { original = sentence }
+        submitted = SentenceResult(typed: typed, original: original)
+        comment = .checking
+        let toComment = SentenceToComment(word: card.word.text, sentence: typed, kind: card.kind, original: original,
+                                          language: language.id, native: native, readingAid: language.readingAidName)
+        startComment(on: toComment)
+    }
+
+    private func startComment(on sentence: SentenceToComment) {
+        let (commenter, clock, started) = (commenter, clock, clock.now)
+        let work = Task.detached { () -> CommentState in
+            switch await commenter.availability(for: sentence.language) {
+            case .unavailable(let reason): return .unavailable(reason)
+            case .available:
+                do { return .ready(try await commenter.comment(on: sentence)) } catch { return .failed }
+            }
+        }
+        commenting = Task { [weak self] in
+            let state = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            guard !Task.isCancelled, let self else { return }
+            comment = state
+            commentLatency = .seconds(clock.now.timeIntervalSince(started))
+        }
+    }
+
+    /// Fill-gap cards: right or wrong at once.
+    public func submit(gap typed: String) async {
+        guard let card, card.kind == .fillGap, result == nil else { return }
+        await finish(card, correct: GapCheck.isRight(typed: typed, word: card.word.text), wrongSyllables: [],
+                     right: card.word.text)
     }
 
     /// Write cards: checks `typed` against the word's readings.
@@ -184,7 +258,8 @@ public final class PracticeSession {
         await finish(card, correct: meaning == card.rightChoice, wrongSyllables: [], right: card.rightChoice)
     }
 
-    private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?) async {
+    private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?,
+                        ownSentence: OwnSentenceInput? = nil) async {
         let at = clock.now
         let given = GivenAnswer(card: card, correct: correct, at: at)
         answers.append(given)
@@ -193,7 +268,7 @@ public final class PracticeSession {
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
                                             updatesMemory: !card.isRepeat)
-            if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
+            if let outcome = try? await store.record(input, ownSentence: ownSentence) { familiarities[id] = outcome.after }
         }
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }
@@ -211,6 +286,7 @@ public final class PracticeSession {
     /// the only one left (the card's own passage comes back when it is the only other); nil when there
     /// is none. Nothing is recorded, so grading is unchanged. The lookup runs off the main actor.
     public func hint(for card: Card) async -> String? {
+        guard !card.kind.isSentence else { return nil }
         let sentences = await hintCandidates(for: card)
         guard !sentences.isEmpty else { return nil }
         let chosen = sentences[pick(sentences.count)]
@@ -220,7 +296,13 @@ public final class PracticeSession {
 
     /// Whether `hint(for:)` would give a sentence now; asking changes nothing, so a read card's first tap is kept.
     public func hintAvailable(for card: Card) async -> Bool {
-        !(await hintCandidates(for: card)).isEmpty
+        guard !card.kind.isSentence else { return false }
+        return !(await hintCandidates(for: card)).isEmpty
+    }
+
+    /// The word's good sentences: the one pool hints and the fill-gap and translate cards draw from.
+    private func sentencePool(for word: PracticeWord) async -> [HintSentence] {
+        await store.hintSentences(for: word, language: language)
     }
 
     private func hintCandidates(for card: Card) async -> [HintSentence] {
@@ -228,7 +310,7 @@ public final class PracticeSession {
         if let cached = hintPool, cached.card == card.id {
             pool = cached.sentences
         } else {
-            pool = await store.hintSentences(for: card.word, language: language)
+            pool = await sentencePool(for: card.word)
             hintPool = (card.id, pool)
         }
         let previous = lastHint?.card == card.id ? lastHint?.text : nil
@@ -329,7 +411,7 @@ public final class PracticeSession {
         let passage = await store.passage(for: card.word, language: language, excluding: removed)
         translate(passage)
         return Card(id: card.id, kind: card.kind, word: card.word, passage: passage, choices: card.choices,
-                    rightChoice: card.rightChoice, isRepeat: card.isRepeat)
+                    rightChoice: card.rightChoice, isRepeat: card.isRepeat, sentence: card.sentence)
     }
 
     // MARK: Know this
@@ -365,6 +447,8 @@ public final class PracticeSession {
         prefetched?.cancel()
         prefetched = nil
         translating?.cancel()
+        commenting?.cancel()
+        translatingAhead?.cancel()
         card = nil
         state = .finished
         canUndoKnown = false
@@ -381,7 +465,9 @@ public final class PracticeSession {
     // MARK: Cards
 
     private func showNext() async {
-        result = nil
+        commenting?.cancel()
+        commenting = nil
+        (result, submitted, comment, commentLatency) = (nil, nil, nil, nil)
         isRevealed = false
         if let word = front.popLast(), let ready = await build(word, kind: nil, isRepeat: false) {
             present(ready)
@@ -411,6 +497,24 @@ public final class PracticeSession {
         translating = Task { [weak self] in
             guard let text = try? await translator.translate(passage.text), !Task.isCancelled else { return }
             self?.translated[passage.text] = text
+        }
+    }
+
+    /// Translate cards need a translation that exists when the card is built, so while the session is open the first few
+    /// pool sentences of each word it will ask are translated, one at a time, through the same translator as read cards.
+    /// Nothing waits for it: a card built before a translation arrives is another kind. A missing pack ends it.
+    private func translateAhead(_ words: [PracticeWord]) {
+        guard let translator, configuration.kinds.contains(.translate) else { return }
+        let askable = words.filter { CardKind.translate.canBeAsked(at: $0.familiarity, hasReadingAid: true) }
+        translatingAhead = Task { [weak self] in
+            for word in askable {
+                guard let pool = await self?.sentencePool(for: word) else { return }
+                for sentence in pool.prefix(Self.translatedAheadPerWord) where sentence.translation == nil {
+                    guard let self, !Task.isCancelled, translated[sentence.text] == nil else { continue }
+                    guard let text = try? await translator.translate(sentence.text), !Task.isCancelled else { return }
+                    translated[sentence.text] = text
+                }
+            }
         }
     }
 
@@ -460,8 +564,10 @@ public final class PracticeSession {
     /// `repeated` is the sentence a wrong word's repeat keeps.
     private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool,
                        repeated: PracticePassage? = nil) async -> Card? {
-        let kind = requested ?? nextKind(for: word)
-        switch kind {
+        var pool: [HintSentence]?
+        var kind = requested
+        if kind == nil { (kind, pool) = await nextKind(for: word) }
+        switch kind ?? .read {
         case .read:
             let passage = isRepeat ? repeated : await store.passage(for: word, language: language)
             return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
@@ -475,19 +581,50 @@ public final class PracticeSession {
             let wrong = await wrongMeanings(for: word, right: right)
             return Card(kind: .chooseMeaning, word: word, passage: nil, choices: shuffle(wrong + [right]),
                         rightChoice: right, isRepeat: isRepeat)
+        case .writeSentence, .writeSentenceReading:
+            return Card(kind: kind ?? .read, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
+        case .translate, .fillGap:
+            let kind = kind ?? .read
+            let pool = if let pool { pool } else { await sentencePool(for: word) }
+            let prompts = sentencePrompts(kind, for: word, from: pool)
+            if !prompts.isEmpty {
+                return Card(kind: kind, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat,
+                            sentence: prompts[pick(prompts.count)])
+            }
+            // A repeat whose sentences have gone (deleted since) is asked as a read card.
+            return Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
+                        rightChoice: nil, isRepeat: isRepeat)
         }
     }
 
-    /// The next enabled kind in rotation that this word can be asked as.
-    private func nextKind(for word: PracticeWord) -> CardKind {
+    /// The prompts a fill-gap or translate card can have from the pool: fill gap needs the word in the sentence,
+    /// translate needs a translation that exists already (stored, or requested ahead for a read card).
+    private func sentencePrompts(_ kind: CardKind, for word: PracticeWord, from pool: [HintSentence]) -> [SentencePrompt] {
+        if kind == .fillGap {
+            return pool.filter { $0.text.contains(word.text) }.map { .gap(pieces: $0.text.components(separatedBy: word.text)) }
+        }
+        return pool.compactMap { sentence in
+            (sentence.translation ?? translated[sentence.text]).map { .translate(translation: $0, original: sentence.text) }
+        }
+    }
+
+    /// The next enabled kind in rotation that this word can be asked as, with the sentence pool when the lookup was
+    /// needed (fill gap needs a good sentence, translate one with a translation), so building the card reads it once.
+    private func nextKind(for word: PracticeWord) async -> (kind: CardKind, pool: [HintSentence]?) {
         let kinds = configuration.kinds.isEmpty ? [.read] : configuration.kinds
+        let hasReadingAid = !word.readings.isEmpty && language.checkReading("", readings: word.readings) != nil
+        var pool: [HintSentence]?
         for offset in 0..<kinds.count {
             let kind = kinds[(nextKindIndex + offset) % kinds.count]
-            if kind == .writeReading, word.readings.isEmpty || language.checkReading("", readings: word.readings) == nil { continue }
+            guard kind.canBeAsked(at: word.familiarity, hasReadingAid: hasReadingAid) else { continue }
+            if kind == .fillGap || kind == .translate {
+                if pool == nil { pool = await sentencePool(for: word) }
+                guard !sentencePrompts(kind, for: word, from: pool ?? []).isEmpty else { continue }
+            }
             nextKindIndex = (nextKindIndex + offset + 1) % kinds.count
-            return kind
+            return (kind, pool)
         }
-        return .read
+        return (.read, pool)
     }
 
     /// Other words' meanings from the list first, then the dictionary's common words; never the right one.

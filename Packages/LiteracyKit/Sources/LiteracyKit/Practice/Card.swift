@@ -13,9 +13,24 @@ public struct Card: Identifiable, Equatable, Sendable {
     public let rightChoice: String?
     /// The word asked again after a wrong answer.
     public let isRepeat: Bool
+    /// Fill-gap and translate cards: the sentence the card is made of.
+    public private(set) var sentence: SentencePrompt?
 
     /// What a revealed card shows for the word: every reading with its definitions.
     public var readings: [Reading] { word.readings }
+}
+
+/// The sentence a fill-gap or translate card shows (011 Story 10).
+public enum SentencePrompt: Equatable, Sendable {
+    /// A good sentence cut at every occurrence of the word: a blank goes between neighbouring pieces.
+    case gap(pieces: [String])
+    /// The native-language translation of a good sentence, and the sentence itself, shown after the answer.
+    case translate(translation: String, original: String)
+
+    /// The gap sentence with `blank` in place of each occurrence of the word.
+    public func joined(blank: String) -> String? {
+        if case .gap(let pieces) = self { pieces.joined(separator: blank) } else { nil }
+    }
 }
 
 /// How a session is built. A routine (alarm, gate, watch) gives its own; practice takes the user's preferences.

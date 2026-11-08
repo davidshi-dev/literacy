@@ -6,6 +6,8 @@ import SwiftData
 actor StoreWorker {
     /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
     private(set) var fetches = 0
+    /// Fetches of a word's written sentences for the example pool; tests check a card costs one.
+    internal(set) var ownSentenceFetches = 0
     /// Saves of `setTranslations` so far; tests check a batch costs one.
     private(set) var saves = 0
     /// Rows of words the list queries have loaded so far; tests check a search loads only the matches.

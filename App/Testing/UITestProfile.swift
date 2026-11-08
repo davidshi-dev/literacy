@@ -22,6 +22,16 @@ import os
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
 ///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2). `PAIR` also adds
 ///   公园 to the same sighting (008 Story 2: picking several words in a word report).
+/// - `-uitest-seed-level <n>`: with `-uitest-seed-sentence`, 天气 is at familiarity n (2 or more asks sentence cards) and its sighting
+///   is the one good sentence alone, translated, so every sentence card can be built (011 Story 10).
+/// - `-uitest-own-sentences <n>`: with `-uitest-seed-sentence`, 天气 also has n kept sentences ("kept 0" oldest to "kept n-1"
+///   newest, every other one a translate card's with its original), so the detail's list, its cap of 20 and its delete can be seen.
+/// - `-uitest-commenter available | slow | unavailable-<reason> | failing`: the comment on a sentence the user wrote comes from
+///   `UITestSentenceCommenter` instead of the phone's language model (not on the simulator). `available` answers at once; `slow`
+///   after `-uitest-comment-delay <ms>` (1500 by default), so the card's "checking" state and grading before the comment can be
+///   seen; `unavailable-<reason>` (`deviceNotEligible`, `notEnabled`, `notReady`, `languageUnsupported`) is a phone with no model;
+///   `failing` is a model that gives no comment. A sentence holding the word is judged right, any other not. With `-uitest-probes`
+///   the card carries a one-point `comment-ms` element whose value is the milliseconds from submitting to the comment.
 /// - `-uitest-word-seed YES`: the list is emptied and the word schedule holds three words shown in the last three hours,
 ///   not yet collected (天气 with an example sentence, 朋友, 学习); every `-uitest-` launch starts from no schedule
 ///   (017-daily-word).
@@ -143,6 +153,22 @@ enum UITestProfile {
 
     static var seedSentence: Bool { mayReplaceRealData && ["YES", "PAIR"].contains(UserDefaults.standard.string(forKey: "uitest-seed-sentence")) }
 
+    /// `-uitest-seed-level <n>`: see the list above.
+    static var seedLevel: Familiarity {
+        Familiarity(rawValue: UserDefaults.standard.integer(forKey: "uitest-seed-level")) ?? .unfamiliar
+    }
+
+    /// `-uitest-own-sentences`: see the list above.
+    static var seedOwnSentences: Int { UserDefaults.standard.integer(forKey: "uitest-own-sentences") }
+
+    /// `-uitest-commenter`: see the list above.
+    static var commenter: UITestSentenceCommenter? {
+        guard mayReplaceRealData, let mode = UserDefaults.standard.string(forKey: "uitest-commenter") else { return nil }
+        let delay = UserDefaults.standard.object(forKey: "uitest-comment-delay") == nil ? 1500
+            : UserDefaults.standard.integer(forKey: "uitest-comment-delay")
+        return UITestSentenceCommenter(mode: mode, delay: .milliseconds(delay))
+    }
+
     /// `-uitest-seed-sentence PAIR` adds a second word (公园) to the same sighting, so a word report has a word to pick.
     static var seedSentenceNeighbour: String? {
         UserDefaults.standard.string(forKey: "uitest-seed-sentence") == "PAIR" ? "公园" : nil
@@ -205,7 +231,7 @@ enum UITestProfile {
     /// Every UI-test launch starts with the card kinds `-uitest-practice-kinds` names, else all of them.
     static func setPracticeKinds(_ preferences: PracticePreferences, defaults: UserDefaults) {
         guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        defaults.removeObject(forKey: PracticePreferences.kindsKey)
+        defaults.removeObject(forKey: PracticePreferences.offKindsKey)
         if let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") {
             preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
         }
@@ -362,6 +388,27 @@ struct FakeTextTranslator: TextTranslating {
         case .missing: throw TranslationNotInstalled()
         case .failing: throw FakeTranslator.Failure()
         }
+    }
+}
+
+/// The phone's language model, replaced (`-uitest-commenter`): see the list above.
+struct UITestSentenceCommenter: SentenceCommenting {
+    let mode: String
+    let delay: Duration
+
+    func availability(for language: String) async -> CommentAvailability {
+        let reasons: [String: CommentAvailability.Reason] = [
+            "unavailable-deviceNotEligible": .deviceNotEligible, "unavailable-notEnabled": .notEnabled,
+            "unavailable-notReady": .notReady, "unavailable-languageUnsupported": .languageUnsupported]
+        return reasons[mode].map { .unavailable($0) } ?? .available
+    }
+
+    func comment(on sentence: SentenceToComment) async throws -> SentenceComment {
+        if mode == "slow" { try await Task.sleep(for: delay) }
+        if mode == "failing" { throw SentenceCommentError() }
+        return sentence.sentence.contains(sentence.word)
+            ? SentenceComment(isRight: true, problem: nil)
+            : SentenceComment(isRight: false, problem: "The test model wants the word in the sentence.")
     }
 }
 

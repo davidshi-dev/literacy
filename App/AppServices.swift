@@ -31,7 +31,7 @@ final class AppServices {
     func practiceSession(learnMore: Bool = false) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
                         store: store, language: languages.language, native: languages.native.minimalIdentifier,
-                        translator: Self.textTranslator(languages),
+                        translator: Self.textTranslator(languages), commenter: Self.commenter,
                         wordOfTheHour: wordOfTheHour, report: errorReporter)
     }
 
@@ -89,6 +89,14 @@ final class AppServices {
         if let fake = UITestProfile.textTranslator { return fake }
         #endif
         return AppleTranslator(source: languages.language.locale, target: languages.native, sampleText: languages.language.sampleText)
+    }
+
+    /// The phone's language model, which comments on a sentence the user wrote; the UI tests' stand-in in a debug run that chose one.
+    private static var commenter: any SentenceCommenting {
+        #if DEBUG
+        if let fake = UITestProfile.commenter { return fake }
+        #endif
+        return SystemSentenceCommenter()
     }
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use.
@@ -163,7 +171,9 @@ final class AppServices {
         }
         if UITestProfile.seedSentence, storeError == nil {
             try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier,
-                                   alsoWord: UITestProfile.seedSentenceNeighbour)
+                                   alsoWord: UITestProfile.seedSentenceNeighbour, familiarity: UITestProfile.seedLevel)
+            try? store.seedOwnSentences(count: UITestProfile.seedOwnSentences, of: "天气", language: languages.language.id,
+                                        native: languages.native.minimalIdentifier)
         }
         #endif
         languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }

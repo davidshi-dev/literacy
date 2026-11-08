@@ -35,6 +35,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(large.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown at the largest size")
         scrollToClearLearnedChoices(large)
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
+        for _ in 0..<12 { large.swipeUp(velocity: .fast) }
         try large.performAccessibilityAudit(for: .textClipped)
     }
 
