@@ -29,7 +29,7 @@ bounded 720 xcodebuild build-for-testing -scheme Literacy -destination "id=$DEV"
   || { grep -E "error:" "$OUT/build.log" | head; echo "The build failed: nothing installed." >&2; exit 1; }
 xcrun devicectl device install app --device "$DEV" --timeout 120 --quiet build/device/Build/Products/Debug-iphoneos/Literacy.app
 START=$(date -u +%H:%M:%S)
-bounded 720 xcodebuild test-without-building -scheme Literacy -destination "id=$DEV" -derivedDataPath build/device \
+bounded 720 xcodebuild test-without-building -collect-test-diagnostics never -scheme Literacy -destination "id=$DEV" -derivedDataPath build/device \
   -only-testing:"$ONLY" -resultBundlePath "$OUT.xcresult" > "$OUT/test.log" 2>&1 || true
 # "Critical process ... crashed" is iOS killing the keyboard with a host the test quit, not a crash.
 grep -E "Test Case .*(passed|failed)|error:" "$OUT/test.log" | grep -v "Critical process" | tail -8 || true

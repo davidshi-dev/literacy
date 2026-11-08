@@ -470,7 +470,10 @@ group() {
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   run_passed "$log" && ok=1
   # A run that passed no test case passed nothing, whatever the suite line says.
-  grep -qE "Test Case .* passed" "$log" || { ok=0; echo "[$tag] no test ran"; }
+  if ! grep -qE "Test Case .* passed" "$log"; then
+    ok=0
+    if grep -qE "Test Case .* failed" "$log"; then echo "[$tag] no test passed: a test failed"; else echo "[$tag] no test ran"; fi
+  fi
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
   if [ -n "$scan" ]; then
