@@ -81,9 +81,10 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
                                  "collection ends within 2 s of the view: \(full)")
     }
 
-    /// A 70-passage screen against a list of 10,000: collected within 1 s of the view, and search stays quick with no
-    /// stall over 100 ms. The capture's own stall is attached, not asserted: XCUITest's accessibility work adds 60-200 ms
-    /// to it, so `tools/test.sh` checks it on the app launched without XCUITest (docs/testing.md, "Stall check").
+    /// A 70-passage screen against a list of 10,000: collected within 1 s of the view, the list is seeded, the search
+    /// finds the word and scrolling does not stall. The capture's and the search's stalls and the search's time to
+    /// results are attached, not asserted: XCUITest's accessibility work adds 60-200 ms to a stall and to the wait, so
+    /// `tools/test.sh` checks them on the app launched without XCUITest (docs/testing.md, "Stall check").
     /// The flow asks the app nothing while the capture runs (a query is itself a stall
     /// the app would measure): the capture opens four seconds after launch, the meter restarts as it does, and
     /// the flow reads everything once, ten seconds later.
@@ -110,20 +111,11 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
         let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试9999,'")).firstMatch
         XCTAssertTrue(hit.waitForExistence(timeout: 5), "the search finds the word")
         let waited = Date().timeIntervalSince(typed)
-        var searching = longestStall(app)
-        if searching > 100 {   // one slow frame can be the simulator's own; a steady stall shows twice
-            search.buttons["Clear text"].tap()
-            resetStallMeter(app)
-            search.typeText("测试9999")
-            XCTAssertTrue(hit.waitForExistence(timeout: 5), "the search finds the word again")
-            searching = min(searching, longestStall(app))
-        }
+        let searching = longestStall(app)
         search.buttons["Clear text"].tap()
         for _ in 0..<8 { app.swipeUp(velocity: .fast) }
         let scrolling = longestStall(app)
         add(XCTAttachment(string: "10,000 words: search took \(waited) s with a longest stall of \(searching) ms; scrolling \(scrolling) ms"))
-        XCTAssertLessThanOrEqual(searching, 100, "no stall over 100 ms while searching")
-        XCTAssertLessThan(waited, 0.6, "results within the typing pause (about 0.2 s) plus 0.3 s: took \(waited) s")
         XCTAssertLessThanOrEqual(scrolling, 100, "no stall over 100 ms while scrolling")
     }
 }

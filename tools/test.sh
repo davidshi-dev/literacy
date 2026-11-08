@@ -538,24 +538,29 @@ class_weight() {
   if [ -f "$SIMSTATE/seconds-$1" ]; then cat "$SIMSTATE/seconds-$1"; else echo $(( $(expand_tests "$1" | wc -l) * 25 )); fi
 }
 
-# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall
-# (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the seed and the
-# fixture of CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms, its
-# restart when the capture opens, and the capture's figures; this reads that log. A run whose log shows no restart, or
-# no finished collection after it, did not measure the capture and fails. STALL_SETTLE: seconds before the first read.
-# STALL_EXTRA: more launch arguments, e.g. "-uitest-search 测试9999" (the list search once the capture is closed; logs "search results after N ms").
+# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall and the
+# 10,000-word search's (specs/001 Story 4, 100 ms; results 0.3 s after the typing pause) are measured on the app launched
+# directly (simctl, no XCUITest) with the seed and the fixture of CaptureScaleFlowsUITests/test04. The app's stall meter
+# (-uitest-probes) logs every stall over 50 ms and its restart; the capture's restart is when it opens, the search's when
+# `-uitest-search` has closed it and set the query; the capture's figures and the search's "search results after N ms" (from
+# the end of the pause) end each phase. This reads that log. A log without both restarts, the capture's collection or the
+# search's results did not measure them and fails.
 STALL_LIMIT=100
-STALL_SETTLE=${STALL_SETTLE:-12}
+STALL_SEARCH_LIMIT_MS=300
+STALL_QUERY="测试9999"
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
 stall_pending() { stall_wanted && ! is_cached stall-check; }
 
-# stall_read: prints "<longest stall ms> <1 when the capture's collection finished>" from the log streamed so far
-# (build/stall-log.txt), or nothing when it has no restart of the meter yet.
+# stall_read: prints "<capture's longest stall ms> <1 when its collection finished> <search's longest stall ms>
+# <search results ms, or -1 when none>" from the log streamed so far (build/stall-log.txt), or nothing before the
+# search's restart. The search is finished when the last field is not -1.
 stall_read() {
-  awk 'index($0, "stall meter reset") { max = 0; figures = 0; reset = 1; next }
-       reset && match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0; if (n > max) max = n }
-       reset && /figures .*collect=/ { figures = 1 }
-       END { if (reset) print max, figures }' build/stall-log.txt
+  awk 'index($0, "stall meter reset") { phase++; next }
+       match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0
+         if (phase == 1 && n > cmax) cmax = n; else if (phase >= 2 && n > smax) smax = n }
+       phase == 1 && /figures .*collect=/ { cfig = 1 }
+       phase >= 2 && match($0, /search results after [0-9]+ ms/) { sms = substr($0, RSTART + 21, RLENGTH - 24) + 0 }
+       END { if (phase >= 2) print cmax + 0, cfig + 0, smax + 0, (sms == "" ? -1 : sms) }' build/stall-log.txt
 }
 
 # stall_check_on SIMULATOR_NAME: the leased, prepared simulator.
@@ -577,32 +582,32 @@ stall_check_on() {
   bounded 100 xcrun simctl spawn "$sc_id" log stream --level info --style compact \
     --predicate 'subsystem == "com.davidshi.literacy" AND category == "stall"' > build/stall-log.txt 2>&1 &
   sc_stream=$!
-  sleep $(( STALL_SETTLE < 3 ? STALL_SETTLE : 3 ))
+  sleep 3
   SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png" xcrun simctl launch "$sc_id" "$BUNDLE" \
     -uitest-translator installed -uitest-voice present -setupComplete YES \
-    -debugMode YES -uitest-probes -uitest-seed 10000 $STALL_EXTRA > build/stall-launch.log 2>&1 \
+    -debugMode YES -uitest-probes -uitest-seed 10000 -uitest-search "$STALL_QUERY" > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
-  sleep "$STALL_SETTLE"
+  # The search runs about 19 s after launch (capture 4 s, shown 10 s, list 4 s); wait for its own results line, 60 s at most.
   sc_t=$(date +%s); sc_result=""
   while :; do
     sc_result=$(stall_read)
-    case "$sc_result" in *" 1") break ;; esac
-    [ $(( $(date +%s) - sc_t )) -ge 45 ] && break
-    sleep 3
+    case "$sc_result" in *" -1"|"") ;; *) break ;; esac
+    [ $(( $(date +%s) - sc_t )) -ge 60 ] && break
+    sleep 2
   done
+  sleep 2; sc_result=$(stall_read)   # the rows drawn after the results line count too
   xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
   pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; wait "$sc_stream" 2>/dev/null || true
   echo "$sc_result" > build/stall-result.txt
-  case "$sc_result" in
-    *" 1") ;;
-    *) echo "stall check FAILED: the log shows no finished 70-passage capture after the meter restarted (result: '$sc_result'; logs: build/stall-launch.log, build/stall-log.txt)"; return 1 ;;
-  esac
-  sc_max=${sc_result%% *}
-  if [ "$sc_max" -le "$STALL_LIMIT" ]; then
-    echo "stall check PASSED: longest main-thread stall during a 70-passage capture ${sc_max} ms (limit ${STALL_LIMIT} ms)"
-  else
-    echo "stall check FAILED: longest main-thread stall during a 70-passage capture ${sc_max} ms, over ${STALL_LIMIT} ms"; return 1
+  read -r sc_capture sc_collected sc_search sc_ms <<< "$sc_result"
+  if [ -z "$sc_result" ] || [ "$sc_collected" != 1 ] || [ "$sc_ms" = -1 ]; then
+    echo "stall check FAILED: the log does not show a finished 70-passage capture and a search after it (result: '$sc_result'; logs: build/stall-launch.log, build/stall-log.txt)"; return 1
   fi
+  echo "stall check: capture ${sc_capture} ms (limit ${STALL_LIMIT}), search stall ${sc_search} ms (limit ${STALL_LIMIT}), search results ${sc_ms} ms after the typing pause (limit ${STALL_SEARCH_LIMIT_MS})"
+  if [ "$sc_capture" -gt "$STALL_LIMIT" ] || [ "$sc_search" -gt "$STALL_LIMIT" ] || [ "$sc_ms" -gt "$STALL_SEARCH_LIMIT_MS" ]; then
+    echo "stall check FAILED: over a limit above"; return 1
+  fi
+  echo "stall check PASSED"
 }
 
 # stall_check: leases a pool simulator for it.

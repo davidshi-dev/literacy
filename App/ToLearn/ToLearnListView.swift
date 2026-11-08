@@ -26,9 +26,6 @@ struct ToLearnListView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
     @State private var showLanguages = false
-    #if DEBUG
-    @State private var searchTyped: Date?   // `-uitest-search`: when the query was set, for the log line below
-    #endif
 
     init(services: AppServices, captureWords: [String]? = nil) {
         self.services = services
@@ -136,7 +133,6 @@ struct ToLearnListView: View {
         .onChange(of: services.languages.pair) { reload() }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: UITestProfile.searchNotification)) { note in
-            searchTyped = .now
             query = (note.object as? String) ?? ""
         }
         #endif
@@ -179,6 +175,9 @@ struct ToLearnListView: View {
         let native = services.languages.native.minimalIdentifier
         loadedQuery = query
         loading?.cancel()
+        #if DEBUG
+        let began = Date()
+        #endif
         loading = Task {
             await services.collectWordsDue()   // the words shown so far are in the list before it reads (017-daily-word)
             let found = try? await services.store.listItems(in: language, native: native, familiarity: familiarity,
@@ -187,9 +186,8 @@ struct ToLearnListView: View {
             items = found ?? []
             total = (try? services.store.count(language: language.id, native: native)) ?? 0
             #if DEBUG
-            if let typed = searchTyped, !query.isEmpty {
-                searchTyped = nil
-                DebugMode.stallLog.notice("search results after \(Int(Date().timeIntervalSince(typed) * 1000)) ms, \(items.count) rows")
+            if !query.isEmpty {   // from the end of the typing pause; the stall check reads it (docs/testing.md)
+                DebugMode.stallLog.notice("search results after \(Int(Date().timeIntervalSince(began) * 1000)) ms, \(items.count) rows")
             }
             #endif
         }
