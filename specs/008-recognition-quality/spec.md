@@ -74,17 +74,20 @@ Mac checks are not written. The reference-set targets are unmeasured (no referen
 
 The user reports the kind of mistake and, where they can, the correction; To Learn is fixed at once.
 
-- A Report word action is on the word sheet of a capture and on a word's sighting in To Learn.
-- The user picks one kind: not text, misread characters, wrong split, wrong reading or meaning; an
-  optional note may be added to any kind. Misread characters requires the corrected characters;
+- A Report word action is on the word sheet of a capture, on a word's sighting in To Learn, and on the
+  sentence of a practice card or hint (011).
+- The report shows the sentence's picture (when it has one) and the sentence's words as chips below it. The
+  word it was opened from starts picked; the user can pick any other words of the same sentence.
+- The user picks one kind for all picked words: not text, misread characters, wrong split, wrong reading or
+  meaning; an optional note may be added to any kind. Misread characters requires the corrected characters;
   wrong split requires the corrected split.
-- A report keeps: kind, word, passage text and split as captured, the correction, the note, the
+- A report keeps: kind, the picked words, passage text and split as captured, the correction, the note, the
   passage's filter numbers when known, the language pair, and an image: the full screen from a
   capture, else the sighting's crop.
 - Word reports are saved, listed and delivered like other reports, with kind "word". Nothing leaves
   the phone beyond that, and only through report delivery. No report carries a full screen unless
   it came from a capture.
-- Not text removes that sighting from every word it produced; words left without sightings are
+- Not text removes that sighting from every word it produced, picked or not; words left without sightings are
   removed.
 - Misread characters replaces the passage text with the correction and collects its words again.
 - Wrong split applies the merge or split to To Learn.
@@ -92,7 +95,7 @@ The user reports the kind of mistake and, where they can, the correction; To Lea
 - Reporting a not-text word takes at most 3 taps from the word, and To Learn shows the fix without
   relaunching.
 
-**Open:** built; the simulator checks for each kind are not written.
+**Open:** built for one word; picking several words (#80) and the practice-card entry are not built; the simulator checks for each kind are not written.
 
 ### Story 3: Backtest against every past mistake (P1) · Partly met
 
@@ -102,6 +105,7 @@ back.
 - Every received word report becomes one backtest case: its image, input and expected answer: not a
   learnable passage (not text), the corrected text (misread), the corrected split (split), or open
   until the right reading or meaning is recorded.
+- A report with several picked words is one case; its expected answer covers each picked word.
 - A run replays each case against the current recognition, picture filter, word splitting and
   dictionary, and reports pass / fail / open per case, grouped by kind.
 - A case that passed in a recorded run and then fails is a regression; any regression fails the run

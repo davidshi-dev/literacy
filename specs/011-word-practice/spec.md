@@ -1,8 +1,8 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Draft (Story 10 awaits the owner's approval of its wording; Stories 1-9 approved) · Partly met (9 of
-10 stories met). The practice engine, the three recall card kinds, the schedule, setup, settings and the word detail are
-built and checked by unit tests and simulator flows; the phone checks in `quickstart.md` are open.
+**Status**: Approved · Partly met (9 of 10 stories met). The practice engine, the three recall card kinds, the
+schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
+`quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
 per language pair), speak words (hearing a word).
 
@@ -148,6 +148,8 @@ under **Open**.
   familiarity changed.
 - The practice screen shows words due now, new words left today and words practised today.
 - A word's To Learn detail shows its next due time and its last five answers.
+- A sentence from the user's own captures can be deleted from the card (001 Story 12).
+- The card's sentence can be reported as a word report, picking its wrong words (008 Story 2).
 
 ### Story 9: Ask for an example sentence (P2) · Met
 
@@ -161,6 +163,7 @@ under **Open**.
   this word.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
 - Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too (owner 2026-11-03).
+- A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
 - Targets:
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
@@ -189,7 +192,8 @@ under **Open**.
   read cards and hints (Stories 2 and 9) when it is a good example.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
-  - The comment appears within the owner's budget on the phone (to be set); the model runs off the main actor.
+  - The comment's time from submitting is shown on the debug timings line; the model runs off the main actor. Its
+    budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
 ## Edge Cases

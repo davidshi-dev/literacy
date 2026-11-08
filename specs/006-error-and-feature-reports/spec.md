@@ -1,9 +1,9 @@
 # Spec 006: Error and Feature Reports
 
 **Status**: Approved · Partly met (0 of 4 stories met). Filing, listing, the captured views and text,
-and the wired pull are built and passed the owner's phone check; their simulator checks are not
-written. Delivery to the server and the repository, image retention and the daily limit are
-approved, not built.
+delivery to the server and the repository, image retention and the daily limit are built and checked
+without the network; the wired pull is still in use. Not done: the deployed Worker with live checks, the
+1-minute and 20-trial targets, the 100 ms target, and simulator checks for filing and the list.
 **Depends on**: telemetry (recent telemetry is attached to a report; the server and how sending
 works).
 

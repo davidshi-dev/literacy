@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · Partly met (0 of 3 stories met; everything is built, with simulator checks still to write). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
+**Status**: Approved · Partly met (0 of 3 stories met; everything is built and the simulator flows pass; the 90% of 20 photos target is unmeasured and the real camera and permission path are phone-only). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a

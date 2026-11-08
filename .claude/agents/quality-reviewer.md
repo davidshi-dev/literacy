@@ -82,7 +82,8 @@ formatting, taste, and anything you could not confirm. A week with nothing wrong
 ## Filing
 
 File at most 10 findings as issues, most serious first; list the rest in your report. Don't file an extreme
-edge case or a low-impact finding at all (owner, 2026-10-24): it goes under NOT FILED. Before filing,
+edge case or a low-impact finding at all (owner, 2026-10-24 and 2026-11-07: tooling or test cleanup nobody
+sees, coverage-only checks, flaky-test noise, hardening against a threat that isn't live): it goes under NOT FILED. Before filing,
 search open issues labelled `review` and comment on a match instead of duplicating it. Create the labels if
 missing. Never put a secret's value or captured content in an issue; say where it is.
 
