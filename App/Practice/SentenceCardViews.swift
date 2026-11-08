@@ -140,7 +140,7 @@ struct CommentTimeProbe: View {
         if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument), let latency {
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("comment-ms")
-                .accessibilityValue("\(Int(latency / .milliseconds(1)))")
+                .accessibilityValue(String(Int(latency / .milliseconds(1))))
         }
     }
 }

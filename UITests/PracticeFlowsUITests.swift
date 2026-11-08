@@ -450,8 +450,10 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(element(app, "practice-your-sentence").label.contains("天气"), "the card shows the sentence as written")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         XCTAssertTrue(commentShows(app, "Looks right", within: 15), "the comment arrives into the block")
-        let ms = Int(element(app, "comment-ms").value as? String ?? "") ?? -1
-        XCTAssertGreaterThanOrEqual(ms, 3500, "the debug timings carry the comment's time from submitting")
+        let probe = element(app, "comment-ms")
+        XCTAssertTrue(probe.waitForExistence(timeout: 5), "the comment's time is on screen")
+        let ms = Int((probe.value as? String ?? "").replacingOccurrences(of: ",", with: "")) ?? -1
+        XCTAssertGreaterThanOrEqual(ms, 3500, "the debug timings carry the comment's time from submitting; value \(String(describing: probe.value))")
         app.buttons["practice-knew"].tap()
         XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade ended the session")
     }
@@ -476,10 +478,13 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         let app = sentenceCard("translate")
         let prompt = element(app, "practice-translate-prompt")
         XCTAssertTrue(prompt.waitForExistence(timeout: 10))
-        XCTAssertEqual(prompt.label, "The weather is nice today.", "the prompt is the sentence's translation")
+        // The card takes any good sentence that has a translation: the seeded one (stored) or a bank one (stand-in "EN: ...").
+        let translation = prompt.label
         XCTAssertFalse(element(app, "practice-original").exists, "the original waits for the answer")
         submitSentence(app, "今天天气很好")
-        XCTAssertEqual(element(app, "practice-original").label, "今天天气很好。")
+        let original = element(app, "practice-original").label.replacingOccurrences(of: "Original, ", with: "")
+        XCTAssertEqual(translation, original == "今天天气很好。" ? "The weather is nice today." : "EN: \(original)",
+                       "the prompt is the translation of the original shown after the answer")
         XCTAssertTrue(commentShows(app, "Looks right", within: 10))
         app.buttons["practice-knew"].tap()
         XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
