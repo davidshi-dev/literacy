@@ -28,10 +28,9 @@ struct PracticePreferencesSections: View {
                 }))
                 .disabled(kinds == [kind])
             }
+            if kinds.count == 1 { SectionNote("At least one kind of card stays on.") }
         } header: {
             Text("Cards")
-        } footer: {
-            if kinds.count == 1 { Text("At least one kind of card stays on.") }
         }
         Section {
             Picker("Cards per session", selection: Binding(get: { length }, set: {
@@ -46,8 +45,7 @@ struct PracticePreferencesSections: View {
             })) {
                 ForEach(PracticePreferences.newPerDayChoices, id: \.self) { Text("\($0)").tag($0) }
             }
-        } footer: {
-            Text("Changes apply from the next session.")
+            SectionNote("Changes apply from the next session.")
         }
     }
 }
