@@ -1,4 +1,5 @@
 import LiteracyKit
+import SwiftData
 import SwiftUI
 import UIKit
 
@@ -7,6 +8,11 @@ struct EntryDetailView: View {
     let services: AppServices
     let onChange: () -> Void
     @State private var confirmDelete = false
+    /// The sighting the owner is asked about, and every sighting of this word with the same text, which goes with it.
+    @State private var askedAboutSighting: (id: UUID, gone: Set<PersistentIdentifier>)?
+    /// Sightings deleted from here: hidden at once, whenever the store write finishes. Their models are never read
+    /// again (only `persistentModelID`, which is safe on a deleted model).
+    @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
     /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
@@ -51,8 +57,8 @@ struct EntryDetailView: View {
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
             }
-            Section("Seen \(entry.sightingCount)×") {
-                ForEach(entry.occasions.sorted { $0.capturedAt > $1.capturedAt }) { occasion in
+            Section("Seen \(sightings.count)×") {
+                ForEach(sightings) { occasion in
                     VStack(alignment: .leading, spacing: 6) {
                         if let crop = occasion.cropJPEG, let image = UIImage(data: crop) {
                             Image(uiImage: image).resizable().scaledToFit()
@@ -76,6 +82,12 @@ struct EntryDetailView: View {
                             }
                             .font(.subheadline).buttonStyle(.borderless)
                         }
+                        Button("Delete sentence", systemImage: "trash", role: .destructive) {
+                            askedAboutSighting = (occasion.id, Set(entry.occasions.filter { $0.text == occasion.text }
+                                .map(\.persistentModelID)))
+                        }
+                        .font(.subheadline).buttonStyle(.borderless)
+                        .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
                         HStack {
                             Label(occasion.origin.title, systemImage: occasion.origin.symbol)
                             Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
@@ -108,6 +120,17 @@ struct EntryDetailView: View {
                 }
             }
         }
+        .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(entry.text) stays in To Learn.",
+                       isPresented: Binding(get: { askedAboutSighting != nil },
+                                            set: { if !$0 { askedAboutSighting = nil } })) {
+            guard let asked = askedAboutSighting else { return }
+            removedSightings.formUnion(asked.gone)
+            let store = services.store, onChange = onChange
+            Task {
+                try? await store.removeSighting(asked.id)
+                onChange()
+            }
+        }
         .confirmationDialog("Delete \(entry.text) and everywhere it was seen?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -121,6 +144,11 @@ struct EntryDetailView: View {
                 dismiss()
             }
         }
+    }
+
+    /// The word's sightings, newest first, without those deleted from this screen.
+    private var sightings: [Occasion] {
+        entry.occasions.filter { !removedSightings.contains($0.persistentModelID) }.sorted { $0.capturedAt > $1.capturedAt }
     }
 
     /// Practice: when the word is next due and how the last answers went (011-word-practice Story 8).

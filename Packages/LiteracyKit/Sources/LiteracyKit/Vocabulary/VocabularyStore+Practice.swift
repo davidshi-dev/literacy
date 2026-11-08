@@ -44,14 +44,16 @@ extension VocabularyStore {
         try await offMain { try await $0.restore(snapshot) }
     }
 
-    /// The sentence a read card shows for `word`; nil when it has no good sentence of its own.
-    public func passage(for word: PracticeWord, language: any LearningLanguage) async -> PracticePassage? {
+    /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted); nil when it
+    /// has no good sentence of its own.
+    public func passage(for word: PracticeWord, language: any LearningLanguage,
+                        excluding removed: Set<UUID> = []) async -> PracticePassage? {
         guard let id = word.entryID else { return nil }
-        return try? await offMain { try await $0.passage(for: id, language: language) }
+        return try? await offMain { try await $0.passage(for: id, language: language, excluding: removed) }
     }
 
     /// The sentences a hint can show for `word`: its own good sentences and the bank's together (Story 9).
-    public func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [String] {
+    func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [HintSentence] {
         (try? await offMain { try await $0.hintSentences(for: word, language: language) }) ?? []
     }
 

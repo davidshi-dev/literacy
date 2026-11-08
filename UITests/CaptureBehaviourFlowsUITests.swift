@@ -49,6 +49,9 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         held.firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.staticTexts["系统偏好"].exists, "and it does nothing")
+        let delete = app.buttons["Delete passage (still collecting)"]
+        XCTAssertTrue(delete.exists, "deleting the passage says why it is off")
+        XCTAssertFalse(delete.isEnabled)
     }
 
     /// An entry's sighting shows its passage, reading, translation, crop, origin and date.
@@ -303,6 +306,67 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Delete word"].tap()
         app.buttons["Delete"].tap()
         XCTAssertTrue(disappears(app.buttons[deleted]), "a word can be deleted right after a report")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// Story 12: a sentence is deleted from a word's detail after a confirmation (cancelling keeps it); it leaves the
+    /// screen at once, the count drops, and the word stays in To Learn though it has no sighting left.
+    func test16_aSentenceIsDeletedFromTheDetailAndTheWordStays() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        showSeededWords(app)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let label = word.label
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let delete = app.buttons["Delete sentence"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10), "a sighting of the user's own has a delete")
+        let passage = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'passage '")).firstMatch
+        XCTAssertTrue(passage.exists)
+        XCTAssertTrue(app.staticTexts["Seen 1×"].exists)
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(disappears(app.buttons["Cancel"]))
+        XCTAssertTrue(passage.exists, "cancelling keeps the sentence")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(disappears(passage), "the sentence leaves the screen at once")
+        XCTAssertTrue(app.staticTexts["Seen 0×"].waitForExistence(timeout: 5), "and the count drops")
+        XCTAssertFalse(delete.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label.components(separatedBy: ",").first ?? label))
+            .firstMatch.waitForExistence(timeout: 5), "the word stays in To Learn with no sighting")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// Story 12: a passage deleted on the capture screen after a confirmation (cancelling keeps it): its box leaves the
+    /// picture, the other box stays, and the shared word stays in To Learn with one sighting fewer.
+    func test17_aPassageIsDeletedFromTheCaptureScreenAndItsWordsStay() throws {
+        executionTimeAllowance = 120
+        let screen = CaptureFixture.custom("delete-passage", ["系统偏好设定", "系统输入法"])
+        let app = launch(capture: try fixture(screen))
+        let passage = app.buttons["EN: 系统偏好设定"]
+        XCTAssertTrue(passage.waitForExistence(timeout: 20))
+        XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "collected")
+        passage.tap()
+        let delete = app.buttons["Delete passage"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "collection is done: the delete is on")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(disappears(app.buttons["Cancel"]))
+        XCTAssertTrue(delete.exists, "cancelling keeps the sheet and the passage")
+        delete.tap()
+        let confirm = app.buttons["Delete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(disappears(passage), "its box leaves the picture")
+        XCTAssertTrue(app.buttons["EN: 系统输入法"].exists, "the other box stays")
+        app.buttons["Close"].tap()
+        try openDetail(app, of: "系统")
+        XCTAssertTrue(app.staticTexts["Seen 1×"].exists, "the word stays with one sighting fewer")
         XCTAssertEqual(app.state, .runningForeground)
     }
 

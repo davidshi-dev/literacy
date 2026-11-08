@@ -13,6 +13,8 @@ struct Sighting: Sendable {
 struct ChosenSentence: Sendable {
     let text: String
     let wholeSighting: Sighting?
+    /// The sighting the sentence was cut from, whole or not: what deleting the sentence removes (001 Story 12).
+    let sightingID: UUID
 }
 
 /// Chooses the sentences a read card can show for a word (011-word-practice, Story 2, research R8 and R9). Pure:
@@ -32,7 +34,8 @@ struct ReadSentenceChooser {
                 guard language.segmenter.words(in: sentence).contains(where: { $0.text == word }),
                       let score = language.goodSentenceScore(sentence) else { continue }
                 seen.insert(sentence)
-                found.append((ChosenSentence(text: sentence, wholeSighting: sentences.count == 1 ? sighting : nil),
+                found.append((ChosenSentence(text: sentence, wholeSighting: sentences.count == 1 ? sighting : nil,
+                                             sightingID: sighting.id),
                               score, sighting.capturedAt))
             }
         }

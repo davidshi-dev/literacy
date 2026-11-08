@@ -21,7 +21,7 @@
 
 **Reading**: `pinyin` (tone-marked), `pinyinPlain` (toneless, for search), `definitions`.
 
-Rules: an entry with no occasions does not exist (Story 3); deleting an entry deletes occasions
+Rules: an entry with no occasions does not exist (Story 3), unless its last sighting was deleted by the owner (Story 12: the word stays in To Learn); deleting an entry deletes occasions
 left with no entries; `collect` skips occasion ids already stored.
 
 ## Transient

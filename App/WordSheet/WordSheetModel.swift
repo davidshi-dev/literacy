@@ -25,8 +25,10 @@ final class WordSheetModel {
         refresh()
     }
 
-    /// Corrections move stored sightings, so they wait until the screen has been collected.
+    /// Corrections and deleting the passage move stored sightings, so they wait until the screen has been collected.
     var canCorrect: Bool { capture.summary != nil }
+
+    func remove() { capture.removePassage(passage.id) }
 
     func merge(at index: Int) {
         apply(capture.language.segmenter.merge(tokens, at: index))

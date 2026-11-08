@@ -11,6 +11,7 @@ struct WordSheetView: View {
     private let reports: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
+    @State private var confirmDelete = false
 
     init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?,
          reports: Bool = true) {
@@ -34,6 +35,11 @@ struct WordSheetView: View {
                         Text(translation).foregroundStyle(.secondary)
                     }
                     NoVoiceNotice(services: services)
+                    // Visible but disabled, with the reason, until collection finishes. Beside the passage so it
+                    // shows without scrolling in the half-height sheet.
+                    Button(model.canCorrect ? "Delete passage" : "Delete passage (still collecting)", systemImage: "trash",
+                           role: .destructive) { confirmDelete = true }
+                        .disabled(!model.canCorrect)
                 }
                 Section {
                     if model.tokens.isEmpty {
@@ -74,6 +80,12 @@ struct WordSheetView: View {
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
                     Task { await model.file(checked, occasion: draft.occasion, image: image) }
                 }
+            }
+            .confirmDelete("Delete this passage?",
+                           message: "Its box leaves the picture and its sentences leave every word they gave. The words stay in To Learn.",
+                           isPresented: $confirmDelete) {
+                model.remove()
+                dismiss()
             }
             .navigationTitle("Words")
             .navigationBarTitleDisplayMode(.inline)

@@ -185,25 +185,26 @@ extension StoreWorker {
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
     /// its turn in the rotation (research R9), else one from the bundled corpus. nil when it has none. The sightings are found through the word's
     /// text, language and native language: a predicate on the entry's id returns only some of them.
-    func passage(for id: PersistentIdentifier, language: any LearningLanguage) throws -> PracticePassage? {
+    func passage(for id: PersistentIdentifier, language: any LearningLanguage,
+                 excluding removed: Set<UUID> = []) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language)
+        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
-            guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil) }
+            guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }
             // Only the shown sentence's crop is fetched, not the examined sightings'.
             let sightingID = sighting.id
             var crop = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == sightingID })
             crop.fetchLimit = 1
             return PracticePassage(text: chosen.text, translation: sighting.translation,
-                                   cropJPEG: try context.fetch(crop).first?.cropJPEG)
+                                   cropJPEG: try context.fetch(crop).first?.cropJPEG, sightingID: chosen.sightingID)
         }
         // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
         let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
         guard !bank.isEmpty else { return nil }
-        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil)
+        return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil, sightingID: nil)
     }
 
     /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images
@@ -224,20 +225,21 @@ extension StoreWorker {
 
     /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.
     /// A word that is not in the list (a common-word fill) has the bank's only.
-    func hintSentences(for word: PracticeWord, language: any LearningLanguage) throws -> [String] {
+    func hintSentences(for word: PracticeWord, language: any LearningLanguage) throws -> [HintSentence] {
         noteThread()
-        var texts: [String] = []
+        var found: [HintSentence] = []
         if let id = word.entryID {
             let context = ModelContext(modelContainer)
             if let entry = entry(id, in: context) {
-                texts = try goodSentences(of: entry, in: context, language: language).map(\.text)
+                found = try goodSentences(of: entry, in: context, language: language)
+                    .map { HintSentence(text: $0.text, sightingID: $0.sightingID) }
             }
         }
         for sentence in language.exampleSentences(containing: word.text, limit: Self.bankSentencesRotated)
-        where !texts.contains(sentence) {
-            texts.append(sentence)
+        where !found.contains(where: { $0.text == sentence }) {
+            found.append(HintSentence(text: sentence, sightingID: nil))
         }
-        return texts
+        return found
     }
 
     /// How many of the bank's best sentences for a word the rotation turns through.

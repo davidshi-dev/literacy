@@ -53,6 +53,51 @@ looks for a translation without the engine and yields those at once, then sends 
 | V. One channel at a time | ✅ | Later channels reuse `Occasion` and `collect` |
 | Licensing | ✅ | CC-CEDICT (CC BY-SA 4.0), attribution in About, `docs/LICENSES.md` |
 
+## Remove a sighting (Story 12, #78)
+
+**Kit.** `VocabularyStore.removeSighting(_ id: UUID) async throws` (new, `Vocabulary/VocabularyStore.swift` beside
+`removeOccasionInBackground`), run through `offMain` on `StoreWorker`. It reuses the unlink/delete core of
+`ModelContext.removeOccasion` (`ModelContext+Edits.swift`) with one difference as a parameter, not a second copy:
+`removeOccasion` (word reports) deletes words left with no sightings; `removeSighting` keeps them. Each word's
+`sightingCount` drops with the unlink (the "Seen N times" and Most seen source), the crop goes with the `Occasion`, and
+the remembered re-read corrections leading to the text are forgotten as today (`forgetCorrections`). It also removes every other sighting with the same passage text that any of the removed sighting's words has (one fetch by text, indexed), so the counts drop by that many; the word is the one the delete was made from, or each word the passage gave on the capture screen. An unknown id is a
+no-op. A capture screen's passage may hold several sentence sightings (`CaptureSession.sentences`), so
+`CaptureSession.removePassage(_:)` removes every one of them, drops the passage from `state`, `passageModels` and
+`tokens`, and leaves the other passages as they are; its box leaves the picture because the overlay draws `passageModels`.
+Both paths update the screen first and write second; the write is safe after the screen closes (Story 6): it holds the
+store, not the view, as `replaceTextInBackground` does.
+
+**Practice (011).** The card and the hint only hold sentence text today (`PracticePassage`, `hintSentences`). Each chosen
+sentence also carries the id of the sighting it was cut from when it comes from the owner's captures (`ChosenSentence` gains
+`sightingID`; `wholeSighting` stays, since the crop and translation belong to a sentence only when it is the whole sighting)
+and nil for a bundled library sentence. `PracticePassage` gains `sightingID: UUID?`; `hintSentences` returns sentences with that id.
+Deleting a card's sentence removes the whole sighting, even when the card showed one sentence of it, and the word's other sightings with the same passage text (Story 12). `PracticeSession.deleteSighting(of:)` removes it through the store, drops the sentence from the cached hint pool and
+the card, and asks the store for the word's next good sentence (the same rotation, else the library fallback). The card's
+grading, run and repeat list are untouched. A delete in the card's own sentence and in a hint share one call.
+
+**Screens (thin).** `EntryDetailView` (a "Delete sentence" button per sighting, confirmation dialog, calls the store),
+`PracticeSessionView` (a delete control beside the sentence and the hint sentence, shown only when `sightingID != nil`,
+confirmation dialog), `TranslatedScreenView`/`WordSheetView` (a delete control for a passage, confirmation dialog, calls
+`CaptureSession.removePassage`). The confirmation text says the sentence, reading, translation and picture go and the word stays.
+
+**Schema.** None. `Occasion` and `WordEntry` are unchanged; no migration. Rule change in data: a word may now have no
+sightings, so `data-model.md`'s "an entry with no occasions does not exist (Story 3)" is amended to "...unless its last
+sighting was deleted (Story 12)". Code that assumes an entry has a sighting is checked in the kit task: the detail's
+"Seen 0×" section, `deriveMissingReadings`, `passage(for:)` (already falls back to the bundled corpus), search and the
+list's counts.
+
+**Constitution Check lines.** I (on-device, private): deleting also deletes the crop; no new data leaves the phone.
+III (shared core): one delete in LiteracyKit, three screens call it. IV (test-first): kit tests precede each screen.
+V (YAGNI): no soft delete, no undo store (confirmation is the safeguard, per the UX rule that a destructive action is
+confirmed). Performance: store write off the main actor (`offMain`, tested that no job ran on main); no fetch loop on it.
+
+**Latency budget.** The sighting leaves the screen in the same frame as the confirmation (no wait for the write); the write
+is one fetch and one save, no more than the existing `removeOccasionInBackground`.
+
+**Simulator flows.** `CaptureBehaviourFlowsUITests` (detail delete and capture delete) and `PracticeFlowsUITests`
+(card and hint delete), each with its own `executionTimeAllowance`, using the seeded stores and drawn screens already
+there; no new stand-in is expected; if the UI-test profile has no bundled sentence for the seeded word, the worker adds one to the existing profile and lists it in `docs/testing.md`. Quickstart gets no phone-only step.
+
 ## Layout
 
 - `Packages/LiteracyKit/Sources/LiteracyKit/`: `Recognition/` (CapturePipeline, Vision recognizer,
