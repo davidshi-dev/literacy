@@ -111,6 +111,12 @@ public final class AlarmChallenge {
         await countAnswer(since: before)
     }
 
+    public func submit(gap typed: String) async {
+        let before = session.answers.count
+        await session.submit(gap: typed)
+        await countAnswer(since: before)
+    }
+
     public func dontKnow() async {
         let before = session.answers.count
         await session.dontKnow()

@@ -415,7 +415,7 @@ Expected files: `App/Testing/UITestProfile.swift` (commenter, `-uitest-seed-leve
   `test19` to `test22` pass together; each fails with the sentence view removed, and `test19` and `test20` fail with the grade buttons held back until the comment.
 - [x] [Story 10] `UITestSentenceCommenter` and its launch arguments, the level-2 seed, the three screens with VoiceOver labels,
   the comment block, the `comment-ms` element; the `docs/testing.md` stand-in row. Also `LearningLanguage.readingAidName` ("pinyin"), the
-  reading-aid card's label. Fill gap still draws nothing (unit SP7)
+  reading-aid card's label. Fill gap is drawn by unit SP7
 
 ### Unit SP7: fill the gap, preferences and routines (Story 10)
 
@@ -423,10 +423,10 @@ Expected files: `App/Practice/SentenceCardViews.swift`, `Kit/Practice/PracticePr
 `KitTests/Practice/PracticePreferencesTests.swift`, `App/Setup/SetupView.swift` (the same list, check only),
 `UITests/PracticeFlowsUITests.swift`, `UITests/AlarmFlowsUITests.swift`.
 
-- [ ] [Story 10] `PracticePreferencesTests` first (owner 2026-11-08): an install with the old `practice.kinds` key holding the
+- [x] [Story 10] `PracticePreferencesTests` first (owner 2026-11-08): an install with the old `practice.kinds` key holding the
   three kinds reads all seven; one that had turned write-the-reading off reads six, still without it; the old key is gone
   after the first read; turning a kind off or on is kept; at least one kind stays on; a new install reads all seven
-- [ ] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
+- [x] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
 
 - [ ] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
   getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card

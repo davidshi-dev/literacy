@@ -4,12 +4,15 @@ import SwiftUI
 /// The practice choices, as form sections: in setup's list and in practice's settings (011-word-practice Story 6).
 struct PracticePreferencesSections: View {
     let preferences: PracticePreferences
+    /// Whether the learning language has a reading aid; without one, the kinds that type it are not offered.
+    let hasReadingAid: Bool
     @State private var kinds: Set<CardKind>
     @State private var length: Int
     @State private var newPerDay: Int
 
-    init(preferences: PracticePreferences) {
+    init(preferences: PracticePreferences, hasReadingAid: Bool) {
         self.preferences = preferences
+        self.hasReadingAid = hasReadingAid
         _kinds = State(initialValue: preferences.kinds)
         _length = State(initialValue: preferences.sessionLength)
         _newPerDay = State(initialValue: preferences.newPerDay)
@@ -17,7 +20,7 @@ struct PracticePreferencesSections: View {
 
     var body: some View {
         Section {
-            ForEach(CardKind.allCases.filter { !$0.isSentence }, id: \.self) { kind in
+            ForEach(CardKind.allCases.filter { hasReadingAid || ![.writeReading, .writeSentenceReading].contains($0) }, id: \.self) { kind in
                 Toggle(kind.title, isOn: Binding(get: { kinds.contains(kind) }, set: { on in
                     if on { kinds.insert(kind) } else { kinds.remove(kind) }
                     preferences.kinds = kinds

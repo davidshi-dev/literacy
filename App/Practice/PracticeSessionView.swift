@@ -68,12 +68,14 @@ struct PracticeSessionView: View {
 /// Where a card's answers go: straight to the session (word practice), or through an alarm challenge, which counts them.
 struct CardAnswers {
     let submit: (String) async -> Void
+    let gap: (String) async -> Void
     let dontKnow: () async -> Void
     let choose: (String) async -> Void
     let advance: () async -> Void
 
     init(_ session: PracticeSession) {
         submit = { await session.submit(reading: $0) }
+        gap = { await session.submit(gap: $0) }
         dontKnow = { await session.dontKnow() }
         choose = { await session.choose($0) }
         advance = { await session.advance() }
@@ -81,6 +83,7 @@ struct CardAnswers {
 
     init(_ challenge: AlarmChallenge) {
         submit = { await challenge.submit(reading: $0) }
+        gap = { await challenge.submit(gap: $0) }
         dontKnow = { await challenge.dontKnow() }
         choose = { await challenge.choose($0) }
         advance = { await challenge.advance() }
@@ -112,7 +115,7 @@ struct CardScreen: View {
                 case .writeReading: write
                 case .chooseMeaning: choose
                 case .writeSentence, .writeSentenceReading, .translate: SentenceCard(session: session, card: card, services: services)
-                case .fillGap: EmptyView() // unit SP7
+                case .fillGap: fillGap
                 }
                 if let result = session.result { feedback(result) }
             }
@@ -257,6 +260,34 @@ struct CardScreen: View {
         Task { await answers.submit(typed) }
     }
 
+    // MARK: Fill the gap
+
+    /// A good sentence with the word blanked out; the user types the word. Right or wrong at once; no Hint.
+    @ViewBuilder private var fillGap: some View {
+        if let sentence = card.sentence?.joined(blank: "＿＿＿") {
+            Text("Which word fits the gap?").foregroundStyle(.secondary)
+            Text(sentence).font(.title3).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
+                .accessibilityIdentifier("practice-gap-sentence")
+            if session.result == nil {
+                TextField("Type the word", text: $typed)
+                    .textFieldStyle(.roundedBorder).font(.title2).autocorrectionDisabled()
+                    .textInputAutocapitalization(.never).submitLabel(.done)
+                    .onSubmit(submitGap)
+                    .accessibilityIdentifier("practice-gap-field")
+                Button("Check", action: submitGap)
+                    .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+                    .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityHint(typed.isEmpty ? "Type the word first" : "Checks the word")
+                    .accessibilityIdentifier("practice-check")
+            }
+        }
+    }
+
+    private func submitGap() {
+        guard !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        Task { await answers.gap(typed) }
+    }
+
     // MARK: Choose
 
     @ViewBuilder private var choose: some View {
@@ -362,6 +393,8 @@ struct CardScreen: View {
                 Text($0.definitions.joined(separator: "; ")).foregroundStyle(.secondary)
                     .accessibilityIdentifier("practice-definitions")
             }
+        } else if card.kind == .fillGap, let right = result.right {
+            Text(right).font(.title2).accessibilityIdentifier("practice-right-word")
         } else if card.kind == .chooseMeaning, let right = result.right {
             if let reading = result.reading {
                 Text(reading).font(.title2).accessibilityIdentifier("practice-right-reading")

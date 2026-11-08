@@ -226,7 +226,7 @@ enum UITestProfile {
     /// Every UI-test launch starts with the card kinds `-uitest-practice-kinds` names, else all of them.
     static func setPracticeKinds(_ preferences: PracticePreferences, defaults: UserDefaults) {
         guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        defaults.removeObject(forKey: PracticePreferences.kindsKey)
+        defaults.removeObject(forKey: PracticePreferences.offKindsKey)
         if let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") {
             preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
         }

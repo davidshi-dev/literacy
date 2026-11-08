@@ -103,19 +103,35 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         openPractice(app)
         app.buttons["Settings"].tap()
         let read = app.switches["Read the word where you met it"]
-        let write = app.switches["Write the word's reading"]
-        let choose = app.switches["Choose the word's meaning"]
+        let others = ["Write the word's reading", "Choose the word's meaning", "Write a sentence with the word",
+                      "Write a sentence in the reading aid", "Translate a sentence", "Fill the gap in a sentence"]
+            .map { app.switches[$0] }
         XCTAssertTrue(read.waitForExistence(timeout: 5))
-        flip(write)
-        flip(choose)
-        XCTAssertEqual(write.value as? String, "0", "Write is off")
-        XCTAssertEqual(choose.value as? String, "0", "Choose is off")
+        others.forEach(flip)
+        XCTAssertTrue(others.allSatisfy { ($0.value as? String) == "0" }, "the others are off")
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
         // Put them back for the next launch (the choices live in the shared defaults).
-        flip(write)
-        flip(choose)
+        others.forEach(flip)
+    }
+
+    /// Story 10: the four sentence kinds are listed, on by default, and each can be turned off.
+    func test04b_theFourSentenceKindsAreListedAndOnByDefault() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        openPractice(app)
+        app.buttons["Settings"].tap()
+        let titles = ["Write a sentence with the word", "Write a sentence in the reading aid", "Translate a sentence",
+                      "Fill the gap in a sentence"]
+        XCTAssertTrue(app.switches[titles[0]].waitForExistence(timeout: 5), "the sentence kinds are in the list")
+        for title in titles {
+            XCTAssertEqual(app.switches[title].value as? String, "1", "\(title) is on by default")
+        }
+        flip(app.switches[titles[3]])
+        XCTAssertEqual(app.switches[titles[3]].value as? String, "0", "a kind can be turned off")
+        flip(app.switches[titles[3]])
+        XCTAssertEqual(app.switches[titles[3]].value as? String, "1", "and on again")
     }
 
     /// A form switch is turned by its control at the row's trailing edge; the middle of the row is its label.
@@ -500,5 +516,49 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         app.buttons["practice-knew"].tap()
         XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+    }
+
+    /// Fill the gap, typed right: the blanked sentence is shown with no Hint, "Right" at once, and the session goes on.
+    func test23_fillTheGapRight() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("fillGap")
+        let sentence = element(app, "practice-gap-sentence")
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10), "the sentence is shown")
+        XCTAssertFalse(sentence.label.contains("天气"), "with the word blanked out: \(sentence.label)")
+        XCTAssertFalse(app.buttons["practice-hint"].exists, "no hint on a sentence card")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        let field = element(app, "practice-gap-field")
+        field.tap()
+        field.typeText("天 气")
+        app.buttons["practice-check"].tap()
+        XCTAssertTrue(element(app, "practice-result").waitForExistence(timeout: 5))
+        XCTAssertEqual(element(app, "practice-result").label, "Right", "spacing is ignored")
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the right answer moved on")
+    }
+
+    /// Fill the gap, typed wrong, at the largest text size: it says so, shows the word, and Continue goes on.
+    func test24_fillTheGapWrongShowsTheWord() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("fillGap", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let field = element(app, "practice-gap-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("朋友")
+        app.buttons["practice-check"].tap()
+        XCTAssertEqual(element(app, "practice-result").label, "Not quite")
+        XCTAssertEqual(element(app, "practice-right-word").label, "天气", "the right word is shown")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.buttons["practice-continue"].tap()
+        XCTAssertTrue(element(app, "practice-gap-field").waitForExistence(timeout: 5), "a wrong word comes again")
+    }
+
+    /// A word at familiarity 1 gets no sentence card even when only sentence kinds come first: it is asked as read.
+    func test25_aLevelOneWordGetsNoSentenceCard() throws {
+        executionTimeAllowance = 90
+        let app = practiceWord("fillGap,writeSentence,translate,writeSentenceReading,read")
+        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "a read card")
+        for id in ["practice-gap-field", "practice-sentence-field", "practice-translate-prompt"] {
+            XCTAssertFalse(element(app, id).exists, id)
+        }
     }
 }
