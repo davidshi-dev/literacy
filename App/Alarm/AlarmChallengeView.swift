@@ -56,7 +56,7 @@ struct AlarmChallengeView: View {
             Button("Snooze 9 minutes, one more card", systemImage: "zzz") {
                 Task { await alarms.coordinator.snooze() }
             }
-            .buttonStyle(.bordered).controlSize(.large).padding()
+            .buttonStyle(.bordered).controlSize(.large).lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding()
             .accessibilityIdentifier("alarm-snooze")
         }
     }

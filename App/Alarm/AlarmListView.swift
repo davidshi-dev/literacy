@@ -73,8 +73,10 @@ struct AlarmListView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(time).font(.largeTitle.weight(.light))
                         Text(Self.detail(alarm)).font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(failed ? "Couldn't set this alarm" : alarm.nextRing(clock: SystemWallClock()).map { "Rings \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" } ?? "Off")
                             .font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)   // wraps and grows at large text sizes
                             .accessibilityIdentifier("alarm-next-ring")
                     }
                 }
