@@ -185,11 +185,12 @@ extension StoreWorker {
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
     /// its turn in the rotation (research R9), else one from the bundled corpus. nil when it has none. The sightings are found through the word's
     /// text, language and native language: a predicate on the entry's id returns only some of them.
-    func passage(for id: PersistentIdentifier, language: any LearningLanguage) throws -> PracticePassage? {
+    func passage(for id: PersistentIdentifier, language: any LearningLanguage,
+                 excluding removed: Set<UUID> = []) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language)
+        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
             guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }

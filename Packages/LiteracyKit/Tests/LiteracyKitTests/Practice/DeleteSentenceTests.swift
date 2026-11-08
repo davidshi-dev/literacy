@@ -92,4 +92,37 @@ extension HintTests {
         #expect(session.card?.isRepeat == true)
         #expect(session.card?.passage?.text != shown)
     }
+
+    @Test func theCardKeepsItsIdentityWhenItsSentenceIsDeleted() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await sight([Words.weather], "天气很好。", at: 20)
+        let session = await session(.read, language: try language(bank: []))
+        let card = try #require(session.card)
+        #expect(await session.deleteSentence(of: card))
+        let next = try #require(session.card)
+        #expect(next.id == card.id && next.passage?.text != card.passage?.text)
+    }
+
+    @Test func aRepeatShowingASameTextSightingDoesNotShowTheSentenceAfterItsTwinIsDeleted() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        // The same text, another sighting (a screenshot passage is stored once, a typed one each time).
+        try await store.collect([NewOccasion(id: UUID(), text: "今天天气很好。", reading: nil, cropJPEG: nil, origin: .keyboard,
+                                             capturedAt: Date(timeIntervalSince1970: 11), words: [Words.weather])])
+        try await sight([Words.weather], "天气很好。", at: 5)
+        let session = await session(.read, language: try language(bank: []))
+        let first = try #require(session.card)
+        let shown = try #require(first.passage)
+        session.reveal()
+        await session.grade(knew: false)              // the repeat shows `shown`
+        let twin = try #require(try store.entry(for: "天气")?.occasions
+            .first { $0.text == shown.text && $0.id != shown.sightingID })
+        // Delete the twin: both sightings of that text go, so the repeat may not show it.
+        let aimed = Card(id: first.id, kind: first.kind, word: first.word,
+                         passage: PracticePassage(text: shown.text, translation: nil, cropJPEG: nil, sightingID: twin.id),
+                         choices: first.choices, rightChoice: first.rightChoice, isRepeat: false)
+        #expect(await session.deleteSentence(of: aimed))
+        await session.advance()
+        #expect(session.card?.isRepeat == true)
+        #expect(session.card?.passage?.text == "天气很好。")
+    }
 }

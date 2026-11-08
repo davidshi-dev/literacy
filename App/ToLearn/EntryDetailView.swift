@@ -120,21 +120,16 @@ struct EntryDetailView: View {
                 }
             }
         }
-        .confirmationDialog("Delete this sentence?", isPresented: Binding(get: { askedAboutSighting != nil },
-                                                                           set: { if !$0 { askedAboutSighting = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                guard let asked = askedAboutSighting else { return }
-                removedSightings.formUnion(asked.gone)
-                let store = services.store, onChange = onChange
-                Task {
-                    try? await store.removeSighting(asked.id)
-                    onChange()
-                }
+        .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(entry.text) stays in To Learn.",
+                       isPresented: Binding(get: { askedAboutSighting != nil },
+                                            set: { if !$0 { askedAboutSighting = nil } })) {
+            guard let asked = askedAboutSighting else { return }
+            removedSightings.formUnion(asked.gone)
+            let store = services.store, onChange = onChange
+            Task {
+                try? await store.removeSighting(asked.id)
+                onChange()
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Its reading, translation and picture go too. \(entry.text) stays in To Learn.")
         }
         .confirmationDialog("Delete \(entry.text) and everywhere it was seen?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {

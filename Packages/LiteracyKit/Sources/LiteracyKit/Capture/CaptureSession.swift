@@ -490,15 +490,12 @@ public final class CaptureSession {
         tokens[passage] = sentences[passage]?.flatMap(\.words)
     }
 
-    /// Whether a passage can be deleted: its sightings exist once collection has finished.
-    public var canRemovePassages: Bool { summary != nil }
-
     /// Deletes a passage after the owner confirmed: it leaves the screen at once, then each of its sightings is removed
     /// from every word it gave (the words stay), off the main actor and after collection, so closing the capture
-    /// right after still completes the write. Refused (false) before collection has finished.
+    /// right after still completes the write. Refused (false) before collection has finished, as a correction is (`summary` is nil).
     @discardableResult
     public func removePassage(_ id: Passage.ID) -> Bool {
-        guard canRemovePassages, case .ready(let passages, let availability) = state,
+        guard summary != nil, case .ready(let passages, let availability) = state,
               passages.contains(where: { $0.id == id }) else { return false }
         let gone = sentences[id] ?? []
         removed.insert(id)
@@ -511,12 +508,14 @@ public final class CaptureSession {
         prepared[id] = nil
         sentences[id] = nil
         state = .ready(passages.filter { $0.id != id }, translationAvailability: availability)
-        let (store, telemetry) = (store, telemetry)
+        // By text: a passage already stored by an earlier capture was not stored again, so the ids here are not in the store.
+        let texts = gone.isEmpty ? [passages.first { $0.id == id }?.text].compactMap { $0 } : gone.map(\.text)
+        let (store, telemetry, language, native) = (store, telemetry, language.id, native)
         let previous = collecting
         collecting = Task {
             await previous?.value
-            for sentence in gone {
-                do { try await store.removeSighting(sentence.id) } catch { telemetry.record(error, stage: "removePassage") }
+            do { try await store.removeSightings(ofTexts: texts, language: language, native: native) } catch {
+                telemetry.record(error, stage: "removePassage")
             }
             onUpdate?()
         }

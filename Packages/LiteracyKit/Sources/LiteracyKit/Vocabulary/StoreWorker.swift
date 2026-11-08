@@ -125,9 +125,15 @@ actor StoreWorker {
     }
 
     /// See `VocabularyStore.removeSighting`.
-    func removeSighting(_ id: UUID) throws -> [String] {
+    func removeSighting(_ id: UUID) throws -> (unstored: [String], removed: [UUID]) {
         noteThread()
         return try modelContext.removeSighting(id)
+    }
+
+    /// See `VocabularyStore.removeSightings(ofTexts:)`.
+    func removeSightings(ofTexts texts: [String], language: String, native: String) throws -> (unstored: [String], removed: [UUID]) {
+        noteThread()
+        return try modelContext.removeSightings(ofTexts: texts, language: language, native: native)
     }
 
     /// See `VocabularyStore.replaceTextInBackground`.

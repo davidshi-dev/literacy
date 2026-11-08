@@ -247,48 +247,59 @@ public final class PracticeSession {
     }
 
     /// Deletes the sighting the card's sentence comes from (the whole sighting, even if the card showed one sentence of
-    /// it) and shows the word's next good sentence, or the library's. False for a library sentence. Grading is untouched.
+    /// it) and shows the word's next good sentence, or the library's. The card changes as soon as the next sentence is
+    /// found, not after the write, and keeps its identity. False for a library sentence. Grading is untouched.
     @discardableResult
     public func deleteSentence(of card: Card) async -> Bool {
-        guard let id = card.passage?.sightingID, await removeSighting(id) else { return false }
-        if self.card?.id == card.id, let current = self.card {
-            self.card = await withPassage(of: current, afterDeleting: id, force: true)
-        }
-        return true
+        guard let id = card.passage?.sightingID else { return false }
+        return await delete(id, shownOn: card)
     }
 
     /// Deletes the sighting of the hint last shown for the card; the hint will not come back.
     @discardableResult
     public func deleteHint(for card: Card) async -> Bool {
-        guard hintIsDeletable(for: card), let id = lastHint?.sightingID, await removeSighting(id) else { return false }
+        guard hintIsDeletable(for: card), let id = lastHint?.sightingID else { return false }
         lastHint = nil
-        if self.card?.id == card.id, let current = self.card, current.passage?.sightingID == id {
-            self.card = await withPassage(of: current, afterDeleting: id, force: true)
+        return await delete(id, shownOn: card.passage?.sightingID == id ? card : nil)
+    }
+
+    /// Removes the sighting; when `card` shows it, swaps the card's sentence while the write runs. If the write fails
+    /// the card is put back.
+    private func delete(_ id: UUID, shownOn card: Card?) async -> Bool {
+        let write = Task { await removeSighting(id) }
+        if let card, self.card?.id == card.id, let current = self.card {
+            self.card = await withPassage(of: current, excluding: [id])
+        }
+        guard await write.value else {
+            if let card, self.card?.id == card.id { self.card = card }
+            return false
+        }
+        // Same-text sightings went with it: the new sentence may be one of them.
+        if let current = self.card, current.passage?.sightingID.map(deleted.contains) == true {
+            self.card = await withPassage(of: current, excluding: deleted)
         }
         return true
     }
 
     private func removeSighting(_ id: UUID) async -> Bool {
-        do { try await store.removeSighting(id) } catch {
+        do { deleted.formUnion(try await store.removeSighting(id)) } catch {
             report("deleteSentence", error)
             return false
         }
-        deleted.insert(id)
         hintPool = nil
-        // A wrong answer's repeat keeps its sentence; it must not be the deleted one.
-        for index in repeats.indices where repeats[index].passage?.sightingID == id {
-            repeats[index].passage = await store.passage(for: repeats[index].word, language: language)
+        // A wrong answer's repeat keeps its sentence; it must not be a deleted one.
+        for index in repeats.indices where repeats[index].passage?.sightingID.map(deleted.contains) == true {
+            repeats[index].passage = await store.passage(for: repeats[index].word, language: language, excluding: deleted)
         }
         return true
     }
 
-    /// `card` with the word's next sentence when it shows a deleted one (or whatever it shows when `force`).
-    private func withPassage(of card: Card, afterDeleting id: UUID, force: Bool = false) async -> Card {
-        guard force || card.passage?.sightingID.map(deleted.contains) == true else { return card }
-        let passage = await store.passage(for: card.word, language: language)
+    /// `card` with the word's next sentence, other than the removed sightings.
+    private func withPassage(of card: Card, excluding removed: Set<UUID>) async -> Card {
+        let passage = await store.passage(for: card.word, language: language, excluding: removed)
         translate(passage)
-        return Card(kind: card.kind, word: card.word, passage: passage, choices: card.choices, rightChoice: card.rightChoice,
-                    isRepeat: card.isRepeat)
+        return Card(id: card.id, kind: card.kind, word: card.word, passage: passage, choices: card.choices,
+                    rightChoice: card.rightChoice, isRepeat: card.isRepeat)
     }
 
     // MARK: Know this
@@ -375,8 +386,8 @@ public final class PracticeSession {
 
     /// A card built before a delete that shows the deleted sentence gets the word's next one.
     private func freshened(_ card: Card) async -> Card {
-        guard let id = card.passage?.sightingID, deleted.contains(id) else { return card }
-        return await withPassage(of: card, afterDeleting: id)
+        guard card.passage?.sightingID.map(deleted.contains) == true else { return card }
+        return await withPassage(of: card, excluding: deleted)
     }
 
     private func takePrefetched() async -> Card? {

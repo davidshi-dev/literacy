@@ -108,6 +108,7 @@ targets:
       - Share
       - App/AppServices.swift
       - App/AppVersion.swift
+      - App/ConfirmDelete.swift
       - App/Languages
       - App/Overlay
       - App/Speech

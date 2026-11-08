@@ -184,11 +184,47 @@ struct CaptureSessionTests {
         #expect(try occasions(of: "天气").map(\.text) == ["天气很好"])
     }
 
+    @Test func removingARecapturedPassageRemovesTheSightingAnEarlierCaptureStored() async throws {
+        let first = session([weather])
+        await first.run(mode: "overlay", startup: .zero)
+        await first.collection()
+        // The same text again: collection stores nothing new, so this capture's own sighting ids are not in the store.
+        let again = session([Passage(text: weather.text, boundingBox: weather.boundingBox)])
+        await again.run(mode: "overlay", startup: .zero)
+        await again.collection()
+        #expect(try occasions(of: "天气").count == 1)
+
+        #expect(again.removePassage(again.passageModels[0].id))
+        await again.collection()
+
+        #expect(try occasions(of: "天气").isEmpty)
+        #expect(try store.entry(for: "天气", language: chinese.id, native: "en") != nil)
+    }
+
+    @Test func closingTheCaptureRightAfterARemovalStillCompletesTheWrite() async throws {
+        weak var released: CaptureSession?
+        do {
+            let capture = session([weather, good])
+            released = capture
+            await capture.run(mode: "overlay", startup: .zero)
+            await capture.collection()
+            #expect(capture.removePassage(weather.id))
+            // Closed here: the last reference goes before the store write has finished.
+        }
+        var left = try occasions(of: "天气")
+        for _ in 0..<400 where !left.isEmpty || released != nil {
+            try await Task.sleep(for: .milliseconds(50))
+            left = try occasions(of: "天气")
+        }
+        #expect(left.isEmpty)
+        #expect(released == nil)
+    }
+
     @Test func removingAPassageIsRefusedBeforeCollectionFinishes() async throws {
         let capture = session([weather], gate: .skip)
         await capture.run(mode: "overlay", startup: .zero)
 
-        #expect(capture.canRemovePassages == false)
+        #expect(capture.summary == nil)
         #expect(capture.removePassage(weather.id) == false)
         #expect(capture.passageModels.count == 1)
     }

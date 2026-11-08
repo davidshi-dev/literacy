@@ -79,4 +79,25 @@ struct RemoveSightingTests {
         #expect(try store.entries(in: Words.chinese, native: "en", matching: "kafei").count == 1)
         #expect(try store.count() == 1)
     }
+
+    @Test func sightingsAreRemovedByPassageTextWhateverIdTheCallerHolds() async throws {
+        let stored = Words.occasion([Words.weather, Words.today], text: "今天天气", at: 1)
+        let kept = Words.occasion([Words.weather], text: "天气", at: 2)
+        try await store.collect([stored, kept])
+        try await store.removeSightings(ofTexts: ["今天天气"], language: "zh-Hans", native: "en")
+        #expect(try count(Words.weather) == 1)
+        #expect(try count(Words.today) == 0)
+        #expect(try store.occasionCount() == 1)
+    }
+
+    @Test func aDeleteWhoseCallerIsCancelledStillSaves() async throws {
+        let only = Words.occasion([Words.weather], text: "天气", at: 1)
+        try await store.collect([only])
+        let store = store
+        let caller = Task { try await store.removeSighting(only.id) }
+        caller.cancel()
+        try? await caller.value
+        #expect(try store.occasionCount() == 0)
+        #expect(try count(Words.weather) == 0)
+    }
 }

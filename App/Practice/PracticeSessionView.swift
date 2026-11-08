@@ -116,20 +116,15 @@ struct CardScreen: View {
         }
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
         .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
-        .confirmationDialog("Delete this sentence?", isPresented: Binding(get: { askedAboutDelete != nil },
-                                                                           set: { if !$0 { askedAboutDelete = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                let hinted = askedAboutDelete == true
-                Task {
-                    if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
-                    hint = nil
-                    hintAvailable = await session.hintAvailable(for: card)
-                }
+        .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
+                       isPresented: Binding(get: { askedAboutDelete != nil },
+                                            set: { if !$0 { askedAboutDelete = nil } })) {
+            let hinted = askedAboutDelete == true
+            Task {
+                if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
+                hint = nil
+                hintAvailable = await session.hintAvailable(for: card)
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Its reading, translation and picture go too. \(card.word.text) stays in To Learn.")
         }
         .task(id: session.result) {
             guard session.result?.correct == true else { return }

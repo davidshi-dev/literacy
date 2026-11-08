@@ -2,7 +2,8 @@ import Foundation
 
 /// One question in a session: a word asked as one kind of card.
 public struct Card: Identifiable, Equatable, Sendable {
-    public let id = UUID()
+    /// Kept when a delete swaps the sentence, so the card on screen is the same card with a new sentence.
+    public private(set) var id = UUID()
     public let kind: CardKind
     public let word: PracticeWord
     /// Read cards: where the user met the word; nil shows the word alone.
