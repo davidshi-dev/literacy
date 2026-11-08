@@ -176,16 +176,6 @@ public final class VocabularyStore {
         corrections.forget(sentences: texts)
     }
 
-    /// The list for `language` → `native`; `query` is matched by the language (005-language-selection `matches`).
-    /// `words` limits it to those words (a capture's new words).
-    public func entries(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
-                        matching query: String? = nil, sort: EntrySort = .newest,
-                        words: [String]? = nil) throws -> [VocabEntry] {
-        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
-                                                   sort: sort, words: words)
-        return try context.fetch(descriptor).matching(query, in: language)
-    }
-
     /// The rows of the To Learn list, built off the main actor: the fetch, the search match and each row's
     /// decoded reading all happen on the store's own context, and only values come back.
     public func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
@@ -312,13 +302,5 @@ extension VocabEntry {
         case .mostSeen: [SortDescriptor(\.sightingCount, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
         }
         return FetchDescriptor(predicate: predicate, sortBy: order)
-    }
-}
-
-extension Array where Element == VocabEntry {
-    /// The entries `language` says match `query` (it needs the decoded readings, so this cannot be a predicate).
-    func matching(_ query: String?, in language: any LearningLanguage) -> [VocabEntry] {
-        guard let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty else { return self }
-        return filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
     }
 }

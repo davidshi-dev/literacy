@@ -50,7 +50,7 @@ struct TimelineTests {
     }
 
     func at(_ hour: Double, day: Int = 0) -> Date { Self.day.addingTimeInterval((Double(day) * 24 + hour) * 3600) }
-    func listed() throws -> Set<String> { Set(try store.entries(in: language, native: "en").map(\.text)) }
+    func listed() async throws -> Set<String> { Set(try await store.entries(in: language, native: "en").map(\.text)) }
 
     @Test func theTimelineHoldsTheCurrentWordAndEachRemainingWakingHour() async throws {
         let timeline = try await service().timeline()
@@ -104,13 +104,13 @@ struct TimelineTests {
     @Test func nextCollectsWhatIsDueShowsADifferentWordAtOnceAndCollectsIt() async throws {
         let planned = try await service().timeline()
         clock.now = at(14.2)
-        #expect(try listed().isEmpty, "nothing is collected by planning")
+        #expect(try await listed().isEmpty, "nothing is collected by planning")
         let shownNow = try #require(await service().current())
         let word = try #require(try await service().next())
         #expect(word.word != shownNow.word && word.date == clock.now)
         #expect(try await service().current()?.id == word.id)
         // The three words shown so far and the new one are in the list; the hours still to come are not.
-        #expect(try listed() == Set(planned.prefix(3).map(\.word.word) + [word.word]))
+        #expect(try await listed() == Set(planned.prefix(3).map(\.word.word) + [word.word]))
         // The hours planned later keep their words, and the next timeline carries on from the new word.
         let later = try await service().timeline()
         #expect(later.first?.word.id == word.id)
@@ -122,7 +122,7 @@ struct TimelineTests {
         let word = try #require(try await service().next())
         #expect(word.collected == false && file.read().pairs[pair]?.entries.map(\.word) == [word.word])
         #expect(file.read().pairs[pair]?.entries.map(\.collected) == [true])
-        #expect(try listed() == [word.word])
+        #expect(try await listed() == [word.word])
     }
 
     @Test func nextWithNoWordLeftChangesNothing() async throws {
@@ -215,7 +215,7 @@ struct TimelineTests {
         #expect(set.count == 50 && Set(shown.prefix(50)) == set, "every word once before any repeat")
         #expect(Set(shown.suffix(50)) == set && Array(shown.suffix(50)) != Array(shown.prefix(50)), "shuffled again")
         #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 != $1 }, "never the same word twice in a row")
-        #expect(try listed().count == 200, "the 150 listed and the set's 50, once each")
+        #expect(try await listed().count == 200, "the 150 listed and the set's 50, once each")
         #expect(try store.entry(for: shown[0], language: "zh-Hans", native: "en")?.occasions.count == 1, "a repeat adds no sighting")
     }
 

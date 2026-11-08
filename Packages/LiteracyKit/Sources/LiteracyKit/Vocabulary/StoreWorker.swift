@@ -8,6 +8,12 @@ actor StoreWorker {
     private(set) var fetches = 0
     /// Saves of `setTranslations` so far; tests check a batch costs one.
     private(set) var saves = 0
+    /// Rows of words the list queries have loaded so far; tests check a search loads only the matches.
+    private(set) var rowsRead = 0
+    /// What a search needs of each word, decoded once: `readings` never change after a word is stored, so a search
+    /// reads no row it does not show. Rebuilt on every search to hold exactly the words that are stored.
+    private var searchKeys: [ListKey: [PersistentIdentifier: (text: String, readings: [Reading])]] = [:]
+    private struct ListKey: Hashable { let language: String, native: String }
 
     /// How many jobs ran on the main thread; tests assert it stays 0. A `@ModelActor` runs each job on the thread
     /// that enqueued it, so a call made from the main actor would run there: `VocabularyStore` calls the worker
@@ -78,12 +84,44 @@ actor StoreWorker {
     func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity?, matching query: String?,
                    sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
         noteThread()
+        var words = words
+        if let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty {
+            let matched = try matchingTexts(query, in: language, native: native)
+            words = words.map { allowed in Set(allowed).intersection(matched).map { $0 } } ?? matched
+        }
         let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
                                                    sort: sort, words: words)
         fetches += 1
-        let entries = try modelContext.fetch(descriptor).matching(query, in: language)
+        let entries = try modelContext.fetch(descriptor)
+        rowsRead += entries.count
         let levels = language.levels(of: entries.map(\.text))
         return entries.map { EntryListItem($0, level: levels[$0.text]) }
+    }
+
+    /// The stored words of the list `language` says match `query` (it needs the readings, so this cannot be a
+    /// predicate). Only words not seen by an earlier search are loaded.
+    private func matchingTexts(_ query: String, in language: any LearningLanguage, native: String) throws -> [String] {
+        let languageID = language.id
+        let ids = try modelContext.fetchIdentifiers(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == languageID && $0.nativeRaw == native
+        }))
+        let key = ListKey(language: languageID, native: native)
+        var known = searchKeys[key] ?? [:]
+        let missing = ids.filter { known[$0] == nil }
+        if !missing.isEmpty {
+            fetches += 1
+            let loaded = try modelContext.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+                missing.contains($0.persistentModelID)
+            }))
+            rowsRead += loaded.count
+            for entry in loaded { known[entry.persistentModelID] = (entry.text, entry.readings) }
+        }
+        let stored = Set(ids)
+        known = known.filter { stored.contains($0.key) }
+        searchKeys[key] = known
+        return ids.compactMap { known[$0] }
+            .filter { language.matches(query: query, text: $0.text, readings: $0.readings) }
+            .map(\.text)
     }
 
     /// See `VocabularyStore.setTranslationsInBackground`: the sightings in one query, then one save.

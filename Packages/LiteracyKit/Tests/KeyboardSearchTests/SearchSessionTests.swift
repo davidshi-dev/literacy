@@ -433,7 +433,8 @@ struct SearchSessionTests {
         let store = try VocabularyStore.inMemory()
         try await insert("where is the train station", into: sessionOverStore(store))
 
-        let entries = try store.entries(in: language, native: "en")
+        let rows = try await store.listItems(in: language, native: "en")
+        let entries = try store.entries(withIDs: rows.map(\.id))
         #expect(entries.count >= 3)
         #expect(Set(entries.map(\.text)).count == entries.count, "one entry per word")
         #expect(entries.allSatisfy { $0.sightingCount == 1 && $0.occasions.count == 1 })
