@@ -36,7 +36,7 @@ The earlier implementation is done and tested. What remains is verification, one
 - [x] Story 6: the list opens sorted by "Most seen" (owner, 2026-10-23); "Newest" stays a choice. A test that fails on the old default.
 - [x] Story 6: replace the 400 ms sleeps in `EntryDetailView` (delete and word-report paths) by snapshotting the values the screen needs and acting after the screen has left; test with 50 rapid deletes.
 - [x] Story 1: `CEDICTDictionary` keeps prepared statements; `Segmenter.resplit` memoizes lookups per capture; test lookup counts on a 70-passage fixture.
-- [x] Story 4: measure UI-thread stalls on the simulator with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms. **Done:** the capture's stall is checked on the app launched without XCUITest (`tools/test.sh` stall check, 59-125 ms, flaky near the line) and so is the search's stall (none over 50 ms) and time to results (194-225 ms after the pause); `test04` keeps the scrolling stall.
+- [x] Story 4: measure UI-thread stalls on the simulator with a 70-passage capture and a 10,000-word seeded list, record in `research.md`; fix what exceeds 100 ms. **Done:** the capture's stall is checked on the app launched without XCUITest (`tools/test.sh` stall check, 56-79 ms on a quiet machine) and so is the search's stall (none over 50 ms) and time to results (194-225 ms after the pause); `test04` keeps the scrolling stall.
 - [ ] Write and run the remaining simulator and unit checks; record results. Never mark one passed without running it.
 
 ## Phase 1: Convergence

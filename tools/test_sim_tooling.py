@@ -252,6 +252,19 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(len(self.calls("simctl launch")), before, "passed on this code already: not launched again")
 
+    def test_a_full_run_starts_the_stall_check_only_after_the_unit_tests_finished(self):
+        (self.repo / "Packages" / "LiteracyKit").mkdir(parents=True)
+        (self.repo / "build").mkdir(exist_ok=True)
+        swift = self.fake / "bin" / "swift"
+        swift.write_text('#!/bin/sh\ncase "$*" in *--skip*) sleep 25; echo unit-done >> "$FAKE/runs.log" ;; esac\n'
+                         'echo "Test run with 1 tests passed"\n')
+        swift.chmod(0o755)
+        self.run_script("all")
+        runs = self.runs()
+        self.assertIn("unit-done", runs)
+        self.assertIn("start StallFixtureUITests literacy sim 1", runs)
+        self.assertLess(runs.index("unit-done"), runs.index("start StallFixtureUITests literacy sim 1"))
+
     def test_the_base_simulator_has_keyboard_clicks_off_before_it_is_cloned(self):
         self.assertEqual(self.run_script("sim", "LanguagesUITests").returncode, 0)
         calls = (self.fake / "calls.log").read_text().splitlines()

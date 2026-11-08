@@ -632,9 +632,11 @@ lease_all() {
 }
 
 # stall_check: holds the whole pool, since the stall it measures is the main thread's and other simulators load the Mac.
-# Unit and server tests (WHAT=all) have finished by now or are what a full run does beside it; only runs of other worktrees matter.
+# The unit and server tests of a full run (WHAT=all) start beside the simulator work; the check starts only after both have
+# finished, so it measures a quiet Mac. Only runs of other worktrees matter then (the leases).
 stall_check() {
   echo "== stall check"
+  [ -z "$ALONGSIDE" ] || wait $UNIT $SERVER || true
   lease_all || { echo "stall check FAILED: no simulator"; return 1; }
   sck_sim="$NAME 1"
   sck_rc=0

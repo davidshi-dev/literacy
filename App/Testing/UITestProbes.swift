@@ -56,7 +56,7 @@ final class StallMeter {
         if ms > 50 { DebugMode.stallLog.notice("stall \(ms) ms") }
     }
     func reset() {
-        DebugMode.stallLog.notice("stall meter reset, was \(self.maxMs) ms")
+        if DebugMode.logsStalls { DebugMode.stallLog.notice("stall meter reset, was \(self.maxMs) ms") }
         maxMs = 0
     }
 }
