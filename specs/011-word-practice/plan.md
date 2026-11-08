@@ -135,7 +135,7 @@ About screen text in `App/`.
   sentence once, highlighted, with no reading or translation. On read cards it swaps the shown sentence. When nothing
   can be shown it is disabled and its label says why. It has a VoiceOver label.
 - Checks: kit unit tests (random pick over own and bank sentences, excludes the shown one, nil case, off main, within
-  Story 1's 0.3 s on a 5,000-word list), and one `PracticeFlowsUITests` test (hint on each kind, disabled state,
+  Story 1's 0.3 s on a 5,000-word list), and one `PracticeSentenceFlowsUITests` test (hint on each kind, disabled state,
   grading unchanged).
 
 ## Phase 15: use the word in a sentence (Story 10, owner 2026-11-07, #73)
@@ -268,7 +268,7 @@ About screen text in `App/`.
 
 ## Flows (Phase 15)
 
-`PracticeFlowsUITests`, on the stand-in commenter and the level-2 seed:
+`PracticeSentenceFlowsUITests`, on the stand-in commenter and the level-2 seed:
 1. a word at level 2 gets each of the four kinds, and a level-1 word gets none (the kinds list in settings is the lever);
 2. write a sentence: Submit, "checking" while slow, the grade buttons present before the comment, then the comment, then Knew; the sentence appears in the word's detail;
 3. reading aid and translate cards show their prompts; translate shows the original after submit;

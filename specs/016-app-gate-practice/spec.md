@@ -55,11 +55,14 @@ are phone checks.
 
 ### Story 3: See how often I was gated (P2) · Not met
 
-- Practice shows gates passed and cards answered today and this week.
+- Practice shows gates passed and cards answered (right or wrong) today and this calendar week.
 
 ## Edge Cases
 
-- To Learn list empty → cards come from the month's word-of-the-hour set.
+- To Learn list empty → cards come from the month's word-of-the-hour set, then common words.
+- Leaving the blocking screen keeps the right answers given toward that open until it passes or
+  midnight.
+- iOS before 26.4 → setup says gating needs a newer iOS, and nothing is gated.
 - An app opened across midnight keeps its allowed time; its next open counts from 5.
 - The blocking screen cannot reach the word list in time → it shows the last prepared card.
 
