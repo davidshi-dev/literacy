@@ -39,13 +39,15 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     }
 
     /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).
-    /// At most 15 fast swipes up; fails saying so when it never shows. `isHittable` on a row that is not on screen yet
-    /// retries for seconds, so it is asked only once the row exists.
+    /// At most 15 drags of three quarters of the screen (a fast swipe flings past the row once setup is long); fails
+    /// saying so when it never shows. `isHittable` on a row that is not on screen yet retries for seconds, so it is
+    /// asked only once the row exists.
     private func scrollToClearLearnedChoices(_ app: XCUIApplication) {
         let clear = app.buttons["clear-learned-choices"]
         for _ in 0..<15 {
             if clear.exists && clear.isHittable { break }
-            app.swipeUp(velocity: .fast)
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
         }
         XCTAssertTrue(clear.waitForExistence(timeout: 5), "the keyboard step of setup has the clear learned choices row")
     }

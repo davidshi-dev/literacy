@@ -37,6 +37,8 @@ struct LiteracyApp: App {
                 KeyboardTestHost()
             } else if ProcessInfo.processInfo.arguments.contains(ShareTestHost.launchArgument) {
                 ShareTestHost()
+            } else if UITestProfile.wordWidgetGallery {
+                WordWidgetGallery()
             } else {
                 root
             }
@@ -114,6 +116,13 @@ extension LiteracyApp {
 }
 #endif
 
+/// The word a widget's link opened: its stored entry (resolved by id, as the list does) and its level.
+private struct OpenedWord: Identifiable {
+    let entry: VocabEntry
+    let level: Int?
+    var id: PersistentIdentifier { entry.persistentModelID }
+}
+
 struct RootView: View {
     let services: AppServices
     let router: CaptureRouter
@@ -124,13 +133,15 @@ struct RootView: View {
     @State private var practiceRefresh = false
     @State private var alarmsOpen = false
     @Bindable private var alarms = AlarmServices.shared
+    @State private var openedWord: OpenedWord?
 
     var body: some View {
         content
             // Attached here, not to the list: a capture arriving (e.g. the Shortcut cold-
             // launching the app) must be able to replace the list while setup is up.
             .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
-                SetupView(languages: services.languages, onDone: { setupComplete = true })
+                SetupView(languages: services.languages, wordSettings: services.wordOfTheHourSettings,
+                          onWordHoursChange: services.wordPlanChanged, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
             // Telemetry cleanup runs while the app is open, never during a
@@ -139,6 +150,7 @@ struct RootView: View {
             .task { await camera.prepare() }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
+                await services.collectWordsDue()
                 let delivery = services.delivery
                 Task.detached(priority: .utility) { await delivery.flush() }
                 while !Task.isCancelled {
@@ -159,6 +171,19 @@ struct RootView: View {
                 if idle { maintainTelemetry() }
             }
             .task { await alarms.start() }
+            .onOpenURL(perform: openWord)
+            #if DEBUG
+            .task {
+                if let url = UITestProfile.wordLinkToOpen(language: services.languages.language.id,
+                                                          native: services.languages.native.minimalIdentifier) { openWord(url) }
+            }
+            #endif
+            .sheet(item: $openedWord) { opened in
+                NavigationStack {
+                    EntryDetailView(entry: opened.entry, services: services, onChange: {}, level: opened.level)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { openedWord = nil } } }
+                }
+            }
             .sheet(isPresented: $alarmsOpen) { AlarmListView(alarms: alarms, onClose: { alarmsOpen = false }) }
             .fullScreenCover(isPresented: $alarms.isAnswering) {
                 AlarmChallengeView(alarms: alarms, services: services, onClose: alarms.close)
@@ -166,6 +191,18 @@ struct RootView: View {
             .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
                 PracticeView(services: services, onClose: { practicing = false })
             }
+    }
+
+    /// A word widget's link (017-daily-word): what is due is collected first, then the word's entry opens. A link that
+    /// is not ours, or a word the list does not hold, shows nothing.
+    private func openWord(_ url: URL) {
+        guard let link = WordLink(url: url) else { return }
+        Task {
+            await services.collectWordsDue()
+            guard let item = await services.listItem(for: link),
+                  let entry = try? services.store.entries(withIDs: [item.id]).first else { return }
+            openedWord = OpenedWord(entry: entry, level: item.level)
+        }
     }
 
     /// The app's telemetry folder and the one the share extension writes to.

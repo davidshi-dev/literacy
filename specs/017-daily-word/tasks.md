@@ -108,36 +108,40 @@ Expected files: `AlarmWidget/AlarmWidget.swift` (bundle), `WordWidget.swift`, `W
 `NextWordIntent.swift`, `AlarmWidget/LiteracyAlarmWidget.entitlements`, `project.yml`, `docs/testing.md`.
 Compile with `xcodegen generate` and `xcodebuild` (the app target builds the extension); no test run of its own.
 
-- [ ] [Story 1] `project.yml`: `LiteracyAlarmWidget` depends on `LiteracyKit`, gets the App Group entitlement and
+- [x] [Story 1] `project.yml`: `LiteracyAlarmWidget` depends on `LiteracyKit`, gets the App Group entitlement and
   its file; the Info plist keeps `widgetkit-extension`; the extension's display name reads "Literacy" widgets
-- [ ] [Story 1] `WordWidgetView` (compiled into the extension and, under `#if DEBUG`, the app: `sources` in
+- [x] [Story 1] `WordWidgetView` (compiled into the extension and, under `#if DEBUG`, the app: `sources` in
   `project.yml`): the lock-screen layout (word and reading, then meaning; at accessibility text sizes two lines,
   the word with its reading first), the home layout (word, reading, meaning, the sentence when there is one, the
   Next button); one accessibility label for the text, "Next word" on the button; `widgetURL` carrying the word
-- [ ] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline(now)` and returns
+- [x] [Story 1] `WordWidget` provider: `getTimeline` calls `collectDue` then `service.timeline()` and returns
   `.after(last entry)`; its placeholder and snapshot use the schedule without planning; the family list is
   `accessoryRectangular` and `systemMedium`; no dictionary is opened outside the service's pick
-- [ ] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next(now)`, then
+- [x] [Story 1] `NextWordIntent` (runs in the extension, `openAppWhenRun` false): `service.next()`, then
   `WidgetCenter.shared.reloadAllTimelines()`; a bounded run (the pick's own bounds)
-- [ ] [Story 1] Build the app and the extension for the simulator and for `generic/platform=iOS`; record the
+- [x] [Story 1] Build the app and the extension for the simulator and for `generic/platform=iOS`; record the
   extension's size change in the commit message; `docs/testing.md` is updated at U8
 
 ## Unit U6: the app's wiring (Story 1)
 
-Expected files: `App/Setup/` (a waking-hours row; the file `SetupView.swift` or a new small view),
+Expected files: `App/Setup/` (the waking-hours and words-per-month rows: `WordOfTheHourSections.swift`, placed in `SetupView.swift`),
 `App/LiteracyApp.swift`, `App/ToLearn/ToLearnListView.swift`, `App/Resources/` plist (`CFBundleURLTypes`) via `project.yml`, `App/AppServices.swift`,
 `Kit/WordOfTheHour/WordLink.swift`, `KitTests/WordOfTheHour/WordLinkTests.swift`.
 
-- [ ] [Story 1] `WordLinkTests` first: a word's link round-trips (language, native, text with non-ASCII and
+- [x] [Story 1] `WordLinkTests` first (delivered by U5): a word's link round-trips (language, native, text with non-ASCII and
   reserved characters); a malformed or foreign link is nil; then `WordLink`
-- [ ] [Story 1] Settings: first and last hour rows (VoiceOver labels; the last cannot go before the first, shown
+- [x] [Story 1] Settings: first and last hour rows (VoiceOver labels; the last cannot go before the first, shown
   by the picker's range, not an error); a change drops the future entries and calls `reloadAllTimelines()`; the
-  language pair change does the same (where the pair is saved, one call)
-- [ ] [Story 1] The app becoming active runs `collectDue` once (off the main actor), and the To Learn list's load
+  language pair change does the same (where the pair is saved, one call: `LanguageSettings.onPairSaved`)
+- [x] [Story 1] Settings: a words-per-month row (50 to 300 in steps of 50, default 150); a change applies from the
+  next month, so it drops nothing (owner 2026-11-02)
+- [x] [Story 1] The app becoming active runs `collectDue` once (off the main actor), and the To Learn list's load
   (`App/ToLearn/ToLearnListView.swift`, through `AppServices`) awaits it before it reads: the flow is U8's
-- [ ] [Story 1] `.onOpenURL`: parse with `WordLink`, `collectDue`, open `EntryDetailView` for the entry; a word not
+- [x] [Story 1] `.onOpenURL`: parse with `WordLink`, `collectDue`, open `EntryDetailView` for the entry; a word not
   in the list (cannot normally happen) shows nothing and does not crash
-- [ ] [Story 1] Compile the App; the UI flows are U8
+- [x] [Story 1] Compile the App; the UI flows are U8
+- [x] [Story 1] From U5's review: `NextWordIntent` and the provider report a failure to the group's telemetry
+  (`WordWidgetServices.report`) as `PracticeSession` does; the home layout drops the reading line when it is empty
 
 ## Unit U7: the example sentence (Story 1; needs 011 U5b on main)
 
@@ -145,26 +149,26 @@ Expected files: `Kit/WordOfTheHour/SentenceSource.swift`, `Kit/WordOfTheHour/Wor
 `KitTests/WordOfTheHour/WordOfTheHourSentenceTests.swift`, `AlarmWidget/WordWidgetView.swift` (if it needs a layout
 tweak).
 
-- [ ] [Story 1] Tests first: the entry's sentence is the best-scored bundled sentence holding the word as a word
+- [x] [Story 1] Tests first: the entry's sentence is the best-scored bundled sentence holding the word as a word
   (not a substring), nil when the bank has none; the sighting's text is that sentence; a word with no sentence
   collects with the word as text; the bank is read once per pick, not per render
-- [ ] [Story 1] `SentenceSource` backed by the language's `exampleSentences(containing:limit:)`; the extension
+- [x] [Story 1] `SentenceSource` backed by the language's `exampleSentences(containing:limit:)`; the extension
   opens the bank read-only through `DictionaryFile` like the dictionary
-- [ ] [Story 1] The home layout shows the sentence, with its reading if the card does; none when nil
+- [x] [Story 1] The home layout shows the sentence; none when nil (the spec carries no reading for the sentence)
 
 ## Unit U8: simulator flows, docs, statuses (Story 1)
 
 Expected files: `UITests/WordOfTheHourFlowsUITests.swift`, `App/Testing/` (the DEBUG seed and widget gallery),
 `docs/testing.md`, `specs/017-daily-word/spec.md`.
 
-- [ ] [Story 1] `WordOfTheHourFlowsUITests` (own `executionTimeAllowance`, bounded waits), run once with
+- [x] [Story 1] `WordOfTheHourFlowsUITests` (own `executionTimeAllowance`, bounded waits), run once with
   `tools/test.sh sim "WordOfTheHourFlowsUITests"`: a seeded schedule with due entries shows those words in the
   list the first time it opens (collection before the list); the seeded word's link opens its detail with its
   example and a speak control; the waking-hours rows exist and the last cannot precede the first; the widget
   gallery (`-uitest-word-widget`) draws both families at default and at the largest text size, passing the
   accessibility audit, with the lock-screen layout at two lines at the largest size
-- [ ] [Story 1] `docs/testing.md`: the class's row, the gallery stand-in's row (what the simulator lacks: a placed
+- [x] [Story 1] `docs/testing.md`: the class's row, the gallery stand-in's row (what the simulator lacks: a placed
   widget; `-uitest-word-widget`); the phone-only checks under advisory (placement, 160 x 72 fit, the 5-minute and 1 s
   timings, extension memory)
-- [ ] [Story 1] `spec.md`: the story's status and **Open** line from the results (the phone checks stay open);
+- [x] [Story 1] `spec.md`: the story's status and **Open** line from the results (the phone checks stay open);
   `tools/spec_coverage.py 017` passes

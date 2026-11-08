@@ -23,7 +23,7 @@ public struct WordOfTheHourService: Sendable {
     public init(file: WordScheduleFile, store: VocabularyStore, language: any LearningLanguage, native: String,
                 clock: any WallClock = SystemWallClock(),
                 hours: WordOfTheHourSettings = WordOfTheHourSettings(defaults: AppGroup.defaults),
-                sentences: any SentenceSource = NoSentences(),
+                sentences: (any SentenceSource)? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         self.file = file
         self.store = store
@@ -31,7 +31,7 @@ public struct WordOfTheHourService: Sendable {
         self.native = native
         self.clock = clock
         self.hours = hours
-        self.sentences = sentences
+        self.sentences = sentences ?? LanguageSentences(language)
         self.shuffle = shuffle
     }
 

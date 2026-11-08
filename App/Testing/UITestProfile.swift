@@ -21,6 +21,13 @@ import os
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
 ///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2).
+/// - `-uitest-word-seed YES`: the list is emptied and the word schedule holds three words shown in the last three hours,
+///   not yet collected (天气 with an example sentence, 朋友, 学习); every `-uitest-` launch starts from no schedule
+///   (017-daily-word).
+/// - `-uitest-word-open YES`: with the seed, the app is handed the first seeded word's widget link at launch, as the
+///   system hands it when the widget is tapped.
+/// - `-uitest-word-widget YES`: the screen is the widget gallery (`WordWidgetGallery`): the word widgets' views, drawn
+///   in the app, because the simulator cannot place a widget.
 /// - `-uitest-practice-kinds <kind,kind>`: practice asks only those card kinds (`read`, `writeReading`, `chooseMeaning`);
 ///   without it, every UI-test launch starts with all three (011 Story 9).
 /// - `-uitest-reread changes`: the second read changes the first kept passage (its text reversed).
@@ -134,6 +141,36 @@ enum UITestProfile {
     static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
     static var seedSentence: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-seed-sentence") }
+
+    /// Every `-uitest-` launch starts with no word schedule; `-uitest-word-seed YES` then plans three words that are
+    /// due and not yet collected, and empties the list so they are all it holds.
+    @MainActor static func seedWordSchedule(store: VocabularyStore, language: any LearningLanguage, native: String) {
+        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
+        let file = WordScheduleFile.shared
+        try? FileManager.default.removeItem(at: file.url)
+        guard UserDefaults.standard.bool(forKey: "uitest-word-seed") else { return }
+        try? store.seed(0, language: language.id, native: native, replacing: true)
+        let words = [("天气", "tiān qì", "test weather", "今天天气很好。"), ("朋友", "péng you", "test friend", nil),
+                     ("学习", "xué xí", "test study", nil)]
+        let now = Date.now
+        try? file.update { schedule in
+            var pair = PairSchedule()
+            for (index, word) in words.enumerated() {
+                pair.plan(ScheduledWord(id: UUID(), date: now.addingTimeInterval(Double(index - 3) * 3600), word: word.0,
+                                        reading: word.1, meaning: word.2, sentence: word.3, collected: false))
+            }
+            schedule.pairs[WordSchedule.key(language: language.id, native: native)] = pair
+        }
+    }
+
+    /// `-uitest-word-open YES`: the first seeded word's link; nil without the flag.
+    static func wordLinkToOpen(language: String, native: String) -> URL? {
+        guard mayReplaceRealData, UserDefaults.standard.bool(forKey: "uitest-word-open") else { return nil }
+        return WordLink(language: language, native: native, text: "天气").url
+    }
+
+    /// `-uitest-word-widget YES`: see the list above.
+    static var wordWidgetGallery: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-word-widget") }
 
     /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
     static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }

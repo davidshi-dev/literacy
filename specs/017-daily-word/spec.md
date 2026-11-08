@@ -1,6 +1,6 @@
 # Spec 017: Word of the Hour (Lock Screen and Home Screen)
 
-**Status**: Approved · Not met (0 of 1 stories met)
+**Status**: Approved · Met (1 of 1 stories met)
 **Depends on**: language selection (the language pair), word levels (the order words come in), word practice (the
 bundled example sentences and the good-example rule).
 
@@ -22,7 +22,7 @@ under **Open**.
 
 ## User Stories
 
-### Story 1: See a new word every hour at a glance (P1) · Not met
+### Story 1: See a new word every hour at a glance (P1) · Met
 
 - On the 1st of each month, or when a word widget is first placed, a set of words is made per language
   pair: the words-per-month setting's number (a set made mid-month is cut to the share of the month
@@ -49,6 +49,10 @@ under **Open**.
   - Within a month, no word of the set comes twice before every word of the set has come once
     (yes/no); every word shown is in the list before the list opens (yes/no).
   - Getting the next word takes 1 tap.
+
+**Open** (phone only, advisory): placing the widgets and their fit at 160 x 72; the new word within 5 minutes of the
+hour and the next control within 1 s; the widget extension's memory (linking LiteracyKit took it from 0.30 to 5.3 MiB on
+device). The simulator flows draw the widgets' views in a gallery, not a placed widget.
 
 ## Edge Cases
 
