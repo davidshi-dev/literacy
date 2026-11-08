@@ -91,4 +91,18 @@ struct SentenceTranslationTests {
         await session.start()
         #expect(session.card?.passage?.text == VocabularyStore.seededSentence)
     }
+
+    /// The simulator's level-2 seed (`-uitest-seed-level 2`) must let each sentence kind be built on the first card,
+    /// with no translator: the translate card needs a stored translation, the fill-gap card a good sentence.
+    @Test(arguments: [CardKind.writeSentence, .writeSentenceReading, .translate, .fillGap])
+    func theLevelTwoSeedAsksEverySentenceKindAtOnce(kind: CardKind) async throws {
+        try store.seedSentence(language: "zh-Hans", native: "en", familiarity: .recognize)
+        let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [kind], order: .bestKnownFirst, newPerDay: 10),
+                                      store: store, language: try SimplifiedChinese.bundled(), native: "en")
+        await session.start()
+        #expect(session.card?.kind == kind)
+        if kind == .translate {
+            #expect(session.card?.sentence == .translate(translation: VocabularyStore.seededTranslation, original: VocabularyStore.seededSentence))
+        }
+    }
 }

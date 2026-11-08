@@ -39,7 +39,7 @@ struct WordOfTheHourSections: View {
                 ForEach(first...23, id: \.self) { Text(Self.label($0)).tag($0) }
             }
             .accessibilityLabel("Last hour of the day for a new word")
-            Self.note("The Word of the hour widget shows a new word each hour between these. Changes apply from the next word.")
+            SectionNote("The Word of the hour widget shows a new word each hour between these. Changes apply from the next word.")
         } header: {
             Text("Word of the hour")
         }
@@ -50,19 +50,24 @@ struct WordOfTheHourSections: View {
             })) {
                 ForEach(WordOfTheHourSettings.wordsPerMonthSteps, id: \.self) { Text("\($0)").tag($0) }
             }
-            Self.note("Each month brings a new set of words. A change applies from the next month.")
+            SectionNote("Each month brings a new set of words. A change applies from the next month.")
         }
-    }
-
-    /// Setup's note under a section. A section footer this long, at the largest text sizes, leaves setup's list drawn
-    /// blank part of the time; as a row of the section it lays out reliably.
-    private static func note(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.footnote).foregroundStyle(.secondary)
-            .listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 
     private static func label(_ hour: Int) -> String {
         Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)?
             .formatted(.dateTime.hour()) ?? "\(hour):00"
+    }
+}
+
+/// A note under a section's rows. A section footer this long, at the largest text sizes, leaves setup's list drawn
+/// blank part of the time; as a row of the section it lays out reliably.
+struct SectionNote: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 }

@@ -324,3 +324,122 @@ Expected files: `App/Practice/PracticeSessionView.swift`, `App/Testing/` (if a s
 - [x] [Story 9] The control on each card kind, with a VoiceOver label; Story 9's status in `spec.md`, the Status line
   count, `tools/spec_coverage.py 011`
 - [x] [Story 9] `AlarmFlowsUITests.test08`: an alarm card offers Hint and a hinted right answer counts (owner 2026-11-03)
+
+## Phase 15: use the word in a sentence (Story 10, owner 2026-11-07, #73)
+
+Order: SP1, SP2 and SP3 are independent; SP4 needs SP1, SP2 and SP3; SP5 needs SP2 and SP4; SP6 needs SP4; SP7 needs SP1
+and SP6; SP8 needs all. Each unit is one worker run. Paths: `Kit/` = `Packages/LiteracyKit/Sources/LiteracyKit/`,
+`KitTests/` = `Packages/LiteracyKit/Tests/LiteracyKitTests/`.
+
+### Unit SP1: the four kinds and their rules (Story 10)
+
+Expected files: `Kit/Vocabulary/VocabModels.swift` (`CardKind`), `Kit/Practice/Card.swift`,
+`Kit/Practice/GapCheck.swift`, `Kit/Practice/PracticeSession.swift`
+(`nextKind`'s two cheap rules only), `Kit/Alarm/AlarmChallenge.swift`, `KitTests/Practice/SentenceKindTests.swift`; the
+switches over `CardKind` in `App/Practice/` and the tests that compile (`AlarmChallengeTests`, `PracticeSessionTests`).
+
+- [x] [Story 10] `SentenceKindTests` first: `GapCheck` is right for the word typed with or without spaces and wrong for
+  anything else (a reading, a longer word); `isSentence` and `isChecked` per kind; `nextKind` skips sentence kinds
+  below familiarity 2 and the reading-aid kind for a language without a reading aid (as `CardKind.canBeAsked`); the alarm's step 0 has
+  `.fillGap` and no routine has a self-graded kind. The stored-choice rule (owner 2026-11-08) is unit SP7
+- [x] [Story 10] The `CardKind` cases, `isSentence`, `isChecked`, `canBeAsked`, `GapCheck`, alarm step 0. Until SP4 `nextKind` passes
+  sentence kinds by, `build` returns nil for them, the preferences list hides them and the card view draws nothing; SP4, SP6 and SP7 remove each of these
+
+### Unit SP2: SchemaV6 and the own-sentence store (Story 10)
+
+Expected files: `Kit/Vocabulary/SchemaV5.swift` (V5 frozen), `Kit/Vocabulary/VocabModels.swift` (V6, the stage),
+`Kit/Vocabulary/VocabularyStore.swift` (schema), `Kit/Practice/PracticeTypes.swift`, `Kit/Vocabulary/VocabularyStore+Practice.swift`,
+`Kit/Vocabulary/StoreWorker+Practice.swift`, `KitTests/StoreMigrationTests.swift`, `KitTests/Practice/OwnSentenceStoreTests.swift`.
+
+- [x] [Story 10] `StoreMigrationTests` first: a store written as V5 (entries, sightings, answers incl. repeats) opens as
+  V6 with every row equal and no own sentence; `OwnSentenceStoreTests`: `record(_:ownSentence:)` writes the answer and the
+  sentence in one save (a word that is gone keeps neither), off the main actor (the `offMain` check), deleting the entry
+  deletes its sentences, `ownSentences(of:limit:)` is newest first, capped, with the total; `deleteOwnSentence(_:)` leaves
+  the word and its answers; the V5 store also opens through the move into shared storage and takes a sentence
+- [x] [Story 10] `SchemaV6`, `OwnSentence`, the stage, `record(_:ownSentence:)`, `ownSentences(of:limit:)`,
+  `deleteOwnSentence(_:)`; V5 to its own file; `data-model.md` corrected to the code
+
+### Unit SP3: the commenter behind its protocol (Story 10)
+
+Expected files: `Kit/Practice/Sentences/SentenceCommenting.swift`, `Kit/Practice/Sentences/SystemSentenceCommenter.swift`,
+`KitTests/Practice/Support/FakeSentenceCommenter.swift`, `KitTests/Practice/SentenceCommenterTests.swift`.
+
+- [x] [Story 10] First re-check, in the installed SDK's `FoundationModels.swiftinterface`, the names the plan uses
+  (`SystemLanguageModel.default.availability` and its three reasons, `supportsLocale(_:)`, `LanguageModelSession`,
+  `@Generable`, `respond(to:generating:)`, the `LanguageModelError` cases); if one differs, change the plan line and go on
+- [x] [Story 10] `SentenceCommenterTests` first, on pure functions: the mapping of availability to
+  `CommentAvailability` (errors are all one `SentenceCommentError`: `LanguageModelError` is iOS 27 only); the prompt text for each kind (reading-aid says tones optional; translate holds the original); a prompt
+  for the longest allowed sentence is under the context size by a rough count; the fake records its calls
+- [x] [Story 10] The protocol, the value types, `SystemSentenceCommenter` (thin: one session per comment, no tools, off the
+  main actor). The model call itself is not unit-tested (no model on the Mac runner); say so in the commit
+
+### Unit SP4: building the cards and the session flow (Story 10)
+
+Expected files: where `build` lives (`Kit/Practice/PracticeSession.swift`, with `PracticeSession+Sentences.swift` if it grows),
+`Kit/Practice/Card.swift` (`SentencePrompt`), `Kit/Practice/ReadSentenceChooser.swift`,
+`KitTests/Practice/SentenceCardTests.swift`, `KitTests/Practice/SentenceSessionTests.swift`.
+
+- [x] [Story 10] `SentenceCardTests` first: fill gap blanks every occurrence of the word in a good sentence; translate
+  holds the translation and the original and is not built until the translation exists; `nextKind` (now async) skips fill gap for a word with no good sentence and translate when none has a translation yet; the pool is the hint's (one
+  implementation: a test fails if `hint(for:)` and the builder disagree); no hint on sentence kinds
+- [x] [Story 10] `SentenceSessionTests` first, driving `PracticeSession`: `submit(sentence:)` then `grade(knew:)` is
+  accepted while the fake commenter is still suspended (grading never waits); the comment then arrives into
+  `comment`; unavailable and failing commenters leave grading working and set the state; the commenter runs off the main actor; the
+  answer is recorded and scheduled like any other and the sentence is kept with its kind and grade; `submit(gap:)` is right or wrong at once; a wrong
+  sentence card is repeated; leaving mid-comment cancels it; `commentLatency` is measured with the fake clock
+- [x] [Story 10] `nextKind` async with the pool rules, the builder cases, `submit(sentence:)`, `submit(gap:)`, `CommentState`, `commentLatency`, the
+  `SentenceCommenting` initializer parameter (default `SystemSentenceCommenter`); delete any duplicate good-sentence gathering
+
+### Unit SP5: own examples (Story 10)
+
+Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Vocabulary/StoreWorker+Practice.swift`,
+`KitTests/Practice/OwnExampleTests.swift`.
+
+- [x] [Story 10] `OwnExampleTests` first: a "Knew" Han sentence that contains the word and scores good is picked by a read card
+  and by a hint; a "Forgot" one, a reading-aid one, one that scores below the line and one without the word are not; the
+  lookup is one fetch per card (counted); a sentence deleted with `deleteOwnSentence` is no longer picked; and the 5,000-word first card is still within 0.3 s (a test named `latency...`, worst case: a level-2 word whose pool reads the bank and has many own sentences)
+- [x] [Story 10] The chooser reads the word's own sentences from the store with the sightings; no second path
+- [x] [Story 10] `TranslateAheadTests` first (coordinator 2026-11-08): while a session is open the pool sentences of its
+  words are translated ahead through the session's translator, a few per word (bounded), one at a time, off the main
+  actor and never before a card; a translate card is then built from any good sentence; only when translate is an
+  enabled kind; leaving stops it. `Kit/Practice/PracticeSession.swift`, `KitTests/Practice/TranslateAheadTests.swift`
+
+### Unit SP6: the stand-in, the sentence card screens and the write flows (Story 10)
+
+Expected files: `App/Testing/UITestProfile.swift` (commenter, `-uitest-seed-level`), `App/Practice/SentenceCardViews.swift`,
+`App/Practice/PracticeSessionView.swift`, `App/Practice/PracticePreferencesView.swift` (title cases), `docs/testing.md`,
+`UITests/PracticeFlowsUITests.swift`.
+
+- [x] [Story 10] `PracticeFlowsUITests` first (own `executionTimeAllowance` each): flows 2, 3 and 5 of the plan: write, reading-aid and translate cards, with the
+  slow commenter (checking, grade before the comment, then the comment) and the unavailable reason; bounded waits, named.
+  `test19` to `test22` pass together; each fails with the sentence view removed, and `test19` and `test20` fail with the grade buttons held back until the comment.
+- [x] [Story 10] `UITestSentenceCommenter` and its launch arguments, the level-2 seed, the three screens with VoiceOver labels,
+  the comment block, the `comment-ms` element; the `docs/testing.md` stand-in row. Also `LearningLanguage.readingAidName` ("pinyin"), the
+  reading-aid card's label. Fill gap is drawn by unit SP7
+
+### Unit SP7: fill the gap, preferences and routines (Story 10)
+
+Expected files: `App/Practice/SentenceCardViews.swift`, `Kit/Practice/PracticePreferences.swift`,
+`KitTests/Practice/PracticePreferencesTests.swift`, `App/Setup/SetupView.swift` (the same list, check only),
+`UITests/PracticeFlowsUITests.swift`, `UITests/AlarmFlowsUITests.swift`.
+
+- [x] [Story 10] `PracticePreferencesTests` first (owner 2026-11-08): an install with the old `practice.kinds` key holding the
+  three kinds reads all seven; one that had turned write-the-reading off reads six, still without it; the old key is gone
+  after the first read; turning a kind off or on is kept; at least one kind stays on; a new install reads all seven
+- [x] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
+
+- [x] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
+  getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card (the flow cannot be reached on the seeds: only 天气 is at level 2, so the alarm never rotates to a gap card; `AlarmChallengeTests` holds step 0's kinds and that a right and a wrong gap answer count, and the card view is the one practice flows 23 and 24 drive)
+- [x] [Story 10] The fill-gap view; the preference list shows the new kinds (hidden for a language without a reading aid)
+
+### Unit SP8: the word's sentences, the migration flow and closing (Story 10)
+
+Expected files: `App/ToLearn/EntryDetailView.swift`,
+`UITests/PracticeFlowsUITests.swift`, `UITests/CaptureFlowsUITests.swift` (the migration test, `test14`), `specs/011-word-practice/spec.md`,
+`specs/011-word-practice/quickstart.md`, `docs/testing.md`.
+
+- [x] [Story 10] First, flows 6, 6b, 7 and 8, and a detail check that kept sentences are listed newest first, capped at 20 with a count, and that a row is deleted only after the confirmation (owner 2026-11-08); the existing migration test (`test14`, `-uitest-seed-from earlier`) still passes through the chain to V6
+- [x] [Story 10] The detail's list with its confirmed delete (`deleteOwnSentence`); the seed; the telemetry scan test gets no commenter case: practice writes no telemetry
+- [x] [Story 10] Update `spec.md`: Story 10's status and **Open** from the results, the Status line counts, the comment's
+  budget left open until measured on the phone; add the phone notes to `quickstart.md` (the model's wording for Chinese,
+  the measured comment time, whether the model reads tone-free pinyin); `tools/spec_coverage.py 011` passes

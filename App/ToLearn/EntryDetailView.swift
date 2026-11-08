@@ -14,6 +14,8 @@ struct EntryDetailView: View {
     /// again (only `persistentModelID`, which is safe on a deleted model).
     @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
+    /// The sentences the owner wrote in practice (011 Story 10): the newest 20 and the count.
+    @State private var own: OwnSentenceList?
     /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
     /// The word's level as its list row has it (nil from the practice sheet, which has no row, or when beyond the list).
@@ -39,6 +41,15 @@ struct EntryDetailView: View {
                 NoVoiceNotice(services: services)
             }
             practiceSection
+            if let own, !own.sentences.isEmpty {
+                OwnSentencesSection(wordText: entry.text, list: own) { id in
+                    let store = services.store
+                    Task {
+                        try? await store.deleteOwnSentence(id)
+                        await loadOwnSentences()
+                    }
+                }
+            }
             Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
@@ -104,6 +115,7 @@ struct EntryDetailView: View {
                 Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
+        .task { await loadOwnSentences() }
         .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }
         .onDisappear {
             services.speaker.stop()
@@ -144,6 +156,10 @@ struct EntryDetailView: View {
                 dismiss()
             }
         }
+    }
+
+    private func loadOwnSentences() async {
+        own = try? await services.store.ownSentences(of: entry.persistentModelID)
     }
 
     /// The word's sightings, newest first, without those deleted from this screen.

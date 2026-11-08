@@ -78,6 +78,8 @@ public protocol LearningLanguage: Sendable {
     /// Whether the language can be typed by its reading aid (pinyin for Chinese), so the keyboard opens
     /// in typing mode.
     var typesByReading: Bool { get }
+    /// What the language calls its reading aid, for a card that asks for a sentence in it ("pinyin"); nil when it has none.
+    var readingAidName: String? { get }
     /// The language's mark for a punctuation key on the keyboard (`，` for `,`), or nil to insert the key
     /// as it is.
     func punctuation(for key: String) -> String?
@@ -107,6 +109,7 @@ extension LearningLanguage {
                                       skipping: ([String]) throws -> Set<String>) rethrows -> [RankedWord] { [] }
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? { nil }
     public var typesByReading: Bool { false }
+    public var readingAidName: String? { nil }
     public func levels(of words: [String]) -> [String: Int] { [:] }
     public func levelLabel(_ level: Int?) -> String? { nil }
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }

@@ -124,4 +124,76 @@ struct StoreMigrationTests {
         let moved = try VocabularyStore.local(at: group)
         #expect(try moved.entry(for: "天气")?.answers.count == 2)
     }
+
+    /// A store written as SchemaV5, the owner's shape before own sentences: words (one scheduled, with answers including
+    /// a repeat), a sighting with a crop and a translation.
+    func writeV5Store(at url: URL) throws {
+        let schema = Schema(versionedSchema: SchemaV5.self)
+        let container = try ModelContainer(for: schema, configurations: ModelConfiguration(VocabularyStore.storeName, schema: schema, url: url))
+        let context = ModelContext(container)
+        let weather = SchemaV5.WordEntry(language: "zh-Hans", native: "en", text: "天气", readings: Words.weather.readings,
+                                         createdAt: Date(timeIntervalSince1970: 1), familiarity: .confident)
+        let today = SchemaV5.WordEntry(language: "zh-Hans", native: "en", text: "今天", readings: Words.today.readings,
+                                       createdAt: Date(timeIntervalSince1970: 2))
+        let occasion = SchemaV5.Occasion(id: UUID(), text: "今天天气", translation: "Today's weather", cropJPEG: Data([0xFF, 0xD8]),
+                                         origin: .screenshot, capturedAt: Date(timeIntervalSince1970: 3))
+        [weather, today].forEach(context.insert)
+        context.insert(occasion)
+        for entry in [weather, today] { entry.occasions.append(occasion); entry.sightingCount = 1 }
+        weather.stability = 4.5
+        weather.difficulty = 6
+        weather.run = 3
+        weather.dueAt = Date(timeIntervalSince1970: 100)
+        weather.lastAnsweredAt = Date(timeIntervalSince1970: 50)
+        weather.introducedAt = Date(timeIntervalSince1970: 40)
+        context.insert(SchemaV5.PracticeAnswer(entry: weather, answeredAt: Date(timeIntervalSince1970: 40), kind: .read, correct: true))
+        context.insert(SchemaV5.PracticeAnswer(entry: weather, answeredAt: Date(timeIntervalSince1970: 50), kind: .writeReading,
+                                               correct: false, isRepeat: true))
+        try context.save()
+    }
+
+    func expectV5ContentIntact(_ store: VocabularyStore) async throws {
+        #expect(try store.count() == 2 && store.occasionCount() == 1)
+        let weather = try #require(try store.entry(for: "天气"))
+        #expect(weather.familiarity == .confident)
+        #expect(weather.stability == 4.5 && weather.difficulty == 6 && weather.run == 3)
+        #expect(weather.dueAt == Date(timeIntervalSince1970: 100) && weather.introducedAt == Date(timeIntervalSince1970: 40))
+        #expect(weather.lastAnsweredAt == Date(timeIntervalSince1970: 50))
+        #expect(weather.readings == Words.weather.readings && weather.sightingCount == 1)
+        #expect(weather.occasions.first?.cropJPEG == Data([0xFF, 0xD8]))
+        #expect(weather.occasions.first?.translation == "Today's weather")
+        let answers = weather.answers.sorted { $0.answeredAt < $1.answeredAt }
+        #expect(answers.map(\.kind) == [.read, .writeReading] && answers.map(\.correct) == [true, false])
+        #expect(answers.map(\.isRepeat) == [false, true])
+        #expect(try store.entry(for: "今天")?.answers.isEmpty == true)
+        #expect(try await store.ownSentences(of: weather.persistentModelID).total == 0)
+        #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 2)
+    }
+
+    @Test func aSchemaV5StoreOpensAsV6WithEverythingIntactAndNoOwnSentence() async throws {
+        try writeV5Store(at: legacy)
+        try await expectV5ContentIntact(VocabularyStore.local(at: legacy))
+    }
+
+    @Test func aSchemaV5StoreTakesAnOwnSentenceAfterMigratingAndKeepsItOnReopening() async throws {
+        try writeV5Store(at: legacy)
+        do {
+            let store = try VocabularyStore.local(at: legacy)
+            let weather = PracticeWord(try #require(try store.entry(for: "天气")))
+            try await store.record(PracticeAnswerInput(word: weather, kind: .writeSentence, correct: true, at: Date(timeIntervalSince1970: 200)),
+                                   ownSentence: OwnSentenceInput(text: "天气好", original: nil, kind: .writeSentence, knew: true,
+                                                                 writtenAt: Date(timeIntervalSince1970: 200)))
+        }
+        let again = try VocabularyStore.local(at: legacy)
+        let weather = try #require(try again.entry(for: "天气"))
+        #expect(try await again.ownSentences(of: weather.persistentModelID).sentences.map(\.text) == ["天气好"])
+        #expect(weather.answers.count == 3)
+    }
+
+    /// The app opens the store through the move into shared storage, which verifies the copy.
+    @Test func aSchemaV5StoreMovesIntoSharedStorageAndOpensAsV6() async throws {
+        try writeV5Store(at: legacy)
+        #expect(try StoreMigration.run(legacy: legacy, group: group) == .moved(entries: 2, occasions: 1))
+        try await expectV5ContentIntact(VocabularyStore.local(at: group))
+    }
 }

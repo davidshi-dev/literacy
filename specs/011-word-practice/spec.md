@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (9 of 10 stories met). The practice engine, the three recall card kinds, the
+**Status**: Approved · Met (10 of 10 stories met). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -168,7 +168,7 @@ under **Open**.
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
 
-### Story 10: Use the word in a sentence (P2) · Not met
+### Story 10: Use the word in a sentence (P2) · Met
 
 - Words at familiarity 2 or higher also get sentence cards; they join the rotation of enabled card kinds.
 - Four sentence card kinds:
@@ -198,6 +198,10 @@ under **Open**.
   - The comment's time from submitting is shown on the debug timings line; the model runs off the main actor. Its
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
+
+**Open**: the comment's time budget is unmeasured (set it from the debug timings line on the phone); the model's wording
+for Chinese and whether it reads tone-free pinyin are phone checks (`quickstart.md`). Practice sends no telemetry, so the
+"no Han text in telemetry" scan has no sentence case to add.
 
 ## Edge Cases
 
