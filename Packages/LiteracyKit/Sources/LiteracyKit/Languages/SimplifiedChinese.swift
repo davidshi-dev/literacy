@@ -120,6 +120,7 @@ public struct SimplifiedChinese: LearningLanguage {
 
 extension SimplifiedChinese {
     public var typesByReading: Bool { true }
+    public var readingAidName: String? { "pinyin" }
 
     private static let punctuation = [",": "，", ".": "。", "?": "？", "!": "！", ";": "；", ":": "：", "(": "（", ")": "）"]
 

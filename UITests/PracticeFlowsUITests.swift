@@ -405,4 +405,95 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(hint.isEnabled, "the control is disabled")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
+
+    // MARK: Story 10: use the word in a sentence
+
+    /// 天气 at familiarity 2 with a good, translated sentence, asked as `kind` only, the stand-in model answering as `commenter`
+    /// says (`slow` after `delay` ms); the probes carry the comment's time.
+    private func sentenceCard(_ kind: String, commenter: String = "available", delay: Int = 1500,
+                              extra: [String] = []) -> XCUIApplication {
+        practiceWord(kind, extra: ["-uitest-seed-sentence", "YES", "-uitest-seed-level", "2", "-uitest-commenter", commenter,
+                                   "-uitest-comment-delay", "\(delay)", "-uitest-probes"] + extra)
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Types `text` into the sentence field and submits it.
+    private func submitSentence(_ app: XCUIApplication, _ text: String) {
+        let field = element(app, "practice-sentence-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "a sentence card has its field")
+        XCTAssertFalse(app.buttons["practice-submit"].isEnabled, "Submit waits for a sentence")
+        field.tap()
+        field.typeText(text)
+        app.buttons["practice-submit"].tap()
+    }
+
+    /// Waits up to `seconds` for the comment block's label to hold `text`.
+    private func commentShows(_ app: XCUIApplication, _ text: String, within seconds: TimeInterval) -> Bool {
+        let comment = element(app, "practice-comment")
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: comment)],
+                                timeout: seconds) == .completed
+    }
+
+    /// A write card: no Hint; Submit shows "checking" while the model is slow, the grades are there before the comment,
+    /// then the comment arrives with its time, and Knew ends the session.
+    func test19_aWrittenSentenceIsGradableWhileTheCommentIsStillChecking() throws {
+        executionTimeAllowance = 120
+        let app = sentenceCard("writeSentence", commenter: "slow", delay: 4000)
+        XCTAssertFalse(app.buttons["practice-hint"].exists, "no hint on a sentence card")
+        submitSentence(app, "今天天气很好")
+        XCTAssertTrue(commentShows(app, "Checking", within: 3), "the card says it is checking")
+        XCTAssertTrue(app.buttons["practice-knew"].exists && app.buttons["practice-forgot"].exists,
+                      "grading is offered before the comment")
+        XCTAssertTrue(element(app, "practice-your-sentence").label.contains("天气"), "the card shows the sentence as written")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        XCTAssertTrue(commentShows(app, "Looks right", within: 15), "the comment arrives into the block")
+        let ms = Int(element(app, "comment-ms").value as? String ?? "") ?? -1
+        XCTAssertGreaterThanOrEqual(ms, 3500, "the debug timings carry the comment's time from submitting")
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade ended the session")
+    }
+
+    /// A reading-aid card says so in its prompt; grading does not wait for a comment that will not come for 20 s.
+    func test20_aReadingAidCardAsksForPinyinAndGradesWithoutWaiting() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("writeSentenceReading", commenter: "slow", delay: 20000)
+        let field = element(app, "practice-sentence-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pinyin, tones optional'")).firstMatch.exists,
+                      "the prompt names the reading aid")
+        submitSentence(app, "jintian tianqi hen hao")
+        XCTAssertTrue(commentShows(app, "Checking", within: 3))
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade did not wait for the model")
+    }
+
+    /// A translate card shows the translation as its prompt and, once submitted, the original beside the sentence.
+    func test21_aTranslateCardShowsTheOriginalAfterSubmitting() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("translate")
+        let prompt = element(app, "practice-translate-prompt")
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        XCTAssertEqual(prompt.label, "The weather is nice today.", "the prompt is the sentence's translation")
+        XCTAssertFalse(element(app, "practice-original").exists, "the original waits for the answer")
+        submitSentence(app, "今天天气很好")
+        XCTAssertEqual(element(app, "practice-original").label, "今天天气很好。")
+        XCTAssertTrue(commentShows(app, "Looks right", within: 10))
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+    }
+
+    /// With no model the card says why and Knew still records, at the largest text size.
+    func test22_withNoModelTheCardSaysWhyAndGradingStillWorks() throws {
+        executionTimeAllowance = 90
+        let app = sentenceCard("writeSentence", commenter: "unavailable-notEnabled",
+                               extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        submitSentence(app, "今天天气很好")
+        XCTAssertTrue(commentShows(app, "Apple Intelligence is off", within: 5), "the card names the reason")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+    }
 }

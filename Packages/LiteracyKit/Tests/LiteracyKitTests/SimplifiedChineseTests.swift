@@ -38,6 +38,7 @@ struct SimplifiedChineseTests {
     /// Typed by pinyin, with its own punctuation.
     @Test func isTypedByItsReadingWithItsOwnPunctuation() {
         #expect(chinese.typesByReading)
+        #expect(chinese.readingAidName == "pinyin")
         #expect(chinese.punctuation(for: ",") == "，")
         #expect(chinese.punctuation(for: ".") == "。")
         #expect(chinese.punctuation(for: "?") == "？")

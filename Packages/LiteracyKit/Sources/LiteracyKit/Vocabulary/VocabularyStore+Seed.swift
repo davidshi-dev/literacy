@@ -13,16 +13,25 @@ extension VocabularyStore {
 
     /// The first sentence of `seedSentence`'s sighting, the one a read card shows.
     public static let seededSentence = "今天天气很好。"
+    /// The stored translation of `seedSentence`'s sighting when it is seeded above the first level.
+    public static let seededTranslation = "The weather is nice today."
 
     /// A list of one word, 天气 ("tiān qì", meaning "test weather"), met in one sighting of two sentences, the first a
     /// good example of it: what a read card's sentence and its translation need (the seeded "passage N" are not
     /// sentences). Replaces the whole list. The sighting has no translation, so the card's translator makes it.
-    public func seedSentence(language: String, native: String, alsoWord: String? = nil) throws {
+    /// With `familiarity` above the first level (011 Story 10: sentence cards start at 2) the sighting is the one
+    /// sentence alone, with its translation stored, so a translate card can be built before any translation is asked for.
+    public func seedSentence(language: String, native: String, alsoWord: String? = nil,
+                             familiarity: Familiarity = .unfamiliar) throws {
         try clear()
         let reading = Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["test weather"])
-        let entry = VocabEntry(language: language, native: native, text: "天气", readings: [reading], createdAt: .now)
+        let entry = VocabEntry(language: language, native: native, text: "天气", readings: [reading], createdAt: .now,
+                               familiarity: familiarity)
         context.insert(entry)
-        let occasion = Occasion(id: UUID(), text: Self.seededSentence + "我们明天去公园玩。", cropJPEG: nil, origin: .screenshot, capturedAt: .now)
+        let leveled = familiarity != .unfamiliar
+        let occasion = Occasion(id: UUID(), text: leveled ? Self.seededSentence : Self.seededSentence + "我们明天去公园玩。",
+                                cropJPEG: nil, origin: .screenshot, capturedAt: .now)
+        if leveled { occasion.translation = Self.seededTranslation }
         context.insert(occasion)
         context.link(entry, occasion)
         if let alsoWord {
