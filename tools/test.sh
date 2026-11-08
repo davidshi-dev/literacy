@@ -124,10 +124,16 @@ unit_main() {
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
   # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; changing it is deliberate,
-  # docs/testing.md). When it is missing or differs, or OpenCC cannot be installed, the unit run fails with the reason (the
-  # corpus tests then fail too): a gate cannot pass on a corpus check that did not run.
-  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || { echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; }
-  (cd tools && bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
+  # docs/testing.md). A stale corpus, or OpenCC that cannot be installed, fails in every mode. A corpus that is missing (every
+  # worktree: tools/.cache is never linked) fails the full run, which is the guard of the corpus build, but only skips the fit
+  # tests in `unit`, and the unit summary line says so (build/unit-corpus-skip.txt, printed by unit_latency).
+  rm -f build/unit-corpus-skip.txt; optional=""
+  corpus_rc=0; bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || corpus_rc=$?
+  if [ "$corpus_rc" = 3 ] && [ "$WHAT" = unit ]; then
+    optional=1; echo "corpus fit tests SKIPPED, $(cat build/corpus.log)"
+    echo "corpus fit tests SKIPPED: tools/.cache/corpora/cmn.tsv is missing (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
+  elif [ "$corpus_rc" != 0 ]; then echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; fi
+  (cd tools && CORPUS_OPTIONAL=$optional bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   return $ok
 }
 
@@ -151,10 +157,11 @@ unit_latency() {
   grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=1
   if [ "$ok" = 0 ]; then
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "Test run with" | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
-    echo "unit PASSED ($(elapsed) s)"
+    echo "unit PASSED ($(elapsed) s)"; cat build/unit-corpus-skip.txt 2>/dev/null || true
   else
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "error:|failed|Fatal" | grep -v "CoreData:" | tail -15
     list_failed_tests
+    cat build/unit-corpus-skip.txt 2>/dev/null || true
     echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; return 1
   fi
 }
@@ -434,7 +441,7 @@ group() {
   sim=$(simulator_id "$simname")
   # The keyboard's learned choices are forgotten so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureWordFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
@@ -565,8 +572,8 @@ ui() {
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
   case "$WHAT" in
     keyboard) requested="$KB" ;;
-    sim)      requested="CaptureFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
-    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    sim)      requested="CaptureFlowsUITests CaptureWordFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureWordFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
   [ -n "$ONLY" ] && requested="$ONLY"
   # A name that matches nothing would run nothing and pass (#58).

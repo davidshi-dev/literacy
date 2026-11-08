@@ -24,7 +24,9 @@ public final class AlarmCoordinator {
     private let scheduler: any AlarmScheduling
     private let clock: any WallClock
     private let makeChallenge: @MainActor () -> AlarmChallenge
-    private let report: @Sendable (_ stage: String, _ error: Error) -> Void
+    private let writer: TelemetryWriter
+    private let languagePairID: String
+    private let appVersion: String
     private let log: @Sendable (String) -> Void
     private var rings: [UUID: AlarmHistory.Ring] = [:]
     /// Snoozed since the last ring or answer: closing the cards keeps the snooze.
@@ -32,14 +34,17 @@ public final class AlarmCoordinator {
     /// The cards were opened (a ring, Answer, Stop or any opening of the app) and none has been shown yet.
     private var awaitingFirstCard = false
 
-    /// `report` receives every refused schedule with the stage it failed in (the app sends it to telemetry). `log`
+    /// Every refused schedule is recorded as an error entry with the stage it failed in, through `writer` (as
+    /// `CaptureTelemetry` does). `log`
     /// receives one line per step of a ring (ring, follow-up and its time, silence, first card, stop) for the phone's
     /// diagnostics log.
     public init(settings: AlarmSettings, history: AlarmHistory, scheduler: any AlarmScheduling,
-                clock: any WallClock = SystemWallClock(), report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
+                clock: any WallClock = SystemWallClock(), writer: TelemetryWriter, languagePairID: String, appVersion: String,
                 log: @escaping @Sendable (String) -> Void = { _ in },
                 makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
-        self.report = report
+        self.writer = writer
+        self.languagePairID = languagePairID
+        self.appVersion = appVersion
         self.log = log
         self.settings = settings
         self.history = history
@@ -79,6 +84,10 @@ public final class AlarmCoordinator {
     private func failed(_ id: UUID, stage: String, _ error: Error) {
         failedIDs.insert(id)
         report(stage, error)
+    }
+
+    private func report(_ stage: String, _ error: Error) {
+        writer.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: languagePairID, appVersion: appVersion))
     }
 
     /// Schedules the follow-up, once more if the system refuses; false (and the alarm marked failed) when it

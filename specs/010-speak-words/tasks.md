@@ -23,7 +23,7 @@ Never tick a check without running it. Each simulator flow keeps its own time al
 
 - [x] [Stories 1, 2, 3] `FakeSynthesizer` records each request (text, language) and counts voice lookups; the flows read both through the existing `-uitest-probes` view. Update the speech row in `docs/testing.md`.
 
-### Simulator flows (`CaptureFlowsUITests`)
+### Simulator flows (`CaptureWordFlowsUITests`)
 
 - [x] [Stories 1, 3] To Learn row: tap the speaker → that word is asked for in the learning language's voice (`zh-CN`) within 0.5 s, the row stays in the list, the control shows stop. (speak and stop already pass; add the text, language and time)
 - [x] [Stories 1, 2] Word detail: tap its speaker, go back → the word is asked for; going back stops it.

@@ -73,23 +73,27 @@ struct AlarmListView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(time).font(.largeTitle.weight(.light))
                         Text(Self.detail(alarm)).font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(failed ? "Couldn't set this alarm" : alarm.nextRing(clock: SystemWallClock()).map { "Rings \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" } ?? "Off")
                             .font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)   // wraps and grows at large text sizes
                             .accessibilityIdentifier("alarm-next-ring")
                     }
                 }
                 .buttonStyle(.plain)
                 .disabled(reason != nil)
+                .accessibilityHint(reason ?? "")   // a dimmed control tells VoiceOver why
                 .accessibilityIdentifier("alarm-row")
                 Toggle("\(time) alarm", isOn: Binding(get: { alarm.isOn }, set: { set(alarm, on: $0) }))
                     .labelsHidden()
                     .disabled(reason != nil)
+                    .accessibilityHint(reason ?? "")
                     .accessibilityIdentifier("alarm-toggle")
             }
             if failed {
                 Button("Try again") { Task { await refresh() } }
                     .buttonStyle(.borderless)   // in a list row, a default-style button also fires the row's other buttons
-                    .font(.footnote).accessibilityIdentifier("alarm-retry")
+                    .font(.footnote).accessibilityLabel("Try again, \(time) alarm").accessibilityIdentifier("alarm-retry")
             }
             if let reason {
                 Text(reason).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-locked-reason")

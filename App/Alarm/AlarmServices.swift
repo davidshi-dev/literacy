@@ -30,9 +30,7 @@ final class AlarmServices {
         self.started = started
         let pairID = services.languages.pairID
         coordinator = AlarmCoordinator(settings: settings, history: AlarmHistory(defaults: AppGroup.defaults), scheduler: scheduler,
-                                       report: { stage, error in
-            TelemetryWriter.app.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: pairID, appVersion: AppVersion.current))
-        }, log: Self.log) {
+                                       writer: .app, languagePairID: pairID, appVersion: AppVersion.current, log: Self.log) {
             AlarmChallenge(store: services.store, language: services.languages.language,
                            native: services.languages.native.minimalIdentifier)
         }

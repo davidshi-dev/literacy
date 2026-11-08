@@ -39,7 +39,10 @@ under **Open**.
 **Open**: set, list, lock and the refused-permission notice are built and covered by `AlarmFlowsUITests` against the
 stand-in. The AlarmKit adapter, its widget extension and the Stop and Answer intents are written but only compile-checked:
 that an alarm sounds through silent mode and a restart, and that the Answer button opens the app from the lock screen,
-are phone checks (research R2 "To verify first").
+are phone checks (research R2 "To verify first"). An alarm the system refuses to set is listed as not set with Try again, and
+the refusal is reported to telemetry: `AlarmFlowsUITests` test02b and the kit tests `aRefusedScheduleIsMarkedAndReported` and
+`tryingAgainRetriesARefusedFollowUpOfAPendingAlarm`. The list audits (labels, hit regions, clipped text) at the default size
+and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of its dimmed controls.
 
 ### Story 2: Stop the alarm by answering cards right (P1) · Partly met
 
@@ -61,7 +64,7 @@ are phone checks (research R2 "To verify first").
   - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
     silence adds a card (yes/no).
 
-**Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
+**Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; opening the app or the alarm list while an alarm rings no longer reschedules (and so cancels) it (#52; kit test `rescheduleAllLeavesAPendingAlarmAlone`); the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
 ### Story 3: Snooze at the cost of one more card (P2) · Partly met
 

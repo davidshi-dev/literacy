@@ -46,14 +46,27 @@ struct AlarmCoordinatorTests {
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
-    init() throws { store = try VocabularyStore.inMemory() }
+    /// Where the coordinator's errors go: a writer over a folder of its own, as `CaptureTelemetry` is given one.
+    let telemetry = TelemetryStore(folder: FileManager.default.temporaryDirectory.appending(path: "AlarmCoordinatorTests-\(UUID().uuidString)"))
+    let writer: TelemetryWriter
 
+    init() throws {
+        store = try VocabularyStore.inMemory()
+        writer = TelemetryWriter(store: telemetry)
+    }
 
-    func coordinator(report: @escaping @Sendable (String, Error) -> Void = { _, _ in }) -> AlarmCoordinator {
+    func coordinator() -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
-        return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock, report: report) {
+        return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
+                                writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2") {
             AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
         }
+    }
+
+    /// The errors written so far, oldest first, once the writer has put them on disk.
+    func recorded() async throws -> [TelemetryErrorEntry] {
+        _ = await writer.recent(1)
+        return try telemetry.errors().reversed()
     }
 
     /// Answers the card on screen right.
@@ -229,7 +242,7 @@ struct AlarmCoordinatorTests {
         let lines = Stages()
         let (store, clock, dictionary) = (store, clock, dictionary)
         let coordinator = AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                           log: { lines.add($0) }) {
+                                           writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2", log: { lines.add($0) }) {
             AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
         }
         await coordinator.ring([alarm.id])
@@ -441,12 +454,14 @@ struct AlarmCoordinatorTests {
     @Test func aRefusedScheduleIsMarkedAndReported() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
-        let stages = Stages()
-        let coordinator = coordinator { stage, _ in stages.add(stage) }
+        let coordinator = coordinator()
         await scheduler.setRefuses(true)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs == [alarm.id])
-        #expect(stages.all == ["alarmSchedule"])
+        let entries = try await recorded()
+        #expect(entries.map(\.stage) == ["alarmSchedule"])
+        #expect(entries.map(\.languagePairID) == ["zh-Hans>en"] && entries.map(\.appVersion) == ["1.2"])
+        #expect(entries.first?.message.contains("Refused") == true)
         await scheduler.setRefuses(false)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs.isEmpty)
@@ -455,13 +470,12 @@ struct AlarmCoordinatorTests {
     @Test func aRefusedFollowUpIsRetriedReportedAndKeepsASnoozedAlarmRinging() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
-        let stages = Stages()
-        let coordinator = coordinator { stage, _ in stages.add(stage) }
+        let coordinator = coordinator()
         let challenge = await startRing(coordinator, [alarm.id])
         let needed = challenge.needed
         await scheduler.setRefuses(true)
         await coordinator.snooze()
-        #expect(stages.all == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
+        #expect(try await recorded().map(\.stage) == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
         #expect(coordinator.failedIDs == [alarm.id])
         #expect(!(await scheduler.calls.contains("stop \(alarm.id)")))
         #expect(challenge.needed == needed)

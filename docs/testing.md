@@ -17,8 +17,7 @@ tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
 tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
 ```
 
-Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 500 s (29 launches,
-about 4 s each). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
+Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 257 s and `CaptureWordFlowsUITests` about 311 s (two classes so neither nears the 600 s group deadline). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
 the three simulators, with unit and server beside them. `tools/test_sim_tooling.py` (run by `tools/test.sh unit`) holds the
 queue, lease, clone, drift, pruning, shutdown and cache logic against a stub `xcrun` and `xcodebuild`; no simulator.
 
@@ -59,7 +58,8 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Layer | Catches | Runs |
 |---|---|---|
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
-| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a word's level on its row and detail; About's dictionary and Tatoeba credits; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected and listed; About's dictionary and Tatoeba credits; a missing pack; a failing engine; long translations; the accessibility audit at the largest text size. The stored-image and telemetry scans run after this class | `tools/test.sh sim` |
+| Word flows (`UITests/CaptureWordFlowsUITests`) | The word flows split from the class above: the word sheet (merge, split), familiarity from a row, filter, sort and search, a word's detail, level and deletion, and speaking words and sentences with and without a voice | `tools/test.sh sim` |
 | Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage, 50 deletes | `tools/test.sh sim` |
 | Card flows (`UITests/CaptureCardFlowsUITests`) | The overlay opened from the card's "Open in literacy" (stood in for by `-uitest-card-open`) has no close button; other overlays keep theirs; after the source app was in front it opens To Learn (collected word listed once), while another overlay survives the same round trip | `tools/test.sh sim` |
 | Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, a read card's sentence and its translation, the Hint control on each card kind (shown once on write and choose, swapped on read, disabled with its reason), I know this with undo, Don't know, the settings' last card kind and the four sentence kinds, fill the gap right and wrong, a graded sentence in the word's detail, the detail's kept sentences (newest first, capped at 20 with a count, deleted after a confirmation), the accessibility audit at the largest text size | `tools/test.sh sim` |
@@ -164,9 +164,14 @@ A check that has never failed proves little: break the behaviour once and see it
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass
   lines and sentence bank were built from; Tatoeba serves only its latest export, so a fresh download is never the same).
-  `tools/test.sh unit` checks `tools/.cache/corpora/cmn.tsv` against it (`python3 tools/rime_corpus.py`); on a mismatch or a
-  missing file (or an OpenCC that cannot be installed) the unit run fails and prints the lock message, and the corpus tests in
-  `tools/test_rime_corpus.py` error with it; nothing is skipped, so a gate cannot pass on an unchecked corpus. Copy the file from a checkout that has it.
+  The weekly full run (`tools/test.sh`, `all`) is the guard of the corpus build: it checks `tools/.cache/corpora/cmn.tsv`
+  against the lock (`python3 tools/rime_corpus.py`) and fails when the file is missing or differs, and `FitTests` in
+  `tools/test_rime_corpus.py` error. `tools/test.sh unit` (workers, reviewers, gates) turns only a MISSING file into a skip
+  (every worktree: `tools/.cache` is never linked): `FitTests` are skipped and the summary line says "corpus fit tests SKIPPED",
+  so a unit report is not a pass of the fit tests. A present but different corpus fails every mode, and so does an OpenCC that
+  cannot be installed (the message names OpenCC). To put the pinned export in place, copy (never link) `cmn.tsv` from a
+  checkout that has it into `tools/.cache/corpora/` and run `python3 tools/rime_corpus.py` (it prints "corpus ready").
+  `tools/test_corpus_gate.py` holds these rules (unit run, full run; missing, present, stale corpus; OpenCC) against `unit_main` with a stub `swift`.
   To change the corpus deliberately: replace `tools/.cache/corpora/cmn.tsv`, run `python3 tools/rime_corpus.py --write-lock`, then
   `build_rime_grammar.py`, `build_dict.py --sentence-line`, `build_sentences.py` and `build_rime_dict.py` (in that order), check
   `tools/test.sh unit`, and commit the lock and every rebuilt file together.
