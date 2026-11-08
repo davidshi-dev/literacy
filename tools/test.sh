@@ -205,7 +205,10 @@ SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
 run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
-  xcodebuild test-without-building "$@" > "$rt_log" 2>&1 &
+  # -collect-test-diagnostics never: on a failure xcodebuild otherwise stages a sysdiagnose-like simctl_diagnostics (the
+  # simulator's crash reports, 178 MB after a day) and is silent for 30 s or more while doing it; the summary-wait below then
+  # killed it with the result bundle half written. Test attachments and screenshots are not part of those diagnostics.
+  xcodebuild test-without-building -collect-test-diagnostics never "$@" > "$rt_log" 2>&1 &
   rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0; rt_stuck=0
   while kill -0 "$rt_pid" 2>/dev/null; do
     sleep 1
@@ -469,7 +472,10 @@ group() {
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   run_passed "$log" && ok=1
   # A run that passed no test case passed nothing, whatever the suite line says.
-  grep -qE "Test Case .* passed" "$log" || { ok=0; echo "[$tag] no test ran"; }
+  if ! grep -qE "Test Case .* passed" "$log"; then
+    ok=0
+    if grep -qE "Test Case .* failed" "$log"; then echo "[$tag] no test passed: a test failed"; else echo "[$tag] no test ran"; fi
+  fi
   grep -E "error:" "$log" | sed -E "s/.*error: /[$tag] /" | sort -u | cut -c1-300 || true
   rc=$((1 - ok))
   if [ -n "$scan" ]; then

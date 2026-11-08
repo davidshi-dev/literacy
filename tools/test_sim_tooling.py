@@ -77,10 +77,13 @@ done
 # Real xcodebuild prints the suite line, then 10 to 16 s later (here 1) writes the result bundle and prints its summary.
 if [ "$mode" = fail ]; then echo "Test Suite 'Selected tests' failed at now."
 else echo "Test Suite 'Selected tests' passed at now."; fi   # relaunch: only the relaunch's totals, and it says passed
+# Real xcodebuild on a failure collects diagnostics unless told not to: it stages them, then is silent for longer than the wait.
+diag=never; case " $* " in *" -collect-test-diagnostics never "*) ;; *) diag=collect ;; esac
+if [ "$mode" = fail ] && [ "$diag" = collect ]; then mkdir -p "$bundle/Staging"; echo x > "$bundle/Staging/simctl_diagnostics"; sleep "${FAKE_SILENT:-8}"; fi
 case "$mode" in
   stuck) sleep 600 ;;   # nothing more is ever printed
   pass) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
-  *) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
+  *) sleep 1; [ -z "$bundle" ] || { mkdir -p "$bundle"; touch "$bundle/complete"; }; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
 esac
 sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
@@ -322,6 +325,12 @@ class SimTooling(unittest.TestCase):
         self.assert_failed_promptly(r, 30)
         self.assertTrue((self.repo / "build" / "ui-one.xcresult").is_dir(), "stopped before the bundle was written")
         self.assertIn("** TEST EXECUTE FAILED **", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_failure_diagnostics_are_not_collected_so_no_silent_step_cuts_the_bundle(self):
+        r = self.failing_run("fail", SUMMARY_WAIT="4")   # the stub is silent for 8 s after staging if diagnostics are collected
+        self.assert_failed_promptly(r, 40)
+        self.assertTrue((self.repo / "build" / "ui-one.xcresult" / "complete").exists(), "stopped while the bundle was written")
+        self.assertNotIn("printed no summary", (self.repo / "build" / "ui-one.log").read_text())
 
     def test_a_stuck_xcodebuild_is_stopped_after_the_wait_for_a_summary_and_fails(self):
         r = self.failing_run("stuck", SUMMARY_WAIT="4")   # 30 in real runs; the wait is the same code
