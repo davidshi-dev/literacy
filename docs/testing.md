@@ -170,6 +170,7 @@ A check that has never failed proves little: break the behaviour once and see it
   so a unit report is not a pass of the fit tests. A present but different corpus fails every mode, and so does an OpenCC that
   cannot be installed (the message names OpenCC). To put the pinned export in place, copy (never link) `cmn.tsv` from a
   checkout that has it into `tools/.cache/corpora/` and run `python3 tools/rime_corpus.py` (it prints "corpus ready").
+  `tools/test_corpus_gate.py` holds these rules (unit run, full run; missing, present, stale corpus; OpenCC) against `unit_main` with a stub `swift`.
   To change the corpus deliberately: replace `tools/.cache/corpora/cmn.tsv`, run `python3 tools/rime_corpus.py --write-lock`, then
   `build_rime_grammar.py`, `build_dict.py --sentence-line`, `build_sentences.py` and `build_rime_dict.py` (in that order), check
   `tools/test.sh unit`, and commit the lock and every rebuilt file together.
