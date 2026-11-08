@@ -93,6 +93,7 @@ struct VocabularyScaleTests {
         _ = try await store.translations(forPassages: ["x"], language: "zh-Hans", native: "en")
         try await store.setTranslationsInBackground([UUID(): "x"])
         try await store.removeOccasionInBackground(UUID())
+        try await store.removeSighting(UUID())
         try await store.replaceTextInBackground(occasion: UUID(), with: "x", words: [], reading: nil,
                                                 language: "zh-Hans", native: "en")
         #expect(await store.worker.mainThreadRuns == 0)

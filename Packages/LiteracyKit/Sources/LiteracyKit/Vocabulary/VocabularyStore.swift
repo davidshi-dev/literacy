@@ -114,6 +114,14 @@ public final class VocabularyStore {
         forgetCorrections(for: try context.removeOccasion(id))
     }
 
+    /// The owner deletes a sentence or picture (001 Story 12): the sighting, with its reading, translation and crop,
+    /// leaves every word it gave, and so does every other sighting with the same passage text that one of those words
+    /// has. The words stay in To Learn, even with no sighting left, and their counts drop. Off the main actor;
+    /// one save; an unknown id is a no-op.
+    public func removeSighting(_ id: UUID) async throws {
+        forgetCorrections(for: try await offMain { try await $0.removeSighting(id) })
+    }
+
     /// A word report corrects misread characters: the passage text becomes `text`
     /// and its sightings move from the old words to `words`, as a merge/split does.
     /// A passage whose corrected text is already stored in this list is dropped instead.

@@ -124,6 +124,12 @@ actor StoreWorker {
         return try modelContext.removeOccasion(id)
     }
 
+    /// See `VocabularyStore.removeSighting`.
+    func removeSighting(_ id: UUID) throws -> [String] {
+        noteThread()
+        return try modelContext.removeSighting(id)
+    }
+
     /// See `VocabularyStore.replaceTextInBackground`.
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
                      native: String) throws -> [String] {

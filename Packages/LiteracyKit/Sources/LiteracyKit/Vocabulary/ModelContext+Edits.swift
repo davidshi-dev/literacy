@@ -58,13 +58,34 @@ extension ModelContext {
     @discardableResult
     func removeOccasion(_ id: UUID) throws -> [String] {
         guard let occasion = try occasion(id) else { return [] }
-        let entries = occasion.entries
+        return try remove([occasion], keepingWords: false)
+    }
+
+    /// See `VocabularyStore.removeSighting`: the sighting and every other sighting of the same text that one of its
+    /// words has, each word kept. Returns the passage text if no passage holds it any more.
+    @discardableResult
+    func removeSighting(_ id: UUID) throws -> [String] {
+        guard let occasion = try occasion(id) else { return [] }
         let text = occasion.text
-        for entry in entries { unlink(entry, occasion) }
-        for entry in entries where entry.sightingCount == 0 { delete(entry) }
-        delete(occasion)
+        let words = Set(occasion.entries.map(\.persistentModelID))
+        let sameText = try fetch(FetchDescriptor<Occasion>(predicate: #Predicate { $0.text == text }))
+        let gone = sameText.filter { $0.id == id || $0.entries.contains { words.contains($0.persistentModelID) } }
+        return try remove(gone, keepingWords: true)
+    }
+
+    /// Unlinks the occasions from their words and deletes them, and the words left with no sightings unless kept.
+    private func remove(_ occasions: [Occasion], keepingWords: Bool) throws -> [String] {
+        var emptied: [VocabEntry] = []
+        for occasion in occasions {
+            for entry in occasion.entries {
+                unlink(entry, occasion)
+                if entry.sightingCount == 0 { emptied.append(entry) }
+            }
+        }
+        if !keepingWords { emptied.forEach { delete($0) } }
+        occasions.forEach { delete($0) }
         try save()
-        return try unstored([text])
+        return try unstored(occasions.map(\.text))
     }
 
     /// Which of `texts` no stored passage has, in any list.
