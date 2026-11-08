@@ -56,7 +56,7 @@ reports, which still decode).
 | `WordReport` field | Type | Notes |
 |---|---|---|
 | `mistake` | `notText` · `misread` · `split` · `meaning` | Story 2 |
-| `word` | `String` | the word the report was started from |
+| `words` | `[String]` | the picked words in passage order, at least one (Story 2); the opening word starts picked. A report filed before this has one `word` and no `words`; it decodes as `words = [word]` |
 | `passageText` | `String` | as captured |
 | `split` | `[String]` | learnable words as captured |
 | `correctedText` | `String?` | required for `misread` (Story 2) |
@@ -64,7 +64,7 @@ reports, which still decode).
 | `note` | `String?` | any kind |
 | `numbers` | `PassageRecord?` | from the capture's telemetry (Story 1); nil from To Learn |
 | `languagePairID` | `String` | |
-| `source` | `capture` · `toLearn` | capture ⇒ attachment is the full original screen |
+| `source` | `capture` · `toLearn` · `practice` | capture ⇒ attachment is the full original screen; the others carry the sighting's crop |
 
 A `misread` correction with no learnable text is saved as `notText` (edge case).
 

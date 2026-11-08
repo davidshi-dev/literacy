@@ -12,6 +12,8 @@ public struct WordReporter {
         case splitChangesCharacters
         /// Only reading/meaning can be reported without a screen sighting (e.g. a keyboard one).
         case needsScreenSighting
+        /// A report names at least one picked word.
+        case noWordPicked
     }
 
     private let store: VocabularyStore
@@ -58,7 +60,7 @@ public struct WordReporter {
         }
 
         var saved = FeedbackReport(kind: .word, description: Self.describe(report), expected: nil,
-                                   screen: report.source == .capture ? "Word sheet" : "To Learn",
+                                   screen: Self.screen(report.source),
                                    appVersion: appVersion, telemetry: telemetry)
         saved.word = report
         saved.passages = passages
@@ -70,6 +72,7 @@ public struct WordReporter {
     /// learnable in it becomes not text.
     public func check(_ report: WordReport, occasion: UUID?) throws -> WordReport {
         var report = report
+        if report.words.isEmpty { throw Error.noWordPicked }
         if report.mistake != .meaning && occasion == nil { throw Error.needsScreenSighting }
         switch report.mistake {
         case .misread:
@@ -94,13 +97,21 @@ public struct WordReporter {
         }
     }
 
+    private static func screen(_ source: WordReport.Source) -> String {
+        switch source {
+        case .capture: "Word sheet"
+        case .toLearn: "To Learn"
+        case .practice: "Practice"
+        }
+    }
+
     /// e.g. "Misread: 今天大气 → 今天天气"; the report's one-line description.
     static func describe(_ report: WordReport) -> String {
         switch report.mistake {
-        case .notText: "Not text: \(report.word)"
+        case .notText: "Not text: \(report.words.joined(separator: ", "))"
         case .misread: "Misread: \(report.passageText) → \(report.correctedText ?? "")"
         case .split: "Wrong split: \(report.split.joined(separator: " ")) → \((report.correctedSplit ?? []).joined(separator: " "))"
-        case .meaning: "Reading/meaning: \(report.word)" + (report.note.map { " — \($0)" } ?? "")
+        case .meaning: "Reading/meaning: \(report.words.joined(separator: ", "))" + (report.note.map { " — \($0)" } ?? "")
         }
     }
 }

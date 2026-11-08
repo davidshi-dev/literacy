@@ -97,7 +97,7 @@ struct WordReportView: View {
     private func save() {
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let report = WordReport(
-            mistake: mistake, word: draft.word, passageText: draft.passageText, split: draft.split,
+            mistake: mistake, words: [draft.word], passageText: draft.passageText, split: draft.split,
             correctedText: mistake == .misread ? correctedText.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
             correctedSplit: mistake == .split ? correctedSplit.split(whereSeparator: \.isWhitespace).map(String.init) : nil,
             note: trimmedNote.isEmpty ? nil : trimmedNote, numbers: draft.numbers,

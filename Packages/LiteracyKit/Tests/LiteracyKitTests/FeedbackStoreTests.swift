@@ -53,7 +53,7 @@ struct FeedbackStoreTests {
     @Test func aWordNoteIsCutAt2000Characters() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         var r = report("Reading/meaning: 日", kind: .word)
-        r.word = WordReport(mistake: .meaning, word: "日", passageText: "日", split: ["日"],
+        r.word = WordReport(mistake: .meaning, words: ["日"], passageText: "日", split: ["日"],
                             note: String(repeating: "n", count: 2_100), languagePairID: "zh-Hans-en", source: .toLearn)
         try store.add(r, attachment: nil)
         #expect(try store.all().first?.word?.note?.count == 2_000)
@@ -193,7 +193,7 @@ struct FeedbackStoreTests {
     // Word reports.
     @Test func storesAWordReportWithItsImage() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        let word = WordReport(mistake: .misread, word: "大气", passageText: "今天大气很好", split: ["今天", "大气", "很", "好"],
+        let word = WordReport(mistake: .misread, words: ["大气"], passageText: "今天大气很好", split: ["今天", "大气", "很", "好"],
                               correctedText: "今天天气很好", correctedSplit: nil, note: "天 not 大",
                               numbers: PassageRecord(confidence: 0.5, relativeHeight: 1, characters: 6, kept: true, reason: nil),
                               languagePairID: "zh-Hans>en", source: .capture)

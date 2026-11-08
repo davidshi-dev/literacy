@@ -54,7 +54,9 @@ struct Backtest {
     func run(_ cases: [Case], previous: [UUID: Status]) async throws -> [Result] {
         var results: [Result] = []
         for c in cases {
-            let (status, expected, actual) = try await replay(c)
+            var (status, expected, actual) = try await replay(c)
+            // The verdict is the passage's, which holds each picked word; the result names them.
+            expected += " (words: \(c.report.words.joined(separator: ", ")))"
             results.append(Result(id: c.id, mistake: c.report.mistake, status: status, expected: expected, actual: actual,
                                   regression: previous[c.id] == .pass && status == .fail))
         }
