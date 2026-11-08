@@ -215,12 +215,12 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) }
+        let good = try goodSentences(of: entry, in: context, language: language).filter { $0.sightingID.map(removed.contains) != true }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
             guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }
             // Only the shown sentence's crop is fetched, not the examined sightings'.
-            let sightingID = sighting.id
+            guard let sightingID = sighting.id else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: nil) }
             var crop = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == sightingID })
             crop.fetchLimit = 1
             return PracticePassage(text: chosen.text, translation: sighting.translation,
@@ -243,8 +243,10 @@ extension StoreWorker {
                               cropJPEG: occasion.cropJPEG, origin: occasion.origin)
     }
 
-    /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images
-    /// are never fetched here: a read card fetches the one it shows (`passage`), a hint shows the sentence alone.
+    /// The word's good sentences from its newest sightings and the sentences it was written in and known (a latency cap
+    /// on each, one fetch for the written ones), best first. A "Forgot" sentence, a reading-aid one and one that is not
+    /// good are not examples (Story 10). The sightings' crop images are never fetched here: a read card fetches the one
+    /// it shows (`passage`), a hint shows the sentence alone.
     private func goodSentences(of entry: VocabEntry, in context: ModelContext,
                                language: any LearningLanguage) throws -> [ChosenSentence] {
         let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
@@ -256,7 +258,19 @@ extension StoreWorker {
         let sightings = try context.fetch(descriptor).map {
             Sighting(text: $0.text, translation: $0.translation, capturedAt: $0.capturedAt, id: $0.id)
         }
-        return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
+        return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings + (try ownExamples(of: entry, in: context)))
+    }
+
+    /// The word's "Knew" sentences other than reading-aid ones, newest first, as the chooser reads sightings.
+    private func ownExamples(of entry: VocabEntry, in context: ModelContext) throws -> [Sighting] {
+        ownSentenceFetches += 1
+        let id = entry.persistentModelID
+        let reading = CardKind.writeSentenceReading.rawValue
+        var descriptor = FetchDescriptor<OwnSentence>(predicate: #Predicate {
+            $0.entry?.persistentModelID == id && $0.knew && $0.kindRaw != reading
+        }, sortBy: [SortDescriptor(\.writtenAt, order: .reverse)])
+        descriptor.fetchLimit = Self.sightingsExamined
+        return try context.fetch(descriptor).map { Sighting(text: $0.text, translation: nil, capturedAt: $0.writtenAt, id: nil) }
     }
 
     /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.

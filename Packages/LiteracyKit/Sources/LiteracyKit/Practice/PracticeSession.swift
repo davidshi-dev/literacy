@@ -90,6 +90,9 @@ public final class PracticeSession {
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
     private var commenting: Task<Void, Never>?
+    private var translatingAhead: Task<Void, Never>?
+    /// How many of a word's pool sentences are translated ahead for translate cards.
+    static let translatedAheadPerWord = 2
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
@@ -146,6 +149,7 @@ public final class PracticeSession {
         }
         pending = words
         planned = words.count
+        translateAhead(words)
         await showNext()
     }
 
@@ -444,6 +448,7 @@ public final class PracticeSession {
         prefetched = nil
         translating?.cancel()
         commenting?.cancel()
+        translatingAhead?.cancel()
         card = nil
         state = .finished
         canUndoKnown = false
@@ -492,6 +497,24 @@ public final class PracticeSession {
         translating = Task { [weak self] in
             guard let text = try? await translator.translate(passage.text), !Task.isCancelled else { return }
             self?.translated[passage.text] = text
+        }
+    }
+
+    /// Translate cards need a translation that exists when the card is built, so while the session is open the first few
+    /// pool sentences of each word it will ask are translated, one at a time, through the same translator as read cards.
+    /// Nothing waits for it: a card built before a translation arrives is another kind. A missing pack ends it.
+    private func translateAhead(_ words: [PracticeWord]) {
+        guard let translator, configuration.kinds.contains(.translate) else { return }
+        let askable = words.filter { CardKind.translate.canBeAsked(at: $0.familiarity, hasReadingAid: true) }
+        translatingAhead = Task { [weak self] in
+            for word in askable {
+                guard let pool = await self?.sentencePool(for: word) else { return }
+                for sentence in pool.prefix(Self.translatedAheadPerWord) where sentence.translation == nil {
+                    guard let self, !Task.isCancelled, translated[sentence.text] == nil else { continue }
+                    guard let text = try? await translator.translate(sentence.text), !Task.isCancelled else { return }
+                    translated[sentence.text] = text
+                }
+            }
         }
     }
 

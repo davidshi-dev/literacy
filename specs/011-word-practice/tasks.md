@@ -395,10 +395,14 @@ Expected files: where `build` lives (`Kit/Practice/PracticeSession.swift`, with 
 Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Vocabulary/StoreWorker+Practice.swift`,
 `KitTests/Practice/OwnExampleTests.swift`.
 
-- [ ] [Story 10] `OwnExampleTests` first: a "Knew" Han sentence that contains the word and scores good is picked by a read card
+- [x] [Story 10] `OwnExampleTests` first: a "Knew" Han sentence that contains the word and scores good is picked by a read card
   and by a hint; a "Forgot" one, a reading-aid one, one that scores below the line and one without the word are not; the
   lookup is one fetch per card (counted); a sentence deleted with `deleteOwnSentence` is no longer picked; and the 5,000-word first card is still within 0.3 s (a test named `latency...`, worst case: a level-2 word whose pool reads the bank and has many own sentences)
-- [ ] [Story 10] The chooser reads the word's own sentences from the store with the sightings; no second path
+- [x] [Story 10] The chooser reads the word's own sentences from the store with the sightings; no second path
+- [x] [Story 10] `TranslateAheadTests` first (coordinator 2026-11-08): while a session is open the pool sentences of its
+  words are translated ahead through the session's translator, a few per word (bounded), one at a time, off the main
+  actor and never before a card; a translate card is then built from any good sentence; only when translate is an
+  enabled kind; leaving stops it. `Kit/Practice/PracticeSession.swift`, `KitTests/Practice/TranslateAheadTests.swift`
 
 ### Unit SP6: the stand-in, the sentence card screens and the write flows (Story 10)
 
