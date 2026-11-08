@@ -84,6 +84,6 @@ V5 plus one new model; lightweight migration (a model is added, nothing existing
 | `knew` | `Bool` | The user's grade. |
 | `writtenAt` | `Date` | When it was graded. |
 
-`PracticeAnswer.kindRaw` takes the four new raw values; no change. The model's comment is not stored. A sentence is an
+`PracticeAnswer.kindRaw` takes the four new raw values; no change. The model's comment is not stored. A kept sentence can be deleted from the word's detail (`deleteOwnSentence`); the word's answers stay. A sentence is an
 example for read cards and hints when `knew`, `kind` is not `writeSentenceReading`, it contains the word and
 `goodSentenceScore` passes (computed on read). Only graded sentences are kept.

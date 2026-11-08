@@ -125,7 +125,7 @@ extension StoreWorker {
         return entry(id, in: context).map(PracticeWord.init)
     }
 
-    func record(_ input: PracticeAnswerInput) throws -> AnswerOutcome {
+    func record(_ input: PracticeAnswerInput, ownSentence: OwnSentenceInput? = nil) throws -> AnswerOutcome {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let id = input.word.entryID, let entry = entry(id, in: context) else {
@@ -146,8 +146,33 @@ extension StoreWorker {
         } else {
             entry.lastAnsweredAt = input.at
         }
+        if let own = ownSentence {
+            context.insert(OwnSentence(entry: entry, text: own.text, original: own.original, kind: own.kind, knew: own.knew,
+                                       writtenAt: own.writtenAt))
+        }
         try context.save()
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
+    }
+
+    func ownSentences(of id: PersistentIdentifier, limit: Int) throws -> OwnSentenceList {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let belongs = #Predicate<OwnSentence> { $0.entry?.persistentModelID == id }
+        var newest = FetchDescriptor<OwnSentence>(predicate: belongs, sortBy: [SortDescriptor(\.writtenAt, order: .reverse)])
+        newest.fetchLimit = limit
+        let items = try context.fetch(newest).map {
+            OwnSentenceItem(id: $0.id, text: $0.text, original: $0.original, kind: $0.kind, knew: $0.knew, writtenAt: $0.writtenAt)
+        }
+        return OwnSentenceList(sentences: items, total: try context.fetchCount(FetchDescriptor<OwnSentence>(predicate: belongs)))
+    }
+
+    func deleteOwnSentence(_ id: UUID) throws {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        var one = FetchDescriptor<OwnSentence>(predicate: #Predicate { $0.id == id })
+        one.fetchLimit = 1
+        if let sentence = try context.fetch(one).first { context.delete(sentence) }
+        try context.save()
     }
 
     /// How many read cards of this word were answered, not counting a wrong answer's repeat: the word's turn in its

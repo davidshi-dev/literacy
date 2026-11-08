@@ -189,8 +189,10 @@ About screen text in `App/`.
 - The session gets a `SentenceCommenting` through its initializer (default: `SystemSentenceCommenter`), like
   `translator`. Routines build their sessions with their own kinds, so they never ask for a comment: no routine
   config contains a self-graded sentence kind (`AlarmChallenge` step 0 adds `.fillGap`; steps 1 to 3 stay choose-meaning only, because the easier steps must stay guessable: see the unit-test model in `AlarmChallengeTests`).
-- `PracticePreferences.kinds`: "never chosen" gives all kinds. Whether an existing install's stored three-kind choice gets the
-  new kinds is the owner's open decision; the code is not changed for it. The settings and setup lists show the
+- `PracticePreferences.kinds` (owner 2026-11-08, unit SP7): the four sentence kinds are on by default, including for an install
+  that already chose its kinds. The choice is stored as the kinds switched off (`practice.offKinds`), so a kind added later is
+  on unless the owner turned it off; the first read of an install with the old `practice.kinds` key turns it into the off
+  set (the kinds missing from it, among the three it knew) and removes the old key. A later toggle writes only the new key. The settings and setup lists show the
   four new kinds (a language without a reading aid hides the reading-aid kind, as it hides write-the-reading).
 
 ### Store and migration (data-model.md, Phase 15)
@@ -201,9 +203,10 @@ About screen text in `App/`.
   untouched. The owner's store is the first test: a V5 store seeded with sightings and answers opens as V6 with the
   same rows and no sentence, in `StoreMigrationTests`, and the existing UI-test seed (`-uitest-seed-from earlier`, built) opens through the whole chain, now ending at V6, so one flow
   proves the migration on the real app; the seed itself is not changed.
-- `VocabularyStore.record(_:ownSentence:)`: the answer and the sentence are written in one store job, so a sentence is
-  never kept without its grade or the reverse. Off the main actor (`offMain`), one job per graded card, no per-word loops.
-  `ownSentences(of:)` gives the detail's list (newest first). Practice queries are not changed: the extra model is
+- `VocabularyStore.record(_:ownSentence:)`: the answer and the sentence are written in one store job and one save, so a
+  sentence is never kept without its grade or the reverse. Off the main actor (`offMain`), one job per graded card, no
+  per-word loops. `ownSentences(of:limit:)` gives the detail's list (newest first, with the total) and
+  `deleteOwnSentence(_:)` removes one; the word and its answers stay. Practice queries are not changed: the extra model is
   fetched only for the detail and for the sentence pools.
 - `ReadSentenceChooser` / the shared pool add the word's "Knew" own sentences that contain the word in the learning
   script and pass `goodSentenceScore` (computed on read, not stored, so a new corpus changes it without a migration).
@@ -228,7 +231,10 @@ About screen text in `App/`.
 - `PracticePreferencesView` and the setup step list the new kinds through the same `ForEach(CardKind.allCases)`;
   `CardKind.title` gains four cases.
 - `EntryDetailView` lists the word's own sentences (sentence, kind, grade, time) under the last answers; the list is capped
-  at the 20 newest with a count (a word can be written many times; Constitution V bounds on growth).
+  at the 20 newest with a count (a word can be written many times; Constitution V bounds on growth). Each row can be deleted
+  after a confirmation, as a sighting can (001 Story 12: the `confirmDelete` the card's sentence uses); it calls
+  `VocabularyStore.deleteOwnSentence(_:)`, off the main actor. The sentence stops being an example at once, because the
+  pool reads the store (unit SP5).
 - The timings: a practice card has no debug timings line today, so one is added to the sentence cards (DEBUG): the comment's
   milliseconds as a one-point element `comment-ms`, as `stall-meter` does (`docs/testing.md`). The number is read on the phone
   to set Story 10's budget; until then the target is the shape (off main, grading never waits).
@@ -256,7 +262,7 @@ About screen text in `App/`.
 - IV Test-first, no phone: kit tests with `FakeSentenceCommenter`, a migration test, and flows on a stand-in. The model
   itself is not testable in the simulator: that is stated, with the stand-in row; its wording quality is an advisory
   phone note. Pass, with that limit.
-- V YAGNI: no scoring by the model, no model-generated sentences or hints, no editing or deleting kept sentences (not asked), no cloud model.
+- V YAGNI: no scoring by the model, no model-generated sentences or hints, no editing kept sentences, no cloud model. A kept sentence can be deleted from the word's detail (owner 2026-11-08).
   Pass.
 - VI Fewest taps: a sentence card is type, Submit, one grade tap; a fill gap is type, Check. Pass.
 
@@ -269,5 +275,6 @@ About screen text in `App/`.
 4. fill the gap: right and wrong, no Hint control on it or on any other sentence card, and an alarm card offers fill gap but no self-graded sentence kind;
 5. unavailable commenter: the reason is shown and Knew still records;
 6. a Knew sentence becomes a read-card or hint example only when good (the seeded sentence is good; a pinyin one is not);
+6b. deleting a kept sentence in the detail asks first, removes it, and it is no longer a read-card or hint example;
 7. migration: `-uitest-seed-from earlier` still opens through the chain to V6 (its 7 words listed, no sentences);
 8. accessibility audit on each card, at default and large Dynamic Type.

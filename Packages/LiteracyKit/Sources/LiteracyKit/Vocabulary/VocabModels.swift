@@ -61,13 +61,14 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV5.WordEntry
-public typealias Occasion = SchemaV5.Occasion
-public typealias PracticeAnswer = SchemaV5.PracticeAnswer
+public typealias VocabEntry = SchemaV6.WordEntry
+public typealias Occasion = SchemaV6.Occasion
+public typealias PracticeAnswer = SchemaV6.PracticeAnswer
+public typealias OwnSentence = SchemaV6.OwnSentence
 
-public enum SchemaV5: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(5, 0, 0)
-    public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self, PracticeAnswer.self] }
+public enum SchemaV6: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(6, 0, 0)
+    public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self, PracticeAnswer.self, OwnSentence.self] }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
     @Model
@@ -103,6 +104,8 @@ public enum SchemaV5: VersionedSchema {
         public internal(set) var introducedAt: Date?
         @Relationship(deleteRule: .cascade, inverse: \PracticeAnswer.entry)
         public internal(set) var answers: [PracticeAnswer] = []
+        @Relationship(deleteRule: .cascade, inverse: \OwnSentence.entry)
+        public internal(set) var ownSentences: [OwnSentence] = []
 
         public var language: String { languageRaw }
         public var native: String { nativeRaw }
@@ -186,6 +189,31 @@ public enum SchemaV5: VersionedSchema {
             self.isRepeat = isRepeat
         }
     }
+
+    /// A sentence the user wrote or translated on a card, kept with its grade (011 Story 10). Only graded sentences exist.
+    @Model
+    public final class OwnSentence {
+        @Attribute(.unique) public private(set) var id: UUID
+        public internal(set) var entry: WordEntry?
+        public private(set) var text: String
+        /// Translate cards: the sentence that was translated.
+        public private(set) var original: String?
+        private(set) var kindRaw: String
+        public private(set) var knew: Bool
+        public private(set) var writtenAt: Date
+
+        public var kind: CardKind { CardKind(rawValue: kindRaw) ?? .writeSentence }
+
+        init(id: UUID = UUID(), entry: WordEntry, text: String, original: String?, kind: CardKind, knew: Bool, writtenAt: Date) {
+            self.id = id
+            self.entry = entry
+            self.text = text
+            self.original = original
+            self.kindRaw = kind.rawValue
+            self.knew = knew
+            self.writtenAt = writtenAt
+        }
+    }
 }
 
 /// One passage (or typed text) prepared for `VocabularyStore.collect`.
@@ -250,11 +278,12 @@ public enum EntrySort: Sendable {
 
 /// V2 and V3 differ only by an index, which SwiftData does not tell apart, so one stage opens a store of either
 /// and adds practice's fields (all optional or defaulted) and the answers model; a second adds
-/// `PracticeAnswer.isRepeat`, false for every earlier answer. Every entry, sighting and answer carries over untouched.
+/// `PracticeAnswer.isRepeat`, false for every earlier answer; a third adds the own-sentence model (Story 10). Every entry, sighting and answer carries over untouched.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self, SchemaV5.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self, SchemaV5.self, SchemaV6.self] }
     static var stages: [MigrationStage] {
         [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV4.self),
-         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)]
+         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
+         .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)]
     }
 }

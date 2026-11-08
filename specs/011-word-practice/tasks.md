@@ -341,22 +341,23 @@ switches over `CardKind` in `App/Practice/` and the tests that compile (`AlarmCh
 - [x] [Story 10] `SentenceKindTests` first: `GapCheck` is right for the word typed with or without spaces and wrong for
   anything else (a reading, a longer word); `isSentence` and `isChecked` per kind; `nextKind` skips sentence kinds
   below familiarity 2 and the reading-aid kind for a language without a reading aid (as `CardKind.canBeAsked`); the alarm's step 0 has
-  `.fillGap` and no routine has a self-graded kind. Held by the owner, not built: whether an existing install's stored three-kind choice gets the new kinds
+  `.fillGap` and no routine has a self-graded kind. The stored-choice rule (owner 2026-11-08) is unit SP7
 - [x] [Story 10] The `CardKind` cases, `isSentence`, `isChecked`, `canBeAsked`, `GapCheck`, alarm step 0. Until SP4 `nextKind` passes
   sentence kinds by, `build` returns nil for them, the preferences list hides them and the card view draws nothing; SP4, SP6 and SP7 remove each of these
 
 ### Unit SP2: SchemaV6 and the own-sentence store (Story 10)
 
-Expected files: `Kit/Vocabulary/SchemaV5.swift` (V5 copied), `Kit/Vocabulary/VocabModels.swift` (V6, plan stage),
-`Kit/Vocabulary/VocabularyStore+Practice.swift`, `Kit/Vocabulary/StoreWorker+Practice.swift`,
-`KitTests/Vocabulary/StoreMigrationTests.swift` (and its fixture helper), `KitTests/Practice/OwnSentenceStoreTests.swift`.
+Expected files: `Kit/Vocabulary/SchemaV5.swift` (V5 frozen), `Kit/Vocabulary/VocabModels.swift` (V6, the stage),
+`Kit/Vocabulary/VocabularyStore.swift` (schema), `Kit/Practice/PracticeTypes.swift`, `Kit/Vocabulary/VocabularyStore+Practice.swift`,
+`Kit/Vocabulary/StoreWorker+Practice.swift`, `KitTests/StoreMigrationTests.swift`, `KitTests/Practice/OwnSentenceStoreTests.swift`.
 
-- [ ] [Story 10] `StoreMigrationTests` first: a store written as V5 (entries, sightings, answers incl. repeats) opens as
+- [x] [Story 10] `StoreMigrationTests` first: a store written as V5 (entries, sightings, answers incl. repeats) opens as
   V6 with every row equal and no own sentence; `OwnSentenceStoreTests`: `record(_:ownSentence:)` writes the answer and the
-  sentence in one job (a failing sentence leaves no answer), off the main actor (the `offMain` check), deleting the entry
-  deletes its sentences, `ownSentences(of:)` is newest first
-- [ ] [Story 10] `SchemaV6`, `OwnSentence`, the stage, `record(_:ownSentence:)`, `ownSentences(of:)`; V5 to its own file;
-  `data-model.md` is already written, correct it if the code differs
+  sentence in one save (a word that is gone keeps neither), off the main actor (the `offMain` check), deleting the entry
+  deletes its sentences, `ownSentences(of:limit:)` is newest first, capped, with the total; `deleteOwnSentence(_:)` leaves
+  the word and its answers; the V5 store also opens through the move into shared storage and takes a sentence
+- [x] [Story 10] `SchemaV6`, `OwnSentence`, the stage, `record(_:ownSentence:)`, `ownSentences(of:limit:)`,
+  `deleteOwnSentence(_:)`; V5 to its own file; `data-model.md` corrected to the code
 
 ### Unit SP3: the commenter behind its protocol (Story 10)
 
@@ -396,7 +397,7 @@ Expected files: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Vocabulary/StoreW
 
 - [ ] [Story 10] `OwnExampleTests` first: a "Knew" Han sentence that contains the word and scores good is picked by a read card
   and by a hint; a "Forgot" one, a reading-aid one, one that scores below the line and one without the word are not; the
-  lookup is one fetch per card (counted) and the 5,000-word first card is still within 0.3 s (a test named `latency...`, worst case: a level-2 word whose pool reads the bank and has many own sentences)
+  lookup is one fetch per card (counted); a sentence deleted with `deleteOwnSentence` is no longer picked; and the 5,000-word first card is still within 0.3 s (a test named `latency...`, worst case: a level-2 word whose pool reads the bank and has many own sentences)
 - [ ] [Story 10] The chooser reads the word's own sentences from the store with the sightings; no second path
 
 ### Unit SP6: the stand-in, the sentence card screens and the write flows (Story 10)
@@ -412,8 +413,14 @@ Expected files: `App/Testing/UITestProfile.swift` (commenter, `-uitest-seed-leve
 
 ### Unit SP7: fill the gap, preferences and routines (Story 10)
 
-Expected files: `App/Practice/SentenceCardViews.swift`, `App/Setup/SetupView.swift` (the same list, check only),
+Expected files: `App/Practice/SentenceCardViews.swift`, `Kit/Practice/PracticePreferences.swift`,
+`KitTests/Practice/PracticePreferencesTests.swift`, `App/Setup/SetupView.swift` (the same list, check only),
 `UITests/PracticeFlowsUITests.swift`, `UITests/AlarmFlowsUITests.swift`.
+
+- [ ] [Story 10] `PracticePreferencesTests` first (owner 2026-11-08): an install with the old `practice.kinds` key holding the
+  three kinds reads all seven; one that had turned write-the-reading off reads six, still without it; the old key is gone
+  after the first read; turning a kind off or on is kept; at least one kind stays on; a new install reads all seven
+- [ ] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
 
 - [ ] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
   getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card
@@ -421,12 +428,12 @@ Expected files: `App/Practice/SentenceCardViews.swift`, `App/Setup/SetupView.swi
 
 ### Unit SP8: the word's sentences, the migration flow and closing (Story 10)
 
-Expected files: `App/ToLearn/EntryDetailView.swift`, 
+Expected files: `App/ToLearn/EntryDetailView.swift`,
 `UITests/PracticeFlowsUITests.swift`, `UITests/CaptureFlowsUITests.swift` (the migration test, `test14`), `specs/011-word-practice/spec.md`,
 `specs/011-word-practice/quickstart.md`, `docs/testing.md`.
 
-- [ ] [Story 10] First, flows 6, 7 and 8, and a detail check that kept sentences are listed newest first, capped at 20 with a count; the existing migration test (`test14`, `-uitest-seed-from earlier`) still passes through the chain to V6
-- [ ] [Story 10] The detail's list; the seed; the telemetry scan test gets a case with the commenter fake ("no Han text")
+- [ ] [Story 10] First, flows 6, 6b, 7 and 8, and a detail check that kept sentences are listed newest first, capped at 20 with a count, and that a row is deleted only after the confirmation (owner 2026-11-08); the existing migration test (`test14`, `-uitest-seed-from earlier`) still passes through the chain to V6
+- [ ] [Story 10] The detail's list with its confirmed delete (`deleteOwnSentence`); the seed; the telemetry scan test gets a case with the commenter fake ("no Han text")
 - [ ] [Story 10] Update `spec.md`: Story 10's status and **Open** from the results, the Status line counts, the comment's
   budget left open until measured on the phone; add the phone notes to `quickstart.md` (the model's wording for Chinese,
   the measured comment time, whether the model reads tone-free pinyin); `tools/spec_coverage.py 011` passes
