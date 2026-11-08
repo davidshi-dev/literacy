@@ -19,7 +19,9 @@ import test_rime_corpus
 TOOLS = Path(__file__).resolve().parent
 PINNED = Path(os.environ.get("CORPUS_SOURCE") or rime_corpus.CORPUS)
 if not PINNED.exists():
-    PINNED = Path.home() / "Dev" / "literacy" / "tools" / ".cache" / "corpora" / "cmn.tsv"
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=TOOLS,
+                            capture_output=True, text=True, check=True).stdout.strip()
+    PINNED = Path(common).parent / "tools" / ".cache" / "corpora" / "cmn.tsv"
 
 
 class UnitMainCorpusTests(unittest.TestCase):

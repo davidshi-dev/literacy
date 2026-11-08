@@ -71,14 +71,6 @@ def check():
                                 f"sha256 {have['sha256'][:12]}…, {have['lines']:,} lines. {how}")
 
 
-def mismatch():
-    """Why the cached corpus cannot be used (the check() message), or None when it can."""
-    try:
-        check()
-    except CorpusUnavailable as reason:
-        return str(reason)
-
-
 def fetch():
     """Makes sure CORPUS is the locked export. Raises CorpusUnavailable with the reason when it is not."""
     check()

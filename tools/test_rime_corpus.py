@@ -107,11 +107,10 @@ class LockTests(unittest.TestCase):
     def lock_for(self, data):
         self.lock.write_text(json.dumps(rime_corpus.describe(data)))
 
-    def test_the_locked_export_is_accepted_by_fetch_and_mismatch(self):
+    def test_the_locked_export_is_accepted_by_fetch(self):
         self.corpus.write_bytes(self.EXPORT)
         self.lock_for(self.EXPORT)
         rime_corpus.fetch()
-        self.assertIsNone(rime_corpus.mismatch())
         self.assertEqual(rime_corpus.describe(self.EXPORT)["lines"], 2)
 
     def test_another_export_is_refused_with_both_hashes_and_where_the_procedure_is(self):
@@ -125,7 +124,6 @@ class LockTests(unittest.TestCase):
         self.assertIn("2 lines", message)
         self.assertIn("3 lines", message)
         self.assertIn("docs/testing.md", message)
-        self.assertEqual(rime_corpus.mismatch(), message)
 
     def test_a_missing_cache_or_lock_is_refused(self):
         self.lock_for(self.EXPORT)
@@ -145,10 +143,11 @@ class LockTests(unittest.TestCase):
     def test_write_lock_names_the_cache_and_the_cache_is_then_accepted(self):
         self.corpus.write_bytes(self.EXPORT)
         self.lock_for(b"an older export")
-        self.assertIsNotNone(rime_corpus.mismatch())
+        with self.assertRaises(rime_corpus.CorpusUnavailable):
+            rime_corpus.fetch()
         rime_corpus.write_lock()
         self.assertEqual(json.loads(self.lock.read_text()), rime_corpus.describe(self.EXPORT))
-        self.assertIsNone(rime_corpus.mismatch())
+        rime_corpus.fetch()
 
     def test_the_committed_lock_names_a_sha256_and_a_line_count(self):
         locked = json.loads((rime_corpus.ROOT / "tools" / "corpus.lock").read_text())
