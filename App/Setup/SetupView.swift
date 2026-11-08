@@ -7,6 +7,7 @@ import Translation
 struct SetupView: View {
     let languages: LanguageSettings
     let wordSettings: WordOfTheHourSettings
+    let services: AppServices
     /// The waking hours changed (017-daily-word).
     let onWordHoursChange: () -> Void
     let onDone: () -> Void
@@ -61,6 +62,10 @@ struct SetupView: View {
                 PracticePreferencesSections(preferences: PracticePreferences(defaults: AppGroup.defaults),
                                            hasReadingAid: languages.language.readingAidName != nil)
                 WordOfTheHourSections(settings: wordSettings, hoursChanged: onWordHoursChange)
+                Section {
+                    NavigationLink("Block apps until you practise") { GateSetupView(services: services) }
+                        .accessibilityIdentifier("gate-setup-link")
+                }
                 if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {

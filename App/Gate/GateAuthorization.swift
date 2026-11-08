@@ -1,0 +1,35 @@
+import FamilyControls
+
+/// Whether the phone has let the app block other apps, and if not, why (016-app-gate-practice, story 1).
+enum GateAccess: Equatable {
+    case on
+    /// `canAsk`: asking again can change it (not so on an iOS too old for blocking).
+    case off(reason: String, canAsk: Bool)
+}
+
+@MainActor
+protocol GateAuthorizing {
+    var access: GateAccess { get }
+    /// Asks the phone's permission; the answer is read from `access` afterwards.
+    func request() async
+}
+
+/// The system's Screen Time permission for this person's own apps.
+struct SystemGateAuthorization: GateAuthorizing {
+    /// The shield's 4-meaning menu needs iOS 26.4 (research R7).
+    static let needsNewerSystem = "Blocking apps needs iOS 26.4 or later."
+
+    var access: GateAccess {
+        guard #available(iOS 26.4, *) else { return .off(reason: Self.needsNewerSystem, canAsk: false) }
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: return .on
+        case .denied: return .off(reason: "Screen Time access was refused or taken back. Ask again, or allow it in Settings → Screen Time.", canAsk: true)
+        default: return .off(reason: "Literacy has not been given Screen Time access yet.", canAsk: true)
+        }
+    }
+
+    func request() async {
+        guard #available(iOS 26.4, *) else { return }
+        try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+    }
+}

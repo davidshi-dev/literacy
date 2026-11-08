@@ -178,7 +178,7 @@ simulator_id() {
 fingerprint() {
   {
     xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1
-    find App Keyboard Share AlarmWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
+    find App Keyboard Share AlarmWidget GateShield GateAction GateMonitor -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
     shasum UITests/SimSetupUITests.swift
     sed -n '/^# BASE-SETUP-BEGIN/,/^# BASE-SETUP-END/p' tools/test.sh
   } | shasum | cut -d' ' -f1
@@ -400,7 +400,7 @@ scan_container() {
 # recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
 CACHE_ROOT=${TEST_CACHE:-/tmp/literacy-test-cache}
 build_hash() {
-  find App Keyboard Share AlarmWidget Packages UITests Config project.yml tools/test.sh -type f \
+  find App Keyboard Share AlarmWidget GateShield GateAction GateMonitor Packages UITests Config project.yml tools/test.sh -type f \
     ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
 }
 # every test in the classes of $1 as Class/test; an item that already names a test is kept as it is

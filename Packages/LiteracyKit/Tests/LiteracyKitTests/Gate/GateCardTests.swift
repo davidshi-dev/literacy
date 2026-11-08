@@ -113,4 +113,16 @@ struct GateCardTests {
         for _ in 0..<4 { _ = gate.answer(choice: 0, for: "a") }
         #expect(gate.needsCards)
     }
+
+    @Test func setupPreviewsTheCardsAnAppNeedsForItsNextOpen() async throws {
+        try await seed(6)
+        let gate = Gate(defaults: defaults, clock: clock)
+        let deck = await preparer().cards(count: 6)
+        gate.refill(with: deck)
+        #expect(gate.upcoming(for: "a") == Array(deck.prefix(5)), "5 for a first open")
+        for _ in 0..<5 { _ = gate.answer(choice: gate.shield(for: "a")!.card.rightIndex, for: "a") }
+        #expect(gate.upcoming(for: "a").count == 1, "10 are needed, but the deck has 1 left")
+        #expect(gate.upcoming(for: "b").count == 1, "another app is still at 5, from the same deck")
+        #expect(Gate(defaults: UserDefaults(suiteName: "none.\(UUID())")!, clock: clock).upcoming(for: "a").isEmpty)
+    }
 }

@@ -19,12 +19,12 @@ Three separate ranges: **A** kit (T001-T008, no simulator), **B** app and extens
 ## Range B: app and extensions (simulator, after A)
 
 Setup and project (Story 1)
-- [ ] T010 `project.yml`: Family Controls entitlement and usage description; the three extension targets `LiteracyGateShield`, `LiteracyGateAction`, `LiteracyGateMonitor` with the App Group; `tools/test.sh` target-folder lists (fingerprint ~line 181, `build_hash` ~line 403)
-- [ ] T011 `App/Gate/GateAuthorization.swift`: protocol + system adapter (`.individual`), a refused or withdrawn permission reads as off with the reason
-- [ ] T012 `App/Gate/GateBlocker.swift`: protocol + adapter over ManagedSettings (shield the picked apps, lift one) and DeviceActivity (start/stop an app's threshold monitor; 20-activity cap says so in setup)
-- [ ] T013 `App/Gate/GateAppKey.swift`: key from an encoded token; a token that no longer matches is a new app
-- [ ] T014 [Story 1] `App/Gate/GateSetupView.swift`: permission and the off notice with "Ask again", picker (add/remove), allowed time 5/15/30, each app's cards for the next open today; entry from setup
-- [ ] T015 [Story 2] App active: `Gate.recordPractice`, then `GatePreparer` refill when `needsCards` (off the main actor; reads the month's set from `wordofthehour.json`)
+- [x] T010 `project.yml`: Family Controls entitlement and usage description; the three extension targets `LiteracyGateShield`, `LiteracyGateAction`, `LiteracyGateMonitor` with the App Group; `tools/test.sh` target-folder lists (fingerprint ~line 181, `build_hash` ~line 403)
+- [x] T011 `App/Gate/GateAuthorization.swift`: protocol + system adapter (`.individual`), a refused or withdrawn permission reads as off with the reason
+- [x] T012 `App/Gate/GateBlocker.swift`: protocol + adapter over ManagedSettings (shield the picked apps, lift one) and DeviceActivity (start/stop an app's threshold monitor; 20-activity cap says so in setup)
+- [x] T013 `App/Gate/GateAppKey.swift`: key from an encoded token; a token that no longer matches is a new app
+- [x] T014 [Story 1] `App/Gate/GateSetupView.swift`: permission and the off notice with "Ask again", picker (add/remove), allowed time 5/15/30, each app's cards for the next open today; entry from setup
+- [x] T015 [Story 2] App active: `Gate.recordPractice`, then `GatePreparer` refill when `needsCards` (off the main actor; reads the month's set from `wordofthehour.json`)
 
 Shield and monitor extensions (Story 2)
 - [ ] T020 `GateShieldContent` (kit-side adapter or `App/Gate/`): title/subtitle/primary/secondary buttons from `Gate.shield`, pure, unit-tested

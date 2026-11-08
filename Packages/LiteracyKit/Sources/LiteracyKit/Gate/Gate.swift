@@ -88,6 +88,11 @@ public struct Gate: @unchecked Sendable {
         cards.first.map { GateShield(card: $0, remaining: ledger.state(for: app).remaining, missed: ledger.state(for: app).missed) }
     }
 
+    /// The cards the app needs at its next open, from the front of the deck (setup shows them); fewer when the deck is short.
+    public func upcoming(for app: String) -> [GateCard] {
+        Array(cards.prefix(ledger.state(for: app).remaining))
+    }
+
     /// Grades the tap on meaning `choice` of the current card, counts it for the app and moves to the next card
     /// (the last one stays when no more are prepared). nil without a card.
     @discardableResult
