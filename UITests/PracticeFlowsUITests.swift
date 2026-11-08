@@ -556,6 +556,8 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("朋友")
+        // With the gap field and its keyboard on screen; the keyboard's own cells are not ours, so only clipping is audited here.
+        try app.performAccessibilityAudit(for: .textClipped)
         app.buttons["practice-check"].tap()
         XCTAssertEqual(element(app, "practice-result").label, "Not quite")
         XCTAssertEqual(element(app, "practice-right-word").label, "天气", "the right word is shown")

@@ -237,18 +237,7 @@ struct CardScreen: View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         hintSentence
         if session.result == nil {
-            // Multi-line so it grows at large text sizes (a single-line field clips); Return is caught in onChange, which submits.
-            TextField("Type its reading", text: $typed, axis: .vertical)
-                .lineLimit(1...3)
-                .onChange(of: typed) {
-                    guard typed.contains(where: \.isNewline) else { return }
-                    typed.removeAll(where: \.isNewline)
-                    submit()
-                }
-                .textFieldStyle(.roundedBorder).font(.title2)
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .submitLabel(.done)
-                .accessibilityIdentifier("practice-reading-field")
+            AnswerField(prompt: "Type its reading", id: "practice-reading-field", text: $typed, submit: submit)
             HStack {
                 Button("Don't know") { Task { await answers.dontKnow() } }
                     .buttonStyle(.bordered).accessibilityIdentifier("practice-dont-know")
@@ -272,20 +261,10 @@ struct CardScreen: View {
     @ViewBuilder private var fillGap: some View {
         if let sentence = card.sentence?.joined(blank: "＿＿＿") {
             Text("Which word fits the gap?").foregroundStyle(.secondary)
-            Text(sentence).font(.title3).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
+            Text(sentence).font(.title3).fixedSize(horizontal: false, vertical: true).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
                 .accessibilityIdentifier("practice-gap-sentence")
             if session.result == nil {
-                // Multi-line so it grows at large text sizes (a single-line field clips); Return is caught in onChange, which submits.
-                TextField("Type the word", text: $typed, axis: .vertical)
-                    .lineLimit(1...3)
-                    .onChange(of: typed) {
-                        guard typed.contains(where: \.isNewline) else { return }
-                        typed.removeAll(where: \.isNewline)
-                        submitGap()
-                    }
-                    .textFieldStyle(.roundedBorder).font(.title2).autocorrectionDisabled()
-                    .textInputAutocapitalization(.never).submitLabel(.done)
-                    .accessibilityIdentifier("practice-gap-field")
+                AnswerField(prompt: "Type the word", id: "practice-gap-field", text: $typed, submit: submitGap)
                 Button("Check", action: submitGap)
                     .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
                     .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -429,5 +408,28 @@ struct CardScreen: View {
             output += piece
         }
         return output
+    }
+}
+
+/// The typed-answer field of a Write and a Fill-the-gap card. Multi-line so it grows at large text sizes (a single-line
+/// field clips); Return is caught in onChange, which submits.
+private struct AnswerField: View {
+    let prompt: LocalizedStringKey
+    let id: String
+    @Binding var text: String
+    let submit: () -> Void
+
+    var body: some View {
+        TextField(prompt, text: $text, axis: .vertical)
+            .lineLimit(1...3)
+            .onChange(of: text) {
+                guard text.contains(where: \.isNewline) else { return }
+                text.removeAll(where: \.isNewline)
+                submit()
+            }
+            .textFieldStyle(.roundedBorder).font(.title2)
+            .textInputAutocapitalization(.never).autocorrectionDisabled()
+            .submitLabel(.done)
+            .accessibilityIdentifier(id)
     }
 }
