@@ -17,8 +17,8 @@ tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
 tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
 ```
 
-Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 500 s (29 launches,
-about 4 s each). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
+Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` plus `CaptureWordFlowsUITests` about 500 s together (29 launches,
+about 4 s each; two classes so neither nears the 600 s group deadline). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
 the three simulators, with unit and server beside them. `tools/test_sim_tooling.py` (run by `tools/test.sh unit`) holds the
 queue, lease, clone, drift, pruning, shutdown and cache logic against a stub `xcrun` and `xcodebuild`; no simulator.
 
@@ -59,7 +59,8 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Layer | Catches | Runs |
 |---|---|---|
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
-| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected, listed, merged, split, spoken, deleted; a word's level on its row and detail; About's dictionary and Tatoeba credits; a missing pack; a failing engine; no voice; the accessibility audit at the largest text size | `tools/test.sh sim` |
+| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected and listed; About's dictionary and Tatoeba credits; a missing pack; a failing engine; long translations; the accessibility audit at the largest text size. The stored-image and telemetry scans run after this class | `tools/test.sh sim` |
+| Word flows (`UITests/CaptureWordFlowsUITests`) | The word flows split from the class above: the word sheet (merge, split), familiarity from a row, filter, sort and search, a word's detail, level and deletion, and speaking words and sentences with and without a voice | `tools/test.sh sim` |
 | Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage, 50 deletes | `tools/test.sh sim` |
 | Card flows (`UITests/CaptureCardFlowsUITests`) | The overlay opened from the card's "Open in literacy" (stood in for by `-uitest-card-open`) has no close button; other overlays keep theirs; after the source app was in front it opens To Learn (collected word listed once), while another overlay survives the same round trip | `tools/test.sh sim` |
 | Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, a read card's sentence and its translation, the Hint control on each card kind (shown once on write and choose, swapped on read, disabled with its reason), I know this with undo, Don't know, the settings' last card kind, the accessibility audit at the largest text size | `tools/test.sh sim` |

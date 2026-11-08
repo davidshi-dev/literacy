@@ -434,7 +434,7 @@ group() {
   sim=$(simulator_id "$simname")
   # The keyboard's learned choices are forgotten so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureWordFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) wipe_data "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
@@ -565,8 +565,8 @@ ui() {
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
   case "$WHAT" in
     keyboard) requested="$KB" ;;
-    sim)      requested="CaptureFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
-    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    sim)      requested="CaptureFlowsUITests CaptureWordFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureWordFlowsUITests CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
   [ -n "$ONLY" ] && requested="$ONLY"
   # A name that matches nothing would run nothing and pass (#58).
