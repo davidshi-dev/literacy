@@ -1,23 +1,98 @@
 # Research 016: App Gate Practice
 
-## R1 How the gate starts: a Shortcuts automation
+Checked 2026-11-08 against the iOS SDK headers and Apple's documentation, and by a probe on the iOS 27 simulator
+(R8). Nothing the simulator lacks is claimed as met: those points are phone checks.
 
-- **Decision**: setup walks the user through a Shortcuts personal automation per gated app ("When
-  <app> is opened → run literacy's Answer Cards action, without asking"). The App Intent checks the
-  open window: inside it, it returns at once and the app opens as usual; outside it, it continues in
-  the foreground on the gate.
-- **Rationale**: the Screen Time shield's action handler can only close or defer; Apple confirms
-  there is no supported way to open the parent app from it, and the usual workaround is a
-  notification the user must tap (delayed by notification summaries). The automation needs no
-  entitlement and no extension.
-- **Alternatives**: Family Controls shield plus a notification (two taps, delivery delays, an
-  entitlement request); a shield with no hand-off (cannot show cards).
-- **Cost**: one automation per app, made by the user; the app picker is Shortcuts'. A deleted
-  automation silently un-gates that app.
+## R1 The gate is a Screen Time shield with this app's content and buttons
 
-## R2 Returning to the gated app
+- **Decision**: Family Controls with `.individual` authorization picks the apps (`FamilyActivityPicker`);
+  `ManagedSettingsStore.shield.applications` blocks them; a **ShieldConfigurationDataSource** extension draws the
+  blocking screen (the word, "Choose the meaning", the count left) and a **ShieldActionDelegate** extension
+  receives its buttons. The shield cannot open this app, so the card is answered on the shield itself.
+- **Buttons**: a primary and a secondary button. The first meaning is the primary button; the other three are
+  the secondary button's submenu (up to 3 items, iOS 26.4+; the deployment target is 26.1, see R7). The action handler
+  returns `.defer`, which redraws the shield, so the next card replaces the answered one.
+- **Rationale**: the earlier plan (a Shortcuts automation per app that runs an App Intent) needs a hand-made
+  automation per app and a deleted one silently ungates the app. A shield blocks at the system level and has
+  no way round the cards.
+- **Alternatives**: Shortcuts automation (superseded, above); a shield that opens the app via a notification
+  (two taps, delivery delays).
+- **Cost**: a shield cannot run SwiftUI, only draw a configuration (title, subtitle, icon, two buttons), so all
+  card content is plain text.
 
-- **Decision**: after the cards, the gate opens the gated app by its URL scheme when it has a known
-  one, else shows "Continue to <app>" and relies on the system's back control.
-- **To verify**: which of the owner's usual apps (Instagram, TikTok, YouTube, Xiaohongshu) expose a
-  scheme.
+## R2 The shield extensions get no store; the card is prepared ahead
+
+- **Decision**: the configuration extension must return fast and cannot afford a SwiftData open. The app
+  prepares a **deck** of cards (`GatePreparer`, 30 cards) into the App Group defaults; the extensions only read
+  the first one (`Gate.shield`) and, on a tap, grade it, count it and drop it (`Gate.answer`). Answers are
+  queued (`gate.pending`) and the app records them as practice (`Gate.recordPractice`) when it next runs.
+- **Refill**: the app refills when it becomes active and when it records the queue, whenever fewer than 3
+  cards are left. The last card stays when no more come (spec edge case: the list is out of reach).
+- **Open (phone)**: whether the action extension may run the refill itself (open the store off the main
+  thread inside its time limit); until measured, a deck of 30 covers three opens (5, 10, 15) before the app
+  must run.
+
+## R3 Re-blocking when the allowed time ends: a usage threshold
+
+- **Decision**: a pass lifts the shield for the app (`shield.applications` minus its token) and starts a
+  `DeviceActivityCenter` monitor for that app with one `DeviceActivityEvent` whose usage threshold is the
+  allowed time. The monitor extension's `eventDidReachThreshold` shields the app again.
+- **Why not the interval**: `intervalDidEnd` is unusable here (a schedule must be at least 15 minutes, and the
+  allowed time may be 5), so the threshold is the end of the allowed time. The schedule is the whole day,
+  started afresh at each pass (a repeating all-day interval), one activity name per app, at most 20 activities
+  at once: a 21st gated app cannot be monitored (setup says so).
+- **Midnight**: the gate state (`GateLedger`) resets by the calendar day; an app open across midnight keeps
+  its `allowedUntil` (spec edge case) and its threshold keeps counting.
+- **Open (phone)**: how late the system fires a usage threshold, and that a threshold covers an app already in
+  use (spec Story 2 Open).
+- **Simulator (R8)**: usage thresholds above 0 never fire there, so re-blocking timing is a phone check.
+
+## R4 Authorization, tokens and release risk
+
+- **Authorization**: `AuthorizationCenter.shared.requestAuthorization(for: .individual)`. A refused or
+  withdrawn permission is `.denied`/`.notDetermined` in `authorizationStatus`; setup shows "gating is off"
+  and why, with a button to ask again.
+- **Tokens**: `ApplicationToken` is `Codable`, opaque and not readable. The app keys the kit's state by a
+  string derived from the encoded token (`GateAppKey`); the kit never sees a token. iOS 26.5 can expire a
+  token: a gated app whose token no longer matches comes back as a new app, with a count of 5.
+- **Entitlement**: a development install needs no Apple approval for Family Controls; an App Store build needs
+  Apple's Family Controls (distribution) entitlement, which is not guaranteed (release risk, spec Platform Notes).
+- **Simulator (R8)**: `.individual` authorization works; the picker lists categories but no apps.
+
+## R5 The cards reuse word practice
+
+- **Decision**: `GatePreparer` builds a `PracticeSession` of choose-the-meaning cards with 4 meanings (the
+  `meanings` option) and asks it to `prepare()` cards without asking them. Grading is `Card.isRight`, the same
+  check `PracticeSession.choose` uses, and answers are recorded by the store's `record` as every practice answer
+  is (so familiarity and schedule move). To Learn words come first (most due); a short list is filled with
+  the month's word-of-the-hour set (`SessionConfiguration.fillWords`), then with common words so a first
+  install with an empty set still blocks with a card. Words of the set and common words are never recorded.
+
+## R6 What Story 3 counts
+
+- **Decision**: *gates passed* (an app opened by reaching its count) and *cards answered* (every answer on
+  the blocking screen, right or wrong), per day, for today and this calendar week; the last 14 days are kept.
+  Not counted: a block shown and left, and answers to cards in the stand-in flows.
+
+## R7 Not decided by the spec (owner to confirm)
+
+- Right answers toward an open that was left half way are kept until the pass or midnight (the screen shows
+  "3 more", not "5 more", on coming back). Spec says nothing; counting from the start each time would make
+  leaving the screen free to retry for easier cards.
+- A wrong answer repeats no card; the next card is a different word.
+- The submenu needs iOS 26.4; `project.yml` targets 26.1. Proposed: the shield extensions are available from
+  26.4 and setup on an older iOS says gating needs 26.4 (no change to the app's target). Owner to confirm.
+
+## R8 What the iOS 27 simulator does (probe, 2026-11-08)
+
+- Works: `.individual` authorization (three system sheets, answered by coordinate taps only); App Group
+  sharing between the app and the DeviceActivityMonitor extension.
+- Does not: `FamilyActivityPicker` lists categories but no apps, so no application token exists; shields never
+  render and the ShieldConfiguration and ShieldAction extensions never run; a shield applied with an app in
+  front does not cover it; usage thresholds above 0 never fire.
+- **Consequence**: the shield card, the button press, the `.defer` redraw, covering an app at once and the
+  re-block timing are phone checks. Simulator flows stand in for authorization, the picker (a fixed list of
+  app keys), the shield store (records what would be shielded), the threshold (a test button ends the allowed
+  time) and the shield card (a test screen renders the same `Gate.shield` configuration the extension would
+  draw, and its buttons call `Gate.answer`). The extension's own mapping from `Gate.shield` to
+  title/subtitle/buttons is a pure function in the kit-side adapter, shared by the extension and the test screen.

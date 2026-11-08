@@ -137,11 +137,18 @@ public final class PracticeSession {
         // The shown words join the list before the choice. A failed collection is reported (the app sends it to
         // telemetry) and retried by the next run; it never blocks practice.
         do { try await wordOfTheHour?.collectDue() } catch { report("word-of-the-hour", error) }
-        let words = (try? await chooseWords()) ?? []
+        let words = await begin()
         guard !words.isEmpty else {
             state = .nothingToPractise
             return
         }
+        translateAhead(words)
+        await showNext()
+    }
+
+    /// Chooses the words and notes where each one stands.
+    private func begin() async -> [PracticeWord] {
+        let words = (try? await chooseWords()) ?? []
         for word in words {
             guard let id = word.entryID else { continue }
             familiarities[id] = word.familiarity
@@ -149,8 +156,18 @@ public final class PracticeSession {
         }
         pending = words
         planned = words.count
-        translateAhead(words)
-        await showNext()
+        return words
+    }
+
+    /// Builds the cards of the session without asking them, for a routine that shows them later (the app gate). The
+    /// session is spent afterwards. Store work runs off the main actor, as for `start()`.
+    public func prepare() async -> [Card] {
+        guard state == .loading else { return [] }
+        _ = await begin()
+        var cards: [Card] = []
+        while let card = await buildNext() { cards.append(card) }
+        leave()
+        return cards
     }
 
     private func chooseWords() async throws -> [PracticeWord] {
@@ -170,9 +187,14 @@ public final class PracticeSession {
             words = try await store.bestKnownWords(language: id, native: native, limit: configuration.length)
         }
         let missing = configuration.length - words.count
-        if missing > 0, configuration.fillFromCommonWords {
+        if missing > 0 {
             let taken = Set(words.map(\.text))
-            words += language.commonWords(limit: missing, excluding: taken)
+            words += configuration.fillWords.filter { !taken.contains($0.text) }.prefix(missing)
+        }
+        let stillMissing = configuration.length - words.count
+        if stillMissing > 0, configuration.fillFromCommonWords {
+            let taken = Set(words.map(\.text))
+            words += language.commonWords(limit: stillMissing, excluding: taken)
                 .map { PracticeWord(entryID: nil, text: $0.text, readings: $0.readings) }
         }
         return words
@@ -255,7 +277,7 @@ public final class PracticeSession {
     /// Choose-meaning cards: the meaning the user tapped.
     public func choose(_ meaning: String) async {
         guard let card, card.kind == .chooseMeaning, result == nil else { return }
-        await finish(card, correct: meaning == card.rightChoice, wrongSyllables: [], right: card.rightChoice)
+        await finish(card, correct: Card.isRight(meaning, rightChoice: card.rightChoice), wrongSyllables: [], right: card.rightChoice)
     }
 
     private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?,
