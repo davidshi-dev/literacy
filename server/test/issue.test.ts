@@ -31,6 +31,11 @@ describe("title", () => {
     const word = { mistake: "notText", word: "日", passageText: "日" };
     expect(issueTitle(report({ kind: "word", description: "", word }))).toBe("Word: 日 (not text)");
   });
+
+  it("names every picked word of a word report", () => {
+    const word = { mistake: "notText", words: ["日", "本"], passageText: "日本" };
+    expect(issueTitle(report({ kind: "word", description: "", word }))).toBe("Word: 日, 本 (not text)");
+  });
 });
 
 describe("body", () => {
@@ -76,6 +81,12 @@ describe("body", () => {
     const body = issueBody(report({ kind: "word", word, passages: undefined }), links);
     expect(body).toContain("**Word report:** misread");
     expect(body).toContain("- Should read: 目本");
+    expect(body).toContain("- Word: 日");
+  });
+
+  it("lists every picked word of a word report", () => {
+    const word = { mistake: "notText", words: ["日", "本"], passageText: "日本" };
+    expect(issueBody(report({ kind: "word", word, passages: undefined }), links)).toContain("- Words: 日, 本");
   });
 });
 

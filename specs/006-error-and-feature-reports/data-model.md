@@ -59,7 +59,7 @@ backtest.
 
 ## Issue
 
-- Title: `Bug: ` / `Feature: ` + the description's first line, or `Word: <word> (<mistake>)` for a
+- Title: `Bug: ` / `Feature: ` + the description's first line, or `Word: <words, comma-separated> (<mistake>)` for a
   word report; at most 80 characters, cut at a word with `…`.
 - Labels: the kind, and `from-app`.
 - Body: description; expected result; screen, app version, filed date; telemetry snapshot as a

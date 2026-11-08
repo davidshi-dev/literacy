@@ -17,7 +17,9 @@ export interface StoredReport {
   telemetry?: { createdAt?: string; summary?: string }[];
   word?: {
     mistake?: string;
+    /** Filed before several words could be picked. */
     word?: string;
+    words?: string[];
     passageText?: string;
     split?: string[];
     correctedText?: string;
@@ -51,10 +53,15 @@ function clip(text: string, limit: number): string {
   return `${(space > limit / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
+/** The picked words of a word report, or the one `word` of an older one. */
+function pickedWords(w: StoredReport["word"]): string[] {
+  return w?.words?.length ? w.words : w?.word ? [w.word] : [];
+}
+
 export function issueTitle(report: StoredReport): string {
   if (report.kind === "word") {
     const mistake = WORD_MISTAKES[report.word?.mistake ?? ""] ?? report.word?.mistake ?? "";
-    return clip(`Word: ${plain(report.word?.word ?? report.description)} (${mistake})`, 80);
+    return clip(`Word: ${plain(pickedWords(report.word).join(", ") || report.description)} (${mistake})`, 80);
   }
   return clip(`${report.kind === "bug" ? "Bug" : "Feature"}: ${plain(report.description)}`, 80);
 }
@@ -72,7 +79,7 @@ export function issueBody(report: StoredReport, links: Links): string {
   out.push(`| Screen | Version | Filed |\n|---|---|---|\n| ${cell(report.screen)} | ${cell(report.appVersion)} | ${cell(report.createdAt)} |`);
   if (report.word) {
     const w = report.word;
-    const lines = [`**Word report:** ${cell(WORD_MISTAKES[w.mistake ?? ""] ?? w.mistake)}`, `- Word: ${plain(w.word)}`];
+    const lines = [`**Word report:** ${cell(WORD_MISTAKES[w.mistake ?? ""] ?? w.mistake)}`, pickedWords(w).length > 1 ? `- Words: ${plain(pickedWords(w).join(", "))}` : `- Word: ${plain(pickedWords(w)[0])}`];
     if (w.passageText) lines.push(`- Passage: ${plain(w.passageText)}`);
     if (w.split?.length) lines.push(`- Split as: ${plain(w.split.join(" | "))}`);
     if (w.correctedText) lines.push(`- Should read: ${plain(w.correctedText)}`);
