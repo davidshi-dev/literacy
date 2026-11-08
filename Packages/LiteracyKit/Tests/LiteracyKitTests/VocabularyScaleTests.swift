@@ -85,6 +85,39 @@ struct VocabularyScaleTests {
         #expect(took < .milliseconds(50), "storedText took \(took)")
     }
 
+    /// Story 4: a search of 10,000 words loads only the rows that match (the match runs over the readings the
+    /// store has already decoded once), off the main actor, and answers well inside 300 ms.
+    @Test func latencySearchOf10000EntriesLoadsOnlyTheMatchedRows() async throws {
+        let store = try VocabularyStore.inMemory()
+        try store.seed(10_000, language: "zh-Hans", native: "en")
+        _ = try await store.listItems(in: Words.chinese, native: "en", matching: "meaning 5")   // the first search reads every row once
+        let before = await store.worker.rowsRead
+        var found = try await store.listItems(in: Words.chinese, native: "en", matching: "meaning 99")
+        #expect(found.count == 111)   // test meaning 99, 990-999, 9900-9999
+        let rows = await store.worker.rowsRead - before
+        #expect(rows == 111, "read \(rows) rows for 111 matches")
+        let took = try await bestTime(within: .milliseconds(100)) {
+            found = try await store.listItems(in: Words.chinese, native: "en", matching: "meaning 99")
+        }
+        #expect(took < .milliseconds(100), "search took \(took)")
+        #expect(await store.worker.mainThreadRuns == 0)
+        // Every word matches "ceshi": the worst case is the whole list.
+        let all = try await bestTime(within: .milliseconds(300)) {
+            found = try await store.listItems(in: Words.chinese, native: "en", matching: "ceshi")
+        }
+        #expect(found.count == 10_000)
+        #expect(all < .milliseconds(300), "search matching every word took \(all)")
+    }
+
+    /// A word added after the first search is found by the next one.
+    @Test func aWordCollectedAfterASearchIsFoundByTheNextSearch() async throws {
+        let store = try VocabularyStore.inMemory()
+        try await store.collect([Words.occasion([Words.weather], at: 1)])
+        #expect(try await store.listItems(in: Words.chinese, native: "en", matching: "kafei").isEmpty)
+        try await store.collect([Words.occasion([Words.coffee], at: 2)])
+        #expect(try await store.listItems(in: Words.chinese, native: "en", matching: "kafei").map(\.text) == [Words.coffee.text])
+    }
+
     /// A `@ModelActor` runs a job on the thread that enqueues it, so the store must hop off the main actor itself.
     @Test func everyWorkerCallRunsOffTheMainThread() async throws {
         let store = try VocabularyStore.inMemory()
