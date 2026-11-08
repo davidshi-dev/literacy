@@ -135,7 +135,7 @@ unit_main() {
     optional=1; echo "corpus fit tests SKIPPED, $(cat build/corpus.log)"
     echo "corpus fit tests SKIPPED: tools/.cache/corpora/cmn.tsv is missing (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
   elif [ "$corpus_rc" != 0 ]; then echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; fi
-  (cd tools && CORPUS_OPTIONAL=$optional bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
+  (cd tools && CORPUS_OPTIONAL=$optional bounded 270 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   return $ok
 }
 
@@ -326,8 +326,8 @@ ensure_clone() {
 
 # xcodebuild shuts a simulator down after a run; looking inside an install needs it booted.
 boot() {
-  xcrun simctl boot "$1" 2>/dev/null || true
-  xcrun simctl bootstatus "$1" -b >/dev/null
+  bounded 60 xcrun simctl boot "$1" 2>/dev/null || true
+  bounded 180 xcrun simctl bootstatus "$1" -b >/dev/null
 }
 
 # The capture flows start from an empty list and no telemetry; the install itself is kept.
@@ -547,6 +547,8 @@ class_weight() {
 # search's results did not measure them and fails.
 STALL_LIMIT=100
 STALL_SEARCH_LIMIT_MS=300
+STALL_WAIT=${STALL_WAIT:-60}   # seconds to wait for the search's results line
+STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before the launch, and for the rows drawn after the results line
 STALL_QUERY="测试9999"
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
 stall_pending() { stall_wanted && ! is_cached stall-check; }
@@ -576,27 +578,28 @@ stall_check_on() {
   run_passed build/stall-fixture.log && [ -s "$sc_png" ] || { echo "stall check FAILED: the 70-passage fixture was not drawn (log: build/stall-fixture.log)"; return 1; }
   wipe_data "$sc_id"
   boot "$sc_id"
-  xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
+  bounded 120 xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
   # Streamed from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.
   : > build/stall-log.txt
   bounded 100 xcrun simctl spawn "$sc_id" log stream --level info --style compact \
     --predicate 'subsystem == "com.davidshi.literacy" AND category == "stall"' > build/stall-log.txt 2>&1 &
   sc_stream=$!
-  sleep 3
-  SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png" xcrun simctl launch "$sc_id" "$BUNDLE" \
-    -uitest-translator installed -uitest-voice present -setupComplete YES \
-    -debugMode YES -uitest-probes -uitest-seed 10000 -uitest-search "$STALL_QUERY" > build/stall-launch.log 2>&1 \
+  sleep "$STALL_PAUSE"
+  ( export SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png"
+    bounded 60 xcrun simctl launch "$sc_id" "$BUNDLE" \
+      -uitest-translator installed -uitest-voice present -setupComplete YES \
+      -debugMode YES -uitest-probes -uitest-seed 10000 -uitest-search "$STALL_QUERY" ) > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
-  # The search runs about 19 s after launch (capture 4 s, shown 10 s, list 4 s); wait for its own results line, 60 s at most.
+  # The search runs about 19 s after launch (capture 4 s, shown 10 s, list 4 s); wait for its own results line, STALL_WAIT s at most.
   sc_t=$(date +%s); sc_result=""
   while :; do
     sc_result=$(stall_read)
     case "$sc_result" in *" -1"|"") ;; *) break ;; esac
-    [ $(( $(date +%s) - sc_t )) -ge 60 ] && break
+    [ $(( $(date +%s) - sc_t )) -ge "$STALL_WAIT" ] && break
     sleep 2
   done
-  sleep 2; sc_result=$(stall_read)   # the rows drawn after the results line count too
-  xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
+  sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # the rows drawn after the results line count too
+  bounded 30 xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
   pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; wait "$sc_stream" 2>/dev/null || true
   echo "$sc_result" > build/stall-result.txt
   read -r sc_capture sc_collected sc_search sc_ms <<< "$sc_result"

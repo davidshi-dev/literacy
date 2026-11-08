@@ -219,7 +219,7 @@ directly instead. After the scale group (or alone: `tools/test.sh sim stall`) it
    the log lacks a restart, the collection or the results line (a run that measured nothing must not pass). Every wait is
    bounded (polls for 60 s, the stream 100 s).
 
-Direct-launch readings on 2026-11-08 (debug build, simulator): capture 63-117 ms (one run in about eight reads 117-125 ms, so it
+Direct-launch readings on 2026-11-08 (debug build, simulator): capture 59-125 ms (about one run in eight is over 100 ms, so it
 is flaky near the 100 ms line), search stall under 50 ms (none logged), results 194-225 ms after the pause. With a 300 ms
 main-thread sleep added to the search the check fails (search stall 301 ms, results 493 ms).
 

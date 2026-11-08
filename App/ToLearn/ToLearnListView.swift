@@ -186,7 +186,7 @@ struct ToLearnListView: View {
             items = found ?? []
             total = (try? services.store.count(language: language.id, native: native)) ?? 0
             #if DEBUG
-            if !query.isEmpty {   // from the end of the typing pause; the stall check reads it (docs/testing.md)
+            if DebugMode.logsStalls, !query.isEmpty {   // from the end of the typing pause; the stall check reads it (docs/testing.md)
                 DebugMode.stallLog.notice("search results after \(Int(Date().timeIntervalSince(began) * 1000)) ms, \(items.count) rows")
             }
             #endif

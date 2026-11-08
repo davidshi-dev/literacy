@@ -67,7 +67,7 @@ struct TranslatedScreenView: View {
                     }
                 }
                 #if DEBUG
-                .onChange(of: model.figures) { _, figures in DebugMode.stallLog.notice("figures \(figures, privacy: .public)") }
+                .onChange(of: model.figures) { _, figures in if DebugMode.logsStalls { DebugMode.stallLog.notice("figures \(figures, privacy: .public)") } }
                 #endif
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

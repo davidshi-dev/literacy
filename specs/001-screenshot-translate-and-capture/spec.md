@@ -140,14 +140,15 @@ flow. The 85% split target is unmeasured: no reference set yet.
 
 **Open:**
 - Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
-  stall over 100 ms; searching 10,000 words holds the main thread for no more than 100 ms.
-- Met by the stall check (`tools/test.sh`, docs/testing.md "Stall check"): a 70-passage capture stalls the main thread
-  for 52-69 ms in the simulator's debug build, measured on the app launched without XCUITest (`research.md` R6).
-  Unmeasured on the phone.
+  stall over 100 ms.
+- Held by the stall check (`tools/test.sh`, docs/testing.md "Stall check"), on the app launched without XCUITest
+  (`research.md` R6): searching 10,000 words stalls the main thread under 50 ms and shows results 194-225 ms after
+  the typing pause. A 70-passage capture stalled it 59-125 ms across runs in the simulator's debug build, so the check
+  is flaky near the 100 ms line; making the capture screen's first frame lighter is the next work. Unmeasured on the phone.
 - Search: the store worker keeps each word's text and readings after the first search, so a later search loads only
   the matched rows (`research.md`, To Learn list performance). The first search after launch still loads every row
-  once. The 300 ms search result is unmeasured on the phone; in the simulator the flow asserts it (0.6 s with the
-  typing pause) and the main-thread stall (100 ms).
+  once. The 300 ms search result is unmeasured on the phone; in the simulator the stall check holds it and the
+  main-thread stall (100 ms), not `test04`, whose harness adds 0.4-0.7 s to both.
 
 ### Story 5: Rate familiarity (P3) · Met
 

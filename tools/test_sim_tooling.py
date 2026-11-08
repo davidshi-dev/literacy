@@ -30,11 +30,19 @@ case "$cmd" in
   shutdown) [ -d "$FAKE/sims/$1" ] && echo Shutdown > "$FAKE/sims/$1/state"; exit 0 ;;
   get_app_container) exit 1 ;;
   spawn)
-    # the app's stall meter log: the restart, a stall of $FAKE_STALL ms (default 60), the finished capture
+    # the app's stall meter log, both phases: the capture's restart, a stall of $FAKE_STALL ms (default 60) and the finished
+    # capture; the search's restart, a stall of $FAKE_SEARCH_STALL ms (none by default) and its results $FAKE_SEARCH_MS ms
+    # (default 200) after the pause. FAKE_NO_CAPTURE and FAKE_NO_SEARCH leave the capture's figures or the search's phase out.
     if [ "$2" = log ] && [ "$3" = stream ]; then
-      echo "2026-11-08 09:00:00.000 Df Literacy[1:1] [com.davidshi.literacy:stall] stall meter reset, was 90 ms"
-      echo "2026-11-08 09:00:01.000 Df Literacy[1:1] [com.davidshi.literacy:stall] stall ${FAKE_STALL:-60} ms"
-      [ -n "$FAKE_NO_CAPTURE" ] || echo "2026-11-08 09:00:02.000 Df Literacy[1:1] [com.davidshi.literacy:stall] figures firstShown=800 collect=900"
+      l="2026-11-08 09:00:00.000 Df Literacy[1:1] [com.davidshi.literacy:stall]"
+      echo "$l stall meter reset, was 90 ms"
+      echo "$l stall ${FAKE_STALL:-60} ms"
+      [ -n "$FAKE_NO_CAPTURE" ] || echo "$l figures firstShown=800 collect=900"
+      if [ -z "$FAKE_NO_SEARCH" ]; then
+        echo "$l stall meter reset, was ${FAKE_STALL:-60} ms"
+        [ -z "$FAKE_SEARCH_STALL" ] || echo "$l stall $FAKE_SEARCH_STALL ms"
+        echo "$l search results after ${FAKE_SEARCH_MS:-200} ms, 1 rows"
+      fi
     fi
     exit 0 ;;
 esac
@@ -121,7 +129,8 @@ class SimTooling(unittest.TestCase):
     def run_script(self, *args, extra_env=None):
         env = dict(os.environ, PATH=f"{self.fake}/bin:{os.environ['PATH']}", FAKE=str(self.fake), LOCKS=str(self.locks),
                    SIM_LOCKS=str(self.locks), SIM_STATE=str(self.state), TEST_CACHE=str(self.tmp / "cache"))
-        env.setdefault("STALL_SETTLE", "0")
+        env.setdefault("STALL_WAIT", "2")
+        env.setdefault("STALL_PAUSE", "0")
         env.pop("TEST_FORCE", None)  # the weekly full run sets it; these tests count what runs, so they own it
         env.update(extra_env or {})
         r = subprocess.run(["sh", "tools/test.sh", *args], cwd=self.repo, env=env, capture_output=True, text=True, timeout=240)
@@ -167,28 +176,47 @@ class SimTooling(unittest.TestCase):
     def test_the_stall_check_runs_after_the_scale_group_and_passes_on_a_short_stall(self):
         r = self.run_script("sim")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("stall check PASSED: longest main-thread stall during a 70-passage capture 60 ms", r.stdout)
+        self.assertIn("stall check: capture 60 ms (limit 100), search stall 0 ms (limit 100), search results 200 ms after the typing pause (limit 300)", r.stdout)
+        self.assertIn("stall check PASSED", r.stdout)
         runs = self.runs()
         scale_end = runs.index("end CaptureScaleFlowsUITests")
         self.assertIn("start StallFixtureUITests", " ".join(runs[scale_end:]), "the fixture is drawn after the scale group ended")
         launch = self.calls("simctl launch")
         self.assertEqual(len(launch), 1, "the app is launched once, by simctl")
-        for word in ("-uitest-probes", "-uitest-seed 10000", "-debugMode YES"):
+        for word in ("-uitest-probes", "-uitest-seed 10000", "-debugMode YES", "-uitest-search"):
             self.assertIn(word, launch[0])
         allcalls = (self.fake / "calls.log").read_text().splitlines()
         self.assertEqual(len(self.calls("simctl install")), 2, "the base simulator's, and the stall check's: the fixture run installs no app")
         self.assertLess(max(i for i, l in enumerate(allcalls) if "simctl install" in l), next(i for i, l in enumerate(allcalls) if "simctl launch" in l))
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), [], "its lease is released")
 
-    def test_a_stall_over_100_ms_fails_the_run(self):
-        r = self.run_script("sim", extra_env={"FAKE_STALL": "250"})
+    def test_a_capture_stall_over_100_ms_fails_the_run(self):
+        r = self.run_script("sim", "stall", extra_env={"FAKE_STALL": "250"})
         self.assertNotEqual(r.returncode, 0, r.stdout)
-        self.assertIn("stall check FAILED: longest main-thread stall during a 70-passage capture 250 ms, over 100 ms", r.stdout)
+        self.assertIn("stall check: capture 250 ms (limit 100)", r.stdout)
+        self.assertIn("stall check FAILED: over a limit above", r.stdout)
+
+    def test_a_search_stall_over_100_ms_fails_the_run(self):
+        r = self.run_script("sim", "stall", extra_env={"FAKE_SEARCH_STALL": "301"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("capture 60 ms (limit 100), search stall 301 ms (limit 100)", r.stdout)
+        self.assertIn("stall check FAILED: over a limit above", r.stdout)
+
+    def test_search_results_over_300_ms_after_the_pause_fail_the_run(self):
+        r = self.run_script("sim", "stall", extra_env={"FAKE_SEARCH_MS": "493"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("search results 493 ms after the typing pause (limit 300)", r.stdout)
+        self.assertIn("stall check FAILED: over a limit above", r.stdout)
 
     def test_a_log_without_the_finished_capture_fails_the_stall_check(self):
-        r = self.run_script("sim", extra_env={"FAKE_NO_CAPTURE": "1"})
+        r = self.run_script("sim", "stall", extra_env={"FAKE_NO_CAPTURE": "1"})
         self.assertNotEqual(r.returncode, 0, r.stdout)
-        self.assertIn("stall check FAILED: the log shows no finished 70-passage capture", r.stdout)
+        self.assertIn("stall check FAILED: the log does not show a finished 70-passage capture and a search after it", r.stdout)
+
+    def test_a_log_without_the_search_fails_the_stall_check(self):
+        r = self.run_script("sim", "stall", extra_env={"FAKE_NO_SEARCH": "1"})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("stall check FAILED: the log does not show a finished 70-passage capture and a search after it", r.stdout)
 
     def test_sim_stall_runs_the_stall_check_alone_and_a_pass_is_not_repeated(self):
         r = self.run_script("sim", "stall")
