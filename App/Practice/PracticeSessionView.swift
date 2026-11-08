@@ -232,7 +232,7 @@ struct CardScreen: View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         hintSentence
         if session.result == nil {
-            // Multi-line so it grows at large text sizes (a single-line field clips); Return still submits.
+            // Multi-line so it grows at large text sizes (a single-line field clips); Return is caught in onChange, which submits.
             TextField("Type its reading", text: $typed, axis: .vertical)
                 .lineLimit(1...3)
                 .onChange(of: typed) {
@@ -243,7 +243,6 @@ struct CardScreen: View {
                 .textFieldStyle(.roundedBorder).font(.title2)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.done)
-                .onSubmit(submit)
                 .accessibilityIdentifier("practice-reading-field")
             HStack {
                 Button("Don't know") { Task { await answers.dontKnow() } }

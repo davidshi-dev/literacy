@@ -205,6 +205,8 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         executionTimeAllowance = 180
         let app = ring(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertEqual(left(app), "Right answers to go: 5")
+        XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 10), "the reading field is on screen")
+        try app.performAccessibilityAudit(for: Self.audited)
         answerCard(app, right: false)
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5), "the answer is marked wrong")
         XCTAssertTrue(app.buttons["practice-continue"].waitForExistence(timeout: 5), "a wrong answer waits to be read")
