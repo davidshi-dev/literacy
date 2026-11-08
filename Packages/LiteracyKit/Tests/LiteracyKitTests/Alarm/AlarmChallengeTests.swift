@@ -56,7 +56,7 @@ struct AlarmChallengeTests {
         case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")
         case .read, .writeSentence, .writeSentenceReading, .translate:
             Issue.record("an alarm never asks a \(card.kind) card")
-        case .fillGap: Issue.record("fill gap cards are built in unit SP4")
+        case .fillGap: await challenge.submit(gap: right ? card.word.text : "zzz")
         }
         await challenge.advance()
     }

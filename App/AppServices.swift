@@ -172,6 +172,8 @@ final class AppServices {
         if UITestProfile.seedSentence, storeError == nil {
             try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier,
                                    alsoWord: UITestProfile.seedSentenceNeighbour, familiarity: UITestProfile.seedLevel)
+            try? store.seedOwnSentences(count: UITestProfile.seedOwnSentences, of: "天气", language: languages.language.id,
+                                        native: languages.native.minimalIdentifier)
         }
         #endif
         languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }

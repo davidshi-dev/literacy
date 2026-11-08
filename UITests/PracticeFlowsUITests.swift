@@ -107,8 +107,11 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
                       "Write a sentence in the reading aid", "Translate a sentence", "Fill the gap in a sentence"]
             .map { app.switches[$0] }
         XCTAssertTrue(read.waitForExistence(timeout: 5))
-        others.forEach(flip)
-        XCTAssertTrue(others.allSatisfy { ($0.value as? String) == "0" }, "the others are off")
+        for toggle in others {
+            flip(toggle)
+            XCTAssertEqual(toggle.value as? String, "0", "\(toggle.label) is off")
+        }
+        scrollTo(read)
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
@@ -134,8 +137,17 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.switches[titles[3]].value as? String, "1", "and on again")
     }
 
+    /// Scrolls the settings form until `element` can be tapped (down first, then back up); at most four swipes.
+    private func scrollTo(_ element: XCUIElement) {
+        let app = XCUIApplication()
+        for up in [true, true, false, false, false] where !element.isHittable {
+            if up { app.swipeUp() } else { app.swipeDown() }
+        }
+    }
+
     /// A form switch is turned by its control at the row's trailing edge; the middle of the row is its label.
     private func flip(_ toggle: XCUIElement) {
+        scrollTo(toggle)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     }
 
@@ -531,9 +543,9 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         field.tap()
         field.typeText("天 气")
         app.buttons["practice-check"].tap()
-        XCTAssertTrue(element(app, "practice-result").waitForExistence(timeout: 5))
-        XCTAssertEqual(element(app, "practice-result").label, "Right", "spacing is ignored")
-        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the right answer moved on")
+        // A right answer moves on by itself after 0.7 s; a wrong one would wait on Continue.
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 10), "spacing is ignored and the right answer moved on")
+        XCTAssertFalse(app.buttons["practice-continue"].exists)
     }
 
     /// Fill the gap, typed wrong, at the largest text size: it says so, shows the word, and Continue goes on.
@@ -560,5 +572,54 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         for id in ["practice-gap-field", "practice-sentence-field", "practice-translate-prompt"] {
             XCTAssertFalse(element(app, id).exists, id)
         }
+    }
+
+    /// Opens 天气's detail from the list, for a test that is on the list screen.
+    private func openWordDetail(_ app: XCUIApplication) throws {
+        let word = try XCTUnwrap(row(app, "天气"), "天气 is in the list")
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+    }
+
+    /// Flow 2's end: a sentence graded Knew is listed in the word's detail, with its kind and grade.
+    func test26_aGradedSentenceIsListedInTheWordsDetail() throws {
+        executionTimeAllowance = 120
+        let app = sentenceCard("writeSentence")
+        submitSentence(app, "今天天气很好")
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5))
+        app.buttons["practice-done"].tap()
+        try openWordDetail(app)
+        let kept = element(app, "own-sentence")
+        XCTAssertTrue(kept.waitForExistence(timeout: 10), "the detail lists the sentence")
+        XCTAssertTrue(kept.label.contains("今天天气很好") && kept.label.contains("Knew"), "with its grade: \(kept.label)")
+        XCTAssertEqual(element(app, "own-sentences-header").label, "Your sentences (1)")
+    }
+
+    /// Flow 6b and the list's rules: newest first, 20 of the 25 with the count, and a row goes only after the confirmation.
+    func test27_keptSentencesAreNewestFirstCappedAndDeletedOnlyAfterConfirming() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-own-sentences", "25"])
+        try openWordDetail(app)
+        let header = element(app, "own-sentences-header")
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        XCTAssertEqual(header.label, "Your sentences: newest 20 of 25", "the cap and the count")
+        let first = element(app, "own-sentence")
+        XCTAssertTrue(first.label.contains("kept 24"), "newest first: \(first.label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        let delete = app.buttons["own-sentence-delete"].firstMatch
+        delete.tap()
+        let alert = app.alerts["Delete this sentence of yours?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Delete asks first")
+        alert.buttons["Cancel"].tap()
+        XCTAssertEqual(header.label, "Your sentences: newest 20 of 25", "Cancel keeps it")
+        XCTAssertTrue(element(app, "own-sentence").label.contains("kept 24"))
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Delete"].tap()
+        let gone = NSPredicate(format: "label == %@", "Your sentences: newest 20 of 24")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: header)], timeout: 10), .completed,
+                       "the count drops after the confirmation; header \(header.label)")
+        XCTAssertTrue(element(app, "own-sentence").label.contains("kept 23"), "the newest one is gone")
+        XCTAssertTrue(app.staticTexts["天气"].exists || app.navigationBars["天气"].exists, "the word stays")
     }
 }

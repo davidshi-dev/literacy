@@ -172,30 +172,6 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         waitForLeft(app, 4)
     }
 
-    /// 011 Story 10: the first step's cards include fill the gap (checked, no Hint) and never a self-graded sentence card.
-    func test09_anAlarmCardCanBeAFillTheGapAndNeverASelfGradedSentenceCard() throws {
-        executionTimeAllowance = 200
-        let app = ring(extra: ["-uitest-seed-sentence", "YES", "-uitest-seed-level", "2"])
-        XCTAssertEqual(left(app), "Right answers to go: 5")
-        var sawGap = false
-        for _ in 0..<5 where !sawGap {
-            let gap = app.descendants(matching: .any).matching(identifier: "practice-gap-field").firstMatch
-            if gap.waitForExistence(timeout: 3) {
-                sawGap = true
-                XCTAssertFalse(app.buttons["practice-hint"].exists, "no Hint on a sentence card")
-                break
-            }
-            for id in ["practice-sentence-field", "practice-translate-prompt"] {
-                XCTAssertFalse(app.descendants(matching: .any).matching(identifier: id).firstMatch.exists, id)
-            }
-            let before = left(app)
-            answerCard(app, right: true, reading: "tian1 qi4", meaning: "test weather")
-            let moved = NSPredicate(format: "label != %@", before)
-            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: moved, object: app.staticTexts["alarm-left"])], timeout: 10)
-        }
-        XCTAssertTrue(sawGap, "a fill-the-gap card came within the first cards")
-    }
-
     /// Story 2: opening the app in any way, not only through Answer, shows the cards while the challenge is unmet:
     /// at launch, and again when the app comes back to the front after the cards were closed.
     func test06_openingTheAppPlainlyWhileAChallengeIsUnmetShowsTheCards() throws {
