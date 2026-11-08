@@ -306,6 +306,38 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// Story 12: a sentence is deleted from a word's detail after a confirmation (cancelling keeps it); it leaves the
+    /// screen at once, the count drops, and the word stays in To Learn though it has no sighting left.
+    func test16_aSentenceIsDeletedFromTheDetailAndTheWordStays() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        showSeededWords(app)
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let label = word.label
+        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let delete = app.buttons["Delete sentence"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10), "a sighting of the user's own has a delete")
+        let passage = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'passage '")).firstMatch
+        XCTAssertTrue(passage.exists)
+        XCTAssertTrue(app.staticTexts["Seen 1×"].exists)
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(disappears(app.buttons["Cancel"]))
+        XCTAssertTrue(passage.exists, "cancelling keeps the sentence")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(disappears(passage), "the sentence leaves the screen at once")
+        XCTAssertTrue(app.staticTexts["Seen 0×"].waitForExistence(timeout: 5), "and the count drops")
+        XCTAssertFalse(delete.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label.components(separatedBy: ",").first ?? label))
+            .firstMatch.waitForExistence(timeout: 5), "the word stays in To Learn with no sighting")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is
     /// checked every ten deletes, not after each: a query between steps only slows the run.
     /// `waitForExistence` idles about a second before its first check even when the element is there; 50 rounds of
