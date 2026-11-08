@@ -258,7 +258,7 @@ struct AlarmCoordinatorTests {
         #expect(all.contains { $0.hasPrefix("stopped ") && $0.contains(id) })
     }
 
-    @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsACard() async throws {
+    @Test func snoozeMovesTheFollowUpToNineMinutesAndAdds5Cards() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()

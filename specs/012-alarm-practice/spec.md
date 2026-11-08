@@ -66,7 +66,7 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
 
 **Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; opening the app or the alarm list while an alarm rings no longer reschedules (and so cancels) it (#52; kit test `rescheduleAllLeavesAPendingAlarmAlone`); the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
-### Story 3: Snooze at the cost of 5 more cards (P2) · Not met
+### Story 3: Snooze at the cost of 5 more cards (P2) · Partly met
 
 - Snooze silences the alarm for 9 minutes and adds 5 cards to the challenge, any number of times.
 - Stopping the ringing on the alert (the system Stop), or tapping the alert, is a snooze and opens the
@@ -74,7 +74,7 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
 - The challenge screen says how many cards snoozing and stopping added.
 - Closing the cards after a snooze keeps the snooze; an answer ends it.
 
-**Open**: the 5 cards per snooze or Stop are built and covered by the kit tests; the `AlarmFlowsUITests` test05 and test07 expectations are updated but were not run (no free simulator). the Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen still says how many cards snoozing and stopping added (the kit takes the count from the open history record; kit tests). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
+**Open**: the 5 cards per snooze or Stop are built and covered by the kit tests; the `AlarmFlowsUITests` test05 and test07 expectations are updated and pass. The Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen still says how many cards snoozing and stopping added (the kit takes the count from the open history record; kit tests). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 
