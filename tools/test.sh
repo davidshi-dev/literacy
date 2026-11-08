@@ -198,13 +198,17 @@ SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
 # run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
 # it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints its own end-of-run
 # summary ("** TEST EXECUTE SUCCEEDED|FAILED **", which comes after the result bundle is written: stopping earlier cuts the
-# bundle and its failure screenshots), 30 s after the run's suite line if that summary never comes (a stuck xcodebuild; the
-# real summary follows the suite line by 10 to 16 s), or at DEADLINE seconds. The last two kill it (timed_out=1 for the deadline).
+# bundle and its failure screenshots), 30 s after the run's suite line or after the result bundle (or log) last changed,
+# whichever is later, if that summary never comes (a stuck xcodebuild: the summary follows the suite line by 10 to 16 s, but a
+# failure with many attachments keeps writing the bundle for longer, and stopping then cuts it), or at DEADLINE seconds. The
+# last two kill it (timed_out=1 for the deadline).
 run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
   xcodebuild test-without-building "$@" > "$rt_log" 2>&1 &
-  rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0; rt_stuck=0
+  rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0; rt_stuck=0; rt_seen=""; rt_moved=0
+  rt_bundle=""; rt_prev=""
+  for rt_a in "$@"; do [ "$rt_prev" = -resultBundlePath ] && rt_bundle=$rt_a; rt_prev=$rt_a; done
   while kill -0 "$rt_pid" 2>/dev/null; do
     sleep 1
     [ -n "$rt_tick" ] && "$rt_tick"
@@ -212,14 +216,19 @@ run_tests() {
     if [ "$rt_summary" -eq 0 ] && grep -qE "$SUMMARY_LINE" "$rt_log"; then rt_summary=$rt_now; fi
     if [ "$rt_suite" -eq 0 ] && grep -qE "^Test Suite '(Selected tests|All tests)' (passed|failed)" "$rt_log"; then rt_suite=$rt_now; fi
     if [ "$rt_summary" -ne 0 ] && [ $((rt_now - rt_summary)) -ge "$SUMMARY_GRACE" ]; then rt_stop "$rt_pid"; break; fi
-    if [ "$rt_summary" -eq 0 ] && [ "$rt_suite" -ne 0 ] && [ $((rt_now - rt_suite)) -ge "$SUMMARY_WAIT" ]; then
+    if [ "$rt_suite" -ne 0 ] && [ "$rt_summary" -eq 0 ]; then
+      # Still writing the bundle (or the log) counts as alive: the wait restarts at every change.
+      rt_fp="$(du -sk "$rt_bundle" 2>/dev/null; find "$rt_bundle" 2>/dev/null | wc -l; wc -c < "$rt_log")"
+      if [ "$rt_fp" != "$rt_seen" ]; then rt_seen=$rt_fp; rt_moved=$rt_now; fi
+    fi
+    if [ "$rt_summary" -eq 0 ] && [ "$rt_suite" -ne 0 ] && [ $((rt_now - (rt_moved > rt_suite ? rt_moved : rt_suite))) -ge "$SUMMARY_WAIT" ]; then
       rt_stop "$rt_pid"; rt_stuck=1; break
     fi
     if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then timed_out=1; rt_stop "$rt_pid"; break; fi
   done
   wait "$rt_pid" 2>/dev/null || true
   # Written after xcodebuild is gone: while it held the log open its own writes would overwrite the note.
-  [ "$rt_stuck" -eq 0 ] || echo "xcodebuild printed no summary $SUMMARY_WAIT s after the tests finished; stopped it" >> "$rt_log"
+  [ "$rt_stuck" -eq 0 ] || echo "xcodebuild printed no summary $SUMMARY_WAIT s after the tests finished or its result bundle last grew; stopped it" >> "$rt_log"
 }
 
 # run_passed LOG: whether the run in LOG passed, from xcodebuild's own end-of-run summary. The suite line cannot say: after a

@@ -60,6 +60,8 @@ done
 if [ "$mode" = fail ]; then echo "Test Suite 'Selected tests' failed at now."
 else echo "Test Suite 'Selected tests' passed at now."; fi   # relaunch: only the relaunch's totals, and it says passed
 case "$mode" in
+  slow) i=0; while [ $i -lt 7 ]; do mkdir -p "$bundle/Staging"; echo x > "$bundle/Staging/part$i"; i=$((i+1)); sleep 1; done   # keeps writing the bundle for longer than SUMMARY_WAIT
+        touch "$bundle/complete"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
   stuck) sleep 600 ;;   # nothing more is ever printed
   pass) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\n** TEST EXECUTE SUCCEEDED **\n' "$bundle" ;;
   *) sleep 1; [ -z "$bundle" ] || mkdir -p "$bundle"; printf 'Test session results:\n\t%s\n\nFailing tests:\n\tX.testOne()\n\n** TEST EXECUTE FAILED **\n' "$bundle" ;;
@@ -211,6 +213,12 @@ class SimTooling(unittest.TestCase):
         self.assert_failed_promptly(r, 30)
         self.assertTrue((self.repo / "build" / "ui-one.xcresult").is_dir(), "stopped before the bundle was written")
         self.assertIn("** TEST EXECUTE FAILED **", (self.repo / "build" / "ui-one.log").read_text())
+
+    def test_a_slow_summary_while_the_bundle_grows_keeps_the_complete_bundle(self):
+        r = self.failing_run("slow", SUMMARY_WAIT="4")   # the bundle grows for 7 s, longer than the wait
+        self.assert_failed_promptly(r, 40)
+        self.assertTrue((self.repo / "build" / "ui-one.xcresult" / "complete").exists(), "stopped while the bundle was written")
+        self.assertNotIn("printed no summary", (self.repo / "build" / "ui-one.log").read_text())
 
     def test_a_stuck_xcodebuild_is_stopped_after_the_wait_for_a_summary_and_fails(self):
         r = self.failing_run("stuck", SUMMARY_WAIT="4")   # 30 in real runs; the wait is the same code

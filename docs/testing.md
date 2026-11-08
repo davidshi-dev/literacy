@@ -51,7 +51,7 @@ The UI classes are a queue: one job per class, longest first (the class's last f
 per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
 server run beside the classes from the moment the build is done (the latency-budget pass waits until they are done).
 
-A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EXECUTE SUCCEEDED **`, no `Failing tests:`), not the suite line, which after a relaunch following a timeout or crash says "passed" for the relaunch alone. `xcodebuild` is stopped 2 s after that summary, which comes after the result bundle is written, so a failing run keeps its failure screenshots. If no summary comes, it is stopped 30 s after the suite line and the run fails with a note in its log.
+A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EXECUTE SUCCEEDED **`, no `Failing tests:`), not the suite line, which after a relaunch following a timeout or crash says "passed" for the relaunch alone. `xcodebuild` is stopped 2 s after that summary, which comes after the result bundle is written, so a failing run keeps its failure screenshots. If no summary comes, it is stopped 30 s after the suite line or after the result bundle last grew (a failure with many attachments keeps writing it past 30 s), and the run fails with a note in its log.
 
 ## Layers, fastest first
 
