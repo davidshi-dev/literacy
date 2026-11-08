@@ -61,9 +61,11 @@ public final class PracticeSession {
     private var originals: [PersistentIdentifier: (text: String, familiarity: Familiarity)] = [:]
     private var lastKnown: (word: PracticeWord, snapshot: MemorySnapshot)?
     /// The last hint given and the card it was for, so a second tap on that card gives another sentence.
-    private var lastHint: (card: UUID, text: String)?
+    private var lastHint: (card: UUID, text: String, sightingID: UUID?)?
     /// The sentences a hint can show for the card on screen, chosen once: the availability check and the tap share it.
-    private var hintPool: (card: UUID, sentences: [String])?
+    private var hintPool: (card: UUID, sentences: [HintSentence])?
+    /// Sightings deleted in this session, so a card built before the delete does not show them.
+    private var deleted: Set<UUID> = []
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
 
@@ -211,9 +213,9 @@ public final class PracticeSession {
     public func hint(for card: Card) async -> String? {
         let sentences = await hintCandidates(for: card)
         guard !sentences.isEmpty else { return nil }
-        let text = sentences[pick(sentences.count)]
-        lastHint = (card.id, text)
-        return text
+        let chosen = sentences[pick(sentences.count)]
+        lastHint = (card.id, chosen.text, chosen.sightingID)
+        return chosen.text
     }
 
     /// Whether `hint(for:)` would give a sentence now; asking changes nothing, so a read card's first tap is kept.
@@ -221,8 +223,8 @@ public final class PracticeSession {
         !(await hintCandidates(for: card)).isEmpty
     }
 
-    private func hintCandidates(for card: Card) async -> [String] {
-        let pool: [String]
+    private func hintCandidates(for card: Card) async -> [HintSentence] {
+        let pool: [HintSentence]
         if let cached = hintPool, cached.card == card.id {
             pool = cached.sentences
         } else {
@@ -232,9 +234,61 @@ public final class PracticeSession {
         let previous = lastHint?.card == card.id ? lastHint?.text : nil
         // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
         // just shown); failing that, the last hint, when it is the only one.
-        return [pool.filter { $0 != card.passage?.text && $0 != previous },
-                previous == nil ? [] : pool.filter { $0 != previous },
-                pool.filter { $0 != card.passage?.text }].first { !$0.isEmpty } ?? []
+        return [pool.filter { $0.text != card.passage?.text && $0.text != previous },
+                previous == nil ? [] : pool.filter { $0.text != previous },
+                pool.filter { $0.text != card.passage?.text }].first { !$0.isEmpty } ?? []
+    }
+
+    // MARK: Delete a sentence (001 Story 12)
+
+    /// Whether the last hint given for the card is a sentence of the owner's captures, which can be deleted.
+    public func hintIsDeletable(for card: Card) -> Bool {
+        lastHint?.card == card.id && lastHint?.sightingID != nil
+    }
+
+    /// Deletes the sighting the card's sentence comes from (the whole sighting, even if the card showed one sentence of
+    /// it) and shows the word's next good sentence, or the library's. False for a library sentence. Grading is untouched.
+    @discardableResult
+    public func deleteSentence(of card: Card) async -> Bool {
+        guard let id = card.passage?.sightingID, await removeSighting(id) else { return false }
+        if self.card?.id == card.id, let current = self.card {
+            self.card = await withPassage(of: current, afterDeleting: id, force: true)
+        }
+        return true
+    }
+
+    /// Deletes the sighting of the hint last shown for the card; the hint will not come back.
+    @discardableResult
+    public func deleteHint(for card: Card) async -> Bool {
+        guard hintIsDeletable(for: card), let id = lastHint?.sightingID, await removeSighting(id) else { return false }
+        lastHint = nil
+        if self.card?.id == card.id, let current = self.card, current.passage?.sightingID == id {
+            self.card = await withPassage(of: current, afterDeleting: id, force: true)
+        }
+        return true
+    }
+
+    private func removeSighting(_ id: UUID) async -> Bool {
+        do { try await store.removeSighting(id) } catch {
+            report("deleteSentence", error)
+            return false
+        }
+        deleted.insert(id)
+        hintPool = nil
+        // A wrong answer's repeat keeps its sentence; it must not be the deleted one.
+        for index in repeats.indices where repeats[index].passage?.sightingID == id {
+            repeats[index].passage = await store.passage(for: repeats[index].word, language: language)
+        }
+        return true
+    }
+
+    /// `card` with the word's next sentence when it shows a deleted one (or whatever it shows when `force`).
+    private func withPassage(of card: Card, afterDeleting id: UUID, force: Bool = false) async -> Card {
+        guard force || card.passage?.sightingID.map(deleted.contains) == true else { return card }
+        let passage = await store.passage(for: card.word, language: language)
+        translate(passage)
+        return Card(kind: card.kind, word: card.word, passage: passage, choices: card.choices, rightChoice: card.rightChoice,
+                    isRepeat: card.isRepeat)
     }
 
     // MARK: Know this
@@ -319,10 +373,16 @@ public final class PracticeSession {
         }
     }
 
+    /// A card built before a delete that shows the deleted sentence gets the word's next one.
+    private func freshened(_ card: Card) async -> Card {
+        guard let id = card.passage?.sightingID, deleted.contains(id) else { return card }
+        return await withPassage(of: card, afterDeleting: id)
+    }
+
     private func takePrefetched() async -> Card? {
         if let task = prefetched {
             prefetched = nil
-            if let built = await task.value { return built }
+            if let built = await task.value { return await freshened(built) }
         }
         return await buildNext()
     }

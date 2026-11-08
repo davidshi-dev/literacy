@@ -342,6 +342,32 @@ final class PracticeFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(hint.exists, "no hint after the reveal")
     }
 
+    /// 001 Story 12: a read card's own sentence is deleted after a confirmation (cancelling keeps it); the card then
+    /// shows the library's sentence, which has no delete, and the card is graded as usual.
+    func test17_aReadCardsSentenceIsDeletedAndTheNextOneShowsWithNoDelete() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("read")
+        let sentence = app.staticTexts["practice-sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        let own = sentence.label
+        let delete = app.buttons["practice-delete-sentence"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the owner's own sentence has a delete")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
+        app.buttons["Cancel"].tap()
+        XCTAssertEqual(sentence.label, own, "cancelling keeps it")
+        delete.tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(labelChanges(sentence, from: own), "the library's sentence replaces it")
+        XCTAssertTrue(sentence.label.contains("天气"))
+        XCTAssertFalse(delete.waitForExistence(timeout: 2), "a library sentence has no delete")
+        app.buttons["practice-reveal"].tap()
+        XCTAssertTrue(app.buttons["practice-knew"].waitForExistence(timeout: 5), "the card is graded as usual")
+        app.buttons["practice-knew"].tap()
+        XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5), "and the session moves on")
+    }
+
     private func labelChanges(_ element: XCUIElement, from old: String) -> Bool {
         XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", old), object: element)],
                          timeout: 5) == .completed

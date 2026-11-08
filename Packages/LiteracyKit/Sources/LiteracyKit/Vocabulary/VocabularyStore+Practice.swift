@@ -51,7 +51,7 @@ extension VocabularyStore {
     }
 
     /// The sentences a hint can show for `word`: its own good sentences and the bank's together (Story 9).
-    public func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [String] {
+    func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [HintSentence] {
         (try? await offMain { try await $0.hintSentences(for: word, language: language) }) ?? []
     }
 

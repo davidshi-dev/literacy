@@ -32,6 +32,14 @@ public struct PracticePassage: Equatable, Sendable {
     public let translation: String?
     /// The crop of the sighting, kept only when the sentence is the whole sighting.
     public let cropJPEG: Data?
+    /// The sighting of the owner's captures the sentence comes from; nil for a bundled library sentence (001 Story 12).
+    public let sightingID: UUID?
+}
+
+/// A sentence a hint can show, and the sighting it comes from (nil for the bundled library's).
+struct HintSentence: Equatable, Sendable {
+    let text: String
+    let sightingID: UUID?
 }
 
 /// What the practice screen shows (Story 8) and whether "Learn more" is offered (Story 1).

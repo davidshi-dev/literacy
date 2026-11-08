@@ -99,6 +99,8 @@ struct CardScreen: View {
     /// Story 9: the sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
     @State private var hint: String?
     @State private var hintAvailable: Bool?
+    /// 001 Story 12: which sentence the owner is asked about deleting (the card's own or the hint's).
+    @State private var askedAboutDelete: Bool?
 
     var body: some View {
         ScrollView {
@@ -114,6 +116,21 @@ struct CardScreen: View {
         }
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
         .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
+        .confirmationDialog("Delete this sentence?", isPresented: Binding(get: { askedAboutDelete != nil },
+                                                                           set: { if !$0 { askedAboutDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                let hinted = askedAboutDelete == true
+                Task {
+                    if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
+                    hint = nil
+                    hintAvailable = await session.hintAvailable(for: card)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its reading, translation and picture go too. \(card.word.text) stays in To Learn.")
+        }
         .task(id: session.result) {
             guard session.result?.correct == true else { return }
             try? await Task.sleep(for: .milliseconds(700))
@@ -140,6 +157,7 @@ struct CardScreen: View {
         if let sentence = session.isRevealed ? card.passage?.text : hint ?? card.passage?.text {
             Text(highlighted(sentence, word: card.word.text)).font(.title3)
                 .accessibilityIdentifier("practice-sentence")
+            deleteSentenceControl
         } else {
             Text(card.word.text).font(.system(size: 56))
         }
@@ -263,6 +281,18 @@ struct CardScreen: View {
         if let hint {
             Text(highlighted(hint, word: card.word.text)).font(.title3)
                 .accessibilityIdentifier("practice-hint-sentence")
+            deleteSentenceControl
+        }
+    }
+
+    /// Story 12: deletes the sentence showing, when it is from the owner's captures (never a library sentence).
+    @ViewBuilder private var deleteSentenceControl: some View {
+        let hinted = hint != nil && !session.isRevealed
+        if hinted ? session.hintIsDeletable(for: card) : card.passage?.sightingID != nil {
+            Button("Delete sentence", systemImage: "trash", role: .destructive) { askedAboutDelete = hinted }
+                .font(.subheadline).buttonStyle(.borderless)
+                .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
+                .accessibilityIdentifier("practice-delete-sentence")
         }
     }
 

@@ -1,0 +1,95 @@
+import Foundation
+import Testing
+@testable import LiteracyKit
+
+/// 001 Story 12 on a practice card and its hint: the sentence of the owner's own captures can be deleted (the whole
+/// sighting, the word stays), the card shows the next good sentence or the library's, grading is unchanged, and a
+/// bundled library sentence cannot be deleted.
+extension HintTests {
+    @Test func aCardAndHintSentenceOfTheOwnersCapturesCarryTheirSighting() async throws {
+        let language = try await seed()
+        let session = await session(.read, language: language)
+        let card = try #require(session.card)
+        #expect(card.passage?.sightingID != nil)
+        let hint = try #require(await session.hint(for: card))
+        #expect(session.hintIsDeletable(for: card) == ["今天天气很好。", "天气很好。"].contains(hint))
+    }
+
+    @Test func deletingTheCardsSentenceRemovesItsWholeSightingAndShowsTheNextOne() async throws {
+        // One sighting of two sentences, the first the better one, and a second sighting.
+        try await sight([Words.weather], "今天天气很好。我们明天去公园玩。", at: 10)
+        try await sight([Words.weather], "天气很好。", at: 20)
+        let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
+        let card = try #require(session.card)
+        let shown = try #require(card.passage?.text)
+        #expect(shown == "今天天气很好。")
+        #expect(await session.deleteSentence(of: card))
+        let entry = try #require(try store.entry(for: "天气"))
+        #expect(entry.sightingCount == 1)          // the whole sighting went, not one sentence of it
+        #expect(entry.occasions.map(\.text) == ["天气很好。"])
+        let next = try #require(session.card)
+        #expect(next.passage?.text == "天气很好。")
+        #expect(next.word == card.word && next.kind == card.kind)
+    }
+
+    @Test func withNoOwnSentenceLeftTheCardShowsTheLibrarys() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
+        let card = try #require(session.card)
+        #expect(await session.deleteSentence(of: card))
+        #expect(session.card?.passage?.text == "天气好。")
+        #expect(session.card?.passage?.sightingID == nil)
+        #expect(try store.entry(for: "天气")?.sightingCount == 0)   // the word stays
+        // A library sentence has no delete.
+        #expect(await session.deleteSentence(of: try #require(session.card)) == false)
+        #expect(try store.entry(for: "天气") != nil)
+    }
+
+    @Test func gradingIsUnchangedAfterADelete() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await sight([Words.weather], "天气很好。", at: 20)
+        let session = await session(.read, language: try language(bank: []))
+        #expect(await session.deleteSentence(of: try #require(session.card)))
+        session.reveal()
+        await session.grade(knew: true)
+        #expect(session.result?.correct == true)
+        let entry = try #require(try store.entry(for: "天气"))
+        #expect(try store.lastAnswers(for: entry, limit: 5).count == 1)
+    }
+
+    @Test func aDeletedHintSentenceIsNeverOfferedAgain() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await sight([Words.weather], "天气很好。", at: 20)
+        let session = await session(.writeReading, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]), pick: { _ in 0 })
+        let card = try #require(session.card)
+        let hint = try #require(await session.hint(for: card))
+        #expect(session.hintIsDeletable(for: card))
+        #expect(await session.deleteHint(for: card))
+        #expect(session.hintIsDeletable(for: card) == false)
+        for _ in 0..<4 { #expect(await session.hint(for: card) != hint) }
+        #expect(try store.entry(for: "天气")?.sightingCount == 1)
+    }
+
+    @Test func aLibraryHintCannotBeDeleted() async throws {
+        try await sight([Words.weather], "序列化天气。", at: 10)   // not a good sentence: only the library's is offered
+        let session = await session(.writeReading, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
+        let card = try #require(session.card)
+        #expect(await session.hint(for: card) == "天气好。")
+        #expect(session.hintIsDeletable(for: card) == false)
+        #expect(await session.deleteHint(for: card) == false)
+    }
+
+    @Test func aWrongAnswersRepeatDoesNotShowADeletedSentence() async throws {
+        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await sight([Words.weather], "天气很好。", at: 20)
+        let session = await session(.read, language: try language(bank: []))
+        let first = try #require(session.card)
+        let shown = try #require(first.passage?.text)
+        session.reveal()
+        await session.grade(knew: false)              // the word comes back as a repeat with the same sentence
+        #expect(await session.deleteSentence(of: first))
+        await session.advance()
+        #expect(session.card?.isRepeat == true)
+        #expect(session.card?.passage?.text != shown)
+    }
+}
