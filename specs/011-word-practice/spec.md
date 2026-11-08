@@ -190,6 +190,9 @@ under **Open**.
 - Every sentence the user writes or translates is kept with the word, with its time, card kind and grade,
   and listed in the word's To Learn detail. A sentence graded "Knew" counts as one of the word's own sentences for
   read cards and hints (Stories 2 and 9) when it is a good example.
+- A kept sentence can be deleted from the word's detail after confirmation, as a sighting can (001 Story 12); a
+  deleted sentence is no longer an example.
+- The four sentence kinds are on by default, including on an install that already chose its card kinds.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
   - The comment's time from submitting is shown on the debug timings line; the model runs off the main actor. Its

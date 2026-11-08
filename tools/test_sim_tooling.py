@@ -112,6 +112,7 @@ class SimTooling(unittest.TestCase):
     def run_script(self, *args, extra_env=None):
         env = dict(os.environ, PATH=f"{self.fake}/bin:{os.environ['PATH']}", FAKE=str(self.fake), LOCKS=str(self.locks),
                    SIM_LOCKS=str(self.locks), SIM_STATE=str(self.state), TEST_CACHE=str(self.tmp / "cache"))
+        env.pop("TEST_FORCE", None)  # the weekly full run sets it; these tests count what runs, so they own it
         env.update(extra_env or {})
         r = subprocess.run(["sh", "tools/test.sh", *args], cwd=self.repo, env=env, capture_output=True, text=True, timeout=240)
         return r
