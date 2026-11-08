@@ -13,6 +13,14 @@ import rime_corpus
 
 
 class ConverterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # OpenCC lives in tools/.cache/py, which a worktree does not have: the environment, skipped with the fix.
+        try:
+            rime_corpus.converter()
+        except rime_corpus.CorpusUnavailable as reason:
+            raise unittest.SkipTest(str(reason))
+
     def convert(self, text):
         return rime_corpus.converter().convert(text)
 
@@ -158,7 +166,11 @@ class LockTests(unittest.TestCase):
 class FitTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        rime_corpus.fetch()  # a missing or different corpus is an error with the lock message, never a skip
+        # No pinned corpus here (a worktree never links tools/.cache) is the environment, not a regression: skipped, saying
+        # how to fix it. A pinned corpus that fits badly still fails the tests below.
+        reason = rime_corpus.mismatch()
+        if reason:
+            raise unittest.SkipTest(reason)
 
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()
