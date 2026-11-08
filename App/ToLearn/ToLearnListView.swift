@@ -26,6 +26,9 @@ struct ToLearnListView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
     @State private var showLanguages = false
+    #if DEBUG
+    @State private var searchTyped: Date?   // `-uitest-search`: when the query was set, for the log line below
+    #endif
 
     init(services: AppServices, captureWords: [String]? = nil) {
         self.services = services
@@ -131,6 +134,12 @@ struct ToLearnListView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
         .onChange(of: services.languages.pair) { reload() }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: UITestProfile.searchNotification)) { note in
+            searchTyped = .now
+            query = (note.object as? String) ?? ""
+        }
+        #endif
     }
 
     /// The capture's new words, with the one-tap "Mark all Know" and its Undo.
@@ -177,6 +186,12 @@ struct ToLearnListView: View {
             guard !Task.isCancelled else { return }
             items = found ?? []
             total = (try? services.store.count(language: language.id, native: native)) ?? 0
+            #if DEBUG
+            if let typed = searchTyped, !query.isEmpty {
+                searchTyped = nil
+                DebugMode.stallLog.notice("search results after \(Int(Date().timeIntervalSince(typed) * 1000)) ms, \(items.count) rows")
+            }
+            #endif
         }
     }
 }

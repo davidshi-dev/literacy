@@ -543,6 +543,7 @@ class_weight() {
 # fixture of CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms, its
 # restart when the capture opens, and the capture's figures; this reads that log. A run whose log shows no restart, or
 # no finished collection after it, did not measure the capture and fails. STALL_SETTLE: seconds before the first read.
+# STALL_EXTRA: more launch arguments, e.g. "-uitest-search 测试9999" (the list search once the capture is closed; logs "search results after N ms").
 STALL_LIMIT=100
 STALL_SETTLE=${STALL_SETTLE:-12}
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
@@ -579,7 +580,7 @@ stall_check_on() {
   sleep $(( STALL_SETTLE < 3 ? STALL_SETTLE : 3 ))
   SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png" xcrun simctl launch "$sc_id" "$BUNDLE" \
     -uitest-translator installed -uitest-voice present -setupComplete YES \
-    -debugMode YES -uitest-probes -uitest-seed 10000 > build/stall-launch.log 2>&1 \
+    -debugMode YES -uitest-probes -uitest-seed 10000 $STALL_EXTRA > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
   sleep "$STALL_SETTLE"
   sc_t=$(date +%s); sc_result=""

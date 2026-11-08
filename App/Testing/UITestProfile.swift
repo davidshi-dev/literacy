@@ -72,6 +72,7 @@ import os
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
 ///   (012-alarm-practice).
+/// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -272,6 +273,11 @@ enum UITestProfile {
 
     /// `-uitest-present <path>`: see `DebugTriggers`.
     static var presentPath: String? { UserDefaults.standard.string(forKey: "uitest-present") }
+
+    /// `-uitest-search <query>`: with the debug capture, once the last capture has been shown for 10 s it is closed and
+    /// the list's search is set to the query (the stall check's search, `loadDebugCapture`).
+    static var searchQuery: String? { UserDefaults.standard.string(forKey: "uitest-search") }
+    static let searchNotification = Notification.Name("uitest-search")
 
     /// `-uitest-card-open <path>`: see `DebugTriggers`.
     static var cardOpenPath: String? { UserDefaults.standard.string(forKey: "uitest-card-open") }
