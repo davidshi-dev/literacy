@@ -163,9 +163,14 @@ A check that has never failed proves little: break the behaviour once and see it
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass
   lines and sentence bank were built from; Tatoeba serves only its latest export, so a fresh download is never the same).
-  `tools/test.sh unit` checks `tools/.cache/corpora/cmn.tsv` against it (`python3 tools/rime_corpus.py`); on a mismatch or a
-  missing file (or an OpenCC that cannot be installed) the unit run fails and prints the lock message, and the corpus tests in
-  `tools/test_rime_corpus.py` error with it; nothing is skipped, so a gate cannot pass on an unchecked corpus. Copy the file from a checkout that has it.
+  The weekly full run (`tools/test.sh`, `all`) is the guard of the corpus build: it checks `tools/.cache/corpora/cmn.tsv`
+  against the lock (`python3 tools/rime_corpus.py`) and fails when the file is missing or differs, and `FitTests` in
+  `tools/test_rime_corpus.py` error. `tools/test.sh unit` (workers, reviewers, gates) turns only a MISSING file into a skip
+  (every worktree: `tools/.cache` is never linked): `FitTests` are skipped and the summary line says "corpus fit tests SKIPPED",
+  so a unit report is not a pass of the fit tests. A present but different corpus fails every mode, and so does an OpenCC that
+  cannot be installed (the message names OpenCC). To put the pinned export in place, copy (never link) `cmn.tsv` from a
+  checkout that has it into `tools/.cache/corpora/` and run `python3 tools/rime_corpus.py` (it prints "corpus ready").
+  `tools/test_corpus_gate.py` holds these rules (unit run, full run; missing, present, stale corpus; OpenCC) against `unit_main` with a stub `swift`.
   To change the corpus deliberately: replace `tools/.cache/corpora/cmn.tsv`, run `python3 tools/rime_corpus.py --write-lock`, then
   `build_rime_grammar.py`, `build_dict.py --sentence-line`, `build_sentences.py` and `build_rime_dict.py` (in that order), check
   `tools/test.sh unit`, and commit the lock and every rebuilt file together.
