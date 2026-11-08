@@ -135,7 +135,8 @@ flow. The 85% split target is unmeasured: no reference set yet.
 - A word's detail lists its sightings newest first: passage, reading, translation (if any), crop (if
   any), origin, date.
 - With 10,000 entries, search results appear within 300 ms of typing pausing, and there is no UI
-  stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled.
+  stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled. A stall is measured
+  on the app launched without the UI-test harness, whose accessibility work adds its own stalls (research.md R6).
 
 **Open:**
 - Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
