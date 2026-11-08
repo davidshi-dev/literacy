@@ -80,16 +80,18 @@ struct AlarmListView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(reason != nil)
+                .accessibilityHint(reason ?? "")   // a dimmed control tells VoiceOver why
                 .accessibilityIdentifier("alarm-row")
                 Toggle("\(time) alarm", isOn: Binding(get: { alarm.isOn }, set: { set(alarm, on: $0) }))
                     .labelsHidden()
                     .disabled(reason != nil)
+                    .accessibilityHint(reason ?? "")
                     .accessibilityIdentifier("alarm-toggle")
             }
             if failed {
                 Button("Try again") { Task { await refresh() } }
                     .buttonStyle(.borderless)   // in a list row, a default-style button also fires the row's other buttons
-                    .font(.footnote).accessibilityIdentifier("alarm-retry")
+                    .font(.footnote).accessibilityLabel("Try again, \(time) alarm").accessibilityIdentifier("alarm-retry")
             }
             if let reason {
                 Text(reason).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-locked-reason")

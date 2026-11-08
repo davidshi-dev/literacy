@@ -4,6 +4,12 @@ import XCTest
 /// ring time, the list refusing changes while a challenge is pending, and a refused permission. Each test launches once.
 @MainActor
 final class AlarmFlowsUITests: CaptureFlowTestCase {
+    /// What every audit here checks: labels, hit regions and clipped text.
+    static let audited: XCUIAccessibilityAuditType = [.sufficientElementDescription, .hitRegion, .textClipped]
+    /// Without clipped text, where the audit finds clipping not yet decided (#62): the list's "Rings ..." line at XXXL
+    /// (test03), the reading field's placeholder at the default size (test04) and Snooze at XXXL (test05).
+    static let auditedExceptClipping: XCUIAccessibilityAuditType = [.sufficientElementDescription, .hitRegion]
+
     func openAlarms(_ app: XCUIApplication) {
         let button = app.buttons["alarm-button"]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "the alarm button is in the bottom bar")
@@ -33,11 +39,13 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5), "the new alarm is listed")
         XCTAssertTrue(next.label.hasPrefix("Rings "), "it says when it next rings, not \(next.label)")
         XCTAssertTrue(app.staticTexts["Gym, Once"].exists, "with its label and repeat")
+        try app.performAccessibilityAudit(for: Self.audited)   // the list at the default size; test03 audits it at XXXL
         XCTAssertTrue(app.switches["alarm-toggle"].isEnabled, "a quiet alarm can be turned off")
         app.switches["alarm-toggle"].tap()
         XCTAssertTrue(app.staticTexts["Off"].waitForExistence(timeout: 5), "an alarm turned off has no next ring")
         app.buttons["alarm-row"].tap()   // the edit sheet asks before deleting
         XCTAssertTrue(app.textFields["alarm-label"].waitForExistence(timeout: 5), "the edit sheet opened")
+        try app.performAccessibilityAudit(for: Self.audited)
         app.swipeUp()   // Delete alarm is below the wheel and the repeat days
         XCTAssertTrue(app.buttons["alarm-delete"].waitForExistence(timeout: 5), "the edit sheet offers Delete alarm")
         app.buttons["alarm-delete"].tap()
@@ -97,7 +105,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         app.cells.firstMatch.swipeLeft(velocity: .slow)
         XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2), "a swipe offers no Delete")
         XCTAssertTrue(app.buttons["alarm-row"].exists, "and the alarm is still there")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: Self.auditedExceptClipping)
     }
 
     // MARK: The challenge (stories 2 and 3)
@@ -145,7 +153,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5")
         let timings = figures(app, waitingFor: ["firstCard"])
         XCTAssertLessThan(timings["firstCard"] ?? .max, 1_000, "the first card is ready within 1 s: \(timings)")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: Self.auditedExceptClipping)
         for expected in [4, 3, 2, 1] {
             answerCard(app, right: true)
             waitForLeft(app, expected)
@@ -203,10 +211,9 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         answerCard(app, right: false)
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5), "the answer is marked wrong")
         XCTAssertTrue(app.buttons["practice-continue"].waitForExistence(timeout: 5), "a wrong answer waits to be read")
-        XCTAssertTrue(app.staticTexts["practice-right-reading"].exists || app.staticTexts["Not quite"].exists,
-                      "the card says so")
+        XCTAssertEqual(app.staticTexts["practice-right-reading"].label, "cè shì", "and shows the right reading")
         XCTAssertEqual(left(app), "Right answers to go: 5", "a wrong answer does not count")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: Self.auditedExceptClipping)
         app.buttons["practice-continue"].tap()
         XCTAssertTrue(app.staticTexts["Not quite"].waitForNonExistence(timeout: 8), "Continue brings the next card")
         let snooze = app.buttons["alarm-snooze"]
