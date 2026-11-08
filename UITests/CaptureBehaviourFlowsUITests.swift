@@ -224,8 +224,6 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(waitForCount(again, 7), "the migrated list is unchanged after a relaunch")
     }
 
-    /// Whether `element` is gone within 5 s. (The list's title is not used here: while the search field is active the
-    /// bar can show the field instead of the title.)
     /// How many reports in the Reports list read `label`; opens the list and closes it again.
     private func reportsLabelled(_ app: XCUIApplication, _ label: String) -> Int {
         openMore(app, "Reports")
@@ -236,6 +234,8 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         return count
     }
 
+    /// Whether `element` is gone within 5 s. (The list's title is not used here: while the search field is active the
+    /// bar can show the field instead of the title.)
     private func disappears(_ element: XCUIElement) -> Bool {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {

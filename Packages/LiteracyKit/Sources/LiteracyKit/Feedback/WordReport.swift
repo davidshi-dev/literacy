@@ -79,3 +79,17 @@ extension WordReport {
         try c.encode(source, forKey: .source)
     }
 }
+
+extension WordReport {
+    /// What the server takes for the picked words (`server/src/reportLimits.ts`: `pickedItems`, `pickedUnits`, `word`),
+    /// counted in UTF-16 units.
+    public static let maxPickedWords = 100
+    public static let maxPickedUnits = 1000
+    public static let maxWordUnits = 100
+
+    /// Whether `word` may join the picked words without the report going over what the server takes.
+    public static func canPick(_ word: String, among picked: [String]) -> Bool {
+        word.utf16.count <= maxWordUnits && picked.count < maxPickedWords
+            && picked.reduce(word.utf16.count) { $0 + $1.utf16.count } <= maxPickedUnits
+    }
+}

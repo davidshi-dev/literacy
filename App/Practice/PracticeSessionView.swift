@@ -129,9 +129,7 @@ struct CardScreen: View {
             }
         }
         .sheet(item: $report) { draft in
-            WordReportView(draft: draft, reporter: WordReporter(store: services.store, feedback: .app,
-                                                                language: services.languages.language,
-                                                                native: services.languages.native.minimalIdentifier)) { checked, image in
+            WordReportView(draft: draft, reporter: wordReporter) { checked, image in
                 Task { await fileReport(checked, draft: draft, image: image) }
             }
         }
@@ -316,11 +314,14 @@ struct CardScreen: View {
                                  languagePairID: "\(language)>\(native)")
     }
 
+    private var wordReporter: WordReporter {
+        WordReporter(store: services.store, feedback: .app, language: services.languages.language,
+                     native: services.languages.native.minimalIdentifier)
+    }
+
     /// Files the report; one that removed or changed the sentence swaps the card's, as a delete does.
     private func fileReport(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?) async {
-        let reporter = WordReporter(store: services.store, feedback: .app, language: services.languages.language,
-                                    native: services.languages.native.minimalIdentifier)
-        guard await reporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
+        guard await wordReporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
         if checked.mistake != .meaning, let id = draft.occasion {
             await session.sentenceReported(id, on: card)
             hint = nil
