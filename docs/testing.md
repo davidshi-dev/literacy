@@ -154,6 +154,11 @@ A check that has never failed proves little: break the behaviour once and see it
   ("Simulators" above). With a Chinese system language iOS adds Apple's own zh-Hans keyboard and ours is no longer
   offered, so the system language stays English. iOS 27 offers the extension to the host only once
   `AppleKeyboardsExpanded` is set, which the base setup does.
+- **Sound.** A run is silent on the Mac. The simulator has no mute: its audio goes to the Mac's output and `simctl` has no
+  volume setting. Speech is `FakeSynthesizer` and alarms are `FakeAlarmScheduler` in every flow that can start one
+  (`-uitest-voice`, `-uitest-alarm`); the app plays no other sound. The one real sound is the keyboard's click
+  (`playInputClick`, which follows Settings > Sounds > Keyboard Clicks), so the base setup turns that off
+  (`com.apple.preferences.sounds` `keyboard-audio`) and the clones inherit it.
 - **The To Learn list's text is clipped at the largest text size.** Found by the accessibility audit; the test
   expects the failure (not strict: it depends on which words the list holds); remove it when fixed.
 - **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass

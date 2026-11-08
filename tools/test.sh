@@ -247,6 +247,8 @@ make_base() {
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleKeyboardsExpanded -bool true
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLanguages -array en-US
   xcrun simctl spawn "$1" defaults write .GlobalPreferences AppleLocale -string en_US
+  # Settings > Sounds > Keyboard Clicks off: the keyboard's playInputClick is the one sound a flow makes (docs/testing.md "Sound").
+  xcrun simctl spawn "$1" defaults write com.apple.preferences.sounds keyboard-audio -bool false
   xcrun simctl shutdown "$1"
   xcrun simctl boot "$1"
   xcrun simctl bootstatus "$1" -b >/dev/null

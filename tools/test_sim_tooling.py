@@ -153,6 +153,14 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_6"], "our leases are released")
         self.assertLess(float(r.stdout.rsplit(" in ", 1)[1].split()[0]), 55, "xcodebuild was stopped after TEST EXECUTE, not waited for")
 
+    def test_the_base_simulator_has_keyboard_clicks_off_before_it_is_cloned(self):
+        self.assertEqual(self.run_script("sim", "LanguagesUITests").returncode, 0)
+        calls = (self.fake / "calls.log").read_text().splitlines()
+        off = [i for i, l in enumerate(calls) if " spawn " in l and l.endswith("defaults write com.apple.preferences.sounds keyboard-audio -bool false")]
+        clone = next(i for i, l in enumerate(calls) if "simctl clone" in l)
+        self.assertEqual(len(off), 1, "set once, on the base")
+        self.assertLess(off[0], clone, "the clones inherit it")
+
     def test_cache_skips_and_drift_reclones(self):
         self.assertEqual(self.run_script("sim", "LanguagesUITests").returncode, 0)
         before = len(self.calls("test-without-building"))
