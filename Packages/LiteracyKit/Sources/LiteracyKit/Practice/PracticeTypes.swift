@@ -45,10 +45,12 @@ public struct ReportSighting: Equatable, Sendable {
     public let origin: CaptureOrigin
 }
 
-/// A sentence a hint can show, and the sighting it comes from (nil for the bundled library's).
+/// A sentence a hint or a sentence card can use, and the sighting it comes from (nil for the bundled library's).
+/// `translation` is the sighting's stored one, kept only when the sentence is the whole sighting.
 struct HintSentence: Equatable, Sendable {
     let text: String
     let sightingID: UUID?
+    var translation: String?
 }
 
 /// What the practice screen shows (Story 8) and whether "Learn more" is offered (Story 1).

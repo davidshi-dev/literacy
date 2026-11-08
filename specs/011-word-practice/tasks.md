@@ -379,15 +379,15 @@ Expected files: where `build` lives (`Kit/Practice/PracticeSession.swift`, with 
 `Kit/Practice/Card.swift` (`SentencePrompt`), `Kit/Practice/ReadSentenceChooser.swift`,
 `KitTests/Practice/SentenceCardTests.swift`, `KitTests/Practice/SentenceSessionTests.swift`.
 
-- [ ] [Story 10] `SentenceCardTests` first: fill gap blanks every occurrence of the word in a good sentence; translate
+- [x] [Story 10] `SentenceCardTests` first: fill gap blanks every occurrence of the word in a good sentence; translate
   holds the translation and the original and is not built until the translation exists; `nextKind` (now async) skips fill gap for a word with no good sentence and translate when none has a translation yet; the pool is the hint's (one
   implementation: a test fails if `hint(for:)` and the builder disagree); no hint on sentence kinds
-- [ ] [Story 10] `SentenceSessionTests` first, driving `PracticeSession`: `submit(sentence:)` then `grade(knew:)` is
+- [x] [Story 10] `SentenceSessionTests` first, driving `PracticeSession`: `submit(sentence:)` then `grade(knew:)` is
   accepted while the fake commenter is still suspended (grading never waits); the comment then arrives into
   `comment`; unavailable and failing commenters leave grading working and set the state; the commenter runs off the main actor; the
   answer is recorded and scheduled like any other and the sentence is kept with its kind and grade; `submit(gap:)` is right or wrong at once; a wrong
   sentence card is repeated; leaving mid-comment cancels it; `commentLatency` is measured with the fake clock
-- [ ] [Story 10] `nextKind` async with the pool rules, the builder cases, `submit(sentence:)`, `submit(gap:)`, `CommentState`, `commentLatency`, the
+- [x] [Story 10] `nextKind` async with the pool rules, the builder cases, `submit(sentence:)`, `submit(gap:)`, `CommentState`, `commentLatency`, the
   `SentenceCommenting` initializer parameter (default `SystemSentenceCommenter`); delete any duplicate good-sentence gathering
 
 ### Unit SP5: own examples (Story 10)

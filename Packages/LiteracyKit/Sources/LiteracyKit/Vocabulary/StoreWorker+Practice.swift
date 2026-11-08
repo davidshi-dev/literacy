@@ -268,7 +268,7 @@ extension StoreWorker {
             let context = ModelContext(modelContainer)
             if let entry = entry(id, in: context) {
                 found = try goodSentences(of: entry, in: context, language: language)
-                    .map { HintSentence(text: $0.text, sightingID: $0.sightingID) }
+                    .map { HintSentence(text: $0.text, sightingID: $0.sightingID, translation: $0.wholeSighting?.translation) }
             }
         }
         for sentence in language.exampleSentences(containing: word.text, limit: Self.bankSentencesRotated)

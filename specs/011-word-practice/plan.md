@@ -169,8 +169,8 @@ About screen text in `App/`.
     is cancelled when the card goes. Needs iOS 26.0, under the app's 26.1 target, so no `#available` branch.
     Checked on 2026-11-08 against the iOS 27.0 SDK's `FoundationModels.swiftinterface` in Xcode (not Apple's website,
     which this run could not open); the first worker re-checks the signatures it uses.
-- `Practice/Sentences/SentenceCard.swift`: `Card` gains `sentence: SentencePrompt?` (fill gap: the text before and after
-  the blank and the word's own text; translate: the native-language translation and the original; write kinds: nothing,
+- `Practice/Sentences/SentenceCard.swift`: `Card` gains `sentence: SentencePrompt?` (fill gap: the sentence cut at every
+  occurrence of the word, a blank between the pieces; translate: the native-language translation and the original; write kinds: nothing,
   the word is on the card). `GapCheck.isRight(typed:word:)` removes all whitespace from both and compares; the typed
   text has to be exactly the word (no tones, no reading aid), so it lives with the card, not in `LearningLanguage`.
 - `CardBuilder` builds the four kinds. Fill gap and translate take one good sentence from the same pool the hint uses
