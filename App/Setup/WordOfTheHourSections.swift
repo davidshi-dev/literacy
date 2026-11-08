@@ -39,10 +39,9 @@ struct WordOfTheHourSections: View {
                 ForEach(first...23, id: \.self) { Text(Self.label($0)).tag($0) }
             }
             .accessibilityLabel("Last hour of the day for a new word")
+            Self.note("The Word of the hour widget shows a new word each hour between these. Changes apply from the next word.")
         } header: {
             Text("Word of the hour")
-        } footer: {
-            Text("The Word of the hour widget shows a new word each hour between these. Changes apply from the next word.")
         }
         Section {
             Picker("Words per month", selection: Binding(get: { perMonth }, set: {
@@ -51,9 +50,15 @@ struct WordOfTheHourSections: View {
             })) {
                 ForEach(WordOfTheHourSettings.wordsPerMonthSteps, id: \.self) { Text("\($0)").tag($0) }
             }
-        } footer: {
-            Text("Each month brings a new set of words. A change applies from the next month.")
+            Self.note("Each month brings a new set of words. A change applies from the next month.")
         }
+    }
+
+    /// Setup's note under a section. A section footer this long, at the largest text sizes, leaves setup's list drawn
+    /// blank part of the time; as a row of the section it lays out reliably.
+    private static func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 
     private static func label(_ hour: Int) -> String {
