@@ -17,8 +17,7 @@ tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
 tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
 ```
 
-Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` plus `CaptureWordFlowsUITests` about 500 s together (29 launches,
-about 4 s each; two classes so neither nears the 600 s group deadline). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
+Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 257 s and `CaptureWordFlowsUITests` about 311 s (two classes so neither nears the 600 s group deadline). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over
 the three simulators, with unit and server beside them. `tools/test_sim_tooling.py` (run by `tools/test.sh unit`) holds the
 queue, lease, clone, drift, pruning, shutdown and cache logic against a stub `xcrun` and `xcodebuild`; no simulator.
 
