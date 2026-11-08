@@ -50,3 +50,7 @@ and `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`. Tick a task off 
 - [x] [Story 2, Story 3] Timed alarm log lines (Answer/Stop intent run, silence scheduled, first card shown, next ring) in the App Group log, for the phone check
 - [ ] Open (phone): Answer after a slow cold launch or unlock never rings before a minute after the first card; Stop and the alert tap open the cards; watch Answer opens the cards on the phone
 
+
+## Change: each snooze or Stop adds 5 cards (owner 2026-11-08)
+
+- [ ] [Story 3] Snooze and Stop add 5 cards, not 1 (unit: the kit's challenge count goes 5, 10, 15; simulator: `AlarmFlowsUITests` snooze case shows the new count and how many snoozing added)

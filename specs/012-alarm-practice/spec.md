@@ -9,11 +9,11 @@ half-awake brain still gets a short, real review.
 
 **Decisions** (owner):
 - The alarm runs word-practice sessions; it has no cards or scheduling of its own.
-- The challenge starts at 5 cards and each snooze adds one.
+- The challenge starts at 5 cards and each snooze adds 5.
 - There is no give-up and no way to stop without practising; a user who keeps failing gets easier
   cards instead.
 - Stopping the ringing from outside the app before the challenge is met is a snooze: 9 minutes and
-  one more card, and the app opens on the cards.
+  5 more cards, and the app opens on the cards.
 - The alarm is silent while its cards are answered; a minute without an answer, or a minute after
   the cards are closed, it rings again.
 - Alarms play the phone's default alarm sound; there is no sound choice.
@@ -62,13 +62,13 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
   - The first card appears within 1 s of opening the ringing alarm.
   - Stopping takes no taps beyond the answers themselves.
   - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
-    silence adds a card (yes/no).
+    silence adds 5 cards (yes/no).
 
 **Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; opening the app or the alarm list while an alarm rings no longer reschedules (and so cancels) it (#52; kit test `rescheduleAllLeavesAPendingAlarmAlone`); the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
 
-### Story 3: Snooze at the cost of one more card (P2) · Partly met
+### Story 3: Snooze at the cost of 5 more cards (P2) · Not met
 
-- Snooze silences the alarm for 9 minutes and adds one card to the challenge, any number of times.
+- Snooze silences the alarm for 9 minutes and adds 5 cards to the challenge, any number of times.
 - Stopping the ringing on the alert (the system Stop), or tapping the alert, is a snooze and opens the
   app on the cards.
 - The challenge screen says how many cards snoozing and stopping added.
@@ -103,6 +103,6 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
   and Stop run on the phone and open the cards there (a phone check). Answering on the wrist is watch practice's.
 - Alarms that sound through silent mode and focus use AlarmKit (iOS 26). Since iOS 26.1 its Stop
   button is drawn by the system and cannot be hidden or delayed, but the app's stop intent runs when
-  it is pressed: that intent snoozes the alarm (9 minutes, one more card) until the challenge is met. A
+  it is pressed: that intent snoozes the alarm (9 minutes, 5 more cards) until the challenge is met. A
   secondary "Answer" button opens the app on the challenge. The ring is stood in for in simulator
   flows.
