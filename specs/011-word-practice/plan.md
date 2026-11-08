@@ -163,8 +163,9 @@ About screen text in `App/`.
     `LanguageModelSession(instructions:)` per comment (one word and one sentence, far inside the 4,096-token context
     that `contextSize` reports; no tools, no history) and asks for a `@Generable` `{ isRight, problem }`. The instructions
     say the sentence may be pinyin without tones for reading-aid cards, and ask for the problem in the native language.
-    `guardrailViolation`, `unsupportedLanguageOrLocale`, `contextSizeExceeded`, `rateLimited` and any other error map to
-    "no comment" (`SentenceCommentError`), never to a grade. It runs in a detached task, never on the main actor, and
+    Every error except cancellation (`GenerationError` on iOS 26; `LanguageModelError` is iOS 27 only) maps to
+    "no comment" (`SentenceCommentError`), never to a grade; the call is `respond(to:generating:)` (iOS 26,
+    confirmed in the SDK interface 2026-11-08), marked `@concurrent` so it runs off the main actor. It runs in a detached task, never on the main actor, and
     is cancelled when the card goes. Needs iOS 26.0, under the app's 26.1 target, so no `#available` branch.
     Checked on 2026-11-08 against the iOS 27.0 SDK's `FoundationModels.swiftinterface` in Xcode (not Apple's website,
     which this run could not open); the first worker re-checks the signatures it uses.

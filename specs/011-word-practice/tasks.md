@@ -363,13 +363,13 @@ Expected files: `Kit/Vocabulary/SchemaV5.swift` (V5 copied), `Kit/Vocabulary/Voc
 Expected files: `Kit/Practice/Sentences/SentenceCommenting.swift`, `Kit/Practice/Sentences/SystemSentenceCommenter.swift`,
 `KitTests/Practice/Support/FakeSentenceCommenter.swift`, `KitTests/Practice/SentenceCommenterTests.swift`.
 
-- [ ] [Story 10] First re-check, in the installed SDK's `FoundationModels.swiftinterface`, the names the plan uses
+- [x] [Story 10] First re-check, in the installed SDK's `FoundationModels.swiftinterface`, the names the plan uses
   (`SystemLanguageModel.default.availability` and its three reasons, `supportsLocale(_:)`, `LanguageModelSession`,
   `@Generable`, `respond(to:generating:)`, the `LanguageModelError` cases); if one differs, change the plan line and go on
-- [ ] [Story 10] `SentenceCommenterTests` first, on pure functions: the mapping of availability and of each error to
-  `CommentAvailability` / `SentenceCommentError`; the prompt text for each kind (reading-aid says tones optional; translate holds the original); a prompt
+- [x] [Story 10] `SentenceCommenterTests` first, on pure functions: the mapping of availability to
+  `CommentAvailability` (errors are all one `SentenceCommentError`: `LanguageModelError` is iOS 27 only); the prompt text for each kind (reading-aid says tones optional; translate holds the original); a prompt
   for the longest allowed sentence is under the context size by a rough count; the fake records its calls
-- [ ] [Story 10] The protocol, the value types, `SystemSentenceCommenter` (thin: one session per comment, no tools, off the
+- [x] [Story 10] The protocol, the value types, `SystemSentenceCommenter` (thin: one session per comment, no tools, off the
   main actor). The model call itself is not unit-tested (no model on the Mac runner); say so in the commit
 
 ### Unit SP4: building the cards and the session flow (Story 10)
