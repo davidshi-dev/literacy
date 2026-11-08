@@ -185,10 +185,8 @@ struct EntryDetailView: View {
     /// sighting has no image, so only reading/meaning can be reported.
     private func draft(for occasion: Occasion) -> WordReportDraft {
         let text = occasion.text
-        let split = occasion.entries.map(\.text).sorted {
-            (text.range(of: $0)?.lowerBound ?? text.endIndex) < (text.range(of: $1)?.lowerBound ?? text.endIndex)
-        }
-        return WordReportDraft(word: entry.text, passageText: text, split: split,
+        let split = PassageOrder.words(occasion.entries.map(\.text), in: text)
+        return WordReportDraft(words: split, opening: entry.text, passageText: text, split: split,
                                occasion: [.keyboard, .wordOfTheHour].contains(occasion.origin) ? nil : occasion.id,
                                image: occasion.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .toLearn,
                                languagePairID: "\(entry.language)>\(entry.native)")

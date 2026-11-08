@@ -20,7 +20,8 @@ import os
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
-///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2).
+///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2). `PAIR` also adds
+///   公园 to the same sighting (008 Story 2: picking several words in a word report).
 /// - `-uitest-word-seed YES`: the list is emptied and the word schedule holds three words shown in the last three hours,
 ///   not yet collected (天气 with an example sentence, 朋友, 学习); every `-uitest-` launch starts from no schedule
 ///   (017-daily-word).
@@ -140,7 +141,12 @@ enum UITestProfile {
 
     static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
-    static var seedSentence: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-seed-sentence") }
+    static var seedSentence: Bool { mayReplaceRealData && ["YES", "PAIR"].contains(UserDefaults.standard.string(forKey: "uitest-seed-sentence")) }
+
+    /// `-uitest-seed-sentence PAIR` adds a second word (公园) to the same sighting, so a word report has a word to pick.
+    static var seedSentenceNeighbour: String? {
+        UserDefaults.standard.string(forKey: "uitest-seed-sentence") == "PAIR" ? "公园" : nil
+    }
 
     /// Every `-uitest-` launch starts with no word schedule; `-uitest-word-seed YES` then plans three words that are
     /// due and not yet collected, and empties the list so they are all it holds.

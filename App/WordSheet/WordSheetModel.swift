@@ -61,8 +61,10 @@ final class WordSheetModel {
     /// reading/meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         let sentence = capture.sentence(containing: token.text, in: passage.id)
-        return WordReportDraft(word: token.text, passageText: sentence?.text ?? passage.text,
-                        split: (sentence?.words ?? tokens).map(\.text),
+        let text = sentence?.text ?? passage.text
+        let split = (sentence?.words ?? tokens).map(\.text)
+        return WordReportDraft(words: PassageOrder.words(split, in: text), opening: token.text, passageText: text,
+                        split: split,
                         occasion: canCorrect ? sentence?.id ?? passage.id : nil, image: capture.image.map(ReportImage.pixels),
                         numbers: capture.record(for: passage.id), source: .capture,
                         languagePairID: capture.telemetry.languagePairID)
