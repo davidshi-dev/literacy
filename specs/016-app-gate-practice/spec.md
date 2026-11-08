@@ -1,11 +1,23 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
-**Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
-**Depends on**: word practice (sessions), word of the hour (when the list is empty).
+**Status**: Approved · Not met (0 of 3 stories met)
+**Depends on**: word practice (choose-the-meaning cards, grading), word of the hour (when the list is empty).
 
-The user picks apps they open too often. Opening one of them first asks a few word cards; once they
-are answered, the app opens for a while before asking again. The pause breaks the reflex and turns
-each urge to scroll into a short review, as the one sec app does.
+The user picks apps they open too often. Opening one of them first asks word cards, right on the
+screen that blocks the app; enough right answers open it for a set time, then it is blocked again.
+Each further open the same day costs more cards, so the reflex to scroll turns into review and gets
+dearer the more it is fed.
+
+**Decisions** (owner):
+- A gated app opens after 5 right answers; each further open of that app the same day adds 5
+  (5, 10, 15 …). Each app keeps its own count; every count goes back to 5 at midnight.
+- One allowed time applies to every gated app. When it runs out while the app is in use, the app is
+  blocked at once, and getting back in is the next open.
+- There is no pause and no way around the cards: leaving the blocked screen leaves the app closed.
+  Removing an app from the gate in setup still works.
+- The card is answered on the blocking screen itself: a choose-the-meaning card with 4 meanings, the
+  first one tap away and the other three behind a "More" choice.
+- A wrong answer does not count.
 
 **How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
 passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
@@ -15,31 +27,44 @@ under **Open**.
 
 ### Story 1: Choose which apps are gated (P1) · Not met
 
-- The user picks gated apps from the system's app picker.
-- The user picks cards per gate (1–5, default 2) and the open window (5, 15 or 30 minutes, default
-  15); gating can be paused for the rest of the day.
+- Setup asks the phone's permission to block apps, then the user picks gated apps from the system's
+  app picker; the picker can be reopened to add or remove apps.
+- The user sets the allowed time once for every gated app: 5, 15 or 30 minutes, default 15.
+- Setup shows each gated app's cards for the next open today.
+- Permission refused or withdrawn → setup says gating is off and why, with a way to ask again.
 
-### Story 2: Answer cards before a gated app opens (P1) · Not met
+### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Not met
 
-- Opening a gated app outside its open window shows the gate instead of the app.
-- The gate runs a practice session of the chosen length with the enabled card kinds; answers count
-  as practice.
-- Answering every card, right or wrong, opens the app for the open window.
-- "Not now" closes the gate and leaves the app closed.
+- Opening a gated app outside its allowed time shows the blocking screen with a word card: the word,
+  "Choose the meaning", the cards still needed, one meaning as the first choice and "More" for the
+  other three.
+- A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
+  and the next card comes. Answers count as practice for the word.
+- Reaching the needed count lifts the block for that app for the allowed time and raises its next
+  count by 5.
+- When the allowed time runs out with the app in use, the blocking screen covers it at once.
 - Targets:
-  - The gate's first card appears within 1 s of opening a gated app.
-  - Passing a 2-card gate takes 2 answers and 1 tap to continue to the app.
-  - No gated app opens outside its window without the gate (yes/no).
+  - The card is on the blocking screen as soon as it shows (no wait for the app to start).
+  - Each answer takes 1 tap for the first meaning, 2 for the others; the next card is drawn from a
+    card prepared ahead, with no store query while the blocking screen waits (its time is measured,
+    then budgeted).
+  - No gated app is usable outside its allowed time (yes/no).
+
+**Open**: that a block covers an app already in use, and how late the system ends the allowed time,
+are phone checks.
 
 ### Story 3: See how often I was gated (P2) · Not met
 
-- Practice shows gates passed and cards answered today and this week.
+- Practice shows gates passed and cards answered (right or wrong) today and this calendar week.
 
 ## Edge Cases
 
-- To Learn list empty → the gate shows the word of the hour for 5 s instead of cards.
-- Several gated apps opened in a row → one passed gate covers all of them for the open window.
-- The gate's automation turned off in system settings → that app is simply not gated.
+- To Learn list empty → cards come from the month's word-of-the-hour set, then common words.
+- Leaving the blocking screen keeps the right answers given toward that open until it passes or
+  midnight.
+- iOS before 26.4 → setup says gating needs a newer iOS, and nothing is gated.
+- An app opened across midnight keeps its allowed time; its next open counts from 5.
+- The blocking screen cannot reach the word list in time → it shows the last prepared card.
 
 ## Assumptions
 
@@ -47,6 +72,10 @@ under **Open**.
 
 ## Platform Notes (iOS)
 
-- The gate is started by a Shortcuts personal automation ("When <app> is opened → Answer cards"),
-  which setup explains, because the Screen Time shield has no supported way to open literacy. The
-  app picker is the automation's own.
+- Gating uses Screen Time (individual authorization). The blocking screen is a Screen Time shield
+  whose content and buttons are this app's: the first meaning is the primary button and the other
+  three are the secondary button's menu (iOS 26.4+). Re-blocking at the end of the allowed time is a
+  usage threshold on that app.
+- A development install needs no Apple approval for Screen Time; an App Store release needs Apple's
+  distribution entitlement, which is not guaranteed (release risk).
+- The simulator may not run shields or thresholds; what it lacks is stood in for in UI flows.
