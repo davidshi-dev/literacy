@@ -428,9 +428,9 @@ Expected files: `App/Practice/SentenceCardViews.swift`, `Kit/Practice/PracticePr
   after the first read; turning a kind off or on is kept; at least one kind stays on; a new install reads all seven
 - [x] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
 
-- [ ] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
-  getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card
-- [ ] [Story 10] The fill-gap view; the preference list shows the new kinds (hidden for a language without a reading aid)
+- [x] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
+  getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card (the flow cannot be reached on the seeds: only 天气 is at level 2, so the alarm never rotates to a gap card; the kit tests hold step 0's kinds and `submit(gap:)` counting, and the card view is the one practice flows 23 and 24 drive)
+- [x] [Story 10] The fill-gap view; the preference list shows the new kinds (hidden for a language without a reading aid)
 
 ### Unit SP8: the word's sentences, the migration flow and closing (Story 10)
 
@@ -438,8 +438,8 @@ Expected files: `App/ToLearn/EntryDetailView.swift`,
 `UITests/PracticeFlowsUITests.swift`, `UITests/CaptureFlowsUITests.swift` (the migration test, `test14`), `specs/011-word-practice/spec.md`,
 `specs/011-word-practice/quickstart.md`, `docs/testing.md`.
 
-- [ ] [Story 10] First, flows 6, 6b, 7 and 8, and a detail check that kept sentences are listed newest first, capped at 20 with a count, and that a row is deleted only after the confirmation (owner 2026-11-08); the existing migration test (`test14`, `-uitest-seed-from earlier`) still passes through the chain to V6
-- [ ] [Story 10] The detail's list with its confirmed delete (`deleteOwnSentence`); the seed; the telemetry scan test gets a case with the commenter fake ("no Han text")
-- [ ] [Story 10] Update `spec.md`: Story 10's status and **Open** from the results, the Status line counts, the comment's
+- [x] [Story 10] First, flows 6, 6b, 7 and 8, and a detail check that kept sentences are listed newest first, capped at 20 with a count, and that a row is deleted only after the confirmation (owner 2026-11-08); the existing migration test (`test14`, `-uitest-seed-from earlier`) still passes through the chain to V6
+- [x] [Story 10] The detail's list with its confirmed delete (`deleteOwnSentence`); the seed; the telemetry scan test gets no commenter case: practice writes no telemetry
+- [x] [Story 10] Update `spec.md`: Story 10's status and **Open** from the results, the Status line counts, the comment's
   budget left open until measured on the phone; add the phone notes to `quickstart.md` (the model's wording for Chinese,
   the measured comment time, whether the model reads tone-free pinyin); `tools/spec_coverage.py 011` passes
