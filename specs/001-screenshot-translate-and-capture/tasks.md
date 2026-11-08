@@ -104,10 +104,10 @@ What each open story still needs to be Met, found by assessing the code against 
 
 *Unit 4: capture screen* (expected files: `Kit/Capture/CaptureSession.swift`, `KitTests/CaptureSessionTests.swift`, `App/Overlay/TranslatedScreenView.swift`, `App/WordSheet/WordSheetView.swift`, `App/WordSheet/WordSheetModel.swift`, `UITests/CaptureBehaviourFlowsUITests.swift`)
 
-- [ ] [P] Test `CaptureSession.removePassage` (Story 12): a multi-sentence passage's every sighting is removed from every word it gave and the words stay with lower counts; the passage leaves `state`, `passageModels` and `tokens`, other passages are unchanged; before collection finishes, removal is refused (the screen disables the control with the reason, as for merge and split, Story 3); closing the capture right after the call still completes the store write.
-- [ ] Add `CaptureSession.removePassage(_:)`: update the screen, then remove each sentence's sighting through `removeSighting` off the main actor.
-- [ ] `WordSheetView`/`TranslatedScreenView`: a delete control for the tapped passage with a confirmation dialog (disabled with the reason until collection finishes); flow: delete a passage on a drawn capture, its box leaves the picture and the other boxes stay, the words stay in To Learn with counts one lower. Run only the new tests.
-- [ ] Story 12: delete dead code the four units leave and grep `UITests/` and the kit tests for screens whose text or counts changed; run those tests. The status and Open paragraph in `spec.md` are set by the Close out task below.
+- [x] [P] Test `CaptureSession.removePassage` (Story 12): a multi-sentence passage's every sighting is removed from every word it gave and the words stay with lower counts; the passage leaves `state`, `passageModels` and `tokens`, other passages are unchanged; before collection finishes, removal is refused (the screen disables the control with the reason, as for merge and split, Story 3); closing the capture right after the call still completes the store write.
+- [x] Add `CaptureSession.removePassage(_:)`: update the screen, then remove each sentence's sighting through `removeSighting` off the main actor.
+- [x] `WordSheetView`/`TranslatedScreenView`: a delete control for the tapped passage with a confirmation dialog (disabled with the reason until collection finishes); flow: delete a passage on a drawn capture, its box leaves the picture and the other boxes stay, the words stay in To Learn with counts one lower. Run only the new tests.
+- [x] Story 12: delete dead code the four units leave and grep `UITests/` and the kit tests for screens whose text or counts changed; run those tests. The status and Open paragraph in `spec.md` are set by the Close out task below.
 
 **Close out**
 

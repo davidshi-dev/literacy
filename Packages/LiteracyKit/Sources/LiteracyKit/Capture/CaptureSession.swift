@@ -118,6 +118,8 @@ public final class CaptureSession {
     /// Each collected passage's sightings.
     @ObservationIgnored private var sentences: [Passage.ID: [Sentence]] = [:]
     @ObservationIgnored private var started = false
+    /// Passages the owner deleted, kept off the screen whatever a stream that started earlier says.
+    @ObservationIgnored private var removed: Set<Passage.ID> = []
     /// Passages the owner tapped to keep, re-applied to every streamed update.
     @ObservationIgnored private var accepted: Set<Passage.ID> = []
     @ObservationIgnored private var models: [Passage.ID: PassageModel] = [:]
@@ -366,7 +368,8 @@ public final class CaptureSession {
     /// Makes `passages` the state. Only passages that differ are handed to their models, at most every
     /// 100 ms; one whose text differs is a re-read's correction and is applied to To Learn
     /// once collection has finished.
-    private func show(_ passages: [Passage], _ availability: TranslationAvailability) {
+    private func show(_ all: [Passage], _ availability: TranslationAvailability) {
+        let passages = all.filter { !removed.contains($0.id) }
         let previous: [Passage.ID: Passage]
         if case .ready(let current, _) = state {
             previous = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
@@ -485,6 +488,40 @@ public final class CaptureSession {
         if let text { sentences[passage]?[at].text = text }
         sentences[passage]?[at].words = words
         tokens[passage] = sentences[passage]?.flatMap(\.words)
+    }
+
+    /// Whether a passage can be deleted: its sightings exist once collection has finished.
+    public var canRemovePassages: Bool { summary != nil }
+
+    /// Deletes a passage after the owner confirmed: it leaves the screen at once, then each of its sightings is removed
+    /// from every word it gave (the words stay), off the main actor and after collection, so closing the capture
+    /// right after still completes the write. Refused (false) before collection has finished.
+    @discardableResult
+    public func removePassage(_ id: Passage.ID) -> Bool {
+        guard canRemovePassages, case .ready(let passages, let availability) = state,
+              passages.contains(where: { $0.id == id }) else { return false }
+        let gone = sentences[id] ?? []
+        removed.insert(id)
+        accepted.remove(id)
+        failedAccepts.remove(id)
+        staged[id] = nil
+        models[id] = nil
+        passageModels.removeAll { $0.id == id }
+        tokens[id] = nil
+        prepared[id] = nil
+        sentences[id] = nil
+        state = .ready(passages.filter { $0.id != id }, translationAvailability: availability)
+        let (store, telemetry) = (store, telemetry)
+        let previous = collecting
+        collecting = Task {
+            await previous?.value
+            for sentence in gone {
+                do { try await store.removeSighting(sentence.id) } catch { telemetry.record(error, stage: "removePassage") }
+            }
+            onUpdate?()
+        }
+        onUpdate?()
+        return true
     }
 
     /// The owner merged or split words in the word sheet: `corrected` is the passage's words as they now read.

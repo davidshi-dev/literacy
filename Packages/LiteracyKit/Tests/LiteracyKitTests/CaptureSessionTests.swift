@@ -165,6 +165,34 @@ struct CaptureSessionTests {
         #expect(capture.sentence(containing: "很好", in: paragraph.id)?.text == "天气很好。")
     }
 
+    @Test func removingAPassageTakesEverySightingItGaveAndKeepsTheWords() async throws {
+        let capture = session([paragraph, weather])
+        await capture.run(mode: "overlay", startup: .zero)
+        await capture.collection()
+
+        #expect(capture.removePassage(paragraph.id))
+        // On the screen at once, before the store write.
+        guard case .ready(let passages, _) = capture.state else { Issue.record("state \(capture.state)"); return }
+        #expect(passages.map(\.id) == [weather.id])
+        #expect(capture.passageModels.map(\.id) == [weather.id])
+        #expect(capture.tokens[paragraph.id] == nil)
+        #expect(capture.tokens[weather.id]?.map(\.text) == ["天气", "很", "好"])
+        await capture.collection()
+
+        // Only the other passage's sighting is left on its words; the paragraph's words stay.
+        #expect(try occasions(of: "好").map(\.text) == ["天气很好"])
+        #expect(try occasions(of: "天气").map(\.text) == ["天气很好"])
+    }
+
+    @Test func removingAPassageIsRefusedBeforeCollectionFinishes() async throws {
+        let capture = session([weather], gate: .skip)
+        await capture.run(mode: "overlay", startup: .zero)
+
+        #expect(capture.canRemovePassages == false)
+        #expect(capture.removePassage(weather.id) == false)
+        #expect(capture.passageModels.count == 1)
+    }
+
     @Test func aParagraphsSentenceTranslationsAreSavedInOneBatchOffMain() async throws {
         let capture = session([paragraph])
 

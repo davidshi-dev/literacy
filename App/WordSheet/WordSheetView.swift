@@ -11,6 +11,7 @@ struct WordSheetView: View {
     private let reports: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
+    @State private var confirmDelete = false
 
     init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?,
          reports: Bool = true) {
@@ -64,6 +65,12 @@ struct WordSheetView: View {
                 } footer: {
                     if let note = languages.definitionsNote { Text(note) }
                 }
+                Section {
+                    // Visible but disabled, with the reason, until collection finishes.
+                    Button(model.canRemove ? "Delete passage" : "Delete passage (still collecting)", systemImage: "trash",
+                           role: .destructive) { confirmDelete = true }
+                        .disabled(!model.canRemove)
+                }
                 if let error = model.error {
                     Text(error).foregroundStyle(.red)
                 }
@@ -74,6 +81,15 @@ struct WordSheetView: View {
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
                     Task { await model.file(checked, occasion: draft.occasion, image: image) }
                 }
+            }
+            .confirmationDialog("Delete this passage?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    model.remove()
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Its box leaves the picture and its sentences leave every word they gave. The words stay in To Learn.")
             }
             .navigationTitle("Words")
             .navigationBarTitleDisplayMode(.inline)
