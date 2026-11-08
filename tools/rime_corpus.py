@@ -31,11 +31,22 @@ OPENCC = "opencc==1.4.2"  # Apache-2.0; build-time only, never shipped
 OPENCC_FOLDER = ROOT / "tools" / ".cache" / "py"
 FIXTURES = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures"
 
+# Exit codes of `python3 tools/rime_corpus.py`: 1 a corpus that is not the pinned export, these two for what is absent.
+MISSING_CORPUS, MISSING_OPENCC = 3, 4
+
 HAN_RUN = re.compile(r"[一-鿿]+")
 
 
 class CorpusUnavailable(Exception):
     pass
+
+
+class CorpusMissing(CorpusUnavailable):
+    """The cached corpus is not there (a worktree never links tools/.cache). A stale one is a plain CorpusUnavailable."""
+
+
+class ConverterUnavailable(CorpusUnavailable):
+    """OpenCC is not installed and could not be."""
 
 
 def describe(data):
@@ -53,7 +64,7 @@ def check():
         raise CorpusUnavailable(f"{LOCK.name} is missing or unreadable. {how}") from None
     want = f"sha256 {locked['sha256'][:12]}…, {locked['lines']:,} lines"
     if not CORPUS.exists():
-        raise CorpusUnavailable(f"{where} is missing; {LOCK.name} names the export it must be ({want}), and Tatoeba serves only its latest. {how}")
+        raise CorpusMissing(f"{where} is missing; {LOCK.name} names the export it must be ({want}), and Tatoeba serves only its latest. {how}")
     have = describe(CORPUS.read_bytes())
     if have["sha256"] != locked["sha256"]:
         raise CorpusUnavailable(f"{where} is not the export the shipped files were built from. {LOCK.name}: {want}; the cache: "
@@ -87,7 +98,7 @@ def converter():
     try:
         import opencc
     except ImportError:
-        raise CorpusUnavailable(f"OpenCC is not installed: run python3 {Path(__file__).relative_to(ROOT)}") from None
+        raise ConverterUnavailable(f"OpenCC is not installed: run python3 {Path(__file__).relative_to(ROOT)}") from None
     return opencc.OpenCC("t2s")
 
 
@@ -96,15 +107,15 @@ def install_converter():
     try:
         converter()
         return
-    except CorpusUnavailable:
+    except ConverterUnavailable:
         pass
     try:
         done = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--target", str(OPENCC_FOLDER), OPENCC],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=DOWNLOAD_SECONDS)
     except subprocess.TimeoutExpired:
-        raise CorpusUnavailable(f"installing {OPENCC} timed out") from None
+        raise ConverterUnavailable(f"installing {OPENCC} timed out") from None
     if done.returncode != 0:
-        raise CorpusUnavailable(f"installing {OPENCC} failed: {done.stderr.decode().strip()}")
+        raise ConverterUnavailable(f"installing {OPENCC} failed: {done.stderr.decode().strip()}")
     converter()
 
 
@@ -202,7 +213,13 @@ if __name__ == "__main__":
             sys.exit(f"usage: python3 tools/{Path(__file__).name} [--write-lock]")
         install_converter()
         fetch()
+    except ConverterUnavailable as reason:
+        print(f"OpenCC unavailable: {reason}", file=sys.stderr)
+        sys.exit(MISSING_OPENCC)
+    except CorpusMissing as reason:
+        print(f"corpus missing: {reason}", file=sys.stderr)
+        sys.exit(MISSING_CORPUS)
     except CorpusUnavailable as reason:
-        print(f"corpus unavailable: {reason}", file=sys.stderr)
+        print(f"corpus stale: {reason}", file=sys.stderr)
         sys.exit(1)
     print(f"corpus ready: {CORPUS}; converter ready: {OPENCC}")

@@ -123,12 +123,17 @@ unit_main() {
   echo "== unit"
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
-  # The Tatoeba corpus in tools/.cache should be the export tools/corpus.lock names (rime_corpus.py; changing it is deliberate,
-  # docs/testing.md). A worktree never links tools/.cache, so a missing or different corpus is the environment, not a code
-  # failure: the line says so and how to fix it, and the corpus fit tests are skipped with the same message. With the pinned
-  # corpus present they run and fail on a real regression.
-  bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || echo "corpus check SKIPPED (not a code failure; the corpus fit tests are skipped): $(cat build/corpus.log)"
-  (cd tools && bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
+  # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; changing it is deliberate,
+  # docs/testing.md). A stale corpus, or OpenCC that cannot be installed, fails in every mode. A corpus that is missing (every
+  # worktree: tools/.cache is never linked) fails the full run, which is the guard of the corpus build, but only skips the fit
+  # tests in `unit`, and the unit summary line says so (build/unit-corpus-skip.txt, printed by unit_latency).
+  rm -f build/unit-corpus-skip.txt; optional=""
+  corpus_rc=0; bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || corpus_rc=$?
+  if [ "$corpus_rc" = 3 ] && [ "$WHAT" = unit ]; then
+    optional=1; echo "corpus fit tests SKIPPED, $(cat build/corpus.log)"
+    echo "corpus fit tests SKIPPED: tools/.cache/corpora/cmn.tsv is missing (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
+  elif [ "$corpus_rc" != 0 ]; then echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; fi
+  (cd tools && CORPUS_OPTIONAL=$optional bounded 150 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   return $ok
 }
 
@@ -152,10 +157,11 @@ unit_latency() {
   grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=1
   if [ "$ok" = 0 ]; then
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "Test run with" | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
-    echo "unit PASSED ($(elapsed) s)"
+    echo "unit PASSED ($(elapsed) s)"; cat build/unit-corpus-skip.txt 2>/dev/null || true
   else
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "error:|failed|Fatal" | grep -v "CoreData:" | tail -15
     list_failed_tests
+    cat build/unit-corpus-skip.txt 2>/dev/null || true
     echo "unit FAILED (full logs: build/unit-tests.log, build/unit-latency-tests.log)"; return 1
   fi
 }
