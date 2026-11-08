@@ -210,7 +210,7 @@ public final class PracticeSession {
         submitted = SentenceResult(typed: typed, original: original)
         comment = .checking
         let toComment = SentenceToComment(word: card.word.text, sentence: typed, kind: card.kind, original: original,
-                                          language: language.id, native: native)
+                                          language: language.id, native: native, readingAid: language.readingAidName)
         startComment(on: toComment)
     }
 

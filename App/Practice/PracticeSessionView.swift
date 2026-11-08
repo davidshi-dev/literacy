@@ -269,10 +269,16 @@ struct CardScreen: View {
             Text(sentence).font(.title3).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
                 .accessibilityIdentifier("practice-gap-sentence")
             if session.result == nil {
-                TextField("Type the word", text: $typed)
+                // Multi-line so it grows at large text sizes (a single-line field clips); Return is caught in onChange, which submits.
+                TextField("Type the word", text: $typed, axis: .vertical)
+                    .lineLimit(1...3)
+                    .onChange(of: typed) {
+                        guard typed.contains(where: \.isNewline) else { return }
+                        typed.removeAll(where: \.isNewline)
+                        submitGap()
+                    }
                     .textFieldStyle(.roundedBorder).font(.title2).autocorrectionDisabled()
                     .textInputAutocapitalization(.never).submitLabel(.done)
-                    .onSubmit(submitGap)
                     .accessibilityIdentifier("practice-gap-field")
                 Button("Check", action: submitGap)
                     .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)

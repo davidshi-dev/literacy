@@ -16,14 +16,18 @@ public struct SentenceToComment: Equatable, Sendable {
     /// Language ids: the one being learned and the user's own.
     public let language: String
     public let native: String
+    /// What the language calls its reading aid ("pinyin" for Chinese), for a sentence typed in it.
+    public let readingAid: String?
 
-    public init(word: String, sentence: String, kind: CardKind, original: String?, language: String, native: String) {
+    public init(word: String, sentence: String, kind: CardKind, original: String?, language: String, native: String,
+                readingAid: String? = nil) {
         self.word = word
         self.sentence = sentence
         self.kind = kind
         self.original = original
         self.language = language
         self.native = native
+        self.readingAid = readingAid
     }
 }
 
@@ -52,9 +56,6 @@ public protocol SentenceCommenting: Sendable {
 
 /// The words sent to the model: instructions and prompt, built from the sentence alone. Nothing leaves the phone.
 enum CommentPrompt {
-    /// The system model's context window in tokens (`SystemLanguageModel.contextSize`).
-    static let contextWindow = 4_096
-
     static func instructions(for s: SentenceToComment) -> String {
         var text = """
         You check a learner's sentence in \(s.language) that should use the word "\(s.word)". \
@@ -63,7 +64,7 @@ enum CommentPrompt {
         """
         switch s.kind {
         case .writeSentenceReading:
-            text += " The learner typed the sentence in the reading aid (pinyin for Chinese) instead of characters; tones are optional, so never count a missing tone as a problem."
+            text += " The learner typed the sentence in the reading aid (\(s.readingAid ?? "its reading system")) instead of characters; tones are optional, so never count a missing tone as a problem."
         case .translate:
             text += " The learner translated this sentence into \(s.language): \"\(s.original ?? "")\". Check the meaning against it."
         default:

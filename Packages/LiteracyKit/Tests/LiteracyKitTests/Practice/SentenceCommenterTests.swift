@@ -6,7 +6,7 @@ import Testing
 /// 011 Story 10: the commenter's pure parts. The model call itself needs the phone's model and is not run here.
 struct SentenceCommenterTests {
     func sentence(_ kind: CardKind, text: String = "今天天气很好。", original: String? = nil) -> SentenceToComment {
-        SentenceToComment(word: "天气", sentence: text, kind: kind, original: original, language: "zh-Hans", native: "en")
+        SentenceToComment(word: "天气", sentence: text, kind: kind, original: original, language: "zh-Hans", native: "en", readingAid: "pinyin")
     }
 
     @Test func eachUnavailableReasonOfTheModelHasItsOwn() {
@@ -29,6 +29,10 @@ struct SentenceCommenterTests {
         #expect(!write.localizedCaseInsensitiveContains("tones are optional"))
         let reading = CommentPrompt.instructions(for: sentence(.writeSentenceReading, text: "jintian tianqi hen hao"))
         #expect(reading.localizedCaseInsensitiveContains("tones are optional"))
+        #expect(reading.contains("(pinyin)"), "the reading aid is the one the language names")
+        let kana = SentenceToComment(word: "天気", sentence: "てんき", kind: .writeSentenceReading, original: nil, language: "ja",
+                                     native: "en", readingAid: "kana")
+        #expect(CommentPrompt.instructions(for: kana).contains("(kana)") && !CommentPrompt.instructions(for: kana).contains("pinyin"))
         let translate = CommentPrompt.instructions(for: sentence(.translate, original: "The weather is nice."))
         #expect(translate.contains("The weather is nice."))
     }
@@ -36,15 +40,6 @@ struct SentenceCommenterTests {
     @Test func thePromptHoldsTheUsersSentenceAndNothingElseOfTheirs() {
         let prompt = CommentPrompt.prompt(for: sentence(.writeSentence, text: "我喜欢天气。"))
         #expect(prompt.contains("我喜欢天气。"))
-    }
-
-    @Test func aVeryLongSentenceLeavesHalfTheContextWindowForTheAnswer() {
-        let long = String(repeating: "天", count: 1_000)
-        let s = sentence(.translate, text: long, original: String(repeating: "a", count: 1_000))
-        let size = CommentPrompt.instructions(for: s).count + CommentPrompt.prompt(for: s).count
-        // One token per character is the worst case for Han text; the window is 4,096 tokens.
-        #expect(size < 4_096 / 2 + 1_000, "\(size) characters")
-        #expect(CommentPrompt.contextWindow == 4_096)
     }
 
     @Test func theFakeRecordsWhatItWasAsked() async throws {

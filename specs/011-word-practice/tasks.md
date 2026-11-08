@@ -429,7 +429,7 @@ Expected files: `App/Practice/SentenceCardViews.swift`, `Kit/Practice/PracticePr
 - [x] [Story 10] `PracticePreferences` stores the kinds switched off (`practice.offKinds`) and converts the old key once
 
 - [x] [Story 10] First, flows 1 and 4: fill gap right and wrong, no Hint control on any sentence card, the four kinds in settings and a level-1 word
-  getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card (the flow cannot be reached on the seeds: only 天气 is at level 2, so the alarm never rotates to a gap card; the kit tests hold step 0's kinds and `submit(gap:)` counting, and the card view is the one practice flows 23 and 24 drive)
+  getting none; `AlarmFlowsUITests`: an alarm card can be a fill gap and is never a self-graded sentence card (the flow cannot be reached on the seeds: only 天气 is at level 2, so the alarm never rotates to a gap card; `AlarmChallengeTests` holds step 0's kinds and that a right and a wrong gap answer count, and the card view is the one practice flows 23 and 24 drive)
 - [x] [Story 10] The fill-gap view; the preference list shows the new kinds (hidden for a language without a reading aid)
 
 ### Unit SP8: the word's sentences, the migration flow and closing (Story 10)

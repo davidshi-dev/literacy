@@ -254,8 +254,8 @@ About screen text in `App/`.
 - I On-device: the sentence, the original and the comment never leave the phone. `SystemLanguageModel` runs on-device
   (the system model; the Private Cloud Compute model class in the SDK is never used, so there is no server call); the
   kit imports no networking for it. Own sentences are stored in the To Learn store, cascade-deleted with the word, and are not in telemetry or
-  bug reports: telemetry already carries no Han text, and the new fields add a test to the existing scan
-  ("no Han text in telemetry") with the commenter fake. Pass.
+  bug reports: practice writes no telemetry (`PracticeSession` has no telemetry writer), so there is no sentence
+  case to add to the existing "no Han text in telemetry" scan. Pass.
 - II Apple frameworks: FoundationModels, SwiftData, SwiftUI. Pass.
 - III Shared core: kinds, building, checking, the comment state and the grading flow are in LiteracyKit; the
   views are adapters that render `PracticeSession`; the alarm and other routines reuse the same session. Pass.

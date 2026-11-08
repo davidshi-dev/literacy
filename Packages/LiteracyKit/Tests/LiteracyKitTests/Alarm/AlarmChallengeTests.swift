@@ -74,6 +74,47 @@ struct AlarmChallengeTests {
         #expect(challenge.answered == 6 && challenge.right == 5)
     }
 
+    /// Three words at familiarity 2 met in one good sentence, so step 0's rotation (write, choose, fill the gap) reaches a gap card.
+    func gapChallenge() async throws -> (AlarmChallenge, SentenceFixture) {
+        let fixture = try SentenceFixture()
+        let tokens = [Words.today, Words.weather, Words.token("好", "hǎo", "hao", ["good"])]
+        let text = "今天天气好。"
+        let sighting = Words.occasion(tokens, text: text, at: 10)
+        try await fixture.store.collect([NewOccasion(id: sighting.id, text: text, translation: nil, cropJPEG: nil, origin: .screenshot,
+                                                     capturedAt: sighting.capturedAt, words: tokens)])
+        for token in tokens { try fixture.store.setFamiliarity(.recognize, for: try #require(try fixture.store.entry(for: token.text))) }
+        let challenge = AlarmChallenge(store: fixture.store, language: try fixture.language(), clock: fixture.clock,
+                                       shuffle: { $0.sorted() })
+        await challenge.start()
+        return (challenge, fixture)
+    }
+
+    /// Answers right until the card on screen is a fill the gap; false when none came in the first six cards.
+    func reachGap(_ challenge: AlarmChallenge) async -> Bool {
+        for _ in 0..<6 {
+            if challenge.session.card?.kind == .fillGap { return true }
+            await answer(challenge, right: true)
+        }
+        return challenge.session.card?.kind == .fillGap
+    }
+
+    @Test func aRightGapAnswerCountsTowardTheChallenge() async throws {
+        let (challenge, _) = try await gapChallenge()
+        #expect(await reachGap(challenge), "step 0 asks a fill the gap")
+        let (needed, answered, right) = (challenge.needed, challenge.answered, challenge.right)
+        let card = try #require(challenge.session.card)
+        await challenge.submit(gap: card.word.text)
+        #expect(challenge.needed == needed - 1 && challenge.answered == answered + 1 && challenge.right == right + 1)
+    }
+
+    @Test func aWrongGapAnswerIsAnsweredButDoesNotCount() async throws {
+        let (challenge, _) = try await gapChallenge()
+        #expect(await reachGap(challenge))
+        let (needed, answered, right) = (challenge.needed, challenge.answered, challenge.right)
+        await challenge.submit(gap: "zzz")
+        #expect(challenge.needed == needed && challenge.answered == answered + 1 && challenge.right == right)
+    }
+
     @Test func eachSnoozeAddsOneCard() async throws {
         let challenge = try await challenge()
         challenge.snooze()
