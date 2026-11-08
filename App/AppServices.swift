@@ -162,7 +162,8 @@ final class AppServices {
             UITestProfile.seedWordSchedule(store: store, language: languages.language, native: languages.native.minimalIdentifier)
         }
         if UITestProfile.seedSentence, storeError == nil {
-            try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier)
+            try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier,
+                                   alsoWord: UITestProfile.seedSentenceNeighbour)
         }
         #endif
         languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }

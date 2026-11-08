@@ -15,10 +15,11 @@ struct BacktestTests {
     /// Files `word` as a pulled report with `image`, returning its id.
     @discardableResult
     func add(_ mistake: WordReport.Mistake, _ passage: String, split: [String] = [], correctedText: String? = nil,
-             correctedSplit: [String]? = nil, source: WordReport.Source = .capture, image: CGImage? = nil) throws -> UUID {
+             correctedSplit: [String]? = nil, source: WordReport.Source = .capture, image: CGImage? = nil,
+             words: [String]? = nil) throws -> UUID {
         var report = FeedbackReport(kind: .word, description: "d", expected: nil, screen: "Word sheet", appVersion: "t",
                                     telemetry: nil)
-        report.word = WordReport(mistake: mistake, word: passage, passageText: passage, split: split,
+        report.word = WordReport(mistake: mistake, words: words ?? [passage], passageText: passage, split: split,
                                  correctedText: correctedText, correctedSplit: correctedSplit,
                                  languagePairID: "zh-Hans>en", source: source)
         try FeedbackStore(folder: folder).add(report, attachment: image.flatMap(Crop.png))
@@ -59,6 +60,33 @@ struct BacktestTests {
         #expect(status(results, cropOnly) == .cropOnly)
         #expect(status(results, meaning) == .open)
         #expect(results.allSatisfy { !$0.regression })
+    }
+
+    /// A report with several picked words is one case whose result names each of them; its verdict is the passage's.
+    @Test func aReportWithSeveralPickedWordsIsOneCaseNamingEachWord() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = try add(.split, "一个", split: ["一", "个"], correctedSplit: ["一个"], words: ["一", "个"])
+        let cases = try Backtest.cases(in: folder)
+        let results = try await backtest.run(cases, previous: [:])
+
+        #expect(cases.count == 1 && results.count == 1)
+        #expect(status(results, id) == .fail)
+        #expect(results[0].expected.contains("一") && results[0].expected.contains("个") && results[0].expected.contains("words: 一, 个"))
+    }
+
+    /// A report filed before words could be picked (one `word`) is still one case with the same verdict.
+    @Test func anOldShapeReportIsStillOneCase() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = try add(.split, "一个", split: ["一个"], correctedSplit: ["一", "个"])
+        let url = folder.appending(path: "\(id.uuidString).json")
+        var text = try String(contentsOf: url, encoding: .utf8)
+        text = text.replacingOccurrences(of: #""words" : [\#n      "一个"\#n    ]"#, with: #""word" : "一个""#)
+        #expect(text.contains(#""word" : "一个""#))
+        try text.write(to: url, atomically: true, encoding: .utf8)
+
+        let cases = try Backtest.cases(in: folder)
+        #expect(cases.count == 1 && cases[0].report.words == ["一个"])
+        #expect(status(try await backtest.run(cases, previous: [:]), id) == .pass)
     }
 
     /// A replay runs the re-read a capture runs, so a misread it fixes passes.

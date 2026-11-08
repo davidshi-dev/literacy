@@ -36,6 +36,15 @@ public struct PracticePassage: Equatable, Sendable {
     public let sightingID: UUID?
 }
 
+/// A sighting as a word report needs it (008 Story 2): its text, its words in passage order, its crop and where it came from.
+public struct ReportSighting: Equatable, Sendable {
+    public let id: UUID
+    public let text: String
+    public let words: [String]
+    public let cropJPEG: Data?
+    public let origin: CaptureOrigin
+}
+
 /// A sentence a hint can show, and the sighting it comes from (nil for the bundled library's).
 struct HintSentence: Equatable, Sendable {
     let text: String

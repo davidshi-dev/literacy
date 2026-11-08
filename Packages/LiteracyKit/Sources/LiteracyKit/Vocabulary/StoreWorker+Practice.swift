@@ -207,6 +207,17 @@ extension StoreWorker {
         return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil, sightingID: nil)
     }
 
+    /// See `VocabularyStore.reportSighting`.
+    func reportSighting(_ id: UUID) throws -> ReportSighting? {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        var found = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
+        found.fetchLimit = 1
+        guard let occasion = try context.fetch(found).first else { return nil }
+        return ReportSighting(id: id, text: occasion.text, words: PassageOrder.words(occasion.entries.map(\.text), in: occasion.text),
+                              cropJPEG: occasion.cropJPEG, origin: occasion.origin)
+    }
+
     /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images
     /// are never fetched here: a read card fetches the one it shows (`passage`), a hint shows the sentence alone.
     private func goodSentences(of entry: VocabEntry, in context: ModelContext,

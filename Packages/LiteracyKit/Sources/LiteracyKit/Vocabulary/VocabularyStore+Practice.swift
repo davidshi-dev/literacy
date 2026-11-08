@@ -52,6 +52,11 @@ extension VocabularyStore {
         return try? await offMain { try await $0.passage(for: id, language: language, excluding: removed) }
     }
 
+    /// The sighting `id` for a word report, read in one fetch off the main actor; nil when it is not stored.
+    public func reportSighting(_ id: UUID) async -> ReportSighting? {
+        (try? await offMain { try await $0.reportSighting(id) }) ?? nil
+    }
+
     /// The sentences a hint can show for `word`: its own good sentences and the bank's together (Story 9).
     func hintSentences(for word: PracticeWord, language: any LearningLanguage) async -> [HintSentence] {
         (try? await offMain { try await $0.hintSentences(for: word, language: language) }) ?? []

@@ -17,7 +17,7 @@ extension VocabularyStore {
     /// A list of one word, 天气 ("tiān qì", meaning "test weather"), met in one sighting of two sentences, the first a
     /// good example of it: what a read card's sentence and its translation need (the seeded "passage N" are not
     /// sentences). Replaces the whole list. The sighting has no translation, so the card's translator makes it.
-    public func seedSentence(language: String, native: String) throws {
+    public func seedSentence(language: String, native: String, alsoWord: String? = nil) throws {
         try clear()
         let reading = Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["test weather"])
         let entry = VocabEntry(language: language, native: native, text: "天气", readings: [reading], createdAt: .now)
@@ -25,6 +25,12 @@ extension VocabularyStore {
         let occasion = Occasion(id: UUID(), text: Self.seededSentence + "我们明天去公园玩。", cropJPEG: nil, origin: .screenshot, capturedAt: .now)
         context.insert(occasion)
         context.link(entry, occasion)
+        if let alsoWord {
+            let other = VocabEntry(language: language, native: native, text: alsoWord,
+                                   readings: [Reading(pinyin: "", pinyinPlain: "", definitions: ["test other"])], createdAt: .now)
+            context.insert(other)
+            context.link(other, occasion)
+        }
         try context.save()
     }
 

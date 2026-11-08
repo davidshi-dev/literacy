@@ -27,11 +27,11 @@ struct WordReporterTests {
     }
 
     func report(_ mistake: WordReport.Mistake, _ passage: String, split: [String]? = nil, correctedText: String? = nil,
-                correctedSplit: [String]? = nil) -> WordReport {
+                correctedSplit: [String]? = nil, words: [String]? = nil, source: WordReport.Source = .toLearn) -> WordReport {
         let split = split ?? chinese.segmenter.words(in: passage).map(\.text)
-        return WordReport(mistake: mistake, word: split.first ?? passage, passageText: passage,
+        return WordReport(mistake: mistake, words: words ?? [split.first ?? passage], passageText: passage,
                    split: split, correctedText: correctedText,
-                   correctedSplit: correctedSplit, languagePairID: "zh-Hans>en", source: .toLearn)
+                   correctedSplit: correctedSplit, languagePairID: "zh-Hans>en", source: source)
     }
 
     func saved() throws -> FeedbackReport { try #require(try feedback.all().first) }
@@ -114,5 +114,49 @@ struct WordReporterTests {
         }
         try await reporter.file(report(.meaning, "咖啡"), occasion: nil, image: nil, appVersion: "t", telemetry: nil)
         #expect(try feedback.all().count == 1)
+    }
+
+    @Test func notTextWithTwoPickedWordsRemovesTheSightingFromEveryWordItGave() async throws {
+        let id = try await sighting("今天咖啡很好")
+        let other = try await sighting("咖啡")
+        let picked = report(.notText, "今天咖啡很好", words: ["今天", "咖啡"])
+        try await reporter.file(picked, occasion: id, image: nil, appVersion: "t", telemetry: nil)
+
+        // 很 and 好 were not picked but lose the sighting too; 咖啡 keeps its other one.
+        #expect(try store.entry(for: "今天", language: chinese.id) == nil)
+        #expect(try store.entry(for: "很", language: chinese.id) == nil)
+        #expect(try store.entry(for: "咖啡", language: chinese.id)?.occasions.map(\.id) == [other])
+        let r = try saved()
+        #expect(r.word?.words == ["今天", "咖啡"] && r.description == "Not text: 今天, 咖啡")
+    }
+
+    @Test func aReportWithNoPickedWordIsRefusedBeforeAnythingChanges() async throws {
+        let id = try await sighting("咖啡")
+        await #expect(throws: WordReporter.Error.noWordPicked) {
+            try await reporter.file(report(.notText, "咖啡", words: []), occasion: id, image: nil, appVersion: "t", telemetry: nil)
+        }
+        #expect(try store.entry(for: "咖啡", language: chinese.id) != nil)
+        #expect(try feedback.all().isEmpty)
+    }
+
+    @Test func aPracticeReportIsFiledFromPracticeWithItsCrop() async throws {
+        let id = try await sighting("咖啡")
+        try await reporter.file(report(.notText, "咖啡", source: .practice), occasion: id, image: .pixels(pixels), appVersion: "t", telemetry: nil)
+        let r = try saved()
+        #expect(r.screen == "Practice" && r.word?.source == .practice && feedback.attachment(for: r) != nil)
+    }
+
+    @Test func wordsRoundTripAndAnOldWordDecodesAsOne() throws {
+        let new = report(.meaning, "今天咖啡", words: ["今天", "咖啡"])
+        let data = try JSONEncoder().encode(new)
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["words"] as? [String] == ["今天", "咖啡"] && json["word"] == nil)
+        #expect(try JSONDecoder().decode(WordReport.self, from: data) == new)
+
+        var old = json
+        old["words"] = nil
+        old["word"] = "咖啡"
+        let decoded = try JSONDecoder().decode(WordReport.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(decoded.words == ["咖啡"])
     }
 }

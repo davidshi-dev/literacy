@@ -65,6 +65,10 @@ describe("POST /v1/reports limits", () => {
     ["word note", { word: { mistake: "meaning", word: "日", note: "n".repeat(2001) } }, "word.note is over 2000 characters"],
     ["word split total", { word: { mistake: "split", word: "日", split: ["s".repeat(1500), "s".repeat(1501)] } }, "word.split is too long"],
     ["word split count", { word: { mistake: "split", word: "日", correctedSplit: Array(1001).fill("s") } }, "word.correctedSplit is too long"],
+    ["word words total", { word: { mistake: "split", words: ["s".repeat(500), "s".repeat(501)] } }, "word.words is too long"],
+    ["word words count", { word: { mistake: "split", words: Array(101).fill("s") } }, "word.words is too long"],
+    ["a picked word", { word: { mistake: "split", words: ["w".repeat(101)] } }, "word.words is too long"],
+    ["words type", { word: { mistake: "split", words: "日" } }, "word.words must be a list of text"],
   ])("rejects an over-long %s", async (_name, change, reason) => {
     const { response, error } = await post(bugReport(change));
     expect([400, 413]).toContain(response.status);
@@ -97,6 +101,7 @@ describe("the largest valid report", () => {
       word: {
         mistake: at(LIMITS.mistake),
         word: at(LIMITS.word),
+        words: items(LIMITS.pickedItems, LIMITS.pickedUnits / LIMITS.pickedItems),
         passageText: at(LIMITS.passageText),
         correctedText: at(LIMITS.passageText),
         note: typed,

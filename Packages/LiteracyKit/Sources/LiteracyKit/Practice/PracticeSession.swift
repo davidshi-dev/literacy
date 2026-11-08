@@ -286,12 +286,42 @@ public final class PracticeSession {
             report("deleteSentence", error)
             return false
         }
+        await forgetDeleted()
+        return true
+    }
+
+    /// Sentences removed from the session's choices: no hint, repeat or card shows a deleted sighting again.
+    private func forgetDeleted() async {
         hintPool = nil
         // A wrong answer's repeat keeps its sentence; it must not be a deleted one.
         for index in repeats.indices where repeats[index].passage?.sightingID.map(deleted.contains) == true {
             repeats[index].passage = await store.passage(for: repeats[index].word, language: language, excluding: deleted)
         }
-        return true
+    }
+
+    // MARK: Report a sentence (008 Story 2)
+
+    /// The card's sentence as a word report needs it; nil for a library sentence, which has no sighting.
+    public func reportSource(for card: Card) async -> ReportSighting? {
+        guard let id = card.passage?.sightingID else { return nil }
+        return await store.reportSighting(id)
+    }
+
+    /// The same for the hint last shown for the card; nil when it is a library sentence or none was shown.
+    public func reportSource(forHintOf card: Card) async -> ReportSighting? {
+        guard hintIsDeletable(for: card), let id = lastHint?.sightingID else { return nil }
+        return await store.reportSighting(id)
+    }
+
+    /// A report changed or removed sighting `id` (anything but reading/meaning): it is never offered again this
+    /// session, and the card shows the word's next sentence at once, as after a delete.
+    public func sentenceReported(_ id: UUID, on card: Card) async {
+        if lastHint?.sightingID == id { lastHint = nil }
+        deleted.insert(id)
+        await forgetDeleted()
+        if let current = self.card, current.id == card.id, current.passage?.sightingID == id {
+            self.card = await withPassage(of: current, excluding: deleted)
+        }
     }
 
     /// `card` with the word's next sentence, other than the removed sightings.

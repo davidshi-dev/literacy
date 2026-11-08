@@ -101,6 +101,8 @@ struct CardScreen: View {
     @State private var hintAvailable: Bool?
     /// 001 Story 12: which sentence the owner is asked about deleting (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
+    /// 008 Story 2: the sentence being reported, and the card it was on.
+    @State private var report: WordReportDraft?
 
     var body: some View {
         ScrollView {
@@ -124,6 +126,11 @@ struct CardScreen: View {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
                 hint = nil
                 hintAvailable = await session.hintAvailable(for: card)
+            }
+        }
+        .sheet(item: $report) { draft in
+            WordReportView(draft: draft, reporter: wordReporter) { checked, image in
+                Task { await fileReport(checked, draft: draft, image: image) }
             }
         }
         .task(id: session.result) {
@@ -284,10 +291,41 @@ struct CardScreen: View {
     @ViewBuilder private var deleteSentenceControl: some View {
         let hinted = hint != nil && !session.isRevealed
         if hinted ? session.hintIsDeletable(for: card) : card.passage?.sightingID != nil {
-            Button("Delete sentence", systemImage: "trash", role: .destructive) { askedAboutDelete = hinted }
-                .font(.subheadline).buttonStyle(.borderless)
-                .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
-                .accessibilityIdentifier("practice-delete-sentence")
+            HStack(spacing: 24) {
+                Button("Report", systemImage: "exclamationmark.bubble") { Task { await openReport(hinted: hinted) } }
+                    .accessibilityHint("Reports words of this sentence that were read or split wrongly")
+                    .accessibilityIdentifier("practice-report-sentence")
+                Button("Delete sentence", systemImage: "trash", role: .destructive) { askedAboutDelete = hinted }
+                    .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
+                    .accessibilityIdentifier("practice-delete-sentence")
+            }
+            .font(.subheadline).buttonStyle(.borderless)
+        }
+    }
+
+    /// Opens the report sheet on the sentence showing, with the card's word picked. A keyboard sighting has no
+    /// picture, so only reading/meaning can be reported.
+    private func openReport(hinted: Bool) async {
+        guard let sighting = hinted ? await session.reportSource(forHintOf: card) : await session.reportSource(for: card) else { return }
+        let language = services.languages.language.id, native = services.languages.native.minimalIdentifier
+        report = WordReportDraft(words: sighting.words, opening: card.word.text, passageText: sighting.text, split: sighting.words,
+                                 occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
+                                 image: sighting.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .practice,
+                                 languagePairID: "\(language)>\(native)")
+    }
+
+    private var wordReporter: WordReporter {
+        WordReporter(store: services.store, feedback: .app, language: services.languages.language,
+                     native: services.languages.native.minimalIdentifier)
+    }
+
+    /// Files the report; one that removed or changed the sentence swaps the card's, as a delete does.
+    private func fileReport(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?) async {
+        guard await wordReporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
+        if checked.mistake != .meaning, let id = draft.occasion {
+            await session.sentenceReported(id, on: card)
+            hint = nil
+            hintAvailable = await session.hintAvailable(for: card)
         }
     }
 

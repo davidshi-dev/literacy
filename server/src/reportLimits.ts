@@ -25,6 +25,9 @@ export const LIMITS = {
   /** A split's words: how many, and their characters all together (they are the passage's words). */
   splitItems: 1000,
   splitUnits: 3000,
+  /** The picked words: a sentence's chips, so far fewer than a passage's split; each is also within `word`. */
+  pickedItems: 100,
+  pickedUnits: 1000,
 };
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
@@ -85,12 +88,17 @@ export function reportProblem(report: Obj): { status: number; reason: string } |
       short("word.correctedText", w.correctedText, LIMITS.passageText) ??
       typed("word.note", w.note, false);
     if (problem) return problem;
-    for (const name of ["split", "correctedSplit"]) {
+    for (const name of ["split", "correctedSplit", "words"]) {
       const words = w[name];
       if (words === undefined) continue;
       if (!Array.isArray(words) || words.some((x) => typeof x !== "string")) return bad(`word.${name} must be a list of text`);
       const units = words.reduce((sum: number, x: string) => sum + x.length, 0);
-      if (words.length > LIMITS.splitItems || units > LIMITS.splitUnits) return over(`word.${name} is too long`);
+      const picked = name === "words";
+      if (
+        words.length > (picked ? LIMITS.pickedItems : LIMITS.splitItems) ||
+        units > (picked ? LIMITS.pickedUnits : LIMITS.splitUnits) ||
+        (picked && words.some((x: string) => x.length > LIMITS.word))
+      ) return over(`word.${name} is too long`);
     }
   }
   return null;
