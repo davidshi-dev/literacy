@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import concurrent.futures
 import time
 import unittest
 from pathlib import Path
@@ -90,6 +91,26 @@ sleep 60   # xcodebuild stays up after the summary; the script must stop it
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
            "CaptureScaleFlowsUITests"]
+
+
+class ParallelSuite(unittest.TestSuite):
+    """Runs its tests at once. Each scenario waits on stub sleeps and the script's one-second polls, owns its temp directory,
+    leases and state (SIM_LOCKS, SIM_STATE, TEST_CACHE) and shares nothing, so the longest one, not their sum, is the time."""
+
+    def run(self, result, debug=False):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            for f in [pool.submit(t, result) for t in self]:
+                f.result()
+        return result
+
+
+def load_tests(loader, tests, pattern):
+    """The simulator scenarios run together (above); the other classes in this file run as usual."""
+    out = unittest.TestSuite()
+    for suite in tests:
+        cases = list(suite)
+        out.addTest(ParallelSuite(cases) if cases and isinstance(cases[0], SimTooling) else suite)
+    return out
 
 
 class SimTooling(unittest.TestCase):
