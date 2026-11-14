@@ -136,7 +136,7 @@ public final class PracticeSession {
         // The shown words join the list before the choice. A failed collection is reported (the app sends it to
         // telemetry) and retried by the next run; it never blocks practice.
         do { try await wordOfTheHour?.collectDue() } catch { errors.record(error, stage: "word-of-the-hour") }
-        let words = (try? await chooseWords()) ?? []
+        let words = await attempt("chooseWords") { try await chooseWords() } ?? []
         guard !words.isEmpty else {
             state = .nothingToPractise
             return
@@ -264,7 +264,7 @@ public final class PracticeSession {
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
                                             updatesMemory: !card.isRepeat)
-            if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
+            if let outcome = await attempt("recordAnswer", { try await store.record(input) }) { familiarities[id] = outcome.after }
         }
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }
@@ -359,6 +359,14 @@ public final class PracticeSession {
         return true
     }
 
+    /// Runs a store call; a failure is recorded under `stage` and practice carries on without its result.
+    private func attempt<T>(_ stage: String, _ work: () async throws -> T) async -> T? {
+        do { return try await work() } catch {
+            errors.record(error, stage: stage)
+            return nil
+        }
+    }
+
     private func removeSighting(_ id: UUID) async -> Bool {
         do { deleted.formUnion(try await store.removeSighting(id)) } catch {
             errors.record(error, stage: "deleteSentence")
@@ -415,7 +423,7 @@ public final class PracticeSession {
     /// "I know this": the word is set to fully familiar without grading, and the next card is shown.
     public func knowThis() async {
         guard let card, let id = card.word.entryID, result == nil,
-              let snapshot = try? await store.markKnown(card.word, at: clock.now) else { return }
+              let snapshot = await attempt("markKnown", { try await store.markKnown(card.word, at: clock.now) }) else { return }
         familiarities[id] = .fullyFamiliar
         lastKnown = (card.word, snapshot)
         canUndoKnown = true
@@ -426,7 +434,7 @@ public final class PracticeSession {
     /// Brings back the word last set to known, and asks it again next.
     public func undoKnown() async {
         guard let (word, snapshot) = lastKnown, canUndoKnown else { return }
-        guard (try? await store.restore(snapshot)) != nil else { return }
+        guard await attempt("restoreKnown", { try await store.restore(snapshot) }) != nil else { return }
         lastKnown = nil
         canUndoKnown = false
         familiarities[snapshot.entryID] = snapshot.familiarity
@@ -633,7 +641,7 @@ public final class PracticeSession {
                 meanings.append(candidate)
             }
         }
-        let pool = (try? await store.meaningPool(language: language.id, native: native, excluding: word.entryID, limit: 40)) ?? []
+        let pool = await attempt("meaningPool") { try await store.meaningPool(language: language.id, native: native, excluding: word.entryID, limit: 40) } ?? []
         add(shuffle(pool))
         if meanings.count < wanted {
             let common = language.commonWords(limit: 40, excluding: [word.text])
