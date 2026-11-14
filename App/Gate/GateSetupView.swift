@@ -96,13 +96,15 @@ struct GateSetupView: View {
         access = authorization.access
     }
 
-    /// How many cards the app needs at its next open today, and the words among them that are ready.
+    /// The first words listed under an app; the count says how many cards the next open needs.
+    private static let listedWords = 3
+
+    /// How many cards the app needs at its next open today, and the first few words among them that are ready.
     private func nextCards(for app: GatedApp) -> String {
         _ = refills
-        let needed = gate.ledger.state(for: app.key).remaining
-        let words = gate.upcoming(for: app.key).map(\.word)
-        let count = "Next open: \(needed) cards"
+        let count = "Next open: \(gate.ledger.state(for: app.key).remaining) cards"
+        let words = gate.upcoming(for: app.key).prefix(Self.listedWords).map(\.word)
         if words.isEmpty { return count + ", none ready yet." }
-        return count + (words.count < needed ? " (\(words.count) ready): " : ": ") + words.joined(separator: "  ")
+        return count + ", starting with " + words.joined(separator: "  ")
     }
 }

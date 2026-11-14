@@ -18,8 +18,8 @@ protocol GateAuthorizing {
 
 /// The system's Screen Time permission for this person's own apps.
 struct SystemGateAuthorization: GateAuthorizing {
-    /// The shield's 4-meaning menu needs iOS 26.4 (research R7).
-    static let needsNewerSystem = "Blocking apps needs iOS 26.4 or later."
+    /// The shield's 4-meaning menu needs iOS 26.4 (research R7); before it no app is blocked.
+    static let needsNewerSystem = "Answering on the blocking screen needs iOS 26.4 or later, so no app is blocked on this phone."
 
     var access: GateAccess {
         guard #available(iOS 26.4, *) else { return .off(reason: Self.needsNewerSystem, canAsk: false) }

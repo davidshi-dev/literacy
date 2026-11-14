@@ -7,28 +7,22 @@ import UIKit
 /// `GateShieldContent`.
 final class GateShieldConfiguration: ShieldConfigurationDataSource {
     override func configuration(shielding application: Application) -> ShieldConfiguration {
+        // Setup gates nothing before iOS 26.4 (the 4-meaning menu needs it), so no app is shielded here then.
+        guard #available(iOS 26.4, *) else { return ShieldConfiguration() }
         let app = application.token.flatMap { GateAppKey.key(for: $0) }
         let gate = Gate(defaults: AppGroup.defaults)
         return Self.configuration(GateShieldContent(app.flatMap { gate.shield(for: $0) }))
     }
 
+    @available(iOS 26.4, *)
     static func configuration(_ content: GateShieldContent) -> ShieldConfiguration {
-        if #available(iOS 26.4, *) {
-            return ShieldConfiguration(
-                backgroundBlurStyle: .systemMaterial,
-                title: ShieldConfiguration.Label(text: content.title, color: .label),
-                subtitle: ShieldConfiguration.Label(text: content.subtitle, color: .secondaryLabel),
-                primaryButtonLabel: content.primary.map { ShieldConfiguration.Label(text: $0, color: .white) },
-                primaryButtonBackgroundColor: .systemBlue,
-                secondaryButtonLabel: content.secondary.map { ShieldConfiguration.Label(text: $0, color: .systemBlue) },
-                secondaryButtonSubmenuItems: content.others)
-        }
-        return ShieldConfiguration(
+        ShieldConfiguration(
             backgroundBlurStyle: .systemMaterial,
             title: ShieldConfiguration.Label(text: content.title, color: .label),
             subtitle: ShieldConfiguration.Label(text: content.subtitle, color: .secondaryLabel),
             primaryButtonLabel: content.primary.map { ShieldConfiguration.Label(text: $0, color: .white) },
             primaryButtonBackgroundColor: .systemBlue,
-            secondaryButtonLabel: content.secondary.map { ShieldConfiguration.Label(text: $0, color: .systemBlue) })
+            secondaryButtonLabel: content.secondary.map { ShieldConfiguration.Label(text: $0, color: .systemBlue) },
+            secondaryButtonSubmenuItems: content.others)
     }
 }

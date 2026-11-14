@@ -9,7 +9,6 @@ Open tasks only: **B** app and extensions (T023-T035), **C** phone checks (T050-
 
 Shield and monitor extensions (Story 2)
 - [ ] T023 `GateMonitor/` DeviceActivityMonitor: `eventDidReachThreshold` shields the app again
-- [ ] T024 Extensions available from iOS 26.4; setup on an older iOS says gating needs 26.4 (research R7, owner to confirm)
 
 Stand-ins and simulator flow
 - [ ] T030 `App/Testing/UITestProfile.swift`: fake authorization (`on|refused`), fixed picker apps, a recording blocker with a test "allowed time ends" button, `-uitest-gate` deck seeding; rows in `docs/testing.md`
