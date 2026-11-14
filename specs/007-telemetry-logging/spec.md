@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (0 of 7 stories met). Capture telemetry, delivery to the server and the
+**Status**: Approved · Partly met (2 of 7 stories met). Capture telemetry, delivery to the server and the
 "what is sent" screen are built on dedicated types; the general event library and feature-usage events are not.
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
@@ -17,7 +17,7 @@ free-form dictionaries.
 
 ## User Stories
 
-### Story 1: Diagnose a bad capture after the fact (P1) · Partly met
+### Story 1: Diagnose a bad capture after the fact (P1) · Met
 
 Every capture silently records stage timings, language pair and failures, so the owner spots
 patterns from the log without reproducing them.
@@ -36,20 +36,18 @@ patterns from the log without reproducing them.
 - Targets: every capture and handled error in a week appears with no gaps; a reported problem can be
   diagnosed from the log alone in under 5 minutes; no measurable latency is added to a capture.
 
-**Open:** built and unit-tested on a dedicated capture type, not yet on the event library. The pull tool's
-simulator checks, and the no-latency, week and 5-minute targets, are not written or measured.
+**Open:** the no-latency, week and 5-minute targets are unmeasured.
 
 ### Story 2: Errors are never lost (P2) · Partly met
 
-- An error event is recorded for every handled error or unexpected condition in the pipeline: the
-  operation or stage and a short message. Failing to save words or translations is an error event.
+- An error event is recorded for every handled error or unexpected condition in a capture, a practice session or
+  an alarm challenge: the operation or stage and a short message. Failing to save words or translations is an error event.
 - Events are durable: a crash right after one keeps it.
 - Events hold only counts, timings, ids, choices and short error strings, never images or captured text.
 
-**Open:** met by unit tests and a simulator scan on the capture types; the failing-to-save entry's
-simulator check is not written.
+**Open:** errors in a practice session or an alarm challenge are not recorded yet (#86).
 
-### Story 3: Judge whether a slow step earns its time (P2) · Partly met
+### Story 3: Judge whether a slow step earns its time (P2) · Met
 
 - Every step records its duration, and the capture event records when the recognized passages were
   first shown and when the first translation was, so a step off the critical path still shows its cost.
@@ -61,8 +59,7 @@ simulator check is not written.
 - Targets: with 700 events stored, reading the 10 most recent takes at most 50 ms and never waits on
   pending writes on the UI thread.
 
-**Open:** built and unit-tested; the simulator checks, including the debug-mode toggle and the 50 ms
-read, are not written or measured.
+**Open:** the 50 ms read is unmeasured.
 
 ### Story 4: Events arrive without pulling, in any backend (P1) · Partly met
 

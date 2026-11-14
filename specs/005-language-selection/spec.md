@@ -1,8 +1,6 @@
 # Spec 005: Language Selection (Learning & Native Language)
 
-**Status**: Implemented · Partly met (0 of 3 stories met). Language-handling code and unit tests are
-done; the simulator checks for the picker, switching and missing data are not written, and two
-targets are unmeasured.
+**Status**: Implemented · Met (3 of 3 stories met).
 
 The user chooses the language they are learning and the language translations are shown in. The
 app supports several learning languages behind one language layer, though only Simplified Chinese
@@ -17,7 +15,7 @@ is offered today. Neither language is inferred from the phone's system language.
 
 ## User Stories
 
-### Story 1: The app keeps working when the phone's language changes (P1) · Partly met
+### Story 1: The app keeps working when the phone's language changes (P1) · Met
 
 - The learning and native language are stored as settings, independent of the system language.
   Defaults: Simplified Chinese → English.
@@ -29,14 +27,9 @@ is offered today. Neither language is inferred from the phone's system language.
   translation language and splits as with the phone set to English. A week with the system language
   set to Chinese has no language-related problem.
 
-**Open:** settings, defaults, translations and the English UI are met. The on-device rule is held by
-unit tests: no capture path opens a connection (only the telemetry and report transport does), and a
-capture with a translator stand-in translates and collects. No source reads the phone's locale or uses an
-API that follows it, except showing a number or date in the phone's own format, and 100 captures with the
-learning language injected give the same result. The simulator flow is not written. The reference-set comparison is unmeasured (no
-reference set; one screen is checked) and the week of use is open.
+**Open:** the reference-set comparison is unmeasured (no reference set yet).
 
-### Story 2: Choose my native language (P2) · Partly met
+### Story 2: Choose my native language (P2) · Met
 
 - The native language is chosen from translation's supported targets, minus the learning language.
 - A native-language change applies to the next translation without restart and never alters saved
@@ -48,11 +41,7 @@ reference set; one screen is checked) and the week of use is open.
 - Missing translation data for the current pair is offered for download from settings and setup,
   naming both languages.
 
-**Open:** the pair-separate lists and per-pair uniqueness are met. The picker, the change without
-restart, the 3-tap switch and the missing-data offer are built; their simulator checks are not
-written.
-
-### Story 3: See which language I'm learning (P3) · Partly met
+### Story 3: See which language I'm learning (P3) · Met
 
 - The learning language is chosen from the supported set (today only Simplified Chinese).
 - UI text that names a language uses the current names.
@@ -61,9 +50,6 @@ written.
   implementation plus its data. No source outside a learning language's own implementation refers to
   that language's specific behaviour (its script, reading aid, dictionary or identifier). Core tests
   run the pipeline with a stand-in second learning language.
-
-**Open:** the language layer, the no-leak rule and the stand-in language test are met. The language
-picker and current names are built; their simulator check is not written.
 
 ## Edge Cases
 

@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Met (10 of 10 stories met). The practice engine, the three recall card kinds, the
+**Status**: Approved · Partly met (9 of 10 stories met). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -26,8 +26,8 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Writing a reading is checked by its letters only; the tones are not checked.
 - A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading.
 - Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
-  translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Sentences graded right can
-  become the word's examples.
+  translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Written sentences are
+  not saved.
 
 ## User Stories
 
@@ -164,7 +164,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
 
-### Story 10: Use the word in a sentence (P2) · Met
+### Story 10: Use the word in a sentence (P2) · Partly met
 
 - Words at familiarity 2 or higher also get sentence cards; they join the rotation of enabled card kinds.
 - Four sentence card kinds:
@@ -183,11 +183,8 @@ same sessions, so some cards are checked by the app rather than self-graded.
   language model for the learning language, the card says so and the user grades without a comment.
 - Write, reading-aid and translate cards are self-graded, so routines (Story 7) don't offer them; fill the gap is offered
   like the other checked kinds.
-- Every sentence the user writes or translates is kept with the word, with its time, card kind and grade,
-  and listed in the word's To Learn detail. A sentence graded "Knew" counts as one of the word's own sentences for
-  read cards and hints (Stories 2 and 9) when it is a good example.
-- A kept sentence can be deleted from the word's detail after confirmation, as a sighting can (001 Story 12); a
-  deleted sentence is no longer an example.
+- A sentence the user writes or translates is not saved: once graded it is gone and only the grade is recorded. It
+  is never listed with the word and never used as an example on a card or hint.
 - The four sentence kinds are on by default, including on an install that already chose its card kinds.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
@@ -195,9 +192,9 @@ same sessions, so some cards are checked by the app rather than self-graded.
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
-**Open**: the comment's time budget is unmeasured (set it from the debug timings line on the phone); the model's wording
-for Chinese and whether it reads tone-free pinyin are phone checks (`quickstart.md`). Practice sends no telemetry, so the
-"no Han text in telemetry" scan has no sentence case to add.
+**Open:** the app still saves written sentences, lists them in the word's detail and uses those graded "Knew" as
+examples; that is to be removed, with the sentences already saved (#88). The comment's time budget is unmeasured;
+the model's wording for Chinese and whether it reads tone-free pinyin are phone checks.
 
 ## Edge Cases
 
@@ -219,8 +216,6 @@ for Chinese and whether it reads tone-free pinyin are phone checks (`quickstart.
   difficulty, its run of consecutive right answers, and its next due time.
 - **Answer**: one card answered: entry, time, card kind, right or wrong.
 - **Practice preferences**: enabled card kinds, cards per session, new words per day.
-- **Own sentence**: per To Learn entry: a sentence the user wrote or translated, its time, card kind and
-  grade.
 
 ## Assumptions
 

@@ -1,8 +1,7 @@
 # Spec 008: Recognition Quality
 
-**Status**: Implemented · Partly met (0 of 5 stories met). Everything is built and merged; the
-simulator and Mac checks are mostly not written, and some tuning targets are unmeasured. The
-backtest taking its cases from the owner's server is approved, not built.
+**Status**: Implemented · Partly met (4 of 5 stories met). The backtest taking its cases from the owner's server is
+approved, not built.
 **Depends on**: screenshot capture (recognition, collection), keyboard typing and capture, error and
 feature reports, telemetry and the capture card.
 
@@ -25,7 +24,7 @@ one piece.
 - Word reports and the backtest belong to this spec, not to a separate one.
 ## User Stories
 
-### Story 1: Pictures are not treated as text (P1) · Partly met
+### Story 1: Pictures are not treated as text (P1) · Met
 
 A logo shows only as a faint outline; text beside it is still translated; tapping an outline
 translates it.
@@ -51,11 +50,10 @@ translates it.
   per screenshot; filtering adds under 50 ms to a capture; a pulled capture event shows every
   passage's confidence and decision.
 
-**Open:** built, including the isolated short passage rule (#3). Its confidence bar (1.0) is chosen
-from Vision's three levels, not yet from the owner's per-passage telemetry. The simulator and
-Mac checks are not written. The reference-set targets are unmeasured (no reference set yet).
+**Open:** the confidence bar (1.0) is chosen from the recognizer's three levels, not yet from the owner's per-passage
+telemetry. The reference-set targets are unmeasured (no reference set yet).
 
-### Story 2: Report a wrong word while reviewing (P1) · Partly met
+### Story 2: Report a wrong word while reviewing (P1) · Met
 
 The user reports the kind of mistake and, where they can, the correction; To Learn is fixed at once.
 
@@ -77,12 +75,9 @@ The user reports the kind of mistake and, where they can, the correction; To Lea
 - Misread characters replaces the passage text with the correction and collects its words again.
 - Wrong split applies the merge or split to To Learn.
 - Wrong reading or meaning changes nothing in To Learn.
+- A report picking more than 100 words or 1000 characters is refused.
 - Reporting a not-text word takes at most 3 taps from the word, and To Learn shows the fix without
   relaunching.
-
-**Open:** not written: the simulator checks for the misread and split kinds, and the sheet's picture on a practice
-card (the seeded sighting has no crop). Kit-tested only: a keyboard sighting's meaning-only report and the refusal
-of a report over 100 words or 1000 characters.
 
 ### Story 3: Backtest against every past mistake (P1) · Partly met
 
@@ -111,7 +106,7 @@ back.
 **Open:** the replay is built and names every picked word of a report (an old one-word report is still one case); the Mac run is not automated as a check. Copying cases from the
 server is not built.
 
-### Story 4: Uncertain text is checked from a closer look (P1) · Partly met
+### Story 4: Uncertain text is checked from a closer look (P1) · Met
 
 The first render is not delayed; a corrected passage changes in place and keeps its position.
 
@@ -144,11 +139,9 @@ The first render is not delayed; a corrected passage changes in place and keeps 
   and in its stored sighting; no passage differs in position or size from the first read; of misread
   cases that have a full screen, at least one more passes than without the re-read.
 
-**Open:** the position and size guards and the take-the-better-text rule are met by unit tests. The simulator
-checks for the in-place correction, the stored-sighting update and the open word sheet are not written. The 1 s
-correction target is unmeasured with the cap of 4 and the 12 px margin.
+**Open:** the 1 s correction target is unmeasured with the cap of 4 and the 12 px margin.
 
-### Story 5: A paragraph is one passage (P1) · Partly met
+### Story 5: A paragraph is one passage (P1) · Met
 
 A wrapped paragraph shows as one box with one translation instead of a fragment per line.
 
@@ -175,8 +168,7 @@ A wrapped paragraph shows as one box with one translation instead of a fragment 
   translated; collection and sentence translation add 0 ms to the first render and the paragraph's
   translation; capturing the same paragraph again makes 0 translation calls.
 
-**Open:** built; its simulator checks are not written, and the reference-set join accuracy is
-unmeasured.
+**Open:** the reference-set join accuracy is unmeasured.
 
 ## Edge Cases
 
