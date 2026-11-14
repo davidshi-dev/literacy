@@ -1,6 +1,6 @@
 # Spec 017: Word of the Hour (Lock Screen and Home Screen)
 
-**Status**: Approved · Met (1 of 1 stories met)
+**Status**: Approved · Partly met (0 of 1 stories met)
 **Depends on**: language selection (the language pair), word levels (the order words come in), word practice (the
 bundled example sentences and the good-example rule).
 
@@ -18,7 +18,7 @@ so a glance at the phone teaches a word they would not otherwise meet.
 
 ## User Stories
 
-### Story 1: See a new word every hour at a glance (P1) · Met
+### Story 1: See a new word every hour at a glance (P1) · Partly met
 
 - On the 1st of each month, or when a word widget is first placed, a set of words is made per language
   pair: the words-per-month setting's number (a set made mid-month is cut to the share of the month
@@ -32,8 +32,9 @@ so a glance at the phone teaches a word they would not otherwise meet.
   nothing. It is collected the next time the app or a widget runs, and always before the list or
   practice opens; a collected word the user deletes leaves the month's set and is not collected again.
 - A lock-screen widget and a home-screen widget each show the word, its reading aid and its main
-  meaning; at the largest text sizes the lock-screen widget uses two lines: the word and its reading
-  aid, then the meaning. The home-screen widget also shows one good example sentence holding it, or
+  meaning. On the lock-screen widget the word is on the left at the full height of the widget, as
+  large as fits (a long word shrinks to fit), with the reading aid and the meaning stacked in small
+  text to its right, at every text size. The home-screen widget also shows one good example sentence holding it, or
   none when the bundled sentences have none.
 - The home-screen widget has a next control that shows the deck's next word in its place at once; that
   word is shown and collected, and the hour's schedule carries on from it.
