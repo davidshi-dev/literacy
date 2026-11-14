@@ -336,6 +336,8 @@ class SimTooling(unittest.TestCase):
         runs = [l.split()[0] + " " + l.split()[1] for l in self.runs() if "SimSetup" not in l]
         self.assertEqual(runs, ["start CaptureBehaviourFlowsUITests", "end CaptureBehaviourFlowsUITests",
                                 "start DeliveryFlowsUITests", "end DeliveryFlowsUITests"])
+        for c in ("CaptureBehaviourFlowsUITests", "DeliveryFlowsUITests"):
+            self.assertIn(f"[{c}] PASSED", r.stdout, "each class ran as its own group")
 
     def test_names_that_match_nothing_fail_and_run_nothing(self):
         for item in ("LanguagesUITests/test01", "NoSuchUITests", "NoSuchUITests/testOne"):
