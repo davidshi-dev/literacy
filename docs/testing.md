@@ -188,7 +188,7 @@ A check that has never failed proves little: break the behaviour once and see it
 
 What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges. `tools/test.sh unit` marks a failing test "known" when a bullet here names it as `Suite.test` (matched on the test name), so keep that form.
 
-- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).
+- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3). It first copies the server's missing word reports into the inbox (`ReportDownloadTests`, with a `URLProtocol` stub server in the test target).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
 
 ## Timing budgets
