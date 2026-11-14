@@ -193,9 +193,7 @@ public final class PracticeSession {
         if card.kind == .read, isRevealed {
             await finish(card, correct: knew, wrongSyllables: [], right: nil)
         } else if card.kind.isSentence, !card.kind.isChecked, let submitted {
-            let own = OwnSentenceInput(text: submitted.typed, original: submitted.original, kind: card.kind, knew: knew,
-                                       writtenAt: clock.now)
-            await finish(card, correct: knew, wrongSyllables: [], right: nil, ownSentence: own)
+            await finish(card, correct: knew, wrongSyllables: [], right: nil)
         }
     }
 
@@ -258,8 +256,7 @@ public final class PracticeSession {
         await finish(card, correct: meaning == card.rightChoice, wrongSyllables: [], right: card.rightChoice)
     }
 
-    private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?,
-                        ownSentence: OwnSentenceInput? = nil) async {
+    private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?) async {
         let at = clock.now
         let given = GivenAnswer(card: card, correct: correct, at: at)
         answers.append(given)
@@ -268,7 +265,7 @@ public final class PracticeSession {
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
                                             updatesMemory: !card.isRepeat)
-            if let outcome = try? await store.record(input, ownSentence: ownSentence) { familiarities[id] = outcome.after }
+            if let outcome = try? await store.record(input) { familiarities[id] = outcome.after }
         }
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }

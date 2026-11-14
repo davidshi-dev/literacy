@@ -195,22 +195,10 @@ About screen text in `App/`.
   set (the kinds missing from it, among the three it knew) and removes the old key. A later toggle writes only the new key. The settings and setup lists show the
   four new kinds (a language without a reading aid hides the reading-aid kind, as it hides write-the-reading).
 
-### Store and migration (data-model.md, Phase 15)
+### Store (data-model.md, Phase 15)
 
-- `SchemaV6` = V5 plus a new model `OwnSentence` (cascade-deleted with its entry). V5 moves to its own file
-  `SchemaV5.swift` like V4 did. The change adds a model and defaulted attributes only, so the stage is
-  `.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)`; every entry, sighting and answer carries over
-  untouched. The owner's store is the first test: a V5 store seeded with sightings and answers opens as V6 with the
-  same rows and no sentence, in `StoreMigrationTests`, and the existing UI-test seed (`-uitest-seed-from earlier`, built) opens through the whole chain, now ending at V6, so one flow
-  proves the migration on the real app; the seed itself is not changed.
-- `VocabularyStore.record(_:ownSentence:)`: the answer and the sentence are written in one store job and one save, so a
-  sentence is never kept without its grade or the reverse. Off the main actor (`offMain`), one job per graded card, no
-  per-word loops. `ownSentences(of:limit:)` gives the detail's list (newest first, with the total) and
-  `deleteOwnSentence(_:)` removes one; the word and its answers stay. Practice queries are not changed: the extra model is
-  fetched only for the detail and for the sentence pools.
-- `ReadSentenceChooser` / the shared pool add the word's "Knew" own sentences that contain the word in the learning
-  script and pass `goodSentenceScore` (computed on read, not stored, so a new corpus changes it without a migration).
-  A reading-aid sentence is never an example. Hints and read cards (Stories 2 and 9) therefore pick them without any code of their own.
+No schema change. A written or translated sentence is graded and commented on, then discarded: `record(_:)` writes the
+answer alone, and the read-card and hint pools hold only the word's sightings and the bank's sentences (owner 2026-11-14).
 
 ### App
 
@@ -230,11 +218,6 @@ About screen text in `App/`.
     (`AccessibilityNotification.Announcement`) when the comment arrives. Dynamic Type: the block wraps, no fixed height.
 - `PracticePreferencesView` and the setup step list the new kinds through the same `ForEach(CardKind.allCases)`;
   `CardKind.title` gains four cases.
-- `EntryDetailView` lists the word's own sentences (sentence, kind, grade, time) under the last answers; the list is capped
-  at the 20 newest with a count (a word can be written many times; Constitution V bounds on growth). Each row can be deleted
-  after a confirmation, as a sighting can (001 Story 12: the `confirmDelete` the card's sentence uses); it calls
-  `VocabularyStore.deleteOwnSentence(_:)`, off the main actor. The sentence stops being an example at once, because the
-  pool reads the store (unit SP5).
 - The timings: a practice card has no debug timings line today, so one is added to the sentence cards (DEBUG): the comment's
   milliseconds as a one-point element `comment-ms`, as `stall-meter` does (`docs/testing.md`). The number is read on the phone
   to set Story 10's budget; until then the target is the shape (off main, grading never waits).
@@ -253,7 +236,7 @@ About screen text in `App/`.
 
 - I On-device: the sentence, the original and the comment never leave the phone. `SystemLanguageModel` runs on-device
   (the system model; the Private Cloud Compute model class in the SDK is never used, so there is no server call); the
-  kit imports no networking for it. Own sentences are stored in the To Learn store, cascade-deleted with the word, and are not in telemetry or
+  kit imports no networking for it. Written sentences are not stored, and are not in telemetry or
   bug reports: practice writes no telemetry (`PracticeSession` has no telemetry writer), so there is no sentence
   case to add to the existing "no Han text in telemetry" scan. Pass.
 - II Apple frameworks: FoundationModels, SwiftData, SwiftUI. Pass.
@@ -262,7 +245,7 @@ About screen text in `App/`.
 - IV Test-first, no phone: kit tests with `FakeSentenceCommenter`, a migration test, and flows on a stand-in. The model
   itself is not testable in the simulator: that is stated, with the stand-in row; its wording quality is an advisory
   phone note. Pass, with that limit.
-- V YAGNI: no scoring by the model, no model-generated sentences or hints, no editing kept sentences, no cloud model. A kept sentence can be deleted from the word's detail (owner 2026-11-08).
+- V YAGNI: no scoring by the model, no model-generated sentences or hints, no cloud model, no stored sentences.
   Pass.
 - VI Fewest taps: a sentence card is type, Submit, one grade tap; a fill gap is type, Check. Pass.
 
@@ -270,11 +253,8 @@ About screen text in `App/`.
 
 `PracticeSentenceFlowsUITests`, on the stand-in commenter and the level-2 seed:
 1. a word at level 2 gets each of the four kinds, and a level-1 word gets none (the kinds list in settings is the lever);
-2. write a sentence: Submit, "checking" while slow, the grade buttons present before the comment, then the comment, then Knew; the sentence appears in the word's detail;
+2. write a sentence: Submit, "checking" while slow, the grade buttons present before the comment, then the comment, then Knew;
 3. reading aid and translate cards show their prompts; translate shows the original after submit;
 4. fill the gap: right and wrong, no Hint control on it or on any other sentence card, and an alarm card offers fill gap but no self-graded sentence kind;
 5. unavailable commenter: the reason is shown and Knew still records;
-6. a Knew sentence becomes a read-card or hint example only when good (the seeded sentence is good; a pinyin one is not);
-6b. deleting a kept sentence in the detail asks first, removes it, and it is no longer a read-card or hint example;
-7. migration: `-uitest-seed-from earlier` still opens through the chain to V6 (its 7 words listed, no sentences);
-8. accessibility audit on each card, at default and large Dynamic Type.
+6. accessibility audit on each card, at default and large Dynamic Type.

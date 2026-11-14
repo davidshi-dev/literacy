@@ -192,8 +192,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
-**Open:** the app still saves written sentences, lists them in the word's detail and uses those graded "Knew" as
-examples; that is to be removed, with the sentences already saved (#88). The comment's time budget is unmeasured;
+**Open:** the comment's time budget is unmeasured;
 the model's wording for Chinese and whether it reads tone-free pinyin are phone checks.
 
 ## Edge Cases

@@ -134,36 +134,3 @@ extension VocabEntry {
         }
     }
 }
-
-/// A sentence to keep with the answer that graded it (Story 10).
-public struct OwnSentenceInput: Sendable {
-    public let text: String
-    public let original: String?
-    public let kind: CardKind
-    public let knew: Bool
-    public let writtenAt: Date
-
-    public init(text: String, original: String?, kind: CardKind, knew: Bool, writtenAt: Date) {
-        self.text = text
-        self.original = original
-        self.kind = kind
-        self.knew = knew
-        self.writtenAt = writtenAt
-    }
-}
-
-/// A kept sentence as the word's detail lists it.
-public struct OwnSentenceItem: Equatable, Identifiable, Sendable {
-    public let id: UUID
-    public let text: String
-    public let original: String?
-    public let kind: CardKind
-    public let knew: Bool
-    public let writtenAt: Date
-}
-
-/// The newest of a word's kept sentences and how many it has in all.
-public struct OwnSentenceList: Equatable, Sendable {
-    public let sentences: [OwnSentenceItem]
-    public let total: Int
-}
