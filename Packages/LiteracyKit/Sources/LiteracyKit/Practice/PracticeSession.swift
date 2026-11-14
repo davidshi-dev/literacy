@@ -558,7 +558,8 @@ public final class PracticeSession {
                 return nil
             }
             if let id = word.entryID {
-                guard let stored = try? await store.word(id: id), stored.familiarity == familiarities[id] else { continue }
+                guard let fetched = await attempt("currentWord", { try await store.word(id: id) }), let stored = fetched,
+                      stored.familiarity == familiarities[id] else { continue }
                 if stored.familiarity == .fullyFamiliar { continue }
             }
             if let built = await build(word, kind: kind, isRepeat: isRepeat, repeated: repeated) { return built }
