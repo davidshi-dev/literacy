@@ -23,10 +23,6 @@ same way (translation first, then up to five dictionary matches; space extends t
 inserts it); only search insertions are collected; the keyboard learns candidate choices on the phone;
 the modes share only the keyboard's common parts and never call each other; Full Access is required.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Type the learning language (P1) · Partly met
@@ -91,8 +87,6 @@ under **Open**.
   - Works in airplane mode.
 
 **Open:**
-- Met by simulator flow: choosing the start of the input keeps the rest, space and return, hold/
-  insert/cancel, the list and its arrow, long-press meanings.
 - Built; checks not written: the symbols page, ambiguous splits and fuzzy pinyin, bare space and
   delete, Chinese punctuation, the bar's snapshots in light and dark.
 - Measured red: conversational phrases are top 3 at 87% against the 90% target (the sweep of
@@ -127,7 +121,7 @@ The standard is the system keyboard in the same simulator run; both modes.
   semi-transparent so what is behind it shows through, in light and dark appearance.
 - The keyboard is the same height however it appears: the first time after the app opens, after the
   globe key, or shown again in the same app. iOS 26+ adds space above a custom keyboard on every
-  showing but the first after the app opens (an iOS bug, `research.md` R29); the keyboard adds the same
+  showing but the first after the app opens (an iOS bug); the keyboard adds the same
   space itself on that first showing, on the phone only (the simulator doesn't add it).
 - Keys are usable the moment the keyboard appears. The dictionary, shared list and translator load in
   the background and their features become available when ready; the keyboard view is built once and
@@ -155,15 +149,11 @@ The standard is the system keyboard in the same simulator run; both modes.
     are visible through it.
 
 **Open:**
-- Met by simulator flow on iOS 26.5 and 27.0: edge keys entered every time, equal
-  bubble on every row, burst and overlapping touches drop no keys.
-- Partly: the two-thumb, slide, caps-lock and hold-delete flows pass; timing against the system
-  keyboard is unmeasured.
+- Unmeasured: timing against the system keyboard (typing speed, hold-delete).
 - Built, checks not written or unmeasured: the one-frame press time, the 0.3 s response while loading,
   the haptic stand-in, the shift-on-field-setting, "never waits for suggestions".
-- Met on the phone (owner, 2026-10-24): the same height on a first showing, after the globe key and shown
-  again (R29). The rule is unit-tested; the simulator doesn't show the iOS space, so no simulator flow covers
-  it; `KeyboardHeightProbeUITests` measures it on the phone (`tools/device_probe.sh`).
+- The same height on every showing is unit-tested and was met on the phone when the owner ran it; the simulator
+  doesn't show the iOS space, so no simulator flow covers it (an on-device probe measures it).
 
 ### Story 3: Hold space to look a word up by meaning, insert it and collect it (P2) · Partly met
 
@@ -214,11 +204,6 @@ The standard is the system keyboard in the same simulator run; both modes.
   - Removing either mode's code leaves the other building and its tests passing.
 
 **Open:**
-- Met by simulator flow: hold space opens search, insert returns to typing, cancel, hold with letters
-  typed, hold-search finds 朋友 for "friend".
-- Met by unit tests: a sentence insertion collects each word once into the real list with one example
-  that lists them; the same word inserted twice is two sightings of one entry and deleting it removes
-  both; a hundred keyboard insertions and a hundred captures add at least 20 words with no failure.
 - Built, checks not written: the translation path in the keyboard (needs a keyboard translator
   stand-in), symbols joining the composition on the simulator, inflected queries, the haptic, the
   once-per-session save-failure note on the simulator.
@@ -239,9 +224,6 @@ The standard is the system keyboard in the same simulator run; both modes.
   Captured words and sentences are read from the app's own list, never copied elsewhere.
 
 **Open:**
-- Built and checked: a candidate chosen once ranks first next time, and the app's "Clear learned
-  choices" button (confirmed, disabled with a reason when nothing is learned) puts the usual order back
-  in a keyboard that is already running.
 - Not written: the checks that captured words are in the top 3.
 - Unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
 

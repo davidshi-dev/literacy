@@ -15,10 +15,6 @@ is offered today. Neither language is inferred from the phone's system language.
 - **Each language pair has its own To Learn list.** Switching native language shows that pair's
   list; the other is kept untouched and returns on switching back. Nothing is converted.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: The app keeps working when the phone's language changes (P1) · Partly met

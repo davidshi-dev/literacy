@@ -10,15 +10,11 @@ so a glance at the phone teaches a word they would not otherwise meet.
 
 **Decisions** (owner):
 - Each month brings a new set of words not yet in the To Learn list, easiest level first like new words
-  in practice; within the month they repeat in shuffled order, as reinforcement (2026-11-02).
-- Words per month is 50 to 300 in steps of 50, default 150, so words repeat (2026-11-02).
+  in practice; within the month they repeat in shuffled order, as reinforcement.
+- Words per month is 50 to 300 in steps of 50, default 150, so words repeat.
 - A next control on the home-screen widget moves on to a new word at once.
 - The example sentence comes from the bundled sentences read cards fall back on; there is no second dataset.
 - Every word of the hour that is shown goes into the To Learn list.
-
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
 
 ## User Stories
 

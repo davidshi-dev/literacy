@@ -24,14 +24,10 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - "I know this" can be undone for the rest of the session.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 - Writing a reading is checked by its letters only; the tones are not checked.
-- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading (2026-11-02, #70).
+- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading.
 - Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
   translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Sentences graded right can
   become the word's examples.
-
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
 
 ## User Stories
 
@@ -162,7 +158,7 @@ under **Open**.
 - With no good sentence to show, the control is disabled and says there is no example sentence for
   this word.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
-- Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too (owner 2026-11-03).
+- Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too.
 - A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
 - Targets:
   - Showing a hint takes 1 tap.

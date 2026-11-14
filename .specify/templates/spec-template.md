@@ -7,10 +7,6 @@
 
 **Decisions** (owner): [owner decisions only, undated, no change history]
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 <!--

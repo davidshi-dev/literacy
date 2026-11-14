@@ -19,10 +19,6 @@ dearer the more it is fed.
   first one tap away and the other three behind a "More" choice.
 - A wrong answer does not count.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Choose which apps are gated (P1) · Not met

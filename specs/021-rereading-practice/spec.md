@@ -7,10 +7,6 @@ The user re-reads passages they captured earlier, with no reading aid and no tra
 only the words they cannot read. Reading real text they met before is the closest practice to the
 real goal: reading the language.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Re-read an old passage unaided (P1) · Not met

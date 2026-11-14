@@ -6,10 +6,6 @@
 A few times a day the watch taps the user's wrist with one due word and two meanings to choose from.
 A few seconds per card, spread through the day, with no phone needed.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Answer a card on my wrist (P1) · Not met

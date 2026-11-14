@@ -21,10 +21,6 @@ card is a lightweight alternative the user picks per capture.
 - Passages are paged 10 at a time because a card of 30+ passages came back blank on the device;
   text stays full and untruncated.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Read a screen without leaving the app (P1) · Partly met

@@ -16,10 +16,6 @@ the phone's Action button) opens the camera too. Existing photos come in only by
 or any other app; the app never browses the photo library itself. Shared images and PDF pages are
 Viewing; shared text and links are Reading.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Photograph text in the app and collect its words (P1) · Partly met

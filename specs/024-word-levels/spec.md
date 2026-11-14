@@ -12,10 +12,6 @@ the user happens to read; levels turn it into a path from common words to rarer 
 - Levels change which new words enter practice first; due words keep their order.
 - For Chinese the scale is HSK 3.0: levels 1 to 6, and 7-9 as one band.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: See each word's level (P1) · Met

@@ -13,10 +13,6 @@ highlighted and any word can be tapped for its meaning. Watching is a reading ai
 - Lowest priority of the learning ideas; streaming services (Netflix, YouTube) stay in
   `docs/vision.md` until this is built.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Connect my media server and pick a show (P1) · Not met

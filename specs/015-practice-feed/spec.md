@@ -6,10 +6,6 @@
 An endless vertical feed where every item is a card or a passage built from the user's own words.
 It replaces doomscrolling with practice: the same thumb habit, but each swipe reviews a word.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Scroll an endless feed of my words (P1) · Not met

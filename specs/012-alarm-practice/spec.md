@@ -19,10 +19,6 @@ half-awake brain still gets a short, real review.
 - Alarms play the phone's default alarm sound; there is no sound choice.
 - Alarms have their own button in the main screen's bottom bar.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Set an alarm (P1) · Partly met
@@ -39,7 +35,7 @@ under **Open**.
 **Open**: set, list, lock and the refused-permission notice are built and covered by `AlarmFlowsUITests` against the
 stand-in. The AlarmKit adapter, its widget extension and the Stop and Answer intents are written but only compile-checked:
 that an alarm sounds through silent mode and a restart, and that the Answer button opens the app from the lock screen,
-are phone checks (research R2 "To verify first"). An alarm the system refuses to set is listed as not set with Try again, and
+are phone checks. An alarm the system refuses to set is listed as not set with Try again, and
 the refusal is reported to telemetry: `AlarmFlowsUITests` test02b and the kit tests `aRefusedScheduleIsMarkedAndReported` and
 `tryingAgainRetriesARefusedFollowUpOfAPendingAlarm`. The list audits (labels, hit regions, clipped text) at the default size
 and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of its dimmed controls.
@@ -55,7 +51,7 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
 - Answer opens the challenge screen at once; it shows the first card as soon as it is ready.
 - Opening the app in any way while a challenge is unmet shows the challenge.
 - A wrong answer shows the right one and the next card comes; it does not count.
-- Its cards offer practice's hint (011 Story 9); a right answer after a hint counts (owner 2026-11-03).
+- Its cards offer practice's hint (011 Story 9); a right answer after a hint counts.
 - Answers count as practice: they move each word's schedule and familiarity.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.
 - Targets:

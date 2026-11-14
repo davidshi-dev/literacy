@@ -15,10 +15,6 @@ no consent step and no off switch; the app states what is sent. The backend sits
 in the app, and is replaceable without an app release. Events are declared with typed fields, not
 free-form dictionaries.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Diagnose a bad capture after the fact (P1) · Partly met

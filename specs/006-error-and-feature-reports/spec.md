@@ -26,10 +26,6 @@ filing is voluntary. A reporter gives no contact details and hears nothing back;
 what became of a report. What the user voluntarily submits is exempt from keeping captured content
 on-device.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Report a bug or idea from any screen (P2) · Partly met
