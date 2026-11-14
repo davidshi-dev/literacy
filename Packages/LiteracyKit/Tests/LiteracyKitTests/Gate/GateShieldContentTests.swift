@@ -57,4 +57,56 @@ struct GateShieldContentTests {
         #expect(content.primary == nil)
         #expect(content.secondary == nil)
     }
+
+    @Test func theOtherThreeMeaningsAreTheMoreChoices() async throws {
+        let gate = try await gateWithCards()
+        let shield = try #require(gate.shield(for: "a"))
+        let content = GateShieldContent(shield)
+        #expect(content.others == Array(shield.card.meanings.dropFirst()))
+        #expect(content.others.count == 3)
+        #expect(GateShieldContent(nil).others.isEmpty)
+    }
+
+    @Test func aTapOnTheFirstMeaningAnswersWithIt() async throws {
+        let gate = try await gateWithCards()
+        let card = try #require(gate.shield(for: "a")).card
+        let outcome = try #require(gate.tap(.primary, for: "a"))
+        #expect(card.rightIndex == 0 ? outcome == .right(remaining: 4) : outcome == .wrong(rightMeaning: card.rightMeaning))
+    }
+
+    @Test func aTapOnAMoreChoiceAnswersWithThatMeaning() async throws {
+        let gate = try await gateWithCards()
+        let card = try #require(gate.shield(for: "a")).card
+        let others = Array(card.meanings.dropFirst())
+        let right = try #require(others.firstIndex(of: card.rightMeaning))
+        #expect(gate.tap(.more(right), for: "a") == .right(remaining: 4))
+    }
+
+    @Test func aWrongMoreChoiceDoesNotCountAndNamesTheRightMeaning() async throws {
+        let gate = try await gateWithCards()
+        let card = try #require(gate.shield(for: "a")).card
+        let others = Array(card.meanings.dropFirst())
+        let wrong = try #require(others.firstIndex { $0 != card.rightMeaning })
+        #expect(gate.tap(.more(wrong), for: "a") == .wrong(rightMeaning: card.rightMeaning))
+        #expect(gate.shield(for: "a")?.remaining == 5)
+    }
+
+    @Test func openingTheMoreMenuAnswersNothing() async throws {
+        let gate = try await gateWithCards()
+        let before = gate.shield(for: "a")
+        #expect(gate.tap(.openMore, for: "a") == nil)
+        #expect(gate.shield(for: "a") == before)
+    }
+
+    @Test func theFifthRightTapPassesAndOpensTheAppForTheAllowedTime() async throws {
+        let gate = try await gateWithCards()
+        var outcome: GateOutcome?
+        for _ in 0..<5 {
+            let card = try #require(gate.shield(for: "a")).card
+            outcome = gate.tap(card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1), for: "a")
+        }
+        #expect(outcome == .passed(until: clock.now.addingTimeInterval(15 * 60)))
+        #expect(gate.isOpen("a"))
+        #expect(!gate.isOpen("b"))
+    }
 }

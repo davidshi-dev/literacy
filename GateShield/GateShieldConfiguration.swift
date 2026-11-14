@@ -13,7 +13,17 @@ final class GateShieldConfiguration: ShieldConfigurationDataSource {
     }
 
     static func configuration(_ content: GateShieldContent) -> ShieldConfiguration {
-        ShieldConfiguration(
+        if #available(iOS 26.4, *) {
+            return ShieldConfiguration(
+                backgroundBlurStyle: .systemMaterial,
+                title: ShieldConfiguration.Label(text: content.title, color: .label),
+                subtitle: ShieldConfiguration.Label(text: content.subtitle, color: .secondaryLabel),
+                primaryButtonLabel: content.primary.map { ShieldConfiguration.Label(text: $0, color: .white) },
+                primaryButtonBackgroundColor: .systemBlue,
+                secondaryButtonLabel: content.secondary.map { ShieldConfiguration.Label(text: $0, color: .systemBlue) },
+                secondaryButtonSubmenuItems: content.others)
+        }
+        return ShieldConfiguration(
             backgroundBlurStyle: .systemMaterial,
             title: ShieldConfiguration.Label(text: content.title, color: .label),
             subtitle: ShieldConfiguration.Label(text: content.subtitle, color: .secondaryLabel),
