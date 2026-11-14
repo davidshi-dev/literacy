@@ -201,6 +201,7 @@ targets:
     platform: iOS
     sources:
       - GateShield
+      - App/Gate/GateAppKey.swift
     dependencies:
       - package: LiteracyKit
     entitlements:

@@ -8,8 +8,8 @@ Open tasks only: **B** app and extensions (T020-T035), **C** phone checks (T050-
 ## Range B: app and extensions (simulator, after A)
 
 Shield and monitor extensions (Story 2)
-- [ ] T020 `GateShieldContent` (kit-side adapter or `App/Gate/`): title/subtitle/primary/secondary buttons from `Gate.shield`, pure, unit-tested
-- [ ] T021 `GateShield/` ShieldConfigurationDataSource: draws `GateShieldContent`, reads only the App Group
+- [x] T020 `GateShieldContent` (kit-side adapter or `App/Gate/`): title/subtitle/primary/secondary buttons from `Gate.shield`, pure, unit-tested
+- [x] T021 `GateShield/` ShieldConfigurationDataSource: draws `GateShieldContent`, reads only the App Group
 - [ ] T022 `GateAction/` ShieldActionDelegate: primary = first meaning, secondary submenu = other three; `Gate.answer`; `.defer`; on a pass lift the shield for the app and start its threshold
 - [ ] T023 `GateMonitor/` DeviceActivityMonitor: `eventDidReachThreshold` shields the app again
 - [ ] T024 Extensions available from iOS 26.4; setup on an older iOS says gating needs 26.4 (research R7, owner to confirm)
