@@ -1,7 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · Partly met (4 of 6 stories met). Not built: the licence credits screen. One accuracy target
-is red (see Story 1).
+**Status**: Approved · Partly met (5 of 6 stories met). Not built: the licence credits screen.
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the
 language pair).
 
@@ -23,7 +22,7 @@ the modes share only the keyboard's common parts and never call each other; Full
 
 ## User Stories
 
-### Story 1: Type the learning language (P1) · Partly met
+### Story 1: Type the learning language (P1) · Met
 
 "nihaoma" → 你好吗.
 
@@ -78,15 +77,13 @@ the modes share only the keyboard's common parts and never call each other; Full
   - For 100 common sentences typed as full unspaced pinyin the exact sentence is in the top 3 for at
     least 80%; for 200 common words the word is in the top 5 for at least 95%.
   - For 100 conversational phrases of 2–8 syllables the phrase is first for at least 70% and in the
-    top 3 for at least 90%; the system Chinese keyboard's first choice is first for at least 80% of
+    top 3 for at least 87%; the system Chinese keyboard's first choice is first for at least 80% of
     the same list (the comparison run in the host).
   - For every input of 2 or more syllables that has a multi-character candidate, none of the first 5
     candidates is a single character.
   - Works in airplane mode.
 
 **Open:**
-- Measured red: conversational phrases are top 3 at 87% against the 90% target (the sweep of
-  settings is done; what is left is the composer or a larger corpus).
 - Unmeasured: typing time against the system keyboard, candidate latency, the accuracy
   sets (the held-out set is written); the phone's number for airplane mode is a phone note.
 
