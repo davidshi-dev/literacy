@@ -30,11 +30,17 @@ struct SimplifiedChineseTests {
         #expect(chinese.displayName == "Chinese (Simplified)")
         #expect(chinese.recognitionLanguages == [Locale.Language(identifier: "zh-Hans")])
         #expect(chinese.definitionLanguage.languageCode == .english)
-        #expect(chinese.dictionaryAttribution.contains("CC-CEDICT"))
-        for credit in ["librime", "BSD-3-Clause", "librime-xcframework", "LevelDB", "marisa-trie", "OpenCC", "yaml-cpp",
-                       "RapidJSON", "Lua", "TCLAP", "Boost", "jieba", "MIT"] {
-            #expect(chinese.typingAttribution.contains(credit), "typing credit names \(credit)")
+        let notices = Dictionary(uniqueKeysWithValues: chinese.credits.map { ($0.title, $0.notice) })
+        #expect(notices.count == chinese.credits.count, "one About section per credit")
+        let required = ["Dictionary": ["CC-CEDICT", "CC BY-SA 4.0"],
+                        "Typing": ["librime", "BSD-3-Clause", "librime-xcframework", "LevelDB", "marisa-trie", "OpenCC", "yaml-cpp",
+                                   "RapidJSON", "Lua", "TCLAP", "Boost", "jieba", "MIT", "Sun Junyi"],
+                        "Word levels": ["HSK 3.0", "MIT", "Ivan Krasilnikov", "Shawky"],
+                        "Example sentences": ["Example sentences come from Tatoeba", "CC BY 2.0 FR"]]
+        for (title, words) in required {
+            for word in words { #expect(notices[title]?.contains(word) == true, "\(title) credit names \(word)") }
         }
+        #expect(chinese.credits.allSatisfy { !$0.links.isEmpty }, "every credit links its licence")
         #expect(chinese.searchPrompt == "汉字, pinyin or English")
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }

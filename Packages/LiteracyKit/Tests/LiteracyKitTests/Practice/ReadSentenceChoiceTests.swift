@@ -223,8 +223,7 @@ final class CountingLanguage: LearningLanguage, @unchecked Sendable {
     var displayName: String { base.displayName }
     var recognitionLanguages: [Locale.Language] { base.recognitionLanguages }
     var definitionLanguage: Locale.Language { base.definitionLanguage }
-    var dictionaryAttribution: String { base.dictionaryAttribution }
-    var typingAttribution: String { base.typingAttribution }
+    var credits: [LicenceCredit] { base.credits }
     var searchPrompt: String { base.searchPrompt }
     var sampleText: String { base.sampleText }
     var segmenter: any WordSegmenting { base.segmenter }

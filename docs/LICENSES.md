@@ -36,7 +36,7 @@ literacy ships no third-party code. Bundled data:
 - **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky).
 - **Origin**: the list reproduces the Ministry of Education's HSK 3.0 standard (2021), which states no licence.
   Accepted risk: the owner accepted this residual risk on 2026-10-31.
-- **Obligations**: keep this notice and the licence text with the app's licences.
+- **Obligations**: keep this notice and the licence text with the app's licences (About screen, "Word levels" section).
 
 ## librime (pinyin input engine)
 

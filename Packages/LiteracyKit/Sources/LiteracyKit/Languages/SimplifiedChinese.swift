@@ -8,15 +8,34 @@ public struct SimplifiedChinese: LearningLanguage {
     public let displayName = "Chinese (Simplified)"
     public let recognitionLanguages = [Locale.Language(identifier: "zh-Hans")]
     public let definitionLanguage = Locale.Language(identifier: "en")
-    public let dictionaryAttribution =
-        "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0."
-    public let typingAttribution = """
-        Pinyin typing uses librime (https://github.com/rime/librime, BSD-3-Clause), packaged as librime-xcframework \
-        (https://github.com/ghostflyby/librime-xcframework, BSD-3-Clause). It includes the librime plugins octagram, \
-        Lua and predict (BSD-3-Clause); LevelDB, glog, gflags and darts-clone (BSD); marisa-trie (BSD-2-Clause); \
-        OpenCC (Apache-2.0); yaml-cpp, RapidJSON, Lua and TCLAP (MIT); and Boost (Boost Software Licence). \
-        Word frequencies come from jieba (https://github.com/fxsjy/jieba), MIT licence, Copyright (c) 2013 Sun Junyi.
-        """
+    public let credits = [
+        LicenceCredit(
+            title: "Dictionary",
+            notice: "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0.",
+            links: [.init("Licence", "https://creativecommons.org/licenses/by-sa/4.0/")]),
+        LicenceCredit(
+            title: "Typing",
+            notice: """
+                Pinyin typing uses librime (https://github.com/rime/librime, BSD-3-Clause), packaged as librime-xcframework \
+                (https://github.com/ghostflyby/librime-xcframework, BSD-3-Clause). It includes the librime plugins octagram, \
+                Lua and predict (BSD-3-Clause); LevelDB, glog, gflags and darts-clone (BSD); marisa-trie (BSD-2-Clause); \
+                OpenCC (Apache-2.0); yaml-cpp, RapidJSON, Lua and TCLAP (MIT); and Boost (Boost Software Licence). \
+                Word frequencies come from jieba (https://github.com/fxsjy/jieba), MIT licence, Copyright (c) 2013 Sun Junyi.
+                """,
+            links: [.init("librime licence", "https://github.com/rime/librime/blob/master/LICENSE"),
+                    .init("jieba licence", "https://github.com/fxsjy/jieba/blob/master/LICENSE")]),
+        LicenceCredit(
+            title: "Word levels",
+            notice: """
+                Word levels come from the HSK 3.0 list at https://github.com/ivankra/hsk30, MIT licence, \
+                Copyright (c) 2023 Ivan Krasilnikov, Copyright (c) 2021 Shawky.
+                """,
+            links: [.init("HSK 3.0 list", "https://github.com/ivankra/hsk30/blob/master/LICENSE")]),
+        LicenceCredit(
+            title: "Example sentences",
+            notice: "Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.",
+            links: [.init("Tatoeba", "https://tatoeba.org")]),
+    ]
     public let searchPrompt = "汉字, pinyin or English"
     public let sampleText = "你好"
     /// Vision only reports 0.3, 0.5 or 1.0; 0.3 rejects nothing until device data says otherwise

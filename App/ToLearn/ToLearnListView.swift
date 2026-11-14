@@ -112,8 +112,7 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showSetup) { SetupView(languages: services.languages, wordSettings: services.wordOfTheHourSettings,
                                                            onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
-            .sheet(isPresented: $showAbout) { AboutView(attribution: services.languages.language.dictionaryAttribution,
-                                          typingAttribution: services.languages.language.typingAttribution) }
+            .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
             .sheet(isPresented: $showWhatIsSent) { WhatIsSentView() }
         }
         // Coming back from a detail applies the filter again; this also loads the list at first.
