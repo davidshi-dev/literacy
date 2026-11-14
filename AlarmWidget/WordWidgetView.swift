@@ -27,22 +27,25 @@ struct WordWidgetView<NextButton: View>: View {
 
     /// The word in a square as tall as the widget, on the left, drawn as large as fits in it whatever the text size;
     /// the reading and the meaning in small text in the rest of the width, each its own accessibility element so
-    /// VoiceOver reads word, reading, meaning in turn. The small text follows the text size as far as the reading
-    /// fits in full on one line with a line of the meaning under it, and stays at the largest size that does; a
-    /// meaning too long for the room ends in an ellipsis (Text truncates to its frame).
+    /// VoiceOver reads word, reading, meaning in turn. The small text is at the largest size, up to the text size
+    /// setting, at which the reading shows whole on one line and the whole meaning wraps under it inside the
+    /// widget. Only a meaning that does not fit even at the smallest size ends in an ellipsis there (its element
+    /// is then identified `widget-lock-meaning-cut`).
     private func lock(_ word: ScheduledWord) -> some View {
         GeometryReader { box in
             HStack(spacing: 6) {
                 WordSquare(text: word.word, side: box.size.height)
-                // The first size, largest to smallest, whose probe fits the room is drawn; the probe is the reading on
-                // one line over one line of the meaning (zero width: only its height counts), and the text is laid
-                // over it at that size in the whole room.
-                ViewThatFits {
-                    ForEach(DynamicTypeSize.allCases.filter { $0 <= typeSize }.reversed(), id: \.self) { size in
-                        smallText(word, probe: true)
-                            .overlay(alignment: .topLeading) { smallText(word, probe: false) }
+                let sizes = Array(DynamicTypeSize.allCases.filter { $0 <= typeSize }.reversed())
+                // The first size whose probe fits the room is drawn (`in: .vertical`: the width is the column's, the
+                // text wraps in it); the text is laid over the probe, in the whole room. When none fits, the last
+                // child draws the smallest size, cut.
+                ViewThatFits(in: .vertical) {
+                    ForEach(sizes, id: \.self) { size in
+                        smallText(word, room: box.size.height, probe: true)
+                            .overlay(alignment: .topLeading) { smallText(word, room: box.size.height, probe: false) }
                             .dynamicTypeSize(size)
                     }
+                    smallText(word, room: box.size.height, probe: false, cut: true).dynamicTypeSize(sizes.last ?? typeSize)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
@@ -51,20 +54,27 @@ struct WordWidgetView<NextButton: View>: View {
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private func smallText(_ word: ScheduledWord, probe: Bool) -> some View {
+    /// The reading on one line over the meaning. The probe is the same, hidden; its reading, if it does not fit the
+    /// column's width, is replaced by something taller than the room so that this size does not fit.
+    @ViewBuilder private func smallText(_ word: ScheduledWord, room: CGFloat, probe: Bool, cut: Bool = false) -> some View {
+        let column = VStack(alignment: .leading, spacing: 2) {
+            if !word.reading.isEmpty {
+                if probe {
+                    ViewThatFits(in: .horizontal) {
+                        Text(word.reading).font(.caption).fixedSize()
+                        Color.clear.frame(height: room + 1)
+                    }
+                } else {
+                    Text(word.reading).font(.caption).lineLimit(1)
+                }
+            }
+            Text(word.meaning).font(.caption2)
+                .accessibilityIdentifier(cut ? "widget-lock-meaning-cut" : "widget-lock-meaning")
+        }
         if probe {
-            VStack(alignment: .leading, spacing: 2) {
-                if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1).fixedSize() }
-                Text(word.meaning).font(.caption2).lineLimit(1).frame(width: 0, alignment: .leading)
-            }
-            .hidden()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            column.hidden().frame(maxWidth: .infinity, alignment: .topLeading)
         } else {
-            VStack(alignment: .leading, spacing: 2) {
-                if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1) }
-                Text(word.meaning).font(.caption2)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            column.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 

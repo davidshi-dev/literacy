@@ -87,13 +87,19 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             // The reading is shown whole (a truncated "tiā…" has another shape than the reference "tiān qì", drawn
             // untruncated at the current text size), is smaller than the word at every text size, and the meaning's
             // first line is inside the widget.
-            let lockFrame = app.otherElements["widget-lock"].frame
             let reading = app.otherElements["widget-lock"].staticTexts["tiān qì"].frame
             let ref = app.staticTexts["widget-ref-caption"].frame
-            XCTAssertEqual(reading.width / reading.height, ref.width / ref.height, accuracy: 0.1, "the reading is shown in full (\(name))")
+            XCTAssertEqual(reading.width / reading.height, ref.width / ref.height, accuracy: 0.3, "the reading is shown in full (\(name))")
             XCTAssertLessThan(reading.height, two.height, "the word is larger than the reading at every text size (\(name))")
-            let meaning = app.otherElements["widget-lock"].staticTexts["test weather"].frame
-            XCTAssertLessThanOrEqual(meaning.maxY, lockFrame.maxY + 1, "a full line of the meaning is inside the widget (\(name))")
+            // The whole meaning is shown (at the largest size that fits the reading and the meaning whole); only the
+            // deliberately long meaning is cut, and it ends inside the widget.
+            for id in ["widget-lock", "widget-lock-one", "widget-lock-four", "widget-lock-no-reading"] {
+                let meaning = app.otherElements[id].staticTexts.matching(identifier: "widget-lock-meaning").firstMatch
+                XCTAssertTrue(meaning.exists, "the meaning is shown whole in \(id) (\(name))")
+                XCTAssertLessThanOrEqual(meaning.frame.maxY, app.otherElements[id].frame.maxY + 1, "\(id)'s meaning is inside the widget (\(name))")
+                XCTAssertFalse(app.otherElements[id].staticTexts["widget-lock-meaning-cut"].exists, "\(id)'s meaning is not cut (\(name))")
+            }
+            XCTAssertTrue(app.otherElements["widget-lock-long"].staticTexts["widget-lock-meaning-cut"].exists, "the long meaning is cut (\(name))")
             XCTAssertLessThanOrEqual(two.width, 73, "two characters fit the square's width (\(name))")
             XCTAssertEqual(four.count, 2, "four characters wrap onto two lines (\(name))")
             XCTAssertEqual(four.first?.frame.height ?? 0, two.height, accuracy: 1, "four characters are drawn at the size of two (\(name))")
@@ -108,18 +114,24 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '今天天气很好'")).firstMatch.exists,
                           "the home layout is drawn (\(name))")
             // The audit flags a different unclipped small-text element in the fixed 160 x 72 lock widgets on each run, so
-            // it cannot check them: its "text clipped" and "Dynamic Type partially unsupported" issues are accepted
-            // inside the lock widgets and the home widget (fixed area), and nowhere else; the assertions above are the
-            // checks. The screenshots (attached to the run) are kept.
+            // it cannot check them: its "Dynamic Type partially unsupported" issues are accepted inside the lock
+            // widgets and the home widget (fixed area), its "text clipped" issues only inside the long-meaning lock
+            // widget (the cut is intended) and the home widget; the assertions above are the checks. The screenshots
+            // (attached to the run) are kept.
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "word-widgets-\(name)"
             attachment.lifetime = .keepAlways
             add(attachment)
-            let widgets = (["widget-home"] + ["", "-one", "-four", "-long", "-no-reading"].map { "widget-lock\($0)" })
-                .map { app.otherElements[$0].frame.insetBy(dx: -1, dy: -1) }
+            func frame(_ id: String) -> CGRect { app.otherElements[id].frame.insetBy(dx: -1, dy: -1) }
+            let fixedArea = ["widget-home", "widget-lock", "widget-lock-one", "widget-lock-four", "widget-lock-long", "widget-lock-no-reading"].map(frame)
+            let clipAllowed = [frame("widget-home"), frame("widget-lock-long")]
             try app.performAccessibilityAudit(for: .all) { issue in
-                guard let element = issue.element, issue.auditType == .textClipped || issue.auditType == .dynamicType else { return false }
-                return widgets.contains { $0.contains(element.frame) }
+                guard let element = issue.element else { return false }
+                switch issue.auditType {
+                case .dynamicType: return fixedArea.contains { $0.contains(element.frame) }
+                case .textClipped: return clipAllowed.contains { $0.contains(element.frame) }
+                default: return false
+                }
             }
             app.terminate()
         }

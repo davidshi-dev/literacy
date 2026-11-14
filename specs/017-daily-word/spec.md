@@ -35,10 +35,11 @@ so a glance at the phone teaches a word they would not otherwise meet.
   meaning. On the lock-screen widget the word gets a square as
   tall as the widget, on the left, and is drawn as large as fits in it: one character fills the square,
   two to four characters wrap onto two lines at half its height, and a longer word wraps onto more
-  lines at the size that fits. The reading aid and the meaning are in small text in the rest of the
-  width, and a meaning too long for the room ends in an ellipsis. The word's size never depends on the text
-  size; the small text follows the text size as far as the reading shows in full on one line with a line of
-  the meaning under it inside the widget, and stays at the largest size that fits beyond that. The home-screen widget also shows one good example sentence holding
+  lines at the size that fits. The reading aid and the meaning are in small
+  text in the rest of the width: at the largest size, up to the text size setting, at which the reading
+  shows whole on one line and the whole meaning wraps under it inside the widget. Only a meaning that does
+  not fit whole even at the smallest size ends in an ellipsis. The word's size never depends on the text
+  size. The home-screen widget also shows one good example sentence holding
   it, or none when the bundled sentences have none.
 - The home-screen widget has a next control that shows the deck's next word in its place at once; that
   word is shown and collected, and the hour's schedule carries on from it.
