@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (9 of 10 stories met). The practice engine, the three recall card kinds, the
+**Status**: Approved · Met (10 of 10 stories met). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -164,7 +164,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
 
-### Story 10: Use the word in a sentence (P2) · Partly met
+### Story 10: Use the word in a sentence (P2) · Met
 
 - Words at familiarity 2 or higher also get sentence cards; they join the rotation of enabled card kinds.
 - Four sentence card kinds:
