@@ -12,6 +12,7 @@ struct WordWidgetView<NextButton: View>: View {
     let link: URL?
     let family: WidgetFamily
     @ViewBuilder var nextButton: () -> NextButton
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -24,23 +25,47 @@ struct WordWidgetView<NextButton: View>: View {
         .widgetURL(link)
     }
 
-    /// The word in a square as tall as the widget, on the left, drawn as large as fits in it; the reading and the
-    /// meaning in small text in the rest of the width, each its own accessibility element so VoiceOver reads word,
-    /// reading, meaning in turn. A meaning too long for the room ends in an ellipsis (Text truncates to its frame).
+    /// The word in a square as tall as the widget, on the left, drawn as large as fits in it whatever the text size;
+    /// the reading and the meaning in small text in the rest of the width, each its own accessibility element so
+    /// VoiceOver reads word, reading, meaning in turn. The small text follows the text size as far as the reading
+    /// fits in full on one line with a line of the meaning under it, and stays at the largest size that does; a
+    /// meaning too long for the room ends in an ellipsis (Text truncates to its frame).
     private func lock(_ word: ScheduledWord) -> some View {
         GeometryReader { box in
             HStack(spacing: 6) {
                 WordSquare(text: word.word, side: box.size.height)
-                VStack(alignment: .leading, spacing: 2) {
-                    if !word.reading.isEmpty { Text(word.reading).font(.caption) }
-                    Text(word.meaning).font(.caption2)
+                // The first size, largest to smallest, whose probe fits the room is drawn; the probe is the reading on
+                // one line over one line of the meaning (zero width: only its height counts), and the text is laid
+                // over it at that size in the whole room.
+                ViewThatFits {
+                    ForEach(DynamicTypeSize.allCases.filter { $0 <= typeSize }.reversed(), id: \.self) { size in
+                        smallText(word, probe: true)
+                            .overlay(alignment: .topLeading) { smallText(word, probe: false) }
+                            .dynamicTypeSize(size)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: box.size.height, alignment: .top)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private func smallText(_ word: ScheduledWord, probe: Bool) -> some View {
+        if probe {
+            VStack(alignment: .leading, spacing: 2) {
+                if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1).fixedSize() }
+                Text(word.meaning).font(.caption2).lineLimit(1).frame(width: 0, alignment: .leading)
+            }
+            .hidden()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1) }
+                Text(word.meaning).font(.caption2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
     }
 
     private func home(_ word: ScheduledWord) -> some View {

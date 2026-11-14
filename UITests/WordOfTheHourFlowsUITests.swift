@@ -61,6 +61,7 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
     /// reading and the meaning are read with it (a word with no reading: word and meaning).
     func test04_theWidgetsDrawAtDefaultAndLargestTextAndPassTheAudit() throws {
         executionTimeAllowance = 150
+        var wordWidth: CGFloat?
         for (name, extra) in [("default", [String]()), ("largest", largest)] {
             let app = launch(capture: nil, extra: ["-uitest-word-widget", "YES"] + extra)
             func lockWord(_ id: String) -> XCUIElement { app.otherElements[id].descendants(matching: .any)["widget-lock-word"] }
@@ -78,10 +79,21 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             let two = word.frame
             let four = lockWord("widget-lock-four").descendants(matching: .staticText).allElementsBoundByIndex
             XCTAssertEqual(one.height, 72, accuracy: 2, "one character fills the square (\(name))")
-            // The word keeps its size at every text size; the reading line grows with the text size, so the two are
-            // compared at the default size only (at the largest the reading line alone is taller than half the widget).
             if name == "default" { XCTAssertGreaterThanOrEqual(one.height, 4 * caption, "the word is much taller than the reading line") }
             XCTAssertEqual(two.height, 36, accuracy: 2, "two characters are drawn at half the height (\(name))")
+            // The word's size depends on its square only: its drawn width is the same at both text sizes.
+            if let first = wordWidth { XCTAssertEqual(two.width, first, accuracy: 0.5, "the word is the same size at every text size (\(name))") }
+            wordWidth = two.width
+            // The reading is shown whole (a truncated "tiā…" has another shape than the reference "tiān qì", drawn
+            // untruncated at the current text size), is smaller than the word at every text size, and the meaning's
+            // first line is inside the widget.
+            let lockFrame = app.otherElements["widget-lock"].frame
+            let reading = app.otherElements["widget-lock"].staticTexts["tiān qì"].frame
+            let ref = app.staticTexts["widget-ref-caption"].frame
+            XCTAssertEqual(reading.width / reading.height, ref.width / ref.height, accuracy: 0.1, "the reading is shown in full (\(name))")
+            XCTAssertLessThan(reading.height, two.height, "the word is larger than the reading at every text size (\(name))")
+            let meaning = app.otherElements["widget-lock"].staticTexts["test weather"].frame
+            XCTAssertLessThanOrEqual(meaning.maxY, lockFrame.maxY + 1, "a full line of the meaning is inside the widget (\(name))")
             XCTAssertLessThanOrEqual(two.width, 73, "two characters fit the square's width (\(name))")
             XCTAssertEqual(four.count, 2, "four characters wrap onto two lines (\(name))")
             XCTAssertEqual(four.first?.frame.height ?? 0, two.height, accuracy: 1, "four characters are drawn at the size of two (\(name))")
