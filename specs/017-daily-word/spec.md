@@ -32,10 +32,12 @@ so a glance at the phone teaches a word they would not otherwise meet.
   nothing. It is collected the next time the app or a widget runs, and always before the list or
   practice opens; a collected word the user deletes leaves the month's set and is not collected again.
 - A lock-screen widget and a home-screen widget each show the word, its reading aid and its main
-  meaning. On the lock-screen widget the word is on the left at the full height of the widget, as
-  large as fits (a long word shrinks to fit), with the reading aid and the meaning stacked in small
-  text to its right, at every text size. The home-screen widget also shows one good example sentence holding it, or
-  none when the bundled sentences have none.
+  meaning. On the lock-screen widget the word gets a square as
+  tall as the widget, on the left, and is drawn as large as fits in it: one character fills the square,
+  two to four characters wrap onto two lines at half its height, and a longer word wraps onto more
+  lines at the size that fits. The reading aid and the meaning are in small text in the rest of the
+  width, and a meaning too long for the room ends in an ellipsis. This holds at every text size. The home-screen widget also shows one good example sentence holding
+  it, or none when the bundled sentences have none.
 - The home-screen widget has a next control that shows the deck's next word in its place at once; that
   word is shown and collected, and the hour's schedule carries on from it.
 - Tapping the word on a widget opens it in the app: readings, definitions, example, a speak control, and

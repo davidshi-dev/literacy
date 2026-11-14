@@ -23,28 +23,22 @@ struct WordWidgetView<NextButton: View>: View {
         .widgetURL(link)
     }
 
-    /// The word on the left at the widget's full height, as large as fits and shrunk when long (at most 55% of
-    /// the width, so the text keeps its share); the reading and the meaning stacked in small text to its right.
-    /// Every text size draws the same, so the small text shrinks before it clips.
+    /// The word in a square as tall as the widget, on the left, drawn as large as fits in it; the reading and the
+    /// meaning in small text in the rest of the width, each its own accessibility element so VoiceOver reads word,
+    /// reading, meaning in turn. A meaning too long for the room ends in an ellipsis (Text truncates to its frame).
     private func lock(_ word: ScheduledWord) -> some View {
         GeometryReader { box in
             HStack(spacing: 6) {
-                Text(word.word)
-                    .font(.system(size: box.size.height))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.1)
-                    .frame(maxWidth: box.size.width * 0.55, maxHeight: .infinity)
+                WordSquare(text: word.word, side: box.size.height)
                 VStack(alignment: .leading, spacing: 2) {
-                    if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1) }
-                    Text(word.meaning).font(.caption2).lineLimit(3)
+                    if !word.reading.isEmpty { Text(word.reading).font(.caption) }
+                    Text(word.meaning).font(.caption2)
                 }
-                .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: box.size.height, alignment: .top)
             }
-            .frame(width: box.size.width, height: box.size.height)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label(word))
+        .accessibilityElement(children: .contain)
     }
 
     private func home(_ word: ScheduledWord) -> some View {
@@ -66,6 +60,32 @@ struct WordWidgetView<NextButton: View>: View {
 
     private func label(_ word: ScheduledWord) -> String {
         [word.word, word.reading, word.meaning].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+#endif
+
+#if DEBUG || WORD_WIDGET_EXTENSION
+/// A word in a `side` x `side` square, as large as fits: n characters make a grid of ceil(sqrt(n)) per side, so one
+/// character fills the square, two to four sit on two lines at half its height, five to nine on three lines at a third.
+struct WordSquare: View {
+    let text: String
+    let side: CGFloat
+
+    var body: some View {
+        let perLine = Int(Double(text.count).squareRoot().rounded(.up))
+        let size = side / CGFloat(max(perLine, 1))
+        let characters = Array(text)
+        let lines = stride(from: 0, to: characters.count, by: max(perLine, 1)).map {
+            String(characters[$0 ..< min($0 + perLine, characters.count)])
+        }
+        VStack(spacing: 0) {
+            ForEach(lines.indices, id: \.self) { Text(lines[$0]).font(.system(size: size)).lineLimit(1).frame(height: size) }
+        }
+        .frame(width: side, height: side)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityIdentifier("widget-lock-word")
+        .accessibilitySortPriority(1)
     }
 }
 #endif
