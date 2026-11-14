@@ -1,6 +1,7 @@
 #if DEBUG || WORD_WIDGET_EXTENSION
 import LiteracyKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// The word widgets' drawing (017-daily-word): the lock-screen layout and the home layout. Compiled into the
@@ -36,6 +37,7 @@ struct WordWidgetView<NextButton: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: box.size.height, alignment: .top)
+                .clipped()
             }
         }
         .accessibilityElement(children: .contain)
@@ -67,19 +69,21 @@ struct WordWidgetView<NextButton: View>: View {
 #if DEBUG || WORD_WIDGET_EXTENSION
 /// A word in a `side` x `side` square, as large as fits: n characters make a grid of ceil(sqrt(n)) per side, so one
 /// character fills the square, two to four sit on two lines at half its height, five to nine on three lines at a third.
+/// Each line is `side / lines` tall including its leading, so the lines fit the square.
 struct WordSquare: View {
     let text: String
     let side: CGFloat
 
     var body: some View {
         let perLine = Int(Double(text.count).squareRoot().rounded(.up))
-        let size = side / CGFloat(max(perLine, 1))
+        let lineHeight = side / CGFloat(max(perLine, 1))
+        let size = lineHeight / (UIFont.systemFont(ofSize: 100).lineHeight / 100)
         let characters = Array(text)
         let lines = stride(from: 0, to: characters.count, by: max(perLine, 1)).map {
             String(characters[$0 ..< min($0 + perLine, characters.count)])
         }
         VStack(spacing: 0) {
-            ForEach(lines.indices, id: \.self) { Text(lines[$0]).font(.system(size: size)).lineLimit(1).frame(height: size) }
+            ForEach(lines.indices, id: \.self) { Text(lines[$0]).font(.system(size: size)).lineLimit(1).frame(height: lineHeight) }
         }
         .frame(width: side, height: side)
         .accessibilityElement(children: .ignore)
