@@ -70,7 +70,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         openMore(app, "What is sent")
         XCTAssertTrue(app.navigationBars["What is sent"].waitForExistence(timeout: 5), "the screen opened")
         for phrase in ["always on", "random id for this install", "language pair", "How each step",
-                       "numbers only", "Never its text", "short technical message", "Screenshots, the text read",
+                       "numbers only", "Never its text", "kind and code of the error", "Screenshots, the text read",
                        "report you file"] {
             let match = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", phrase)).firstMatch
             var found = match.exists
