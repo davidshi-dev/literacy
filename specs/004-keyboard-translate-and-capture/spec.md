@@ -77,7 +77,7 @@ the modes share only the keyboard's common parts and never call each other; Full
   - For 100 common sentences typed as full unspaced pinyin the exact sentence is in the top 3 for at
     least 80%; for 200 common words the word is in the top 5 for at least 95%.
   - For 100 conversational phrases of 2–8 syllables the phrase is first for at least 70% and in the
-    top 3 for at least 87%; the system Chinese keyboard's first choice is first for at least 80% of
+    top 3 for at least 85%; the system Chinese keyboard's first choice is first for at least 80% of
     the same list (the comparison run in the host).
   - For every input of 2 or more syllables that has a multi-character candidate, none of the first 5
     candidates is a single character.

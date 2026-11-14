@@ -64,11 +64,12 @@ public final class AlarmChallenge {
     @ObservationIgnored private var starting: Task<Void, Never>?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
-    public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
+    public init(store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
+                native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(),
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         let make: @MainActor (SessionConfiguration) -> PracticeSession = {
-            PracticeSession(configuration: $0, store: store, language: language, native: native, clock: clock, shuffle: shuffle)
+            PracticeSession(configuration: $0, store: store, language: language, errors: errors, native: native, clock: clock, shuffle: shuffle)
         }
         makeSession = make
         session = make(Self.configuration(step: 0))

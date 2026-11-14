@@ -11,7 +11,7 @@ struct PracticeScaleTests {
         try store.seed(5_000, language: "zh-Hans", native: "en")
         func newSession() -> PracticeSession {
             PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                            store: store, language: Words.chinese, clock: FakeWallClock())
+                            store: store, language: Words.chinese, errors: .test, clock: FakeWallClock())
         }
         let first = await bestTime(within: .milliseconds(500)) {
             let session = newSession()

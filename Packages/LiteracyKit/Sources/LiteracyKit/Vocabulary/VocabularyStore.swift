@@ -60,7 +60,7 @@ public final class VocabularyStore {
         return try await Task.detached(priority: .userInitiated) { try await work(worker) }.value
     }
 
-    private init(_ configuration: ModelConfiguration) throws {
+    init(_ configuration: ModelConfiguration) throws {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)

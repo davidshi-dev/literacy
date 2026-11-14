@@ -28,10 +28,10 @@ final class AlarmServices {
         (scheduler, started) = Self.system
         #endif
         self.started = started
-        let pairID = services.languages.pairID
         coordinator = AlarmCoordinator(settings: settings, history: AlarmHistory(defaults: AppGroup.defaults), scheduler: scheduler,
-                                       writer: .app, languagePairID: pairID, appVersion: AppVersion.current, log: Self.log) {
+                                       errors: services.errorReporter, log: Self.log) {
             AlarmChallenge(store: services.store, language: services.languages.language,
+                           errors: services.errorReporter,
                            native: services.languages.native.minimalIdentifier)
         }
     }

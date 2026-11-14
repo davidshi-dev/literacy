@@ -415,8 +415,8 @@ class SimTooling(unittest.TestCase):
         # Marker lines are copied from a real swift test log and a real unittest -v log.
         swift = ("#!/bin/sh\n"
                  "case \"$*\" in *--filter*) echo 'Test run with 1 test in 1 suite passed after 0.1 seconds.'; exit 0;; esac\n"
-                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() recorded an issue at RimeDecoderQualityTests.swift:52:9: x'\n"
-                 "echo '✘ Test conversationalPhrasesAreFirstAndInTheTopThree() failed after 0.303 seconds with 1 issue.'\n"
+                 "echo '✘ Test runsEveryPulledReport() recorded an issue at BacktestTests.swift:52:9: x'\n"
+                 "echo '✘ Test runsEveryPulledReport() failed after 0.303 seconds with 1 issue.'\n"
                  "echo '✘ Test brandNewBreakage() failed after 0.1 seconds with 1 issue.'\n"
                  "echo '✘ Test param(x:) recorded an issue with 1 argument x → 2 at T.swift:2:46: x'\n"
                  "echo '✘ Test paramBreakage(x:) with 3 test cases failed after 0.001 seconds with 1 issue.'\n"
@@ -433,7 +433,7 @@ class SimTooling(unittest.TestCase):
             "import unittest\nclass T(unittest.TestCase):\n    def test_bad(self): self.fail('x')\n")
         r = self.run_script("unit")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn("failed (known): conversationalPhrasesAreFirstAndInTheTopThree\n", r.stdout)
+        self.assertIn("failed (known): runsEveryPulledReport\n", r.stdout)
         self.assertIn("failed (new): brandNewBreakage\n", r.stdout)
         self.assertIn("failed (new): paramBreakage\n", r.stdout)
         self.assertNotIn("param(x:)", r.stdout)

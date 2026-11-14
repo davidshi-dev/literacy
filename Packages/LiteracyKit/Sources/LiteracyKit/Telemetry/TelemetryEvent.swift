@@ -212,9 +212,10 @@ public struct RereadRecord: Codable, Sendable, Hashable {
     }
 }
 
-/// One handled error or unexpected condition. `message` is built from the
-/// error's own description, never from recognized/translated text, and is capped so a runaway
-/// error description can't grow the store.
+/// One handled error or unexpected condition. `message` is the error's kind (its domain, or its type for a
+/// Swift error) and its code, nothing else: an error's description or `userInfo` can quote a record's fields,
+/// passage text included, and error events are sent to the owner's server. An enum case's associated values
+/// are not part of its code. Capped so a long type name can't grow the store.
 public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     public let id: UUID
     public let createdAt: Date
@@ -229,7 +230,8 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
         self.id = id
         self.createdAt = createdAt
         self.stage = stage
-        self.message = String(describing: error).prefix(200).description
+        let kind = error as NSError
+        self.message = "\(kind.domain) \(kind.code)".prefix(200).description
         self.languagePairID = languagePairID
         self.appVersion = appVersion
     }
