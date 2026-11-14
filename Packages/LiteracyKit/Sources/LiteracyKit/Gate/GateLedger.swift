@@ -73,6 +73,20 @@ public struct GateLedger: @unchecked Sendable {
     /// Whether the app is inside its allowed time.
     public func isOpen(_ app: String) -> Bool { state(for: app).allowedUntil.map { $0 > clock.now } ?? false }
 
+    /// Takes back the pass the last right answer made, when the app could not be opened: the app is closed and one
+    /// more right answer passes it again.
+    func revertPass(for app: String) {
+        var state = state(for: app)
+        guard state.passes > 0 else { return }
+        state.passes -= 1
+        state.right = state.needed - 1
+        state.allowedUntil = nil
+        var everything = all
+        everything[app] = state
+        defaults.set(try? JSONEncoder().encode(everything), forKey: Self.key)
+        GateStats(defaults: defaults, clock: clock).removePass()
+    }
+
     /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time.
     @discardableResult
     public func record(correct: Bool, rightMeaning: String, for app: String) -> GateOutcome {
@@ -150,6 +164,15 @@ public struct GateStats: @unchecked Sendable {
         if passed { tally.passes += 1 }
         days[key] = tally
         for old in days.keys.sorted().dropLast(Self.daysKept) { days[old] = nil }
+        defaults.set(try? JSONEncoder().encode(days), forKey: Self.key)
+    }
+
+    func removePass() {
+        var days = days
+        let key = Self.dayKey(clock.now, calendar: clock.calendar)
+        guard var tally = days[key], tally.passes > 0 else { return }
+        tally.passes -= 1
+        days[key] = tally
         defaults.set(try? JSONEncoder().encode(days), forKey: Self.key)
     }
 

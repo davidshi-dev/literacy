@@ -169,6 +169,12 @@ public final class PracticeSession {
         return cards
     }
 
+    /// The dictionary's common words, looked up off the main actor.
+    private func commonWords(limit: Int, excluding: Set<String>) async -> [WordToken] {
+        let language = language
+        return await Task.detached { language.commonWords(limit: limit, excluding: excluding) }.value
+    }
+
     private func chooseWords() async throws -> [PracticeWord] {
         let id = language.id
         var words: [PracticeWord]
@@ -193,7 +199,7 @@ public final class PracticeSession {
         let stillMissing = configuration.length - words.count
         if stillMissing > 0, configuration.fillFromCommonWords {
             let taken = Set(words.map(\.text))
-            words += language.commonWords(limit: stillMissing, excluding: taken)
+            words += await commonWords(limit: stillMissing, excluding: taken)
                 .map { PracticeWord(entryID: nil, text: $0.text, readings: $0.readings) }
         }
         return words
@@ -667,7 +673,7 @@ public final class PracticeSession {
         let pool = await attempt("meaningPool") { try await store.meaningPool(language: language.id, native: native, excluding: word.entryID, limit: 40) } ?? []
         add(shuffle(pool))
         if meanings.count < wanted {
-            let common = language.commonWords(limit: 40, excluding: [word.text])
+            let common = await commonWords(limit: 40, excluding: [word.text])
             add(shuffle(common.compactMap { $0.readings.first?.definitions.first }))
         }
         return meanings

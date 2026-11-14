@@ -229,6 +229,7 @@ targets:
     platform: iOS
     sources:
       - GateAction
+      - App/AppVersion.swift
       - App/Gate/GateAppKey.swift
       - App/Gate/GateBlocker.swift
     dependencies:

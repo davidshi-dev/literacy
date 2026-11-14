@@ -42,15 +42,3 @@ public enum GateTap: Equatable, Sendable {
     /// The nth of `GateShieldContent.others`.
     case more(Int)
 }
-
-extension Gate {
-    /// What a tap does: a meaning answers the card (nil without a card); "More" only opens its choices.
-    @discardableResult
-    public func tap(_ tap: GateTap, for app: String) -> GateOutcome? {
-        switch tap {
-        case .primary: answer(choice: 0, for: app)
-        case .more(let n): answer(choice: n + 1, for: app)
-        case .openMore: nil
-        }
-    }
-}

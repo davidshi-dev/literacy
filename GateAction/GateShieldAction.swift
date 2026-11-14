@@ -29,10 +29,8 @@ final class GateShieldAction: ShieldActionDelegate {
     }
 
     static func handle(_ action: ShieldAction, app: String?, defaults: UserDefaults, blocker: some GateBlocking) {
-        guard let app, let tap = tap(action),
-              case .passed? = Gate(defaults: defaults).tap(tap, for: app) else { return }
-        // A failed watch leaves the app shielded (the blocker re-shields); the count is already spent, which is the
-        // cost of a system limit and is shown by the screen still blocking.
-        try? blocker.lift(app, minutes: GateSettings(defaults: defaults).allowedMinutes)
+        guard let app, let tap = tap(action) else { return }
+        let errors = ErrorReporter(writer: .group, languagePairID: "gate", appVersion: AppVersion.current)
+        Gate(defaults: defaults).tap(tap, for: app, errors: errors) { try blocker.lift(app, minutes: $0) }
     }
 }

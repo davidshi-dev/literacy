@@ -35,7 +35,12 @@ struct GateSetupView: View {
             Section {
                 Text("To open an app you chose, answer some word cards first: 5 right answers, then 5 more each time you open it again today. It stays open for the time below, then asks again.")
             }
-            if case .off(let reason, let canAsk) = access {
+            if access == .notAsked {
+                Section {
+                    Text("Blocking apps needs the phone's Screen Time access. Nothing is blocked until you turn it on.")
+                    Button("Turn on app blocking") { Task { await ask() } }.accessibilityIdentifier("gate-turn-on")
+                }
+            } else if case .off(let reason, let canAsk) = access {
                 Section {
                     Label("App blocking is off", systemImage: "exclamationmark.triangle").font(.headline)
                     Text(reason)
@@ -91,10 +96,13 @@ struct GateSetupView: View {
         access = authorization.access
     }
 
-    /// The words the app will ask at its next open today.
+    /// How many cards the app needs at its next open today, and the words among them that are ready.
     private func nextCards(for app: GatedApp) -> String {
         _ = refills
+        let needed = gate.ledger.state(for: app.key).remaining
         let words = gate.upcoming(for: app.key).map(\.word)
-        return words.isEmpty ? "No cards ready yet." : "Next open: " + words.joined(separator: "  ")
+        let count = "Next open: \(needed) cards"
+        if words.isEmpty { return count + ", none ready yet." }
+        return count + (words.count < needed ? " (\(words.count) ready): " : ": ") + words.joined(separator: "  ")
     }
 }

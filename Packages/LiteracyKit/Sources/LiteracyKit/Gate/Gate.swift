@@ -43,6 +43,27 @@ struct PendingGateAnswer: Codable, Equatable {
     let at: Date
 }
 
+/// Serialises the changes to the deck, the counts and the waiting answers, which the app and the shield action both
+/// make: a lock file in the App Group across processes, and a lock inside this one (also used when no group is entitled).
+struct GateLock: Sendable {
+    private static let inProcess = NSLock()
+    let file: URL?
+
+    func run<T>(_ body: () throws -> T) rethrows -> T {
+        Self.inProcess.lock()
+        defer { Self.inProcess.unlock() }
+        guard let file else { return try body() }
+        let descriptor = open(file.path, O_CREAT | O_RDWR, 0o644)
+        guard descriptor >= 0 else { return try body() }
+        flock(descriptor, LOCK_EX)
+        defer {
+            flock(descriptor, LOCK_UN)
+            close(descriptor)
+        }
+        return try body()
+    }
+}
+
 /// The app gate as the shield extensions and the app see it: the prepared cards, each app's count and the answers
 /// waiting to become practice, all in the shared defaults. No store query happens here.
 public struct Gate: @unchecked Sendable {
@@ -54,11 +75,14 @@ public struct Gate: @unchecked Sendable {
 
     private let defaults: UserDefaults
     private let clock: any WallClock
+    private let lock: GateLock
     public let ledger: GateLedger
 
-    public init(defaults: UserDefaults, clock: any WallClock = SystemWallClock()) {
+    public init(defaults: UserDefaults, clock: any WallClock = SystemWallClock(),
+                lockFile: URL? = AppGroup.container?.appending(path: "gate.lock")) {
         self.defaults = defaults
         self.clock = clock
+        lock = GateLock(file: lockFile)
         ledger = GateLedger(defaults: defaults, clock: clock)
     }
 
@@ -79,8 +103,10 @@ public struct Gate: @unchecked Sendable {
 
     /// Puts new cards behind the one on the screen. The last card is kept when no more come.
     public func refill(with new: [GateCard]) {
-        let current = cards.first
-        cards = (current.map { [$0] } ?? []) + new.filter { $0.word != current?.word }
+        lock.run {
+            let current = cards.first
+            cards = (current.map { [$0] } ?? []) + new.filter { $0.word != current?.word }
+        }
     }
 
     /// The card to draw and the count left; nil while no card was prepared.
@@ -97,26 +123,64 @@ public struct Gate: @unchecked Sendable {
     /// (the last one stays when no more are prepared). nil without a card.
     @discardableResult
     public func answer(choice: Int, for app: String) -> GateOutcome? {
-        guard let card = cards.first, card.meanings.indices.contains(choice) else { return nil }
-        let correct = Card.isRight(card.meanings[choice], rightChoice: card.rightMeaning)
-        let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, for: app)
-        if let id = card.entryID {
-            pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])
-                .suffix(Self.pendingLimit))
+        lock.run {
+            guard let card = cards.first, card.meanings.indices.contains(choice) else { return nil }
+            let correct = Card.isRight(card.meanings[choice], rightChoice: card.rightMeaning)
+            let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, for: app)
+            if let id = card.entryID {
+                pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])
+                    .suffix(Self.pendingLimit))
+            }
+            if cards.count > 1 { cards.removeFirst() }
+            return outcome
         }
-        if cards.count > 1 { cards.removeFirst() }
-        return outcome
     }
 
-    /// Records the waiting answers as practice for their words. A word deleted since is dropped.
-    public func recordPractice(in store: VocabularyStore) async {
-        let waiting = pending
-        guard !waiting.isEmpty else { return }
-        pending = pending.filter { answer in !waiting.contains(answer) }
-        for answer in waiting {
-            let word = PracticeWord(entryID: answer.entryID, text: answer.word, readings: [])
-            _ = try? await store.record(PracticeAnswerInput(word: word, kind: .chooseMeaning, correct: answer.correct, at: answer.at))
+    /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes to open it. When lifting
+    /// fails the pass is taken back: the app stays blocked, one more right answer passes it, and the error is recorded.
+    @discardableResult
+    public func tap(_ tap: GateTap, for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> GateOutcome? {
+        let choice: Int
+        switch tap {
+        case .primary: choice = 0
+        case .more(let n): choice = n + 1
+        case .openMore: return nil
         }
+        let outcome = answer(choice: choice, for: app)
+        guard case .passed? = outcome else { return outcome }
+        do {
+            try lift(GateSettings(defaults: defaults).allowedMinutes)
+            return outcome
+        } catch {
+            errors.record(error, stage: "gateLift")
+            lock.run { ledger.revertPass(for: app) }
+            return .right(remaining: ledger.state(for: app).remaining)
+        }
+    }
+
+    /// Records the waiting answers as practice for their words. A word deleted since is dropped. An answer the store
+    /// cannot record stays waiting and the error is recorded; a run that finds the answers already taken by another
+    /// one records nothing.
+    public func recordPractice(in store: VocabularyStore, errors: ErrorReporter) async {
+        let waiting = lock.run { () -> [PendingGateAnswer] in
+            let taken = pending
+            pending = []
+            return taken
+        }
+        guard !waiting.isEmpty else { return }
+        var failed: [PendingGateAnswer] = []
+        for answer in waiting {
+            if !failed.isEmpty { failed.append(answer); continue }
+            let word = PracticeWord(entryID: answer.entryID, text: answer.word, readings: [])
+            do {
+                _ = try await store.record(PracticeAnswerInput(word: word, kind: .chooseMeaning, correct: answer.correct, at: answer.at))
+            } catch {
+                errors.record(error, stage: "gatePractice")
+                failed.append(answer)
+            }
+        }
+        guard !failed.isEmpty else { return }
+        lock.run { pending = Array((failed + pending).suffix(Self.pendingLimit)) }
     }
 }
 

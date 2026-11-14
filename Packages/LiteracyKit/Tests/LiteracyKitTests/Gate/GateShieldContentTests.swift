@@ -23,6 +23,19 @@ struct GateShieldContentTests {
         return gate
     }
 
+    func tap(_ gate: Gate, _ tap: GateTap, errors: ErrorReporter = .test, lift: (Int) throws -> Void = { _ in }) -> GateOutcome? {
+        gate.tap(tap, for: "a", errors: errors, lift: lift)
+    }
+
+    func passOnce(_ gate: Gate, errors: ErrorReporter = .test, lift: (Int) throws -> Void = { _ in }) throws -> GateOutcome? {
+        var outcome: GateOutcome?
+        for _ in 0..<5 {
+            let card = try #require(gate.shield(for: "a")).card
+            outcome = tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1), errors: errors, lift: lift)
+        }
+        return outcome
+    }
+
     @Test func theScreenShowsTheWordThePromptTheCountLeftAndTheFirstMeaningAsThePrimaryButton() async throws {
         let gate = try await gateWithCards()
         let shield = try #require(gate.shield(for: "a"))
@@ -70,7 +83,7 @@ struct GateShieldContentTests {
     @Test func aTapOnTheFirstMeaningAnswersWithIt() async throws {
         let gate = try await gateWithCards()
         let card = try #require(gate.shield(for: "a")).card
-        let outcome = try #require(gate.tap(.primary, for: "a"))
+        let outcome = try #require(tap(gate, .primary))
         #expect(card.rightIndex == 0 ? outcome == .right(remaining: 4) : outcome == .wrong(rightMeaning: card.rightMeaning))
     }
 
@@ -79,7 +92,7 @@ struct GateShieldContentTests {
         let card = try #require(gate.shield(for: "a")).card
         let others = Array(card.meanings.dropFirst())
         let right = try #require(others.firstIndex(of: card.rightMeaning))
-        #expect(gate.tap(.more(right), for: "a") == .right(remaining: 4))
+        #expect(tap(gate, .more(right)) == .right(remaining: 4))
     }
 
     @Test func aWrongMoreChoiceDoesNotCountAndNamesTheRightMeaning() async throws {
@@ -87,14 +100,14 @@ struct GateShieldContentTests {
         let card = try #require(gate.shield(for: "a")).card
         let others = Array(card.meanings.dropFirst())
         let wrong = try #require(others.firstIndex { $0 != card.rightMeaning })
-        #expect(gate.tap(.more(wrong), for: "a") == .wrong(rightMeaning: card.rightMeaning))
+        #expect(tap(gate, .more(wrong)) == .wrong(rightMeaning: card.rightMeaning))
         #expect(gate.shield(for: "a")?.remaining == 5)
     }
 
     @Test func openingTheMoreMenuAnswersNothing() async throws {
         let gate = try await gateWithCards()
         let before = gate.shield(for: "a")
-        #expect(gate.tap(.openMore, for: "a") == nil)
+        #expect(tap(gate, .openMore) == nil)
         #expect(gate.shield(for: "a") == before)
     }
 
@@ -103,10 +116,34 @@ struct GateShieldContentTests {
         var outcome: GateOutcome?
         for _ in 0..<5 {
             let card = try #require(gate.shield(for: "a")).card
-            outcome = gate.tap(card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1), for: "a")
+            outcome = tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1))
         }
         #expect(outcome == .passed(until: clock.now.addingTimeInterval(15 * 60)))
         #expect(gate.isOpen("a"))
         #expect(!gate.isOpen("b"))
+    }
+
+    @Test func thePassLiftsTheBlockForTheAllowedMinutesOnce() async throws {
+        let gate = try await gateWithCards()
+        var lifted: [Int] = []
+        _ = try passOnce(gate) { lifted.append($0) }
+        #expect(lifted == [15])
+    }
+
+    struct LiftFailed: Error {}
+
+    @Test func ifLiftingFailsThePassIsTakenBackAndOneMoreRightAnswerPassesAgain() async throws {
+        let gate = try await gateWithCards()
+        let log = ErrorLog()
+        let outcome = try passOnce(gate, errors: log.reporter) { _ in throw LiftFailed() }
+        #expect(outcome == .right(remaining: 1), "not asked for 5 more")
+        #expect(!gate.isOpen("a"))
+        #expect(GateShieldContent(gate.shield(for: "a")).subtitle.contains("1 more"))
+        #expect(GateStats(defaults: defaults, clock: clock).today.passes == 0)
+        #expect(try await log.recorded().map(\.stage) == ["gateLift"])
+        let card = try #require(gate.shield(for: "a")).card
+        #expect(tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1)) == .passed(until: clock.now.addingTimeInterval(15 * 60)))
+        #expect(gate.isOpen("a"))
+        #expect(GateStats(defaults: defaults, clock: clock).today.passes == 1)
     }
 }
