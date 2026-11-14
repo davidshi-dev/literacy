@@ -109,6 +109,7 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             let locks = ["", "-one", "-four", "-long", "-no-reading"].map { app.otherElements["widget-lock\($0)"].frame.insetBy(dx: -1, dy: -1) }
             let home = app.otherElements["widget-home"].frame.insetBy(dx: -1, dy: -1)
             try app.performAccessibilityAudit(for: .all) { issue in
+                guard let element = issue.element else { return false }
                 switch issue.auditType {
                 case .textClipped: return element.label == self.longMeaning || home.contains(element.frame)
                 case .dynamicType: return locks.contains { $0.contains(element.frame) }
