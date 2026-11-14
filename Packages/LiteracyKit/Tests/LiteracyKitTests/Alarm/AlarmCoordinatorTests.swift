@@ -450,7 +450,7 @@ struct AlarmCoordinatorTests {
         let entries = try await errorLog.recorded()
         #expect(entries.map(\.stage) == ["alarmSchedule"])
         #expect(entries.map(\.languagePairID) == ["zh-Hans>en"] && entries.map(\.appVersion) == ["1.2"])
-        #expect(entries.first?.message.contains("Refused") == true)
+        #expect(entries.first?.message.isEmpty == false)
         await scheduler.setRefuses(false)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs.isEmpty)

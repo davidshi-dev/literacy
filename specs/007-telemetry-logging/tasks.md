@@ -11,4 +11,3 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 - [ ] [Story 5] Build `TelemetryDisclosure` from the declarations; the existing test checks every declared field is named, and a new declaration with no other change appears on the screen.
 - [ ] [Stories 1, 2, 3] Move capture, error and benchmark events onto declarations; keep their JSON shape so stored and delivered events still decode; delete the dedicated types and the duplicate disclosure list.
 - [ ] [Story 7] Declare the usage events listed in the spec and record each at its action; a simulator flow performs each action once and reads the recording stand-in: exactly one event of that name.
-- [ ] [Story 2] #91: an error event's message is the error's kind (domain or type) and code only, never its description or attached details; a test with an error whose description holds passage text shows none of it in the stored event.

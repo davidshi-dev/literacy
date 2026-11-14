@@ -18,7 +18,7 @@ File-backed under `Documents/Telemetry/`, one `<uuid>.json` per instance, read a
 
 ## TelemetryErrorEntry (one per handled error)
 
-`id`, `createdAt`, `stage?`, `message` (≤ 200 characters, from the error only), `languagePairID`,
+`id`, `createdAt`, `stage?`, `message` (the error's domain or type and its code, ≤ 200 characters), `languagePairID`,
 `appVersion`.
 
 ## TelemetrySnapshotEntry (read API, not a file)

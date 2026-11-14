@@ -2,8 +2,12 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-struct TestError: Error, CustomStringConvertible {
-    let description: String
+/// `code` is the error's code in an event; `text` is what its description would print.
+struct TestError: CustomNSError, CustomStringConvertible {
+    let code: Int
+    var text = "boom"
+    var errorCode: Int { code }
+    var description: String { text }
 }
 
 struct TelemetryStoreTests {
@@ -21,8 +25,8 @@ struct TelemetryStoreTests {
         return e
     }
 
-    func errorEntry(at t: TimeInterval = 1_000, message: String = "boom") -> TelemetryErrorEntry {
-        TelemetryErrorEntry(stage: "translate", error: TestError(description: message),
+    func errorEntry(at t: TimeInterval = 1_000, code: Int = 0) -> TelemetryErrorEntry {
+        TelemetryErrorEntry(stage: "translate", error: TestError(code: code),
                             languagePairID: "zh-Hans>en", appVersion: "0.1.0 (1)",
                             createdAt: Date(timeIntervalSince1970: t))
     }
@@ -99,9 +103,32 @@ struct TelemetryStoreTests {
 
     @Test func recordsAndListsErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        try store.record(errorEntry(at: 1, message: "old"))
-        try store.record(errorEntry(at: 2, message: "new"))
-        #expect(try store.errors().map(\.message) == ["new", "old"])
+        try store.record(errorEntry(at: 1, code: 1))
+        try store.record(errorEntry(at: 2, code: 2))
+        #expect(try store.errors().map(\.message).map { $0.split(separator: " ").last! } == ["2", "1"])
+    }
+
+    /// 007 Story 2 (#91): the message is the error's kind and code. A description, `userInfo` or an enum case's
+    /// associated value can hold passage text, and error events go to the owner's server.
+    @Test func anErrorEventHoldsItsKindAndCodeNeverItsText() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        enum Failure: Error { case rejected(text: String), other }
+        let passage = "今天天气很好"
+        let nsError = NSError(domain: "NSCocoaErrorDomain", code: 1570, userInfo: [
+            NSLocalizedDescriptionKey: "record \(passage)", "NSValidationErrorObject": passage])
+        let errors: [Error] = [nsError, TestError(code: 7, text: passage), Failure.rejected(text: passage)]
+        for (i, error) in errors.enumerated() {
+            try store.record(TelemetryErrorEntry(stage: "save", error: error, languagePairID: "zh-Hans>en",
+                                                 appVersion: "0.1.0 (1)", createdAt: Date(timeIntervalSince1970: TimeInterval(i))))
+        }
+        let messages = try store.errors().reversed().map(\.message)
+        #expect(messages[0] == "NSCocoaErrorDomain 1570")
+        #expect(messages[1].hasSuffix("TestError 7"))
+        #expect(messages[2].hasSuffix("Failure 0"))
+        let stored = folder
+        let raw = try FileManager.default.subpathsOfDirectory(atPath: stored.path)
+            .compactMap { try? String(contentsOf: stored.appending(path: $0), encoding: .utf8) }.joined()
+        #expect(!raw.contains(passage))
     }
 
     @Test func recordsBenchmarks() throws {
@@ -113,7 +140,7 @@ struct TelemetryStoreTests {
     @Test func recordingNeverEvicts() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         for i in 0..<(TelemetryStore.errorCap + 2) {
-            try store.record(errorEntry(at: TimeInterval(i), message: "e\(i)"))
+            try store.record(errorEntry(at: TimeInterval(i), code: i))
         }
         #expect(try store.errors().count == TelemetryStore.errorCap + 2)
     }
@@ -122,15 +149,15 @@ struct TelemetryStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(event(at: 1))
         for i in 0..<(TelemetryStore.errorCap + 3) {
-            let e = errorEntry(at: TimeInterval(i), message: "e\(i)")
+            let e = errorEntry(at: TimeInterval(i), code: i)
             try store.record(e)
             try age("error", by: i, of: e.id)
         }
         store.maintain(currentSession: session)
-        let messages = try store.errors().map(\.message)
-        #expect(messages.count == TelemetryStore.errorCap)
-        #expect(messages.first == "e\(TelemetryStore.errorCap + 2)")
-        #expect(messages.last == "e3")
+        let codes = try store.errors().map { $0.message.split(separator: " ").last! }
+        #expect(codes.count == TelemetryStore.errorCap)
+        #expect(codes.first == "\(TelemetryStore.errorCap + 2)")
+        #expect(codes.last == "3")
         #expect(try store.events().count == 1)
     }
 
@@ -195,12 +222,12 @@ struct TelemetryStoreTests {
     @Test func recentCombinesEventsAndErrorsNewestFirst() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(event(at: 1, passages: 1))
-        try store.record(errorEntry(at: 2, message: "oops"))
+        try store.record(errorEntry(at: 2))
         try store.record(event(at: 3, passages: 3))
         let recent = try store.recent(2)
         #expect(recent.count == 2)
         #expect(recent[0].summary.contains("3 passages"))
-        #expect(recent[1].summary.contains("oops"))
+        #expect(recent[1].summary.hasPrefix("error @translate"))
     }
 
     @Test func missingFolderListsNothing() throws {
@@ -367,7 +394,7 @@ extension TelemetryStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let total = TelemetryStore.errorCap + 5
         for i in 0..<total {
-            let x = errorEntry(at: TimeInterval(i), message: "e\(i)")
+            let x = errorEntry(at: TimeInterval(i), code: i)
             try store.record(x); try age("error", by: i, of: x.id)
         }
         // Send the oldest 3 + cap; 2 stay unsent beyond the cap of the unsent folder.
