@@ -50,7 +50,7 @@ literacy ships no third-party code. Bundled data:
   LevelDB, glog, gflags and darts-clone (BSD); marisa-trie (BSD-2-Clause, taken instead of its
   LGPL-2.1+ option); OpenCC (Apache-2.0); yaml-cpp and RapidJSON (MIT); Lua (MIT); TCLAP (MIT);
   Boost (Boost Software Licence).
-- **Obligations**: keep these notices and the licence texts with the app's licences (About screen).
+- **Obligations**: keep these notices and the licence texts with the app's licences (About screen, "Typing" section; jieba's notice is there too).
 - **Not used**: the Rime project's pinyin data (rime-luna-pinyin, rime-prelude, rime-octagram-data,
   LGPL-3.0) and rime-ice (GPL-3.0). Our schema's dictionary is generated from CC-CEDICT and jieba.
 

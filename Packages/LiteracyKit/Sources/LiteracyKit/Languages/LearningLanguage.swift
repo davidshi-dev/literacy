@@ -42,6 +42,8 @@ public protocol LearningLanguage: Sendable {
     var definitionLanguage: Locale.Language { get }
     /// Licence notice for the bundled dictionary, shown in About.
     var dictionaryAttribution: String { get }
+    /// Licence notices for the bundled typing data (the input engine and the word list), shown in About.
+    var typingAttribution: String { get }
     /// Placeholder for To Learn search, naming what `matches` searches.
     var searchPrompt: String { get }
     /// A short phrase to translate when warming up the model.

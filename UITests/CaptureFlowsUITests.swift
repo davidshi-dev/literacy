@@ -12,7 +12,7 @@ import XCTest
 final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
 
-    /// Fresh install shows setup; About shows the dictionary's attribution and the Tatoeba credit.
+    /// Fresh install shows setup; About shows the dictionary's attribution, the typing notices and the Tatoeba credit.
     func test01_setupAndAbout() throws {
         executionTimeAllowance = 240
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
@@ -26,6 +26,8 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
             .waitForExistence(timeout: 5), "dictionary attribution shown")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Example sentences come from Tatoeba'")).firstMatch
             .waitForExistence(timeout: 5), "Tatoeba credit for the shown sentences")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'librime'")).firstMatch
+            .waitForExistence(timeout: 5), "librime notices for the typing data")
         shot("about")
         app.terminate()
 

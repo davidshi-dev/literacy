@@ -31,6 +31,10 @@ struct SimplifiedChineseTests {
         #expect(chinese.recognitionLanguages == [Locale.Language(identifier: "zh-Hans")])
         #expect(chinese.definitionLanguage.languageCode == .english)
         #expect(chinese.dictionaryAttribution.contains("CC-CEDICT"))
+        for credit in ["librime", "BSD-3-Clause", "librime-xcframework", "LevelDB", "marisa-trie", "OpenCC", "yaml-cpp",
+                       "RapidJSON", "Lua", "TCLAP", "Boost", "jieba", "MIT"] {
+            #expect(chinese.typingAttribution.contains(credit), "typing credit names \(credit)")
+        }
         #expect(chinese.searchPrompt == "汉字, pinyin or English")
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }

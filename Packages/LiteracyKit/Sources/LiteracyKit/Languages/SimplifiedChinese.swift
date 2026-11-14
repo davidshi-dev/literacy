@@ -10,6 +10,13 @@ public struct SimplifiedChinese: LearningLanguage {
     public let definitionLanguage = Locale.Language(identifier: "en")
     public let dictionaryAttribution =
         "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0."
+    public let typingAttribution = """
+        Pinyin typing uses librime (https://github.com/rime/librime, BSD-3-Clause), packaged as librime-xcframework \
+        (https://github.com/ghostflyby/librime-xcframework, BSD-3-Clause). It includes the librime plugins octagram, \
+        Lua and predict (BSD-3-Clause); LevelDB, glog, gflags and darts-clone (BSD); marisa-trie (BSD-2-Clause); \
+        OpenCC (Apache-2.0); yaml-cpp, RapidJSON, Lua and TCLAP (MIT); and Boost (Boost Software Licence). \
+        Word frequencies come from jieba (https://github.com/fxsjy/jieba), MIT licence, Copyright (c) 2013 Sun Junyi.
+        """
     public let searchPrompt = "汉字, pinyin or English"
     public let sampleText = "你好"
     /// Vision only reports 0.3, 0.5 or 1.0; 0.3 rejects nothing until device data says otherwise
