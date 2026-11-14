@@ -94,11 +94,8 @@ the repository.
   the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
   return 404 from 30 days after its issue is closed, and a word report's do not.
 
-**Open:** built and checked without the network: the phone's upload, sent and failed states, the Worker's
-storage, issue creation, retry, image links, retention and daily limit, and a simulator flow in which a
-report filed offline survives a force-quit and arrives once with its images deleted afterwards. Not done:
-the deployed Worker with its GitHub token, the 1-minute and 20-trial targets against it, live checks of
-the issue and its inline images, and removing the wired pull.
+**Open:** not done: live checks against the deployed server (the issue and its inline images), the 1-minute and
+20-trial targets against it, and removing the wired pull.
 
 ### Story 4: Reporting never slows the screen (P2) · Met
 
