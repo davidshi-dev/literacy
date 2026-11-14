@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (3 of 7 stories met). Capture telemetry, delivery to the server and the
+**Status**: Approved · Partly met (2 of 7 stories met). Capture telemetry, delivery to the server and the
 "what is sent" screen are built on dedicated types; the general event library and feature-usage events are not.
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
@@ -38,12 +38,15 @@ patterns from the log without reproducing them.
 
 **Open:** the no-latency, week and 5-minute targets are unmeasured.
 
-### Story 2: Errors are never lost (P2) · Met
+### Story 2: Errors are never lost (P2) · Partly met
 
 - An error event is recorded for every handled error or unexpected condition in a capture, a practice session or
-  an alarm challenge: the operation or stage and a short message. Failing to save words or translations is an error event.
+  an alarm challenge: the operation or stage and the error's kind and code, never its description. Failing to save words or translations is an error event.
 - Events are durable: a crash right after one keeps it.
 - Events hold only counts, timings, ids, choices and short error strings, never images or captured text.
+
+**Open:** an error's message is still its full description, which for a store error can include a record's
+text (#91).
 
 ### Story 3: Judge whether a slow step earns its time (P2) · Met
 
