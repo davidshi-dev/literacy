@@ -11,7 +11,6 @@ struct WordWidgetView<NextButton: View>: View {
     let link: URL?
     let family: WidgetFamily
     @ViewBuilder var nextButton: () -> NextButton
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -24,21 +23,26 @@ struct WordWidgetView<NextButton: View>: View {
         .widgetURL(link)
     }
 
-    /// The word and its reading, then the meaning; at accessibility sizes the same on two lines.
+    /// The word on the left at the widget's full height, as large as fits and shrunk when long (at most 55% of
+    /// the width, so the text keeps its share); the reading and the meaning stacked in small text to its right.
+    /// Every text size draws the same, so the small text shrinks before it clips.
     private func lock(_ word: ScheduledWord) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if typeSize.isAccessibilitySize {
-                Text(word.reading.isEmpty ? word.word : "\(word.word) \(word.reading)").font(.headline).lineLimit(1)
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(word.word).font(.headline)
-                    Text(word.reading).font(.caption)
+        GeometryReader { box in
+            HStack(spacing: 6) {
+                Text(word.word)
+                    .font(.system(size: box.size.height))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.1)
+                    .frame(maxWidth: box.size.width * 0.55, maxHeight: .infinity)
+                VStack(alignment: .leading, spacing: 2) {
+                    if !word.reading.isEmpty { Text(word.reading).font(.caption).lineLimit(1) }
+                    Text(word.meaning).font(.caption2).lineLimit(3)
                 }
-                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(word.meaning).font(.caption).lineLimit(typeSize.isAccessibilitySize ? 1 : 2)
+            .frame(width: box.size.width, height: box.size.height)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(word))
     }

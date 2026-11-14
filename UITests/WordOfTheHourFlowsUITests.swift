@@ -56,7 +56,8 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
     }
 
     /// Story 1: both widget layouts, drawn by the gallery at default and the largest text size, pass the audit;
-    /// the lock-screen layout takes at most two lines (a headline and a caption) even at the largest size.
+    /// the lock-screen layout keeps its 160 x 72 pt at both sizes and VoiceOver reads word, reading and meaning
+    /// (word and meaning when the word has no reading).
     func test04_theWidgetsDrawAtDefaultAndLargestTextAndPassTheAudit() throws {
         executionTimeAllowance = 120
         for (name, extra) in [("default", [String]()), ("largest", largest)] {
@@ -67,15 +68,14 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             XCTAssertTrue(home.exists, "the home layout is drawn (\(name))")
             XCTAssertTrue(lock.label.contains("天气") && lock.label.contains("tiān qì") && lock.label.contains("test weather"),
                           "the lock layout reads word, reading and meaning (\(name)): \(lock.label)")
-            let headline = app.staticTexts["widget-ref-headline"].frame.height
-            let caption = app.staticTexts["widget-ref-caption"].frame.height
-            XCTAssertLessThanOrEqual(lock.frame.height, name == "largest" ? headline + caption + 8 : 72,
-                                     "the lock layout is two lines at the largest size and fits 72 pt at the default (\(name))")
+            XCTAssertEqual(lock.frame.size.height, 72, accuracy: 1, "the lock layout is 72 pt high (\(name))")
+            let bare = app.descendants(matching: .any)["widget-lock-no-reading"]
+            XCTAssertEqual(bare.label, "A, test letter", "a word with no reading reads word and meaning (\(name))")
             shot("word-widgets-\(name)")
             // A widget's text lives in a fixed area (160 x 72 pt) and its line limits are the design, so the audit
-            // flags text inside the two widget views as "may be clipped" (the screenshot above is kept). Only those
+            // flags text inside the widget views as "may be clipped" (the screenshot above is kept). Only those
             // issues are accepted; what the limits must hold is asserted above. An issue with no element is not.
-            let widgets = [lock.frame, home.frame].map { $0.insetBy(dx: -1, dy: -1) }
+            let widgets = [lock.frame, bare.frame, home.frame].map { $0.insetBy(dx: -1, dy: -1) }
             try app.performAccessibilityAudit(for: .all) { issue in
                 guard issue.auditType == .textClipped, let frame = issue.element?.frame,
                       widgets.contains(where: { $0.contains(frame) }) else { return false }
