@@ -27,9 +27,8 @@ enum WordWidgetServices {
     /// A failure the widget or its next control met, to the group's telemetry (the app sends it), like the app's own.
     static func report(_ stage: String, _ error: Error) {
         let pair = LanguageSettingsStore(defaults: AppGroup.defaults).pair
-        TelemetryWriter.group.record(TelemetryErrorEntry(
-            stage: stage, error: error, languagePairID: pair.telemetryID,
-            appVersion: AppVersion.current))
+        ErrorReporter(writer: .group, languagePairID: pair.telemetryID, appVersion: AppVersion.current)
+            .record(error, stage: stage)
     }
 
     static func link(_ word: ScheduledWord) -> URL {

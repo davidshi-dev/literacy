@@ -46,27 +46,16 @@ struct AlarmCoordinatorTests {
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
-    /// Where the coordinator's errors go: a writer over a folder of its own, as `CaptureTelemetry` is given one.
-    let telemetry = TelemetryStore(folder: FileManager.default.temporaryDirectory.appending(path: "AlarmCoordinatorTests-\(UUID().uuidString)"))
-    let writer: TelemetryWriter
+    let errorLog = ErrorLog()
 
-    init() throws {
-        store = try VocabularyStore.inMemory()
-        writer = TelemetryWriter(store: telemetry)
-    }
+    init() throws { store = try VocabularyStore.inMemory() }
 
     func coordinator() -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
         return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2") {
-            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+                                errors: errorLog.reporter) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
         }
-    }
-
-    /// The errors written so far, oldest first, once the writer has put them on disk.
-    func recorded() async throws -> [TelemetryErrorEntry] {
-        _ = await writer.recent(1)
-        return try telemetry.errors().reversed()
     }
 
     /// Answers the card on screen right.
@@ -242,8 +231,8 @@ struct AlarmCoordinatorTests {
         let lines = Stages()
         let (store, clock, dictionary) = (store, clock, dictionary)
         let coordinator = AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                           writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2", log: { lines.add($0) }) {
-            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+                                           errors: errorLog.reporter, log: { lines.add($0) }) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
         }
         await coordinator.ring([alarm.id])
         await coordinator.attend()
@@ -458,7 +447,7 @@ struct AlarmCoordinatorTests {
         await scheduler.setRefuses(true)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs == [alarm.id])
-        let entries = try await recorded()
+        let entries = try await errorLog.recorded()
         #expect(entries.map(\.stage) == ["alarmSchedule"])
         #expect(entries.map(\.languagePairID) == ["zh-Hans>en"] && entries.map(\.appVersion) == ["1.2"])
         #expect(entries.first?.message.contains("Refused") == true)
@@ -475,7 +464,7 @@ struct AlarmCoordinatorTests {
         let needed = challenge.needed
         await scheduler.setRefuses(true)
         await coordinator.snooze()
-        #expect(try await recorded().map(\.stage) == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
+        #expect(try await errorLog.recorded().map(\.stage) == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
         #expect(coordinator.failedIDs == [alarm.id])
         #expect(!(await scheduler.calls.contains("stop \(alarm.id)")))
         #expect(challenge.needed == needed)

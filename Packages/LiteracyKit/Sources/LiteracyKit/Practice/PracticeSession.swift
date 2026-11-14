@@ -68,7 +68,7 @@ public final class PracticeSession {
     private let translator: (any TextTranslating)?
     private let commenter: any SentenceCommenting
     private let wordOfTheHour: WordOfTheHourService?
-    private let report: @Sendable (_ stage: String, _ error: Error) -> Void
+    private let errors: ErrorReporter
 
     /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
     private var translated: [String: String] = [:]
@@ -95,17 +95,16 @@ public final class PracticeSession {
     static let translatedAheadPerWord = 2
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
-                native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
+                errors: ErrorReporter, native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock(),
                 translator: (any TextTranslating)? = nil,
                 commenter: any SentenceCommenting = SystemSentenceCommenter(), wordOfTheHour: WordOfTheHourService? = nil,
-                report: @escaping @Sendable (String, Error) -> Void = { _, _ in },
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
                 pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
         self.pick = pick
         self.translator = translator
         self.commenter = commenter
         self.wordOfTheHour = wordOfTheHour
-        self.report = report
+        self.errors = errors
         self.configuration = configuration
         self.store = store
         self.language = language
@@ -136,7 +135,7 @@ public final class PracticeSession {
         guard state == .loading else { return }
         // The shown words join the list before the choice. A failed collection is reported (the app sends it to
         // telemetry) and retried by the next run; it never blocks practice.
-        do { try await wordOfTheHour?.collectDue() } catch { report("word-of-the-hour", error) }
+        do { try await wordOfTheHour?.collectDue() } catch { errors.record(error, stage: "word-of-the-hour") }
         let words = (try? await chooseWords()) ?? []
         guard !words.isEmpty else {
             state = .nothingToPractise
@@ -362,7 +361,7 @@ public final class PracticeSession {
 
     private func removeSighting(_ id: UUID) async -> Bool {
         do { deleted.formUnion(try await store.removeSighting(id)) } catch {
-            report("deleteSentence", error)
+            errors.record(error, stage: "deleteSentence")
             return false
         }
         await forgetDeleted()

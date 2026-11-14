@@ -125,4 +125,27 @@ extension HintTests {
         #expect(session.card?.isRepeat == true)
         #expect(session.card?.passage?.text == "天气很好。")
     }
+
+    /// Issue #86: a handled error in a practice session is an error event like a capture's: the stage and a short
+    /// message of the error itself, never the sentence.
+    @Test func aFailedDeleteIsRecordedAsAnErrorEvent() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "delete-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "store.sqlite")
+        let seeded = try VocabularyStore.local(at: url)
+        let plain = Words.occasion([Words.weather], text: "今天天气很好。", at: 10)
+        try await seeded.collect([NewOccasion(id: plain.id, text: plain.text, translation: nil, cropJPEG: nil,
+                                              origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+        let errorLog = ErrorLog()
+        let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], order: .bestKnownFirst, newPerDay: 10),
+                                      store: try .readOnly(at: url), language: try language(bank: []), errors: errorLog.reporter,
+                                      clock: clock, shuffle: { $0.sorted() })
+        await session.start()
+        let card = try #require(session.card)
+        #expect(card.passage?.sightingID != nil)
+        #expect(await session.deleteSentence(of: card) == false)
+        let entries = try await errorLog.recorded()
+        #expect(entries.map(\.stage) == ["deleteSentence"])
+        #expect(entries.first?.message.contains("今天天气很好") == false)
+    }
 }

@@ -178,8 +178,8 @@ extension WordReporter {
             AppServices.shared.reportChanged()
             return true
         } catch {
-            TelemetryWriter.app.record(TelemetryErrorEntry(stage: "wordReport", error: error, languagePairID: languagePairID,
-                                                           appVersion: AppVersion.current))
+            ErrorReporter(writer: .app, languagePairID: languagePairID, appVersion: AppVersion.current)
+                .record(error, stage: "wordReport")
             return false
         }
     }

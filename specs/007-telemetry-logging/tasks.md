@@ -16,4 +16,3 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 - [ ] [Stories 1, 2, 3] Move capture, error and benchmark events onto declarations; keep their JSON shape so stored and delivered events still decode; delete the dedicated types and the duplicate disclosure list.
 - [ ] [Story 7] Declare the usage events listed in the spec and record each at its action; a simulator flow performs each action once and reads the recording stand-in: exactly one event of that name.
 - [ ] [Story 4] A second backend adapter (ClickHouse or InfluxDB, when chosen) with its own Worker test, to prove the interface; write it only when one is chosen.
-- [ ] [Story 2] #86: one error-reporter shape for capture, practice and the alarm; a practice session and an alarm challenge record their handled errors (test first: an alarm card's failed delete writes an error event).

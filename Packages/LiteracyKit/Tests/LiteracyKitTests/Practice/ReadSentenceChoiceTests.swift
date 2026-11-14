@@ -42,7 +42,7 @@ struct ReadSentenceChoiceTests {
     func card(wrong: Set<String> = [], language: (any LearningLanguage)? = nil) async -> [Card] {
         let language = language ?? self.language
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], order: .bestKnownFirst, newPerDay: 10),
-                                      store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+                                      store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         await session.start()
         var cards: [Card] = []
         while session.state == .asking, let card = session.card, cards.count < 5 {
@@ -195,7 +195,7 @@ struct ReadSentenceChoiceTests {
         var first: Card?
         let elapsed = await bestTime(within: .milliseconds(500)) {
             let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                                          store: store, language: language, clock: clock)
+                                          store: store, language: language, errors: .test, clock: clock)
             await session.start()
             first = session.card
         }
