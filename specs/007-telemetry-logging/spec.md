@@ -5,7 +5,7 @@
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
 at the place it happens. Recorded events are kept on the phone until the server confirms them, then stored
-by a swappable backend where the owner queries them. The same mechanism records what a capture did, what
+on the server where the owner queries them. The same mechanism records what a capture did, what
 failed, how long each step took and which features are used, so a new thing to measure is one declaration.
 
 **Decisions** (owner): a network connection is the normal case when sending, and being offline is a
@@ -61,7 +61,7 @@ patterns from the log without reproducing them.
 
 **Open:** the 50 ms read is unmeasured.
 
-### Story 4: Events arrive without pulling, in any backend (P1) · Partly met
+### Story 4: Events arrive without pulling (P1) · Partly met
 
 The owner reads events from a computer with the phone untouched.
 
@@ -76,8 +76,7 @@ The owner reads events from a computer with the phone untouched.
   nothing is stored.
 - Each install has a random id created on first launch and sent with every event; no account, name or
   device identifier is sent.
-- The server hands each accepted event to one storage backend through one interface; replacing the
-  backend changes no app code and no event declaration.
+- Where the server stores accepted events can change with no app release and no change to an event declaration.
 - The owner can list events, filtered by event name, field value, install and time, without touching the
   phone, and the server deletes events 90 days after receipt.
 - Targets: online, an event is queryable within 1 minute of recording, over 20 trials; events recorded
@@ -86,8 +85,8 @@ The owner reads events from a computer with the phone untouched.
   key are rejected and store nothing; the phone sends no more than 1,000 events in a UTC day.
 
 **Open:** the phone side, the Worker and the first backend are built; their unit, Worker and simulator checks
-pass. Not done: the live 1-minute and 20-trial targets, the 90-day retention checked live, a second
-backend proving the interface, and removing the wired pull.
+pass. Not done: the live 1-minute and 20-trial targets, the 90-day retention checked live, and
+removing the wired pull.
 
 ### Story 5: See what is sent (P2) · Partly met
 
@@ -139,7 +138,6 @@ The owner sees how often each action happens, per install and over time, with no
   never resent.
 - The phone's clock is wrong → the server orders by its receipt time.
 - The install key is replaced in a new build → older builds are rejected until updated.
-- A backend is replaced → events already stored stay where they are; new ones go to the new backend.
 
 ## Key Entities
 
@@ -147,7 +145,6 @@ The owner sees how often each action happens, per install and over time, with no
   validation and the "what is sent" screen.
 - **Event**: one recording of a declared event: its values, time, install id, app version and a stable id.
 - **Install id**: a random id created on first launch; identifies an install, not a person.
-- **Backend**: where the server stores accepted events and answers the owner's queries.
 
 ## Assumptions
 
@@ -161,7 +158,6 @@ The owner sees how often each action happens, per install and over time, with no
 
 - Pull tool: `tools/pull_telemetry.sh` over USB via `xcrun devicectl`.
 - The server is a Cloudflare Worker with R2 storage; the first backend is Analytics Engine, whose 20 text and
-  20 number columns are filled from declared fields in declaration order. ClickHouse (columns) and
-  InfluxDB (choices and ids as tags, numbers and flags as fields) are the intended second backends. The
+  20 number columns are filled from declared fields in declaration order. The
   install key is a build setting. Upload uses a background-capable session so events send when the app is
   not open.
