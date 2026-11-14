@@ -50,10 +50,9 @@ One queue carries telemetry and reports; `006-error-and-feature-reports` adds re
 Declarations live in LiteracyKit next to the recorder; a declaration is a name and an ordered list of typed
 fields (number, flag, choice, id). Recording validates against it, writes the event JSON through
 `TelemetryStore` (so the folders, caps and delivery are unchanged) and returns at once. The "what is sent"
-screen reads the same declarations. On the server, `telemetry.ts` keeps the raw event in R2 and passes each
-new event to a `Backend` (`write(event, installID)`); Analytics Engine is the first, filling its columns from
-fields in declaration order. A ClickHouse or InfluxDB adapter implements the same interface, so the choice
-is a Worker change, never an app release.
+screen reads the same declarations. On the server, `telemetry.ts` keeps the raw event in R2 and writes each
+new event to Analytics Engine, filling its columns from fields in declaration order. Changing that store is a
+Worker change, never an app release.
 
 ### Server (`server/`, Worker `literacy-api`)
 

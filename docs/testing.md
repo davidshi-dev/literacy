@@ -14,7 +14,7 @@ tools/test.sh keyboard   # the keyboard's flows in the app's test host
 tools/test.sh sim        # capture, list, speech, language flows, then the stored-image and telemetry scans
 tools/test.sh server     # the Worker's tests (007-telemetry-logging): vitest in Miniflare, no network, ~11 s
 tools/test.sh keyboard KeyboardFlowsUITests/testBurst   # one test, or one class
-tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs)
+tools/test.sh sim "ClassA ClassB/testX"                  # several: ONE quoted argument (more arguments exit 2, nothing runs); each class is its own group with its own 600 s limit, on its own leased simulator while leases are free, else one after another (the 30-minute script limit still holds); a class named only by tests keeps those tests together
 ```
 
 Measured on the owner's Mac (10 cores), serial: unit about 60 s, server about 11 s, `CaptureFlowsUITests` about 257 s and `CaptureWordFlowsUITests` about 311 s (two classes so neither nears the 600 s group deadline). `CaptureBehaviourFlowsUITests` about 161 s and `CaptureReportFlowsUITests` about 335 s, `PracticeFlowsUITests` about 241 s and `PracticeSentenceFlowsUITests` about 245 s: the same split for the same reason (each pair was 481-519 s as one class). The base simulator takes about 70 s once per fingerprint; a clone 3 s. The queue spreads the classes over

@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import concurrent.futures
 import time
 import unittest
 from pathlib import Path
@@ -90,6 +91,26 @@ sleep 60   # xcodebuild stays up after the summary; the script must stop it
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
            "CaptureScaleFlowsUITests"]
+
+
+class ParallelSuite(unittest.TestSuite):
+    """Runs its tests at once. Each scenario waits on stub sleeps and the script's one-second polls, owns its temp directory,
+    leases and state (SIM_LOCKS, SIM_STATE, TEST_CACHE) and shares nothing, so the longest one, not their sum, is the time."""
+
+    def run(self, result, debug=False):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            for f in [pool.submit(t, result) for t in self]:
+                f.result()
+        return result
+
+
+def load_tests(loader, tests, pattern):
+    """The simulator scenarios run together (above); the other classes in this file run as usual."""
+    out = unittest.TestSuite()
+    for suite in tests:
+        cases = list(suite)
+        out.addTest(ParallelSuite(cases) if cases and isinstance(cases[0], SimTooling) else suite)
+    return out
 
 
 class SimTooling(unittest.TestCase):
@@ -291,6 +312,32 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(len(self.calls("simctl clone")), 2)
         self.assertEqual(len(self.calls("simctl delete")), 2, "the stale base and the stale clone were deleted")
         self.assertEqual(len(self.sims()), 2, "the new base and its clone, nothing stale left")
+
+    def test_several_classes_in_one_argument_each_get_their_own_group_on_their_own_simulator(self):
+        r = self.run_script("sim", "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests/testOne DeliveryFlowsUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        runs = [l for l in self.runs() if "SimSetup" not in l]
+        starts = {l.split()[1]: " ".join(l.split()[2:5]) for l in runs if l.startswith("start")}
+        self.assertEqual(sorted(starts), ["CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests"])
+        self.assertEqual(len(set(starts.values())), 3, "three free leases: one simulator each, not one after another")
+        for c in starts:
+            self.assertIn(f"[{c}] PASSED", r.stdout, "each class reports its own group")
+        self.assertNotIn("[one]", r.stdout)
+
+    def test_several_classes_with_one_simulator_free_run_one_after_another(self):
+        for n in (2, 3):
+            self.add_sim(f"literacy sim {n}")
+            held = subprocess.Popen(["sleep", "120"])
+            self.addCleanup(lambda h=held: (h.kill(), h.wait()))
+            (self.locks / f"lease-literacy_sim_{n}").mkdir(parents=True)
+            (self.locks / f"lease-literacy_sim_{n}" / "pid").write_text(str(held.pid))
+        r = self.run_script("sim", "CaptureBehaviourFlowsUITests DeliveryFlowsUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        runs = [l.split()[0] + " " + l.split()[1] for l in self.runs() if "SimSetup" not in l]
+        self.assertEqual(runs, ["start CaptureBehaviourFlowsUITests", "end CaptureBehaviourFlowsUITests",
+                                "start DeliveryFlowsUITests", "end DeliveryFlowsUITests"])
+        for c in ("CaptureBehaviourFlowsUITests", "DeliveryFlowsUITests"):
+            self.assertIn(f"[{c}] PASSED", r.stdout, "each class ran as its own group")
 
     def test_names_that_match_nothing_fail_and_run_nothing(self):
         for item in ("LanguagesUITests/test01", "NoSuchUITests", "NoSuchUITests/testOne"):
