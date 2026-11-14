@@ -239,8 +239,7 @@ extension StoreWorker {
         var found = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
         found.fetchLimit = 1
         guard let occasion = try context.fetch(found).first else { return nil }
-        return ReportSighting(id: id, text: occasion.text, words: PassageOrder.words(occasion.entries.map(\.text), in: occasion.text),
-                              cropJPEG: occasion.cropJPEG, origin: occasion.origin)
+        return ReportSighting(occasion)
     }
 
     /// The word's good sentences from its newest sightings and the sentences it was written in and known (a latency cap

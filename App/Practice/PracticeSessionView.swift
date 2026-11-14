@@ -313,15 +313,11 @@ struct CardScreen: View {
         }
     }
 
-    /// Opens the report sheet on the sentence showing, with the card's word picked. A keyboard sighting has no
-    /// picture, so only reading/meaning can be reported.
+    /// Opens the report sheet on the sentence showing, with the card's word picked.
     private func openReport(hinted: Bool) async {
         guard let sighting = hinted ? await session.reportSource(forHintOf: card) : await session.reportSource(for: card) else { return }
-        let language = services.languages.language.id, native = services.languages.native.minimalIdentifier
-        report = WordReportDraft(words: sighting.words, opening: card.word.text, passageText: sighting.text, split: sighting.words,
-                                 occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
-                                 image: sighting.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .practice,
-                                 languagePairID: "\(language)>\(native)")
+        report = WordReportDraft(sighting: sighting, opening: card.word.text, source: .practice,
+                                 languagePairID: services.languages.pairID)
     }
 
     private var wordReporter: WordReporter {

@@ -593,7 +593,6 @@ public final class PracticeSession {
         }
     }
 
-    /// The word asked as a read card, with its own sentence if it has one.
     private func readCard(for word: PracticeWord, isRepeat: Bool) async -> Card {
         Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
              rightChoice: nil, isRepeat: isRepeat)

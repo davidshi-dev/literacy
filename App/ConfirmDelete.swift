@@ -13,7 +13,6 @@ extension View {
         }
     }
 
-    /// The same, asking while `item` is set; dismissing it clears `item`.
     func confirmDelete<Item>(_ title: String, message: String, item: Binding<Item?>,
                              perform: @escaping () -> Void) -> some View {
         confirmDelete(title, message: message,

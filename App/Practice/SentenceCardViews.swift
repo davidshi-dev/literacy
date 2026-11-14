@@ -73,7 +73,6 @@ struct SentenceCard: View {
     }
 }
 
-/// The Forgot and Knew pair under a revealed or submitted card: grade it, then go to the next.
 struct GradeButtons: View {
     let session: PracticeSession
 

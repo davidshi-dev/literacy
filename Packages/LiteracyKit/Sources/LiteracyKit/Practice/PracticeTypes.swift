@@ -43,6 +43,14 @@ public struct ReportSighting: Equatable, Sendable {
     public let words: [String]
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
+
+    public init(_ occasion: Occasion) {
+        id = occasion.id
+        text = occasion.text
+        words = PassageOrder.words(occasion.entries.map(\.text), in: occasion.text)
+        cropJPEG = occasion.cropJPEG
+        origin = occasion.origin
+    }
 }
 
 /// A sentence a hint or a sentence card can use, and the sighting it comes from (nil for the bundled library's).

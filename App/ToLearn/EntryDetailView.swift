@@ -196,15 +196,10 @@ struct EntryDetailView: View {
         return WordReporter(store: services.store, feedback: .app, language: language, native: entry.native)
     }
 
-    /// The sighting as captured: its words in the order they appear in the passage. A keyboard or word-of-the-hour
-    /// sighting has no image, so only reading/meaning can be reported.
     private func draft(for occasion: Occasion) -> WordReportDraft {
-        let text = occasion.text
-        let split = PassageOrder.words(occasion.entries.map(\.text), in: text)
-        return WordReportDraft(words: split, opening: entry.text, passageText: text, split: split,
-                               occasion: [.keyboard, .wordOfTheHour].contains(occasion.origin) ? nil : occasion.id,
-                               image: occasion.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .toLearn,
-                               languagePairID: "\(entry.language)>\(entry.native)")
+        let pair = LanguagePair(learning: entry.language, native: Locale.Language(identifier: entry.native))
+        return WordReportDraft(sighting: ReportSighting(occasion), opening: entry.text, source: .toLearn,
+                               languagePairID: pair.telemetryID)
     }
 
     /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so

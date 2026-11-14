@@ -6,8 +6,6 @@ import UIKit
 /// and what goes with it.
 struct WordReportDraft: Identifiable {
     let id = UUID()
-    /// The sentence's words in passage order, each once: the chips.
-    let words: [String]
     /// The word the report was opened from; it starts picked.
     let opening: String
     let passageText: String
@@ -19,6 +17,18 @@ struct WordReportDraft: Identifiable {
     let numbers: PassageRecord?
     let source: WordReport.Source
     let languagePairID: String
+
+    /// The sentence's words in passage order, each once: the chips.
+    var words: [String] { PassageOrder.words(split, in: passageText) }
+}
+
+extension WordReportDraft {
+    /// A stored sighting; a keyboard or word-of-the-hour one has no screen image, so only reading/meaning can be reported.
+    init(sighting: ReportSighting, opening: String, source: WordReport.Source, languagePairID: String) {
+        self.init(opening: opening, passageText: sighting.text, split: sighting.words,
+                  occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
+                  image: sighting.cropJPEG.map(ReportImage.encoded), numbers: nil, source: source, languagePairID: languagePairID)
+    }
 }
 
 /// Report a wrongly read or split word. Not text is the default, so a picture read
