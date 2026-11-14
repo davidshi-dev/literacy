@@ -32,13 +32,8 @@ half-awake brain still gets a short, real review.
 - While an alarm is ringing or will ring again because its challenge is not met, it cannot be turned
   off, edited or deleted, and the list says why.
 
-**Open**: set, list, lock and the refused-permission notice are built and covered by `AlarmFlowsUITests` against the
-stand-in. The AlarmKit adapter, its widget extension and the Stop and Answer intents are written but only compile-checked:
-that an alarm sounds through silent mode and a restart, and that the Answer button opens the app from the lock screen,
-are phone checks. An alarm the system refuses to set is listed as not set with Try again, and
-the refusal is reported to telemetry: `AlarmFlowsUITests` test02b and the kit tests `aRefusedScheduleIsMarkedAndReported` and
-`tryingAgainRetriesARefusedFollowUpOfAPendingAlarm`. The list audits (labels, hit regions, clipped text) at the default size
-and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of its dimmed controls.
+**Open:** phone checks: an alarm sounds through silent mode and a restart, and the Answer button opens the app from the
+lock screen. The system alarm adapter, its widget extension and the Stop and Answer intents are only compile-checked.
 
 ### Story 2: Stop the alarm by answering cards right (P1) · Partly met
 
@@ -60,7 +55,9 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
   - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
     silence adds 5 cards (yes/no).
 
-**Open**: the minute counted from the first card (the kit's `cardShown`, called as the first card shows) and the cards on any opening (launch, the app coming to the front, a ring while it runs, Stop) are built and covered by the kit tests and `AlarmFlowsUITests` test06; that a slow cold launch or unlock never rings before a minute after the first card, and that the real alarm service stops only an alerting alarm (it no longer stops the freshly scheduled follow-up), are phone checks. The rest is built and covered by `AlarmFlowsUITests` test04 and test05 and the kit tests; opening the app or the alarm list while an alarm rings no longer reschedules (and so cancels) it (#52; kit test `rescheduleAllLeavesAPendingAlarmAlone`); the 1 s first card is held only for starting the session: the timing leaves out scheduling the follow-up and the app's launch from the alert, and is unmeasured on the phone (the debug timings line shows `first card N ms`).
+**Open:** phone checks: a slow cold launch or unlock never rings before a minute after the first card, and the real
+alarm service stops only an alerting alarm. The 1 s first card is held only for starting the session (it leaves out
+scheduling the follow-up and the launch from the alert) and is unmeasured on the phone.
 
 ### Story 3: Snooze at the cost of 5 more cards (P2) · Partly met
 
@@ -70,7 +67,8 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
 - The challenge screen says how many cards snoozing and stopping added.
 - Closing the cards after a snooze keeps the snooze; an answer ends it.
 
-**Open**: the 5 cards per snooze or Stop are built and covered by the kit tests; the `AlarmFlowsUITests` test05 and test07 expectations are updated and pass. The Stop intent snoozes and opens the app on the cards (kit tests; `AlarmFlowsUITests` test07 through the stand-in). Opened that way after the app was killed, the screen still says how many cards snoozing and stopping added (the kit takes the count from the open history record; kit tests). That the system Stop runs the intent, that the alert tap runs it or opens the app, and that the app silencing the alarm itself does not, are phone checks; the app group's `Library/Diagnostics.log` has timed `alarm` lines (intent run, follow-up and its time, silence, first card) for them.
+**Open:** phone checks: the system Stop runs the intent, the alert tap runs it or opens the app, and the app silencing
+the alarm itself does not (the diagnostics log has timed alarm lines for them).
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 
@@ -78,8 +76,6 @@ and at XXXL, and on the edit sheet; a locked alarm's reason is also the hint of 
   then better-known words, then two meanings instead of four. A right answer keeps the current step.
 - Targets:
   - Answering at random, the challenge is met within 30 answers in 95% of simulated runs.
-
-**Open**: none.
 
 ## Edge Cases
 

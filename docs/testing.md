@@ -231,7 +231,7 @@ installs it). The result is in `build/stall-result.txt`.
 
 ## Stand-ins still to build
 
-Checks still to automate in each spec's `tasks.md` name these. Each is a DEBUG-only launch argument (or a protocol seam with a
+Each is a DEBUG-only launch argument (or a protocol seam with a
 recording fake in unit tests) chosen by `UITestProfile`, like the ones in the table above.
 
 | Stand-in | Used by |
