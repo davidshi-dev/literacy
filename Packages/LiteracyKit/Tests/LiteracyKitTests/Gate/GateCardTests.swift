@@ -22,7 +22,7 @@ struct GateCardTests {
 
     func preparer(set: [SetWord] = []) -> GatePreparer {
         GatePreparer(store: store, language: language, native: VocabularyStore.defaultNative, clock: clock,
-                     monthSet: set, shuffle: { $0.sorted() })
+                     monthSet: set, errors: .test, shuffle: { $0.sorted() })
     }
 
     @Test func cardsAreChooseTheMeaningWithFourMeaningsFromTheToLearnList() async throws {

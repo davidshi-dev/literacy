@@ -13,15 +13,15 @@ public final class CaptureTelemetry: Sendable {
     }
 
     public let languagePairID: String
-    private let appVersion: String
+    private let errors: ErrorReporter
     private let writer: TelemetryWriter
     private let start = ContinuousClock.now
     private let state: OSAllocatedUnfairLock<State>
 
     public init(languagePairID: String, appVersion: String, writer: TelemetryWriter = .app) {
         self.languagePairID = languagePairID
-        self.appVersion = appVersion
         self.writer = writer
+        errors = ErrorReporter(writer: writer, languagePairID: languagePairID, appVersion: appVersion)
         state = OSAllocatedUnfairLock(initialState: State(event: TelemetryEvent(
             languagePairID: languagePairID, appVersion: appVersion, session: writer.session)))
         save()
@@ -84,10 +84,7 @@ public final class CaptureTelemetry: Sendable {
     public func collectFinished() { update(collectFinished: true) { _ in } }
     public func pipelineFinished() { update(pipelineFinished: true) { _ in } }
 
-    public func record(_ error: Error, stage: String) {
-        writer.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: languagePairID,
-                                          appVersion: appVersion))
-    }
+    public func record(_ error: Error, stage: String) { errors.record(error, stage: stage) }
 
     private func update(pipelineFinished: Bool = false, collectFinished: Bool = false,
                         _ change: (inout TelemetryEvent) -> Void) {

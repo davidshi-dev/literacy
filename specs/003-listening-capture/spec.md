@@ -12,8 +12,6 @@ origin "listening".
 **Decisions** (owner): speech is in the native language (English) and is translated into the
 learning language (Chinese); the reverse is out of scope.
 
-**How to read the story.** Each story is **Met**, **Partly met** or **Not met**.
-
 ## User Stories
 
 ### Story 1: Learn the learning-language phrase for what I said today (P3) · Not met

@@ -8,10 +8,6 @@ Hands-free practice for commuting, walking or cooking. The app reads the user's 
 their meanings and the passages they met them in, or a short story written from those words, like
 an audiobook made from their own list.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Listen to my due words hands-free (P1) · Not met

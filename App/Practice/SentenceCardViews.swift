@@ -24,13 +24,7 @@ struct SentenceCard: View {
                 #if DEBUG
                 CommentTimeProbe(latency: session.commentLatency)
                 #endif
-                HStack {
-                    Button("Forgot") { grade(false) }.buttonStyle(.bordered).tint(.red)
-                        .accessibilityIdentifier("practice-forgot")
-                    Button("Knew") { grade(true) }.buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("practice-knew")
-                }
-                .controlSize(.large).frame(maxWidth: .infinity)
+                GradeButtons(session: session)
             } else {
                 field
                 Button("Submit", action: submit)
@@ -76,6 +70,20 @@ struct SentenceCard: View {
     private func submit() {
         let text = typed
         Task { await session.submit(sentence: text) }
+    }
+}
+
+struct GradeButtons: View {
+    let session: PracticeSession
+
+    var body: some View {
+        HStack {
+            Button("Forgot") { grade(false) }.buttonStyle(.bordered).tint(.red)
+                .accessibilityIdentifier("practice-forgot")
+            Button("Knew") { grade(true) }.buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("practice-knew")
+        }
+        .controlSize(.large).frame(maxWidth: .infinity)
     }
 
     private func grade(_ knew: Bool) {

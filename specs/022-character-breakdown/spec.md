@@ -9,10 +9,6 @@ at the sound, plus a short memory hook tying them together. For Chinese: 氵 (th
 means water, so 河 "river" is water + 可 (kě, hinting at the sound hé). Knowing the parts makes new
 characters guessable and old ones memorable.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: See what a character is made of (P1) · Not met

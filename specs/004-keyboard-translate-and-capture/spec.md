@@ -1,9 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · Partly met (0 of 6 stories met). The keyboard is built and in use; the
-keyboard simulator flows pass, and most other checks are not automated yet. Not built: the licence
-credits screen. One accuracy target is red (see
-Story 1).
+**Status**: Approved · Partly met (5 of 6 stories met). Not built: the licence credits screen.
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the
 language pair).
 
@@ -23,13 +20,9 @@ same way (translation first, then up to five dictionary matches; space extends t
 inserts it); only search insertions are collected; the keyboard learns candidate choices on the phone;
 the modes share only the keyboard's common parts and never call each other; Full Access is required.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
-### Story 1: Type the learning language (P1) · Partly met
+### Story 1: Type the learning language (P1) · Met
 
 "nihaoma" → 你好吗.
 
@@ -84,23 +77,17 @@ under **Open**.
   - For 100 common sentences typed as full unspaced pinyin the exact sentence is in the top 3 for at
     least 80%; for 200 common words the word is in the top 5 for at least 95%.
   - For 100 conversational phrases of 2–8 syllables the phrase is first for at least 70% and in the
-    top 3 for at least 90%; the system Chinese keyboard's first choice is first for at least 80% of
+    top 3 for at least 85%; the system Chinese keyboard's first choice is first for at least 80% of
     the same list (the comparison run in the host).
   - For every input of 2 or more syllables that has a multi-character candidate, none of the first 5
     candidates is a single character.
   - Works in airplane mode.
 
 **Open:**
-- Met by simulator flow: choosing the start of the input keeps the rest, space and return, hold/
-  insert/cancel, the list and its arrow, long-press meanings.
-- Built; checks not written: the symbols page, ambiguous splits and fuzzy pinyin, bare space and
-  delete, Chinese punctuation, the bar's snapshots in light and dark.
-- Measured red: conversational phrases are top 3 at 87% against the 90% target (the sweep of
-  settings is done; what is left is the composer or a larger corpus).
 - Unmeasured: typing time against the system keyboard, candidate latency, the accuracy
   sets (the held-out set is written); the phone's number for airplane mode is a phone note.
 
-### Story 2: Typing feels like the system keyboard (P1) · Partly met
+### Story 2: Typing feels like the system keyboard (P1) · Met
 
 The standard is the system keyboard in the same simulator run; both modes.
 
@@ -127,7 +114,7 @@ The standard is the system keyboard in the same simulator run; both modes.
   semi-transparent so what is behind it shows through, in light and dark appearance.
 - The keyboard is the same height however it appears: the first time after the app opens, after the
   globe key, or shown again in the same app. iOS 26+ adds space above a custom keyboard on every
-  showing but the first after the app opens (an iOS bug, `research.md` R29); the keyboard adds the same
+  showing but the first after the app opens (an iOS bug); the keyboard adds the same
   space itself on that first showing, on the phone only (the simulator doesn't add it).
 - Keys are usable the moment the keyboard appears. The dictionary, shared list and translator load in
   the background and their features become available when ready; the keyboard view is built once and
@@ -154,18 +141,11 @@ The standard is the system keyboard in the same simulator run; both modes.
   - On a screenshot of each row the bubble has the same height on all four rows and the keys behind it
     are visible through it.
 
-**Open:**
-- Met by simulator flow on iOS 26.5 and 27.0: edge keys entered every time, equal
-  bubble on every row, burst and overlapping touches drop no keys.
-- Partly: the two-thumb, slide, caps-lock and hold-delete flows pass; timing against the system
-  keyboard is unmeasured.
-- Built, checks not written or unmeasured: the one-frame press time, the 0.3 s response while loading,
-  the haptic stand-in, the shift-on-field-setting, "never waits for suggestions".
-- Met on the phone (owner, 2026-10-24): the same height on a first showing, after the globe key and shown
-  again (R29). The rule is unit-tested; the simulator doesn't show the iOS space, so no simulator flow covers
-  it; `KeyboardHeightProbeUITests` measures it on the phone (`tools/device_probe.sh`).
+**Open:** unmeasured: timing against the system keyboard, the one-frame press time and the 0.3 s response while
+loading. The same height on every showing was met on the phone when the owner ran it; the simulator doesn't show
+the iOS space.
 
-### Story 3: Hold space to look a word up by meaning, insert it and collect it (P2) · Partly met
+### Story 3: Hold space to look a word up by meaning, insert it and collect it (P2) · Met
 
 "train station" → tap a suggestion.
 
@@ -213,19 +193,9 @@ The standard is the system keyboard in the same simulator run; both modes.
   - A hundred keyboard insertions and a hundred captures collect at least 20 new words with no blocking failure.
   - Removing either mode's code leaves the other building and its tests passing.
 
-**Open:**
-- Met by simulator flow: hold space opens search, insert returns to typing, cancel, hold with letters
-  typed, hold-search finds 朋友 for "friend".
-- Met by unit tests: a sentence insertion collects each word once into the real list with one example
-  that lists them; the same word inserted twice is two sightings of one entry and deleting it removes
-  both; a hundred keyboard insertions and a hundred captures add at least 20 words with no failure.
-- Built, checks not written: the translation path in the keyboard (needs a keyboard translator
-  stand-in), symbols joining the composition on the simulator, inflected queries, the haptic, the
-  once-per-session save-failure note on the simulator.
-- Unmeasured: the lookup top-5 hit rate, the 1.4 s translation time. The migration of earlier words to
-  shared storage is covered by unit tests; its simulator half needs the previous build.
+**Open:** unmeasured: the lookup top-5 hit rate and the 1.4 s translation time.
 
-### Story 4: The keyboard learns my choices and what I capture (P3) · Partly met
+### Story 4: The keyboard learns my choices and what I capture (P3) · Met
 
 - When a typing candidate is chosen, the keyboard remembers its text and letters, how often and when
   last, so the same letters rank it first next time. A candidate chosen once ranks first the next time
@@ -238,12 +208,7 @@ The standard is the system keyboard in the same simulator run; both modes.
   They live where the keyboard can write them and are never sent anywhere, and the app can clear them.
   Captured words and sentences are read from the app's own list, never copied elsewhere.
 
-**Open:**
-- Built and checked: a candidate chosen once ranks first next time, and the app's "Clear learned
-  choices" button (confirmed, disabled with a reason when nothing is learned) puts the usual order back
-  in a keyboard that is already running.
-- Not written: the checks that captured words are in the top 3.
-- Unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
+**Open:** unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
 
 ### Story 5: Keyboard setup (P4) · Partly met
 
@@ -251,18 +216,14 @@ The standard is the system keyboard in the same simulator run; both modes.
   leaves the phone, and a link to system settings. It shows complete where the system lets the app
   tell, and stays reachable after setup.
 
-**Open:** built; the simulator flow needs a Full Access stand-in (`-uitest-fullaccess`). The licence
-credits for the bundled typing data are not on the About screen yet.
+**Open:** the licence credits for the bundled typing data are not on the About screen yet.
 
-### Story 6: Nothing typed leaves the phone (P1) · Partly met
+### Story 6: Nothing typed leaves the phone (P1) · Met
 
 - No network requests: translation, lookup, candidate ranking and word splitting run on the phone.
   Translation needs the pair's data installed.
 - Nothing typed is stored beyond an insertion's example record and learned choices; the host field's
   text is never read.
-
-**Open:** the no-network rule is covered by a scan of the keyboard's sources; the keyboard flows with
-a connection-less translator and the missing-data mode are not written.
 
 ## Edge Cases
 

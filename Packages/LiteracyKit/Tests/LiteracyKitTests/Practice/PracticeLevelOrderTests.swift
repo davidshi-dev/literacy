@@ -36,7 +36,7 @@ struct PracticeLevelOrderTests {
                beyond: Bool = false) async -> [String] {
         let session = PracticeSession(
             configuration: SessionConfiguration(length: 20, kinds: [.read], order: order, newPerDay: newPerDay, beyondDailyLimit: beyond),
-            store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+            store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         await session.start()
         var texts: [String] = []
         while session.state == .asking, let card = session.card, texts.count < 30 {
@@ -90,7 +90,7 @@ struct PracticeLevelOrderTests {
         let lang = language(levels)
         let took = await bestTime(within: .milliseconds(500)) {
             let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                                          store: store, language: lang, clock: clock)
+                                          store: store, language: lang, errors: .test, clock: clock)
             await session.start()
             #expect(levels[session.card?.word.text ?? ""] == 1, "the first card is not of the lowest level")
         }
@@ -101,7 +101,7 @@ struct PracticeLevelOrderTests {
     @Test func theCardsWordLevelIsAvailableForItsDetailAndNilBeyondTheList() async throws {
         try await seed(["一", "二"])
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5),
-                                      store: store, language: language(["一": 3]), clock: clock, shuffle: { $0.sorted() })
+                                      store: store, language: language(["一": 3]), errors: .test, clock: clock, shuffle: { $0.sorted() })
         #expect(await session.currentLevel() == nil, "no card yet")
         await session.start()
         #expect(session.card?.word.text == "一")

@@ -12,10 +12,6 @@ and listening with the same words.
 - The tutor is the phone's on-device AI; nothing leaves the device.
 - There is no separate shadowing exercise; the tutor asks the user to repeat phrases said poorly.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Have a short daily conversation that uses my words (P1) · Not met

@@ -30,20 +30,9 @@ extension VocabularyStore {
         try await offMain { await $0.word(id: id) }
     }
 
-    /// Writes the answer and, for a graded sentence card, the sentence in one save: neither is kept without the other.
     @discardableResult
-    public func record(_ answer: PracticeAnswerInput, ownSentence: OwnSentenceInput? = nil) async throws -> AnswerOutcome {
-        try await offMain { try await $0.record(answer, ownSentence: ownSentence) }
-    }
-
-    /// The word's `limit` newest kept sentences and their count, in one fetch each, off the main actor.
-    public func ownSentences(of id: PersistentIdentifier, limit: Int = 20) async throws -> OwnSentenceList {
-        try await offMain { try await $0.ownSentences(of: id, limit: limit) }
-    }
-
-    /// Deletes one kept sentence; the word and its answers stay.
-    public func deleteOwnSentence(_ id: UUID) async throws {
-        try await offMain { try await $0.deleteOwnSentence(id) }
+    public func record(_ answer: PracticeAnswerInput) async throws -> AnswerOutcome {
+        try await offMain { try await $0.record(answer) }
     }
 
     /// Sets the word to fully familiar (not asked again) and returns what it was, for `restore`.

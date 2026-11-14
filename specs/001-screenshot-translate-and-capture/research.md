@@ -140,3 +140,9 @@ fell from 564 to 246. The re-read's corrections (`replaceText`, `removeOccasion`
 **Decoding.** A screenshot is decoded off the main actor and fully at that point (`CaptureRouter.present`,
 `UprightImage`): the decode was 115 ms on the main thread. The boxes over the picture are drawn one frame after
 the picture. That brought the first frame from about 330 ms to 116 ms.
+
+**Fitting a translation to its box.** The translation is measured with UIKit's text metrics with a 4% width margin,
+and every box has a line limit, so a line SwiftUI wraps beyond the measured ones ends in the system's tail ellipsis
+instead of being clipped. Flows `test15b` (grow clear of the passage below, audit at the largest size, "Shortened") and
+`test15c` (boxes end above the summary chip and don't change when it appears or hides) hold it. The capture card never
+truncates, so it has no growing to do.

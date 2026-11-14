@@ -99,7 +99,7 @@ struct SentenceSessionTests {
         second.leave()
     }
 
-    @Test func theAnswerIsRecordedAndScheduledLikeAnyOtherAndTheSentenceIsKeptWithItsKindAndGrade() async throws {
+    @Test func theAnswerIsRecordedAndScheduledLikeAnyOther() async throws {
         let session = try await write(.translate, commenter: FakeSentenceCommenter(), translation: "The weather is nice.")
         let word = try #require(session.card?.word)
         await session.submit(sentence: "天气很好")
@@ -110,25 +110,6 @@ struct SentenceSessionTests {
         let stored = try #require(try await fixture.store.word(id: id))
         #expect(stored.memory.run == Scheduler.startingRun(of: .recognize) + 1 && stored.memory.lastAnsweredAt == fixture.clock.now)
         #expect((stored.memory.dueAt ?? .distantPast) > fixture.clock.now)
-        let kept = try await fixture.store.ownSentences(of: id)
-        #expect(kept.sentences.map(\.text) == ["天气很好"] && kept.sentences.first?.original == "天气很好。")
-        #expect(kept.sentences.first?.kind == .translate && kept.sentences.first?.knew == true)
-    }
-
-    @Test func aSentenceGradedForgotIsKeptWithThatGradeAndOneNeverGradedIsNot() async throws {
-        let session = try await write(commenter: FakeSentenceCommenter())
-        let id = try #require(session.card?.word.entryID)
-        await session.submit(sentence: "天气")
-        await session.grade(knew: false)
-        #expect(try await fixture.store.ownSentences(of: id).sentences.map(\.knew) == [false])
-        let leaving = try SentenceFixture()
-        try await leaving.sight("天气很好。")
-        let left = await leaving.session([.writeSentence], language: try leaving.language(), commenter: FakeSentenceCommenter())
-        await left.submit(sentence: "天气很好。")
-        left.leave()
-        let leftEntry = try #require(try leaving.store.entry(for: "天气"))
-        let leftID = leftEntry.persistentModelID
-        #expect(try await leaving.store.ownSentences(of: leftID).total == 0)
     }
 
     @Test func aWrongSentenceCardIsRepeatedAsTheSameKind() async throws {

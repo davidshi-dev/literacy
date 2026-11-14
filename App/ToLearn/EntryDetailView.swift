@@ -14,8 +14,6 @@ struct EntryDetailView: View {
     /// again (only `persistentModelID`, which is safe on a deleted model).
     @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
-    /// The sentences the owner wrote in practice (011 Story 10): the newest 20 and the count.
-    @State private var own: OwnSentenceList?
     /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
     @State private var afterLeaving: (@MainActor () -> Void)?
     /// The word's level as its list row has it (nil from the practice sheet, which has no row, or when beyond the list).
@@ -41,15 +39,6 @@ struct EntryDetailView: View {
                 NoVoiceNotice(services: services)
             }
             practiceSection
-            if let own, !own.sentences.isEmpty {
-                OwnSentencesSection(wordText: entry.text, list: own) { id in
-                    let store = services.store
-                    Task {
-                        try? await store.deleteOwnSentence(id)
-                        await loadOwnSentences()
-                    }
-                }
-            }
             Section {
                 if entry.readings.isEmpty {
                     Text("no definition").foregroundStyle(.secondary)
@@ -115,7 +104,6 @@ struct EntryDetailView: View {
                 Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
-        .task { await loadOwnSentences() }
         .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }
         .onDisappear {
             services.speaker.stop()
@@ -133,8 +121,7 @@ struct EntryDetailView: View {
             }
         }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(entry.text) stays in To Learn.",
-                       isPresented: Binding(get: { askedAboutSighting != nil },
-                                            set: { if !$0 { askedAboutSighting = nil } })) {
+                       item: $askedAboutSighting) {
             guard let asked = askedAboutSighting else { return }
             removedSightings.formUnion(asked.gone)
             let store = services.store, onChange = onChange
@@ -156,10 +143,6 @@ struct EntryDetailView: View {
                 dismiss()
             }
         }
-    }
-
-    private func loadOwnSentences() async {
-        own = try? await services.store.ownSentences(of: entry.persistentModelID)
     }
 
     /// The word's sightings, newest first, without those deleted from this screen.
@@ -197,15 +180,10 @@ struct EntryDetailView: View {
         return WordReporter(store: services.store, feedback: .app, language: language, native: entry.native)
     }
 
-    /// The sighting as captured: its words in the order they appear in the passage. A keyboard or word-of-the-hour
-    /// sighting has no image, so only reading/meaning can be reported.
     private func draft(for occasion: Occasion) -> WordReportDraft {
-        let text = occasion.text
-        let split = PassageOrder.words(occasion.entries.map(\.text), in: text)
-        return WordReportDraft(words: split, opening: entry.text, passageText: text, split: split,
-                               occasion: [.keyboard, .wordOfTheHour].contains(occasion.origin) ? nil : occasion.id,
-                               image: occasion.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .toLearn,
-                               languagePairID: "\(entry.language)>\(entry.native)")
+        let pair = LanguagePair(learning: entry.language, native: Locale.Language(identifier: entry.native))
+        return WordReportDraft(sighting: ReportSighting(occasion), opening: entry.text, source: .toLearn,
+                               languagePairID: pair.telemetryID)
     }
 
     /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so

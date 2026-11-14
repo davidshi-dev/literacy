@@ -20,7 +20,7 @@ struct PracticePreferencesSections: View {
 
     var body: some View {
         Section {
-            ForEach(CardKind.allCases.filter { hasReadingAid || ![.writeReading, .writeSentenceReading].contains($0) }, id: \.self) { kind in
+            ForEach(CardKind.allCases.filter { hasReadingAid || !$0.needsReadingAid }, id: \.self) { kind in
                 Toggle(kind.title, isOn: Binding(get: { kinds.contains(kind) }, set: { on in
                     if on { kinds.insert(kind) } else { kinds.remove(kind) }
                     preferences.kinds = kinds

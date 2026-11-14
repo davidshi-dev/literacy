@@ -132,16 +132,18 @@ public struct GatePreparer {
     let native: String
     let clock: any WallClock
     let monthSet: [SetWord]
+    let errors: ErrorReporter
     let shuffle: @Sendable ([String]) -> [String]
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
-                clock: any WallClock = SystemWallClock(), monthSet: [SetWord],
+                clock: any WallClock = SystemWallClock(), monthSet: [SetWord], errors: ErrorReporter,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         self.store = store
         self.language = language
         self.native = native
         self.clock = clock
         self.monthSet = monthSet
+        self.errors = errors
         self.shuffle = shuffle
     }
 
@@ -151,7 +153,7 @@ public struct GatePreparer {
         }
         let configuration = SessionConfiguration(length: count, kinds: [.chooseMeaning], meanings: 4, fillFromCommonWords: true,
                                                  fillWords: fill, newPerDay: count, beyondDailyLimit: true)
-        let session = PracticeSession(configuration: configuration, store: store, language: language, native: native,
+        let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
                                       clock: clock, shuffle: shuffle)
         return await session.prepare().compactMap(GateCard.init)
     }

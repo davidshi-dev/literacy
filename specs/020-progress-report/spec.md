@@ -7,10 +7,6 @@ Shows how the user's words are growing: how many sit at each familiarity level o
 this week, and how much of what they capture they can now read. A weekly notification sums it up, so
 progress is visible without opening a dashboard.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: See my familiarity grow over time (P1) · Not met

@@ -6,7 +6,7 @@ Sizes and the extension memory figure are the only numbers not from Apple (R2 no
 ### R1 What WidgetKit lets us do
 
 - **Lock-screen size**: `accessoryRectangular` holds about 160 x 72 pt: three lines at the default text size.
-  At the largest accessibility sizes the text no longer fits three lines, hence the spec's two-line layout.
+  The lock-screen layout is the word at the full height on the left with the reading and meaning in small text beside it, the same at every text size.
 - **Buttons on the lock screen** act only after the phone is unlocked, so the next control is on the home-screen
   widget only (owner decision).
 - **An interactive widget button runs its App Intent's `perform()` in the widget extension**; WidgetKit reloads the

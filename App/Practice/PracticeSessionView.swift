@@ -124,8 +124,7 @@ struct CardScreen: View {
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
         .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
-                       isPresented: Binding(get: { askedAboutDelete != nil },
-                                            set: { if !$0 { askedAboutDelete = nil } })) {
+                       item: $askedAboutDelete) {
             let hinted = askedAboutDelete == true
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
@@ -170,13 +169,7 @@ struct CardScreen: View {
         }
         if session.isRevealed {
             revealed
-            HStack {
-                Button("Forgot") { grade(false) }.buttonStyle(.bordered).tint(.red)
-                    .accessibilityIdentifier("practice-forgot")
-                Button("Knew") { grade(true) }.buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("practice-knew")
-            }
-            .controlSize(.large).frame(maxWidth: .infinity)
+            GradeButtons(session: session)
         } else {
             Button("Show answer") { session.reveal() }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
@@ -204,13 +197,6 @@ struct CardScreen: View {
                 Text(translation).font(.subheadline).padding(.top, 4)
                     .accessibilityIdentifier("practice-translation")
             }
-        }
-    }
-
-    private func grade(_ knew: Bool) {
-        Task {
-            await session.grade(knew: knew)
-            await session.advance()
         }
     }
 
@@ -327,15 +313,11 @@ struct CardScreen: View {
         }
     }
 
-    /// Opens the report sheet on the sentence showing, with the card's word picked. A keyboard sighting has no
-    /// picture, so only reading/meaning can be reported.
+    /// Opens the report sheet on the sentence showing, with the card's word picked.
     private func openReport(hinted: Bool) async {
         guard let sighting = hinted ? await session.reportSource(forHintOf: card) : await session.reportSource(for: card) else { return }
-        let language = services.languages.language.id, native = services.languages.native.minimalIdentifier
-        report = WordReportDraft(words: sighting.words, opening: card.word.text, passageText: sighting.text, split: sighting.words,
-                                 occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
-                                 image: sighting.cropJPEG.map(ReportImage.encoded), numbers: nil, source: .practice,
-                                 languagePairID: "\(language)>\(native)")
+        report = WordReportDraft(sighting: sighting, opening: card.word.text, source: .practice,
+                                 languagePairID: services.languages.pairID)
     }
 
     private var wordReporter: WordReporter {

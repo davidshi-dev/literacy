@@ -48,7 +48,7 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, isStoredInMemoryOnly: true))
     }
 
-    static let schema = Schema(versionedSchema: SchemaV6.self)
+    static let schema = Schema(versionedSchema: SchemaV5.self)
 
     let worker: StoreWorker
     let corrections: ReadCorrections
@@ -60,7 +60,7 @@ public final class VocabularyStore {
         return try await Task.detached(priority: .userInitiated) { try await work(worker) }.value
     }
 
-    private init(_ configuration: ModelConfiguration) throws {
+    init(_ configuration: ModelConfiguration) throws {
         container = try ModelContainer(for: Self.schema, migrationPlan: VocabularyMigration.self,
                                        configurations: configuration)
         worker = StoreWorker(modelContainer: container)

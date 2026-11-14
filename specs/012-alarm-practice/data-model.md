@@ -18,7 +18,7 @@ practice.
 | Field | Meaning |
 |---|---|
 | `alarmID`, `rangAt`, `stoppedAt` | When it rang and when the challenge was met. |
-| `snoozes` | Snoozes used (each added a card). |
+| `snoozes` | Snoozes used (each added 5 cards). |
 | `cardsAnswered`, `cardsRight` | Answers given during the challenge. |
 
 ## Challenge state (kept with the pending ring)

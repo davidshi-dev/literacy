@@ -125,7 +125,7 @@ extension StoreWorker {
         return entry(id, in: context).map(PracticeWord.init)
     }
 
-    func record(_ input: PracticeAnswerInput, ownSentence: OwnSentenceInput? = nil) throws -> AnswerOutcome {
+    func record(_ input: PracticeAnswerInput) throws -> AnswerOutcome {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let id = input.word.entryID, let entry = entry(id, in: context) else {
@@ -146,33 +146,8 @@ extension StoreWorker {
         } else {
             entry.lastAnsweredAt = input.at
         }
-        if let own = ownSentence {
-            context.insert(OwnSentence(entry: entry, text: own.text, original: own.original, kind: own.kind, knew: own.knew,
-                                       writtenAt: own.writtenAt))
-        }
         try context.save()
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
-    }
-
-    func ownSentences(of id: PersistentIdentifier, limit: Int) throws -> OwnSentenceList {
-        noteThread()
-        let context = ModelContext(modelContainer)
-        let belongs = #Predicate<OwnSentence> { $0.entry?.persistentModelID == id }
-        var newest = FetchDescriptor<OwnSentence>(predicate: belongs, sortBy: [SortDescriptor(\.writtenAt, order: .reverse)])
-        newest.fetchLimit = limit
-        let items = try context.fetch(newest).map {
-            OwnSentenceItem(id: $0.id, text: $0.text, original: $0.original, kind: $0.kind, knew: $0.knew, writtenAt: $0.writtenAt)
-        }
-        return OwnSentenceList(sentences: items, total: try context.fetchCount(FetchDescriptor<OwnSentence>(predicate: belongs)))
-    }
-
-    func deleteOwnSentence(_ id: UUID) throws {
-        noteThread()
-        let context = ModelContext(modelContainer)
-        var one = FetchDescriptor<OwnSentence>(predicate: #Predicate { $0.id == id })
-        one.fetchLimit = 1
-        if let sentence = try context.fetch(one).first { context.delete(sentence) }
-        try context.save()
     }
 
     /// How many read cards of this word were answered, not counting a wrong answer's repeat: the word's turn in its
@@ -215,12 +190,12 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language).filter { $0.sightingID.map(removed.contains) != true }
+        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
             guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }
             // Only the shown sentence's crop is fetched, not the examined sightings'.
-            guard let sightingID = sighting.id else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: nil) }
+            let sightingID = sighting.id
             var crop = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == sightingID })
             crop.fetchLimit = 1
             return PracticePassage(text: chosen.text, translation: sighting.translation,
@@ -239,13 +214,10 @@ extension StoreWorker {
         var found = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
         found.fetchLimit = 1
         guard let occasion = try context.fetch(found).first else { return nil }
-        return ReportSighting(id: id, text: occasion.text, words: PassageOrder.words(occasion.entries.map(\.text), in: occasion.text),
-                              cropJPEG: occasion.cropJPEG, origin: occasion.origin)
+        return ReportSighting(occasion)
     }
 
-    /// The word's good sentences from its newest sightings and the sentences it was written in and known (a latency cap
-    /// on each, one fetch for the written ones), best first. A "Forgot" sentence, a reading-aid one and one that is not
-    /// good are not examples (Story 10). The sightings' crop images are never fetched here: a read card fetches the one
+    /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images are never fetched here: a read card fetches the one
     /// it shows (`passage`), a hint shows the sentence alone.
     private func goodSentences(of entry: VocabEntry, in context: ModelContext,
                                language: any LearningLanguage) throws -> [ChosenSentence] {
@@ -258,19 +230,7 @@ extension StoreWorker {
         let sightings = try context.fetch(descriptor).map {
             Sighting(text: $0.text, translation: $0.translation, capturedAt: $0.capturedAt, id: $0.id)
         }
-        return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings + (try ownExamples(of: entry, in: context)))
-    }
-
-    /// The word's "Knew" sentences other than reading-aid ones, newest first, as the chooser reads sightings.
-    private func ownExamples(of entry: VocabEntry, in context: ModelContext) throws -> [Sighting] {
-        ownSentenceFetches += 1
-        let id = entry.persistentModelID
-        let reading = CardKind.writeSentenceReading.rawValue
-        var descriptor = FetchDescriptor<OwnSentence>(predicate: #Predicate {
-            $0.entry?.persistentModelID == id && $0.knew && $0.kindRaw != reading
-        }, sortBy: [SortDescriptor(\.writtenAt, order: .reverse)])
-        descriptor.fetchLimit = Self.sightingsExamined
-        return try context.fetch(descriptor).map { Sighting(text: $0.text, translation: nil, capturedAt: $0.writtenAt, id: nil) }
+        return ReadSentenceChooser(language: language).goodSentences(holding: word, in: sightings)
     }
 
     /// The sentences a hint can show for `word` (Story 9): its own good sentences and the bank's together, each once.

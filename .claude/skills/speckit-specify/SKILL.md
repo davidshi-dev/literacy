@@ -246,7 +246,11 @@ spec template's wording and over the generic guidance below.
   priority and status, an optional line of intent, and the behaviours that make it true, written as
   plain sentences. There are no separate requirement or success-criterion lists, no IDs to
   cross-reference, and no Given/When/Then. A story is **Met**, **Partly met** or **Not met**, and
-  nothing finer.
+  nothing finer. Met means a passed unit test or simulator flow covers every behaviour listed; **Open** says
+  only what is not yet true, checked or measured (never a list of what passes, and no numbers: those are
+  `research.md`'s). A story that is built and in use is Met (owner): coverage-only checks for
+  it are not listed or tracked. Its Open paragraph, if any, names only targets still unmeasured or red and what is
+  phone-only. Partly met means something is not built, a target is red, or a privacy check is missing.
 - **No duplication.** Say each behaviour once, in the story it belongs to. Edge cases list only what
   no story already says. Don't repeat a behaviour in a target, an assumption or a platform note.
 - **Rebuildable.** The spec is enough to rebuild the feature on another platform without reading

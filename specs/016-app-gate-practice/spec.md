@@ -19,10 +19,6 @@ dearer the more it is fed.
   first one tap away and the other three behind a "More" choice.
 - A wrong answer does not count.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Choose which apps are gated (P1) · Not met
@@ -55,11 +51,14 @@ are phone checks.
 
 ### Story 3: See how often I was gated (P2) · Not met
 
-- Practice shows gates passed and cards answered today and this week.
+- Practice shows gates passed and cards answered (right or wrong) today and this calendar week.
 
 ## Edge Cases
 
-- To Learn list empty → cards come from the month's word-of-the-hour set.
+- To Learn list empty → cards come from the month's word-of-the-hour set, then common words.
+- Leaving the blocking screen keeps the right answers given toward that open until it passes or
+  midnight.
+- iOS before 26.4 → setup says gating needs a newer iOS, and nothing is gated.
 - An app opened across midnight keeps its allowed time; its next open counts from 5.
 - The blocking screen cannot reach the word list in time → it shows the last prepared card.
 

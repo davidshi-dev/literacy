@@ -43,7 +43,7 @@ struct PracticeSessionTests {
     }
 
     func session(_ configuration: SessionConfiguration, language: (any LearningLanguage)? = nil) -> PracticeSession {
-        PracticeSession(configuration: configuration, store: store, language: language ?? self.language, clock: clock,
+        PracticeSession(configuration: configuration, store: store, language: language ?? self.language, errors: .test, clock: clock,
                         shuffle: { $0.sorted() })
     }
 
@@ -380,7 +380,7 @@ struct PracticeCollectsWordOfTheHourTests {
                 reading: "yī", meaning: "one", sentence: nil, collected: false))
         }
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5), store: store,
-                                      language: language, native: "en", clock: clock,
+                                      language: language, errors: .test, native: "en", clock: clock,
                                       wordOfTheHour: WordOfTheHourService(file: file, store: store, language: language,
                                                                           native: "en", clock: clock))
         await session.start()
@@ -404,14 +404,15 @@ struct PracticeCollectsWordOfTheHourTests {
         // A folder nothing can be written to: the schedule cannot be marked, so the collection fails.
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
-        let reports = OSAllocatedUnfairLock(initialState: [String]())
+        let errorLog = ErrorLog()
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], newPerDay: 5), store: store,
-                                      language: language, native: "en", clock: clock,
+                                      language: language, errors: errorLog.reporter, native: "en", clock: clock,
                                       wordOfTheHour: WordOfTheHourService(file: file, store: store, language: language,
-                                                                          native: "en", clock: clock),
-                                      report: { stage, _ in reports.withLock { $0.append(stage) } })
+                                                                          native: "en", clock: clock))
         await session.start()
-        #expect(reports.withLock { $0 } == ["word-of-the-hour"])
+        let entries = try await errorLog.recorded()
+        #expect(entries.map(\.stage) == ["word-of-the-hour"])
+        #expect(entries.first?.languagePairID == "zh-Hans>en")
         #expect(session.state == .asking && session.card?.word.text == "一")
     }
 }

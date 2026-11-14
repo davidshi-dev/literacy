@@ -108,7 +108,7 @@ struct DeliveryQueueTests {
         let errors = try appStore.errors()
         #expect(errors.count == 1)
         #expect(errors[0].stage == "delivery")
-        #expect(errors[0].message.contains("an id that is not a UUID"))
+        #expect(errors[0].message == "LiteracyKit.DeliveryRejected \(status)")
         // The two rejected entries are never offered again; the error entry is the only thing left to send.
         #expect(await q.pending().flatMap(\.entries).map(\.id) == [errors[0].id])
     }

@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · Partly met (0 of 3 stories met; everything is built and the simulator flows pass; the 90% of 20 photos target is unmeasured and the real camera and permission path are phone-only). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
+**Status**: Approved · Partly met (2 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -16,13 +16,9 @@ the phone's Action button) opens the camera too. Existing photos come in only by
 or any other app; the app never browses the photo library itself. Shared images and PDF pages are
 Viewing; shared text and links are Reading.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
-### Story 1: Photograph text in the app and collect its words (P1) · Partly met
+### Story 1: Photograph text in the app and collect its words (P1) · Met
 
 - The app has a camera that takes a photo and opens its translated view automatically, over the photo.
 - The To Learn screen has a floating, translucent bottom bar, not an edge-to-edge strip. Its center
@@ -47,15 +43,10 @@ under **Open**.
     trigger, no taps.
   - At least 90% of readable words are collected across 20 indoor photos of printed text.
 
-**Open:**
-- Met by simulator flow or unit test: the bottom bar and its two taps, the shutter, closing the camera and the
-  translated view, the 3-2-1 countdown from the Open Camera intent, zoom and focus (the photo carries both),
-  upright recognition in all eight orientations, a refused camera, a photo with no learning-language text, and
-  "Viewing" sightings; photo to view is faster than a screenshot's on average.
-- Unmeasured: the 90% of 20 photos (no photo set yet). Zoom sharpness, the real camera and the system camera-permission path (a refusal through
-  `AVCaptureDevice`) are phone-only.
+**Open:** the 90% of 20 photos target is unmeasured (no photo set yet). Zoom sharpness, the real camera and the
+system camera-permission path are phone-only.
 
-### Story 2: Share an image, PDF, text or link into the app (P2) · Partly met
+### Story 2: Share an image, PDF, text or link into the app (P2) · Met
 
 - The app appears in the share sheet of Photos and of any other app that shares images, PDFs, text
   or links, and shows the translated view there.
@@ -73,14 +64,8 @@ under **Open**.
 - A shared link is read as the page text the sharing app supplies; the app never loads the link itself.
 - 100% of a shared text's recognized dictionary words are collected with no further taps.
 
-**Open:** the intake rules are met by unit tests (12 images page the first 10 and the notice says 2 were skipped;
-a page's text is translated while a bare link is declined; an unsupported item is declined beside the image that
-is still read; a slow item gets 30 s as a picture or 10 s as text, decided from its type before it loads, and is
-declined as too slow, not unsupported). The real share extension runs on the simulator from the app's share host: an image, a 3-page PDF
-paged, text by passage ("Reading") and an image with no text each give the right view, and the shared file is
-unchanged. Not checked: that the share sheet does not offer the app for videos alone (the activation rule), and
-Photos, Files and Notes themselves as the sharing app, including a real iCloud download and whether a Files link carries
-its name (phone-only).
+**Open:** phone-only: Photos, Files and Notes as the sharing app, a real iCloud download, and whether a Files link
+carries its name.
 
 ### Story 3: Photos and shares stay private (P1) · Partly met
 
@@ -90,9 +75,7 @@ its name (phone-only).
 - The app never modifies or deletes photos, files or text in the photo library or the source app.
 - A captured or shared image, PDF, text or link never leaves the device.
 
-**Open:** the no-network rule is met (a test scans the app, keyboard, share extension and kit); after the viewing flows
-`tools/test.sh` scans the app, group and share extension containers and finds no stored image larger than a crop; the shared file is unchanged; a share before
-the app was opened creates no store. Not checked: that a full photo is released on leaving the view.
+**Open:** no check that a full photo is released on leaving the view.
 
 ## Edge Cases
 

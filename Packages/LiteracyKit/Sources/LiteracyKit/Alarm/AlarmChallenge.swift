@@ -5,6 +5,8 @@ import Observation
 /// random-answerer measurement can run it a thousand times.
 struct ChallengeProgress: Equatable {
     static let baseCount = 5
+    /// Cards one snooze or system Stop adds.
+    static let cardsPerSnooze = 5
     static let wrongInARowForEasier = 3
     static let lastStep = 3
 
@@ -14,7 +16,7 @@ struct ChallengeProgress: Equatable {
 
     var isMet: Bool { needed == 0 }
 
-    mutating func addCard() { needed += 1 }
+    mutating func addSnoozeCards() { needed += Self.cardsPerSnooze }
 
     /// Picks up a challenge that was interrupted with `needed` cards left.
     mutating func resume(needed: Int) { self.needed = needed }
@@ -37,7 +39,7 @@ struct ChallengeProgress: Equatable {
     }
 }
 
-/// The cards that stop a ringing alarm: 5 answered right, one more per snooze (the system Stop is one). It runs word-practice sessions
+/// The cards that stop a ringing alarm: 5 answered right, 5 more per snooze (the system Stop is one). It runs word-practice sessions
 /// of checked cards only (write the reading, choose the meaning) and, after 3 wrong answers in a row, asks
 /// easier ones. A right answer resets the count and keeps the step. Answers are recorded by the session.
 @MainActor
@@ -50,6 +52,8 @@ public final class AlarmChallenge {
     public private(set) var answered = 0
     public private(set) var right = 0
     public private(set) var snoozes = 0
+    /// Cards snoozing and stopping added.
+    public var added: Int { snoozes * ChallengeProgress.cardsPerSnooze }
     /// Milliseconds from `start()` to the first card being ready; the debug timings line shows it (target: under 1000).
     public private(set) var firstCardMs: Int?
     /// Told after every answer with whether it was right.
@@ -60,11 +64,12 @@ public final class AlarmChallenge {
     @ObservationIgnored private var starting: Task<Void, Never>?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
-    public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
+    public init(store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
+                native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(),
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
         let make: @MainActor (SessionConfiguration) -> PracticeSession = {
-            PracticeSession(configuration: $0, store: store, language: language, native: native, clock: clock, shuffle: shuffle)
+            PracticeSession(configuration: $0, store: store, language: language, errors: errors, native: native, clock: clock, shuffle: shuffle)
         }
         makeSession = make
         session = make(Self.configuration(step: 0))
@@ -129,9 +134,9 @@ public final class AlarmChallenge {
         await countAnswer(since: before)
     }
 
-    /// Snooze: one more card.
+    /// Snooze: 5 more cards.
     public func snooze() {
-        progress.addCard()
+        progress.addSnoozeCards()
         snoozes += 1
     }
 

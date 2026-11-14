@@ -43,6 +43,14 @@ public struct ReportSighting: Equatable, Sendable {
     public let words: [String]
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
+
+    public init(_ occasion: Occasion) {
+        id = occasion.id
+        text = occasion.text
+        words = PassageOrder.words(occasion.entries.map(\.text), in: occasion.text)
+        cropJPEG = occasion.cropJPEG
+        origin = occasion.origin
+    }
 }
 
 /// A sentence a hint or a sentence card can use, and the sighting it comes from (nil for the bundled library's).
@@ -125,37 +133,4 @@ extension VocabEntry {
             lastAnsweredAt = newValue.lastAnsweredAt
         }
     }
-}
-
-/// A sentence to keep with the answer that graded it (Story 10).
-public struct OwnSentenceInput: Sendable {
-    public let text: String
-    public let original: String?
-    public let kind: CardKind
-    public let knew: Bool
-    public let writtenAt: Date
-
-    public init(text: String, original: String?, kind: CardKind, knew: Bool, writtenAt: Date) {
-        self.text = text
-        self.original = original
-        self.kind = kind
-        self.knew = knew
-        self.writtenAt = writtenAt
-    }
-}
-
-/// A kept sentence as the word's detail lists it.
-public struct OwnSentenceItem: Equatable, Identifiable, Sendable {
-    public let id: UUID
-    public let text: String
-    public let original: String?
-    public let kind: CardKind
-    public let knew: Bool
-    public let writtenAt: Date
-}
-
-/// The newest of a word's kept sentences and how many it has in all.
-public struct OwnSentenceList: Equatable, Sendable {
-    public let sentences: [OwnSentenceItem]
-    public let total: Int
 }

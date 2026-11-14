@@ -102,10 +102,10 @@ V: one report type, one sheet for all three entry points, no new setting. VI: Re
 the word; chips add none. Performance: the practice lookup is one off-main fetch; the sheet is built from the sentence
 already in memory.
 
-**Simulator flows.** `CaptureBehaviourFlowsUITests` (To Learn: `test13` stays as is; a new two-word report on the
+**Simulator flows.** `CaptureReportFlowsUITests` (To Learn: `test13` stays as is; a new two-word report on the
 `-uitest-seed-sentence YES` sighting: Save disabled with none picked, both words gone with the sighting, the Reports row lists both; a new capture word-sheet
 test: opening word picked, a second picked, reading/meaning filed, To Learn unchanged),
-`PracticeFlowsUITests` (a card's Report opens with its word picked; a library sentence shows none). Largest-text audit of the sheet
+`PracticeSentenceFlowsUITests` (a card's Report opens with its word picked; a library sentence shows none). Largest-text audit of the sheet
 with many chips. No new stand-in; `-uitest-seed-sentence` is reused (it does not change `App/Testing/`).
 
 ## Kit responsibilities

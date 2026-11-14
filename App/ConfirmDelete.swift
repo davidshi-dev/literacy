@@ -12,4 +12,11 @@ extension View {
             Text(message)
         }
     }
+
+    func confirmDelete<Item>(_ title: String, message: String, item: Binding<Item?>,
+                             perform: @escaping () -> Void) -> some View {
+        confirmDelete(title, message: message,
+                      isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }),
+                      perform: perform)
+    }
 }

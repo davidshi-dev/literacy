@@ -24,9 +24,7 @@ public final class AlarmCoordinator {
     private let scheduler: any AlarmScheduling
     private let clock: any WallClock
     private let makeChallenge: @MainActor () -> AlarmChallenge
-    private let writer: TelemetryWriter
-    private let languagePairID: String
-    private let appVersion: String
+    private let errors: ErrorReporter
     private let log: @Sendable (String) -> Void
     private var rings: [UUID: AlarmHistory.Ring] = [:]
     /// Snoozed since the last ring or answer: closing the cards keeps the snooze.
@@ -34,17 +32,14 @@ public final class AlarmCoordinator {
     /// The cards were opened (a ring, Answer, Stop or any opening of the app) and none has been shown yet.
     private var awaitingFirstCard = false
 
-    /// Every refused schedule is recorded as an error entry with the stage it failed in, through `writer` (as
-    /// `CaptureTelemetry` does). `log`
+    /// Every refused schedule is recorded as an error entry with the stage it failed in, through `errors`. `log`
     /// receives one line per step of a ring (ring, follow-up and its time, silence, first card, stop) for the phone's
     /// diagnostics log.
     public init(settings: AlarmSettings, history: AlarmHistory, scheduler: any AlarmScheduling,
-                clock: any WallClock = SystemWallClock(), writer: TelemetryWriter, languagePairID: String, appVersion: String,
+                clock: any WallClock = SystemWallClock(), errors: ErrorReporter,
                 log: @escaping @Sendable (String) -> Void = { _ in },
                 makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
-        self.writer = writer
-        self.languagePairID = languagePairID
-        self.appVersion = appVersion
+        self.errors = errors
         self.log = log
         self.settings = settings
         self.history = history
@@ -83,11 +78,7 @@ public final class AlarmCoordinator {
 
     private func failed(_ id: UUID, stage: String, _ error: Error) {
         failedIDs.insert(id)
-        report(stage, error)
-    }
-
-    private func report(_ stage: String, _ error: Error) {
-        writer.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: languagePairID, appVersion: appVersion))
+        errors.record(error, stage: stage)
     }
 
     /// Schedules the follow-up, once more if the system refuses; false (and the alarm marked failed) when it
@@ -101,7 +92,7 @@ public final class AlarmCoordinator {
                 return true
             } catch {
                 log("followUp \(Self.short(id)) stage=\(stage) refused attempt=\(attempt)")
-                report(stage, error)
+                errors.record(error, stage: stage)
                 if attempt == 2 { failedIDs.insert(id) }
             }
         }
@@ -148,7 +139,7 @@ public final class AlarmCoordinator {
     }
 
     /// The system Stop was pressed (its intent): it counts as a snooze, so the alarm comes back 9 minutes later
-    /// unless the challenge is met, and the challenge gains a card (also when the app holds only its saved count).
+    /// unless the challenge is met, and the challenge gains 5 cards (also when the app holds only its saved count).
     /// The app may never have heard this ring (it was killed), so the alarm is locked and its record opened here.
     /// An alarm that is off or gone has no challenge to hold it to, and neither has one whose latest ring was
     /// already met (a late Stop after the cards were answered).
@@ -166,7 +157,7 @@ public final class AlarmCoordinator {
             challenge.snooze()
             settings.cardsNeeded = challenge.needed
         } else {
-            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + 1
+            settings.cardsNeeded = (settings.cardsNeeded ?? ChallengeProgress.baseCount) + ChallengeProgress.cardsPerSnooze
         }
     }
 
@@ -198,7 +189,7 @@ public final class AlarmCoordinator {
         return silenced
     }
 
-    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains a card.
+    /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains 5 cards.
     public func snooze() async {
         guard let challenge else { return }
         let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")

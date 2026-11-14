@@ -7,10 +7,6 @@ While browsing the web on the phone, the user turns literacy on for a page: lear
 gets the reading aid above it, any word can be tapped for its meaning, and words are collected.
 Reading real web pages becomes assisted reading without screenshots.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
 ### Story 1: Read a page with the reading aid (P1) · Not met

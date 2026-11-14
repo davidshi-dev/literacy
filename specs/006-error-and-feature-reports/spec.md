@@ -1,9 +1,7 @@
 # Spec 006: Error and Feature Reports
 
-**Status**: Approved · Partly met (0 of 4 stories met). Filing, listing, the captured views and text,
-delivery to the server and the repository, image retention and the daily limit are built and checked
-without the network; the wired pull is still in use. Not done: the deployed Worker with live checks, the
-1-minute and 20-trial targets, the 100 ms target, and simulator checks for filing and the list.
+**Status**: Approved · Partly met (3 of 4 stories met). Not done: live checks against the deployed server, the
+1-minute and 20-trial targets, and removing the wired pull.
 **Depends on**: telemetry (recent telemetry is attached to a report; the server and how sending
 works).
 
@@ -26,13 +24,9 @@ filing is voluntary. A reporter gives no contact details and hears nothing back;
 what became of a report. What the user voluntarily submits is exempt from keeping captured content
 on-device.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
-### Story 1: Report a bug or idea from any screen (P2) · Partly met
+### Story 1: Report a bug or idea from any screen (P2) · Met
 
 The user taps Report, picks Bug or Feature, describes it (plus the expected result for a bug), and
 saves; if a capture is showing, its views and its text go with the report.
@@ -53,19 +47,13 @@ saves; if a capture is showing, its views and its text go with the report.
 - Targets: filing takes under 30 s; a report filed with a capture showing carries all three
   attachments with nothing typed and the form lists them before saving.
 
-**Open:**
-- Built and seen on the phone; the simulator checks for the attachments and the form are not written.
-- The list's waiting, sent and failed states are built and one flow covers waiting then sent; failed and
-  Retry have no simulator check yet.
-- Filing time is unmeasured.
+**Open:** filing time is unmeasured.
 
-### Story 2: Reports carry their technical context (P2) · Partly met
+### Story 2: Reports carry their technical context (P2) · Met
 
 - Filing attaches recent telemetry, copied so the report stays meaningful after the telemetry is
   evicted. A report filed after a failing capture includes that capture's telemetry with nothing typed.
 - Telemetry that is empty or unreadable files the report without telemetry.
-
-**Open:** built and seen on the phone; the simulator check is not written.
 
 ### Story 3: A filed report becomes an issue (P1) · Partly met
 
@@ -106,13 +94,10 @@ the repository.
   the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
   return 404 from 30 days after its issue is closed, and a word report's do not.
 
-**Open:** built and checked without the network: the phone's upload, sent and failed states, the Worker's
-storage, issue creation, retry, image links, retention and daily limit, and a simulator flow in which a
-report filed offline survives a force-quit and arrives once with its images deleted afterwards. Not done:
-the deployed Worker with its GitHub token, the 1-minute and 20-trial targets against it, live checks of
-the issue and its inline images, and removing the wired pull.
+**Open:** not done: live checks against the deployed server (the issue and its inline images), the 1-minute and
+20-trial targets against it, and removing the wired pull.
 
-### Story 4: Reporting never slows the screen (P2) · Partly met
+### Story 4: Reporting never slows the screen (P2) · Met
 
 - Tapping Report, or a passage to open its word sheet, opens the form or sheet at once; the
   translated view and original are kept as they were at the tap and encoded for the report after it
@@ -120,7 +105,7 @@ the issue and its inline images, and removing the wired pull.
 - On a 70-passage capture with 700 stored telemetry events, the form and a passage's word sheet open
   within 100 ms of the tap.
 
-**Open:** built; the 100 ms is unmeasured and the simulator check is not written.
+**Open:** the 100 ms target is unmeasured.
 
 ## Edge Cases
 

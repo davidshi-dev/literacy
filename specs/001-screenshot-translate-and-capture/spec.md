@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (8 of 12 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (10 of 12 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -12,10 +12,6 @@ correction and the To Learn list.
 **Decisions** (owner): v1 is English native, Simplified Chinese learning only; every word from
 every channel is collected automatically, none chosen by hand; every sighting keeps passage text
 and its crop; familiarity is set by hand and moved by practice answers.
-
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed. Anything not yet true or not yet
-checked is under **Open** in that story.
 
 ## User Stories
 
@@ -56,16 +52,8 @@ checked is under **Open** in that story.
     received.
   - At least 90% of visible passages are recognized on a 20-screenshot reference set.
 
-**Open:**
-- Met by simulator flow: the passages show within 1.5 s and within 100 ms of recognition, a second capture finds
-  the engine warm (0 ms against 100 ms), the first translation comes in under 1.5 s and all in under 8 s on a
-  20-passage screen, a re-read's change shows in the same box, and the Translate Screen intent opens the view.
-- Met by simulator flow: a repeat of a screen asks the engine for nothing, even for passages the second read
-  corrected (the correction is remembered, so the repeat's first read finds the corrected text's translation), and
-  is translated within 1 s of the view (under 0.3 s in most runs). A mostly-known screen asks only for its new
-  passages and those the second read corrected.
-- Unit-tested only: the 100 ms redraw coalescing and the once-per-capture lookup rule.
-- Unmeasured: at least 90% of passages recognized; no reference set exists yet (the owner supplies 20 screenshots).
+**Open:** the 90% recognition target is unmeasured: no reference set exists yet (the owner supplies 20
+screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are unit-tested only.
 
 ### Story 2: Every word from any capture is collected (P1) · Met
 
@@ -101,14 +89,6 @@ checked is under **Open** in that story.
   - A week of real use collects at least 30 words with no blocking failure and stores under 200 MB of
     sightings.
 
-**Open:**
-- Met by flow or test: the view within 0.1 s of its time without collection, collection within 2 s of the view,
-  70 passages collected within 1 s of the view with 10,000 words stored, the stored-translation lookup under 50 ms
-  with 10,000 sightings, and 100 captures collecting at least 30 words in under 200 MB with no failure.
-- Met by test and flow: an upgrade over an earlier version's store keeps every entry and sighting (a unit test over
-  a store written in the previous schema, and a simulator flow that puts such a store where the old app kept its
-  own, opens the app, and reads the list before and after a relaunch).
-
 ### Story 3: See a passage's words and correct a wrong split (P2) · Partly met
 
 - Tapping a passage shows it, its translation, and its words with reading aids and bundled-dictionary
@@ -120,10 +100,9 @@ checked is under **Open** in that story.
 - Merge and split show disabled, with the reason, while collection is still running.
 - At least 85% of reference-set words are split correctly without correction.
 
-**Open:** merge and split showing disabled with the reason while collection is held back is met by a simulator
-flow. The 85% split target is unmeasured: no reference set yet.
+**Open:** the 85% split target is unmeasured: no reference set yet.
 
-### Story 4: Browse and search the To Learn list (P3) · Partly met
+### Story 4: Browse and search the To Learn list (P3) · Met
 
 - Opening the app without a screenshot shows the list, in the default sort (Story 6).
 - Search finds words by the word, its reading aid (tone marks optional where the language has them)
@@ -136,21 +115,10 @@ flow. The 85% split target is unmeasured: no reference set yet.
   any), origin, date.
 - With 10,000 entries, search results appear within 300 ms of typing pausing, and there is no UI
   stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled. A stall is measured
-  on the app launched without the UI-test harness, whose accessibility work adds its own stalls (research.md R6).
+  on the app launched without the UI-test harness, whose accessibility work adds its own stalls.
 
-**Open:**
-- Met by flow: a sighting's passage, reading, translation, crop, origin and date; scrolling 10,000 words with no
-  stall over 100 ms.
-- Held by the stall check (`tools/test.sh`, docs/testing.md "Stall check"), on the app launched without XCUITest
-  (`research.md` R6): searching 10,000 words stalls the main thread under 50 ms and shows results 194-225 ms after
-  the typing pause. A 70-passage capture stalled it 56-79 ms over 20 runs on a quiet machine in the simulator's debug build.
-  The earlier 63-125 ms readings were taken while another stall run was loading the machine; the check now holds every
-  simulator while it runs. A lighter first frame was tried and found nothing to change (a deferred toolbar read 51-59 ms,
-  5-10 ms lower, which is not clear of the noise). Unmeasured on the phone.
-- Search: the store worker keeps each word's text and readings after the first search, so a later search loads only
-  the matched rows (`research.md`, To Learn list performance). The first search after launch still loads every row
-  once. The 300 ms search result is unmeasured on the phone; in the simulator the stall check holds it and the
-  main-thread stall (100 ms), not `test04`, whose harness adds 0.4-0.7 s to both.
+**Open:** the 300 ms search result and the 100 ms stall are unmeasured on the phone (the simulator's stall check
+holds both). The first search after launch still loads every row once.
 
 ### Story 5: Rate familiarity (P3) · Met
 
@@ -159,9 +127,6 @@ flow. The 85% split target is unmeasured: no reference set yet.
 - Familiarity is set from the list row and from the detail, in at most 2 taps from the list.
 - The list can be filtered by familiarity.
 - Familiarity changes only when the user sets it or a practice answer moves it.
-
-**Open:** none. Setting it by hand is met here; practice answers moving it are met in word practice
-(011).
 
 ### Story 6: See how often words turn up and remove a word (P4) · Met
 
@@ -172,9 +137,6 @@ flow. The 85% split target is unmeasured: no reference set yet.
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.
 
-**Open:** met by simulator flows: the list opens sorted by Most seen with Newest still a choice, 50 deletes in a row leave the detail at once and nothing crashes, and a word
-report filed from the detail leaves the sheet and the detail at once with a delete possible right after.
-
 ### Story 7: Clear new words from the list quickly (P2) · Met
 
 - A list row swipes to set "Know" and to delete; the delete asks for the same confirmation as in the
@@ -184,9 +146,6 @@ report filed from the detail leaves the sheet and the detail at once with a dele
   summary.
 - A row whose familiarity change no longer matches the active filter stays until the filter or sort
   changes or the list is left.
-
-**Open:** met by simulator flows: the summary, Mark all Know, Undo, the "N of M" title, the swipe to Know, the
-swipe to delete with its confirmation (dismissing it keeps the word), and a row staying under a filter.
 
 ### Story 8: First-run setup (P4) · Met
 
@@ -203,15 +162,14 @@ swipe to delete with its confirmation (dismissing it keeps the word), and a row 
 - When the To Learn list can't be opened at launch, the app shows a recovery screen with Retry and
   Report, and never deletes, resets or recreates the list.
 
-**Open:** met by simulator flows: the banner with its count and Retry, the "couldn't add that one" message with a
-retry when a rejected outline fails to translate, and the recovery screen with Retry (which opens the list).
-
 ### Story 10: Readable and usable with large text and a screen reader (P2) · Met
 
 - Overlay text is at least 11 pt at the default text size, grows with the phone's text-size setting,
   marks a truncated passage as truncated, and the full text stays one tap away.
 - A translation longer than its box first grows the box into free space below it, never over another
   passage or below the visible screen (safe areas and the summary chip excluded), then shrinks the text down to the 11 pt floor, and only then truncates.
+  The visible screen is the first screen of the picture: a passage lower on a taller picture has no room to grow.
+  A truncated passage ends in an ellipsis and reads "Shortened" to a screen reader.
 - Boxes are laid out once, leaving room for the summary chip from the start, so no box changes size when the
   chip appears or hides. The chip (summary or collection error) is one line at every text size, truncated if
   needed; a screen reader reads its whole text.
@@ -219,19 +177,8 @@ retry when a rejected outline fails to translate, and the recovery screen with R
   reading its translation (its original when toggled) and opening its word sheet; a picture outline
   is announced as one.
 
-**Open:** met: one element per passage in reading order (simulator flow), the accessibility audit at the largest text
-size with no clipped text other than a passage that reads "Shortened" (simulator flow), every passage on screen at that size, the 11 pt floor, the room below a box and the grow, shrink, then
-truncate order (unit tests: no overlap, never off screen, bounded cost), and a long translation growing its box clear of
-the passage below, with the audit green at the largest size (simulator flow `test15b`), and boxes ending above the summary
-chip, whose one-line height grows with the text size, and no box changing when the chip appears or hides (simulator flow
-`test15c`). The collection-error chip is the same view as the summary chip, so it follows the same rule and room; no
-flow forces a collection error, so its text alone is unchecked there.
-"Visible screen" is the first screen of the picture: a passage lower on a picture taller than the view has no room to
-grow, so it shrinks to the floor and truncates, and its full text is one tap away. The translation is measured with
-UIKit's text metrics with a 4% width margin, and every box has a line limit, so a line SwiftUI wraps beyond the measured
-ones ends in the system's tail ellipsis instead of being clipped. A truncated passage is marked by that ellipsis and
-reads "Shortened" to a screen reader (simulator flow `test15b` asserts the reading at the largest size). The 009 card never
-truncates, so it has no growing to do.
+**Open:** no flow forces a collection error, so the error chip's text is unchecked (it is the same view as the
+summary chip).
 
 ### Story 11: Captures stay on the device (P1) · Met
 
@@ -241,7 +188,7 @@ truncates, so it has no growing to do.
   reports may include a screenshot the user attaches.
 - The whole flow works in airplane mode after setup.
 
-### Story 12: Remove a bad sentence or picture (P3) · Not met
+### Story 12: Remove a bad sentence or picture (P3) · Met
 
 - A sighting from the user's own captures can be deleted, after confirmation, from the word's detail, from a
   practice card or hint showing it (011), and from its passage on the capture screen.
@@ -258,15 +205,11 @@ truncates, so it has no growing to do.
 - A practice card whose sentence is deleted shows the word's next good sentence, or the library fallback;
   the card's grading is unchanged.
 
-**Open:** not built (#78).
-
 ## Edge Cases
 
 - The learning language is not on screen → nothing is collected.
 - Translation data missing → the original is shown, passages are tappable, the word sheet works, a
   banner offers the download; collection still happens.
-- Long translations grow into free space below, then shrink, then truncate; the full text is in the
-  word sheet.
 - Mixed-language passages: only words of the learning language are words.
 - A word without a dictionary entry is not collected (unless the user made it by merging) and shows
   "no definition".

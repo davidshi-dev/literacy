@@ -27,7 +27,7 @@ struct HintTests {
     /// A session on its first card; `pick` chooses among the hint's sentences.
     func session(_ kind: CardKind, language: any LearningLanguage, pick: @escaping @Sendable (Int) -> Int = { _ in 0 }) async -> PracticeSession {
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [kind], order: .bestKnownFirst, newPerDay: 10),
-                                      store: store, language: language, clock: clock, shuffle: { $0.sorted() }, pick: pick)
+                                      store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, pick: pick)
         await session.start()
         return session
     }
@@ -132,7 +132,7 @@ struct HintTests {
             try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: nil,
                                                  origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
             let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.chooseMeaning], order: .bestKnownFirst, newPerDay: 10),
-                                          store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+                                          store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
             await session.start()
             let card = try #require(session.card)
             if hinted { _ = await session.hint(for: card) }

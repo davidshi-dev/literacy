@@ -41,7 +41,7 @@ struct SentenceTranslationTests {
 
     func session(_ translator: Translator) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], order: .bestKnownFirst, newPerDay: 10),
-                        store: store, language: language, translator: translator)
+                        store: store, language: language, errors: .test, translator: translator)
     }
 
     func waitForTranslation(_ session: PracticeSession) async -> String? {
@@ -87,7 +87,7 @@ struct SentenceTranslationTests {
     @Test func theSeededSightingGivesTheBundledLanguageOneSentenceToShow() async throws {
         try store.seedSentence(language: "zh-Hans", native: "en")
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.read], order: .bestKnownFirst, newPerDay: 10),
-                                      store: store, language: try SimplifiedChinese.bundled(), native: "en")
+                                      store: store, language: try SimplifiedChinese.bundled(), errors: .test, native: "en")
         await session.start()
         #expect(session.card?.passage?.text == VocabularyStore.seededSentence)
     }
@@ -98,7 +98,7 @@ struct SentenceTranslationTests {
     func theLevelTwoSeedAsksEverySentenceKindAtOnce(kind: CardKind) async throws {
         try store.seedSentence(language: "zh-Hans", native: "en", familiarity: .recognize)
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [kind], order: .bestKnownFirst, newPerDay: 10),
-                                      store: store, language: try SimplifiedChinese.bundled(), native: "en")
+                                      store: store, language: try SimplifiedChinese.bundled(), errors: .test, native: "en")
         await session.start()
         #expect(session.card?.kind == kind)
         if kind == .translate {

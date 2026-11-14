@@ -30,16 +30,14 @@ final class AppServices {
     /// A practice session as the user set it up, in the current languages.
     func practiceSession(learnMore: Bool = false) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
-                        store: store, language: languages.language, native: languages.native.minimalIdentifier,
-                        translator: Self.textTranslator(languages), commenter: Self.commenter,
-                        wordOfTheHour: wordOfTheHour, report: errorReporter)
+                        store: store, language: languages.language, errors: errorReporter,
+                        native: languages.native.minimalIdentifier, translator: Self.textTranslator(languages), commenter: Self.commenter,
+                        wordOfTheHour: wordOfTheHour)
     }
 
     /// Sends a failure to telemetry, tagged with the current pair.
-    private var errorReporter: @Sendable (String, Error) -> Void {
-        { [telemetry, pairID = languages.pairID] stage, error in
-            telemetry.record(TelemetryErrorEntry(stage: stage, error: error, languagePairID: pairID, appVersion: AppVersion.current))
-        }
+    var errorReporter: ErrorReporter {
+        ErrorReporter(writer: telemetry, languagePairID: languages.pairID, appVersion: AppVersion.current)
     }
 
     /// The waking hours and the month's set size (017-daily-word), shared with setup.
@@ -55,8 +53,8 @@ final class AppServices {
     /// so the app becoming active and the list's load share one. A failure is reported and the app carries on.
     func collectWordsDue() async {
         if let collecting { return await collecting.value }
-        let service = wordOfTheHour, report = errorReporter
-        let task = Task.detached { do { try await service.collectDue() } catch { report("word-of-the-hour", error) } }
+        let service = wordOfTheHour, errors = errorReporter
+        let task = Task.detached { do { try await service.collectDue() } catch { errors.record(error, stage: "word-of-the-hour") } }
         collecting = task
         await task.value
         collecting = nil
@@ -66,9 +64,9 @@ final class AppServices {
     /// The waking hours or the language pair changed: the words planned for later are dropped, so the widgets plan
     /// afresh, and the widgets are asked to reload.
     func wordPlanChanged() {
-        let service = wordOfTheHour, report = errorReporter
+        let service = wordOfTheHour, errors = errorReporter
         Task.detached(priority: .utility) {
-            do { try await service.resetFuture() } catch { report("word-of-the-hour", error) }
+            do { try await service.resetFuture() } catch { errors.record(error, stage: "word-of-the-hour") }
             WidgetCenter.shared.reloadAllTimelines()
         }
     }
@@ -172,8 +170,6 @@ final class AppServices {
         if UITestProfile.seedSentence, storeError == nil {
             try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier,
                                    alsoWord: UITestProfile.seedSentenceNeighbour, familiarity: UITestProfile.seedLevel)
-            try? store.seedOwnSentences(count: UITestProfile.seedOwnSentences, of: "天气", language: languages.language.id,
-                                        native: languages.native.minimalIdentifier)
         }
         #endif
         languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }

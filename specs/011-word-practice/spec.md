@@ -24,14 +24,10 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - "I know this" can be undone for the rest of the session.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 - Writing a reading is checked by its letters only; the tones are not checked.
-- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading (2026-11-02, #70).
+- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading.
 - Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
-  translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Sentences graded right can
-  become the word's examples.
-
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
+  translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Written sentences are
+  not saved.
 
 ## User Stories
 
@@ -162,7 +158,7 @@ under **Open**.
 - With no good sentence to show, the control is disabled and says there is no example sentence for
   this word.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
-- Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too (owner 2026-11-03).
+- Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too.
 - A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
 - Targets:
   - Showing a hint takes 1 tap.
@@ -187,11 +183,8 @@ under **Open**.
   language model for the learning language, the card says so and the user grades without a comment.
 - Write, reading-aid and translate cards are self-graded, so routines (Story 7) don't offer them; fill the gap is offered
   like the other checked kinds.
-- Every sentence the user writes or translates is kept with the word, with its time, card kind and grade,
-  and listed in the word's To Learn detail. A sentence graded "Knew" counts as one of the word's own sentences for
-  read cards and hints (Stories 2 and 9) when it is a good example.
-- A kept sentence can be deleted from the word's detail after confirmation, as a sighting can (001 Story 12); a
-  deleted sentence is no longer an example.
+- A sentence the user writes or translates is not saved: once graded it is gone and only the grade is recorded. It
+  is never listed with the word and never used as an example on a card or hint.
 - The four sentence kinds are on by default, including on an install that already chose its card kinds.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
@@ -199,9 +192,8 @@ under **Open**.
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
-**Open**: the comment's time budget is unmeasured (set it from the debug timings line on the phone); the model's wording
-for Chinese and whether it reads tone-free pinyin are phone checks (`quickstart.md`). Practice sends no telemetry, so the
-"no Han text in telemetry" scan has no sentence case to add.
+**Open:** the comment's time budget is unmeasured;
+the model's wording for Chinese and whether it reads tone-free pinyin are phone checks.
 
 ## Edge Cases
 
@@ -223,8 +215,6 @@ for Chinese and whether it reads tone-free pinyin are phone checks (`quickstart.
   difficulty, its run of consecutive right answers, and its next due time.
 - **Answer**: one card answered: entry, time, card kind, right or wrong.
 - **Practice preferences**: enabled card kinds, cards per session, new words per day.
-- **Own sentence**: per To Learn entry: a sentence the user wrote or translated, its time, card kind and
-  grade.
 
 ## Assumptions
 

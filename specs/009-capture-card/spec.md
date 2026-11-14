@@ -1,7 +1,6 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
-**Status**: Implemented · Partly met (0 of 5 stories met). The owner ran the card flows on the phone
-and they passed; the matching simulator flows are not written yet.
+**Status**: Implemented · Met (5 of 5 stories met).
 **Depends on**: screenshot capture (the overlay and the collection rules) and telemetry.
 
 A second way to show a capture: a card over the source app, so dismissing it leaves the user where
@@ -21,13 +20,9 @@ card is a lightweight alternative the user picks per capture.
 - Passages are paged 10 at a time because a card of 30+ passages came back blank on the device;
   text stays full and untruncated.
 
-**How to read the stories.** Each story is **Met**, **Partly met** or **Not met**. Met means a
-passed unit test or simulator flow covers every behaviour listed; what is not yet true or checked is
-under **Open**.
-
 ## User Stories
 
-### Story 1: Read a screen without leaving the app (P1) · Partly met
+### Story 1: Read a screen without leaving the app (P1) · Met
 
 - The result appears over the source app without bringing literacy to the front, and dismissing it
   leaves the source app in front, on the screen it showed. In 10 of 10 card captures nothing more
@@ -52,11 +47,7 @@ under **Open**.
 - With no learning-language text, the card says so. With translation data missing, the card says
   which is missing and that it is downloaded from literacy; the card does not run the download.
 
-**Open:** the owner saw all of this on the phone, except the missing close button and the return to To Learn (simulator-checked only);
-the other simulator flows are not written. The capture-id check for "Open in literacy" is built and
-unit-tested, its simulator check not written.
-
-### Story 2: See the card at once, with translations filling in (P1) · Partly met
+### Story 2: See the card at once, with translations filling in (P1) · Met
 
 - The card appears once recognition finishes, without waiting for translation. For 20 passages or
   fewer it appears within 0.5 s of the screenshot being received (311 ms measured for 19 passages).
@@ -70,10 +61,9 @@ unit-tested, its simulator check not written.
 - A passage whose text a re-read changes shows its new text, reading and translation on the card in
   place, on whichever page it is.
 
-**Open:** the 75-passage timing is unmeasured; the late-page preparation and re-read redraw are built
-and unit-tested, their simulator checks not written.
+**Open:** the 75-passage timing is unmeasured.
 
-### Story 3: The card collects and records like the overlay (P1) · Partly met
+### Story 3: The card collects and records like the overlay (P1) · Met
 
 - Both modes run the same capture: recognition, translation, collection and telemetry behave
   identically; only the presentation differs. The same screen captured in each mode yields
@@ -88,26 +78,21 @@ and unit-tested, their simulator checks not written.
 - Nothing captured leaves the device except as the overlay allows; the card only adds the telemetry
   fields telemetry allows.
 
-**Open:** met on the phone; the simulator flows are not written.
-
-### Story 4: Choose the mode per capture (P2) · Partly met
+### Story 4: Choose the mode per capture (P2) · Met
 
 - Two presentation modes exist, overlay and card; the existing trigger stays overlay.
 - Each mode has its own capture trigger, and a capture is shown in the mode of the trigger that
   started it.
 - With overlay mode selected, the overlay's flows give the same results as before the card existed.
 
-**Open:** the overlay flows run with the overlay trigger selected are not written.
-
-### Story 5: The card stays fast and honest on busy screens (P2) · Partly met
+### Story 5: The card stays fast and honest on busy screens (P2) · Met
 
 - A page never comes back blank: when its crops would exceed the largest size measured to render, the
   page shows text, reading and translation without crops.
 - The largest page size and crop payload that render on the phone are measured, and the shipped page
   size is at most half of the largest size that rendered.
 
-**Open:** the blank-page fallback and first-page timing are built; the measurement is unmeasured
-(10 per page rendered, 30+ came back blank) and needs a simulator spike.
+**Open:** the largest page size that renders on the phone is unmeasured; pages of 10 render.
 
 ## Edge Cases
 

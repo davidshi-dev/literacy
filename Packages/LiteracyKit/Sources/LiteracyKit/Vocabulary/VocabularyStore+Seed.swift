@@ -43,19 +43,6 @@ extension VocabularyStore {
         try context.save()
     }
 
-    /// `count` kept sentences ("kept 0" to "kept N-1", written a minute apart, the last the newest) for the word
-    /// `text`, as `-uitest-own-sentences` seeds them (011 Story 10: the detail's list, its cap and its delete).
-    public func seedOwnSentences(count: Int, of text: String, language: String, native: String) throws {
-        guard let entry = try entry(for: text, language: language, native: native) else { return }
-        let now = Date.now
-        for i in 0..<count {
-            context.insert(OwnSentence(entry: entry, text: "kept \(i)", original: i % 2 == 0 ? nil : "original \(i)",
-                                       kind: i % 2 == 0 ? .writeSentence : .translate, knew: true,
-                                       writtenAt: now.addingTimeInterval(Double(i - count) * 60)))
-        }
-        try context.save()
-    }
-
     /// A list of `count` words, each with one reading ("cè shì", meaning "test meaning N") and one sighting whose
     /// text ("passage N") and translation ("tN") are its own: what the simulator's `-uitest-seed` and the scale
     /// tests use to make the list large, and what practice's flows ask.

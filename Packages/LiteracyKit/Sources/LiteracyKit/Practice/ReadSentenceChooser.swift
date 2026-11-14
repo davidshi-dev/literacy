@@ -1,22 +1,20 @@
 import Foundation
 
-/// Where a word was met, or a sentence the user wrote and knew (no stored id: a sighting's crop and removal do not apply
-/// to it), as the chooser reads it.
+/// Where a word was met, as the chooser reads it.
 struct Sighting: Sendable {
     let text: String
     let translation: String?
     let capturedAt: Date
-    /// The stored sighting, so the crop of the one sentence shown can be fetched alone; nil for the user's own sentence.
-    let id: UUID?
+    /// The stored sighting, so the crop of the one sentence shown can be fetched alone.
+    let id: UUID
 }
 
 /// A good sentence, and the sighting it is the whole of (its crop and translation belong to the sentence only then).
 struct ChosenSentence: Sendable {
     let text: String
     let wholeSighting: Sighting?
-    /// The sighting the sentence was cut from, whole or not: what deleting the sentence removes (001 Story 12). Nil
-    /// for the user's own sentence, which is deleted from the word's detail.
-    let sightingID: UUID?
+    /// The sighting the sentence was cut from, whole or not: what deleting the sentence removes (001 Story 12).
+    let sightingID: UUID
 }
 
 /// Chooses the sentences a read card can show for a word (011-word-practice, Story 2, research R8 and R9). Pure:
@@ -36,7 +34,7 @@ struct ReadSentenceChooser {
                 guard language.segmenter.words(in: sentence).contains(where: { $0.text == word }),
                       let score = language.goodSentenceScore(sentence) else { continue }
                 seen.insert(sentence)
-                found.append((ChosenSentence(text: sentence, wholeSighting: sentences.count == 1 && sighting.id != nil ? sighting : nil,
+                found.append((ChosenSentence(text: sentence, wholeSighting: sentences.count == 1 ? sighting : nil,
                                              sightingID: sighting.id),
                               score, sighting.capturedAt))
             }

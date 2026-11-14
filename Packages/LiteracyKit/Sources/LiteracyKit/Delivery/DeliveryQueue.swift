@@ -127,7 +127,7 @@ public final class DeliveryQueue: @unchecked Sendable {
         case 400, 413:
             let reason = reply.errorText ?? "the server refused the report (\(reply.status ?? 0))"
             try? feedback?.markFailed(id, reason: reason)
-            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0, reason: reason),
+            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0),
                                                           languagePairID: "", appVersion: appVersion))
         case 429:
             lock.withLock { defaults.set(currentDay(), forKey: Keys.reportHoldDay) }
@@ -147,7 +147,7 @@ public final class DeliveryQueue: @unchecked Sendable {
             }
         case 400, 413:
             for store in stores { store.reject(entries) }
-            let error = DeliveryRejected(status: reply.status ?? 0, reason: reply.errorText ?? "no reason given")
+            let error = DeliveryRejected(status: reply.status ?? 0)
             try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: error, languagePairID: "", appVersion: appVersion))
         case 429:
             lock.withLock { defaults.set(currentDay(), forKey: Keys.holdDay) }
@@ -171,8 +171,8 @@ public final class DeliveryQueue: @unchecked Sendable {
     }
 }
 
-struct DeliveryRejected: Error, CustomStringConvertible {
+/// A refused request, recorded as an error event: its code is the server's status (the reason text can echo what was sent).
+struct DeliveryRejected: CustomNSError {
     let status: Int
-    let reason: String
-    var description: String { "server refused a request (\(status)): \(reason)" }
+    var errorCode: Int { status }
 }

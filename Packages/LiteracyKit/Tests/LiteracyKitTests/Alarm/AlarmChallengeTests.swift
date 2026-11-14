@@ -17,7 +17,7 @@ struct AlarmChallengeTests {
         for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(seed).enumerated() {
             try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
         }
-        let challenge = AlarmChallenge(store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+        let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         await challenge.start()
         return challenge
     }
@@ -28,7 +28,7 @@ struct AlarmChallengeTests {
         for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(6).enumerated() {
             try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
         }
-        let challenge = AlarmChallenge(store: store, language: language, clock: clock, shuffle: { $0.sorted() })
+        let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         let changes = Changes()
         changes.watch(challenge)
         async let first: Void = challenge.start()
@@ -83,7 +83,7 @@ struct AlarmChallengeTests {
         try await fixture.store.collect([NewOccasion(id: sighting.id, text: text, translation: nil, cropJPEG: nil, origin: .screenshot,
                                                      capturedAt: sighting.capturedAt, words: tokens)])
         for token in tokens { try fixture.store.setFamiliarity(.recognize, for: try #require(try fixture.store.entry(for: token.text))) }
-        let challenge = AlarmChallenge(store: fixture.store, language: try fixture.language(), clock: fixture.clock,
+        let challenge = AlarmChallenge(store: fixture.store, language: try fixture.language(), errors: .test, clock: fixture.clock,
                                        shuffle: { $0.sorted() })
         await challenge.start()
         return (challenge, fixture)
@@ -115,12 +115,12 @@ struct AlarmChallengeTests {
         #expect(challenge.needed == needed && challenge.answered == answered + 1 && challenge.right == right)
     }
 
-    @Test func eachSnoozeAddsOneCard() async throws {
+    @Test func eachSnoozeAdds5Cards() async throws {
         let challenge = try await challenge()
         challenge.snooze()
         challenge.snooze()
-        #expect(challenge.needed == 7 && challenge.snoozes == 2)
-        for _ in 0..<7 { await answer(challenge, right: true) }
+        #expect(challenge.needed == 15 && challenge.snoozes == 2 && challenge.added == 10)
+        for _ in 0..<15 { await answer(challenge, right: true) }
         #expect(challenge.isMet)
     }
 
@@ -182,7 +182,7 @@ struct AlarmChallengeTests {
     }
 
     @Test func aShortListIsFilledFromCommonWords() async throws {
-        let challenge = AlarmChallenge(store: store, language: language, clock: clock,
+        let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock,
                                        shuffle: { $0.sorted() })
         await challenge.start()
         #expect(challenge.session.state == .asking)
@@ -190,12 +190,12 @@ struct AlarmChallengeTests {
     }
 
     @Test func aSessionThatRunsOutIsReplacedUntilMet() async throws {
-        // 1 word of the list + 5 common words make 6 cards; 3 snoozes need 8 right answers.
+        // 1 word of the list + 5 common words make 6 cards; 1 snooze needs 10 right answers.
         let challenge = try await challenge(seed: 1)
-        for _ in 0..<3 { challenge.snooze() }
+        challenge.snooze()
         let first = challenge.session
-        for _ in 0..<8 { await answer(challenge, right: true) }
-        #expect(challenge.isMet && challenge.right == 8)
+        for _ in 0..<10 { await answer(challenge, right: true) }
+        #expect(challenge.isMet && challenge.right == 10)
         #expect(challenge.session !== first, "the first session ran out and a new one was started")
     }
 
@@ -231,5 +231,26 @@ struct AlarmChallengeTests {
             if progress.isMet { within += 1 }
         }
         #expect(within >= 950, "\(within) of 1000 met within 30 answers")
+    }
+
+    /// Issue #86: a failed action on an alarm card is recorded like a capture's error, not dropped.
+    @Test func aFailedDeleteOnACardIsRecordedAsAnErrorEvent() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "alarm-delete-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "store.sqlite")
+        let seeded = try VocabularyStore.local(at: url)
+        for (i, text) in ["今天天气很好。", "天气很好。"].enumerated() {
+            try await seeded.collect([Words.occasion([Words.weather], text: text, at: 10 + Double(i))])
+        }
+        let errorLog = ErrorLog()
+        let challenge = AlarmChallenge(store: try .readOnly(at: url), language: try HintTests().language(bank: []), errors: errorLog.reporter, clock: clock,
+                                       shuffle: { $0.sorted() })
+        await challenge.start()
+        let card = try #require(challenge.session.card)
+        _ = try #require(await challenge.session.hint(for: card))
+        #expect(await challenge.session.deleteHint(for: card) == false)
+        let entries = try await errorLog.recorded()
+        #expect(entries.map(\.stage) == ["deleteSentence"])
+        #expect(entries.first?.appVersion == "1.2")
     }
 }

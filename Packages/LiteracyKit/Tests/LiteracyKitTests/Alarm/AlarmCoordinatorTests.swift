@@ -46,27 +46,16 @@ struct AlarmCoordinatorTests {
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
-    /// Where the coordinator's errors go: a writer over a folder of its own, as `CaptureTelemetry` is given one.
-    let telemetry = TelemetryStore(folder: FileManager.default.temporaryDirectory.appending(path: "AlarmCoordinatorTests-\(UUID().uuidString)"))
-    let writer: TelemetryWriter
+    let errorLog = ErrorLog()
 
-    init() throws {
-        store = try VocabularyStore.inMemory()
-        writer = TelemetryWriter(store: telemetry)
-    }
+    init() throws { store = try VocabularyStore.inMemory() }
 
     func coordinator() -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
         return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2") {
-            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+                                errors: errorLog.reporter) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
         }
-    }
-
-    /// The errors written so far, oldest first, once the writer has put them on disk.
-    func recorded() async throws -> [TelemetryErrorEntry] {
-        _ = await writer.recent(1)
-        return try telemetry.errors().reversed()
     }
 
     /// Answers the card on screen right.
@@ -123,7 +112,7 @@ struct AlarmCoordinatorTests {
         await coordinator.stopped(alarmID: alarm.id)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
         #expect(settings.lockReason(for: alarm.id) != nil && coordinator.challenge != nil)
-        #expect(coordinator.challenge?.needed == 6 && coordinator.challenge?.snoozes == 1 && settings.cardsNeeded == 6)
+        #expect(coordinator.challenge?.needed == 10 && coordinator.challenge?.snoozes == 1 && settings.cardsNeeded == 10)
         #expect(history.rings.first?.snoozes == 1)
         await coordinator.leave()
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60), "closing the cards keeps the snooze")
@@ -194,8 +183,8 @@ struct AlarmCoordinatorTests {
         let stoppedAt = clock.now
         coordinator.resume()   // and it opens on the cards
         let challenge = try #require(coordinator.challenge)
-        #expect(challenge.needed == 6, "the Stop added a card")
-        #expect(challenge.snoozes == 1, "and the screen can say so")
+        #expect(challenge.needed == 10, "the Stop added 5 cards")
+        #expect(challenge.snoozes == 1 && challenge.added == 5, "and the screen can say so")
         await challenge.start()
         clock.now += 15
         await coordinator.cardShown()
@@ -216,7 +205,7 @@ struct AlarmCoordinatorTests {
         #expect(challenge.snoozes == 2)
         let second = coordinator()   // killed, then opened by Stop or the alert
         second.resume()
-        #expect(second.challenge?.needed == 7)
+        #expect(second.challenge?.needed == 15)
         #expect(second.challenge?.snoozes == 2, "the open history record holds the snoozes")
     }
 
@@ -242,8 +231,8 @@ struct AlarmCoordinatorTests {
         let lines = Stages()
         let (store, clock, dictionary) = (store, clock, dictionary)
         let coordinator = AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                           writer: writer, languagePairID: "zh-Hans>en", appVersion: "1.2", log: { lines.add($0) }) {
-            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock, shuffle: { $0.sorted() })
+                                           errors: errorLog.reporter, log: { lines.add($0) }) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
         }
         await coordinator.ring([alarm.id])
         await coordinator.attend()
@@ -258,14 +247,14 @@ struct AlarmCoordinatorTests {
         #expect(all.contains { $0.hasPrefix("stopped ") && $0.contains(id) })
     }
 
-    @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsACard() async throws {
+    @Test func snoozeMovesTheFollowUpToNineMinutesAndAdds5Cards() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
         let challenge = try await startRing(coordinator, [alarm.id])
         await coordinator.snooze()
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
-        #expect(challenge.needed == 6)
+        #expect(challenge.needed == 10)
         #expect(history.rings.first?.snoozes == 1)
     }
 
@@ -354,11 +343,11 @@ struct AlarmCoordinatorTests {
 
         let second = coordinator()   // the process was killed: nothing is left in memory
         let resumed = try await startRing(second, [alarm.id])
-        #expect(resumed.needed == 4, "5 - 2 right + 1 snooze")
+        #expect(resumed.needed == 8, "5 - 2 right + 5 for the snooze")
         #expect(history.rings.count == 1 && history.rings.first?.id == recordID)
-        for _ in 0..<4 { await answerRight(resumed) }
+        for _ in 0..<8 { await answerRight(resumed) }
         let ring = try #require(history.rings.first)
-        #expect(ring.stoppedAt != nil && ring.cardsAnswered == 6 && ring.snoozes == 1)
+        #expect(ring.stoppedAt != nil && ring.cardsAnswered == 10 && ring.snoozes == 1)
         #expect(settings.lockReason(for: alarm.id) == nil)
     }
 
@@ -369,13 +358,13 @@ struct AlarmCoordinatorTests {
         let first = coordinator()
         let challenge = try await startRing(first, [a.id])
         await answerRight(challenge)
-        await first.snooze()   // 5 - 1 + 1 = 5 cards still needed
+        await first.snooze()   // 5 - 1 + 5 = 9 cards still needed
 
         let second = coordinator()   // killed; A is still pending when B rings
         let joined = try await startRing(second, [b.id])
-        #expect(joined.needed == 5)
-        #expect(settings.cardsNeeded == 5 && settings.pendingAlarmIDs == [a.id, b.id])
-        for _ in 0..<5 { await answerRight(joined) }
+        #expect(joined.needed == 9)
+        #expect(settings.cardsNeeded == 9 && settings.pendingAlarmIDs == [a.id, b.id])
+        for _ in 0..<9 { await answerRight(joined) }
         #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
         #expect(settings.cardsNeeded == nil && second.challenge == nil)
         #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
@@ -403,8 +392,8 @@ struct AlarmCoordinatorTests {
         let later = coordinator()   // the follow-up rings and the app opens
         let challenge = try await startRing(later, [alarm.id])
         #expect(history.rings.count == 1, "one record per ringing episode")
-        #expect(challenge.needed == 6, "the Stop added a card")
-        for _ in 0..<6 { await answerRight(challenge) }
+        #expect(challenge.needed == 10, "the Stop added 5 cards")
+        for _ in 0..<10 { await answerRight(challenge) }
         #expect(history.rings.first?.stoppedAt != nil && settings.lockReason(for: alarm.id) == nil)
     }
 
@@ -458,10 +447,10 @@ struct AlarmCoordinatorTests {
         await scheduler.setRefuses(true)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs == [alarm.id])
-        let entries = try await recorded()
+        let entries = try await errorLog.recorded()
         #expect(entries.map(\.stage) == ["alarmSchedule"])
         #expect(entries.map(\.languagePairID) == ["zh-Hans>en"] && entries.map(\.appVersion) == ["1.2"])
-        #expect(entries.first?.message.contains("Refused") == true)
+        #expect(entries.first?.message.isEmpty == false)
         await scheduler.setRefuses(false)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs.isEmpty)
@@ -475,7 +464,7 @@ struct AlarmCoordinatorTests {
         let needed = challenge.needed
         await scheduler.setRefuses(true)
         await coordinator.snooze()
-        #expect(try await recorded().map(\.stage) == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
+        #expect(try await errorLog.recorded().map(\.stage) == ["alarmFollowUpSnooze", "alarmFollowUpSnooze"])
         #expect(coordinator.failedIDs == [alarm.id])
         #expect(!(await scheduler.calls.contains("stop \(alarm.id)")))
         #expect(challenge.needed == needed)
