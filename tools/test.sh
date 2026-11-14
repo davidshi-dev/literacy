@@ -454,7 +454,7 @@ group() {
   # A run never hangs: XCTest cuts a test off after 90 s, run_tests the whole job after the deadline (a job never runs past
   # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after its end-of-run summary.
   deadline=600
-  case "$ONLY" in */*) deadline=300 ;; esac
+  case "$classes" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
   seen=0
   progress() {
@@ -716,14 +716,34 @@ ui() {
   FP=$(fingerprint)
   rm -f build/group-*.status
   rm -rf /tmp/literacy-keyboard-shots
-  # The queue: one job per class (an explicit list, as given, is one job), the classes with nothing left to run reported
+  # The queue: one job per class (an explicit list of several classes is one job per class; one class or one test is one job), the classes with nothing left to run reported
   # at once, the rest longest first. The scale group's timings are read with nothing else running, and it seeds
   # 10,000 words, so it runs alone after the queue.
   : > build/jobs.txt; TAGS=""; scale=""
   if [ -n "$STALL_ONLY" ]; then
     :
   elif [ -n "$ONLY" ]; then
-    [ -z "$pending" ] || { echo "one|$ONLY" >> build/jobs.txt; TAGS=one; }
+    # Several classes in one argument: one job per class (its own group and 600 s), the class's named tests together,
+    # as the no-argument run queues them. One class (or one test) stays one job.
+    only_classes=$(for o in $ONLY; do echo "${o%%/*}"; done | awk '!seen[$0]++')
+    if [ "$(echo "$only_classes" | wc -l | tr -d ' ')" -le 1 ]; then
+      [ -z "$pending" ] || { echo "one|$ONLY" >> build/jobs.txt; TAGS=one; }
+    else
+      for c in $only_classes; do
+        items=""; for o in $ONLY; do [ "${o%%/*}" = "$c" ] && items="$items $o"; done
+        items=${items# }
+        if [ -z "$(pending_tests "$items")" ]; then
+          echo "[$c] skipped, all passed on this code already"; echo 0 > "build/group-$c.status"
+        elif [ "$c" = CaptureScaleFlowsUITests ] && [ "$items" = "$c" ]; then
+          scale=$c
+        else
+          echo "$(class_weight "$c") $c|$items" >> build/jobs.txt
+        fi
+        TAGS="$TAGS $c"
+      done
+      sort -rn -o build/jobs.txt build/jobs.txt
+      sed -i '' -e 's/^[0-9]* //' build/jobs.txt
+    fi
   else
     for c in $requested; do
       if [ -z "$(pending_tests "$c")" ]; then
