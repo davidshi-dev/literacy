@@ -124,8 +124,7 @@ struct CardScreen: View {
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
         .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
-                       isPresented: Binding(get: { askedAboutDelete != nil },
-                                            set: { if !$0 { askedAboutDelete = nil } })) {
+                       item: $askedAboutDelete) {
             let hinted = askedAboutDelete == true
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
@@ -170,13 +169,7 @@ struct CardScreen: View {
         }
         if session.isRevealed {
             revealed
-            HStack {
-                Button("Forgot") { grade(false) }.buttonStyle(.bordered).tint(.red)
-                    .accessibilityIdentifier("practice-forgot")
-                Button("Knew") { grade(true) }.buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("practice-knew")
-            }
-            .controlSize(.large).frame(maxWidth: .infinity)
+            GradeButtons(session: session)
         } else {
             Button("Show answer") { session.reveal() }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
@@ -204,13 +197,6 @@ struct CardScreen: View {
                 Text(translation).font(.subheadline).padding(.top, 4)
                     .accessibilityIdentifier("practice-translation")
             }
-        }
-    }
-
-    private func grade(_ knew: Bool) {
-        Task {
-            await session.grade(knew: knew)
-            await session.advance()
         }
     }
 

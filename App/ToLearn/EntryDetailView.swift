@@ -133,8 +133,7 @@ struct EntryDetailView: View {
             }
         }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(entry.text) stays in To Learn.",
-                       isPresented: Binding(get: { askedAboutSighting != nil },
-                                            set: { if !$0 { askedAboutSighting = nil } })) {
+                       item: $askedAboutSighting) {
             guard let asked = askedAboutSighting else { return }
             removedSightings.formUnion(asked.gone)
             let store = services.store, onChange = onChange

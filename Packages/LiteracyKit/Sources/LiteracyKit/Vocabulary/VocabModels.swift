@@ -27,10 +27,13 @@ public enum CardKind: String, CaseIterable, Codable, Sendable {
     /// The app checks the answer; routines offer only these.
     public var isChecked: Bool { self == .writeReading || self == .chooseMeaning || self == .fillGap }
 
-    /// Sentence kinds start at familiarity 2; the kinds that type a reading need the language to have a reading aid.
+    /// The kinds that type a reading need the language to have a reading aid.
+    public var needsReadingAid: Bool { self == .writeReading || self == .writeSentenceReading }
+
+    /// Sentence kinds start at familiarity 2.
     public func canBeAsked(at familiarity: Familiarity, hasReadingAid: Bool) -> Bool {
         if isSentence, familiarity == .unfamiliar { return false }
-        if self == .writeReading || self == .writeSentenceReading { return hasReadingAid }
+        if needsReadingAid { return hasReadingAid }
         return true
     }
 }

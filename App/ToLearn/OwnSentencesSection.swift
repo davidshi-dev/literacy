@@ -41,7 +41,7 @@ struct OwnSentencesSection: View {
                 .accessibilityIdentifier("own-sentences-header")
         }
         .confirmDelete("Delete this sentence of yours?", message: "\(wordText) and its answers stay in To Learn.",
-                       isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
+                       item: $asked) {
             if let id = asked { delete(id) }
         }
     }

@@ -574,10 +574,7 @@ public final class PracticeSession {
         case .writeReading:
             return Card(kind: .writeReading, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .chooseMeaning:
-            guard let right = word.readings.first?.definitions.first else {
-                return Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
-                            rightChoice: nil, isRepeat: isRepeat)
-            }
+            guard let right = word.readings.first?.definitions.first else { return await readCard(for: word, isRepeat: isRepeat) }
             let wrong = await wrongMeanings(for: word, right: right)
             return Card(kind: .chooseMeaning, word: word, passage: nil, choices: shuffle(wrong + [right]),
                         rightChoice: right, isRepeat: isRepeat)
@@ -592,9 +589,14 @@ public final class PracticeSession {
                             sentence: prompts[pick(prompts.count)])
             }
             // A repeat whose sentences have gone (deleted since) is asked as a read card.
-            return Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
-                        rightChoice: nil, isRepeat: isRepeat)
+            return await readCard(for: word, isRepeat: isRepeat)
         }
+    }
+
+    /// The word asked as a read card, with its own sentence if it has one.
+    private func readCard(for word: PracticeWord, isRepeat: Bool) async -> Card {
+        Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
+             rightChoice: nil, isRepeat: isRepeat)
     }
 
     /// The prompts a fill-gap or translate card can have from the pool: fill gap needs the word in the sentence,
