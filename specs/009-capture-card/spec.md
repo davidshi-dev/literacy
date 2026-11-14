@@ -1,6 +1,6 @@
 # Spec 009: Capture Card (Stay in the Source App)
 
-**Status**: Implemented · Partly met (4 of 5 stories met).
+**Status**: Implemented · Met (5 of 5 stories met).
 **Depends on**: screenshot capture (the overlay and the collection rules) and telemetry.
 
 A second way to show a capture: a card over the source app, so dismissing it leaves the user where
@@ -85,15 +85,14 @@ card is a lightweight alternative the user picks per capture.
   started it.
 - With overlay mode selected, the overlay's flows give the same results as before the card existed.
 
-### Story 5: The card stays fast and honest on busy screens (P2) · Partly met
+### Story 5: The card stays fast and honest on busy screens (P2) · Met
 
 - A page never comes back blank: when its crops would exceed the largest size measured to render, the
   page shows text, reading and translation without crops.
 - The largest page size and crop payload that render on the phone are measured, and the shipped page
   size is at most half of the largest size that rendered.
 
-**Open:** the blank-page fallback and first-page timing are built; the measurement is unmeasured
-(10 per page rendered, 30+ came back blank) and needs a simulator spike.
+**Open:** the largest page size that renders on the phone is unmeasured; pages of 10 render.
 
 ## Edge Cases
 

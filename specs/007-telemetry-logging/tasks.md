@@ -2,9 +2,6 @@
 
 Only open tasks; finished ones are in git history. Kit tasks are test-first.
 
-- [ ] `.github/workflows/server.yml`: on push to `main` touching `server/**`, run `npm ci && npm test` in `server/`, then `npx wrangler deploy` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Does not run on other branches.
-- [ ] ⚑ Owner, once: the steps in `plan.md` "Server setup" (secrets, the R2 lifecycle rule, the deploy token, `Config/Server.xcconfig`, Grafana).
-- [ ] [Story 4] After the first deploy, run each starter query in `plan.md` in Grafana and fix any that the Analytics Engine SQL dialect rejects.
 - [ ] When the delivery checks below pass: set Story 4's status in `spec.md`; remove `tools/pull_telemetry.sh`, the wired-pull behaviour in Story 1 and every reference to it (CLAUDE.md, the phone note, plan, code comments), and reword Story 1's week and 5-minute targets to the server query.
 - [ ] Mac, after the first deploy: `curl` a batch to the live Worker, then query it in Grafana by install, stage and outcome → queryable within 1 minute; a resend does not double it.
 - [ ] Mac: read the `literacy-r2` lifecycle rule → `telemetry/` deleted after 90 days.
