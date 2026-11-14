@@ -62,6 +62,7 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
     func test04_theWidgetsDrawAtDefaultAndLargestTextAndPassTheAudit() throws {
         executionTimeAllowance = 150
         var wordWidth: CGFloat?
+        var readingHeight: CGFloat?
         for (name, extra) in [("default", [String]()), ("largest", largest)] {
             let app = launch(capture: nil, extra: ["-uitest-word-widget", "YES"] + extra)
             func lockWord(_ id: String) -> XCUIElement { app.otherElements[id].descendants(matching: .any)["widget-lock-word"] }
@@ -90,6 +91,9 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             let reading = app.otherElements["widget-lock"].staticTexts["tiān qì"].frame
             let ref = app.staticTexts["widget-ref-caption"].frame
             XCTAssertEqual(reading.width / reading.height, ref.width / ref.height, accuracy: 0.3, "the reading is shown in full (\(name))")
+            // The small text follows the text-size setting: the reading line is taller at the largest size.
+            if let first = readingHeight { XCTAssertGreaterThan(reading.height, first, "the reading grows with the text size (\(name))") }
+            readingHeight = reading.height
             XCTAssertLessThan(reading.height, two.height, "the word is larger than the reading at every text size (\(name))")
             // The whole meaning is shown (at the largest size that fits the reading and the meaning whole); only the
             // deliberately long meaning is cut, and it ends inside the widget.
@@ -115,7 +119,7 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
                           "the home layout is drawn (\(name))")
             // The audit flags a different unclipped small-text element in the fixed 160 x 72 lock widgets on each run, so
             // it cannot check them: its "Dynamic Type partially unsupported" issues are accepted inside the lock
-            // widgets and the home widget (fixed area), its "text clipped" issues only inside the long-meaning lock
+            // widgets (fixed area), its "text clipped" issues only inside the long-meaning lock
             // widget (the cut is intended) and the home widget; the assertions above are the checks. The screenshots
             // (attached to the run) are kept.
             let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -123,7 +127,7 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
             func frame(_ id: String) -> CGRect { app.otherElements[id].frame.insetBy(dx: -1, dy: -1) }
-            let fixedArea = ["widget-home", "widget-lock", "widget-lock-one", "widget-lock-four", "widget-lock-long", "widget-lock-no-reading"].map(frame)
+            let fixedArea = ["widget-lock", "widget-lock-one", "widget-lock-four", "widget-lock-long", "widget-lock-no-reading"].map(frame)
             let clipAllowed = [frame("widget-home"), frame("widget-lock-long")]
             try app.performAccessibilityAudit(for: .all) { issue in
                 guard let element = issue.element else { return false }
