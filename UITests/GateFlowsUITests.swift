@@ -10,9 +10,9 @@ final class GateFlowsUITests: CaptureFlowTestCase {
     static let apps = ["Test app one", "Test app two"]
 
     /// The accessibility audit, naming the element of each issue.
-    func audit(_ app: XCUIApplication) throws {
+    func audit(_ app: XCUIApplication, _ screen: String = "") throws {
         try app.performAccessibilityAudit(for: Self.audited) { issue in
-            XCTFail("\(issue.compactDescription): \(issue.element?.label ?? "?") [\(issue.element?.identifier ?? "")]")
+            XCTFail("[\(screen)] \(issue.compactDescription): \(issue.element?.label ?? "?") [\(issue.element?.identifier ?? "")] \(issue.detailedDescription) \(issue.element.map { String(describing: $0.frame) } ?? "")")
             return true
         }
     }
@@ -21,10 +21,11 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         launch(capture: nil, extra: ["-uitest-gate", mode] + extra)
     }
 
-    /// Scrolls (at most 15 swipes down the list, then 15 back up) until `element` can be tapped.
+    /// Scrolls (at most 25 fast swipes down the list, then 25 back up) until `element` can be tapped. The setup list is
+    /// about forty screens long at the largest text size, so plain swipes stop short of the end.
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<15 where !(element.exists && element.isHittable) { app.swipeUp() }
-        for _ in 0..<15 where !(element.exists && element.isHittable) { app.swipeDown() }
+        for _ in 0..<25 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .fast) }
+        for _ in 0..<25 where !(element.exists && element.isHittable) { app.swipeDown(velocity: .fast) }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) is reachable")
     }
 
@@ -40,12 +41,15 @@ final class GateFlowsUITests: CaptureFlowTestCase {
     /// Turns blocking on (the stand-in allows it) and chooses the two fixed apps.
     func chooseApps(_ app: XCUIApplication) {
         let on = app.buttons["gate-turn-on"]
-        if on.waitForExistence(timeout: 3) { on.tap() }
+        if on.waitForExistence(timeout: 3) {
+            scrollTo(on, in: app)   // below the fold at the largest text size
+            on.tap()
+        }
         let choose = app.buttons["gate-choose-apps"]
-        XCTAssertTrue(choose.waitForExistence(timeout: 5), "the apps can be chosen once blocking is on")
+        scrollTo(choose, in: app)   // the apps can be chosen once blocking is on; the list builds rows as they scroll in
         choose.tap()
         for name in Self.apps {
-            XCTAssertTrue(app.buttons["gate-test-shield-\(name)"].waitForExistence(timeout: 10), "\(name) is gated")
+            scrollTo(app.buttons["gate-test-shield-\(name)"], in: app)   // \(name) is gated: its row is listed
         }
     }
 
@@ -154,6 +158,12 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["gate-shield-subtitle"].waitForExistence(timeout: 5), "the app is blocked again")
         XCTAssertTrue(subtitle(app).contains("10 more"), "the next open needs 10: \(subtitle(app))")
         app.navigationBars.buttons.firstMatch.tap()
+        // Choosing again re-applies the shields from what the kit says is open: the app whose time is up must stay blocked.
+        app.buttons["gate-choose-apps"].tap()
+        openShield(app, "Test app one")
+        XCTAssertTrue(subtitle(app).contains("10 more"), "after choosing apps again it is still blocked and needs 10: \(subtitle(app))")
+        XCTAssertFalse(app.staticTexts["gate-shield-open"].exists, "the recording blocker has it shielded")
+        app.navigationBars.buttons.firstMatch.tap()
         openShield(app, "Test app two")
         XCTAssertTrue(subtitle(app).contains("5 more"), "the other app still needs 5: \(subtitle(app))")
     }
@@ -187,11 +197,11 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         let app = launchGate("on", extra: Self.xxxl)
         openGateSetup(app)
         chooseApps(app)
-        try audit(app)
+        try audit(app, "block apps setup")
         openShield(app, "Test app one")
         app.buttons["gate-shield-more"].tap()
         XCTAssertTrue(app.buttons["gate-shield-other-0"].waitForExistence(timeout: 5), "More opens at the largest size")
         shot("gate-shield-xxxl")
-        try audit(app)
+        try audit(app, "test shield")
     }
 }

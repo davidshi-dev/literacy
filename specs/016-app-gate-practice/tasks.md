@@ -10,7 +10,7 @@ Open tasks only: **B** app and extensions (T023-T035), **C** phone checks (T050-
 Shield and monitor extensions (Story 2)
 
 Stand-ins and simulator flow
-- [ ] T033 [Story 2] left: `GateFlowsUITests/test06` (setup and the test shield pass the audit at the largest text size) fails at launch: `gate-setup-link` is not reachable in setup at XXXL after scrolling both ways; the rest of T033 passes (test04, test05)
+- [ ] T033 [Story 2] left: `GateFlowsUITests/test06` (setup and the test shield pass the audit at the largest text size): the row was reachable (the list is ~40 screens long at XXXL; the test now scrolls fast and scrolls to every row), but the audit on the Block apps screen reports one `Text clipped` with no element; find which text (the screen's paragraph, an app row's combined text or the Open-for footer) and fix the screen; the test shield's audit is not yet reached green
 - [ ] T034 [Story 3] Practice screen shows gates passed and cards answered today and this week (`GateStats`); simulator check in the same class
 - [ ] T035 Update the spec's Open paragraphs and story status to what is built; `docs/testing.md` maps `GateFlowsUITests`
 

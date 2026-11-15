@@ -86,7 +86,7 @@ final class RecordingGateBlocker: GateBlocking, @unchecked Sendable {
 
 /// What the blocking screen draws, drawn in the app so a flow can answer cards as on the real screen: the same
 /// `GateShieldContent`, and taps handed to `Gate.tap` with the recording blocker. "More" opens the other meanings, as
-/// on the system's screen. "Allowed time ends" is what the monitor does when the time is up: the app is shielded again.
+/// on the system's screen. "Allowed time ends" is what the monitor does when the time is up (`GateBlocking.timeUp`): the kit closes the app and it is shielded again.
 struct GateTestShield: View {
     let app: String
     let blocker: RecordingGateBlocker
