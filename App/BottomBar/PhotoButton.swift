@@ -14,9 +14,8 @@ struct PhotoButton: View {
                     Circle().strokeBorder(.white, lineWidth: 4)
                     Circle().fill(.white).padding(8)
                 } else {
-                    Circle().fill(LinearGradient(colors: [.accentColor, .accentColor.mix(with: .indigo, by: 0.45)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Image(systemName: "camera.fill").font(.title2).foregroundStyle(.white)
+                    Circle().fill(Color("PhotoButtonFill"))
+                    Image(systemName: "camera.fill").font(.title2).foregroundStyle(Color("PhotoButtonGlyph"))
                 }
             }
             .frame(width: Self.diameter, height: Self.diameter)
