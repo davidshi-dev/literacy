@@ -51,6 +51,7 @@ struct ToLearnListView: View {
                     NavigationLink {
                         if let entry = try? services.store.entries(withIDs: [item.id]).first {
                             EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
+                                .aboveTheBar()
                         }
                     } label: {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item]) }

@@ -73,6 +73,7 @@ struct GateSetupView: View {
                         if let recording = blocker as? RecordingGateBlocker {
                             NavigationLink("Test shield: \(app.key)") {
                                 GateTestShield(app: app.key, blocker: recording, errors: services.errorReporter)
+                                    .aboveTheBar()
                             }
                             .accessibilityIdentifier("gate-test-shield-\(app.key)")
                         }

@@ -151,6 +151,21 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(learn.isSelected, "To Learn is back")
     }
 
+    /// A screen pushed onto a tab (a word's detail) ends above the bar too: its last control scrolls clear of it.
+    func test01c_aPushedWordDetailEndsAboveTheBar() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let photo = app.buttons["photoButton"]
+        let row = app.buttons.matching(identifier: "entry-level").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let delete = app.buttons["Delete word"]
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 10), "the word's detail is open")
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertTrue(delete.exists, "the detail's last control is reached")
+        XCTAssertLessThanOrEqual(delete.frame.maxY, photo.frame.minY, "the detail's last control ends above the bar")
+    }
+
     /// Closing the camera returns to To Learn; closing the translated view returns to the camera without taking
     /// another photo by itself.
     func test02_closingTheCameraAndTheTranslatedView() throws {

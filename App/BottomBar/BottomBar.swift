@@ -18,7 +18,7 @@ extension EnvironmentValues {
 
 extension View {
     /// Ends this tab's content above the bottom bar. Applied inside the tab's own NavigationStack, which ignores
-    /// padding set outside it.
+    /// padding set outside it, and again on each screen pushed onto it (not on sheets, which cover the bar).
     func aboveTheBar() -> some View { modifier(AboveTheBar()) }
 
     func barHeight(_ height: CGFloat) -> some View { environment(\.barHeight, height) }
