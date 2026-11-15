@@ -57,6 +57,9 @@ final class CaptureRouter {
                 state = .unreadable
                 return
             }
+            #if DEBUG
+            ImageHoldProbe.shared.noteDecoded(image)
+            #endif
             state = .showing(Capture(session: AppServices.shared.captureSession(for: image, origin: origin),
                                      receivedAt: received, mode: mode))
         }

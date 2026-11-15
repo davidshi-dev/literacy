@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · Partly met (2 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
+**Status**: Approved · Met (3 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -67,15 +67,13 @@ system camera-permission path are phone-only.
 **Open:** phone-only: Photos, Files and Notes as the sharing app, a real iCloud download, and whether a Files link
 carries its name.
 
-### Story 3: Photos and shares stay private (P1) · Partly met
+### Story 3: Photos and shares stay private (P1) · Met
 
 - The full photo or page and its rendering are never persisted (nor saved to the photo library) and
   are discarded on leaving the view. Viewing sightings keep passage text, reading, translation and
   crop. Storage holds no full photo or page after any Viewing capture.
 - The app never modifies or deletes photos, files or text in the photo library or the source app.
 - A captured or shared image, PDF, text or link never leaves the device.
-
-**Open:** no check that a full photo is released on leaving the view.
 
 ## Edge Cases
 

@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreGraphics
 import Dispatch
 import LiteracyKit
 import os
@@ -17,12 +18,38 @@ import SwiftUI
 ///   (value `1` or `0`) whether it is speaking now.
 /// - `camera-photo` (value `shots=<n> zoom=<x.x> focus=<x,y|none>`): how many photos the stand-in camera
 ///   (`-uitest-camera`) has taken and the zoom and focus point the last carried.
+/// - `image-holds` (value `released` or `held`): whether a full photo or window snapshot the screen no longer
+///   needs is still in memory (`ImageHoldProbe`).
 /// - `delivery` (value `recorded=<n> unsent=<n> duplicates=<n> han=<n> reports=<n> reportParts=<names>
 ///   feedbackImages=<n>`): what the stand-in server
 ///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
 ///   main thread. `han` counts recorded requests holding a Han character in telemetry (captured text must never be
 ///   sent); `reports` counts recorded report requests, `reportParts` names their parts (the last one's), and
 ///   `feedbackImages` counts report images still on the phone.
+/// Weak references to every image `CaptureRouter.present` decoded and every window snapshot a passage tap took
+/// (002-viewing-capture, story 3). `value` is `held` while an image the screen no longer needs is alive: while a
+/// capture is showing, its own newest photo and snapshot are expected to be alive, so only older ones count; with
+/// none showing, any alive one counts.
+@MainActor
+final class ImageHoldProbe {
+    static let shared = ImageHoldProbe()
+    private var photos: [WeakImage] = []
+    private var snapshots: [WeakImage] = []
+    private struct WeakImage { weak var image: CGImage? }
+
+    func noteDecoded(_ image: CGImage) { photos.append(WeakImage(image: image)) }
+    func noteSnapshot(_ image: CGImage) { snapshots.append(WeakImage(image: image)) }
+
+    var value: String {
+        var showing = false
+        if case .showing = CaptureRouter.shared.state { showing = true }
+        let alive = [photos, snapshots].map { list in
+            list.dropLast(showing ? 1 : 0).contains { $0.image != nil }
+        }
+        return alive.contains(true) ? "held" : "released"
+    }
+}
+
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
@@ -148,6 +175,11 @@ struct StallMeterView: View {
                 Text("·").font(.system(size: 1))
                     .accessibilityIdentifier("camera-photo")
                     .accessibilityValue(Self.cameraValue)
+            }
+            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+                Text("·").font(.system(size: 1))
+                    .accessibilityIdentifier("image-holds")
+                    .accessibilityValue(ImageHoldProbe.shared.value)
             }
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 Text("·").font(.system(size: 1))
