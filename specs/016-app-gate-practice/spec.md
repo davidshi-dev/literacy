@@ -1,6 +1,6 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
-**Status**: Implemented · Met (3 of 3 stories met)
+**Status**: Implemented · Partly met (2 of 3 stories met)
 **Depends on**: word practice (choose-the-meaning cards, grading), word of the hour (when the list is empty).
 
 The user picks apps they open too often. Opening one of them first asks word cards, right on the
@@ -16,8 +16,8 @@ dearer the more it is fed.
   blocked at once, and getting back in is the next open.
 - There is no pause and no way around the cards: leaving the blocked screen leaves the app closed.
   Removing an app from the gate in setup still works.
-- The card is answered on the blocking screen itself: a choose-the-meaning card with 4 meanings, the
-  first one tap away and the other three behind a "More" choice.
+- The card is answered on the blocking screen itself: a yes/no card asking whether the word has the
+  meaning shown, answered with a Yes or a No button, one tap each.
 - A wrong answer does not count.
 
 ## User Stories
@@ -34,11 +34,12 @@ dearer the more it is fed.
 **Open**: phone-only: the system's app picker listing the real apps, and a chosen app that stops matching after an
 iOS update reading as a new app.
 
-### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Met
+### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Partly met
 
 - Opening a gated app outside its allowed time shows the blocking screen with a word card: the word,
-  "Choose the meaning", the cards still needed, one meaning as the first choice and "More" for the
-  other three.
+  one meaning asking whether it is the word's ("Does it mean …?"), the cards still needed, and Yes and No.
+  Half the cards show the word's own meaning, the others a wrong meaning drawn as practice draws
+  choose-the-meaning distractors; which one a card shows is not predictable.
 - A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
   and the next card comes. Answers count as practice for the word.
 - The card shows the word without its reading aid.
@@ -51,7 +52,7 @@ iOS update reading as a new app.
 - When the allowed time runs out with the app in use, the blocking screen covers it at once.
 - Targets:
   - The card is on the blocking screen as soon as it shows (no wait for the app to start).
-  - Each answer takes 1 tap for the first meaning, 2 for the others; the next card is drawn from a
+  - Each answer takes 1 tap; the next card is drawn from a
     card prepared ahead, with no store query while the blocking screen waits (its time is measured,
     then budgeted).
   - No gated app is usable outside its allowed time (yes/no).
@@ -84,8 +85,8 @@ That the deck of cards lasts and when it is refilled are also checked on the pho
 ## Platform Notes (iOS)
 
 - Gating uses Screen Time (individual authorization). The blocking screen is a Screen Time shield
-  whose content and buttons are this app's: the first meaning is the primary button and the other
-  three are the secondary button's menu (iOS 26.4+). Re-blocking at the end of the allowed time is a
+  whose content and buttons are this app's: Yes is the primary button and No the secondary
+  button. Re-blocking at the end of the allowed time is a
   usage threshold on that app.
 - A development install needs no Apple approval for Screen Time; an App Store release needs Apple's
   distribution entitlement, which is not guaranteed (release risk).

@@ -10,7 +10,9 @@ links. Every word is collected under the capture rules.
 **Decisions** (owner): content comes in two ways, the app's own camera and the share sheet. The
 share sheet accepts images, PDFs, text and links; there is no in-app photo library picker. The app's
 screens are tabs in an edge-to-edge translucent bottom bar: To Learn, Practice, the photo button
-raised in the center as the bar's primary button, Alarms, App gate (owner, 2026-11-15). The photo button is also the shutter: one
+raised in the center as the bar's primary button, Alarms, App gate. The app's colours come from its
+icon (deep green, mint, cream, coral), with a light and a dark mode variant: the app's accent (selected
+tab, links, default buttons) and the photo button use them instead of the system blue (owner, 2026-11-15). The photo button is also the shutter: one
 tap opens the camera, the next takes the photo. A capture trigger outside the app (a Shortcut, so
 the phone's Action button) opens the camera too. Existing photos come in only by sharing from Photos
 or any other app; the app never browses the photo library itself. Shared images and PDF pages are
@@ -24,7 +26,7 @@ Viewing; shared text and links are Reading.
 - The app has an edge-to-edge, translucent bottom bar, not a floating one, on every tab: To Learn
   (the tab the app opens on), Practice, the photo button, Alarms, App gate. Each tab is an icon with a
   short label under it, the selected one highlighted; one tap switches to it. The photo button sits in
-  the center, larger and rising above the bar as the primary control. The bar is roomy, not a thin strip, and
+  the center, larger, filled in the icon's colours, and rising above the bar as the primary control. The bar is roomy, not a thin strip, and
   its top edge rises around the photo button in one smooth, continuous curve, so bar and button read as
   one shape.
 - With the camera closed the photo button shows a camera icon and one tap opens the camera; with it
