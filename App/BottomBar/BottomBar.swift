@@ -39,6 +39,7 @@ struct BottomBar: View {
     let cameraOpen: Bool
     let onPhoto: () -> Void
     @State private var due = 0
+    @Environment(\.displayScale) private var displayScale
     /// The bar's hump is derived from the photo button: the button rises 40% of its size above the bar's flat edge,
     /// the hump a quarter of its size (so the button stands out of the hump), and the hump's shoulders span one
     /// button size each side of the center.
@@ -53,7 +54,7 @@ struct BottomBar: View {
             } else {
                 tab(.toLearn, "To Learn", "list.bullet", id: "tolearn-button")
                 tab(.practice, "Practice", "rectangle.on.rectangle.angled", id: "practice-button", badge: due)
-                Color.clear.frame(width: 76, height: Self.tabHeight)   // room for the photo button
+                Color.clear.frame(width: PhotoButton.diameter, height: Self.tabHeight)   // room for the photo button
                 tab(.alarms, "Alarms", "alarm", id: "alarm-button")
                 tab(.gate, "App gate", "lock.shield", id: "gate-button")
             }
@@ -65,7 +66,7 @@ struct BottomBar: View {
         .background {
             ZStack {
                 BarShape(hump: Self.hump, rise: Self.rise).fill(.bar)
-                BarEdge(hump: Self.hump, rise: Self.rise).stroke(Color(.separator), lineWidth: 1 / UIScreen.main.scale)
+                BarEdge(hump: Self.hump, rise: Self.rise).stroke(Color(.separator), lineWidth: 1 / displayScale)
             }
             .ignoresSafeArea(edges: .bottom)
         }
