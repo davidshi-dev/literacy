@@ -53,10 +53,10 @@ struct PassageReread: Sendable {
     }
 
     /// The passage with the re-read's text and confidence when it has learnable text,
-    /// is at least as confident and no longer (a longer one took in a neighbour); otherwise
+    /// is more confident and no longer (a longer one took in a neighbour); otherwise
     /// unchanged. Position, size and order never change.
     func choose(_ passage: Passage, reading: Reading?) -> Passage {
-        guard let reading, reading.confidence >= passage.confidence,
+        guard let reading, reading.confidence > passage.confidence,
               language.containsLearnableText(reading.text),
               Self.length(reading.text) <= Self.length(passage.text) else { return passage }
         return Passage(id: passage.id, text: reading.text, boundingBox: passage.boundingBox,

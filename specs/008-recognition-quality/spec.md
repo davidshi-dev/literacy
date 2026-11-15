@@ -114,7 +114,7 @@ The first render is not delayed; a corrected passage changes in place and keeps 
   crop). Other passages (English-only or other-language passages, pictures) are never re-read,
   re-checked or changed; a passage mixing the learning language with another is re-read.
 - A re-read never changes a passage's position, size or order.
-- A passage takes the re-read text only if it has learning-language text, confidence at least the
+- A passage takes the re-read text only if it has learning-language text, confidence higher than the
   first read's and no more characters than the first text; otherwise the first text stays.
 - When a passage takes the re-read text, the overlay and the card show the new text in place; its
   words, reading and translation are redone for that passage only, and a translation started or

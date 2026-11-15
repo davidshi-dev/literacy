@@ -16,7 +16,7 @@ Delete this file once the experiment below has been run and `research.md` R10 ho
   per passage from its own box plus `Crop.padding` (24 px today, 12 px in Story 4), all started at
   once with no cap (`withTaskGroup`). The request uses the same languages (learning plus native when
   Vision supports it) and level (accurate, language correction on) as the first read.
-- `choose` keeps the first text unless the re-read has learnable text, confidence at least the first
+- `choose` keeps the first text unless the re-read has learnable text, confidence higher than the first
   read's and no more characters. English-only passages fail `containsLearnableText` and are never
   attempted; that gate is unchanged.
 - So the claim "per passage, not one whole-screen pass" is correct.

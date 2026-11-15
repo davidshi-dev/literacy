@@ -12,9 +12,14 @@ struct PassageRereadTests {
         Passage(text: text, boundingBox: box, confidence: confidence, relativeHeight: 1.4, rejection: rejection)
     }
 
-    @Test func takesTheRereadWhenItHasChineseAndIsAsConfident() {
-        let result = reread.choose(passage("鹤蜜雪冰城！三氏杰装"), reading: .init(text: "汪氏皮影", confidence: 0.5))
+    @Test func takesTheRereadWhenItHasChineseAndIsMoreConfident() {
+        let result = reread.choose(passage("鹤蜜雪冰城！三氏杰装"), reading: .init(text: "汪氏皮影", confidence: 0.6))
         #expect(result.text == "汪氏皮影")
+    }
+
+    @Test func keepsTheFirstTextWhenTheRereadIsExactlyAsConfident() {
+        let result = reread.choose(passage("鹤蜜雪冰城！三氏杰装"), reading: .init(text: "汪氏皮影", confidence: 0.5))
+        #expect(result.text == "鹤蜜雪冰城！三氏杰装")
     }
 
     @Test func keepsTheFirstTextWhenTheRereadIsLessConfident() {
