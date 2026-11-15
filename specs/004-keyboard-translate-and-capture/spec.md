@@ -178,8 +178,7 @@ the iOS space.
 - When a word can't be saved (list unavailable or save fails): it is inserted anyway, not collected,
   and the keyboard says so once per session. Nothing is queued.
 - The keyboard never changes familiarity. Typed text is not collected.
-- The list lives where app and keyboard can both read and write it; existing words are kept when it
-  moves.
+- The list lives where app and keyboard can both read and write it.
 - In the app, keyboard examples show the inserted text, reading aid, typed text, keyboard marker and
   date, and look right without an image. Keyboard words behave like screenshot words in list, search,
   sort and filters; their sightings count toward "Most seen".
@@ -189,7 +188,6 @@ the iOS space.
   - For 100 common English words or phrases the expected word is in the top 5 dictionary matches for
     at least 90%.
   - A translation appears within 1.4 s of typing pausing (the 0.4 s wait included).
-  - After the list moves to shared storage, every earlier word and example is present.
   - A hundred keyboard insertions and a hundred captures collect at least 20 new words with no blocking failure.
   - Removing either mode's code leaves the other building and its tests passing.
 

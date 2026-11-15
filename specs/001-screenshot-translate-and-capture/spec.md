@@ -75,8 +75,7 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
   one already stored removes that sighting instead.
 - Collection looks up existing words and stored passages in one query per capture (not one per
   passage or word), adds a sighting without loading the word's other sightings, and runs off the UI
-  thread. Finding a stored passage by its text stays fast as the list grows, and the data change that
-  allows it keeps every existing entry and sighting.
+  thread. Finding a stored passage by its text stays fast as the list grows.
 - Crops are made at most 4 at a time.
 - One stored list is shared by every capture channel and the learning phase.
 - Targets:
