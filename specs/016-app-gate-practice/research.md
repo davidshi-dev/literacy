@@ -7,10 +7,9 @@ Checked 2026-11-08 against the iOS SDK headers and Apple's documentation, and by
 
 - **Decision**: Family Controls with `.individual` authorization picks the apps (`FamilyActivityPicker`);
   `ManagedSettingsStore.shield.applications` blocks them; a **ShieldConfigurationDataSource** extension draws the
-  blocking screen (the word, "Choose the meaning", the count left) and a **ShieldActionDelegate** extension
+  blocking screen (the word, "Does it mean …?", the count left) and a **ShieldActionDelegate** extension
   receives its buttons. The shield cannot open this app, so the card is answered on the shield itself.
-- **Buttons**: a primary and a secondary button. The first meaning is the primary button; the other three are
-  the secondary button's submenu (up to 3 items, iOS 26.4+; the deployment target is 26.1, see R7). The action handler
+- **Buttons**: Yes is the primary button and No the secondary one (no submenu, one tap each). The action handler
   returns `.defer`, which redraws the shield, so the next card replaces the answered one.
 - **Rationale**: the earlier plan (a Shortcuts automation per app that runs an App Intent) needs a hand-made
   automation per app and a deleted one silently ungates the app. A shield blocks at the system level and has
@@ -62,7 +61,8 @@ Checked 2026-11-08 against the iOS SDK headers and Apple's documentation, and by
 ## R5 The cards reuse word practice
 
 - **Decision**: `GatePreparer` builds a `PracticeSession` of choose-the-meaning cards with 4 meanings (the
-  `meanings` option) and asks it to `prepare()` cards without asking them. Grading is `Card.isRight`, the same
+  `meanings` option) and asks it to `prepare()` cards without asking them. Each becomes a yes/no card: half (in an order the
+  shuffle sets) show the right meaning, the others the first wrong choice practice drew. Grading is `Card.isRight`, the same
   check `PracticeSession.choose` uses, and answers are recorded by the store's `record` as every practice answer
   is (so familiarity and schedule move). To Learn words come first (most due); a short list is filled with
   the month's word-of-the-hour set (`SessionConfiguration.fillWords`), then with common words so a first
@@ -80,8 +80,8 @@ Checked 2026-11-08 against the iOS SDK headers and Apple's documentation, and by
   "3 more", not "5 more", on coming back). Spec says nothing; counting from the start each time would make
   leaving the screen free to retry for easier cards.
 - A wrong answer repeats no card; the next card is a different word.
-- The submenu needs iOS 26.4; `project.yml` targets 26.1. Proposed: the shield extensions are available from
-  26.4 and setup on an older iOS says gating needs 26.4 (no change to the app's target). Owner to confirm.
+- The submenu needed iOS 26.4; Yes and No do not. Setup still says gating needs 26.4 (the spec's edge case) until the owner
+  decides whether the gate may run on 26.1.
 
 ## R8 What the iOS 27 simulator does (probe, 2026-11-08)
 

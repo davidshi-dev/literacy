@@ -1,27 +1,31 @@
 import Foundation
 import SwiftData
 
-/// A choose-the-meaning card prepared ahead for the blocking screen. Plain data, so the shield extensions read it
-/// from the App Group without the store.
+/// A yes/no card prepared ahead for the blocking screen: a word and one meaning, which is its own or a wrong one.
+/// Plain data, so the shield extensions read it from the App Group without the store.
 public struct GateCard: Codable, Equatable, Sendable {
     public let word: String
     /// How the word is said, for the answer feedback.
     public let reading: String?
-    /// 4 meanings. The first is the shield's primary button, the rest sit behind "More".
-    public let meanings: [String]
-    public let rightIndex: Int
+    /// The meaning asked about: `rightMeaning` or a wrong one.
+    public let shown: String
+    public let rightMeaning: String
     /// The To Learn entry the answer is recorded for; nil for a word of the set or a common word.
     let entryID: PersistentIdentifier?
 
-    var rightMeaning: String { meanings[rightIndex] }
+    /// Whether the answer Yes is the right one.
+    var showsRightMeaning: Bool { Card.isRight(shown, rightChoice: rightMeaning) }
 
-    init?(_ card: Card) {
-        guard card.kind == .chooseMeaning, let right = card.rightChoice,
-              let index = card.choices.firstIndex(where: { Card.isRight($0, rightChoice: right) }) else { return nil }
+    /// A card showing the word's own meaning, or (`showingWrong`) the first wrong meaning of the choose-the-meaning
+    /// card, which practice drew and shuffled. nil when the card has no wrong meaning to show.
+    init?(_ card: Card, showingWrong: Bool) {
+        guard card.kind == .chooseMeaning, let right = card.rightChoice else { return nil }
+        let shown = showingWrong ? card.choices.first { !Card.isRight($0, rightChoice: right) } : right
+        guard let shown else { return nil }
+        self.shown = shown
+        rightMeaning = right
         word = card.word.text
         reading = card.word.readings.first?.pronunciation
-        meanings = card.choices
-        rightIndex = index
         entryID = card.word.entryID
     }
 }
@@ -124,13 +128,13 @@ public struct Gate: @unchecked Sendable {
         Array(cards.prefix(ledger.state(for: app).remaining))
     }
 
-    /// Grades the tap on meaning `choice` of the current card, counts it for the app and moves to the next card
+    /// Grades Yes (`yes`) or No on the current card, counts it for the app and moves to the next card
     /// (the last one stays when no more are prepared). nil without a card, and while the app could not be opened.
     @discardableResult
-    public func answer(choice: Int, for app: String) -> GateOutcome? {
+    public func answer(yes: Bool, for app: String) -> GateOutcome? {
         lock.run {
-            guard !ledger.state(for: app).liftFailed, let card = cards.first, card.meanings.indices.contains(choice) else { return nil }
-            let correct = Card.isRight(card.meanings[choice], rightChoice: card.rightMeaning)
+            guard !ledger.state(for: app).liftFailed, let card = cards.first else { return nil }
+            let correct = yes == card.showsRightMeaning
             let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, for: app)
             if let id = card.entryID {
                 pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])
@@ -145,13 +149,7 @@ public struct Gate: @unchecked Sendable {
     /// fails the answers given still count, the error is recorded and no more cards are asked until `retryUnlock` works.
     @discardableResult
     public func tap(_ tap: GateTap, for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> GateOutcome? {
-        let choice: Int
-        switch tap {
-        case .primary: choice = 0
-        case .more(let n): choice = n + 1
-        case .openMore: return nil
-        }
-        let outcome = answer(choice: choice, for: app)
+        let outcome = answer(yes: tap == .yes, for: app)
         guard case .passed? = outcome else { return outcome }
         return lifting(app, errors: errors, lift: lift) ? outcome : .unlockFailed
     }
@@ -233,6 +231,7 @@ public struct GatePreparer {
         self.shuffle = shuffle
     }
 
+    /// Half the cards show the word's own meaning and half a wrong one, in an order the shuffle decides.
     public func cards(count: Int = deckSize) async -> [GateCard] {
         let fill = monthSet.map {
             PracticeWord(entryID: nil, text: $0.word, readings: [Reading(pinyin: $0.reading, pinyinPlain: "", definitions: [$0.meaning])])
@@ -241,6 +240,8 @@ public struct GatePreparer {
                                                  fillWords: fill, newPerDay: count, beyondDailyLimit: true)
         let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
                                       clock: clock, shuffle: shuffle)
-        return await session.prepare().compactMap(GateCard.init)
+        let prepared = await session.prepare()
+        let wrong = shuffle((0..<prepared.count).map { $0 % 2 == 0 ? "right" : "wrong" })
+        return zip(prepared, wrong).compactMap { GateCard($0, showingWrong: $1 == "wrong") }
     }
 }

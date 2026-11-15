@@ -85,13 +85,11 @@ final class RecordingGateBlocker: GateBlocking, @unchecked Sendable {
 }
 
 /// What the blocking screen draws, drawn in the app so a flow can answer cards as on the real screen: the same
-/// `GateShieldContent`, and taps handed to `Gate.tap` with the recording blocker. "More" opens the other meanings, as
-/// on the system's screen. "Allowed time ends" is what the monitor does when the time is up (`GateBlocking.timeUp`): the kit closes the app and it is shielded again.
+/// `GateShieldContent`, and taps handed to `Gate.tap` with the recording blocker. "Allowed time ends" is what the monitor does when the time is up (`GateBlocking.timeUp`): the kit closes the app and it is shielded again.
 struct GateTestShield: View {
     let app: String
     let blocker: RecordingGateBlocker
     let errors: ErrorReporter
-    @State private var showingMore = false
     @State private var redraws = 0
 
     var body: some View {
@@ -107,15 +105,10 @@ struct GateTestShield: View {
                     }
                     .accessibilityElement(children: .combine).accessibilityIdentifier("gate-shield-subtitle")
                     if let primary = content.primary {
-                        Button(primary) { tap(.primary) }.accessibilityIdentifier("gate-shield-primary")
+                        Button(primary) { tap(.yes) }.accessibilityIdentifier("gate-shield-primary")
                     }
                     if let secondary = content.secondary {
-                        Button(secondary) { showingMore.toggle() }.accessibilityIdentifier("gate-shield-more")
-                    }
-                    if showingMore {
-                        ForEach(Array(content.others.enumerated()), id: \.offset) { index, meaning in
-                            Button(meaning) { tap(.more(index)) }.accessibilityIdentifier("gate-shield-other-\(index)")
-                        }
+                        Button(secondary) { tap(.no) }.accessibilityIdentifier("gate-shield-secondary")
                     }
                 }
             } else {
@@ -136,7 +129,6 @@ struct GateTestShield: View {
 
     private func tap(_ tap: GateTap) {
         Gate(defaults: AppGroup.defaults).tap(tap, for: app, errors: errors) { try blocker.lift(app, minutes: $0) }
-        showingMore = false
         redraws += 1
     }
 }
