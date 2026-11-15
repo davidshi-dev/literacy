@@ -136,15 +136,26 @@ struct BacktestTests {
 
     static var pulledCases: [Backtest.Case] { (try? Backtest.cases(in: inbox)) ?? [] }
 
-    @Test(.enabled(if: !pulledCases.isEmpty, "no word reports in backlog/inbox/ (run tools/pull_feedback.sh)"))
+    @Test(.enabled(if: !pulledCases.isEmpty || ReportDownload.fromEnvironment().0 != nil,
+                   "no word reports in backlog/inbox/ and no LITERACY_API_URL with LITERACY_OWNER_KEY to download them"))
     func runsEveryPulledReport() async throws {
+        // First copy what the server has and this Mac lacks; without the server, replay what is there and say why.
+        let (download, missing) = ReportDownload.fromEnvironment()
+        if let download {
+            let outcome = await download.copyMissing(into: Self.inbox)
+            print("Backtest: copied \(outcome.copied.count) new word report(s) from the server"
+                  + (outcome.problem.map { "; replaying the copied ones only: \($0)" } ?? ""))
+        } else if let missing {
+            print("Backtest: not downloading (\(missing)); replaying the word reports already in the inbox")
+        }
+        let cases = Self.pulledCases
         let chinese = try SimplifiedChinese.bundled()
         let backtest = Backtest(recognizer: VisionTextRecognizer(language: chinese, native: Locale.Language(identifier: "en")),
                                 language: chinese)
         let resultsURL = Self.inbox.appending(path: "backtest-results.json")
         let previous = Backtest.load(resultsURL)
         let start = ContinuousClock.now
-        let results = try await backtest.run(Self.pulledCases, previous: previous)
+        let results = try await backtest.run(cases, previous: previous)
 
         for mistake in WordReport.Mistake.allCases {
             let group = results.filter { $0.mistake == mistake }
