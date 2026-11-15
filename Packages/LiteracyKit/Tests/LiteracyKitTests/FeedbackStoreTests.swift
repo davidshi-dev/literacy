@@ -138,21 +138,19 @@ struct FeedbackStoreTests {
         #expect(try store.all().first?.hasTranslatedView == false)
     }
 
-    @Test func deletingOrPullingRemovesBothImagesAndThePassages() throws {
+    @Test func deletingOrSendingRemovesBothImagesAndThePassages() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        var pulled = report("pulled"), deleted = report("deleted", at: 2)
-        pulled.passages = [passage]
+        var sentReport = report("sent"), deleted = report("deleted", at: 2)
+        sentReport.passages = [passage]
         deleted.passages = [passage]
-        try store.add(pulled, attachment: Data([1]), translatedView: Data([2]))
+        try store.add(sentReport, attachment: Data([1]), translatedView: Data([2]))
         try store.add(deleted, attachment: Data([3]), translatedView: Data([4]))
-        try JSONEncoder().encode([pulled.id]).write(to: folder.appending(path: FeedbackStore.pulledManifest))
-
-        try store.applyPulledManifest()
+        try store.markSent([sentReport.id])
         try store.delete(deleted)
 
         let saved = try #require(try store.all().first)
         #expect(saved.sent && !saved.hasAttachment && !saved.hasTranslatedView && saved.passages == nil)
-        #expect(store.translatedView(for: pulled) == nil)
+        #expect(store.translatedView(for: sentReport) == nil)
         #expect(store.translatedView(for: deleted) == nil && store.attachment(for: deleted) == nil)
     }
 
@@ -168,26 +166,20 @@ struct FeedbackStoreTests {
         #expect(store.attachment(for: r) == nil)
     }
 
-    @Test func pulledManifestMarksReportsAndDeletesTheirImages() throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let pulled = report("pulled"), kept = report("kept", at: 2)
-        try store.add(pulled, attachment: Data([1]))
-        try store.add(kept, attachment: Data([2]))
-        try JSONEncoder().encode([pulled.id]).write(to: folder.appending(path: FeedbackStore.pulledManifest))
-
-        try store.applyPulledManifest()
-
-        let all = try store.all()
-        #expect(all.first { $0.id == pulled.id }?.sent == true)
-        #expect(all.first { $0.id == pulled.id }?.hasAttachment == false)
-        #expect(store.attachment(for: pulled) == nil)
-        #expect(all.first { $0.id == kept.id }?.sent == false)
-        #expect(store.attachment(for: kept) == Data([2]))
-    }
-
     @Test func missingFolderListsNothing() throws {
         #expect(try store.all().isEmpty)
-        try store.applyPulledManifest()
+    }
+
+    @Test func aLeftoverPulledManifestAndAnUnreadableFileNeverHideTheReports() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let r = report("kept")
+        try store.add(r, attachment: nil)
+        try JSONEncoder().encode([UUID()]).write(to: folder.appending(path: "pulled.json"))
+        try Data("not json".utf8).write(to: folder.appending(path: "\(UUID().uuidString).json"))
+        #expect(try store.all().map(\.id) == [r.id])
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "pulled.json").path))
+        try store.markSent([r.id])
+        #expect(try store.all().first?.sent == true)
     }
 
     // Word reports.
@@ -237,17 +229,6 @@ extension FeedbackStoreTests {
         #expect(saved.passages == nil && saved.telemetry == nil)
         #expect(saved.kind == .feature && saved.description == "crash" && saved.createdAt == r.createdAt)
         #expect(store.attachment(for: saved) == nil && store.translatedView(for: saved) == nil)
-    }
-
-    @Test func theWiredPullDoesTheSameThroughMarkSent() throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        var r = report("x")
-        r.passages = [passage]
-        try store.add(r, attachment: Data([1]), translatedView: Data([2]))
-        try JSONEncoder().encode([r.id]).write(to: folder.appending(path: FeedbackStore.pulledManifest))
-        try store.applyPulledManifest()
-        let saved = try #require(try store.all().first)
-        #expect(saved.sent && saved.passages == nil && !saved.hasAttachment)
     }
 
     @Test func aReportStoredWithThePulledKeyReadsAsSent() throws {

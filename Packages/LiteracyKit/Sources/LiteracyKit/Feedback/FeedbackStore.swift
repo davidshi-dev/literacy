@@ -23,7 +23,7 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public internal(set) var hasAttachment = false
     /// `<id>-translated.png` holds the translated view.
     public internal(set) var hasTranslatedView = false
-    /// The server has the report (or the wired pull copied it); its images, passages and telemetry are gone from
+    /// The server has the report; its images, passages and telemetry are gone from
     /// the phone and its kind, description and date remain.
     public internal(set) var sent = false
     /// The server's reason when it refused the report; cleared by a retry or an edit.
@@ -84,11 +84,8 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// Reports as `<id>.json` (+ optional `<id>.png`) in one folder, which
-/// `tools/pull_feedback.sh` copies off the device. The script writes back `pulled.json`
-/// (an array of ids) so the app can delete pulled images.
+/// Reports as `<id>.json` (+ optional `<id>.png`) in one folder.
 public struct FeedbackStore: Sendable {
-    public static let pulledManifest = "pulled.json"
     public let folder: URL
 
     public init(folder: URL) {
@@ -148,9 +145,14 @@ public struct FeedbackStore: Sendable {
             return []
         }
         let decoder = JSONDecoder.iso8601
-        return try files
-            .filter { $0.pathExtension == "json" && $0.lastPathComponent != Self.pulledManifest }
-            .map { try decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
+        // The removed wired pull left `pulled.json` (a list of ids) on phones: delete it when found.
+        // Any other unreadable file is skipped so it never hides the readable reports.
+        return files
+            .filter { $0.pathExtension == "json" }
+            .compactMap { url -> FeedbackReport? in
+                if url.lastPathComponent == "pulled.json" { try? FileManager.default.removeItem(at: url); return nil }
+                return try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: url))
+            }
             .sorted { $0.createdAt > $1.createdAt }
     }
 
@@ -162,7 +164,7 @@ public struct FeedbackStore: Sendable {
         try? Data(contentsOf: translatedURL(report.id))
     }
 
-    /// The server confirmed these reports (or the wired pull copied them): their images, passages and telemetry are
+    /// The server confirmed these reports: their images, passages and telemetry are
     /// deleted from the phone and they are marked sent. A failure is cleared.
     public func markSent(_ ids: [UUID]) throws {
         let wanted = Set(ids)
@@ -195,12 +197,6 @@ public struct FeedbackStore: Sendable {
         guard var report = try all().first(where: { $0.id == id }), report.failed != nil else { return }
         report.failed = nil
         try write(report)
-    }
-
-    /// Marks reports listed in `pulled.json` as sent, as the wired pull tool reports them copied.
-    public func applyPulledManifest() throws {
-        guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
-        try markSent(try JSONDecoder().decode([UUID].self, from: data))
     }
 
     private func write(_ report: FeedbackReport) throws {

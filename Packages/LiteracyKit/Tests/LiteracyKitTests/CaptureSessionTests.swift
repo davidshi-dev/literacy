@@ -282,6 +282,52 @@ struct CaptureSessionTests {
         #expect(try occasions(of: "好").allSatisfy { $0.translation == nil })
     }
 
+    /// 002 story 3 (constitution I): the full photo lives only as long as the session the view holds; closing the
+    /// view or a newer capture replacing it drops that session, and nothing else (collection, crops, telemetry) keeps it.
+    private func captureOfAFreshPhoto(_ photo: inout WeakPhoto) -> CaptureSession {
+        let picture = TextImage.render([], size: CGSize(width: 1000, height: 2000))
+        photo.image = picture
+        let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [weather, good]),
+                                       translator: FakeTranslator(status: .installed))
+        return CaptureSession(image: picture, origin: .viewing, pipeline: pipeline, language: chinese, native: "en",
+                              store: store, telemetry: CaptureTelemetry(languagePairID: "zh-Hans>en", appVersion: "test",
+                                                                        writer: TelemetryWriter(store: telemetry)))
+    }
+
+    final class WeakPhoto { weak var image: CGImage? }
+
+    @Test func aFullPhotoIsReleasedWhenTheCaptureIsClosedAfterItIsTranslatedAndCollected() async throws {
+        let photo = WeakPhoto()
+        var box = photo
+        var shown: CaptureSession? = captureOfAFreshPhoto(&box)
+        await shown?.run(mode: "camera", startup: .zero)
+        await shown?.collection()
+        await shown?.sentenceTranslation()
+        #expect(photo.image != nil)   // still shown while the view is open
+
+        shown = nil   // the view closed
+        for _ in 0..<100 where photo.image != nil { try await Task.sleep(for: .milliseconds(20)) }
+
+        #expect(photo.image == nil)
+    }
+
+    @Test func aFullPhotoIsReleasedWhenTheNextCaptureReplacesIt() async throws {
+        let first = WeakPhoto()
+        var box = first
+        var shown: CaptureSession = captureOfAFreshPhoto(&box)
+        await shown.run(mode: "camera", startup: .zero)
+        await shown.collection()
+
+        let second = WeakPhoto()
+        box = second
+        shown = captureOfAFreshPhoto(&box)   // the router's `state = .showing(next)`
+        await shown.run(mode: "camera", startup: .zero)
+        for _ in 0..<100 where first.image != nil { try await Task.sleep(for: .milliseconds(20)) }
+
+        #expect(first.image == nil)
+        #expect(second.image != nil)
+    }
+
     @Test func aSentencePassStillRunningDoesNotKeepTheClosedCapturesScreenshot() async throws {
         weak var released: CaptureSession?
         do {

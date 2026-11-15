@@ -1,13 +1,13 @@
 # Spec 006: Error and Feature Reports
 
-**Status**: Approved · Partly met (3 of 4 stories met). Not done: removing the wired pull.
+**Status**: Approved · Met (4 of 4 stories).
 **Depends on**: telemetry (recent telemetry is attached to a report; the server and how sending
 works).
 
 A user can file a bug report or a feature idea from any screen, with the context needed to act
 on it already attached. A saved report is sent on its own and becomes an issue in the project's
 private repository, so the owner triages it there with no cable or script. Reports are held on the
-phone until the server confirms receipt; a wired pull tool is the interim route. Word reports, filed
+phone until the server confirms receipt. Word reports, filed
 from the word sheet and To Learn, are defined in recognition quality and delivered like the others.
 
 **Decisions** (owner): a report always carries the translated view, the untranslated view and the
@@ -54,7 +54,7 @@ saves; if a capture is showing, its views and its text go with the report.
   evicted. A report filed after a failing capture includes that capture's telemetry with nothing typed.
 - Telemetry that is empty or unreadable files the report without telemetry.
 
-### Story 3: A filed report becomes an issue (P1) · Partly met
+### Story 3: A filed report becomes an issue (P1) · Met
 
 A user saves, and the owner later finds the issue with its images, telemetry and capture text in
 the repository.
@@ -83,17 +83,12 @@ the repository.
   waiting on the phone, and is retried the next day.
 - Reports are the only place a captured screenshot or recognized text may leave the phone, only when
   attached as in Story 1, and only to the owner's server and the issue it opens.
-- Until delivery is built, a tool copies all reports (with images) off the phone over a wired
-  connection without foregrounding the app, and tells the phone which were copied so it removes
-  them as after receipt.
 - Targets: a report filed online appears as an issue within 1 minute of saving; one filed offline appears
   within 1 minute of the connection returning and is not lost across a force-quit; a send whose confirmation
   was dropped opens no second issue; no report
   images remain on the phone once sent; the owner can triage a report from its issue alone (yes/no);
   the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
   return 404 from 30 days after its issue is closed, and a word report's do not.
-
-**Open:** the wired pull is still in place; it goes once the backtest downloads its cases from the server.
 
 ### Story 4: Reporting never slows the screen (P2) · Met
 
@@ -128,14 +123,12 @@ the repository.
 - A report carries no contact details, and the list never shows an issue's state beyond waiting, sent or
   failed.
 - A report's text and metadata stay on the server with its issue; only its images expire.
-- Until delivery is built, the wired pull is the only route; the pull tool is removed once it is.
 - A build with no server set up sends nothing: reports stay on the phone, waiting.
 - The report list is available in every build.
 
 ## Platform Notes (iOS)
 
-- Pull tool: `tools/pull_feedback.sh` over USB via `xcrun devicectl`. `backlog/inbox/` may hold
-  private images and is gitignored.
+- `backlog/inbox/` may hold private images and is gitignored.
 - Reports are stored in `Documents/Feedback/` (JSON plus images).
 - The server is the Cloudflare Worker described by telemetry; it holds the GitHub credential as a
   secret. GitHub has no public API for issue attachments, so the images are served from R2.
