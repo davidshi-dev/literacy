@@ -36,7 +36,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
             XCTAssertTrue(notice.exists, "\(credit) shown")
             for (name, link) in zip(links, linked) { XCTAssertTrue(link.exists, "the \(name) link is shown") }
         }
-        try auditAboutAndLicences(app)
+        try openLicences(app)
         shot("about")
         app.terminate()
 
@@ -49,33 +49,50 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
         for _ in 0..<12 { large.swipeUp(velocity: .fast) }
         try large.performAccessibilityAudit(for: .textClipped)
-        large.buttons["Done"].tap()
-        openMore(large, "About")
-        try auditAboutAndLicences(large)
     }
 
-    /// About (every credit, its links) and the Licences screen it opens, audited at the app's current text size. Clipping
-    /// is not audited on About (see below); the
-    /// Licences screen is a scroll view of some 100 screens whose paragraphs wrap, so it gets the description and hit
-    /// audits only. Leaves About open.
-    private func auditAboutAndLicences(_ app: XCUIApplication) throws {
+    /// The Licences screen scrolls to its last paragraph (identifier `licences-end`; at most 60 fast swipes, the text
+    /// is some 25 screens at the default size).
+    func test01c_licencesScrollToTheEnd() throws {
+        executionTimeAllowance = 280
+        let app = launch(capture: nil)
+        openMore(app, "About")
+        try openLicences(app)
+        let end = app.staticTexts["licences-end"]
+        var swipes = 0
+        while !end.exists && swipes < 60 { app.swipeUp(velocity: .fast); swipes += 1 }
+        XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(swipes) swipes)")
+    }
+
+    /// At the largest text size the Licences screen is some 120 screens long: it scrolls (ten fast swipes take the first
+    /// paragraph off the screen and show another) and is audited for description and hit area; the end is not walked.
+    func test01d_licencesAtTheLargestTextSize() throws {
+        executionTimeAllowance = 240
+        let app = launch(capture: nil, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openMore(app, "About")
+        try openLicences(app)
+        for _ in 0..<10 { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(app.staticTexts["licences-paragraph"].firstMatch.waitForExistence(timeout: 10), "later paragraphs are shown")
+        XCTAssertFalse(app.staticTexts["licences-start"].exists, "the first paragraph has scrolled away")
+        shot("licences-largest")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        // The List builds rows lazily: scroll (at most 12 swipes) until the Licences row is on screen. The text-clipped audit
-        // is NOT run on About: it reports "Full licence texts" or no element at all as possibly clipped on the simulator, with
-        // nothing visibly cut in the screenshots.
+    }
+
+    /// From About: audited for description and hit area, then its "Full licence texts" row is opened and the Licences
+    /// screen audited the same way. The text-clipped audit is NOT run on About or Licences: on the simulator it reports
+    /// "Full licence texts" or no element at all as possibly clipped with nothing visibly cut in the screenshots, and the
+    /// Licences screen is a long lazy scroll view with a cut edge row by design.
+    private func openLicences(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // The List builds rows lazily: scroll (at most 12 swipes) until the Licences row is on screen.
         let open = app.descendants(matching: .any)["about-licences"]
         var swipes = 0
         while !(open.exists && open.isHittable) && swipes < 12 { app.swipeUp(); swipes += 1 }
         XCTAssertTrue(open.exists && open.isHittable, "About links the full licence texts (after \(swipes) swipes)")
+        shot("about-licences-row")
         open.tap()
         XCTAssertTrue(app.staticTexts["licences-start"].waitForExistence(timeout: 10), "the licence texts open at their first paragraph")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        // The screen scrolls to its last paragraph (identifier licences-end): at most 60 fast swipes, each of a screen or more.
-        let end = app.staticTexts["licences-end"]
-        var drags = 0
-        while !end.exists && drags < 60 { app.swipeUp(velocity: .fast); drags += 1 }
-        XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(drags) swipes)")
-        app.navigationBars.buttons.firstMatch.tap()
     }
 
     /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).
