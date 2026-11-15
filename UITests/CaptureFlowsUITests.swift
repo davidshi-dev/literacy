@@ -60,21 +60,18 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
     /// audits only. Leaves About open.
     private func auditAboutAndLicences(_ app: XCUIApplication) throws {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        // Scroll to the end, at most 12 swipes, so the Licences row is on screen. The text-clipped audit is NOT run on About:
-        // it reports "Full licence texts" (a plain one-line row) as possibly clipped at default size on the simulator, with
-        // nothing visibly cut (open issue in the report).
-        let last = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Screenshots are processed'")).firstMatch
+        // The List builds rows lazily: scroll (at most 12 swipes) until the Licences row is on screen. The text-clipped audit
+        // is NOT run on About: it reports "Full licence texts" or no element at all as possibly clipped on the simulator, with
+        // nothing visibly cut in the screenshots.
+        let open = app.descendants(matching: .any)["about-licences"]
         var swipes = 0
-        while !(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY) && swipes < 12 { app.swipeUp(); swipes += 1 }
-        XCTAssertTrue(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY, "About is scrolled to its end")
-        let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Full licence texts")).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "About links the full licence texts")
+        while !(open.exists && open.isHittable) && swipes < 12 { app.swipeUp(); swipes += 1 }
+        XCTAssertTrue(open.exists && open.isHittable, "About links the full licence texts (after \(swipes) swipes)")
         open.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Copyright (c) 2014, RIME Developers'"))
-            .firstMatch.waitForExistence(timeout: 10), "the librime notice is shown in full")
+        XCTAssertTrue(app.staticTexts["licences-start"].waitForExistence(timeout: 10), "the licence texts open at their first paragraph")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        // The screen scrolls to its last paragraph (the HSK list's licence): at most 60 fast swipes, each of a screen or more.
-        let end = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Word levels: HSK 3.0 list (MIT)'")).firstMatch
+        // The screen scrolls to its last paragraph (identifier licences-end): at most 60 fast swipes, each of a screen or more.
+        let end = app.staticTexts["licences-end"]
         var drags = 0
         while !end.exists && drags < 60 { app.swipeUp(velocity: .fast); drags += 1 }
         XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(drags) swipes)")

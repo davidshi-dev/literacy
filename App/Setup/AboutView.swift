@@ -19,6 +19,7 @@ struct AboutView: View {
                 }
                 Section("Licences") {
                     NavigationLink("Full licence texts") { LicencesView() }
+                        .accessibilityIdentifier("about-licences")
                 }
                 Section("Privacy") {
                     Text("Screenshots are processed on your iPhone and never saved. Only the words you choose to save are kept, with the sentence and a small crop of where you saw them.")
