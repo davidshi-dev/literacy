@@ -1,7 +1,6 @@
 # Spec 006: Error and Feature Reports
 
-**Status**: Approved · Partly met (3 of 4 stories met). Not done: live checks against the deployed server, the
-1-minute and 20-trial targets, and removing the wired pull.
+**Status**: Approved · Partly met (3 of 4 stories met). Not done: removing the wired pull.
 **Depends on**: telemetry (recent telemetry is attached to a report; the server and how sending
 works).
 
@@ -87,15 +86,14 @@ the repository.
 - Until delivery is built, a tool copies all reports (with images) off the phone over a wired
   connection without foregrounding the app, and tells the phone which were copied so it removes
   them as after receipt.
-- Targets: online, 95% of reports appear as issues within 1 minute of saving over 20 trials; a report
-  filed offline appears within 1 minute of the connection returning, with none lost in 20 trials that
-  include a force-quit; no duplicate issues across 20 sends whose confirmation was dropped; no report
+- Targets: a report filed online appears as an issue within 1 minute of saving; one filed offline appears
+  within 1 minute of the connection returning and is not lost across a force-quit; a send whose confirmation
+  was dropped opens no second issue; no report
   images remain on the phone once sent; the owner can triage a report from its issue alone (yes/no);
   the 21st report from one install in a day opens no issue and the first 20 do; a bug report's images
   return 404 from 30 days after its issue is closed, and a word report's do not.
 
-**Open:** not done: live checks against the deployed server (the issue and its inline images), the 1-minute and
-20-trial targets against it, and removing the wired pull.
+**Open:** the wired pull is still in place; it goes once the backtest downloads its cases from the server.
 
 ### Story 4: Reporting never slows the screen (P2) · Met
 

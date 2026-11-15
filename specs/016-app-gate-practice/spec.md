@@ -11,7 +11,8 @@ dearer the more it is fed.
 **Decisions** (owner):
 - A gated app opens after 5 right answers; each further open of that app the same day adds 5
   (5, 10, 15 …). Each app keeps its own count; every count goes back to 5 at midnight.
-- One allowed time applies to every gated app. When it runs out while the app is in use, the app is
+- One allowed time applies to every gated app. It counts the time the app is actually in use, not the time
+  since it was opened. When it runs out while the app is in use, the app is
   blocked at once, and getting back in is the next open.
 - There is no pause and no way around the cards: leaving the blocked screen leaves the app closed.
   Removing an app from the gate in setup still works.
@@ -36,8 +37,8 @@ dearer the more it is fed.
   other three.
 - A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
   and the next card comes. Answers count as practice for the word.
-- Reaching the needed count lifts the block for that app for the allowed time and raises its next
-  count by 5.
+- Reaching the needed count lifts the block for that app for the allowed time of use and raises its next
+  count by 5. Leaving the app before the time is used up keeps what is left for coming back, until midnight.
 - When the allowed time runs out with the app in use, the blocking screen covers it at once.
 - Targets:
   - The card is on the blocking screen as soon as it shows (no wait for the app to start).
@@ -59,7 +60,7 @@ are phone checks.
 - Leaving the blocking screen keeps the right answers given toward that open until it passes or
   midnight.
 - iOS before 26.4 → setup says gating needs a newer iOS, and nothing is gated.
-- An app opened across midnight keeps its allowed time; its next open counts from 5.
+- An app in use across midnight keeps what is left of its allowed time; its next open counts from 5.
 - The blocking screen cannot reach the word list in time → it shows the last prepared card.
 
 ## Assumptions
