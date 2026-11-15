@@ -135,9 +135,7 @@ struct RootView: View {
     @AppStorage("setupComplete") private var setupComplete = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var camera = CameraModel.standard
-    @State private var practicing = false
-    @State private var practiceRefresh = false
-    @State private var alarmsOpen = false
+    @State private var tab = AppTab.toLearn
     @Bindable private var alarms = AlarmServices.shared
     @State private var openedWord: OpenedWord?
 
@@ -191,12 +189,8 @@ struct RootView: View {
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { openedWord = nil } } }
                 }
             }
-            .sheet(isPresented: $alarmsOpen) { AlarmListView(alarms: alarms, onClose: { alarmsOpen = false }) }
             .fullScreenCover(isPresented: $alarms.isAnswering) {
                 AlarmChallengeView(alarms: alarms, services: services, onClose: alarms.close)
-            }
-            .fullScreenCover(isPresented: $practicing, onDismiss: { practiceRefresh.toggle() }) {
-                PracticeView(services: services, onClose: { practicing = false })
             }
     }
 
@@ -252,24 +246,29 @@ struct RootView: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
-            ToLearnListView(services: services, captureWords: router.listWords)
+            tabContent
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: false) }
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
+        switch tab {
+        case .toLearn: ToLearnListView(services: services, captureWords: router.listWords)
+        case .practice: PracticeView(services: services, onClose: { tab = .toLearn })
+        case .alarms: AlarmListView(alarms: alarms)
+        case .gate: NavigationStack { GateSetupView(services: services) }
         }
     }
 
     /// One tap opens the camera, the next takes the photo and opens its translated view.
     private func bar(cameraOpen: Bool) -> some View {
-        BottomBar(services: services, cameraOpen: cameraOpen, practiceRefresh: practiceRefresh) {
-            guard cameraOpen else { return router.openCamera() }
+        BottomBar(services: services, selected: $tab, cameraOpen: cameraOpen) {
+            guard cameraOpen else { tab = .toLearn; return router.openCamera() }
             camera.cancelCountdown()
             Task {
                 guard let data = await camera.capture() else { return }
                 router.present(imageData: data, origin: .viewing, mode: "camera", fillingAspect: camera.previewAspect)
             }
-        } onPractice: {
-            practicing = true
-        } onAlarms: {
-            alarmsOpen = true
         }
     }
 }

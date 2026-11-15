@@ -62,10 +62,6 @@ struct SetupView: View {
                 PracticePreferencesSections(preferences: PracticePreferences(defaults: AppGroup.defaults),
                                            hasReadingAid: languages.language.readingAidName != nil)
                 WordOfTheHourSections(settings: wordSettings, hoursChanged: onWordHoursChange)
-                Section {
-                    NavigationLink("Block apps until you practise") { GateSetupView(services: services) }
-                        .accessibilityIdentifier("gate-setup-link")
-                }
                 if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {

@@ -32,11 +32,9 @@ final class GateFlowsUITests: CaptureFlowTestCase {
     }
 
     func openGateSetup(_ app: XCUIApplication) {
-        openMore(app, "Setup")
-        let link = app.descendants(matching: .any)["gate-setup-link"]
-        XCTAssertTrue(app.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup opened")
-        scrollTo(link, in: app)   // the list builds its rows as they scroll into view
-        link.tap()
+        let tab = app.buttons["gate-button"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "the App gate tab is in the bottom bar")
+        tab.tap()
         XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "the app blocking setup opened")
     }
 
@@ -219,8 +217,6 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         for card in 2...6 { answerRight(app, card: card) }
         XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 5), "the fifth right answer opens the app")
         app.navigationBars.buttons.firstMatch.tap()   // back to Block apps
-        app.navigationBars.buttons.firstMatch.tap()   // back to setup
-        app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["practice-button"].waitForExistence(timeout: 10), "the practice button is on the main screen")
         app.buttons["practice-button"].tap()
         let numbers = app.descendants(matching: .any)["practice-gate-counts"]

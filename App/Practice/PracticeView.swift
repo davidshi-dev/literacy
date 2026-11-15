@@ -24,7 +24,6 @@ struct PracticeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if session == nil {
-                    ToolbarItem(placement: .topBarLeading) { Button("Close", action: onClose) }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "slider.horizontal.3") { showPreferences = true }
                     }

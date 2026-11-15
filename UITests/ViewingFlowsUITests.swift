@@ -99,6 +99,33 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertNotNil(row(app, "出口"), "a word from the photo is listed")
     }
 
+    /// The bottom bar is edge-to-edge tabs (To Learn, Practice, Alarms, App gate) around a photo button raised above the
+    /// bar's top edge; the app opens on To Learn and a tap switches tab.
+    func test01b_theBottomBarIsTabsWithARaisedPhotoButton() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil)
+        let learn = app.buttons["tolearn-button"], practice = app.buttons["practice-button"]
+        let alarms = app.buttons["alarm-button"], gate = app.buttons["gate-button"], photo = app.buttons["photoButton"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 15), "the To Learn tab is in the bar")
+        XCTAssertTrue(learn.isSelected && !practice.isSelected, "the app opens on To Learn")
+        XCTAssertTrue(app.staticTexts["App gate"].exists && app.staticTexts["Alarms"].exists, "each tab has its label")
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertEqual(learn.frame.minX, 0, accuracy: 1, "the bar reaches the left edge")
+        XCTAssertEqual(gate.frame.maxX, width, accuracy: 1, "and the right edge")
+        XCTAssertEqual(learn.frame.maxY, app.windows.firstMatch.frame.maxY - 34, accuracy: 40, "the bar sits at the bottom of the screen")
+        XCTAssertLessThan(photo.frame.minY, learn.frame.minY, "the photo button rises above the tabs")
+        XCTAssertEqual(photo.frame.midX, width / 2, accuracy: 2, "in the center")
+        practice.tap()
+        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 5), "Practice tab shows practice")
+        XCTAssertTrue(practice.isSelected && !learn.isSelected, "and is highlighted")
+        alarms.tap()
+        XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5), "Alarms tab shows the alarm list")
+        gate.tap()
+        XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "App gate tab shows gate setup")
+        learn.tap()
+        XCTAssertTrue(learn.isSelected, "To Learn is back")
+    }
+
     /// Closing the camera returns to To Learn; closing the translated view returns to the camera without taking
     /// another photo by itself.
     func test02_closingTheCameraAndTheTranslatedView() throws {

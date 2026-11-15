@@ -5,7 +5,6 @@ import SwiftUI
 /// because its challenge is not met, it cannot be turned off, edited or deleted, and its row says why.
 struct AlarmListView: View {
     let alarms: AlarmServices
-    let onClose: () -> Void
 
     @Environment(\.openURL) private var openURL
     @State private var items: [Alarm] = []
@@ -33,7 +32,6 @@ struct AlarmListView: View {
             .navigationTitle("Alarms")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Close", action: onClose) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add alarm", systemImage: "plus") { editing = .new }.accessibilityIdentifier("alarm-add")
                 }

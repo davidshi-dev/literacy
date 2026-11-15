@@ -15,8 +15,8 @@ three ways to feed them and one place to keep the list.
    collector crops only when there is an image. `UprightImage` (ImageIO) turns photo, share and
    screenshot data into an upright, size-capped image, so orientation (Story 1) and the share
    memory ceiling are handled in one place.
-3. **Camera and bottom bar.** `RootView` shows a `BottomBar` under the To Learn list and the
-   camera. The bar's centre `PhotoButton` is a camera icon over the list and a shutter over the
+3. **Camera and bottom bar.** `RootView` shows an edge-to-edge translucent `BottomBar` of tabs (To Learn, Practice, Alarms,
+   App gate; `AppTab`) under the tab's screen and the camera. The bar's raised centre `PhotoButton` is a camera icon over the list and a shutter over the
    camera. `CameraModel` (AVFoundation `AVCapturePhotoOutput`, an adapter) returns photo data,
    `CaptureRouter.present` takes it like a screenshot, and closing returns to the list.
 4. **Share extension.** A `Share` target reads what the sheet gives it into `SharedPayload`
