@@ -12,7 +12,7 @@ final class FakeGateAuthorization: GateAuthorizing {
     private(set) var access: GateAccess
 
     init(mode: String) {
-        access = mode == "on" ? .on : .notAsked
+        access = ["ask", "refused"].contains(mode) ? .notAsked : .on
         refusesNext = mode == "refused"
     }
 
@@ -36,13 +36,20 @@ final class RecordingGateBlocker: GateBlocking, @unchecked Sendable {
     private var shielded = Set<String>()
     private var lifts: [String] = []
     private let defaults: UserDefaults
+    private var failsNextLift: Bool
 
-    init(defaults: UserDefaults = AppGroup.defaults) { self.defaults = defaults }
+    struct LiftFailed: Error {}
 
-    private func locked<T>(_ body: () -> T) -> T {
+    /// `failsFirstLift`: the phone would not lift the first block it is asked to (`-uitest-gate unlock-failing`); later ones work.
+    init(defaults: UserDefaults = AppGroup.defaults, failsFirstLift: Bool = false) {
+        self.defaults = defaults
+        failsNextLift = failsFirstLift
+    }
+
+    private func locked<T>(_ body: () throws -> T) rethrows -> T {
         lock.lock()
         defer { lock.unlock() }
-        return body()
+        return try body()
     }
 
     var selection: FamilyActivitySelection { FamilyActivitySelection() }
@@ -59,7 +66,11 @@ final class RecordingGateBlocker: GateBlocking, @unchecked Sendable {
     }
 
     func lift(_ key: String, minutes: Int) throws {
-        locked {
+        try locked {
+            if failsNextLift {
+                failsNextLift = false
+                throw LiftFailed()
+            }
             shielded.remove(key)
             lifts.append("\(key):\(minutes)")
         }
@@ -109,7 +120,7 @@ struct GateTestShield: View {
             }
             Section {
                 Button("Allowed time ends") {
-                    blocker.shield(app)
+                    blocker.timeUp(app, defaults: AppGroup.defaults)
                     redraws += 1
                 }
                 .accessibilityIdentifier("gate-time-ends")

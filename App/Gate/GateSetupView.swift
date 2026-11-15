@@ -62,7 +62,7 @@ struct GateSetupView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             if let token = app.token { Label(token) } else { Text(app.key) }
                             if gate.unlockFailed(for: app.key) {
-                                Label("Couldn't be opened after the last cards. It opens by itself once app blocking works again.",
+                                Label("Couldn't be opened after the last cards. It opens the next time Literacy is opened, once app blocking works.",
                                       systemImage: "exclamationmark.triangle").font(.footnote)
                             }
                             Text(nextCards(for: app))
@@ -100,6 +100,10 @@ struct GateSetupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
         .onChange(of: selection) { _, new in keep(new) }
+        .task {   // an app whose last pass could not lift the block is tried again whenever setup is opened
+            await services.refreshGate(blocker: blocker)
+            refills += 1
+        }
     }
 
     private func choose() {

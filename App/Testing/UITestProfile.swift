@@ -70,8 +70,9 @@ import os
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
 ///   (012-alarm-practice).
-/// - `-uitest-gate on | ask | refused`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
-///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time); the picker's
+/// - `-uitest-gate on | ask | refused | unlock-failing`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
+///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time; `unlock-failing` is `on` and the first block the blocker is asked to lift stays, as when
+///   the phone would not lift it, 016 Story 2); the picker's
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
 ///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i-a`..`d` at index i mod 4), so a flow
 ///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
@@ -537,7 +538,7 @@ extension UITestProfile {
     private static var gateMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-gate") : nil }
 
     @MainActor static let gateAuthorization: FakeGateAuthorization? = gateMode.map { FakeGateAuthorization(mode: $0) }
-    static let gateBlocker: RecordingGateBlocker? = gateMode.map { _ in RecordingGateBlocker() }
+    static let gateBlocker: RecordingGateBlocker? = gateMode.map { RecordingGateBlocker(failsFirstLift: $0 == "unlock-failing") }
 
     /// With `-uitest-gate`, the gate starts from nothing: no apps, counts, tallies or allowed time, and the fixed deck.
     static func resetGate(defaults: UserDefaults) {
