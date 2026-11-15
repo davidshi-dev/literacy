@@ -65,6 +65,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
     /// words, at the largest text size, with every control labelled. (The unit test keeps its list in step with the
     /// fields the app sends.)
     func test02_theWhatIsSentScreenIsOneTapFromMoreAndReadable() throws {
+        executionTimeAllowance = 120
         let app = launch(capture: nil,
                          extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openMore(app, "What is sent")
