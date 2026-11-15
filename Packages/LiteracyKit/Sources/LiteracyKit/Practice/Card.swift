@@ -16,6 +16,9 @@ public struct Card: Identifiable, Equatable, Sendable {
     /// Fill-gap and translate cards: the sentence the card is made of.
     public private(set) var sentence: SentencePrompt?
 
+    /// Whether `meaning` is the right one on a choose-meaning card; the one grading practice and the app gate share.
+    public static func isRight(_ meaning: String, rightChoice: String?) -> Bool { meaning == rightChoice }
+
     /// What a revealed card shows for the word: every reading with its definitions.
     public var readings: [Reading] { word.readings }
 }
@@ -45,17 +48,21 @@ public struct SessionConfiguration: Equatable, Sendable {
     public var order: WordOrder
     /// Fill a short session with the dictionary's most common words; answers to those are not recorded.
     public var fillFromCommonWords: Bool
+    /// Words a short session is filled with before the common words (a routine's own set); not in the list, never recorded.
+    public var fillWords: [PracticeWord]
     public var newPerDay: Int
     /// "Learn more new words": new words may enter beyond the daily limit.
     public var beyondDailyLimit: Bool
 
     public init(length: Int, kinds: [CardKind], meanings: Int = 4, order: WordOrder = .mostDue,
-                fillFromCommonWords: Bool = false, newPerDay: Int, beyondDailyLimit: Bool = false) {
+                fillFromCommonWords: Bool = false, fillWords: [PracticeWord] = [], newPerDay: Int,
+                beyondDailyLimit: Bool = false) {
         self.length = length
         self.kinds = kinds
         self.meanings = meanings
         self.order = order
         self.fillFromCommonWords = fillFromCommonWords
+        self.fillWords = fillWords
         self.newPerDay = newPerDay
         self.beyondDailyLimit = beyondDailyLimit
     }

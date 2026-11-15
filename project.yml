@@ -36,9 +36,13 @@ targets:
       - target: LiteracyKeyboard
       - target: LiteracyShare
       - target: LiteracyAlarmWidget
+      - target: LiteracyGateShield
+      - target: LiteracyGateAction
+      - target: LiteracyGateMonitor
     entitlements:
       path: App/Resources/Literacy.entitlements
       properties:
+        com.apple.developer.family-controls: true
         com.apple.security.application-groups:
           - group.com.davidshi.literacy
     configFiles:
@@ -63,6 +67,7 @@ targets:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
         NSAlarmKitUsageDescription: literacy sets alarms that ring until you answer some of your word cards.
+        NSFamilyControlsUsageDescription: literacy blocks the apps you choose until you answer some of your word cards.
         CFBundleURLTypes:
           - CFBundleURLName: com.davidshi.literacy.word
             CFBundleURLSchemes:
@@ -187,6 +192,98 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # The app gate's blocking screen (016-app-gate-practice, research R1): the card it draws, the taps it takes and the
+  # monitor that blocks an app again when its allowed time ends. They share the App Group with the app.
+
+  LiteracyGateShield:
+    type: app-extension
+    platform: iOS
+    sources:
+      - GateShield
+      - App/Gate/GateAppKey.swift
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: GateShield/LiteracyGateShield.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.gateshield
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: GateShield/Info.plist
+      properties:
+        CFBundleDisplayName: Literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).GateShieldConfiguration
+
+  LiteracyGateAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - GateAction
+      - App/AppVersion.swift
+      - App/Gate/GateAppKey.swift
+      - App/Gate/GateBlocker.swift
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: GateAction/LiteracyGateAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.gateaction
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: GateAction/Info.plist
+      properties:
+        CFBundleDisplayName: Literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).GateShieldAction
+
+  LiteracyGateMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - GateMonitor
+      - App/Gate/GateAppKey.swift
+      - App/Gate/GateBlocker.swift
+    dependencies:
+      - package: LiteracyKit
+    entitlements:
+      path: GateMonitor/LiteracyGateMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.davidshi.literacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidshi.literacy.gatemonitor
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: GateMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: Literacy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).GateActivityMonitor
 
   LiteracyUITests:
     type: bundle.ui-testing

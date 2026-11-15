@@ -1,6 +1,6 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
-**Status**: Approved · Not met (0 of 3 stories met)
+**Status**: Implemented · Met (3 of 3 stories met)
 **Depends on**: word practice (choose-the-meaning cards, grading), word of the hour (when the list is empty).
 
 The user picks apps they open too often. Opening one of them first asks word cards, right on the
@@ -22,7 +22,7 @@ dearer the more it is fed.
 
 ## User Stories
 
-### Story 1: Choose which apps are gated (P1) · Not met
+### Story 1: Choose which apps are gated (P1) · Met
 
 - Setup asks the phone's permission to block apps, then the user picks gated apps from the system's
   app picker; the picker can be reopened to add or remove apps.
@@ -30,15 +30,23 @@ dearer the more it is fed.
 - Setup shows each gated app's cards for the next open today.
 - Permission refused or withdrawn → setup says gating is off and why, with a way to ask again.
 
-### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Not met
+**Open**: phone-only: the system's app picker listing the real apps, and a chosen app that stops matching after an
+iOS update reading as a new app.
+
+### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Met
 
 - Opening a gated app outside its allowed time shows the blocking screen with a word card: the word,
   "Choose the meaning", the cards still needed, one meaning as the first choice and "More" for the
   other three.
 - A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
   and the next card comes. Answers count as practice for the word.
+- The card shows the word without its reading aid.
+- When no card is ready, the blocking screen says so and that opening Literacy once prepares cards.
+- When the last right answer cannot lift the block, the blocking screen says the app couldn't be opened and to
+  open Literacy to fix app blocking. The answers given still count and no more cards are asked; the app opens
+  the next time Literacy is opened once blocking works.
 - Reaching the needed count lifts the block for that app for the allowed time of use and raises its next
-  count by 5. Leaving the app before the time is used up keeps what is left for coming back, until midnight.
+  count by 5. Leaving the app before the time is used up keeps what is left for coming back; time left unused is taken back by the next day at the latest.
 - When the allowed time runs out with the app in use, the blocking screen covers it at once.
 - Targets:
   - The card is on the blocking screen as soon as it shows (no wait for the app to start).
@@ -47,12 +55,17 @@ dearer the more it is fed.
     then budgeted).
   - No gated app is usable outside its allowed time (yes/no).
 
-**Open**: that a block covers an app already in use, and how late the system ends the allowed time,
-are phone checks.
+**Open**: phone-only: that the system really blocks a gated app and lifts the block, that the blocking screen
+draws the card on its first frame (not measured; its time is the latency target), that a block covers an app already in
+use and how late the system ends the allowed time, and that the time of use counts across midnight. The kit closes an
+app when the monitor says its time of use is up (the system's usage threshold, one watch of a day per pass); what is
+left of an app left unused is taken back when that watch ends, up to a day after the pass, not exactly at midnight.
+That the deck of cards lasts and when it is refilled are also checked on the phone.
 
-### Story 3: See how often I was gated (P2) · Not met
+### Story 3: See how often I was gated (P2) · Met
 
 - Practice shows gates passed and cards answered (right or wrong) today and this calendar week.
+- Nothing is shown while no app is gated or nothing has been answered this week.
 
 ## Edge Cases
 

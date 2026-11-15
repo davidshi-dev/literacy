@@ -5,8 +5,9 @@ import Translation
 /// One-time steps: build the Shortcut, bind it to a trigger, download the language pack.
 /// iOS can't report Shortcut state, so those two steps are ticked by the user.
 struct SetupView: View {
-    let languages: LanguageSettings
-    let wordSettings: WordOfTheHourSettings
+    let services: AppServices
+    private var languages: LanguageSettings { services.languages }
+    private var wordSettings: WordOfTheHourSettings { services.wordOfTheHourSettings }
     /// The waking hours changed (017-daily-word).
     let onWordHoursChange: () -> Void
     let onDone: () -> Void
@@ -61,6 +62,10 @@ struct SetupView: View {
                 PracticePreferencesSections(preferences: PracticePreferences(defaults: AppGroup.defaults),
                                            hasReadingAid: languages.language.readingAidName != nil)
                 WordOfTheHourSections(settings: wordSettings, hoursChanged: onWordHoursChange)
+                Section {
+                    NavigationLink("Block apps until you practise") { GateSetupView(services: services) }
+                        .accessibilityIdentifier("gate-setup-link")
+                }
                 if debugMode {
                 Section("Debug") {
                     Button("Run translation benchmark") {

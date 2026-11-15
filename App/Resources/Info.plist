@@ -39,6 +39,8 @@
 	<string>literacy sets alarms that ring until you answer some of your word cards.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>literacy uses the camera to photograph text you want to read and translate. Photos are not saved.</string>
+	<key>NSFamilyControlsUsageDescription</key>
+	<string>literacy blocks the apps you choose until you answer some of your word cards.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

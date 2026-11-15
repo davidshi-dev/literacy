@@ -121,7 +121,7 @@ class SimTooling(unittest.TestCase):
         self.fake = self.tmp / "fake"
         (self.fake / "sims").mkdir(parents=True)
         (self.fake / "bin").mkdir()
-        for d in ("tools", "UITests", "App", "Keyboard", "Share", "Packages", "Config"):
+        for d in ("tools", "UITests", "App", "Keyboard", "Share", "AlarmWidget", "GateShield", "GateAction", "GateMonitor", "Packages", "Config"):
             (self.repo / d).mkdir(parents=True)
         for f in ("test.sh", "bounded.sh"):
             shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)

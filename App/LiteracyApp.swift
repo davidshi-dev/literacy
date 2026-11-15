@@ -25,6 +25,7 @@ struct LiteracyApp: App {
     init() {
         #if DEBUG
         UITestProfile.applyLaunchArguments()
+        UITestProfile.resetGate(defaults: AppGroup.defaults)
         #endif
         // Reports already copied to the Mac: drop their screen images (constitution I).
         try? FeedbackStore.app.applyPulledManifest()
@@ -147,7 +148,7 @@ struct RootView: View {
             // Attached here, not to the list: a capture arriving (e.g. the Shortcut cold-
             // launching the app) must be able to replace the list while setup is up.
             .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
-                SetupView(languages: services.languages, wordSettings: services.wordOfTheHourSettings,
+                SetupView(services: services,
                           onWordHoursChange: services.wordPlanChanged, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
             }
@@ -158,6 +159,7 @@ struct RootView: View {
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 await services.collectWordsDue()
+                Task { await services.refreshGate() }
                 let delivery = services.delivery
                 Task.detached(priority: .utility) { await delivery.flush() }
                 while !Task.isCancelled {
