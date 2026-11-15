@@ -37,8 +37,13 @@ dearer the more it is fed.
   other three.
 - A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
   and the next card comes. Answers count as practice for the word.
+- The card shows the word without its reading aid.
+- When no card is ready, the blocking screen says so and that opening Literacy once prepares cards.
+- When the last right answer cannot lift the block, the blocking screen says the app couldn't be opened and to
+  open Literacy to fix app blocking. The answers given still count and no more cards are asked; the app opens
+  the next time Literacy is opened once blocking works.
 - Reaching the needed count lifts the block for that app for the allowed time of use and raises its next
-  count by 5. Leaving the app before the time is used up keeps what is left for coming back, until midnight.
+  count by 5. Leaving the app before the time is used up keeps what is left for coming back; time left unused is taken back by the next day at the latest.
 - When the allowed time runs out with the app in use, the blocking screen covers it at once.
 - Targets:
   - The card is on the blocking screen as soon as it shows (no wait for the app to start).
