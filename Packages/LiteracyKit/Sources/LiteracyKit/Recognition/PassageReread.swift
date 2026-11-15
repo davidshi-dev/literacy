@@ -35,9 +35,8 @@ struct PassageReread: Sendable {
     /// of their confidences, with `separator` between them (the language's `lineSeparator`, as the first read
     /// joined them). Nil when no line is inside.
     static func reading(from lines: [Line], inside region: CGRect, separator: String = " ") -> Reading? {
-        let own = lines
-            .filter { region.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
-            .sorted { ($0.box.minY, $0.box.minX) < ($1.box.minY, $1.box.minX) }
+        let own = PassageOverlayLayout.readingOrder(
+            lines.filter { region.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }, box: \.box)
         guard let lowest = own.map(\.confidence).min() else { return nil }
         return Reading(text: own.map(\.text).joined(separator: separator), confidence: lowest)
     }

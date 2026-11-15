@@ -58,6 +58,18 @@ struct PassageRereadTests {
         #expect(PassageReread.reading(from: [lines[2]], inside: region) == nil)
     }
 
+    /// Two lines side by side read left to right even when the right one stands a little higher and is shorter
+    /// (backtest case 0CED819E): a row is decided by the lines overlapping vertically, not by their top edges.
+    @Test func readingKeepsSideBySideLinesInRowOrder() throws {
+        let region = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let lines: [PassageReread.Line] = [
+            .init(text: "右边", box: CGRect(x: 0.6, y: 0.22, width: 0.35, height: 0.38), confidence: 0.5),
+            .init(text: "左边", box: CGRect(x: 0.0, y: 0.24, width: 0.53, height: 0.58), confidence: 0.3),
+        ]
+        let reading = try #require(PassageReread.reading(from: lines, inside: region, separator: ""))
+        #expect(reading.text == "左边右边")
+    }
+
     /// The re-read of a paragraph joins its lines as the first read did, so an
     /// unchanged paragraph reads the same text.
     @Test func readingJoinsLinesWithTheLanguagesSeparator() throws {
