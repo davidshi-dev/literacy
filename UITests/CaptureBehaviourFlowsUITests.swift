@@ -209,19 +209,4 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Know"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "the row is Know")
     }
-
-    /// A store left by the previous schema is moved and migrated when the app opens: every word and sighting is there,
-    /// the list opens, and it is still the same after a relaunch.
-    func test14_aStoreFromTheEarlierSchemaOpensWithEveryWord() throws {
-        let app = launch(capture: nil, extra: ["-uitest-seed-from", "earlier"])
-        XCTAssertTrue(waitForCount(app, 7), "all 7 earlier words are listed")
-        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试3'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 5))
-        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'passage 3'")).firstMatch
-            .waitForExistence(timeout: 10), "its sighting is there")
-        app.terminate()
-        let again = launch(capture: nil)
-        XCTAssertTrue(waitForCount(again, 7), "the migrated list is unchanged after a relaunch")
-    }
 }

@@ -6,9 +6,8 @@ Everything reuses `CaptureSession`, the translated view and the To Learn store; 
 three ways to feed them and one place to keep the list.
 
 1. **Where the list lives.** The list moves into the App Group so the share extension can write to
-   it. That move is `004-keyboard-translate-and-capture` Story 1 (`StoreMigration`, verified copy,
-   crops included) and is built there; this plan builds on it once it is on main. The extension only
-   opens a group store that already exists, so it can never hide an unmoved private store.
+   it. That move was `004-keyboard-translate-and-capture` Story 1; it has run and its code is gone. The extension only
+   opens a group store that already exists.
 2. **One capture source type.** `CaptureSource` is `.image(CGImage)` or `.text(String)`.
    `CaptureSession` takes a source and an origin (`.screenshot`, `.viewing`). An image runs the
    existing pipeline; text skips recognition: `TextPassages` splits it into passages and the

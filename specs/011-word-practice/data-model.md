@@ -1,8 +1,7 @@
 # Data Model 011: Word Practice
 
-`SchemaV4`: V3 plus the fields below. Every new attribute is optional or has a default and the new
-model is new, so V3 → V4 is a lightweight migration; existing entries start as new words. A migrated entry at familiarity 1–4 has `run` 0 and no
-`stability`; its first answer seeds `run` from its familiarity (1: 0, 2: 2, 3: 3, 4: 5) before
+Practice's fields (below) are part of the current schema (`SchemaV5`). An entry at familiarity 1–4 with `run` 0 and no
+`stability` has its first answer seed `run` from its familiarity (1: 0, 2: 2, 3: 3, 4: 5) before
 applying the answer, so a word the owner set to 4 does not fall to 1 after one right answer.
 
 ## WordEntry (added fields)
@@ -53,8 +52,7 @@ restores the previous values from the session's snapshot.
 
 ## Phase 13: SchemaV5 (read-card rotation)
 
-V4 plus one field, lightweight migration (the field is defaulted; V4 is copied unchanged to `SchemaV4.swift` like
-`SchemaV2.swift`).
+One added field, defaulted (the V4 to V5 migration has run and its code is deleted).
 
 | Field | Type | Meaning |
 |---|---|---|

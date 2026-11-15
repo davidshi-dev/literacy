@@ -19,10 +19,8 @@ Decisions in force. Numbers marked *to measure* are set here and checked on the 
   keeps raw sources and only the page on screen has a decoded image and session. Going back to a
   page re-runs it cheaply: its passages are already stored (a repeated passage is not collected again) and their translations
   reused (stored translations are shown without translating again).
-- **R5 Store move.** Built by `004-keyboard-translate-and-capture` (`StoreMigration`): a verified
-  copy of the store, its journal files and the hidden folder holding crops, run before either store
-  opens. The extension never creates the store: with no group store it opens nothing and tells the
-  user to open literacy once, so it cannot hide an unmoved private store.
+- **R5 Store move.** Done by `004-keyboard-translate-and-capture`; the code is deleted. The extension never
+  creates the store: with no group store it opens nothing and tells the user to open literacy once.
 - **R6 Origins.** `CaptureOrigin` stores strings; adding `viewing` needs no schema change. The
   display names follow the spec: `screenshot` shows as Reading, `keyboard` as Writing, `viewing`
   as Viewing. Shared text and links use `screenshot`.
