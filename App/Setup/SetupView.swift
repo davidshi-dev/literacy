@@ -79,7 +79,7 @@ struct SetupView: View {
             }
             .navigationTitle("Set up Literacy")
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { services.events.record("setupCompleted"); onDone() } }
             }
         }
     }

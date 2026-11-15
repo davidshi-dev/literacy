@@ -115,7 +115,7 @@ struct ToLearnListView: View {
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
             .sheet(isPresented: $showSetup) { SetupView(services: services,
-                                                           onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false; services.events.record("setupCompleted") }) }
+                                                           onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
             .sheet(isPresented: $showWhatIsSent) { WhatIsSentView(declarations: UsageEvents.all) }

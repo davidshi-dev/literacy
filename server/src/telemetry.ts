@@ -84,10 +84,6 @@ export function dataPoint(entry: Entry, installID: string): AnalyticsEngineDataP
     // blob2 the event name; blob13 its values as JSON (counts, choices, flags and ids only), read with JSONExtract.
     blobs[1] = text(body.name);
     blobs[12] = isObject(body.values) ? JSON.stringify(body.values) : "";
-  } else if (entry.kind === "usage") {
-    // blob2 the event name; blob13 its values as JSON (counts, choices, flags and ids only), read with JSONExtract.
-    blobs[1] = text(body.name);
-    blobs[12] = isObject(body.values) ? JSON.stringify(body.values) : "";
   }
   return { indexes: [installID], blobs, doubles };
 }

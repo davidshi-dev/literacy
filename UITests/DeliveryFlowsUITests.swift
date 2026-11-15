@@ -153,15 +153,27 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         return Dictionary(uniqueKeysWithValues: pairs)
     }
 
-    /// Waits at most 30 s for `name` to be recorded; returns its count.
-    private func waitForUsage(_ name: String, in app: XCUIApplication) -> Int {
+    /// Waits at most 30 s for `name` to be recorded more than `above` times; returns its count.
+    private func waitForUsage(_ name: String, in app: XCUIApplication, above: Int = 0) -> Int {
         let deadline = Date().addingTimeInterval(30)
         var found = usage(app)[name] ?? 0
-        while found == 0, Date() < deadline {
+        while found <= above, Date() < deadline {
             Thread.sleep(forTimeInterval: 0.5)
             found = usage(app)[name] ?? 0
         }
         return found
+    }
+
+    /// 007 Story 7: finishing the first-run setup is one usage event (the More menu's Setup is covered by test05).
+    func test07_finishingFirstRunSetupRecordsExactlyOneEvent() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-fresh-setup", "-uitest-server", "recording", "-uitest-probes"])
+        XCTAssertTrue(app.navigationBars["Set up Literacy"].waitForExistence(timeout: 15), "first-run setup is shown")
+        // The stand-in server's folder outlives a launch, so an earlier flow's events are counted from here.
+        let before = usage(app)["setupCompleted"] ?? 0
+        app.buttons["Done"].tap()
+        XCTAssertEqual(waitForUsage("setupCompleted", in: app, above: before), before + 1, "one setup completion")
+        XCTAssertEqual(usage(app)["setupCompleted"], before + 1, "and still one")
     }
 
     /// 007 Story 7: accepting a rejected passage is one usage event.
