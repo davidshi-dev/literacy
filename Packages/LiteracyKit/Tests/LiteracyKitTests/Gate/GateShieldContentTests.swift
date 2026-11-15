@@ -31,25 +31,25 @@ struct GateShieldContentTests {
         var outcome: GateOutcome?
         for _ in 0..<5 {
             let card = try #require(gate.shield(for: "a")).card
-            outcome = tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1), errors: errors, lift: lift)
+            outcome = tap(gate, card.rightTap, errors: errors, lift: lift)
         }
         return outcome
     }
 
-    @Test func theScreenShowsTheWordThePromptTheCountLeftAndTheFirstMeaningAsThePrimaryButton() async throws {
+    @Test func theScreenShowsTheWordTheQuestionTheCountLeftAndYesAndNo() async throws {
         let gate = try await gateWithCards()
         let shield = try #require(gate.shield(for: "a"))
         let content = GateShieldContent(shield)
         #expect(content.title.contains(shield.card.word))
-        #expect(content.subtitle.contains("Choose the meaning"))
+        #expect(content.subtitle.contains("Does it mean \(shield.card.shown)?"))
         #expect(content.subtitle.contains("5 more"))
-        #expect(content.primary == shield.card.meanings[0])
-        #expect(content.secondary == "More")
+        #expect(content.primary == "Yes")
+        #expect(content.secondary == "No")
     }
 
     @Test func theCountIsPerApp() async throws {
         let gate = try await gateWithCards()
-        gate.answer(choice: gate.shield(for: "a")!.card.rightIndex, for: "a")
+        gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a")
         #expect(GateShieldContent(gate.shield(for: "a")).subtitle.contains("4 more"))
         #expect(GateShieldContent(gate.shield(for: "b")).subtitle.contains("5 more"))
     }
@@ -57,7 +57,7 @@ struct GateShieldContentTests {
     @Test func aWrongAnswerSaysSoWithTheRightMeaningOnTheNextCard() async throws {
         let gate = try await gateWithCards()
         let card = try #require(gate.shield(for: "a")).card
-        gate.answer(choice: (card.rightIndex + 1) % 4, for: "a")
+        gate.answer(yes: !card.showsRightMeaning, for: "a")
         let content = GateShieldContent(gate.shield(for: "a"))
         #expect(content.subtitle.contains("Not quite"))
         #expect(content.subtitle.contains(card.rightMeaning))
@@ -72,44 +72,13 @@ struct GateShieldContentTests {
         #expect(content.secondary == nil)
     }
 
-    @Test func theOtherThreeMeaningsAreTheMoreChoices() async throws {
-        let gate = try await gateWithCards()
-        let shield = try #require(gate.shield(for: "a"))
-        let content = GateShieldContent(shield)
-        #expect(content.others == Array(shield.card.meanings.dropFirst()))
-        #expect(content.others.count == 3)
-        #expect(GateShieldContent(nil).others.isEmpty)
-    }
-
-    @Test func aTapOnTheFirstMeaningAnswersWithIt() async throws {
+    @Test func aRightTapCountsAndAWrongTapDoesNotAndNamesTheRightMeaning() async throws {
         let gate = try await gateWithCards()
         let card = try #require(gate.shield(for: "a")).card
-        let outcome = try #require(tap(gate, .primary))
-        #expect(card.rightIndex == 0 ? outcome == .right(remaining: 4) : outcome == .wrong(rightMeaning: card.rightMeaning))
-    }
-
-    @Test func aTapOnAMoreChoiceAnswersWithThatMeaning() async throws {
-        let gate = try await gateWithCards()
-        let card = try #require(gate.shield(for: "a")).card
-        let others = Array(card.meanings.dropFirst())
-        let right = try #require(others.firstIndex(of: card.rightMeaning))
-        #expect(tap(gate, .more(right)) == .right(remaining: 4))
-    }
-
-    @Test func aWrongMoreChoiceDoesNotCountAndNamesTheRightMeaning() async throws {
-        let gate = try await gateWithCards()
-        let card = try #require(gate.shield(for: "a")).card
-        let others = Array(card.meanings.dropFirst())
-        let wrong = try #require(others.firstIndex { $0 != card.rightMeaning })
-        #expect(tap(gate, .more(wrong)) == .wrong(rightMeaning: card.rightMeaning))
-        #expect(gate.shield(for: "a")?.remaining == 5)
-    }
-
-    @Test func openingTheMoreMenuAnswersNothing() async throws {
-        let gate = try await gateWithCards()
-        let before = gate.shield(for: "a")
-        #expect(tap(gate, .openMore) == nil)
-        #expect(gate.shield(for: "a") == before)
+        #expect(tap(gate, card.rightTap) == .right(remaining: 4))
+        let next = try #require(gate.shield(for: "a")).card
+        #expect(tap(gate, next.rightTap == .yes ? .no : .yes) == .wrong(rightMeaning: next.rightMeaning))
+        #expect(gate.shield(for: "a")?.remaining == 4)
     }
 
     @Test func theFifthRightTapPassesAndOpensTheAppForTheAllowedTime() async throws {
@@ -117,7 +86,7 @@ struct GateShieldContentTests {
         var outcome: GateOutcome?
         for _ in 0..<5 {
             let card = try #require(gate.shield(for: "a")).card
-            outcome = tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1))
+            outcome = tap(gate, card.rightTap)
         }
         #expect(outcome == .passed)
         #expect(gate.isOpen("a"))
@@ -140,11 +109,11 @@ struct GateShieldContentTests {
         #expect(outcome == .unlockFailed)
         #expect(!gate.isOpen("a"))
         #expect(gate.unlockFailed(for: "a"))
-        #expect(gate.answer(choice: 0, for: "a") == nil, "no card is asked")
+        #expect(gate.answer(yes: true, for: "a") == nil, "no card is asked")
         let content = gate.content(for: "a")
         #expect(content.title.contains("couldn't be opened"))
         #expect(content.subtitle.contains("Open Literacy to fix app blocking"))
-        #expect(content.primary == nil && content.secondary == nil && content.others.isEmpty)
+        #expect(content.primary == nil && content.secondary == nil)
         #expect(GateStats(defaults: defaults, clock: clock).today.passes == 1, "the pass was earned")
         #expect(try await log.recorded().map(\.stage) == ["gateLift"])
     }
@@ -178,4 +147,9 @@ struct GateShieldContentTests {
         #expect(shield.card.reading != nil)
         #expect(GateShieldContent(shield).title == shield.card.word)
     }
+}
+
+extension GateCard {
+    /// The tap that answers the card rightly.
+    var rightTap: GateTap { showsRightMeaning ? .yes : .no }
 }

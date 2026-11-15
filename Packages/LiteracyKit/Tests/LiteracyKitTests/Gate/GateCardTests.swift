@@ -26,18 +26,28 @@ struct GateCardTests {
                      monthSet: set, errors: .test, shuffle: { $0.sorted() })
     }
 
-    @Test func cardsAreChooseTheMeaningWithFourMeaningsFromTheToLearnList() async throws {
+    @Test func cardsAskAboutOneMeaningHalfRightAndHalfAWrongOneDrawnAsPracticeDrawsThem() async throws {
         try await seed(6)
-        let cards = await preparer().cards(count: 5)
-        #expect(cards.count == 5)
-        #expect(Set(cards.map(\.word)).count == 5, "one card per word")
+        let cards = await preparer().cards(count: 6)
+        #expect(cards.count == 6)
+        #expect(Set(cards.map(\.word)).count == 6, "one card per word")
         for card in cards {
-            #expect(card.meanings.count == 4)
-            #expect(Set(card.meanings).count == 4)
             let expected = PracticeSessionTests.numbers.first { $0.0 == card.word }?.2
-            #expect(card.meanings[card.rightIndex] == expected)
+            #expect(card.rightMeaning == expected)
             #expect(card.entryID != nil)
+            if !card.showsRightMeaning {
+                #expect(PracticeSessionTests.numbers.map(\.2).contains(card.shown), "a wrong meaning is another word's")
+            }
         }
+        #expect(cards.filter(\.showsRightMeaning).count == 3)
+    }
+
+    @Test func whichCardsShowTheRightMeaningIsLeftToTheShuffle() async throws {
+        try await seed(6)
+        let sorted = await preparer().cards(count: 6).map(\.showsRightMeaning)
+        let reversed = await GatePreparer(store: store, language: language, native: VocabularyStore.defaultNative, clock: clock,
+                                          monthSet: [], errors: .test, shuffle: { $0.sorted().reversed() }).cards(count: 6).map(\.showsRightMeaning)
+        #expect(sorted != reversed, "the order comes from the shuffle, not from the position")
     }
 
     /// Building the deck chooses words and reads the store for every card; none of it may run on the main thread.
@@ -52,8 +62,8 @@ struct GateCardTests {
         let set = [SetWord(word: "八", reading: "bā", meaning: "eight"), SetWord(word: "九", reading: "jiǔ", meaning: "nine")]
         let cards = await preparer(set: set).cards(count: 2)
         #expect(cards.map(\.word) == ["八", "九"])
-        #expect(cards.allSatisfy { $0.entryID == nil && $0.meanings.count == 4 })
-        #expect(cards[0].meanings[cards[0].rightIndex] == "eight")
+        #expect(cards.allSatisfy { $0.entryID == nil })
+        #expect(cards[0].rightMeaning == "eight")
     }
 
     @Test func theListComesFirstAndTheSetFillsWhatIsShort() async throws {
@@ -69,13 +79,12 @@ struct GateCardTests {
         try await seed(3)
         let gate = Gate(defaults: defaults, clock: clock)
         gate.refill(with: await preparer().cards(count: 3))
-        let first = try #require(gate.shield(for: "a")?.card)
-        let right = first.rightIndex
-        #expect(gate.answer(choice: right, for: "a") == .right(remaining: 4))
-        let second = try #require(gate.shield(for: "a")?.card)
-        #expect(second.word != first.word, "the next card replaces it")
-        #expect(gate.answer(choice: (second.rightIndex + 1) % 4, for: "a") == .wrong(rightMeaning: second.meanings[second.rightIndex]))
-        #expect(gate.shield(for: "a")?.missed == second.meanings[second.rightIndex])
+        let one = try #require(gate.shield(for: "a")?.card)
+        #expect(gate.answer(yes: one.showsRightMeaning, for: "a") == .right(remaining: 4))
+        let two = try #require(gate.shield(for: "a")?.card)
+        #expect(two.word != one.word, "the next card replaces it")
+        #expect(gate.answer(yes: !two.showsRightMeaning, for: "a") == .wrong(rightMeaning: two.rightMeaning))
+        #expect(gate.shield(for: "a")?.missed == two.rightMeaning)
         #expect(gate.shield(for: "a")?.remaining == 4)
 
         await gate.recordPractice(in: store, errors: .test)
@@ -91,9 +100,9 @@ struct GateCardTests {
         try await seed(2)
         let gate = Gate(defaults: defaults, clock: clock)
         gate.refill(with: await preparer().cards(count: 2))
-        _ = gate.answer(choice: 0, for: "a")
+        _ = gate.answer(yes: true, for: "a")
         let last = try #require(gate.shield(for: "a")?.card)
-        _ = gate.answer(choice: 0, for: "a")
+        _ = gate.answer(yes: true, for: "a")
         #expect(gate.shield(for: "a")?.card == last)
     }
 
@@ -102,7 +111,7 @@ struct GateCardTests {
         let gate = Gate(defaults: defaults, clock: clock)
         gate.refill(with: await preparer().cards(count: 6))
         var outcome: GateOutcome?
-        for _ in 0..<5 { outcome = gate.answer(choice: gate.shield(for: "a")!.card.rightIndex, for: "a") }
+        for _ in 0..<5 { outcome = gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a") }
         #expect(outcome == .passed)
         #expect(gate.isOpen("a"))
     }
@@ -110,7 +119,7 @@ struct GateCardTests {
     @Test func nothingIsAskedWithoutAPreparedCard() {
         let gate = Gate(defaults: defaults, clock: clock)
         #expect(gate.shield(for: "a") == nil)
-        #expect(gate.answer(choice: 0, for: "a") == nil)
+        #expect(gate.answer(yes: true, for: "a") == nil)
     }
 
     @Test func theDeckAsksForCardsWhenFewAreLeft() async throws {
@@ -119,7 +128,7 @@ struct GateCardTests {
         #expect(gate.needsCards)
         gate.refill(with: await preparer().cards(count: 6))
         #expect(!gate.needsCards)
-        for _ in 0..<4 { _ = gate.answer(choice: 0, for: "a") }
+        for _ in 0..<4 { _ = gate.answer(yes: true, for: "a") }
         #expect(gate.needsCards)
     }
 
@@ -129,7 +138,7 @@ struct GateCardTests {
         let deck = await preparer().cards(count: 6)
         gate.refill(with: deck)
         #expect(gate.upcoming(for: "a") == Array(deck.prefix(5)), "5 for a first open")
-        for _ in 0..<5 { _ = gate.answer(choice: gate.shield(for: "a")!.card.rightIndex, for: "a") }
+        for _ in 0..<5 { _ = gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a") }
         #expect(gate.upcoming(for: "a").count == 1, "10 are needed, but the deck has 1 left")
         #expect(gate.upcoming(for: "b").count == 1, "another app is still at 5, from the same deck")
         #expect(Gate(defaults: UserDefaults(suiteName: "none.\(UUID())")!, clock: clock).upcoming(for: "a").isEmpty)
@@ -148,8 +157,8 @@ struct GateCardTests {
         let gate = Gate(defaults: defaults, clock: clock)
         let prepared = GatePreparer(store: real, language: language, clock: clock, monthSet: [], errors: .test, shuffle: { $0.sorted() })
         gate.refill(with: await prepared.cards(count: 3))
-        _ = gate.answer(choice: 0, for: "a")
-        _ = gate.answer(choice: 0, for: "a")
+        _ = gate.answer(yes: true, for: "a")
+        _ = gate.answer(yes: true, for: "a")
         let log = ErrorLog()
         await gate.recordPractice(in: try .readOnly(at: url), errors: log.reporter)
         #expect(try await log.recorded().map(\.stage).first == "gatePractice")
@@ -162,7 +171,7 @@ struct GateCardTests {
         try await seed(3)
         let gate = Gate(defaults: defaults, clock: clock)
         gate.refill(with: await preparer().cards(count: 3))
-        for _ in 0..<2 { _ = gate.answer(choice: 0, for: "a") }
+        for _ in 0..<2 { _ = gate.answer(yes: true, for: "a") }
         let store = store
         async let first: Void = Task.detached { await gate.recordPractice(in: store, errors: .test) }.value
         async let second: Void = Task.detached { await gate.recordPractice(in: store, errors: .test) }.value
@@ -172,7 +181,7 @@ struct GateCardTests {
     }
 
     static func card(_ word: String) throws -> GateCard {
-        let json = #"{"word":"\#(word)","meanings":["a","b","c","d"],"rightIndex":0}"#
+        let json = #"{"word":"\#(word)","shown":"a","rightMeaning":"a"}"#
         return try JSONDecoder().decode(GateCard.self, from: Data(json.utf8))
     }
 
@@ -187,7 +196,7 @@ struct GateCardTests {
             if role == 0 {
                 for _ in 0..<40 {
                     guard let front = answering.shield(for: "a")?.card.word else { continue }
-                    answering.answer(choice: 0, for: "a")
+                    answering.answer(yes: true, for: "a")
                     answered.withLock { $0.append(front) }
                 }
             } else {
