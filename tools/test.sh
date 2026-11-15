@@ -65,6 +65,17 @@ stop_watchdog() {
 }
 trap 'ex_rc=$?; set +e; stop_watchdog; release_all; exit $ex_rc' EXIT
 
+# sim and keyboard runs do not start beside another run (another tools/test.sh holding a lease): two at once exhaust memory
+# and starve each other's flows. SIM_SHARE=1 overrides it. The no-argument and `all` runs use several simulators themselves.
+if [ -z "${SIM_SHARE:-}" ] && { [ "$WHAT" = sim ] || [ "$WHAT" = keyboard ]; }; then
+  for d in "$LOCKS"/lease-*; do
+    g_pid=$(cat "$d/pid" 2>/dev/null || true)
+    [ -n "$g_pid" ] && [ "$g_pid" != "$$" ] && kill -0 "$g_pid" 2>/dev/null || continue
+    g_cmd=$(ps -o command= -p "$g_pid" 2>/dev/null || true)
+    case "$g_cmd" in *test.sh*) echo "another run holds a simulator: pid $g_pid ($g_cmd); wait for it, or SIM_SHARE=1 to run beside it" >&2; exit 1 ;; esac
+  done
+fi
+
 # Taking a lease reads and rewrites the owner's pid, so two workers (or runs) must not do it at once: a short mutex.
 # (These functions run in several workers' shells and in the caller's loops: each keeps to its own variable names.)
 lease_mutex() {

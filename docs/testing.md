@@ -46,6 +46,9 @@ A pool simulator is leased machine-wide (every worktree shares `/tmp/literacy-si
 holding the owner's pid; a dead owner's lease is taken over), so there are never more than three in use. A run waits up to
 20 minutes for a free one, and a simulator is shut down when its lease is released. Several agents can therefore run
 `tools/test.sh` at once without exhausting memory.
+`sim` and `keyboard` refuse to start (exit 1, one line naming the holder's pid and command) while another `tools/test.sh`
+holds a lease, so only one such run uses the simulators at a time; `SIM_SHARE=1` overrides it. `unit`, and the no-argument and
+`all` runs, are not refused.
 
 The UI classes are a queue: one job per class, longest first (the class's last full run, else 25 s a test), taken by one worker
 per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
