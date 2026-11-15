@@ -35,7 +35,7 @@ literacy ships no third-party code. Bundled data:
   `tools/build_dict.py` as `entries.hsk_level` (1-6, 7 for the 7-9 band) to order new words and label them
   (024-word-levels). The list itself is not shipped; only the level per word is.
 - **Source**: https://github.com/ivankra/hsk30 (`hsk30-expanded.csv`)
-- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky).
+- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky; Copyright (c) 2021 Pleco Inc.).
 - **Origin**: the list reproduces the Ministry of Education's HSK 3.0 standard (2021), which states no licence.
   Accepted risk: the owner accepted this residual risk on 2026-10-31.
 - **Obligations**: keep this notice and the licence text with the app's licences (About: "Word levels" credit with a link to the licence, and the MIT text, including the Pleco Inc. copyright, on the Licences screen).

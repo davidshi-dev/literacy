@@ -67,12 +67,17 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         var swipes = 0
         while !(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY) && swipes < 12 { app.swipeUp(); swipes += 1 }
         XCTAssertTrue(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY, "About is scrolled to its end")
-        let open = app.buttons["Full licence texts"]
+        let open = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Full licence texts")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5), "About links the full licence texts")
         open.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Copyright (c) 2014, RIME Developers'"))
             .firstMatch.waitForExistence(timeout: 10), "the librime notice is shown in full")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // The screen scrolls to its last paragraph (the HSK list's licence): at most 60 fast swipes, each of a screen or more.
+        let end = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Word levels: HSK 3.0 list (MIT)'")).firstMatch
+        var drags = 0
+        while !end.exists && drags < 60 { app.swipeUp(velocity: .fast); drags += 1 }
+        XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(drags) swipes)")
         app.navigationBars.buttons.firstMatch.tap()
     }
 

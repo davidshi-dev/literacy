@@ -46,15 +46,19 @@ def text(body: bytes) -> str:
 
 
 def assemble(files: dict) -> str:
-    """One text: each section under a rule and its title, the zip's texts in path order."""
+    """One text: each section under a rule and its title, the zip's texts in path order, a text shared by several files once."""
     def section(title: str, body: bytes) -> str:
         return f"{'=' * 72}\n{title}\n{'=' * 72}\n\n{text(body).strip()}\n\n"
     parts = [section("Input engine: librime and what it contains (librime-xcframework THIRD_PARTY_NOTICES.md)",
                      files["THIRD_PARTY_NOTICES.md"]),
              section("Input engine packaging licence (librime-xcframework LICENSE.txt)", files["LICENSE.txt"])]
+    # The zip repeats one text under many names (every Boost library): a text is shown once under all its names.
+    names_by_text = {}
     with zipfile.ZipFile(io.BytesIO(files["third-party-notices.zip"])) as bundle:
         for name in sorted(n for n in bundle.namelist() if n.endswith(".txt")):
-            parts.append(section(name.split("third-party-notices/", 1)[-1], bundle.read(name)))
+            names_by_text.setdefault(text(bundle.read(name)).strip(), []).append(name.split("third-party-notices/", 1)[-1])
+    for body, names in sorted(names_by_text.items(), key=lambda item: item[1][0]):
+        parts.append(section(", ".join(names), body.encode("utf-8")))
     parts.append(section("Word frequencies: jieba (MIT)", files["jieba-LICENSE"]))
     parts.append(section("Word levels: HSK 3.0 list (MIT)", files["hsk30-LICENSE"]))
     return "".join(parts)
