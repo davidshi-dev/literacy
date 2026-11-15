@@ -16,7 +16,6 @@ final class GateActivityMonitor: DeviceActivityMonitor {
     }
 
     static func timeUp(_ activity: DeviceActivityName, defaults: UserDefaults, blocker: some GateBlocking) {
-        Gate(defaults: defaults).timeUp(for: activity.rawValue)
-        blocker.shield(activity.rawValue)
+        blocker.timeUp(activity.rawValue, defaults: defaults)
     }
 }

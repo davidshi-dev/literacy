@@ -13,7 +13,7 @@ struct GatedApp: Identifiable, Equatable {
 
 /// Shields the picked apps and lifts one for its allowed time (016-app-gate-practice, research R3). Shared by the app
 /// and the shield action and monitor extensions, which find a token again through the App Group.
-protocol GateBlocking {
+protocol GateBlocking: Sendable {
     /// The picked apps, as last kept.
     var selection: FamilyActivitySelection { get }
     /// The picked apps that are gated.
@@ -28,6 +28,18 @@ protocol GateBlocking {
     /// Shields the app again.
     func shield(_ key: String)
 }
+
+extension GateBlocking {
+    /// The allowed time of use is up (the monitor's callback; the test stand-in's "Allowed time ends" too): the kit closes
+    /// the app, so its next open needs the next count, and the app is shielded.
+    func timeUp(_ key: String, defaults: UserDefaults) {
+        Gate(defaults: defaults).timeUp(for: key)
+        shield(key)
+    }
+}
+
+/// The app's token was not found where setup kept it, so nothing could be lifted.
+struct GateTokenMissing: Error {}
 
 struct SystemGateBlocker: GateBlocking, @unchecked Sendable {
     /// The system allows this many activities at once, one per gated app.
@@ -76,8 +88,7 @@ struct SystemGateBlocker: GateBlocking, @unchecked Sendable {
     }
 
     func lift(_ key: String, minutes: Int) throws {
-        guard let token = token(key) else { return }
-        store.shield.applications?.remove(token)
+        guard let token = token(key) else { throw GateTokenMissing() }
         // The watch starts now and runs a day, once: the usage it counts goes on across midnight, and no minute of the
         // day is outside it. Starting it again at the next pass restarts the count.
         let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
@@ -86,12 +97,9 @@ struct SystemGateBlocker: GateBlocking, @unchecked Sendable {
                                          intervalEnd: Calendar.current.dateComponents(parts, from: now.addingTimeInterval(86_400)),
                                          repeats: false)
         let event = DeviceActivityEvent(applications: [token], threshold: DateComponents(minute: minutes))
-        do {
-            try center.startMonitoring(DeviceActivityName(key), during: day, events: [Self.eventName: event])
-        } catch {
-            shield(key)
-            throw error
-        }
+        // Watch first, lift second: an extension killed between the two leaves the app blocked, not open and unwatched.
+        try center.startMonitoring(DeviceActivityName(key), during: day, events: [Self.eventName: event])
+        store.shield.applications?.remove(token)
     }
 
     func shield(_ key: String) {
