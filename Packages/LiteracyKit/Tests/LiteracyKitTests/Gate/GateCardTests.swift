@@ -95,7 +95,7 @@ struct GateCardTests {
         gate.refill(with: await preparer().cards(count: 6))
         var outcome: GateOutcome?
         for _ in 0..<5 { outcome = gate.answer(choice: gate.shield(for: "a")!.card.rightIndex, for: "a") }
-        #expect(outcome == .passed(until: clock.now.addingTimeInterval(15 * 60)))
+        #expect(outcome == .passed)
         #expect(gate.isOpen("a"))
     }
 

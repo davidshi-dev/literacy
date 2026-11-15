@@ -109,6 +109,11 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
+    /// What the blocking screen draws for the app: a card, or why there is none.
+    public func content(for app: String) -> GateShieldContent {
+        GateShieldContent(shield(for: app), unlockFailed: ledger.state(for: app).liftFailed)
+    }
+
     /// The card to draw and the count left; nil while no card was prepared.
     public func shield(for app: String) -> GateShield? {
         cards.first.map { GateShield(card: $0, remaining: ledger.state(for: app).remaining, missed: ledger.state(for: app).missed) }
@@ -120,11 +125,11 @@ public struct Gate: @unchecked Sendable {
     }
 
     /// Grades the tap on meaning `choice` of the current card, counts it for the app and moves to the next card
-    /// (the last one stays when no more are prepared). nil without a card.
+    /// (the last one stays when no more are prepared). nil without a card, and while the app could not be opened.
     @discardableResult
     public func answer(choice: Int, for app: String) -> GateOutcome? {
         lock.run {
-            guard let card = cards.first, card.meanings.indices.contains(choice) else { return nil }
+            guard !ledger.state(for: app).liftFailed, let card = cards.first, card.meanings.indices.contains(choice) else { return nil }
             let correct = Card.isRight(card.meanings[choice], rightChoice: card.rightMeaning)
             let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, for: app)
             if let id = card.entryID {
@@ -136,8 +141,8 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes to open it. When lifting
-    /// fails the pass is taken back: the app stays blocked, one more right answer passes it, and the error is recorded.
+    /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes of use to open it. When lifting
+    /// fails the answers given still count, the error is recorded and no more cards are asked until `retryUnlock` works.
     @discardableResult
     public func tap(_ tap: GateTap, for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> GateOutcome? {
         let choice: Int
@@ -148,13 +153,30 @@ public struct Gate: @unchecked Sendable {
         }
         let outcome = answer(choice: choice, for: app)
         guard case .passed? = outcome else { return outcome }
+        return lifting(app, errors: errors, lift: lift) ? outcome : .unlockFailed
+    }
+
+    /// Tries again to open an app whose last pass could not lift the block (the app calls it when it is opened).
+    public func retryUnlock(for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) {
+        guard ledger.state(for: app).liftFailed else { return }
+        _ = lifting(app, errors: errors, lift: lift)
+    }
+
+    public func unlockFailed(for app: String) -> Bool { ledger.state(for: app).liftFailed }
+
+    /// The allowed time of use ran out with the app in use, or its watch ended: the app is closed, and getting back
+    /// in is the next open (the count was raised at the pass).
+    public func timeUp(for app: String) { lock.run { ledger.timeUp(for: app) } }
+
+    private func lifting(_ app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> Bool {
         do {
             try lift(GateSettings(defaults: defaults).allowedMinutes)
-            return outcome
+            lock.run { ledger.liftSucceeded(for: app) }
+            return true
         } catch {
             errors.record(error, stage: "gateLift")
-            lock.run { ledger.revertPass(for: app) }
-            return .right(remaining: ledger.state(for: app).remaining)
+            lock.run { ledger.failLift(for: app) }
+            return false
         }
     }
 

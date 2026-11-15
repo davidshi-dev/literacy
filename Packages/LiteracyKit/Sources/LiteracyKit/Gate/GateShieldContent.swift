@@ -12,17 +12,17 @@ public struct GateShieldContent: Equatable, Sendable {
     /// The other three meanings, the choices "More" opens; empty while no card was prepared.
     public let others: [String]
 
-    public init(_ shield: GateShield?) {
-        guard let shield else {
-            title = "Open Literacy to unlock this app"
-            subtitle = "Literacy has no word card ready yet. Open it once, then come back."
+    public init(_ shield: GateShield?, unlockFailed: Bool = false) {
+        guard !unlockFailed, let shield else {
+            title = unlockFailed ? "This app couldn't be opened" : "No cards ready"
+            subtitle = unlockFailed ? "Open Literacy to fix app blocking." : "Open Literacy once to prepare cards, then come back."
             primary = nil
             secondary = nil
             others = []
             return
         }
         let card = shield.card
-        title = card.reading.map { "\(card.word)  \($0)" } ?? card.word
+        title = card.word
         var lines = [String]()
         if let missed = shield.missed { lines.append("Not quite: it means \(missed).") }
         lines.append("Choose the meaning. \(shield.remaining) more to open the app.")

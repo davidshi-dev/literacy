@@ -9,9 +9,9 @@ final class GateShieldConfiguration: ShieldConfigurationDataSource {
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         // Setup gates nothing before iOS 26.4 (the 4-meaning menu needs it), so no app is shielded here then.
         guard #available(iOS 26.4, *) else { return ShieldConfiguration() }
-        let app = application.token.flatMap { GateAppKey.key(for: $0) }
-        let gate = Gate(defaults: AppGroup.defaults)
-        return Self.configuration(GateShieldContent(app.flatMap { gate.shield(for: $0) }))
+        let content = application.token.flatMap { GateAppKey.key(for: $0) }
+            .map { Gate(defaults: AppGroup.defaults).content(for: $0) } ?? GateShieldContent(nil)
+        return Self.configuration(content)
     }
 
     @available(iOS 26.4, *)

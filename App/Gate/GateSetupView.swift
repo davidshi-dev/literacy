@@ -61,6 +61,10 @@ struct GateSetupView: View {
                     ForEach(apps) { app in
                         VStack(alignment: .leading, spacing: 4) {
                             if let token = app.token { Label(token) } else { Text(app.key) }
+                            if gate.unlockFailed(for: app.key) {
+                                Label("Couldn't be opened after the last cards. It opens by itself once app blocking works again.",
+                                      systemImage: "exclamationmark.triangle").font(.footnote)
+                            }
                             Text(nextCards(for: app))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
@@ -110,7 +114,7 @@ struct GateSetupView: View {
         blocker.apply(selection, isOpen: gate.isOpen)
         apps = blocker.apps
         Task {
-            await services.refreshGate()
+            await services.refreshGate(blocker: blocker)
             refills += 1
         }
     }
@@ -126,7 +130,8 @@ struct GateSetupView: View {
     /// How many cards the app needs at its next open today, and the first few words among them that are ready.
     private func nextCards(for app: GatedApp) -> String {
         _ = refills
-        let count = "Next open: \(gate.ledger.state(for: app.key).remaining) cards"
+        let needed = gate.ledger.state(for: app.key).remaining
+        let count = "Next open: \(needed) \(needed == 1 ? "card" : "cards")"
         let words = gate.upcoming(for: app.key).prefix(Self.listedWords).map(\.word)
         if words.isEmpty { return count + ", none ready yet." }
         return count + ", starting with " + words.joined(separator: "  ")

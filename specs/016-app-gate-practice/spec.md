@@ -48,7 +48,9 @@ dearer the more it is fed.
   - No gated app is usable outside its allowed time (yes/no).
 
 **Open**: that a block covers an app already in use, and how late the system ends the allowed time,
-are phone checks.
+are phone checks. So are the time of use counting across midnight and the watch's end: the kit closes an app when the
+monitor says its time of use is up (the system's usage threshold, one watch of a day per pass); what is left of an
+app left unused is taken back when that watch ends, up to a day after the pass, not exactly at midnight.
 
 ### Story 3: See how often I was gated (P2) · Not met
 

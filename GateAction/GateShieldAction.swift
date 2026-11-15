@@ -30,7 +30,7 @@ final class GateShieldAction: ShieldActionDelegate {
 
     static func handle(_ action: ShieldAction, app: String?, defaults: UserDefaults, blocker: some GateBlocking) {
         guard let app, let tap = tap(action) else { return }
-        let errors = ErrorReporter(writer: .group, languagePairID: "gate", appVersion: AppVersion.current)
+        let errors = ErrorReporter(writer: .group, languagePairID: LanguageSettingsStore(defaults: defaults).pair.telemetryID, appVersion: AppVersion.current)
         Gate(defaults: defaults).tap(tap, for: app, errors: errors) { try blocker.lift(app, minutes: $0) }
     }
 }

@@ -85,7 +85,7 @@ struct GateTestShield: View {
 
     var body: some View {
         let gate = Gate(defaults: AppGroup.defaults)
-        let content = GateShieldContent(gate.shield(for: app))
+        let content = gate.content(for: app)
         let _ = redraws
         List {
             if blocker.isShielded(app) {

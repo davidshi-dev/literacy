@@ -27,8 +27,11 @@ public struct GateAppState: Codable, Equatable, Sendable {
     /// Gates passed today: each raises the next count by 5.
     public internal(set) var passes = 0
     public internal(set) var right = 0
-    /// Kept across midnight: an app opened before it stays open for the time it was given.
-    public internal(set) var allowedUntil: Date?
+    /// The app is open: the allowed time of use is not used up. Kept across midnight (an app in use keeps what is left);
+    /// the monitor closes it when the time of use runs out. Leaving the app does not close it.
+    public internal(set) var open = false
+    /// Every right answer was given but the phone would not lift the block: no cards are asked until it is fixed.
+    public internal(set) var liftFailed = false
     /// The right meaning of the last wrong answer, shown with the next card; nil after a right answer.
     public internal(set) var missed: String?
 
@@ -41,7 +44,9 @@ public struct GateAppState: Codable, Equatable, Sendable {
 public enum GateOutcome: Equatable, Sendable {
     case right(remaining: Int)
     case wrong(rightMeaning: String)
-    case passed(until: Date)
+    case passed
+    /// The last right answer could not open the app (the phone would not lift the block).
+    case unlockFailed
 }
 
 /// Every gated app's state, in the shared defaults and keyed by an opaque string the app derives from the app's
@@ -66,25 +71,28 @@ public struct GateLedger: @unchecked Sendable {
     /// The app's state for today.
     public func state(for app: String) -> GateAppState {
         guard var state = all[app] else { return GateAppState(day: today) }
-        if state.day != today { state = GateAppState(day: today, allowedUntil: state.allowedUntil) }
+        if state.day != today { state = GateAppState(day: today, open: state.open, liftFailed: state.liftFailed) }
         return state
     }
 
-    /// Whether the app is inside its allowed time.
-    public func isOpen(_ app: String) -> Bool { state(for: app).allowedUntil.map { $0 > clock.now } ?? false }
+    /// Whether the app is inside its allowed time of use.
+    public func isOpen(_ app: String) -> Bool { state(for: app).open }
 
-    /// Takes back the pass the last right answer made, when the app could not be opened: the app is closed and one
-    /// more right answer passes it again.
-    func revertPass(for app: String) {
+    /// The allowed time of use ran out (or the day's watch ended): the app is closed and its next open needs the next count.
+    func timeUp(for app: String) { change(app) { $0.open = false } }
+
+    /// The pass was earned but the phone would not lift the block: the app stays closed.
+    func failLift(for app: String) { change(app) { $0.open = false; $0.liftFailed = true } }
+
+    /// The block was lifted after an earlier failure.
+    func liftSucceeded(for app: String) { change(app) { $0.open = true; $0.liftFailed = false } }
+
+    private func change(_ app: String, _ body: (inout GateAppState) -> Void) {
         var state = state(for: app)
-        guard state.passes > 0 else { return }
-        state.passes -= 1
-        state.right = state.needed - 1
-        state.allowedUntil = nil
+        body(&state)
         var everything = all
         everything[app] = state
         defaults.set(try? JSONEncoder().encode(everything), forKey: Self.key)
-        GateStats(defaults: defaults, clock: clock).removePass()
     }
 
     /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time.
@@ -98,11 +106,10 @@ public struct GateLedger: @unchecked Sendable {
             state.right += 1
             outcome = .right(remaining: state.remaining)
             if state.remaining <= 0 {
-                let until = clock.now.addingTimeInterval(Double(GateSettings(defaults: defaults).allowedMinutes) * 60)
                 state.passes += 1
                 state.right = 0
-                state.allowedUntil = until
-                outcome = .passed(until: until)
+                state.open = true
+                outcome = .passed
                 passed = true
             }
         }
@@ -115,9 +122,10 @@ public struct GateLedger: @unchecked Sendable {
 }
 
 private extension GateAppState {
-    init(day: String, allowedUntil: Date? = nil) {
+    init(day: String, open: Bool = false, liftFailed: Bool = false) {
         self.day = day
-        self.allowedUntil = allowedUntil
+        self.open = open
+        self.liftFailed = liftFailed
     }
 }
 
@@ -164,15 +172,6 @@ public struct GateStats: @unchecked Sendable {
         if passed { tally.passes += 1 }
         days[key] = tally
         for old in days.keys.sorted().dropLast(Self.daysKept) { days[old] = nil }
-        defaults.set(try? JSONEncoder().encode(days), forKey: Self.key)
-    }
-
-    func removePass() {
-        var days = days
-        let key = Self.dayKey(clock.now, calendar: clock.calendar)
-        guard var tally = days[key], tally.passes > 0 else { return }
-        tally.passes -= 1
-        days[key] = tally
         defaults.set(try? JSONEncoder().encode(days), forKey: Self.key)
     }
 

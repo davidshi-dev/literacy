@@ -22,7 +22,7 @@ protocol GateBlocking {
     var ungatedCount: Int { get }
     /// Keeps the picked apps: shields those not open, lifts the shield from those removed.
     func apply(_ selection: FamilyActivitySelection, isOpen: (String) -> Bool)
-    /// Lifts the shield from an app and watches its usage; at the allowed time the monitor shields it again. Throws
+    /// Lifts the shield from an app and watches its usage; when `minutes` of use are used up the monitor shields it again. Throws
     /// when the watch cannot start, and then the app stays shielded.
     func lift(_ key: String, minutes: Int) throws
     /// Shields the app again.
@@ -78,8 +78,13 @@ struct SystemGateBlocker: GateBlocking, @unchecked Sendable {
     func lift(_ key: String, minutes: Int) throws {
         guard let token = token(key) else { return }
         store.shield.applications?.remove(token)
-        let day = DeviceActivitySchedule(intervalStart: DateComponents(hour: 0, minute: 0),
-                                         intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true)
+        // The watch starts now and runs a day, once: the usage it counts goes on across midnight, and no minute of the
+        // day is outside it. Starting it again at the next pass restarts the count.
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let now = Date()
+        let day = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents(parts, from: now),
+                                         intervalEnd: Calendar.current.dateComponents(parts, from: now.addingTimeInterval(86_400)),
+                                         repeats: false)
         let event = DeviceActivityEvent(applications: [token], threshold: DateComponents(minute: minutes))
         do {
             try center.startMonitoring(DeviceActivityName(key), during: day, events: [Self.eventName: event])

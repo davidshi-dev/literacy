@@ -66,7 +66,8 @@ struct GateShieldContentTests {
 
     @Test func withoutAPreparedCardItSaysToOpenTheAppAndOffersNoMeanings() {
         let content = GateShieldContent(Gate(defaults: defaults).shield(for: "a"))
-        #expect(content.title.contains("Literacy"))
+        #expect(content.title == "No cards ready")
+        #expect(content.subtitle == "Open Literacy once to prepare cards, then come back.")
         #expect(content.primary == nil)
         #expect(content.secondary == nil)
     }
@@ -118,7 +119,7 @@ struct GateShieldContentTests {
             let card = try #require(gate.shield(for: "a")).card
             outcome = tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1))
         }
-        #expect(outcome == .passed(until: clock.now.addingTimeInterval(15 * 60)))
+        #expect(outcome == .passed)
         #expect(gate.isOpen("a"))
         #expect(!gate.isOpen("b"))
     }
@@ -132,18 +133,49 @@ struct GateShieldContentTests {
 
     struct LiftFailed: Error {}
 
-    @Test func ifLiftingFailsThePassIsTakenBackAndOneMoreRightAnswerPassesAgain() async throws {
+    @Test func ifLiftingFailsTheAnswersStillCountAndNoMoreCardsAreAsked() async throws {
         let gate = try await gateWithCards()
         let log = ErrorLog()
         let outcome = try passOnce(gate, errors: log.reporter) { _ in throw LiftFailed() }
-        #expect(outcome == .right(remaining: 1), "not asked for 5 more")
+        #expect(outcome == .unlockFailed)
         #expect(!gate.isOpen("a"))
-        #expect(GateShieldContent(gate.shield(for: "a")).subtitle.contains("1 more"))
-        #expect(GateStats(defaults: defaults, clock: clock).today.passes == 0)
+        #expect(gate.unlockFailed(for: "a"))
+        #expect(gate.answer(choice: 0, for: "a") == nil, "no card is asked")
+        let content = gate.content(for: "a")
+        #expect(content.title.contains("couldn't be opened"))
+        #expect(content.subtitle.contains("Open Literacy to fix app blocking"))
+        #expect(content.primary == nil && content.secondary == nil && content.others.isEmpty)
+        #expect(GateStats(defaults: defaults, clock: clock).today.passes == 1, "the pass was earned")
         #expect(try await log.recorded().map(\.stage) == ["gateLift"])
-        let card = try #require(gate.shield(for: "a")).card
-        #expect(tap(gate, card.rightIndex == 0 ? .primary : .more(card.rightIndex - 1)) == .passed(until: clock.now.addingTimeInterval(15 * 60)))
-        #expect(gate.isOpen("a"))
-        #expect(GateStats(defaults: defaults, clock: clock).today.passes == 1)
+    }
+
+    @Test func onceTheBlockCanBeLiftedTheAppOpensWithoutMoreAnswers() async throws {
+        let gate = try await gateWithCards()
+        _ = try passOnce(gate) { _ in throw LiftFailed() }
+        var lifted: [Int] = []
+        gate.retryUnlock(for: "a", errors: .test) { lifted.append($0) }
+        #expect(lifted == [15])
+        #expect(gate.isOpen("a") && !gate.unlockFailed(for: "a"))
+        #expect(gate.shield(for: "a")?.remaining == 10, "the next open needs 10")
+        gate.retryUnlock(for: "a", errors: .test) { lifted.append($0) }
+        #expect(lifted == [15], "nothing to retry")
+    }
+
+    @Test func whenTheTimeOfUseRunsOutTheAppIsClosedAndTheNextOpenNeedsFiveMore() async throws {
+        clock.now = clock.calendar.startOfDay(for: clock.now).addingTimeInterval(10 * 3600)
+        let gate = try await gateWithCards()
+        _ = try passOnce(gate)
+        clock.now.addTimeInterval(3 * 3600)
+        #expect(gate.isOpen("a"), "leaving the app and coming back later keeps what is left")
+        gate.timeUp(for: "a")
+        #expect(!gate.isOpen("a"))
+        #expect(gate.shield(for: "a")?.remaining == 10)
+    }
+
+    @Test func theCardShowsTheWordWithoutItsReading() async throws {
+        let gate = try await gateWithCards()
+        let shield = try #require(gate.shield(for: "a"))
+        #expect(shield.card.reading != nil)
+        #expect(GateShieldContent(shield).title == shield.card.word)
     }
 }

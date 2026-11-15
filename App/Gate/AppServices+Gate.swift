@@ -2,10 +2,13 @@ import LiteracyKit
 
 extension AppServices {
     /// Keeps the app gate's cards ready (016-app-gate-practice): the answers given on a blocking screen become practice,
-    /// then the deck is refilled when it runs low. Store work runs off the main actor. Does nothing while no app is gated.
-    func refreshGate() async {
-        guard !SystemGateBlocker().apps.isEmpty else { return }
+    /// then the deck is refilled when it runs low, and an app whose last pass could not lift the block is opened.
+    /// Store work runs off the main actor. Does nothing while no app is gated.
+    func refreshGate(blocker: any GateBlocking = SystemGateBlocker()) async {
+        let apps = blocker.apps
+        guard !apps.isEmpty else { return }
         let gate = Gate(defaults: AppGroup.defaults)
+        for app in apps { gate.retryUnlock(for: app.key, errors: errorReporter) { try blocker.lift(app.key, minutes: $0) } }
         let store = store, errors = errorReporter
         await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
         guard gate.needsCards else { return }

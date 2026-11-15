@@ -31,17 +31,33 @@ struct GateLedgerTests {
         #expect(!ledger.isOpen("a"))
     }
 
-    @Test func fiveRightAnswersOpenTheAppForTheAllowedTimeAndTheNextOpenNeedsTen() {
-        GateSettings(defaults: defaults).allowedMinutes = 5
-        #expect(rightAnswers(5) == .passed(until: clock.now.addingTimeInterval(300)))
+    @Test func fiveRightAnswersOpenTheAppAndTheNextOpenNeedsTen() {
+        #expect(rightAnswers(5) == .passed)
         #expect(ledger.isOpen("a"))
-        clock.now.addTimeInterval(299)
-        #expect(ledger.isOpen("a"))
-        clock.now.addTimeInterval(2)
-        #expect(!ledger.isOpen("a"), "blocked again when the allowed time is over")
         #expect(ledger.state(for: "a").needed == 10)
         #expect(rightAnswers(9) == .right(remaining: 1))
-        #expect(rightAnswers(1) != nil && ledger.state(for: "a").needed == 15)
+        #expect(rightAnswers(1) == .passed && ledger.state(for: "a").needed == 15)
+    }
+
+    @Test func theClockNeverClosesAnAppOnlyUseDoes() {
+        clock.now = clock.calendar.startOfDay(for: clock.now).addingTimeInterval(10 * 3600)
+        _ = rightAnswers(5)
+        clock.now.addTimeInterval(6 * 3600)
+        #expect(ledger.isOpen("a"), "leaving the app keeps what is left of its time of use")
+        ledger.timeUp(for: "a")
+        #expect(!ledger.isOpen("a"), "the time of use ran out")
+        #expect(ledger.state(for: "a").remaining == 10, "getting back in is the next open, 5 more")
+        #expect(rightAnswers(10) == .passed)
+        #expect(ledger.isOpen("a"))
+    }
+
+    @Test func aFailedLiftKeepsTheAnswersAndOpensNothing() {
+        _ = rightAnswers(5)
+        ledger.failLift(for: "a")
+        #expect(!ledger.isOpen("a"))
+        #expect(ledger.state(for: "a").liftFailed)
+        ledger.liftSucceeded(for: "a")
+        #expect(ledger.isOpen("a") && !ledger.state(for: "a").liftFailed)
     }
 
     @Test func everyAppKeepsItsOwnCount() {
@@ -51,14 +67,14 @@ struct GateLedgerTests {
         #expect(!ledger.isOpen("b"))
     }
 
-    @Test func midnightGoesBackToFiveButAnOpenAppKeepsItsTime() {
+    @Test func midnightGoesBackToFiveButAnAppInUseKeepsWhatIsLeft() {
         let midnight = clock.calendar.startOfDay(for: clock.now).addingTimeInterval(86_400)
         clock.now = midnight.addingTimeInterval(-60)
         _ = rightAnswers(5)
         _ = rightAnswers(2)
         #expect(ledger.state(for: "a").needed == 10)
         clock.now = midnight.addingTimeInterval(60)
-        #expect(ledger.isOpen("a"), "opened across midnight keeps its allowed time")
+        #expect(ledger.isOpen("a"), "in use across midnight keeps what is left of its time")
         #expect(ledger.state(for: "a").needed == 5)
         #expect(ledger.state(for: "a").remaining == 5, "answers toward an unfinished open go too")
     }
