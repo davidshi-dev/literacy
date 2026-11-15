@@ -5,7 +5,7 @@ import Foundation
 /// The simulator's stand-in for the second read (`-uitest-reread changes`, docs/testing.md): recognizes
 /// like `base`, then "re-reads" the first kept passage that has learnable text as its text reversed, so a flow
 /// can watch a passage change in place. The choice goes through the same `PassageReread` rules as the real
-/// re-read; the other passages are reported as not read.
+/// re-read (its read is just more confident than the first, since a tie keeps the first); the other passages are reported as not read.
 public struct ChangingRereadRecognizer: TextRecognizing {
     private let base: any TextRecognizing
     private let language: any LearningLanguage
@@ -25,7 +25,7 @@ public struct ChangingRereadRecognizer: TextRecognizing {
         for passage in passages {
             if !changed, passage.isKept, language.containsLearnableText(passage.text) {
                 changed = true
-                let reading = PassageReread.Reading(text: String(passage.text.reversed()), confidence: 1)
+                let reading = PassageReread.Reading(text: String(passage.text.reversed()), confidence: passage.confidence.nextUp)
                 await each(reread.result(for: passage, reading: reading))
             } else {
                 await each(RereadResult(id: passage.id, record: .notAttempted(
