@@ -123,6 +123,36 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=1"), "still one photo")
     }
 
+    /// 002 story 3: the app-side holders of the full photo (the router, the translated view's window snapshot, the
+    /// share view) let go of it. `image-holds` (`ImageHoldProbe`) reads `released` once no photo or snapshot the
+    /// screen no longer needs is alive.
+    func test03a_photoAndSnapshotAreReleased() throws {
+        executionTimeAllowance = 180
+        let first = sign("holdsA", ["出口通道提示", "安全检查入口"])
+        let app = launchCamera(try photo(of: first))
+        func holds() -> String {
+            app.descendants(matching: .any).matching(identifier: "image-holds").firstMatch.value as? String ?? ""
+        }
+        func waitFor(_ want: String, _ what: String) {
+            let deadline = Date().addingTimeInterval(20)
+            while Date() < deadline, holds() != want { Thread.sleep(forTimeInterval: 0.25) }
+            XCTAssertEqual(holds(), want, what)
+        }
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "image-holds").firstMatch.waitForExistence(timeout: 10))
+        app.buttons["photoButton"].tap()                // opens the camera; closing a photo returns to it
+        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
+        for _ in 0..<2 {                                // the second photo replaces the first
+            app.buttons["photoButton"].tap()
+            let passage = app.buttons["EN: " + first.lines[0]]
+            XCTAssertTrue(passage.waitForExistence(timeout: Self.photoToTranslated))
+            passage.tap()                               // takes the window snapshot
+            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+            app.buttons["Done"].tap()
+            app.buttons["Close"].tap()                  // back to the camera: the photo and snapshot are no longer needed
+            waitFor("released", "closing the translated view lets go of the photo and the snapshot")
+        }
+    }
+
     /// A photo stored sideways or upside down is recognized and shown upright (the unit half is `UprightImageTests`).
     func test03_aSidewaysAndAnUpsideDownPhotoAreReadUpright() throws {
         for orientation in [6, 3] {
