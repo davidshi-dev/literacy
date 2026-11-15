@@ -225,7 +225,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         app.buttons["practice-button"].tap()
         let numbers = app.descendants(matching: .any)["practice-gate-counts"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 10), "practice shows the gate's numbers")
-        XCTAssertEqual(numbers.label, "App gate. Today 1 gates passed, 6 cards answered. This week 1 gates passed, 6 cards answered.")
+        XCTAssertEqual(numbers.label, "App gate. Today 1 gate passed, 6 cards answered. This week 1 gate passed, 6 cards answered.")
         shot("gate-practice-numbers")
         // No text-clipped check here: it flags the empty list's own explanation, which nothing on this screen cuts off
         // (the screenshot above shows every line whole), as the practice flows' audits leave it out too.

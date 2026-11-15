@@ -105,8 +105,12 @@ struct PracticeView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("App gate. Today \(gate.today.passes) gates passed, \(gate.today.answered) cards answered. This week \(gate.week.passes) gates passed, \(gate.week.answered) cards answered.")
+        .accessibilityLabel("App gate. Today \(Self.spoken(gate.today)). This week \(Self.spoken(gate.week)).")
         .accessibilityIdentifier("practice-gate-counts")
+    }
+
+    private static func spoken(_ p: GateTally) -> String {
+        "\(p.passes) \(p.passes == 1 ? "gate" : "gates") passed, \(p.answered) \(p.answered == 1 ? "card" : "cards") answered"
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
