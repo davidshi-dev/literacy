@@ -3,6 +3,7 @@ import SwiftUI
 /// The bar's primary button: a camera icon while the camera is closed,
 /// a shutter while it is open.
 struct PhotoButton: View {
+    static let diameter: CGFloat = 68
     let cameraOpen: Bool
     let action: () -> Void
 
@@ -18,7 +19,7 @@ struct PhotoButton: View {
                     Image(systemName: "camera.fill").font(.title2).foregroundStyle(.white)
                 }
             }
-            .frame(width: 68, height: 68)
+            .frame(width: Self.diameter, height: Self.diameter)
             .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(PressScaleStyle())

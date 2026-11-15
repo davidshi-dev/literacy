@@ -39,26 +39,37 @@ struct BottomBar: View {
     let cameraOpen: Bool
     let onPhoto: () -> Void
     @State private var due = 0
-    private static let rise: CGFloat = 26
+    @Environment(\.displayScale) private var displayScale
+    /// The bar's hump is derived from the photo button: the button rises 40% of its size above the bar's flat edge,
+    /// the hump a quarter of its size (so the button stands out of the hump), and the hump's shoulders span one
+    /// button size each side of the center.
+    private static let rise = PhotoButton.diameter * 0.4
+    private static let hump = BarHump(height: PhotoButton.diameter * 0.25, halfWidth: PhotoButton.diameter)
+    static let tabHeight: CGFloat = 62
 
     var body: some View {
         HStack(spacing: 0) {
             if cameraOpen {
-                Color.clear.frame(height: 49)
+                Color.clear.frame(height: Self.tabHeight)
             } else {
                 tab(.toLearn, "To Learn", "list.bullet", id: "tolearn-button")
                 tab(.practice, "Practice", "rectangle.on.rectangle.angled", id: "practice-button", badge: due)
-                Color.clear.frame(width: 76, height: 49)   // room for the photo button
+                Color.clear.frame(width: PhotoButton.diameter, height: Self.tabHeight)   // room for the photo button
                 tab(.alarms, "Alarms", "alarm", id: "alarm-button")
                 tab(.gate, "App gate", "lock.shield", id: "gate-button")
             }
         }
         .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
-        // The photo button rises above the bar's top edge; the space it rises into is part of the bar's height, so it
-        // never covers the screen's own buttons.
+        // The hump's space is part of the bar's height, so the button never covers the screen's own buttons.
         .padding(.top, Self.rise)
+        // The bar and the hump around the photo button are one translucent shape with one hairline along its top.
+        .background {
+            ZStack {
+                BarShape(hump: Self.hump, rise: Self.rise).fill(.bar)
+                BarEdge(hump: Self.hump, rise: Self.rise).stroke(Color(.separator), lineWidth: 1 / displayScale)
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
         .overlay(alignment: .top) { PhotoButton(cameraOpen: cameraOpen, action: onPhoto) }
         // Like the system tab bar, the labels stop growing before they would be clipped.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -85,7 +96,7 @@ struct BottomBar: View {
                 Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-            .frame(maxWidth: .infinity, minHeight: 49)
+            .frame(maxWidth: .infinity, minHeight: Self.tabHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -93,4 +104,44 @@ struct BottomBar: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
+}
+
+/// The hump in the bar's top edge: its height above the flat edge and how far each shoulder reaches from the center.
+private struct BarHump {
+    let height: CGFloat, halfWidth: CGFloat
+}
+
+/// The bar's outline: a flat top edge that rises in one smooth hump around the photo button in the middle, then runs
+/// flat again. `rise` is the space above the flat edge in `rect`. Each shoulder is one cubic that leaves the flat edge
+/// and arrives at the top with horizontal tangents, its control points half the span apart, so the curve is wide
+/// and gentle with no kink.
+private func humpEdge(in rect: CGRect, hump: BarHump, rise: CGFloat) -> Path {
+    let flat = rect.minY + rise, top = flat - hump.height, mid = rect.midX, w = hump.halfWidth
+    var path = Path()
+    path.move(to: CGPoint(x: rect.minX, y: flat))
+    path.addLine(to: CGPoint(x: mid - w, y: flat))
+    path.addCurve(to: CGPoint(x: mid, y: top),
+                  control1: CGPoint(x: mid - w / 2, y: flat), control2: CGPoint(x: mid - w / 2, y: top))
+    path.addCurve(to: CGPoint(x: mid + w, y: flat),
+                  control1: CGPoint(x: mid + w / 2, y: top), control2: CGPoint(x: mid + w / 2, y: flat))
+    path.addLine(to: CGPoint(x: rect.maxX, y: flat))
+    return path
+}
+
+/// The filled bar, hump included, down to the bottom of its rect.
+private struct BarShape: Shape {
+    let hump: BarHump, rise: CGFloat
+    func path(in rect: CGRect) -> Path {
+        var path = humpEdge(in: rect, hump: hump, rise: rise)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Only the top edge of the bar, for its hairline.
+private struct BarEdge: Shape {
+    let hump: BarHump, rise: CGFloat
+    func path(in rect: CGRect) -> Path { humpEdge(in: rect, hump: hump, rise: rise) }
 }
