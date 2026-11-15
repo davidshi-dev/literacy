@@ -32,7 +32,7 @@ struct ReportsListView: View {
                     }
                     .swipeActions(edge: .leading) {
                         if report.failed != nil {
-                            Button("Retry", systemImage: "arrow.clockwise") { retry(report) }.tint(.blue)
+                            Button("Retry", systemImage: "arrow.clockwise") { retry(report) }
                         }
                     }
                 }
