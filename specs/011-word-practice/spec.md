@@ -33,7 +33,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 
 ### Story 1: Practise my due words in a short session (P1) · Met
 
-- Practice is one tap from the main screen and shows how many words are due.
+- Practice is a tab of the bottom bar (002) and shows how many words are due.
 - A session asks up to the chosen number of cards: due words first, most overdue first, then new
   words.
 - At most the chosen number of new words enter practice per day; the day rolls over at local

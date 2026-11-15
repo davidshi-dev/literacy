@@ -24,6 +24,7 @@ dearer the more it is fed.
 
 ### Story 1: Choose which apps are gated (P1) · Met
 
+- Gate setup is the App gate tab of the bottom bar (002), and only there.
 - Setup asks the phone's permission to block apps, then the user picks gated apps from the system's
   app picker; the picker can be reopened to add or remove apps.
 - The user sets the allowed time once for every gated app: 5, 15 or 30 minutes, default 15.

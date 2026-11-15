@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · Met (3 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
+**Status**: Approved · Partly met (2 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -8,9 +8,9 @@ screenshot. The app also takes anything else worth reading from a share sheet: P
 links. Every word is collected under the capture rules.
 
 **Decisions** (owner): content comes in two ways, the app's own camera and the share sheet. The
-share sheet accepts images, PDFs, text and links; there is no in-app photo library picker. The main
-screen is the To Learn list. Its bottom bar has the photo button at the center, the bar's primary
-button; buttons for later features join the bar around it. The photo button is also the shutter: one
+share sheet accepts images, PDFs, text and links; there is no in-app photo library picker. The app's
+screens are tabs in an edge-to-edge translucent bottom bar: To Learn, Practice, the photo button
+raised in the center as the bar's primary button, Alarms, App gate (owner, 2026-11-15). The photo button is also the shutter: one
 tap opens the camera, the next takes the photo. A capture trigger outside the app (a Shortcut, so
 the phone's Action button) opens the camera too. Existing photos come in only by sharing from Photos
 or any other app; the app never browses the photo library itself. Shared images and PDF pages are
@@ -18,12 +18,13 @@ Viewing; shared text and links are Reading.
 
 ## User Stories
 
-### Story 1: Photograph text in the app and collect its words (P1) · Met
+### Story 1: Photograph text in the app and collect its words (P1) · Partly met
 
 - The app has a camera that takes a photo and opens its translated view automatically, over the photo.
-- The To Learn screen has a floating, translucent bottom bar, not an edge-to-edge strip. Its center
-  button is the photo button, drawn as the primary control, and it stays centered as other buttons
-  are added.
+- The app has an edge-to-edge, translucent bottom bar, not a floating one, on every tab: To Learn
+  (the tab the app opens on), Practice, the photo button, Alarms, App gate. Each tab is an icon with a
+  short label under it, the selected one highlighted; one tap switches to it. The photo button sits in
+  the center, larger and rising above the bar's top edge as the primary control.
 - With the camera closed the photo button shows a camera icon and one tap opens the camera; with it
   open the same button shows a shutter and one tap takes the photo.
 - The camera has a close control that leaves without taking a photo and returns to the To Learn
@@ -88,8 +89,7 @@ carries its name.
 
 - Out of scope: sharing video or other file types, loading links, live camera overlay, an in-app
   photo library picker, filtering by channel.
-- The bottom bar's other buttons, and whether the To Learn list is one of them, belong to the
-  specs that add them.
+- What each tab shows belongs to its own spec (001 To Learn, 011 Practice, 012 Alarms, 016 App gate).
 - Constitution principle I must list Viewing sightings as persistable, and principle V the channel.
 
 ## Platform Notes (iOS)

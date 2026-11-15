@@ -17,13 +17,13 @@ half-awake brain still gets a short, real review.
 - The alarm is silent while its cards are answered; a minute without an answer, or a minute after
   the cards are closed, it rings again.
 - Alarms play the phone's default alarm sound; there is no sound choice.
-- Alarms have their own button in the main screen's bottom bar.
+- Alarms are a tab of the bottom bar (002).
 
 ## User Stories
 
 ### Story 1: Set an alarm (P1) · Partly met
 
-- An alarm button in the main screen's bottom bar opens the alarm list.
+- The Alarms tab of the bottom bar shows the alarm list.
 - The user sets alarms with a time, repeat days and a label, and turns each on or off.
 - Alarms are listed with their next ring time.
 - An alarm the system refuses to set is listed as not set, with a way to try again; the failure is logged.
