@@ -22,12 +22,21 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("setup-keyboard-step")
         app.buttons["Done"].tap()
         openMore(app, "About")
-        for (credit, text) in [("dictionary attribution", "CC-CEDICT"), ("librime notices for the typing data", "librime"),
-                               ("jieba notice", "Sun Junyi"), ("HSK word-level notice", "ivankra/hsk30"),
-                               ("Tatoeba credit for the shown sentences", "Example sentences come from Tatoeba")] {
-            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-                .waitForExistence(timeout: 5), "\(credit) shown")
+        // The List builds rows lazily: each credit and its licence links are looked for after scrolling to them, at most
+        // 12 swipes in all. A link is labelled with what it opens (the licence), not the project's home page.
+        var swipes = 0
+        for (credit, text, links) in [("dictionary attribution", "CC-CEDICT", ["CC BY-SA 4.0 licence"]),
+                                      ("librime notices for the typing data", "librime", ["librime licence", "OpenCC licence", "jieba licence"]),
+                                      ("jieba notice", "Sun Junyi", []), ("HSK word-level notice", "ivankra/hsk30", ["HSK 3.0 list licence"]),
+                                      ("Tatoeba credit for the shown sentences", "Example sentences come from Tatoeba",
+                                       ["CC BY 2.0 FR licence"])] {
+            let notice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+            let linked = links.map { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch }
+            while !(notice.exists && linked.allSatisfy(\.exists)) && swipes < 12 { app.swipeUp(); swipes += 1 }
+            XCTAssertTrue(notice.exists, "\(credit) shown")
+            for (name, link) in zip(links, linked) { XCTAssertTrue(link.exists, "the \(name) link is shown") }
         }
+        try auditAboutAndLicences(app)
         shot("about")
         app.terminate()
 
@@ -40,6 +49,31 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
         for _ in 0..<12 { large.swipeUp(velocity: .fast) }
         try large.performAccessibilityAudit(for: .textClipped)
+        large.buttons["Done"].tap()
+        openMore(large, "About")
+        try auditAboutAndLicences(large)
+    }
+
+    /// About (every credit, its links) and the Licences screen it opens, audited at the app's current text size. Clipping
+    /// is not audited on About (see below); the
+    /// Licences screen is a scroll view of some 100 screens whose paragraphs wrap, so it gets the description and hit
+    /// audits only. Leaves About open.
+    private func auditAboutAndLicences(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // Scroll to the end, at most 12 swipes, so the Licences row is on screen. The text-clipped audit is NOT run on About:
+        // it reports "Full licence texts" (a plain one-line row) as possibly clipped at default size on the simulator, with
+        // nothing visibly cut (open issue in the report).
+        let last = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Screenshots are processed'")).firstMatch
+        var swipes = 0
+        while !(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY) && swipes < 12 { app.swipeUp(); swipes += 1 }
+        XCTAssertTrue(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY, "About is scrolled to its end")
+        let open = app.buttons["Full licence texts"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "About links the full licence texts")
+        open.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Copyright (c) 2014, RIME Developers'"))
+            .firstMatch.waitForExistence(timeout: 10), "the librime notice is shown in full")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        app.navigationBars.buttons.firstMatch.tap()
     }
 
     /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).

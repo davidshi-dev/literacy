@@ -12,7 +12,7 @@ public struct SimplifiedChinese: LearningLanguage {
         LicenceCredit(
             title: "Dictionary",
             notice: "Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0.",
-            links: [.init("Licence", "https://creativecommons.org/licenses/by-sa/4.0/")]),
+            links: [.init("CC BY-SA 4.0 licence", "https://creativecommons.org/licenses/by-sa/4.0/")]),
         LicenceCredit(
             title: "Typing",
             notice: """
@@ -23,18 +23,20 @@ public struct SimplifiedChinese: LearningLanguage {
                 Word frequencies come from jieba (https://github.com/fxsjy/jieba), MIT licence, Copyright (c) 2013 Sun Junyi.
                 """,
             links: [.init("librime licence", "https://github.com/rime/librime/blob/master/LICENSE"),
+                    .init("OpenCC licence", "https://github.com/BYVoid/OpenCC/blob/master/LICENSE"),
                     .init("jieba licence", "https://github.com/fxsjy/jieba/blob/master/LICENSE")]),
         LicenceCredit(
             title: "Word levels",
             notice: """
                 Word levels come from the HSK 3.0 list at https://github.com/ivankra/hsk30, MIT licence, \
-                Copyright (c) 2023 Ivan Krasilnikov, Copyright (c) 2021 Shawky.
+                Copyright (c) 2023 Ivan Krasilnikov, Copyright (c) 2021 Shawky, Copyright (c) 2021 Pleco Inc.
                 """,
-            links: [.init("HSK 3.0 list", "https://github.com/ivankra/hsk30/blob/master/LICENSE")]),
+            links: [.init("HSK 3.0 list licence", "https://github.com/ivankra/hsk30/blob/master/LICENSE")]),
         LicenceCredit(
             title: "Example sentences",
             notice: "Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.",
-            links: [.init("Tatoeba", "https://tatoeba.org")]),
+            links: [.init("Tatoeba", "https://tatoeba.org"),
+                    .init("CC BY 2.0 FR licence", "https://creativecommons.org/licenses/by/2.0/fr/")]),
     ]
     public let searchPrompt = "汉字, pinyin or English"
     public let sampleText = "你好"

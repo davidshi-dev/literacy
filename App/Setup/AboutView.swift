@@ -12,8 +12,13 @@ struct AboutView: View {
                 ForEach(credits, id: \.title) { credit in
                     Section(credit.title) {
                         Text(credit.notice)
-                        ForEach(credit.links, id: \.url) { Link($0.title, destination: $0.url) }
+                        ForEach(credit.links, id: \.url) { link in
+                            Link(link.title, destination: link.url).accessibilityLabel("\(credit.title): \(link.title)")
+                        }
                     }
+                }
+                Section("Licences") {
+                    NavigationLink("Full licence texts") { LicencesView() }
                 }
                 Section("Privacy") {
                     Text("Screenshots are processed on your iPhone and never saved. Only the words you choose to save are kept, with the sentence and a small crop of where you saw them.")
