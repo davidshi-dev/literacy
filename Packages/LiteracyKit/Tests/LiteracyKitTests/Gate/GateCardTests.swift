@@ -40,6 +40,14 @@ struct GateCardTests {
         }
     }
 
+    /// Building the deck chooses words and reads the store for every card; none of it may run on the main thread.
+    @Test func buildingTheDeckRunsNoStoreJobOnTheMainThread() async throws {
+        try await seed(6)
+        let cards = await preparer().cards(count: 5)
+        #expect(cards.count == 5)
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
+
     @Test func anEmptyListUsesTheMonthsWordOfTheHourSet() async throws {
         let set = [SetWord(word: "八", reading: "bā", meaning: "eight"), SetWord(word: "九", reading: "jiǔ", meaning: "nine")]
         let cards = await preparer(set: set).cards(count: 2)
