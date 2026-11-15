@@ -11,8 +11,6 @@ Shield and monitor extensions (Story 2)
 - [ ] T023 `GateMonitor/` DeviceActivityMonitor: `eventDidReachThreshold` shields the app again
 
 Stand-ins and simulator flow
-- [ ] T030 `App/Testing/UITestProfile.swift`: fake authorization (`on|refused`), fixed picker apps, a recording blocker with a test "allowed time ends" button, `-uitest-gate` deck seeding; rows in `docs/testing.md`
-- [ ] T031 A test screen rendering `GateShieldContent` with buttons calling `Gate.answer` (DEBUG only)
 - [ ] T032 [Story 1] `UITests/GateFlowsUITests`: setup (permission, pick, time, next-open cards), a refused permission's notice and ask again
 - [ ] T033 [Story 2] Same class: first meaning in 1 tap, another in 2, a wrong answer shows the right meaning, 5 right answers lift the block, the next open needs 10, the time ending blocks again; set the `executionTimeAllowance`; accessibility audit at default and large type
 - [ ] T034 [Story 3] Practice screen shows gates passed and cards answered today and this week (`GateStats`); simulator check in the same class

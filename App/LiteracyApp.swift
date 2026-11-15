@@ -25,6 +25,7 @@ struct LiteracyApp: App {
     init() {
         #if DEBUG
         UITestProfile.applyLaunchArguments()
+        UITestProfile.resetGate(defaults: AppGroup.defaults)
         #endif
         // Reports already copied to the Mac: drop their screen images (constitution I).
         try? FeedbackStore.app.applyPulledManifest()

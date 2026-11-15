@@ -19,8 +19,14 @@ struct GateSetupView: View {
     /// Counts the deck refills, so each app's cards are read again.
     @State private var refills = 0
 
-    init(services: AppServices, authorization: any GateAuthorizing = SystemGateAuthorization(),
-         blocker: any GateBlocking = SystemGateBlocker()) {
+    init(services: AppServices, authorization: (any GateAuthorizing)? = nil, blocker: (any GateBlocking)? = nil) {
+        var authorization = authorization ?? SystemGateAuthorization()
+        var blocker = blocker ?? SystemGateBlocker()
+        #if DEBUG
+        if let fake = UITestProfile.gateAuthorization, let recording = UITestProfile.gateBlocker {
+            (authorization, blocker) = (fake, recording)
+        }
+        #endif
         self.services = services
         self.authorization = authorization
         self.blocker = blocker
@@ -50,7 +56,7 @@ struct GateSetupView: View {
                 }
             } else {
                 Section("Apps") {
-                    Button(apps.isEmpty ? "Choose apps" : "Add or remove apps") { picking = true }
+                    Button(apps.isEmpty ? "Choose apps" : "Add or remove apps") { choose() }
                         .accessibilityIdentifier("gate-choose-apps")
                     ForEach(apps) { app in
                         VStack(alignment: .leading, spacing: 4) {
@@ -59,6 +65,14 @@ struct GateSetupView: View {
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         .accessibilityElement(children: .combine)
+                        #if DEBUG
+                        if let recording = blocker as? RecordingGateBlocker {
+                            NavigationLink("Test shield: \(app.key)") {
+                                GateTestShield(app: app.key, blocker: recording, errors: services.errorReporter)
+                            }
+                            .accessibilityIdentifier("gate-test-shield-\(app.key)")
+                        }
+                        #endif
                     }
                     if blocker.ungatedCount > 0 {
                         Text("The system blocks at most \(SystemGateBlocker.monitorLimit) apps. \(blocker.ungatedCount) of the apps you chose are not blocked.")
@@ -81,13 +95,23 @@ struct GateSetupView: View {
         .navigationTitle("Block apps")
         .navigationBarTitleDisplayMode(.inline)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
-        .onChange(of: selection) { _, new in
-            blocker.apply(new, isOpen: gate.isOpen)
-            apps = blocker.apps
-            Task {
-                await services.refreshGate()
-                refills += 1
-            }
+        .onChange(of: selection) { _, new in keep(new) }
+    }
+
+    private func choose() {
+        #if DEBUG
+        // The simulator cannot drive the system's picker: the stand-in blocker keeps its fixed apps.
+        if blocker is RecordingGateBlocker { return keep(selection) }
+        #endif
+        picking = true
+    }
+
+    private func keep(_ selection: FamilyActivitySelection) {
+        blocker.apply(selection, isOpen: gate.isOpen)
+        apps = blocker.apps
+        Task {
+            await services.refreshGate()
+            refills += 1
         }
     }
 

@@ -70,6 +70,11 @@ import os
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
 ///   (012-alarm-practice).
+/// - `-uitest-gate on | ask | refused`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
+///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time); the picker's
+///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
+///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i-a`..`d` at index i mod 4), so a flow
+///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
 /// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
@@ -526,4 +531,29 @@ final class FakeSynthesizer: SpeechSynthesizing {
         done?()
     }
 }
+#if !SHARE_EXTENSION
+extension UITestProfile {
+    /// `-uitest-gate`: see the list above.
+    private static var gateMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-gate") : nil }
+
+    @MainActor static let gateAuthorization: FakeGateAuthorization? = gateMode.map { FakeGateAuthorization(mode: $0) }
+    static let gateBlocker: RecordingGateBlocker? = gateMode.map { _ in RecordingGateBlocker() }
+
+    /// With `-uitest-gate`, the gate starts from nothing: no apps, counts, tallies or allowed time, and the fixed deck.
+    static func resetGate(defaults: UserDefaults) {
+        guard gateMode != nil else { return }
+        for key in [Gate.cardsKey, Gate.pendingKey, GateLedger.key, GateStats.key, GateSettings.key,
+                    SystemGateBlocker.tokensKey, SystemGateBlocker.selectionKey] {
+            defaults.removeObject(forKey: key)
+        }
+        let deck = (1...30).map { number in
+            ["word": "词\(number)", "reading": "cí", "rightIndex": number % 4,
+             "meanings": ["a", "b", "c", "d"].map { "meaning \(number)-\($0)" }] as [String: Any]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: deck),
+              let cards = try? JSONDecoder().decode([GateCard].self, from: data) else { return }
+        Gate(defaults: defaults).refill(with: cards)
+    }
+}
+#endif
 #endif
