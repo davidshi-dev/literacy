@@ -20,6 +20,7 @@ the user happens to read; levels turn it into a path from common words to rarer 
   level and is shown as beyond the list.
 - The To Learn list shows each word's level on its row, and the word detail shows it once, with the
   readings.
+- The About screen shows the level list's MIT notice (`docs/LICENSES.md`), with the dictionary's and the others' credits.
 - Targets:
   - Levels add no work to the main actor while the list scrolls or a capture collects words (yes/no).
   - Every word of the bundled list gets its level when collected (yes/no).

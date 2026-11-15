@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · Partly met (5 of 6 stories met). Not built: the licence credits screen.
+**Status**: Approved · Met (6 of 6 stories met).
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the
 language pair).
 
@@ -208,13 +208,13 @@ the iOS space.
 
 **Open:** unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
 
-### Story 5: Keyboard setup (P4) · Partly met
+### Story 5: Keyboard setup (P4) · Met
 
 - Setup has a keyboard step: how to enable it, why sharing permission is asked, that nothing typed
   leaves the phone, and a link to system settings. It shows complete where the system lets the app
   tell, and stays reachable after setup.
-
-**Open:** the licence credits for the bundled typing data are not on the About screen yet.
+- The About screen credits the bundled typing data: the librime notices (the engine, its plugins and the libraries
+  merged into it) and jieba's word frequencies, beside the dictionary and Tatoeba credits.
 
 ### Story 6: Nothing typed leaves the phone (P1) · Met
 

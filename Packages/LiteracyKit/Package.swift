@@ -22,7 +22,7 @@ let package = Package(
         .package(url: "https://github.com/ghostflyby/librime-xcframework.git", exact: "1.17.0-pack.9.1.0"),
     ],
     targets: [
-        .target(name: "LiteracyKit"),
+        .target(name: "LiteracyKit", resources: [.copy("Resources/licences.txt")]),
         // Keys, bar items, input, collection: what both keyboard modes share.
         .target(name: "KeyboardCommon", dependencies: ["LiteracyKit"]),
         // The two modes depend on the common parts and never on each other.

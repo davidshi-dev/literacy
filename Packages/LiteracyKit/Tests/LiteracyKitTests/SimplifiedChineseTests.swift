@@ -30,7 +30,29 @@ struct SimplifiedChineseTests {
         #expect(chinese.displayName == "Chinese (Simplified)")
         #expect(chinese.recognitionLanguages == [Locale.Language(identifier: "zh-Hans")])
         #expect(chinese.definitionLanguage.languageCode == .english)
-        #expect(chinese.dictionaryAttribution.contains("CC-CEDICT"))
+        let notices = Dictionary(uniqueKeysWithValues: chinese.credits.map { ($0.title, $0.notice) })
+        #expect(notices.count == chinese.credits.count, "one About section per credit")
+        let required = ["Dictionary": ["CC-CEDICT", "CC BY-SA 4.0"],
+                        "Typing": ["librime", "BSD-3-Clause", "librime-xcframework", "LevelDB", "marisa-trie", "OpenCC", "yaml-cpp",
+                                   "RapidJSON", "Lua", "TCLAP", "Boost", "jieba", "MIT", "Sun Junyi"],
+                        "Word levels": ["HSK 3.0", "MIT", "Ivan Krasilnikov", "Shawky", "Pleco"],
+                        "Example sentences": ["Example sentences come from Tatoeba", "CC BY 2.0 FR"]]
+        for (title, words) in required {
+            for word in words { #expect(notices[title]?.contains(word) == true, "\(title) credit names \(word)") }
+        }
+        let licences = LicenceTexts.paragraphs().joined(separator: "\n\n")
+        for required in ["Copyright (c) 2014, RIME Developers", "Copyright (c) 2026, librime-xcframework contributors",
+                         "librime-lua Developers", "Copyright (c) 2023, RIME Developers", "Apache License", "Boost Software License",
+                         "marisa", "LevelDB", "yaml-cpp", "RapidJSON", "TCLAP", "darts-clone", "THE POSSIBILITY OF SUCH DAMAGE",
+                         "Sun Junyi", "Ivan Krasilnikov", "Pleco"] {
+            #expect(licences.localizedCaseInsensitiveContains(required), "the shipped licence texts hold \(required)")
+        }
+        let linked = chinese.credits.flatMap(\.links).map(\.url.absoluteString)
+        for licence in ["creativecommons.org/licenses/by-sa/4.0", "creativecommons.org/licenses/by/2.0/fr", "rime/librime/blob",
+                        "BYVoid/OpenCC/blob", "fxsjy/jieba/blob", "ivankra/hsk30/blob"] {
+            #expect(linked.contains { $0.contains(licence) }, "a credit links the licence \(licence)")
+        }
+        #expect(chinese.credits.allSatisfy { !$0.links.isEmpty }, "every credit links its licence")
         #expect(chinese.searchPrompt == "汉字, pinyin or English")
         #expect(chinese.containsLearnableText(chinese.sampleText))
     }

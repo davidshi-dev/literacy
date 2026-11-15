@@ -12,6 +12,8 @@ literacy ships no third-party code. Bundled data:
 - **Obligations**:
   - Attribution shown in the app's About screen:
     > Dictionary data from CC-CEDICT (https://cc-cedict.org), © MDBG, licensed under CC BY-SA 4.0.
+
+    with a link to the licence (About, "Dictionary").
   - Share-alike applies to the dictionary data and adaptations of it (our SQLite conversion), not
     to the app's code. Before App Store release, make the converted database available under
     CC BY-SA 4.0 (e.g., publish `cedict.sqlite` or the build script output).
@@ -25,7 +27,7 @@ literacy ships no third-party code. Bundled data:
   (`tools/build_rime_dict.py`) also contains the words of that list that CC-CEDICT lacks, all of them, read from their characters' readings (research R28); the list itself is not shipped.
 - **Source**: https://github.com/fxsjy/jieba (`jieba/dict.txt`)
 - **Licence**: MIT (Copyright (c) 2013 Sun Junyi).
-- **Obligations**: keep this notice and the licence text with the app's licences.
+- **Obligations**: keep this notice and the licence text with the app's licences (About: "Typing" credit, and the MIT text on the Licences screen).
 
 ## HSK 3.0 word levels
 
@@ -33,10 +35,10 @@ literacy ships no third-party code. Bundled data:
   `tools/build_dict.py` as `entries.hsk_level` (1-6, 7 for the 7-9 band) to order new words and label them
   (024-word-levels). The list itself is not shipped; only the level per word is.
 - **Source**: https://github.com/ivankra/hsk30 (`hsk30-expanded.csv`)
-- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky).
+- **Licence**: MIT (Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021 Shawky; Copyright (c) 2021 Pleco Inc.).
 - **Origin**: the list reproduces the Ministry of Education's HSK 3.0 standard (2021), which states no licence.
   Accepted risk: the owner accepted this residual risk on 2026-10-31.
-- **Obligations**: keep this notice and the licence text with the app's licences.
+- **Obligations**: keep this notice and the licence text with the app's licences (About: "Word levels" credit with a link to the licence, and the MIT text, including the Pleco Inc. copyright, on the Licences screen).
 
 ## librime (pinyin input engine)
 
@@ -50,7 +52,7 @@ literacy ships no third-party code. Bundled data:
   LevelDB, glog, gflags and darts-clone (BSD); marisa-trie (BSD-2-Clause, taken instead of its
   LGPL-2.1+ option); OpenCC (Apache-2.0); yaml-cpp and RapidJSON (MIT); Lua (MIT); TCLAP (MIT);
   Boost (Boost Software Licence).
-- **Obligations**: keep these notices and the licence texts with the app's licences (About screen).
+- **Obligations**: keep these notices and the licence texts with the app's licences. Shown: About, "Typing" credit (summary and links), and in full on About's "Licences" screen: the packager's `THIRD_PARTY_NOTICES.md` and `LICENSE.txt` and the texts of `third-party-notices.zip` (every vcpkg port, the merged plugins, darts-clone, utf8-cpp), pinned in `tools/licences.lock` and assembled by `tools/build_licences.py` into `Packages/LiteracyKit/Sources/LiteracyKit/Resources/licences.txt`. A new librime-xcframework release means updating the lock.
 - **Not used**: the Rime project's pinyin data (rime-luna-pinyin, rime-prelude, rime-octagram-data,
   LGPL-3.0) and rime-ice (GPL-3.0). Our schema's dictionary is generated from CC-CEDICT and jieba.
 
@@ -68,7 +70,7 @@ literacy ships no third-party code. Bundled data:
   otherwise. Translations are not bundled.
 - **Source**: https://tatoeba.org (export `cmn_sentences.tsv`, pinned by `tools/corpus.lock`; moving to a newer export is the manual procedure in `docs/testing.md`).
 - **Licence**: CC BY 2.0 FR (Tatoeba's default for sentences).
-- **Obligations**: attribution in the app's About screen ("Example sentences" section): "Example sentences come from
+- **Obligations**: attribution and the licence link (https://creativecommons.org/licenses/by/2.0/fr/) in the app's About screen ("Example sentences" section): "Example sentences come from
   Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors." with a link to tatoeba.org (a blanket
   credit; the contributors are credited at tatoeba.org by sentence id). The keyboard's test sentences are left out.
 - **Build tool**: `tools/rime-gram/build_gram.cc` uses darts-clone (BSD-2-Clause,

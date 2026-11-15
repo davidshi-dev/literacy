@@ -1,0 +1,34 @@
+{
+  "inputs": [
+    {
+      "name": "librime-xcframework third-party-notices.zip",
+      "file": "third-party-notices.zip",
+      "url": "https://github.com/ghostflyby/librime-xcframework/releases/download/1.17.0-pack.9.1.0/third-party-notices.zip",
+      "sha256": "fabbd19d14d503b749a25da5abcfd706156506fe869f4ea011479da147b5de5e"
+    },
+    {
+      "name": "librime-xcframework THIRD_PARTY_NOTICES.md",
+      "file": "THIRD_PARTY_NOTICES.md",
+      "url": "https://github.com/ghostflyby/librime-xcframework/releases/download/1.17.0-pack.9.1.0/THIRD_PARTY_NOTICES.md",
+      "sha256": "273f004fc58ece11b1935949db017c0c7fa41234b31f6149b901ddeef89f13b6"
+    },
+    {
+      "name": "librime-xcframework LICENSE.txt",
+      "file": "LICENSE.txt",
+      "url": "https://github.com/ghostflyby/librime-xcframework/releases/download/1.17.0-pack.9.1.0/LICENSE.txt",
+      "sha256": "2d022e82aab5aab07ac9dab2cd8d8f14c39a2d9d26478247ae1a1b5b8ff58609"
+    },
+    {
+      "name": "jieba LICENSE",
+      "file": "jieba-LICENSE",
+      "url": "https://raw.githubusercontent.com/fxsjy/jieba/master/LICENSE",
+      "sha256": "18ba0984839f85853b29fadaf992f7dba8fd0ca0fbeae34de2b8735222dc7a37"
+    },
+    {
+      "name": "hsk30 LICENSE",
+      "file": "hsk30-LICENSE",
+      "url": "https://raw.githubusercontent.com/ivankra/hsk30/master/LICENSE",
+      "sha256": "9cd70c000ea23c899e71b2cbe7c28e18c60937f6e74d1b344d2923f6bddae44a"
+    }
+  ]
+}

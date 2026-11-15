@@ -40,8 +40,8 @@ public protocol LearningLanguage: Sendable {
     var recognitionLanguages: [Locale.Language] { get }
     /// The language the dictionary's definitions are written in.
     var definitionLanguage: Locale.Language { get }
-    /// Licence notice for the bundled dictionary, shown in About.
-    var dictionaryAttribution: String { get }
+    /// The licence notices of the data bundled for this language, shown in About, one section each.
+    var credits: [LicenceCredit] { get }
     /// Placeholder for To Learn search, naming what `matches` searches.
     var searchPrompt: String { get }
     /// A short phrase to translate when warming up the model.
