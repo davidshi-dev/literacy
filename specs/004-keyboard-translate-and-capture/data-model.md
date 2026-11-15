@@ -1,6 +1,6 @@
 # Data model 004: Keyboard (Type & Capture)
 
-The To Learn schema (`SchemaV2`) does not change. What is new is how a keyboard sighting fills it.
+The To Learn schema does not change. What is new is how a keyboard sighting fills it.
 
 ## Keyboard sighting (an `Occasion`)
 
@@ -31,13 +31,6 @@ repeat insertion adds a sighting (`VocabularyStore.collect` skips duplicate text
 The group's `UserDefaults` suite (`group.com.davidshi.literacy`) holds `language.learning`,
 `language.native` and `language.fellBack`, the keys `LanguageSettingsStore` already uses. On the
 first launch with the group, the old values are copied over once.
-
-## Store migration
-
-`StoreMigration.run(legacy:, group:)`: if the group has no store file and the legacy folder has one,
-move the store, `-wal`, `-shm` and `.Vocabulary_SUPPORT`; open the result and compare entry and
-occasion counts with the legacy store before deleting the legacy files. States: `notNeeded`,
-`moved(entries:, occasions:)`, `kept` (counts differ, legacy files left in place).
 
 ## Learned choices (typing mode)
 

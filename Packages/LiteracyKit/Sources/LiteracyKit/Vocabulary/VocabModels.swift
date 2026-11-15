@@ -250,13 +250,9 @@ public enum EntrySort: Sendable {
     case mostSeen
 }
 
-/// V2 and V3 differ only by an index, which SwiftData does not tell apart, so one stage opens a store of either
-/// and adds practice's fields (all optional or defaulted) and the answers model; a second adds
-/// `PracticeAnswer.isRepeat`, false for every earlier answer. Every entry, sighting and answer carries over untouched.
+/// The plan the live store was created through. Only the current schema is left, so it has no stages; it is kept so the
+/// store opens exactly as it did when earlier versions led to it. A new schema version adds its stage here.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV4.self, SchemaV5.self] }
-    static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV4.self),
-         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)]
-    }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self] }
+    static var stages: [MigrationStage] { [] }
 }

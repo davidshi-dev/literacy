@@ -49,8 +49,6 @@ import os
 /// - `-uitest-long-translation`: every stand-in translation is followed by a long sentence, so a box has to grow, then
 ///   shrink, to hold it (001 Story 10).
 /// - `-uitest-very-long-translation`: as above with a much longer sentence, so a box also shrinks to the floor and truncates.
-/// - `-uitest-seed-from earlier`: before the store opens, the app's old store location gets a store in the previous
-///   schema (7 words, each with a sighting) and the shared store is cleared, as after installing over an earlier build.
 /// - `-uitest-camera <path>`: the in-app camera is a stand-in (`FixtureCamera`) that hands over the photo at `<path>`
 ///   (a JPEG with any orientation tag, a PNG) instead of an `AVCaptureSession`; the preview is blank. Zoom, focus
 ///   marks, the countdown and the shutter run as on a phone. `-uitest-camera-access denied` makes it report that the
@@ -126,18 +124,6 @@ enum UITestProfile {
         if isSet("-uitest-no-collect") { return .skip }
         let delay = UserDefaults.standard.integer(forKey: "uitest-collect-delay")
         return delay > 0 ? .delay(.milliseconds(delay)) : .open
-    }
-
-    /// Replaces the app's stores with an earlier build's: see `-uitest-seed-from`.
-    @MainActor static func installEarlierStore(legacy: URL, group: URL) throws {
-        guard mayReplaceRealData, UserDefaults.standard.string(forKey: "uitest-seed-from") == "earlier" else { return }
-        for url in [legacy, group] {
-            for suffix in ["", "-shm", "-wal"] {
-                try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
-            }
-        }
-        try VocabularyStore.writeEarlierSchemaStore(at: legacy, count: 7, language: VocabularyStore.defaultLanguage,
-                                                    native: VocabularyStore.defaultNative)
     }
 
     /// `-uitest-store hidden`: the shared store's files are renamed with a `.hidden` suffix and the list is not opened

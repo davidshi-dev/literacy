@@ -1,5 +1,4 @@
 import Foundation
-import SQLite3
 import SwiftData
 
 /// The "To Learn" dictionaries, one per (learning, native) language pair,
@@ -19,8 +18,8 @@ public final class VocabularyStore {
         try VocabularyStore(groupConfiguration(appGroupID))
     }
 
-    /// The shared store, only if the app has already made (and moved the list into) it; nil otherwise.
-    /// Extensions use this: opening first would create an empty store and the old list would never move in.
+    /// The shared store, only if the app has already made it; nil otherwise.
+    /// Extensions use this: opening first would create an empty store the app then finds already there.
     public static func sharedIfExists(appGroupID: String) throws -> VocabularyStore? {
         try existing(at: groupStoreURL(appGroupID: appGroupID))
     }
@@ -30,7 +29,7 @@ public final class VocabularyStore {
         return try local(at: url)
     }
 
-    /// Where the shared store file lives, for `StoreMigration`.
+    /// Where the shared store file lives.
     public static func groupStoreURL(appGroupID: String) -> URL {
         groupConfiguration(appGroupID).url
     }
@@ -39,7 +38,7 @@ public final class VocabularyStore {
         ModelConfiguration(storeName, schema: schema, groupContainer: .identifier(appGroupID))
     }
 
-    /// A store at a given file: the app's old container, read by `StoreMigration`.
+    /// A store at a given file.
     public static func local(at url: URL) throws -> VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, url: url))
     }
@@ -66,25 +65,6 @@ public final class VocabularyStore {
         worker = StoreWorker(modelContainer: container)
         corrections = ReadCorrections(url: configuration.isStoredInMemoryOnly ? nil
             : configuration.url.deletingLastPathComponent().appending(path: "ReadCorrections.json"))
-        if !configuration.isStoredInMemoryOnly { Self.ensureIndexes(at: configuration.url) }
-    }
-
-    /// SwiftData's lightweight migration doesn't create an index that is new in a schema version, so a store
-    /// written before `Occasion.text` was indexed would never get it, nor one before `SchemaV4` the practice times'.
-    /// Created here under the name SwiftData gives it in a new store, so both kinds of store match. Idempotent,
-    /// and a failure only costs speed: the index is an optimization.
-    static func ensureIndexes(at url: URL) {
-        var db: OpaquePointer?
-        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { sqlite3_close(db); return }
-        defer { sqlite3_close(db) }
-        sqlite3_busy_timeout(db, 5_000)
-        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_Occasion_SwiftDataIndexOnBinarytext ON ZOCCASION (ZTEXT COLLATE BINARY)",
-                     nil, nil, nil)
-        // Practice's due and first-answer times (`SchemaV4`), likewise missing from a migrated store.
-        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_WordEntry_SwiftDataIndexOnBinarydueAt ON ZWORDENTRY (ZDUEAT)",
-                     nil, nil, nil)
-        sqlite3_exec(db, "CREATE INDEX IF NOT EXISTS Z_WordEntry_SwiftDataIndexOnBinaryintroducedAt ON ZWORDENTRY (ZINTRODUCEDAT)",
-                     nil, nil, nil)
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at

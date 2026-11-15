@@ -196,24 +196,15 @@ final class AppServices {
         Task { [pipeline] in await pipeline.warmUp() }
     }
 
-    /// The shared store, after moving the old one in. If the move
-    /// can't be verified the old store stays in use and the move is tried again next launch. Opening
-    /// never deletes, resets or recreates a store file.
+    /// The shared store. Opening never deletes, resets or recreates a store file.
     static func openAppStore() throws -> VocabularyStore {
         #if DEBUG
         if UITestProfile.storeFailsOnce { throw StoreUnreadable() }
         #endif
-        let legacy = URL.applicationSupportDirectory.appending(path: "Vocabulary.store")
         let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
         #if DEBUG
         if try UITestProfile.setsTheGroupStoreAside(group) { throw StoreUnreadable() }
         #endif
-        #if DEBUG
-        try UITestProfile.installEarlierStore(legacy: legacy, group: group)
-        #endif
-        if try StoreMigration.run(legacy: legacy, group: group) == .kept {
-            return try VocabularyStore.local(at: legacy)
-        }
         return try VocabularyStore.shared(appGroupID: AppGroup.id)
     }
 

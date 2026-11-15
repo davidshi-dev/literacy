@@ -52,7 +52,7 @@ next due time and the last five answers.
 - `Packages/LiteracyKit/Sources/LiteracyKit/Practice/`: `Scheduler.swift`, `PracticeSession.swift`,
   `SessionConfiguration.swift`, `Card.swift`, `CardBuilder.swift`, `PracticePreferences.swift`,
   `PracticeSummary.swift`; `Support/Clock.swift` (new: the kit has no clock yet).
-- `Vocabulary/VocabModels.swift`: `SchemaV4` (see `data-model.md`), lightweight migration from V3.
+- `Vocabulary/VocabModels.swift`: the practice fields (see `data-model.md`).
 - `Vocabulary/StoreWorker.swift`, `VocabularyStore+Practice.swift`: the practice queries and writes.
 - `Languages/LearningLanguage.swift`, `SimplifiedChinese.swift`: `checkReading`, `commonWords`.
 - `App/Practice/`: `PracticeView`, `PracticeCardView`, `ReadCardView`, `WriteReadingCardView`, `ChooseMeaningCardView`, `PracticeSummaryView`,
@@ -106,7 +106,7 @@ Constitution Check additions:
   from the cleaned corpus (004 research R30). Pass.
 - III Shared core: cut, score, rotation and fallback are kit code behind `LearningLanguage`; the read card only
   renders the card it is given (a second routine reusing practice gets the same sentences). Pass.
-- IV Test-first: `SentenceScoreTests`, `ReadSentenceChoiceTests`, `SentenceBankTests`, a V4 to V5 migration test,
+- IV Test-first: `SentenceScoreTests`, `ReadSentenceChoiceTests`, `SentenceBankTests`,
   a tools test for the line and the bank; one simulator flow for the read card. Reuses the translation stand-in
   (confirm in U4d). Pass.
 - V YAGNI: the bank carries a word index (the `instr` scan measured 308 ms for 什, over the first card's budget), no
@@ -118,8 +118,7 @@ Constitution Check additions:
 - Performance: choosing runs off the main actor; one first-card budget (0.5 s); the bank is read only when a word
   has no good sentence of its own.
 
-Layout additions: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Dictionary/SentenceBank.swift`,
-`Kit/Vocabulary/SchemaV4.swift` (V4 copied to its own file) and `SchemaV5` in `VocabModels.swift`;
+Layout additions: `Kit/Practice/ReadSentenceChooser.swift`, `Kit/Dictionary/SentenceBank.swift`, `SchemaV5` in `VocabModels.swift`;
 `Packages/LiteracyKit/Sources/SentenceLine/main.swift` (executable) in `Package.swift`; `tools/rime_corpus.py`
 (`sentences()` shared with `sentence_runs`), `tools/build_dict.py`, `tools/build_sentences.py`;
 `Packages/LiteracyKit/Sources/LiteracyDictionary/Resources/sentences.sqlite`; `App/Practice/ReadCardView.swift`;
@@ -242,7 +241,7 @@ answer alone, and the read-card and hint pools hold only the word's sightings an
 - II Apple frameworks: FoundationModels, SwiftData, SwiftUI. Pass.
 - III Shared core: kinds, building, checking, the comment state and the grading flow are in LiteracyKit; the
   views are adapters that render `PracticeSession`; the alarm and other routines reuse the same session. Pass.
-- IV Test-first, no phone: kit tests with `FakeSentenceCommenter`, a migration test, and flows on a stand-in. The model
+- IV Test-first, no phone: kit tests with `FakeSentenceCommenter` and flows on a stand-in. The model
   itself is not testable in the simulator: that is stated, with the stand-in row; its wording quality is an advisory
   phone note. Pass, with that limit.
 - V YAGNI: no scoring by the model, no model-generated sentences or hints, no cloud model, no stored sentences.

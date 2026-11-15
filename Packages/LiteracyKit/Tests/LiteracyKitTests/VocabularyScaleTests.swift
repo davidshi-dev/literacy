@@ -133,26 +133,22 @@ struct VocabularyScaleTests {
         #expect(await store.worker.mainThreadRuns == 0)
     }
 
-    @Test func aStoreWrittenBeforeTheIndexOpensWithEveryEntryAndSighting() async throws {
+    @Test func aStoreWrittenByTheCurrentSchemaReopensWithEveryEntryAndSighting() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "literacy-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }
         do {
-            let old = try ModelContainer(for: Schema(versionedSchema: SchemaV2.self),
-                                         configurations: ModelConfiguration(VocabularyStore.storeName,
-                                                                            schema: Schema(versionedSchema: SchemaV2.self), url: url))
-            let context = ModelContext(old)
-            let entry = SchemaV2.WordEntry(language: "zh-Hans", native: "en", text: "天气", readings: Words.weather.readings,
-                                           createdAt: Date(timeIntervalSince1970: 5), familiarity: .know)
-            context.insert(entry)
+            let first = try VocabularyStore.local(at: url)
+            let entry = VocabEntry(language: "zh-Hans", native: "en", text: "天气", readings: Words.weather.readings,
+                                   createdAt: Date(timeIntervalSince1970: 5), familiarity: .know)
+            first.context.insert(entry)
             for i in 0..<5 {
-                let occasion = SchemaV2.Occasion(id: UUID(), text: "passage \(i)", reading: "r", cropJPEG: Data([1, 2]),
-                                                 origin: .keyboard, capturedAt: Date(timeIntervalSince1970: Double(i)))
+                let occasion = Occasion(id: UUID(), text: "passage \(i)", reading: "r", cropJPEG: Data([1, 2]),
+                                        origin: .keyboard, capturedAt: Date(timeIntervalSince1970: Double(i)))
                 occasion.translation = "t\(i)"
-                context.insert(occasion)
-                occasion.entries.append(entry)
-                entry.sightingCount += 1
+                first.context.insert(occasion)
+                first.context.link(entry, occasion)
             }
-            try context.save()
+            try first.context.save()
         }
         let store = try VocabularyStore.local(at: url)
         let entry = try #require(try store.entry(for: "天气"))
@@ -164,11 +160,10 @@ struct VocabularyScaleTests {
         let seen = try #require(entry.occasions.first { $0.text == "passage 3" })
         #expect(seen.translation == "t3" && seen.reading == "r" && seen.cropJPEG == Data([1, 2]) && seen.origin == .keyboard)
         #expect(try await store.translations(forPassages: ["passage 3"], language: "zh-Hans", native: "en") == ["passage 3": "t3"])
-        // SwiftData's lightweight migration does not create an index added in the new version.
+        // A new store makes its own indexes: nothing has to add them.
         #expect(Self.indexNames(on: "ZOCCASION", at: url).contains("Z_Occasion_SwiftDataIndexOnBinarytext"))
-        // Opening again changes nothing.
-        _ = try VocabularyStore.local(at: url)
-        #expect(Self.indexNames(on: "ZOCCASION", at: url).filter { $0.contains("text") }.count == 1)
+        let entryIndexes = Self.indexNames(on: "ZWORDENTRY", at: url)
+        #expect(entryIndexes.contains { $0.contains("dueAt") } && entryIndexes.contains { $0.contains("introducedAt") })
     }
 
     /// The names of a table's indexes, read straight from the store file.

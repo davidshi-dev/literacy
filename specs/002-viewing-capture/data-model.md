@@ -1,6 +1,6 @@
 # Data Model 002: Viewing Capture and Sharing
 
-No schema change: `SchemaV2` stays.
+No schema change.
 
 - **CaptureOrigin** (stored on a sighting as a string): `screenshot` (shown as Reading),
   `keyboard` (Writing), `viewing` (Viewing).
