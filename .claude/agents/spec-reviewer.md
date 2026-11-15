@@ -44,4 +44,7 @@ SURPRISES: anything the spec and plan don't explain (use ESCALATE for these)
 ```
 
 APPROVE only when the unit tests and the story's flows pass and nothing in FINDINGS blocks. Mark each
-finding `blocking` or `minor`; minor ones don't hold an APPROVE.
+finding `blocking` or `minor`; minor ones don't hold an APPROVE. `blocking` is only: behaviour wrong against the
+spec, data or privacy at risk, a repo rule broken, or the story's own flow failing. A weak or missing test for
+behaviour that works is `minor` (coverage-only checks are not tracked), unless it guards a constitution rule.
+Findings outside the unit's ask (a wider sweep, a neighbouring gap) go under SURPRISES, never `blocking`.

@@ -109,13 +109,20 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - List each unit's expected files from `plan.md`, `tasks.md` or the issue. Overlap with a unit in flight
      (including `project.yml`, `Package.swift`, `App/Testing/`, shared `tasks.md` ranges) means run them
      in sequence. Worktrees you did not create belong to another session: never dispatch into them.
-   - At most **2 workers** at once, and at most one of them runs a simulator. No new unit starts while one is in
+   - **Size the unit first.** *Patch* (wording, a credit or notice, static content, a value the owner gave, a
+     one-file fix with no new rule): one `spec-worker` run in **patch mode**, one commit, compile only: no new
+     tests, no flows, no reviewer, no gate classes; ask "merge when it builds?" at dispatch (owner, 2026-11-15).
+     Everything else is a full unit. When unsure, it is a patch until a worker reports otherwise.
+   - **Scope is frozen at dispatch.** Never add "while there" work to a unit; what a worker or reviewer finds
+     beyond the ask is a new unit or dropped. A unit on its third worker run stops: tell the owner what blocks it.
+   - At most **2 workers** at once, and **one simulator user at a time** across workers, reviewers and gates
+     (two flow runs at once fail timing tests and cost re-runs). A unit that changes a screen is dispatched only
+     when its worker can run its own flow; never "build now, flows later". No new unit starts while one is in
      `changes`: finish what is in flight before taking more.
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
      it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
      and report format live in the agent files. Don't restate them, and never contradict them.
-   - When a reviewer starts on a simulator, start the next non-overlapping unit whose worker needs none, so
-     review and work overlap. Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
+   - Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **1 reviewer** at once (16 GB machine). Queue the rest.
    - **Simulators:** at most **3** in use at once across every agent and session, through `tools/test.sh`'s
@@ -181,4 +188,4 @@ Workers and reviewers end with the report format in their agent file; read its h
 rest only when they need action.
 
 Keep your own replies to the owner short: what changed, what is waiting on them, what you decided. One
-message per tick, not one per agent notification.
+message per tick; an agent notification between ticks gets at most three lines unless it needs a decision.

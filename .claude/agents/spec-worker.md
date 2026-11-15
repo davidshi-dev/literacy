@@ -49,13 +49,18 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    - Every new UI test sets its own `executionTimeAllowance`; every wait is bounded and named.
    - A `tools/` change: run `tools/test.sh unit` (the tools suite, inside its limit); take any xcodebuild marker
      from a real log in `build/`, not from the issue text.
-   - No accessibility-audit exclusion without a kept screenshot attachment and a reason in the code.
+   - Accessibility audit: a text-clipped issue that names no element is ignored (it shifts between runs); one that
+     names an element is real. No other exclusion without a kept screenshot and a reason in the code.
    - Test-only code is under `#if DEBUG`; a new stand-in has a row in `docs/testing.md`.
    - `git branch --show-current` is your branch and the commit you report is its tip (`git log -1`).
    - Nothing you replaced is left behind (grep for it); spec Open paragraph and `tasks.md` say what is true.
 5. **Commit** on the spec's branch in the worktree with the project's commit style. Never merge to main.
 6. **Don't ask the owner.** You can't. Put questions and surprises in the report. If blocked on a spec
    ambiguity, stop at the smallest safe point and report BLOCKED.
+
+**Patch mode** (the prompt says "patch"): one commit that does exactly what was asked. Compile the target you
+touched; run a test only if you changed kit logic (then only that suite). No new tests, no flows, no refactor, no
+widening: anything else you notice is one line in SURPRISES. Say what you did not check.
 
 **Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. In the unit's
 worktree, `git merge main` into the branch; resolve conflicts keeping both sides' intent, never by dropping a
