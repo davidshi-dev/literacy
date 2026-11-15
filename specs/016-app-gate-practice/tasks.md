@@ -3,15 +3,7 @@
 **Input**: `spec.md`, `plan.md`, `research.md` (R1-R8), `data-model.md`.
 **Order**: test first for every kit task. Work in the `016-app-gate-practice` worktree. Paths from the repo root;
 `Kit` = `Packages/LiteracyKit/Sources/LiteracyKit`, `KitTests` = `Packages/LiteracyKit/Tests/LiteracyKitTests`.
-Open tasks only: **B** app and extensions (T023-T035), **C** phone checks (T050-T055).
-
-## Range B: app and extensions (simulator, after A)
-
-Shield and monitor extensions (Story 2)
-
-Stand-ins and simulator flow
-- [ ] T034 [Story 3] Practice screen shows gates passed and cards answered today and this week (`GateStats`); simulator check in the same class
-- [ ] T035 Update the spec's Open paragraphs and story status to what is built; `docs/testing.md` maps `GateFlowsUITests`
+Open tasks only: **C** phone checks (T050-T055).
 
 ## Range C: phone checks (advisory, never ticked as passed unless the owner ran them)
 

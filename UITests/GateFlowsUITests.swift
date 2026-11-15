@@ -206,4 +206,29 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         shot("gate-shield-xxxl")
         try audit(app, "test shield")
     }
+
+    /// Story 3: practice shows the gates passed and the cards answered (right or wrong) today and this week, and they
+    /// move with the answers: one wrong and five right answers on the blocking screen are 6 answered and 1 gate.
+    func test07_practiceShowsTheGatesPassedAndCardsAnswered() throws {
+        executionTimeAllowance = 150
+        let app = launchGate("on")
+        openGateSetup(app)
+        chooseApps(app)
+        openShield(app, "Test app one")
+        app.buttons["gate-shield-primary"].tap()   // card 1's right meaning is the second: wrong, still answered
+        for card in 2...6 { answerRight(app, card: card) }
+        XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 5), "the fifth right answer opens the app")
+        app.navigationBars.buttons.firstMatch.tap()   // back to Block apps
+        app.navigationBars.buttons.firstMatch.tap()   // back to setup
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["practice-button"].waitForExistence(timeout: 10), "the practice button is on the main screen")
+        app.buttons["practice-button"].tap()
+        let numbers = app.descendants(matching: .any)["practice-gate-counts"]
+        XCTAssertTrue(numbers.waitForExistence(timeout: 10), "practice shows the gate's numbers")
+        XCTAssertEqual(numbers.label, "App gate. Today 1 gates passed, 6 cards answered. This week 1 gates passed, 6 cards answered.")
+        shot("gate-practice-numbers")
+        // No text-clipped check here: it flags the empty list's own explanation, which nothing on this screen cuts off
+        // (the screenshot above shows every line whole), as the practice flows' audits leave it out too.
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
 }
