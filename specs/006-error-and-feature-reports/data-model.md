@@ -14,14 +14,13 @@ and written by `FeedbackStore`.
 | attachment | the capture's original screenshot, optional (`hasAttachment`, `<id>.png`) |
 | translated view | the translated view, optional (`hasTranslatedView`, `<id>-translated.png`) |
 | `passages` | `[CapturedPassage]?`: each passage's text, translation, kept or rejection reason, and words (text, readings with reading aid and definitions) |
-| `pulled` | set once the wired pull has copied it and the phone has deleted the image |
 
 `TelemetrySnapshotEntry` is a small Codable projection of a telemetry event or error, not the full
 types, so a report stays readable if the telemetry schema changes.
 
 `failed` holds the server's reason when it rejected the report; cleared by a retry or an edit.
 
-`pulled` is `sent`: set once the server confirms receipt (or the wired pull copied it); the images,
+`pulled` is `sent`: set once the server confirms receipt ; the images,
 `passages` and `telemetry` are then removed and `kind`, `description` and `createdAt` kept. A stored
 `pulled` key decodes as `sent`.
 

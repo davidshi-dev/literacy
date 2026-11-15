@@ -37,7 +37,7 @@ struct Backtest {
     let language: any LearningLanguage
 
     /// Every word report in `folder` (`<id>.json` with `<id>.png`), oldest first. Other files, such
-    /// as bug reports, `pulled.json` and the results file, are skipped.
+    /// as bug reports and the results file, are skipped.
     static func cases(in folder: URL) throws -> [Case] {
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         let decoder = JSONDecoder.iso8601

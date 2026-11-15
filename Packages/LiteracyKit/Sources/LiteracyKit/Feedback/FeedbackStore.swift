@@ -84,11 +84,8 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// Reports as `<id>.json` (+ optional `<id>.png`) in one folder, which
-/// `tools/pull_feedback.sh` copies off the device. The script writes back `pulled.json`
-/// (an array of ids) so the app can delete pulled images.
+/// Reports as `<id>.json` (+ optional `<id>.png`) in one folder.
 public struct FeedbackStore: Sendable {
-    public static let pulledManifest = "pulled.json"
     public let folder: URL
 
     public init(folder: URL) {
@@ -149,7 +146,7 @@ public struct FeedbackStore: Sendable {
         }
         let decoder = JSONDecoder.iso8601
         return try files
-            .filter { $0.pathExtension == "json" && $0.lastPathComponent != Self.pulledManifest }
+            .filter { $0.pathExtension == "json" }
             .map { try decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
             .sorted { $0.createdAt > $1.createdAt }
     }
@@ -195,12 +192,6 @@ public struct FeedbackStore: Sendable {
         guard var report = try all().first(where: { $0.id == id }), report.failed != nil else { return }
         report.failed = nil
         try write(report)
-    }
-
-    /// Marks reports listed in `pulled.json` as sent, as the wired pull tool reports them copied.
-    public func applyPulledManifest() throws {
-        guard let data = try? Data(contentsOf: folder.appending(path: Self.pulledManifest)) else { return }
-        try markSent(try JSONDecoder().decode([UUID].self, from: data))
     }
 
     private func write(_ report: FeedbackReport) throws {

@@ -13,7 +13,7 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
 - `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
-  (`pull_feedback.sh`, `pull_telemetry.sh`), on-device UI test runs (`device_probe.sh`).
+  (`pull_telemetry.sh`), on-device UI test runs (`device_probe.sh`).
 - `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`, then `/loop tick`), which takes
   work from specs and GitHub issues; `spec-worker`; `spec-reviewer`; and `quality-reviewer` (weekly security and
   code-quality review, findings filed as `review` issues). Orchestrator state is `.orchestrator/board.md`

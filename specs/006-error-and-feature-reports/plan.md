@@ -5,8 +5,7 @@
 ## Approach
 
 Built: `FeedbackStore` (LiteracyKit `Feedback/`, one JSON file per report plus images under
-`Documents/Feedback/`), `ReportButton` / `ReportsListView` (App `Feedback/`), and
-`tools/pull_feedback.sh`. Filing copies `TelemetryStore.app.recent(10)` into
+`Documents/Feedback/`), `ReportButton` / `ReportsListView` (App `Feedback/`). Filing copies `TelemetryStore.app.recent(10)` into
 the report as a snapshot, so a report stays meaningful after the telemetry store evicts entries.
 
 Capture content (Story 1): a report filed while a capture is showing always carries three
@@ -27,8 +26,7 @@ specific to reports.
 - **On the phone.** `DeliveryQueue.pending()` also lists reports not yet sent. Each is one upload: a
   multipart file in `Caches/Delivery/` with the report JSON and its two images (R1). On a 200,
   `FeedbackStore.markSent(_:)` deletes the images, passages and telemetry snapshot and sets `sent`,
-  keeping the kind, description and date for the list. The wired pull's
-  `applyPulledManifest` calls the same `markSent`, so there is one way to finish a report.
+  keeping the kind, description and date for the list.
   `pulled` becomes `sent`; a stored `pulled: true` decodes as sent, so no migration step.
   Saving or editing a waiting report cancels any upload in flight for it and enqueues the new
   version. Unsent reports are never trimmed. A 400 or 413 marks the report failed with the server's reason
@@ -101,7 +99,7 @@ specific to reports.
 ## Layout
 
 ```
-LiteracyKit Feedback/   FeedbackStore.markSent (shared by the pull and delivery), FeedbackReport.sent
+LiteracyKit Feedback/   FeedbackStore.markSent (called by delivery), FeedbackReport.sent
 LiteracyKit Delivery/   reports in DeliveryQueue.pending(); multipart body (007-telemetry-logging plan)
 App Feedback/           ReportsListView: Waiting / Sent; ReportButton: the note's wording
 server/src/reports.ts   POST /v1/reports, issue creation, cron retry

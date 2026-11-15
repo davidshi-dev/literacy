@@ -76,7 +76,7 @@ Learn it attaches the sighting's crop (re-encoded as PNG so every report image i
 ## R8 — Where cases and results live
 
 **Decision**: the backtest reads pulled reports straight from `backlog/inbox/` (gitignored; where
-`tools/pull_feedback.sh` already puts them), located from the test file's path. Results per case
+the backtest copies them from the server), located from the test file's path. Results per case
 (`pass`/`fail`, never text) go to `backlog/inbox/backtest-results.json`, so a later run can tell a
 regression (passed before, fails now) from a mistake never fixed.
 

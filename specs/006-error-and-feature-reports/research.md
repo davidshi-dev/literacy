@@ -32,7 +32,7 @@ Owner-confirmed. Switching later changes only `server/src/files.ts` and the issu
 ## R4. Sent replaces pulled
 
 `pulled` and `sent` mean the same thing: the owner has the report and the phone has dropped its
-contents. One `markSent` serves the wired pull and delivery; an old `pulled: true` decodes as sent.
+contents. `markSent` serves delivery; an old `pulled: true` decodes as sent.
 Keeping the kind, description and date lets the list still show what was filed.
 
 ## R5. Backtest cases from the server

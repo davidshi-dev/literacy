@@ -86,7 +86,7 @@ phase: report model first, practice entry last.
 - Server (`server/`): `src/issue.ts` (`StoredReport.word.word`, `issueTitle`, `issueBody`), `src/reportLimits.ts` (`word.word`),
   tests `issue.test.ts`, `reportLimits.test.ts`, `owner.test.ts` (fixture and line 69). `owner.ts` and `retention.ts` read only `kind`;
   `reports.ts`, `cron.test.ts`, `scan.test.ts` only the kind: no change.
-- `tools/pull_feedback.sh` reads only report ids: no change. Docs: 008 `data-model.md` (field table), 006 `data-model.md`.
+- Docs: 008 `data-model.md` (field table), 006 `data-model.md`.
 - Server issue filing reads `words` (title "Word: 日, 本 (not text)", a "Words:" line) and falls back to `word`. `reportLimits.ts`
   checks `word.words` with the split-list rule (count and total characters, each word within `LIMITS.word`) and still accepts `word`.
 

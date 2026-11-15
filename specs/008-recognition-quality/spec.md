@@ -1,7 +1,6 @@
 # Spec 008: Recognition Quality
 
-**Status**: Implemented · Partly met (4 of 5 stories met). The backtest taking its cases from the owner's server is
-approved, not built.
+**Status**: Implemented · Met (5 of 5 stories).
 **Depends on**: screenshot capture (recognition, collection), keyboard typing and capture, error and
 feature reports, telemetry and the capture card.
 
@@ -79,7 +78,7 @@ The user reports the kind of mistake and, where they can, the correction; To Lea
 - Reporting a not-text word takes at most 3 taps from the word, and To Learn shows the fix without
   relaunching.
 
-### Story 3: Backtest against every past mistake (P1) · Partly met
+### Story 3: Backtest against every past mistake (P1) · Met
 
 The developer replays every reported mistake after a recognition change and sees each one that came
 back.
@@ -104,7 +103,7 @@ back.
   (yes/no).
 
 **Open:** the replay is built and names every picked word of a report (an old one-word report is still one case); the Mac run is not automated as a check. Copying cases from the
-server is built and tested against a stand-in server (`ReportDownloadTests`); a run against the live server is not yet made.
+server is tested against a stand-in server (`ReportDownloadTests`) and was run once against the live server.
 
 ### Story 4: Uncertain text is checked from a closer look (P1) · Met
 
