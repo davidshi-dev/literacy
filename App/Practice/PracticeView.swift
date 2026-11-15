@@ -7,6 +7,8 @@ struct PracticeView: View {
     let services: AppServices
     /// False while another tab is showing: the screen stays alive, and its numbers are read again when it returns.
     let isActive: Bool
+    /// The height of the bar drawn over this tab: the cards and the undo line stay above it.
+    let bottomInset: CGFloat
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
     @State private var gate: (today: GateTally, week: GateTally)?
@@ -22,6 +24,7 @@ struct PracticeView: View {
                     overview
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: bottomInset) }
             .navigationTitle("Practice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
