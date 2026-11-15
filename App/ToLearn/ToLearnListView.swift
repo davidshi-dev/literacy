@@ -71,6 +71,7 @@ struct ToLearnListView: View {
                                            description: Text(query.isEmpty ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
+            .aboveTheBar()
             .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
             .navigationSubtitle(services.languages.listName)
             // At the top, so the bottom belongs to the bar. The language's prompt is too long for the field at

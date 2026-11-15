@@ -29,6 +29,7 @@ struct AlarmListView: View {
                 }
                 ForEach(items) { row($0) }
             }
+            .aboveTheBar()
             .navigationTitle("Alarms")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

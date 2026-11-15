@@ -256,27 +256,26 @@ struct RootView: View {
 
     /// The system's tab container keeps each visited tab alive, so a practice session or a half-typed alarm is still
     /// there on return; its own bar is hidden because the app's bar (with the photo button) replaces it.
-    /// The hidden-bar TabView doesn't pass an outer inset to its tabs, so each tab is padded by the bar's measured
-    /// height (the raised photo button included): lists end above the bar and never scroll under it. Practice's own
-    /// navigation stack doesn't pass that padding on to its cards, so it takes the height and insets them itself.
+    /// The hidden-bar TabView doesn't pass an outer inset to its tabs, so each tab insets its own content by the bar's
+    /// measured height (`aboveTheBar`, the raised photo button included): lists end above the bar.
     private var tabContent: some View {
         TabView(selection: $tab) {
             ForEach(AppTab.allCases, id: \.self) { screen in
                 tabScreen(screen)
-                    .safeAreaPadding(.bottom, screen == .practice ? 0 : barHeight)
                     .toolbarVisibility(.hidden, for: .tabBar)
                     .tabItem { Text("") }
                     .tag(screen)
             }
         }
+        .barHeight(barHeight)
     }
 
     @ViewBuilder private func tabScreen(_ screen: AppTab) -> some View {
         switch screen {
         case .toLearn: ToLearnListView(services: services, captureWords: router.listWords)
-        case .practice: PracticeView(services: services, isActive: tab == .practice, bottomInset: barHeight, onClose: { tab = .toLearn })
+        case .practice: PracticeView(services: services, isActive: tab == .practice, onClose: { tab = .toLearn })
         case .alarms: AlarmListView(alarms: alarms)
-        case .gate: NavigationStack { GateSetupView(services: services) }
+        case .gate: NavigationStack { GateSetupView(services: services).aboveTheBar() }
         }
     }
 

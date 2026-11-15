@@ -6,6 +6,31 @@ enum AppTab: Hashable, CaseIterable {
     case toLearn, practice, alarms, gate
 }
 
+private struct BarHeightKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+
+extension EnvironmentValues {
+    /// The height of the bottom bar drawn over the tab showing (the raised photo button included).
+    fileprivate(set) var barHeight: CGFloat {
+        get { self[BarHeightKey.self] }
+        set { self[BarHeightKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Ends this tab's content above the bottom bar. Applied inside the tab's own NavigationStack, which ignores
+    /// padding set outside it.
+    func aboveTheBar() -> some View { modifier(AboveTheBar()) }
+
+    func barHeight(_ height: CGFloat) -> some View { environment(\.barHeight, height) }
+}
+
+private struct AboveTheBar: ViewModifier {
+    @Environment(\.barHeight) private var height
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+    }
+}
+
 /// The main screens' bottom bar: edge-to-edge and translucent, one tab per screen with the photo button raised in
 /// the middle as the primary control. While the camera is open only the photo button (now the shutter) shows.
 struct BottomBar: View {

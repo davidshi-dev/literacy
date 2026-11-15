@@ -115,13 +115,26 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(learn.frame.maxY, app.windows.firstMatch.frame.maxY - 34, accuracy: 40, "the bar sits at the bottom of the screen")
         XCTAssertLessThan(photo.frame.minY, learn.frame.minY, "the photo button rises above the tabs")
         XCTAssertEqual(photo.frame.midX, width / 2, accuracy: 2, "in the center")
+        // Every tab's content ends above the bar (its top is the raised button's), scrolled to the end.
+        let barTop = photo.frame.minY
+        func assertEndsAboveBar(_ tab: String, _ lowest: () -> CGFloat) {
+            for _ in 0..<4 { app.swipeUp() }
+            XCTAssertLessThanOrEqual(lowest(), barTop, "\(tab): the last control ends above the bar")
+        }
+        let screenHeight = app.windows.firstMatch.frame.height
+        let lowestCell = { app.cells.allElementsBoundByIndex.map(\.frame).filter { $0.minY < screenHeight && $0.maxY > 0 }.map(\.maxY).max() ?? 0 }
+        assertEndsAboveBar("To Learn", lowestCell)
         practice.tap()
         XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 5), "Practice tab shows practice")
         XCTAssertTrue(practice.isSelected && !learn.isSelected, "and is highlighted")
+        XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10))
+        assertEndsAboveBar("Practice") { app.buttons["practice-start"].frame.maxY }
         alarms.tap()
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5), "Alarms tab shows the alarm list")
+        assertEndsAboveBar("Alarms") { max(lowestCell(), app.staticTexts["No alarms"].frame.maxY) }
         gate.tap()
         XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "App gate tab shows gate setup")
+        assertEndsAboveBar("App gate", lowestCell)
         // Tabs keep their state: a practice session in progress is still on the same card after a visit elsewhere.
         practice.tap()
         XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10), "practice offers to start")
