@@ -2,6 +2,7 @@
 import functools
 import json
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -50,19 +51,23 @@ class ConverterTests(unittest.TestCase):
 class InstallConverterTests(unittest.TestCase):
     def test_a_converter_installed_after_the_first_look_is_found_in_the_same_run(self):
         # A fresh worktree has no tools/.cache/py: the first import caches that, so a successful pip install still read as "not installed".
-        folder = Path(tempfile.mkdtemp()) / "py"
-        self.addCleanup(sys.modules.pop, "opencc", None)
-        self.addCleanup(lambda: sys.path.remove(str(folder)))
+        # Hide the real folder and any import of opencc (ConverterTests leaves both behind) so pip is the only way in, in every order.
+        root = Path(tempfile.mkdtemp())
+        folder = root / "py"
+        self.addCleanup(shutil.rmtree, root, True)
+        self.addCleanup(sys.path_importer_cache.pop, str(folder), None)
 
         def pip(*args, **kwargs):
             folder.mkdir()
             (folder / "opencc.py").write_text("class OpenCC:\n    def __init__(self, c): pass\n")
             return mock.Mock(returncode=0)
 
-        with mock.patch.object(rime_corpus, "OPENCC_FOLDER", folder), mock.patch.object(rime_corpus.subprocess, "run", side_effect=pip), \
-                mock.patch.dict(sys.modules):
+        hidden = [p for p in sys.path if p != str(rime_corpus.OPENCC_FOLDER)]
+        with mock.patch.object(rime_corpus, "OPENCC_FOLDER", folder), mock.patch.object(sys, "path", hidden), \
+                mock.patch.object(rime_corpus.subprocess, "run", side_effect=pip) as run, mock.patch.dict(sys.modules):
             sys.modules.pop("opencc", None)
             rime_corpus.install_converter()
+            run.assert_called_once()
 
 
 class TraditionalFormTests(unittest.TestCase):

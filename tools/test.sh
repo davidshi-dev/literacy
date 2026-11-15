@@ -133,7 +133,7 @@ unit_main() {
   corpus_rc=0; bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || corpus_rc=$?
   if { [ "$corpus_rc" = 3 ] || [ "$corpus_rc" = 4 ]; } && [ "$WHAT" = unit ]; then
     optional=1; echo "corpus fit and OpenCC tests SKIPPED, $(cat build/corpus.log)"
-    echo "corpus fit and OpenCC tests SKIPPED: $(head -1 build/corpus.log | cut -c1-160) (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
+    echo "corpus fit and OpenCC tests SKIPPED: $(head -1 build/corpus.log) (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
   elif [ "$corpus_rc" != 0 ]; then echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; fi
   (cd tools && CORPUS_OPTIONAL=$optional bounded 270 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   return $ok
