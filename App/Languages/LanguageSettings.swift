@@ -65,8 +65,3 @@ final class LanguageSettings {
         fellBack = true
     }
 }
-
-extension LanguagePair {
-    /// "zh-Hans>en": the one form of a pair in telemetry, for the app and the widgets.
-    var telemetryID: String { "\(learning)>\(native.minimalIdentifier)" }
-}

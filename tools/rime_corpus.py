@@ -14,6 +14,7 @@ procedure (docs/testing.md); `--write-lock` is its lock step.
 """
 import functools
 import hashlib
+import importlib
 import json
 import re
 import sqlite3
@@ -108,6 +109,7 @@ def install_converter():
         raise ConverterUnavailable(f"installing {OPENCC} timed out") from None
     if done.returncode != 0:
         raise ConverterUnavailable(f"installing {OPENCC} failed: {done.stderr.decode().strip()}")
+    importlib.invalidate_caches()  # the first converter() looked in a folder that was not there yet: Python cached that
     converter()
 
 
@@ -203,8 +205,14 @@ if __name__ == "__main__":
             print(f"{LOCK.name} written from {CORPUS}")
         elif sys.argv[1:]:
             sys.exit(f"usage: python3 tools/{Path(__file__).name} [--write-lock]")
+        missing = None
+        try:
+            fetch()  # first: a stale corpus fails whatever else is absent
+        except CorpusMissing as reason:
+            missing = reason
         install_converter()
-        fetch()
+        if missing:
+            raise missing
     except ConverterUnavailable as reason:
         print(f"OpenCC unavailable: {reason}", file=sys.stderr)
         sys.exit(MISSING_OPENCC)

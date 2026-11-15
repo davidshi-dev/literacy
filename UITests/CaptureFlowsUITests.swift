@@ -12,7 +12,7 @@ import XCTest
 final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
 
-    /// Fresh install shows setup; About shows the dictionary's attribution and the Tatoeba credit.
+    /// Fresh install shows setup; About shows every licence credit of the language's bundled data.
     func test01_setupAndAbout() throws {
         executionTimeAllowance = 240
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
@@ -22,10 +22,21 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("setup-keyboard-step")
         app.buttons["Done"].tap()
         openMore(app, "About")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'CC-CEDICT'")).firstMatch
-            .waitForExistence(timeout: 5), "dictionary attribution shown")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Example sentences come from Tatoeba'")).firstMatch
-            .waitForExistence(timeout: 5), "Tatoeba credit for the shown sentences")
+        // The List builds rows lazily: each credit and its licence links are looked for after scrolling to them, at most
+        // 12 swipes in all. A link is labelled with what it opens (the licence), not the project's home page.
+        var swipes = 0
+        for (credit, text, links) in [("dictionary attribution", "CC-CEDICT", ["CC BY-SA 4.0 licence"]),
+                                      ("librime notices for the typing data", "librime", ["librime licence", "OpenCC licence", "jieba licence"]),
+                                      ("jieba notice", "Sun Junyi", []), ("HSK word-level notice", "ivankra/hsk30", ["HSK 3.0 list licence"]),
+                                      ("Tatoeba credit for the shown sentences", "Example sentences come from Tatoeba",
+                                       ["CC BY 2.0 FR licence"])] {
+            let notice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+            let linked = links.map { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch }
+            while !(notice.exists && linked.allSatisfy(\.exists)) && swipes < 12 { app.swipeUp(); swipes += 1 }
+            XCTAssertTrue(notice.exists, "\(credit) shown")
+            for (name, link) in zip(links, linked) { XCTAssertTrue(link.exists, "the \(name) link is shown") }
+        }
+        try openLicences(app)
         shot("about")
         app.terminate()
 
@@ -38,6 +49,50 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
         for _ in 0..<12 { large.swipeUp(velocity: .fast) }
         try large.performAccessibilityAudit(for: .textClipped)
+    }
+
+    /// The Licences screen scrolls to its last paragraph (identifier `licences-end`; at most 60 fast swipes, the text
+    /// is some 25 screens at the default size).
+    func test01c_licencesScrollToTheEnd() throws {
+        executionTimeAllowance = 280
+        let app = launch(capture: nil)
+        openMore(app, "About")
+        try openLicences(app)
+        let end = app.staticTexts["licences-end"]
+        var swipes = 0
+        while !end.exists && swipes < 60 { app.swipeUp(velocity: .fast); swipes += 1 }
+        XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(swipes) swipes)")
+    }
+
+    /// At the largest text size the Licences screen is some 120 screens long: it scrolls (ten fast swipes take the first
+    /// paragraph off the screen and show another) and is audited for description and hit area; the end is not walked.
+    func test01d_licencesAtTheLargestTextSize() throws {
+        executionTimeAllowance = 240
+        let app = launch(capture: nil, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openMore(app, "About")
+        try openLicences(app)
+        for _ in 0..<10 { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(app.staticTexts["licences-paragraph"].firstMatch.waitForExistence(timeout: 10), "later paragraphs are shown")
+        XCTAssertFalse(app.staticTexts["licences-start"].exists, "the first paragraph has scrolled away")
+        shot("licences-largest")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    /// From About: audited for description and hit area, then its "Full licence texts" row is opened and the Licences
+    /// screen audited the same way. The text-clipped audit is NOT run on About or Licences: on the simulator it reports
+    /// "Full licence texts" or no element at all as possibly clipped with nothing visibly cut in the screenshots, and the
+    /// Licences screen is a long lazy scroll view with a cut edge row by design.
+    private func openLicences(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        // The List builds rows lazily: scroll (at most 12 swipes) until the Licences row is on screen.
+        let open = app.descendants(matching: .any)["about-licences"]
+        var swipes = 0
+        while !(open.exists && open.isHittable) && swipes < 12 { app.swipeUp(); swipes += 1 }
+        XCTAssertTrue(open.exists && open.isHittable, "About links the full licence texts (after \(swipes) swipes)")
+        shot("about-licences-row")
+        open.tap()
+        XCTAssertTrue(app.staticTexts["licences-start"].waitForExistence(timeout: 10), "the licence texts open at their first paragraph")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).

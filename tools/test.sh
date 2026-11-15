@@ -65,6 +65,17 @@ stop_watchdog() {
 }
 trap 'ex_rc=$?; set +e; stop_watchdog; release_all; exit $ex_rc' EXIT
 
+# sim and keyboard runs do not start beside another run (another tools/test.sh holding a lease): two at once exhaust memory
+# and starve each other's flows. SIM_SHARE=1 overrides it. The no-argument and `all` runs use several simulators themselves.
+if [ -z "${SIM_SHARE:-}" ] && { [ "$WHAT" = sim ] || [ "$WHAT" = keyboard ]; }; then
+  for d in "$LOCKS"/lease-*; do
+    g_pid=$(cat "$d/pid" 2>/dev/null || true)
+    [ -n "$g_pid" ] && [ "$g_pid" != "$$" ] && kill -0 "$g_pid" 2>/dev/null || continue
+    g_cmd=$(ps -o command= -p "$g_pid" 2>/dev/null || true)
+    case "$g_cmd" in *test.sh*) echo "another run holds a simulator: pid $g_pid ($g_cmd); wait for it, or SIM_SHARE=1 to run beside it" >&2; exit 1 ;; esac
+  done
+fi
+
 # Taking a lease reads and rewrites the owner's pid, so two workers (or runs) must not do it at once: a short mutex.
 # (These functions run in several workers' shells and in the caller's loops: each keeps to its own variable names.)
 lease_mutex() {
@@ -126,14 +137,14 @@ unit_main() {
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
   # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; changing it is deliberate,
-  # docs/testing.md). A stale corpus, or OpenCC that cannot be installed, fails in every mode. A corpus that is missing (every
-  # worktree: tools/.cache is never linked) fails the full run, which is the guard of the corpus build, but only skips the fit
-  # tests in `unit`, and the unit summary line says so (build/unit-corpus-skip.txt, printed by unit_latency).
+  # docs/testing.md). A stale corpus fails in every mode. A corpus that is missing (every worktree: tools/.cache is never
+  # linked) or an OpenCC that cannot be installed fails the full run, which is the guard of the corpus build, but only skips the
+  # tests that need them in `unit`, and the unit summary line says so (build/unit-corpus-skip.txt, printed by unit_latency).
   rm -f build/unit-corpus-skip.txt; optional=""
   corpus_rc=0; bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || corpus_rc=$?
-  if [ "$corpus_rc" = 3 ] && [ "$WHAT" = unit ]; then
-    optional=1; echo "corpus fit tests SKIPPED, $(cat build/corpus.log)"
-    echo "corpus fit tests SKIPPED: tools/.cache/corpora/cmn.tsv is missing (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
+  if { [ "$corpus_rc" = 3 ] || [ "$corpus_rc" = 4 ]; } && [ "$WHAT" = unit ]; then
+    optional=1; echo "corpus fit and OpenCC tests SKIPPED, $(cat build/corpus.log)"
+    echo "corpus fit and OpenCC tests SKIPPED: $(head -1 build/corpus.log) (docs/testing.md, \"The Tatoeba corpus is pinned\"); the full run checks them" > build/unit-corpus-skip.txt
   elif [ "$corpus_rc" != 0 ]; then echo "corpus check FAILED: $(cat build/corpus.log)"; ok=1; fi
   (cd tools && CORPUS_OPTIONAL=$optional bounded 270 python3 -m unittest discover -v -s . -p 'test_*.py' > ../build/tools-tests.log 2>&1) || ok=1
   return $ok
@@ -178,7 +189,7 @@ simulator_id() {
 fingerprint() {
   {
     xcrun simctl list runtimes available | grep -E "^iOS 27" | tail -1
-    find App Keyboard Share AlarmWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
+    find App Keyboard Share AlarmWidget GateShield GateAction GateMonitor -type f \( -name '*.plist' -o -name '*.entitlements' \) -print0 | sort -z | xargs -0 shasum
     shasum UITests/SimSetupUITests.swift
     sed -n '/^# BASE-SETUP-BEGIN/,/^# BASE-SETUP-END/p' tools/test.sh
   } | shasum | cut -d' ' -f1
@@ -400,7 +411,7 @@ scan_container() {
 # recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
 CACHE_ROOT=${TEST_CACHE:-/tmp/literacy-test-cache}
 build_hash() {
-  find App Keyboard Share AlarmWidget Packages UITests Config project.yml tools/test.sh -type f \
+  find App Keyboard Share AlarmWidget GateShield GateAction GateMonitor Packages UITests Config project.yml tools/test.sh -type f \
     ! -path '*/.build/*' ! -path '*/.swiftpm/*' ! -name .DS_Store ! -path Config/Server.xcconfig -print0 2>/dev/null | sort -z | xargs -0 shasum | shasum | cut -d' ' -f1
 }
 # every test in the classes of $1 as Class/test; an item that already names a test is kept as it is

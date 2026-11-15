@@ -121,7 +121,7 @@ class SimTooling(unittest.TestCase):
         self.fake = self.tmp / "fake"
         (self.fake / "sims").mkdir(parents=True)
         (self.fake / "bin").mkdir()
-        for d in ("tools", "UITests", "App", "Keyboard", "Share", "Packages", "Config"):
+        for d in ("tools", "UITests", "App", "Keyboard", "Share", "AlarmWidget", "GateShield", "GateAction", "GateMonitor", "Packages", "Config"):
             (self.repo / d).mkdir(parents=True)
         for f in ("test.sh", "bounded.sh"):
             shutil.copy(ROOT / "tools" / f, self.repo / "tools" / f)
@@ -403,6 +403,23 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(used, {"literacy sim 3"})
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), ["lease-literacy_sim_1", "lease-literacy_sim_2"])
 
+
+    def test_sim_refuses_to_start_beside_another_run_unless_shared(self):
+        holder_sh = self.tmp / "other" / "tools" / "test.sh"
+        holder_sh.parent.mkdir(parents=True)
+        holder_sh.write_text("sleep 120\n")
+        h = subprocess.Popen(["sh", str(holder_sh)])
+        self.addCleanup(lambda: (h.kill(), h.wait()))
+        (self.locks / "lease-literacy_sim_1").mkdir(parents=True)
+        (self.locks / "lease-literacy_sim_1" / "pid").write_text(str(h.pid))
+        r = self.run_script("sim", "LanguagesUITests")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(f"pid {h.pid}", r.stderr)
+        self.assertIn("test.sh", r.stderr)
+        self.assertEqual(self.runs(), [], "nothing ran")
+        r = self.run_script("sim", "LanguagesUITests", extra_env={"SIM_SHARE": "1"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.runs())
 
     def test_extra_arguments_after_the_mode_exit_2_and_run_nothing(self):
         r = self.run_script("sim", "CaptureFlowsUITests", "LanguagesUITests")

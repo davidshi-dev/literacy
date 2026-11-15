@@ -146,7 +146,7 @@ struct StandInLanguage: LearningLanguage {
     let displayName = "Stand-in"
     let recognitionLanguages = [Locale.Language(identifier: "en-US")]
     let definitionLanguage = Locale.Language(identifier: "en")
-    let dictionaryAttribution = ""
+    let credits: [LicenceCredit] = []
     let searchPrompt = "Word"
     let sampleText = "HELLO"
     let minimumRecognitionConfidence: Float = 0.3

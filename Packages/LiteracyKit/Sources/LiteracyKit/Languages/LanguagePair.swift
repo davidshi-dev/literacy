@@ -6,6 +6,9 @@ public struct LanguagePair: Equatable, Sendable {
     public var learning: String
     public var native: Locale.Language
 
+    /// "zh-Hans>en": the one form of a pair in telemetry, for the app, the widgets and the extensions.
+    public var telemetryID: String { "\(learning)>\(native.minimalIdentifier)" }
+
     public init(learning: String, native: Locale.Language) {
         self.learning = learning
         self.native = native

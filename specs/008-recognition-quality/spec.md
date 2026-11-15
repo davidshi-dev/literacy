@@ -104,7 +104,7 @@ back.
   (yes/no).
 
 **Open:** the replay is built and names every picked word of a report (an old one-word report is still one case); the Mac run is not automated as a check. Copying cases from the
-server is not built.
+server is built and tested against a stand-in server (`ReportDownloadTests`); a run against the live server is not yet made.
 
 ### Story 4: Uncertain text is checked from a closer look (P1) · Met
 

@@ -1,6 +1,6 @@
 # Spec 004: Keyboard (Type & Capture)
 
-**Status**: Approved · Partly met (5 of 6 stories met). Not built: the licence credits screen.
+**Status**: Approved · Met (6 of 6 stories met).
 **Depends on**: screenshot capture (the rules for collecting words) and language selection (the
 language pair).
 
@@ -178,8 +178,7 @@ the iOS space.
 - When a word can't be saved (list unavailable or save fails): it is inserted anyway, not collected,
   and the keyboard says so once per session. Nothing is queued.
 - The keyboard never changes familiarity. Typed text is not collected.
-- The list lives where app and keyboard can both read and write it; existing words are kept when it
-  moves.
+- The list lives where app and keyboard can both read and write it.
 - In the app, keyboard examples show the inserted text, reading aid, typed text, keyboard marker and
   date, and look right without an image. Keyboard words behave like screenshot words in list, search,
   sort and filters; their sightings count toward "Most seen".
@@ -189,7 +188,6 @@ the iOS space.
   - For 100 common English words or phrases the expected word is in the top 5 dictionary matches for
     at least 90%.
   - A translation appears within 1.4 s of typing pausing (the 0.4 s wait included).
-  - After the list moves to shared storage, every earlier word and example is present.
   - A hundred keyboard insertions and a hundred captures collect at least 20 new words with no blocking failure.
   - Removing either mode's code leaves the other building and its tests passing.
 
@@ -210,13 +208,13 @@ the iOS space.
 
 **Open:** unmeasured on the phone: that the running keyboard picks up the clearing the next time it appears.
 
-### Story 5: Keyboard setup (P4) · Partly met
+### Story 5: Keyboard setup (P4) · Met
 
 - Setup has a keyboard step: how to enable it, why sharing permission is asked, that nothing typed
   leaves the phone, and a link to system settings. It shows complete where the system lets the app
   tell, and stays reachable after setup.
-
-**Open:** the licence credits for the bundled typing data are not on the About screen yet.
+- The About screen credits the bundled typing data: the librime notices (the engine, its plugins and the libraries
+  merged into it) and jieba's word frequencies, beside the dictionary and Tatoeba credits.
 
 ### Story 6: Nothing typed leaves the phone (P1) · Met
 

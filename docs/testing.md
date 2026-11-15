@@ -46,6 +46,9 @@ A pool simulator is leased machine-wide (every worktree shares `/tmp/literacy-si
 holding the owner's pid; a dead owner's lease is taken over), so there are never more than three in use. A run waits up to
 20 minutes for a free one, and a simulator is shut down when its lease is released. Several agents can therefore run
 `tools/test.sh` at once without exhausting memory.
+`sim` and `keyboard` refuse to start (exit 1, one line naming the holder's pid and command) while another `tools/test.sh`
+holds a lease, so only one such run uses the simulators at a time; `SIM_SHARE=1` overrides it. `unit`, and the no-argument and
+`all` runs, are not refused.
 
 The UI classes are a queue: one job per class, longest first (the class's last full run, else 25 s a test), taken by one worker
 per leased simulator. The scale group runs alone after the queue. Each test still launches the app once. In `all`, unit and
@@ -58,13 +61,14 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Layer | Catches | Runs |
 |---|---|---|
 | Unit (`Packages/LiteracyKit`, Swift Testing) | Domain logic, the pipeline with fakes, the keyboard's controller and engine, store and migration, speech and translation state machines, time and size budgets | `tools/test.sh unit` |
-| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected and listed; About's dictionary and Tatoeba credits; a missing pack; a failing engine; long translations; the accessibility audit at the largest text size. The stored-image and telemetry scans run after this class | `tools/test.sh sim` |
+| Capture flows (`UITests/CaptureFlowsUITests`) | The real app screens end to end: a drawn Chinese screen is recognized by Vision, translated by the UI-test translator, collected and listed; About's licence credits (dictionary, typing, word levels, Tatoeba) and the Licences screen (scrolls to its end; at the largest size scrolls and is audited); a missing pack; a failing engine; long translations; the accessibility audit at the largest text size. The stored-image and telemetry scans run after this class | `tools/test.sh sim` |
 | Word flows (`UITests/CaptureWordFlowsUITests`) | The word flows split from the class above: the word sheet (merge, split), familiarity from a row, filter, sort and search, a word's detail, level and deletion, and speaking words and sentences with and without a voice | `tools/test.sh sim` |
 | Behaviour flows (`UITests/CaptureBehaviourFlowsUITests`) | What a capture does and what the owner sees when something goes wrong or is held back: the intent, a changed re-read, merge and split while collecting, a sighting's fields, setup's pack step, a failing engine, an unreadable list, reading order, triage | `tools/test.sh sim` |
 | Report flows (`UITests/CaptureReportFlowsUITests`) | The report and delete flows split from the class above: swipe to delete and a filtered row that stays, a word report from the detail and from the capture's word sheet (one or several words), the report sheet's accessibility audit, deleting a sentence or a passage, 50 deletes in a row | `tools/test.sh sim` |
 | Card flows (`UITests/CaptureCardFlowsUITests`) | The overlay opened from the card's "Open in literacy" (stood in for by `-uitest-card-open`) has no close button; other overlays keep theirs; after the source app was in front it opens To Learn (collected word listed once), while another overlay survives the same round trip | `tools/test.sh sim` |
 | Practice flows (`UITests/PracticeFlowsUITests`) | Practice on a seeded list: two taps to the first card, read, write and choose cards, a read card's sentence and its translation, I know this with undo, Don't know, the settings' last card kind and the four sentence kinds, the accessibility audit at the largest text size, speech on a card | `tools/test.sh sim` |
 | Practice sentence flows (`UITests/PracticeSentenceFlowsUITests`) | The practice flows split from the class above: the Hint control on each card kind (shown once on write and choose, swapped on read, disabled with its reason), a read card's sentence deleted or reported, the sentence cards (write, reading aid, translate, no model), fill the gap right and wrong | `tools/test.sh sim` |
+| App gate flows (`UITests/GateFlowsUITests`) | Setup's permission (asked, refused and asked again), the chosen apps with their next cards, the allowed time; the blocking screen on its stand-in (a wrong answer not counted, 1 tap for the first meaning and 2 for the others, 5 right answers lifting the block, the next open needing 10, the time ending blocking again, a failed lift saying so and the retry opening the app); practice showing the gates passed and cards answered today and this week; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Alarm flows (`UITests/AlarmFlowsUITests`) | Setting an alarm and its next ring time, a refused permission's notice, the list locking a pending alarm with the reason; the cards showing on a ring, on a plain opening with a challenge unmet (launch and back to the front) and on Stop with its extra card, the Hint on an alarm card and a hinted right answer counting; the accessibility audit at the largest text size | `tools/test.sh sim` |
 | Word of the hour flows (`UITests/WordOfTheHourFlowsUITests`) | A seeded schedule's due words are in the list the first time it opens (collection before the list); the widget's link opens the word's detail with its example sentence and a speak control; setup has the waking-hours and words-per-month rows and the last-hour menu offers no hour before the first; the widget gallery draws the lock-screen and home layouts at default and the largest text size, passing the accessibility audit, the lock layout as a square word with the reading and meaning beside it (word and meaning when there is no reading) | `tools/test.sh sim` |
 | Scale flows (`UITests/CaptureScaleFlowsUITests`) | Timings against the stand-in translator and a 10,000-word list (search and scrolling stalls included); run alone, after the other groups | `tools/test.sh sim` |
@@ -72,6 +76,8 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Language flows (`UITests/LanguagesUITests`) | A phone set to Chinese, picking the native language | `tools/test.sh sim` |
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
 | Phone probes (`UITests/KeyboardHeightProbeUITests`) | Only what the phone does and the simulator doesn't: the iOS 26 space above the keyboard (spec 004 R29). Skipped on the simulator; screenshots in the result bundle | `tools/device_probe.sh` (with the owner's yes to install; the app ignores the data-resetting launch flags off a simulator) |
+
+The backtest (`BacktestTests.runsEveryPulledReport`, unit; 008 Stories 1 and 3) first copies the server's missing word reports into `backlog/inbox/` (`ReportDownloadTests`, with a `URLProtocol` stub server in the test target).
 
 ## What the phone gave us, and what stands in for it
 
@@ -86,6 +92,9 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | Speech and its voices | `FakeSynthesizer`: voice `present` or `absent`; it records each request (text, language, time), counts voice lookups and knows whether it is speaking in `SpeechRecorder`, which the flows read through the `-uitest-probes` view (`speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`) | `-uitest-voice <present\|absent>` | capture flows; practice flows; `SpeakerTests` |
 | The camera (`AVCaptureSession`) | `FixtureCamera` hands over the photo at a path (any EXIF orientation) and records the zoom and focus point of each; the preview is blank. `-uitest-camera-access denied` is a refused permission | `-uitest-camera <path>` | viewing flows |
 | The system alarm service (AlarmKit: permission, ringing through silent mode) | `FakeAlarmScheduler`: schedules nothing; `on` allowed, `refused` a refused permission, `failing` refuses the first alarm it is asked to set, `ring` also presses Answer on a seeded alarm at launch (its challenge pending), `pending` adds one whose challenge is already pending and opens the app plainly, `stop` runs the Stop intent on one at launch; every `-uitest-` launch first clears the alarms, the pending challenge and the ring history in the app group's defaults, so a flow that left a challenge unmet doesn't open it over the next | `-uitest-alarm <on\|refused\|failing\|ring\|pending\|stop>` | alarm flows |
+| The phone's Screen Time permission (Family Controls; not on the simulator) | `FakeGateAuthorization`: `on` already allowed, `ask` not asked yet and the ask is allowed, `refused` the first ask is refused (notice, then Ask again is allowed), `unlock-failing` allowed with a blocker whose first lift fails. Every `-uitest-gate` launch clears the gate's apps, counts, tallies and allowed time | `-uitest-gate <on\|ask\|refused\|unlock-failing>` | app gate flows (016, `GateFlowsUITests`) |
+| The system's app picker and blocking (ManagedSettings, DeviceActivity) | `RecordingGateBlocker`: "Choose apps" gates two fixed apps (`Test app one`, `Test app two`) and shields them; it records each lift (`app:minutes`, element `gate-lifts`) and shields nothing for real | `-uitest-gate` (`unlock-failing`: the first lift throws, so the unlock fails and the retry works) | app gate flows |
+| The blocking screen and its allowed time ending | `GateTestShield` (setup, "Test shield: <app>"): draws `GateShieldContent`, "More" opens the other meanings, taps go to `Gate.tap`; "Allowed time ends" (`gate-time-ends`) is the monitor's call (`GateBlocking.timeUp`: the kit closes the app, then it is shielded). The deck is 30 fixed cards (word `词i`, right meaning `meaning i-a`..`d` at index i mod 4) | `-uitest-gate` | app gate flows |
 | The Open Camera Shortcut | `OpenCameraIntent.perform` runs at launch (after 4 s with the probes) and from a button `open-camera-intent` | `-uitest-intent open-camera` | viewing flows |
 | A screenshot capture started from a tap, for timing | button `present-capture` shows the image at a path | `-uitest-present <path>` | viewing flows |
 | The share sheet of Photos, Files or Notes | the app opens the system share sheet on a file or text so the real share extension runs; the stand-ins reach the extension through the app group's defaults. `host-store-file` reports whether the group store exists | `-uitest-share-host`, `-uitest-share-kind`, `-uitest-share-path`, `-uitest-store hidden\|restore` | viewing flows |
@@ -168,11 +177,12 @@ A check that has never failed proves little: break the behaviour once and see it
 - **The Tatoeba corpus is pinned** (`tools/corpus.lock`: sha256 and line count of the export the shipped keyboard files, pass
   lines and sentence bank were built from; Tatoeba serves only its latest export, so a fresh download is never the same).
   The weekly full run (`tools/test.sh`, `all`) is the guard of the corpus build: it checks `tools/.cache/corpora/cmn.tsv`
-  against the lock (`python3 tools/rime_corpus.py`) and fails when the file is missing or differs, and `FitTests` in
-  `tools/test_rime_corpus.py` error. `tools/test.sh unit` (workers, reviewers, gates) turns only a MISSING file into a skip
-  (every worktree: `tools/.cache` is never linked): `FitTests` are skipped and the summary line says "corpus fit tests SKIPPED",
-  so a unit report is not a pass of the fit tests. A present but different corpus fails every mode, and so does an OpenCC that
-  cannot be installed (the message names OpenCC). To put the pinned export in place, copy (never link) `cmn.tsv` from a
+  against the lock (`python3 tools/rime_corpus.py`) and fails when the file is missing or differs, or when OpenCC cannot be
+  installed, and `FitTests` and `ConverterTests` in `tools/test_rime_corpus.py` error. `tools/test.sh unit` (workers, reviewers,
+  gates) turns only the two ABSENT cases into a skip (every worktree: `tools/.cache` is never linked; OpenCC is pip-installed
+  into `tools/.cache/py`, which fails offline): those tests are skipped, the exit status is unaffected, and the summary says
+  "corpus fit and OpenCC tests SKIPPED" with the reason (corpus missing, or OpenCC unavailable), so a unit report is not a pass
+  of them. A present but different corpus fails every mode, even when OpenCC is also absent. To put the pinned export in place, copy (never link) `cmn.tsv` from a
   checkout that has it into `tools/.cache/corpora/` and run `python3 tools/rime_corpus.py` (it prints "corpus ready").
   `tools/test_corpus_gate.py` holds these rules (unit run, full run; missing, present, stale corpus; OpenCC) against `unit_main` with a stub `swift`.
   To change the corpus deliberately: replace `tools/.cache/corpora/cmn.tsv`, run `python3 tools/rime_corpus.py --write-lock`, then
@@ -188,7 +198,7 @@ A check that has never failed proves little: break the behaviour once and see it
 
 What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges. `tools/test.sh unit` marks a failing test "known" when a bullet here names it as `Suite.test` (matched on the test name), so keep that form.
 
-- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports (unit; 008 Story 1).
+- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
 
 ## Timing budgets
