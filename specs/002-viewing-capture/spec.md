@@ -1,6 +1,6 @@
 # Spec 002: Viewing Capture and Sharing
 
-**Status**: Approved · Met (3 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
+**Status**: Approved · Partly met (2 of 3 stories met). **Depends on**: screenshot capture (the translated view and the collection rules), language selection, and keyboard typing and capture (the list lives in shared storage, which sharing needs).
 
 Viewing is the capture channel for printed text in the world. The user photographs text with the
 app's own camera, or shares an existing photo to the app, and sees it translated in place like a
@@ -18,13 +18,15 @@ Viewing; shared text and links are Reading.
 
 ## User Stories
 
-### Story 1: Photograph text in the app and collect its words (P1) · Met
+### Story 1: Photograph text in the app and collect its words (P1) · Partly met
 
 - The app has a camera that takes a photo and opens its translated view automatically, over the photo.
 - The app has an edge-to-edge, translucent bottom bar, not a floating one, on every tab: To Learn
   (the tab the app opens on), Practice, the photo button, Alarms, App gate. Each tab is an icon with a
   short label under it, the selected one highlighted; one tap switches to it. The photo button sits in
-  the center, larger and rising above the bar's top edge as the primary control.
+  the center, larger and rising above the bar as the primary control. The bar is roomy, not a thin strip, and
+  its top edge rises around the photo button in one smooth, continuous curve, so bar and button read as
+  one shape.
 - With the camera closed the photo button shows a camera icon and one tap opens the camera; with it
   open the same button shows a shutter and one tap takes the photo.
 - The camera has a close control that leaves without taking a photo and returns to the To Learn
