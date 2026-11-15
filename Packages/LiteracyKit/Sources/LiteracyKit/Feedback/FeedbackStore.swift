@@ -23,7 +23,7 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public internal(set) var hasAttachment = false
     /// `<id>-translated.png` holds the translated view.
     public internal(set) var hasTranslatedView = false
-    /// The server has the report (or the wired pull copied it); its images, passages and telemetry are gone from
+    /// The server has the report; its images, passages and telemetry are gone from
     /// the phone and its kind, description and date remain.
     public internal(set) var sent = false
     /// The server's reason when it refused the report; cleared by a retry or an edit.
@@ -145,9 +145,14 @@ public struct FeedbackStore: Sendable {
             return []
         }
         let decoder = JSONDecoder.iso8601
-        return try files
+        // The removed wired pull left `pulled.json` (a list of ids) on phones: delete it when found.
+        // Any other unreadable file is skipped so it never hides the readable reports.
+        return files
             .filter { $0.pathExtension == "json" }
-            .map { try decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
+            .compactMap { url -> FeedbackReport? in
+                if url.lastPathComponent == "pulled.json" { try? FileManager.default.removeItem(at: url); return nil }
+                return try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: url))
+            }
             .sorted { $0.createdAt > $1.createdAt }
     }
 
@@ -159,7 +164,7 @@ public struct FeedbackStore: Sendable {
         try? Data(contentsOf: translatedURL(report.id))
     }
 
-    /// The server confirmed these reports (or the wired pull copied them): their images, passages and telemetry are
+    /// The server confirmed these reports: their images, passages and telemetry are
     /// deleted from the phone and they are marked sent. A failure is cleared.
     public func markSent(_ ids: [UUID]) throws {
         let wanted = Set(ids)

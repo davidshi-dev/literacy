@@ -7,7 +7,7 @@ works).
 A user can file a bug report or a feature idea from any screen, with the context needed to act
 on it already attached. A saved report is sent on its own and becomes an issue in the project's
 private repository, so the owner triages it there with no cable or script. Reports are held on the
-phone until the server confirms receipt; a wired pull tool is the interim route. Word reports, filed
+phone until the server confirms receipt. Word reports, filed
 from the word sheet and To Learn, are defined in recognition quality and delivered like the others.
 
 **Decisions** (owner): a report always carries the translated view, the untranslated view and the

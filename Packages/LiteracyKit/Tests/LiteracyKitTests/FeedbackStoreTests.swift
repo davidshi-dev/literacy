@@ -166,6 +166,22 @@ struct FeedbackStoreTests {
         #expect(store.attachment(for: r) == nil)
     }
 
+    @Test func missingFolderListsNothing() throws {
+        #expect(try store.all().isEmpty)
+    }
+
+    @Test func aLeftoverPulledManifestAndAnUnreadableFileNeverHideTheReports() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let r = report("kept")
+        try store.add(r, attachment: nil)
+        try JSONEncoder().encode([UUID()]).write(to: folder.appending(path: "pulled.json"))
+        try Data("not json".utf8).write(to: folder.appending(path: "\(UUID().uuidString).json"))
+        #expect(try store.all().map(\.id) == [r.id])
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "pulled.json").path))
+        try store.markSent([r.id])
+        #expect(try store.all().first?.sent == true)
+    }
+
     // Word reports.
     @Test func storesAWordReportWithItsImage() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
