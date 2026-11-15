@@ -48,7 +48,7 @@ struct GateSetupView: View {
                 }
             } else if case .off(let reason, let canAsk) = access {
                 Section {
-                    Label("App blocking is off", systemImage: "exclamationmark.triangle").font(.headline)
+                    Text("App blocking is off").font(.headline)
                     Text(reason)
                     if canAsk {
                         Button("Ask again") { Task { await ask() } }.accessibilityIdentifier("gate-ask-again")

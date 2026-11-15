@@ -102,7 +102,10 @@ struct GateTestShield: View {
             if blocker.isShielded(app) {
                 Section {
                     Text(content.title).font(.title2).accessibilityIdentifier("gate-shield-title")
-                    Text(content.subtitle).accessibilityIdentifier("gate-shield-subtitle")
+                    VStack(alignment: .leading) {   // each line its own text: the audit reads a text with a line break as clipped
+                        ForEach(Array(content.subtitle.split(separator: "\n").enumerated()), id: \.offset) { Text($0.element) }
+                    }
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("gate-shield-subtitle")
                     if let primary = content.primary {
                         Button(primary) { tap(.primary) }.accessibilityIdentifier("gate-shield-primary")
                     }

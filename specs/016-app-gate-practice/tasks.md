@@ -10,8 +10,7 @@ Open tasks only: **B** app and extensions (T023-T035), **C** phone checks (T050-
 Shield and monitor extensions (Story 2)
 
 Stand-ins and simulator flow
-- [ ] T032 [Story 1] `UITests/GateFlowsUITests`: setup (permission, pick, time, next-open cards), a refused permission's notice and ask again
-- [ ] T033 [Story 2] Same class: first meaning in 1 tap, another in 2, a wrong answer shows the right meaning, 5 right answers lift the block, the next open needs 10, the time ending blocks again; set the `executionTimeAllowance`; accessibility audit at default and large type
+- [ ] T033 [Story 2] left: `GateFlowsUITests/test06` (setup and the test shield pass the audit at the largest text size) fails at launch: `gate-setup-link` is not reachable in setup at XXXL after scrolling both ways; the rest of T033 passes (test04, test05)
 - [ ] T034 [Story 3] Practice screen shows gates passed and cards answered today and this week (`GateStats`); simulator check in the same class
 - [ ] T035 Update the spec's Open paragraphs and story status to what is built; `docs/testing.md` maps `GateFlowsUITests`
 
