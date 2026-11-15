@@ -61,7 +61,7 @@ stop_watchdog() {
   sw_sleep=$(pgrep -P "$WATCHDOG" 2>/dev/null || true)
   kill "$WATCHDOG" 2>/dev/null || true
   [ -z "$sw_sleep" ] || kill $sw_sleep 2>/dev/null || true
-  wait "$WATCHDOG" 2>/dev/null || true
+  { wait "$WATCHDOG"; } 2>/dev/null || true
 }
 trap 'ex_rc=$?; set +e; stop_watchdog; release_all; exit $ex_rc' EXIT
 
@@ -204,7 +204,7 @@ rt_stop() {
   pkill -TERM -P "$1" 2>/dev/null || true; kill -TERM "$1" 2>/dev/null || true
   for _ in 1 2 3 4 5 6; do kill -0 "$1" 2>/dev/null || return 0; sleep 0.5; done
   pkill -KILL -P "$1" 2>/dev/null || true; kill -KILL "$1" 2>/dev/null || true
-}
+} 2>/dev/null   # the shell prints "Terminated: 15" for the job it reaps while this runs; that is no failure
 
 SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
 
@@ -233,7 +233,7 @@ run_tests() {
     fi
     if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then timed_out=1; rt_stop "$rt_pid"; break; fi
   done
-  wait "$rt_pid" 2>/dev/null || true
+  { wait "$rt_pid"; } 2>/dev/null || true
   # Written after xcodebuild is gone: while it held the log open its own writes would overwrite the note.
   [ "$rt_stuck" -eq 0 ] || echo "xcodebuild printed no summary $SUMMARY_WAIT s after the tests finished; stopped it" >> "$rt_log"
 }
@@ -617,7 +617,7 @@ stall_check_on() {
   done
   sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # the rows drawn after the results line count too
   bounded 30 xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
-  pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; wait "$sc_stream" 2>/dev/null || true
+  pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; { wait "$sc_stream"; } 2>/dev/null || true
   echo "$sc_result" > build/stall-result.txt
   read -r sc_capture sc_collected sc_search sc_ms <<< "$sc_result"
   if [ -z "$sc_result" ] || [ "$sc_collected" != 1 ] || [ "$sc_ms" = -1 ]; then
