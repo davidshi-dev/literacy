@@ -39,4 +39,26 @@ struct TelemetryDisclosureTests {
         #expect(TelemetryDisclosure.items.allSatisfy { !$0.text.isEmpty && !$0.keys.isEmpty })
         #expect(!TelemetryDisclosure.alwaysOn.isEmpty && !TelemetryDisclosure.reports.isEmpty)
     }
+
+    private let declared = [
+        EventDeclaration("settings_opened", fields: ["tab": .choice(["list", "more"]), "count": .number,
+                                                     "pinned": .flag, "entry": .id]),
+        EventDeclaration("app_launched"),
+    ]
+
+    @Test func everyDeclaredEventAndFieldIsNamedWithItsKind() {
+        let text = TelemetryDisclosure.events(declared).joined(separator: "\n")
+        for name in ["settings_opened", "app_launched", "tab", "count", "pinned", "entry", "list", "more"] {
+            #expect(text.contains(name), "\(name) is not on the screen")
+        }
+        #expect(text.contains("a number") && text.contains("yes or no") && text.contains("an id"))
+    }
+
+    @Test func aNewDeclarationAppearsWithNoOtherChange() {
+        let before = TelemetryDisclosure.events(declared)
+        let after = TelemetryDisclosure.events(declared + [EventDeclaration("brand_new", fields: ["zeta": .number])])
+        #expect(after.count == before.count + 1)
+        #expect(after.joined().contains("brand_new") && after.joined().contains("zeta"))
+        #expect(TelemetryDisclosure.events([]).isEmpty)
+    }
 }

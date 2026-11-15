@@ -34,6 +34,22 @@ public enum TelemetryDisclosure {
              text: "Only in Debug mode: the timings of the translation benchmark."),
     ]
 
+    /// One line per declared event, built from its declaration so a new event or field shows with no other change.
+    public static func events(_ declarations: [EventDeclaration]) -> [String] {
+        declarations.map { declaration in
+            guard !declaration.fields.isEmpty else { return "\(declaration.name): no values." }
+            let fields = declaration.fields.sorted { $0.key < $1.key }.map { key, field in
+                switch field {
+                case .number: "\(key) (a number)"
+                case .flag: "\(key) (yes or no)"
+                case .choice(let options): "\(key) (one of \(options.joined(separator: ", ")))"
+                case .id: "\(key) (an id)"
+                }
+            }
+            return "\(declaration.name): \(fields.joined(separator: "; "))."
+        }
+    }
+
     public static let alwaysOn = "Telemetry is always on. It is how problems with reading and translating get found and fixed."
 
     public static let reports = "A report you file is the one thing that carries more: it includes the capture showing "

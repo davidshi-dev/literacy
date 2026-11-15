@@ -96,8 +96,8 @@ removing the wired pull.
 - Targets: every declared event and field is named on the screen; the screen is readable at large
   Dynamic Type and every control has a VoiceOver label.
 
-**Open:** the screen and its field check pass on the capture types; building it from declarations needs
-the event library.
+**Open:** the screen and its field check pass on the capture types; `TelemetryDisclosure.events` lists every
+declared event and field, and the screen shows them once the app passes its declarations (Stories 1-3, 7).
 
 ### Story 6: Record any event with named values (P1) · Not met
 
