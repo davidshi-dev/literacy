@@ -16,6 +16,7 @@ public struct TelemetryStore: Sendable {
     public static let eventCap = 500
     public static let errorCap = 200
     public static let benchmarkCap = 50
+    public static let usageCap = 500
 
     public let folder: URL
     /// True in a build with a server to send to: unsent files are then never evicted. Without one (tests, a
@@ -55,6 +56,15 @@ public struct TelemetryStore: Sendable {
         try write(benchmark, id: benchmark.id, kind: .benchmark)
     }
 
+    public func record(_ usage: TelemetryUsageEntry) throws {
+        try write(usage, id: usage.id, kind: .usage)
+    }
+
+    /// Newest first.
+    public func usage() throws -> [TelemetryUsageEntry] {
+        decodeAll(.usage, as: TelemetryUsageEntry.self).sorted { $0.createdAt > $1.createdAt }
+    }
+
     /// Newest first.
     public func events() throws -> [TelemetryEvent] {
         decodeAll(.event, as: TelemetryEvent.self).sorted { $0.createdAt > $1.createdAt }
@@ -83,7 +93,7 @@ public struct TelemetryStore: Sendable {
             switch kind {
             case .event: return (try? decoder.decode(TelemetryEvent.self, from: data)).map(TelemetrySnapshotEntry.init)
             case .error: return (try? decoder.decode(TelemetryErrorEntry.self, from: data)).map(TelemetrySnapshotEntry.init)
-            case .benchmark: return nil
+            case .benchmark, .usage: return nil
             }
         }
         return snapshots.sorted { $0.createdAt > $1.createdAt }
@@ -102,10 +112,11 @@ public struct TelemetryStore: Sendable {
             trim(.event, cap: Self.eventCap, in: dir)
             trim(.error, cap: Self.errorCap, in: dir)
             trim(.benchmark, cap: Self.benchmarkCap, in: dir)
+            trim(.usage, cap: Self.usageCap, in: dir)
         }
     }
 
-    public enum Kind: String, CaseIterable, Sendable { case event, error, benchmark }
+    public enum Kind: String, CaseIterable, Sendable { case event, error, benchmark, usage }
 
     /// One file as it is stored; `body` is the file's JSON, sent as it is, and `date` its file date. A reference
     /// to a file already read (to move it) needs only `id` and `kind`.
@@ -233,6 +244,13 @@ public final class TelemetryWriter: Sendable {
             self.notifyFinished()
         }
     }
+    public func record(_ usage: TelemetryUsageEntry) {
+        queue.async { [store] in
+            try? store.record(usage)
+            self.notifyFinished()
+        }
+    }
+
     public func record(_ benchmark: TelemetryBenchmark) { queue.async { [store] in try? store.record(benchmark) } }
 
     /// See `TelemetryStore.maintain`. Queued behind any pending writes.
