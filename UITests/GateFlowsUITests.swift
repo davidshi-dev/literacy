@@ -23,12 +23,22 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         launch(capture: nil, extra: ["-uitest-gate", mode] + extra)
     }
 
-    /// Scrolls (at most 25 fast swipes down the list, then 25 back up) until `element` can be tapped. The setup list is
-    /// about forty screens long at the largest text size, so plain swipes stop short of the end.
+    /// Scrolls until the element lies wholly between the navigation bar and the bottom bar (its raised photo button
+    /// included): an element only partly on screen can report itself hittable while its centre is under the bar.
+    /// Fast swipes find the element's row; short drags then bring it into view.
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<25 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .fast) }
-        for _ in 0..<25 where !(element.exists && element.isHittable) { app.swipeDown(velocity: .fast) }
-        XCTAssertTrue(element.exists && element.isHittable, "\(element) is reachable")
+        let photoTop = app.buttons["photoButton"].frame.minY
+        let top = app.windows.firstMatch.frame.minY + 140
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        for step in 0..<60 {
+            if element.exists, element.isHittable, element.frame.minY >= top, element.frame.maxY <= photoTop { return }
+            if element.exists { element.frame.maxY > photoTop ? drag(0.7, 0.4) : drag(0.4, 0.7) }
+            else if step < 25 { app.swipeUp(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
+        }
+        XCTFail("\(element) is not reachable above the bottom bar")
     }
 
     func openGateSetup(_ app: XCUIApplication) {

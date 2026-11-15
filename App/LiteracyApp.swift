@@ -136,6 +136,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var camera = CameraModel.standard
     @State private var tab = AppTab.toLearn
+    @State private var barHeight: CGFloat = 0
     @Bindable private var alarms = AlarmServices.shared
     @State private var openedWord: OpenedWord?
 
@@ -247,16 +248,21 @@ struct RootView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: true) }
         case .none:
             tabContent
-                .safeAreaInset(edge: .bottom, spacing: 0) { bar(cameraOpen: false) }
+                .overlay(alignment: .bottom) {
+                    bar(cameraOpen: false).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                }
         }
     }
 
     /// The system's tab container keeps each visited tab alive, so a practice session or a half-typed alarm is still
     /// there on return; its own bar is hidden because the app's bar (with the photo button) replaces it.
+    /// The hidden-bar TabView doesn't pass an outer inset to its tabs, so each tab is padded by the bar's measured
+    /// height (the raised photo button included): lists end above the bar and never scroll under it.
     private var tabContent: some View {
         TabView(selection: $tab) {
             ForEach(AppTab.allCases, id: \.self) { screen in
                 tabScreen(screen)
+                    .safeAreaPadding(.bottom, barHeight)
                     .toolbarVisibility(.hidden, for: .tabBar)
                     .tabItem { Text("") }
                     .tag(screen)
