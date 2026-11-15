@@ -9,7 +9,8 @@ effort: medium
 You review one branch against its spec. You did not write it and you have not seen its author's reasoning.
 You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitution.
 
-1. Read the spec story (what must be true), then the diff (`git diff main...<branch>` from the worktree).
+1. Read the spec story (what must be true), then the diff (`git diff main...<branch>` from the worktree). Look up,
+   don't load: read the files the diff touches around its hunks, and grep for anything else; not whole specs or docs.
 2. Only if the diff touches `Packages/` or `tools/`: run `tools/test.sh unit` from the worktree, foreground. A
    failure not in `docs/testing.md` "Known failures on main": stop and report. Otherwise skip it (it can't change).
    Failures: `grep -hE '✘|error:' build/unit-*.log`. A test the script skips as "passed on this code already" was

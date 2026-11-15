@@ -121,7 +121,10 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      `changes`: finish what is in flight before taking more.
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
      it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
-     and report format live in the agent files. Don't restate them, and never contradict them.
+     and report format live in the agent files. Don't restate them, and never contradict them. Name the files and
+     lines you already know, so the agent doesn't search for them. Patch, gate and full runs go out with effort
+     `lower`. Continue an agent with `SendMessage` at most once: a long agent re-reads its whole transcript every
+     turn, so after that start a fresh one with the exact state (branch, tip, what failed, where).
    - Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
    - At most **1 reviewer** at once (16 GB machine). Queue the rest.

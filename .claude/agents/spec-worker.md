@@ -1,7 +1,7 @@
 ---
 name: spec-worker
 description: Implements one approved user story or task group of one spec in its own worktree, test first, then reports back. Dispatched by the orchestrator.
-tools: Read, Grep, Glob, Edit, Write, Bash, Skill
+tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: medium
 ---
@@ -15,7 +15,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    build works without it). Don't build up front: your first test run builds and shows a missing link. Work
    from the commit you started on: never merge or rebase main into the branch (the gate does that, below). A
    branch already merged into main that you reuse for the next unit: fast-forward it to main first (`git merge --ff-only main`).
-2. **Work.** Use the `speckit-implement` skill only for a spec task range. Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
+2. **Work.** Look up, don't load: grep for the symbol and read the lines around it; read only the spec story and
+   the plan or `docs/testing.md` section your task names, never a whole companion file; don't re-read a file you
+   edited. Test first in `Packages/LiteracyKit`. Smallest change that meets the story. Tick only your own
    tasks in `tasks.md`. Delete dead code and merge duplicates your change creates. Keep App/ code thin.
    Fix the cause where it lives (the data, its build, the model, the rule). Never a hand list of special
    cases or a tuned constant for one case: if that is the only fix you find, report BLOCKED with the cause.
