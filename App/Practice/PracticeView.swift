@@ -5,6 +5,8 @@ import SwiftUI
 /// one more starts the first card.
 struct PracticeView: View {
     let services: AppServices
+    /// False while another tab is showing: the screen stays alive, and its numbers are read again when it returns.
+    let isActive: Bool
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
     @State private var gate: (today: GateTally, week: GateTally)?
@@ -15,7 +17,7 @@ struct PracticeView: View {
         NavigationStack {
             Group {
                 if let session {
-                    PracticeSessionView(session: session, services: services, onClose: onClose)
+                    PracticeSessionView(session: session, services: services, onClose: { self.session = nil; onClose() })
                 } else {
                     overview
                 }
@@ -40,7 +42,8 @@ struct PracticeView: View {
                 .onDisappear { Task { counts = await services.practiceCounts() } }
             }
         }
-        .task {
+        .task(id: isActive) {
+            guard isActive else { return }
             counts = await services.practiceCounts()
             gate = await services.gateTallies()
         }

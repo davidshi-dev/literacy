@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 
 /// The app's screens, one per tab in the bottom bar (the photo button between them is not a tab).
-enum AppTab: Hashable {
+enum AppTab: Hashable, CaseIterable {
     case toLearn, practice, alarms, gate
 }
 

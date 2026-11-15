@@ -103,7 +103,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// bar's top edge; the app opens on To Learn and a tap switches tab.
     func test01b_theBottomBarIsTabsWithARaisedPhotoButton() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil)
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
         let learn = app.buttons["tolearn-button"], practice = app.buttons["practice-button"]
         let alarms = app.buttons["alarm-button"], gate = app.buttons["gate-button"], photo = app.buttons["photoButton"]
         XCTAssertTrue(learn.waitForExistence(timeout: 15), "the To Learn tab is in the bar")
@@ -122,6 +122,18 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5), "Alarms tab shows the alarm list")
         gate.tap()
         XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "App gate tab shows gate setup")
+        // Tabs keep their state: a practice session in progress is still on the same card after a visit elsewhere.
+        practice.tap()
+        XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10), "practice offers to start")
+        app.buttons["practice-start"].tap()
+        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "the first card is asked")
+        app.buttons["practice-reveal"].tap()
+        XCTAssertTrue(app.buttons["practice-forgot"].waitForExistence(timeout: 5), "the card is revealed")
+        alarms.tap()
+        XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice-forgot"].waitForNonExistence(timeout: 5), "the hidden tab's controls are not reachable")
+        practice.tap()
+        XCTAssertTrue(app.buttons["practice-forgot"].waitForExistence(timeout: 5), "the same revealed card is still shown")
         learn.tap()
         XCTAssertTrue(learn.isSelected, "To Learn is back")
     }

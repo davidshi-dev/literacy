@@ -251,10 +251,23 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder private var tabContent: some View {
-        switch tab {
+    /// The system's tab container keeps each visited tab alive, so a practice session or a half-typed alarm is still
+    /// there on return; its own bar is hidden because the app's bar (with the photo button) replaces it.
+    private var tabContent: some View {
+        TabView(selection: $tab) {
+            ForEach(AppTab.allCases, id: \.self) { screen in
+                tabScreen(screen)
+                    .toolbarVisibility(.hidden, for: .tabBar)
+                    .tabItem { Text("") }
+                    .tag(screen)
+            }
+        }
+    }
+
+    @ViewBuilder private func tabScreen(_ screen: AppTab) -> some View {
+        switch screen {
         case .toLearn: ToLearnListView(services: services, captureWords: router.listWords)
-        case .practice: PracticeView(services: services, onClose: { tab = .toLearn })
+        case .practice: PracticeView(services: services, isActive: tab == .practice, onClose: { tab = .toLearn })
         case .alarms: AlarmListView(alarms: alarms)
         case .gate: NavigationStack { GateSetupView(services: services) }
         }
