@@ -227,11 +227,18 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
 
     public init(stage: String?, error: Error, languagePairID: String, appVersion: String,
                 id: UUID = UUID(), createdAt: Date = .now) {
+        let kind = error as NSError
+        self.init(stage: stage, message: "\(kind.domain) \(kind.code)", languagePairID: languagePairID,
+                  appVersion: appVersion, id: id, createdAt: createdAt)
+    }
+
+    /// An error that is not a Swift error, such as an event dropped for not matching its declaration.
+    public init(stage: String?, message: String, languagePairID: String, appVersion: String,
+                id: UUID = UUID(), createdAt: Date = .now) {
         self.id = id
         self.createdAt = createdAt
         self.stage = stage
-        let kind = error as NSError
-        self.message = "\(kind.domain) \(kind.code)".prefix(200).description
+        self.message = message.prefix(200).description
         self.languagePairID = languagePairID
         self.appVersion = appVersion
     }
