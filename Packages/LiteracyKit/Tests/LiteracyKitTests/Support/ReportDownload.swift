@@ -13,7 +13,8 @@ struct ReportDownload {
 
     let server: URL
     let key: String
-    var session: URLSession = .shared
+    /// Ephemeral: no disk cache, so a report's image is never kept outside the inbox.
+    var session = URLSession(configuration: .ephemeral)
 
     private static let pageLimit = 50
     private static let timeout: TimeInterval = 30
@@ -72,10 +73,11 @@ struct ReportDownload {
             guard let page = try? JSONDecoder().decode(Page.self, from: data) else { throw Problem("the report list was not understood") }
             let fresh = page.reports.compactMap { UUID(uuidString: $0.id) }.filter { !ids.contains($0) }
             ids += fresh
-            guard page.truncated, !fresh.isEmpty, let last = page.reports.last else { return ids }
+            guard page.truncated, let last = page.reports.last else { return ids }
+            guard !fresh.isEmpty else { throw Problem("the server's list did not advance; the copy is incomplete") }
             since = last.receivedAt
         }
-        return ids
+        throw Problem("the server's list is longer than \(Self.pageLimit) pages; the copy is incomplete")
     }
 
     private func fetch(path: String, since: String? = nil) async throws -> (Data, HTTPURLResponse) {

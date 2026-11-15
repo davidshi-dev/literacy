@@ -73,6 +73,8 @@ A group's result is read from `xcodebuild`'s own end-of-run summary (`** TEST EX
 | Keyboard flows (`UITests/KeyboardFlowsUITests`, `KeyboardTouchUITests`) | What the user does on the keyboard, in a real keyboard extension process: typing, choosing, long press, the list, hold space, search, appearing again, a 100-key burst, two fingers at once | `tools/test.sh keyboard` |
 | Phone probes (`UITests/KeyboardHeightProbeUITests`) | Only what the phone does and the simulator doesn't: the iOS 26 space above the keyboard (spec 004 R29). Skipped on the simulator; screenshots in the result bundle | `tools/device_probe.sh` (with the owner's yes to install; the app ignores the data-resetting launch flags off a simulator) |
 
+The backtest (`BacktestTests.runsEveryPulledReport`, unit; 008 Stories 1 and 3) first copies the server's missing word reports into `backlog/inbox/` (`ReportDownloadTests`, with a `URLProtocol` stub server in the test target).
+
 ## What the phone gave us, and what stands in for it
 
 A device check exists because some OS service doesn't run in tests. Each one is put behind a protocol the code
@@ -188,7 +190,7 @@ A check that has never failed proves little: break the behaviour once and see it
 
 What fails on main today, so a worker or reviewer notes it instead of diagnosing it. Remove a line when its fix merges. `tools/test.sh unit` marks a failing test "known" when a bullet here names it as `Suite.test` (matched on the test name), so keep that form.
 
-- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3). It first copies the server's missing word reports into the inbox (`ReportDownloadTests`, with a `URLProtocol` stub server in the test target).
+- `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
 
 ## Timing budgets
