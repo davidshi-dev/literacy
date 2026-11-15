@@ -2,7 +2,9 @@
 import functools
 import json
 import os
+import shutil
 import sqlite3
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +15,22 @@ import build_rime_dict
 import rime_corpus
 
 
+def need_converter():
+    """OpenCC that is not there is the environment, like a missing corpus: skipped when tools/test.sh unit sets CORPUS_OPTIONAL
+    (it says so in its summary), an error in the full run and a bare unittest."""
+    try:
+        rime_corpus.converter()
+    except rime_corpus.ConverterUnavailable as reason:
+        if os.environ.get("CORPUS_OPTIONAL"):
+            raise unittest.SkipTest(str(reason))
+        raise
+
+
 class ConverterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        need_converter()
+
     def convert(self, text):
         return rime_corpus.converter().convert(text)
 
@@ -29,6 +46,28 @@ class ConverterTests(unittest.TestCase):
     def test_text_that_is_already_simplified_comes_back_as_it_was(self):
         for text in ["什么是学习？", "我们后天去干什么。", "他住在这里,3.14!"]:
             self.assertEqual(self.convert(text), text)
+
+
+class InstallConverterTests(unittest.TestCase):
+    def test_a_converter_installed_after_the_first_look_is_found_in_the_same_run(self):
+        # A fresh worktree has no tools/.cache/py: the first import caches that, so a successful pip install still read as "not installed".
+        # Hide the real folder and any import of opencc (ConverterTests leaves both behind) so pip is the only way in, in every order.
+        root = Path(tempfile.mkdtemp())
+        folder = root / "py"
+        self.addCleanup(shutil.rmtree, root, True)
+        self.addCleanup(sys.path_importer_cache.pop, str(folder), None)
+
+        def pip(*args, **kwargs):
+            folder.mkdir()
+            (folder / "opencc.py").write_text("class OpenCC:\n    def __init__(self, c): pass\n")
+            return mock.Mock(returncode=0)
+
+        hidden = [p for p in sys.path if p != str(rime_corpus.OPENCC_FOLDER)]
+        with mock.patch.object(rime_corpus, "OPENCC_FOLDER", folder), mock.patch.object(sys, "path", hidden), \
+                mock.patch.object(rime_corpus.subprocess, "run", side_effect=pip) as run, mock.patch.dict(sys.modules):
+            sys.modules.pop("opencc", None)
+            rime_corpus.install_converter()
+            run.assert_called_once()
 
 
 class TraditionalFormTests(unittest.TestCase):
@@ -167,6 +206,7 @@ class FitTests(unittest.TestCase):
             if os.environ.get("CORPUS_OPTIONAL"):
                 raise unittest.SkipTest(str(reason))
             raise
+        need_converter()
 
     def test_the_fit_split_is_apart_from_what_the_model_counts_and_from_the_test_sentences(self):
         sentences = rime_corpus.sentence_runs()
