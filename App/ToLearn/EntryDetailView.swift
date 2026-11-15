@@ -135,9 +135,10 @@ struct EntryDetailView: View {
             Button("Delete", role: .destructive) {
                 // Leave the screen first: reading a deleted model while this view is still
                 // rendering traps in SwiftData.
-                let store = services.store, entry = entry, onChange = onChange
+                let store = services.store, entry = entry, onChange = onChange, events = services.events
                 afterLeaving = {
                     try? store.delete(entry)
+                    events.record("entryDeleted")
                     onChange()
                 }
                 dismiss()

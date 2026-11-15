@@ -83,6 +83,21 @@ describe("POST /v1/telemetry", () => {
     expect(benchmarkPoint.blobs[3]).toBe("0.3.0 (12)");
   });
 
+  it("accepts the usage kind and maps it to a data point with the name and its values", async () => {
+    const { env, points } = testEnv();
+    const usage = { id: id(7), name: "listSearched", installID: INSTALL_ID, appVersion: "0.3.0 (12)", values: { results: 4 } };
+    const response = await call(send([entry("usage", usage)]), env);
+    expect(response.status).toBe(200);
+    expect(await bucketKeys(env)).toEqual([`telemetry/usage/${id(7)}.json`]);
+    const point = points.writeDataPoint.mock.calls[0][0];
+    expect(point.indexes).toEqual([INSTALL_ID]);
+    // blob1 kind, 2 event name, 4 version, 13 the values as JSON.
+    expect(point.blobs).toEqual([
+      "usage", "listSearched", "", "0.3.0 (12)", "", "", "", "", "", "", "", "", '{"results":4}',
+    ]);
+    expect(point.doubles).toEqual(new Array(14).fill(0));
+  });
+
   it("stores and counts nothing new when the same batch arrives again", async () => {
     const { env, points } = testEnv();
     await call(send([entry("event", event), entry("error", error)]), env);

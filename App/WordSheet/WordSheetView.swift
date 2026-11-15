@@ -74,6 +74,7 @@ struct WordSheetView: View {
                     Text(error).foregroundStyle(.red)
                 }
             }
+            .onAppear { services.events.record("wordSheetOpened") }
             .onDisappear { services.speaker.stop() }
             .onChange(of: model.canCorrect) { model.refresh() }
             .sheet(item: $report) { draft in

@@ -25,7 +25,8 @@ import SwiftUI
 ///   (`-uitest-server recording`) has been sent and what telemetry is still waiting, scanned twice a second off the
 ///   main thread. `han` counts recorded requests holding a Han character in telemetry (captured text must never be
 ///   sent); `reports` counts recorded report requests, `reportParts` names their parts (the last one's), and
-///   `feedbackImages` counts report images still on the phone.
+///   `feedbackImages` counts report images still on the phone. `usage=<name>:<n>,...` (`-` when none) counts the
+///   recorded usage events by name (Story 7), which is how a flow reads "exactly one event of that name".
 /// Weak references to every image `CaptureRouter.present` decoded and every window snapshot a passage tap took
 /// (002-viewing-capture, story 3). `value` is `held` while an image the screen no longer needs is alive: while a
 /// capture is showing, its own newest photo and snapshot are expected to be alive, so only older ones count; with
@@ -114,6 +115,7 @@ final class DeliveryProbe: @unchecked Sendable {
         var han = 0
         var reports = 0
         var reportParts: [String] = []
+        var usage: [String: Int] = [:]
         let folder = URL.documentsDirectory.appending(path: "UITestServer")
         for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         where url.pathExtension == "json" {
@@ -129,6 +131,8 @@ final class DeliveryProbe: @unchecked Sendable {
                text.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) { han += 1 }
             if let entries = body["entries"] as? [[String: Any]] {
                 ids += entries.compactMap { $0["id"] as? String }
+                for case let name? in entries.filter({ $0["kind"] as? String == "usage" })
+                    .map({ ($0["body"] as? [String: Any])?["name"] as? String }) { usage[name, default: 0] += 1 }
             }
         }
         let unsent = [TelemetryStore.app, TelemetryStore.group].reduce(0) { $0 + $1.unsent(limit: .max).count }
@@ -136,7 +140,8 @@ final class DeliveryProbe: @unchecked Sendable {
             at: URL.documentsDirectory.appending(path: "Feedback"), includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "png" }.count
         return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han) "
-            + "reports=\(reports) reportParts=\(reportParts.sorted().joined(separator: ",")) feedbackImages=\(images)"
+            + "reports=\(reports) reportParts=\(reportParts.sorted().joined(separator: ",")) feedbackImages=\(images) "
+            + "usage=\(usage.isEmpty ? "-" : usage.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ","))"
     }
 }
 

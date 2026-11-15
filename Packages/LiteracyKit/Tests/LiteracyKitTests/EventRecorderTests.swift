@@ -86,3 +86,25 @@ struct EventRecorderTests {
         await flush(writer)
     }
 }
+
+struct UsageEventsTests {
+    @Test func everyUsageEventNamesOnlyCountsChoicesFlagsAndIDs() {
+        #expect(Set(UsageEvents.all.map(\.name)).count == UsageEvents.all.count)
+        for declaration in UsageEvents.all {
+            #expect(declaration.fields.keys.allSatisfy { !$0.isEmpty }, "\(declaration.name)")
+        }
+    }
+
+    @Test func aTriageOfEachChoiceAndAFilterOfEachLevelIsAccepted() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "usage-\(UUID().uuidString)")
+        let store = TelemetryStore(folder: folder)
+        let writer = TelemetryWriter(store: store)
+        let recorder = EventRecorder(writer: writer, declarations: UsageEvents.all, installID: UUID(), appVersion: "1")
+        for level in Familiarity.allCases { recorder.record("listFiltered", ["familiarity": .choice(String(level.rawValue))]) }
+        recorder.record("triageTaken", ["action": .choice("markAllKnow")])
+        recorder.record("spoken", ["what": .choice("passage")])
+        _ = await writer.recent(1)
+        #expect(try store.usage().count == Familiarity.allCases.count + 2)
+        #expect(try store.errors().isEmpty)
+    }
+}

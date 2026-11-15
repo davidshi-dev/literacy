@@ -12,6 +12,7 @@ struct SpeakButton: View {
         let language = services.languages.language
         let speaking = speaker.speakingID == id
         Button {
+            if !speaking { services.events.record("spoken", ["what": .choice(id == "passage" ? "passage" : "word")]) }
             speaker.toggle(text, id: id, in: language)
         } label: {
             Image(systemName: speaking ? "stop.circle.fill" : "speaker.wave.2")

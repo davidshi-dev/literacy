@@ -11,6 +11,7 @@ struct ToLearnListView: View {
     @State private var scope: [String]?
     @State private var query = ""
     @State private var loadedQuery = ""
+    @State private var searchedQuery = ""
     @State private var familiarity: Familiarity?
     @State private var sort: EntrySort = .mostSeen
     @State private var items: [EntryListItem] = []
@@ -52,12 +53,13 @@ struct ToLearnListView: View {
                         if let entry = try? services.store.entries(withIDs: [item.id]).first {
                             EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
                                 .aboveTheBar()
+                                .onAppear { services.events.record("entryOpened") }
                         }
                     } label: {
-                        EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item]) }
+                        EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item], action: "setLevel") }
                     }
                     .swipeActions(edge: .leading) {
-                        Button("Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: [item]) }
+                        Button("Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: [item], action: "know") }
                             .tint(Familiarity.know.color)
                     }
                     .swipeActions(edge: .trailing) {
@@ -85,6 +87,7 @@ struct ToLearnListView: View {
                 Button("Delete", role: .destructive) {
                     if let entry = try? services.store.entries(withIDs: [item.id]).first {
                         try? services.store.delete(entry)
+                        services.events.record("entryDeleted")
                     }
                     reload()
                 }
@@ -112,10 +115,10 @@ struct ToLearnListView: View {
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
             .sheet(isPresented: $showSetup) { SetupView(services: services,
-                                                           onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false }) }
+                                                           onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false; services.events.record("setupCompleted") }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
-            .sheet(isPresented: $showWhatIsSent) { WhatIsSentView() }
+            .sheet(isPresented: $showWhatIsSent) { WhatIsSentView(declarations: UsageEvents.all) }
         }
         // Coming back from a detail applies the filter again; this also loads the list at first.
         .onAppear(perform: reload)
@@ -126,7 +129,11 @@ struct ToLearnListView: View {
             if !query.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
             if !Task.isCancelled { reload() }
         }
-        .onChange(of: familiarity) { reload() }
+        .onChange(of: familiarity) {
+            if let familiarity { services.events.record("listFiltered", ["familiarity": .choice(String(familiarity.rawValue))]) }
+            reload()
+        }
+        .onChange(of: debugMode) { services.events.record("debugModeToggled", ["on": .flag(debugMode)]) }
         .onChange(of: sort) { reload() }
         .onChange(of: scope) { reload() }
         // The keyboard adds words while the app is in the background.
@@ -147,11 +154,12 @@ struct ToLearnListView: View {
             if let undo {
                 Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
                     try? services.store.restore(undo)
+                    services.events.record("triageTaken", ["action": .choice("undo")])
                     patch(undo.map { ($0.entry.persistentModelID, $0.was) })
                     self.undo = nil
                 }
             } else {
-                Button("Mark all Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: items, offerUndo: true) }
+                Button("Mark all Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: items, action: "markAllKnow", offerUndo: true) }
             }
             Button("Show all words", systemImage: "list.bullet") { scope = nil; undo = nil }
         }
@@ -159,10 +167,11 @@ struct ToLearnListView: View {
 
     /// Changes levels without refetching: a row that no longer matches the filter stays until the filter
     /// or sort changes or the list is left.
-    private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], offerUndo: Bool = false) {
+    private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], action: String, offerUndo: Bool = false) {
         guard let entries = try? services.store.entries(withIDs: changed.map(\.id)),
               let previous = try? services.store.setFamiliarity(level, for: entries) else { return }
         patch(changed.map { ($0.id, level) })
+        services.events.record("triageTaken", ["action": .choice(action)])
         if offerUndo { undo = previous }
     }
 
@@ -186,6 +195,10 @@ struct ToLearnListView: View {
                                                             matching: query, sort: sort, words: scope)
             guard !Task.isCancelled else { return }
             items = found ?? []
+            if !query.isEmpty, query != searchedQuery {   // one event per search, not per reload
+                services.events.record("listSearched", ["results": .number(Double(items.count))])
+            }
+            searchedQuery = query
             total = (try? services.store.count(language: language.id, native: native)) ?? 0
             #if DEBUG
             if DebugMode.logsStalls, !query.isEmpty {   // from the end of the typing pause; the stall check reads it (docs/testing.md)

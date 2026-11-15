@@ -4,7 +4,7 @@ import { TELEMETRY_DAILY_CAP, takeDaily } from "./limits";
 
 const MAX_ENTRIES = 100;
 const MAX_BODY_BYTES = 1_000_000;
-const KINDS = ["event", "error", "benchmark"] as const;
+const KINDS = ["event", "error", "benchmark", "usage"] as const;
 type Kind = (typeof KINDS)[number];
 /** The order of the step columns in a data point (data-model.md "Data point"). */
 const STEPS = ["recognize", "reread", "availability", "engine", "translate", "crop", "collect"] as const;
@@ -80,6 +80,14 @@ export function dataPoint(entry: Entry, installID: string): AnalyticsEngineDataP
     blobs[1] = text(body.stage);
     blobs[2] = text(body.languagePairID);
     blobs[12] = text(body.message);
+  } else if (entry.kind === "usage") {
+    // blob2 the event name; blob13 its values as JSON (counts, choices, flags and ids only), read with JSONExtract.
+    blobs[1] = text(body.name);
+    blobs[12] = isObject(body.values) ? JSON.stringify(body.values) : "";
+  } else if (entry.kind === "usage") {
+    // blob2 the event name; blob13 its values as JSON (counts, choices, flags and ids only), read with JSONExtract.
+    blobs[1] = text(body.name);
+    blobs[12] = isObject(body.values) ? JSON.stringify(body.values) : "";
   }
   return { indexes: [installID], blobs, doubles };
 }

@@ -141,4 +141,95 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual((field.value as? String)?.count, 2_000, "typing stopped at the limit")
         XCTAssertTrue(app.staticTexts["descriptionCutNote"].waitForExistence(timeout: 5), "and a cue says the text was cut")
     }
+
+    /// The usage events the stand-in server has been sent, by name (the delivery probe's `usage=` part).
+    private func usage(_ app: XCUIApplication) -> [String: Int] {
+        let probe = app.descendants(matching: .any).matching(identifier: "delivery").firstMatch
+        let text = (probe.value as? String ?? "").components(separatedBy: " ").first { $0.hasPrefix("usage=") } ?? ""
+        let pairs = text.dropFirst("usage=".count).split(separator: ",").compactMap { part -> (String, Int)? in
+            let pair = part.split(separator: ":")
+            return pair.count == 2 ? Int(pair[1]).map { (String(pair[0]), $0) } : nil
+        }
+        return Dictionary(uniqueKeysWithValues: pairs)
+    }
+
+    /// Waits at most 30 s for `name` to be recorded; returns its count.
+    private func waitForUsage(_ name: String, in app: XCUIApplication) -> Int {
+        let deadline = Date().addingTimeInterval(30)
+        var found = usage(app)[name] ?? 0
+        while found == 0, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.5)
+            found = usage(app)[name] ?? 0
+        }
+        return found
+    }
+
+    /// 007 Story 7: accepting a rejected passage is one usage event.
+    func test06_acceptingARejectedPassageRecordsExactlyOneEvent() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: try fixture(.outline),
+                         extra: ["-uitest-pictures", "first", "-uitest-server", "recording", "-uitest-probes"])
+        let outline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Picture: '")).firstMatch
+        XCTAssertTrue(outline.waitForExistence(timeout: 30), "the first passage shows as an outline")
+        outline.tap()
+        XCTAssertEqual(waitForUsage("rejectedPassageAccepted", in: app), 1, "one accept")
+        XCTAssertEqual(usage(app)["rejectedPassageAccepted"], 1, "and still one")
+    }
+
+    /// 007 Story 7: each listed action, performed once, is one usage event of that name at the stand-in server.
+    func test05_eachUsageActionRecordsExactlyOneEvent() throws {
+        executionTimeAllowance = 240
+        let app = launch(capture: try fixture(.chinese),
+                         extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let usage = { self.usage($0) }
+        let count = { self.waitForUsage($0, in: app) }
+
+        let passage = app.buttons["EN: 主屏幕与 App资源库"]
+        XCTAssertTrue(passage.waitForExistence(timeout: 30), "the passage is translated")
+        passage.tap()
+        XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "word sheet")
+        XCTAssertEqual(count("wordSheetOpened"), 1, "opening the word sheet")
+        app.buttons["Speak"].firstMatch.tap()
+        XCTAssertEqual(count("spoken"), 1, "speaking once")
+        let first = app.staticTexts["主"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        swipeRowLeft(first)
+        app.buttons["Merge ↓"].tap()
+        XCTAssertEqual(count("passageMerged"), 1, "one merge")
+        let merged = app.staticTexts["主屏"]
+        XCTAssertTrue(merged.waitForExistence(timeout: 5))
+        swipeRowLeft(merged)
+        app.buttons["Split"].tap()
+        XCTAssertEqual(count("passageSplit"), 1, "one split")
+        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
+
+        _ = listCount(app)
+        openMore(app, "Debug mode")
+        XCTAssertEqual(count("debugModeToggled"), 1, "debug mode toggled once")
+        openMore(app, "Setup")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertEqual(count("setupCompleted"), 1, "setup finished once")
+        app.buttons["3"].tap()
+        XCTAssertEqual(count("listFiltered"), 1, "one filter")
+        app.buttons["All"].tap()
+        try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()
+        app.buttons["3 · Know"].tap()
+        XCTAssertEqual(count("triageTaken"), 1, "one triage action")
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("screen")
+        XCTAssertEqual(count("listSearched"), 1, "one search")
+        try openDetail(app, of: "幕")
+        XCTAssertEqual(count("entryOpened"), 1, "one entry opened")
+        app.swipeUp()
+        app.buttons["Delete word"].tap()
+        app.buttons["Delete"].tap()
+        XCTAssertEqual(count("entryDeleted"), 1, "one entry deleted")
+        let final = usage(app)
+        for name in ["wordSheetOpened", "spoken", "passageMerged", "passageSplit", "listFiltered", "listSearched",
+                     "entryOpened", "entryDeleted", "triageTaken", "debugModeToggled", "setupCompleted"] {
+            XCTAssertEqual(final[name], 1, "\(name) was recorded exactly once: \(final)")
+        }
+    }
 }

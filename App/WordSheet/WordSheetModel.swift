@@ -31,10 +31,12 @@ final class WordSheetModel {
     func remove() { capture.removePassage(passage.id) }
 
     func merge(at index: Int) {
+        services.events.record("passageMerged")
         apply(capture.language.segmenter.merge(tokens, at: index))
     }
 
     func split(at index: Int) {
+        services.events.record("passageSplit")
         apply(capture.language.segmenter.split(tokens, at: index))
     }
 

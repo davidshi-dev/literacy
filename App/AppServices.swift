@@ -40,6 +40,12 @@ final class AppServices {
         ErrorReporter(writer: telemetry, languagePairID: languages.pairID, appVersion: AppVersion.current)
     }
 
+    /// Records the usage events (007-telemetry-logging Story 7) into the same folder as the rest of telemetry.
+    var events: EventRecorder {
+        EventRecorder(writer: telemetry, declarations: UsageEvents.all, installID: InstallIdentity.main.id,
+                      appVersion: AppVersion.current)
+    }
+
     /// The waking hours and the month's set size (017-daily-word), shared with setup.
     let wordOfTheHourSettings = WordOfTheHourSettings(defaults: AppGroup.defaults)
 
@@ -172,7 +178,12 @@ final class AppServices {
                                    alsoWord: UITestProfile.seedSentenceNeighbour, familiarity: UITestProfile.seedLevel)
         }
         #endif
-        languages.onPairSaved = { [weak self] in self?.wordPlanChanged() }
+        languages.onPairSaved = { [weak self] in
+            guard let self else { return }
+            wordPlanChanged()
+            events.record("languageChanged", ["learning": .id(languages.language.id),
+                                              "native": .id(languages.native.minimalIdentifier)])
+        }
         warmUp()
         Task { [languages] in
             await languages.resetNativeIfUnsupported(catalog: Self.catalog)
