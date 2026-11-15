@@ -72,18 +72,10 @@ final class GateFlowsUITests: CaptureFlowTestCase {
 
     func subtitle(_ app: XCUIApplication) -> String { app.descendants(matching: .any)["gate-shield-subtitle"].label }
 
-    /// Answers card `number` (right meaning at index number mod 4): the first meaning in 1 tap, any other in 2.
+    /// Answers card `number` rightly in 1 tap: even cards show the word's own meaning (Yes), odd ones a wrong one (No).
     func answerRight(_ app: XCUIApplication, card number: Int) {
-        let index = number % 4
         XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(number)"), "card \(number) is on the screen")
-        if index == 0 {
-            app.buttons["gate-shield-primary"].tap()
-        } else {
-            app.buttons["gate-shield-more"].tap()
-            let other = app.buttons["gate-shield-other-\(index - 1)"]
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "More offers the other meanings")
-            other.tap()
-        }
+        app.buttons[number % 2 == 0 ? "gate-shield-primary" : "gate-shield-secondary"].tap()
     }
 
     /// Story 1: the permission is asked for, blocking is on, the two apps are listed with their next cards.
@@ -150,10 +142,12 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         chooseApps(app)
         openShield(app, "Test app one")
         XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词1"), "the first card is 词1")
-        XCTAssertTrue(subtitle(app).contains("Choose the meaning. 5 more to open the app."), "5 are needed: \(subtitle(app))")
-        XCTAssertFalse(app.buttons["gate-shield-other-0"].exists, "the other meanings are behind More")
-        app.buttons["gate-shield-primary"].tap()   // card 1's right meaning is the second: a wrong answer
-        XCTAssertTrue(subtitle(app).contains("Not quite: it means meaning 1-b."), "the right meaning is said: \(subtitle(app))")
+        XCTAssertTrue(subtitle(app).contains("Does it mean other 1?"), "the first card asks about a wrong meaning: \(subtitle(app))")
+        XCTAssertTrue(subtitle(app).contains("5 more to open the app."), "5 are needed: \(subtitle(app))")
+        XCTAssertEqual(app.buttons["gate-shield-primary"].label, "Yes")
+        XCTAssertEqual(app.buttons["gate-shield-secondary"].label, "No")
+        app.buttons["gate-shield-primary"].tap()   // card 1 shows a wrong meaning: Yes is a wrong answer
+        XCTAssertTrue(subtitle(app).contains("Not quite: it means meaning 1."), "the right meaning is said: \(subtitle(app))")
         XCTAssertTrue(subtitle(app).contains("5 more"), "a wrong answer does not count")
         try audit(app)
         for card in 2...5 {
@@ -209,8 +203,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         chooseApps(app)
         try audit(app, "block apps setup")
         openShield(app, "Test app one")
-        app.buttons["gate-shield-more"].tap()
-        XCTAssertTrue(app.buttons["gate-shield-other-0"].waitForExistence(timeout: 5), "More opens at the largest size")
+        XCTAssertTrue(app.buttons["gate-shield-secondary"].exists, "No is drawn at the largest size")
         shot("gate-shield-xxxl")
         try audit(app, "test shield")
     }
@@ -223,7 +216,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         openGateSetup(app)
         chooseApps(app)
         openShield(app, "Test app one")
-        app.buttons["gate-shield-primary"].tap()   // card 1's right meaning is the second: wrong, still answered
+        app.buttons["gate-shield-primary"].tap()   // card 1 shows a wrong meaning: Yes is wrong, still answered
         for card in 2...6 { answerRight(app, card: card) }
         XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 5), "the fifth right answer opens the app")
         app.navigationBars.buttons.firstMatch.tap()   // back to Block apps

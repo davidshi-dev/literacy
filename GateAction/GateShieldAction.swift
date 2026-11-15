@@ -15,15 +15,8 @@ final class GateShieldAction: ShieldActionDelegate {
     /// The tap a button press stands for.
     static func tap(_ action: ShieldAction) -> GateTap? {
         switch action {
-        case .primaryButtonPressed: return .primary
-        case .secondaryButtonPressed: return .openMore
-        default: break
-        }
-        guard #available(iOS 26.4, *) else { return nil }
-        switch action {
-        case .firstSecondarySubmenuItemPressed: return .more(0)
-        case .secondSecondarySubmenuItemPressed: return .more(1)
-        case .thirdSecondarySubmenuItemPressed: return .more(2)
+        case .primaryButtonPressed: return .yes
+        case .secondaryButtonPressed: return .no
         default: return nil
         }
     }

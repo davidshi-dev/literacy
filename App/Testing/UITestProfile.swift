@@ -534,8 +534,8 @@ extension UITestProfile {
             defaults.removeObject(forKey: key)
         }
         let deck = (1...30).map { number in
-            ["word": "词\(number)", "reading": "cí", "rightIndex": number % 4,
-             "meanings": ["a", "b", "c", "d"].map { "meaning \(number)-\($0)" }] as [String: Any]
+            ["word": "词\(number)", "reading": "cí", "rightMeaning": "meaning \(number)",
+             "shown": number % 2 == 0 ? "meaning \(number)" : "other \(number)"]
         }
         guard let data = try? JSONSerialization.data(withJSONObject: deck),
               let cards = try? JSONDecoder().decode([GateCard].self, from: data) else { return }
