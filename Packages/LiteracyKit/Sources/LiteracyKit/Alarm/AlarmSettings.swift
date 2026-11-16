@@ -67,24 +67,22 @@ public struct AlarmSettings: @unchecked Sendable {
 
     // MARK: Pending challenges
 
-    private var pending: Set<UUID> {
+    /// The alarms whose challenge is not met.
+    public private(set) var pendingAlarmIDs: Set<UUID> {
         get { Set((defaults.stringArray(forKey: Self.pendingKey) ?? []).compactMap(UUID.init(uuidString:))) }
         nonmutating set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Self.pendingKey) }
     }
 
     /// Why the alarm cannot be turned off, edited or deleted; nil when it can.
-    public func lockReason(for id: UUID) -> String? { pending.contains(id) ? Self.lockedReason : nil }
+    public func lockReason(for id: UUID) -> String? { pendingAlarmIDs.contains(id) ? Self.lockedReason : nil }
 
     /// The alarms rang and their challenge is not met.
-    public func markPending(_ ids: [UUID]) { pending.formUnion(ids) }
+    public func markPending(_ ids: [UUID]) { pendingAlarmIDs.formUnion(ids) }
 
     public func clearPending(_ ids: [UUID]) {
-        pending.subtract(ids)
-        if pending.isEmpty { cardsNeeded = nil }
+        pendingAlarmIDs.subtract(ids)
+        if pendingAlarmIDs.isEmpty { cardsNeeded = nil }
     }
-
-    /// The alarms whose challenge is not met.
-    public var pendingAlarmIDs: Set<UUID> { pending }
 
     /// Cards the pending challenge still needs (snoozes included); nil until one was counted. Kept here so a
     /// follow-up after the app was killed resumes it.
@@ -96,11 +94,7 @@ public struct AlarmSettings: @unchecked Sendable {
     /// The challenge was met: the alarms unlock, and a one-time alarm is spent.
     public func finishRing(_ ids: [UUID]) {
         clearPending(ids)
-        save(alarms.map { alarm in
-            var alarm = alarm
-            if ids.contains(alarm.id), alarm.repeatDays.isEmpty { alarm.isOn = false }
-            return alarm
-        })
+        for id in ids { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }
     }
 
     // MARK: Editing
@@ -114,9 +108,13 @@ public struct AlarmSettings: @unchecked Sendable {
 
     public func setOn(_ id: UUID, _ isOn: Bool) throws {
         try requireUnlocked(id)
+        modify(id) { $0.isOn = isOn }
+    }
+
+    private func modify(_ id: UUID, _ body: (inout Alarm) -> Void) {
         save(alarms.map { alarm in
             var alarm = alarm
-            if alarm.id == id { alarm.isOn = isOn }
+            if alarm.id == id { body(&alarm) }
             return alarm
         })
     }

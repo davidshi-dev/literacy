@@ -94,8 +94,7 @@ public final class AlarmChallenge {
         let starting = starting ?? Task { @MainActor in
             let began = ContinuousClock.now
             await session.start()
-            let took = ContinuousClock.now - began
-            firstCardMs = Int(took.components.seconds * 1_000 + took.components.attoseconds / 1_000_000_000_000_000)
+            firstCardMs = (ContinuousClock.now - began).milliseconds
         }
         self.starting = starting
         await starting.value
@@ -110,29 +109,13 @@ public final class AlarmChallenge {
 
     // MARK: Answering (each records through the session)
 
-    public func submit(reading typed: String) async {
-        let before = session.answers.count
-        await session.submit(reading: typed)
-        await countAnswer(since: before)
-    }
+    public func submit(reading typed: String) async { await counting { await $0.submit(reading: typed) } }
 
-    public func submit(gap typed: String) async {
-        let before = session.answers.count
-        await session.submit(gap: typed)
-        await countAnswer(since: before)
-    }
+    public func submit(gap typed: String) async { await counting { await $0.submit(gap: typed) } }
 
-    public func dontKnow() async {
-        let before = session.answers.count
-        await session.dontKnow()
-        await countAnswer(since: before)
-    }
+    public func dontKnow() async { await counting { await $0.dontKnow() } }
 
-    public func choose(_ meaning: String) async {
-        let before = session.answers.count
-        await session.choose(meaning)
-        await countAnswer(since: before)
-    }
+    public func choose(_ meaning: String) async { await counting { await $0.choose(meaning) } }
 
     /// Snooze: 5 more cards.
     public func snooze() {
@@ -152,7 +135,10 @@ public final class AlarmChallenge {
         await session.start()
     }
 
-    private func countAnswer(since before: Int) async {
+    /// Runs one answer on the session, then counts it if the session took it.
+    private func counting(_ answer: (PracticeSession) async -> Void) async {
+        let before = session.answers.count
+        await answer(session)
         guard session.answers.count > before, let correct = session.answers.last?.correct else { return }
         answered += 1
         if correct { right += 1 }

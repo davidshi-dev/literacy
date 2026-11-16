@@ -98,11 +98,11 @@ public struct GateLedger: @unchecked Sendable {
     /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time.
     @discardableResult
     public func record(correct: Bool, rightMeaning: String, for app: String) -> GateOutcome {
-        var state = state(for: app)
         var outcome = GateOutcome.wrong(rightMeaning: rightMeaning)
-        state.missed = correct ? nil : rightMeaning
         var passed = false
-        if correct {
+        change(app) { state in
+            state.missed = correct ? nil : rightMeaning
+            guard correct else { return }
             state.right += 1
             outcome = .right(remaining: state.remaining)
             if state.remaining <= 0 {
@@ -113,9 +113,6 @@ public struct GateLedger: @unchecked Sendable {
                 passed = true
             }
         }
-        var everything = all
-        everything[app] = state
-        defaults.set(try? JSONEncoder().encode(everything), forKey: Self.key)
         GateStats(defaults: defaults, clock: clock).add(passed: passed)
         return outcome
     }

@@ -150,8 +150,15 @@ public final class AlarmCoordinator {
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
         _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop")
         open([alarmID])
-        rings[alarmID]?.snoozes += 1
-        save(alarmID)
+        addSnooze([alarmID])
+    }
+
+    /// Counts a snooze on these rings and adds the cards. With no challenge here, only the saved count grows.
+    private func addSnooze(_ ids: [UUID]) {
+        for id in ids {
+            rings[id]?.snoozes += 1
+            save(id)
+        }
         snoozed = true
         if let challenge {
             challenge.snooze()
@@ -191,16 +198,10 @@ public final class AlarmCoordinator {
 
     /// Snooze: every ringing alarm is silenced for 9 minutes and the challenge gains 5 cards.
     public func snooze() async {
-        guard let challenge else { return }
+        guard challenge != nil else { return }
         let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")
         guard !silenced.isEmpty else { return }
-        for id in silenced {
-            rings[id]?.snoozes += 1
-            save(id)
-        }
-        snoozed = true
-        challenge.snooze()
-        settings.cardsNeeded = challenge.needed
+        addSnooze(silenced)
     }
 
     /// The cards are on screen, or one was just answered: the alarm falls silent and rings again a minute after
