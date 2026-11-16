@@ -141,19 +141,14 @@ struct FakeTranslator: PassageTranslating {
 }
 
 /// Collects what a pipeline reports, from any thread.
-final class Recorder: CapturePipelineObserver {
-    private let lock = OSAllocatedUnfairLock(initialState: (steps: [TelemetryStep](), errors: [String](),
-                                                           shown: Duration?.none, rereads: [RereadRecord]()))
-    var shown: Duration? { lock.withLock { $0.shown } }
-    var rereadRecords: [RereadRecord] { lock.withLock { $0.rereads } }
-    func firstShown(at time: Duration) { lock.withLock { $0.shown = time } }
-    func rereads(_ records: [RereadRecord]) { lock.withLock { $0.rereads = records } }
+final class Recorder: Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: (steps: [TelemetryStep](), errors: [String]()))
     var steps: [TelemetryStep] { lock.withLock { $0.steps } }
     var errors: [String] { lock.withLock { $0.errors } }
     var names: [TelemetryStep.Name] { steps.map(\.name) }
     func step(_ name: TelemetryStep.Name) -> TelemetryStep? { steps.last { $0.name == name } }
     func add(_ step: TelemetryStep) { lock.withLock { $0.steps.append(step) } }
-    func failed(_ error: Error, stage: CapturePipeline.Stage?) {
+    func add(_ stage: CapturePipeline.Stage?, _ error: Error) {
         lock.withLock { $0.errors.append("\(stage?.rawValue ?? "?"): \(error)") }
     }
 }
@@ -181,7 +176,7 @@ struct CapturePipelineTests {
 
     func collect(_ pipeline: CapturePipeline, _ recorder: Recorder = Recorder()) async throws -> [CapturePipeline.Result] {
         var states: [CapturePipeline.Result] = []
-        for try await state in pipeline.updates(on: image, observer: recorder) {
+        for try await state in pipeline.updates(on: image, onStep: recorder.add, onError: recorder.add) {
             states.append(state)
         }
         return states
@@ -250,7 +245,7 @@ struct CapturePipelineTests {
             translator: FakeTranslator(status: .installed, hangAvailability: true, hangLookup: true))
         let recorder = Recorder()
         let first: CapturePipeline.Result? = try await withTimeout {
-            for try await state in pipeline.updates(on: image, observer: recorder) { return state }
+            for try await state in pipeline.updates(on: image, onStep: recorder.add) { return state }
             return nil
         }
         #expect(first == .ready([a, b], translationAvailability: .installed))
@@ -285,9 +280,13 @@ struct CapturePipelineTests {
         let pipeline = CapturePipeline(recognizer: RereadingRecognizer(result: [a, b], corrected: "改了"),
                                        translator: FakeTranslator(status: .installed, delay: .milliseconds(10)))
         let recorder = Recorder()
-        for try await _ in pipeline.updates(on: image, observer: recorder) {}
-        #expect(recorder.shown != nil)
-        #expect(recorder.rereadRecords.map(\.outcome) == [.changed, .notAttempted])
+        let shown = OSAllocatedUnfairLock<Duration?>(initialState: nil)
+        let records = OSAllocatedUnfairLock<[RereadRecord]>(initialState: [])
+        for try await _ in pipeline.updates(on: image, onStep: recorder.add,
+                                            onFirstShown: { t in shown.withLock { $0 = t } },
+                                            onReread: { r in records.withLock { $0 = r } }) {}
+        #expect(shown.withLock { $0 } != nil)
+        #expect(records.withLock { $0.map(\.outcome) } == [.changed, .notAttempted])
         for name in [TelemetryStep.Name.recognize, .availability, .engine, .reread, .translate] {
             #expect(recorder.step(name)?.durationMs != nil, "\(name)")
         }
@@ -362,7 +361,7 @@ struct CapturePipelineTests {
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [a, b]),
                                        translator: FakeTranslator(status: .installed, hangAfter: 1))
         let recorder = Recorder()
-        for try await state in pipeline.updates(on: image, observer: recorder) {
+        for try await state in pipeline.updates(on: image, onStep: recorder.add, onError: recorder.add) {
             if case .ready(let passages, _) = state, passages.contains(where: { $0.translation != nil }) { break }
         }
         // Leaving the loop cancels the stream; the step is reported from the pipeline's task.
@@ -378,7 +377,7 @@ struct CapturePipelineTests {
                                        translator: FakeTranslator(status: .installed))
         let recorder = Recorder()
         var states: [CapturePipeline.Result] = []
-        for try await state in pipeline.retranslate([a], observer: recorder) { states.append(state) }
+        for try await state in pipeline.retranslate([a], onStep: recorder.add) { states.append(state) }
         #expect(states.last == .ready([translated(a)], translationAvailability: .installed))
         #expect(recorder.names == [.translate])
     }
@@ -414,7 +413,7 @@ struct CapturePipelineTests {
                                        translator: FakeTranslator(status: .installed))
         let recorder = Recorder()
         var states: [CapturePipeline.Result] = []
-        for try await state in pipeline.retranslate([a, logo], observer: recorder) { states.append(state) }
+        for try await state in pipeline.retranslate([a, logo], onStep: recorder.add) { states.append(state) }
         #expect(states.last == .ready([translated(a), logo], translationAvailability: .installed))
         #expect(recorder.step(.translate)?.total == 1)
     }
@@ -422,15 +421,18 @@ struct CapturePipelineTests {
     @Test func onErrorReportsTheStageInProgressBeforeRethrowing() async throws {
         let pipeline = CapturePipeline(recognizer: FailingRecognizer(),
                                        translator: FakeTranslator(status: .installed))
-        let recorder = Recorder()
+        let reported = OSAllocatedUnfairLock<(CapturePipeline.Stage?, Error)?>(initialState: nil)
         do {
-            for try await _ in pipeline.updates(on: image, observer: recorder) {}
+            for try await _ in pipeline.updates(on: image, onError: { stage, error in
+                reported.withLock { $0 = (stage, error) }
+            }) {}
             Issue.record("expected the stream to throw")
         } catch {
             #expect(error is FailingRecognizer.Failure)
         }
-        let reported = try #require(recorder.errors.first)
-        #expect(recorder.errors.count == 1 && reported.hasPrefix("recognize: ") && reported.contains("Failure"))
+        let (stage, error) = try #require(reported.withLock { $0 })
+        #expect(stage == .recognize)
+        #expect(error is FailingRecognizer.Failure)
     }
 
     @Test func failedRecognitionIsAFailedStep() async throws {

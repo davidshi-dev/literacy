@@ -5,7 +5,7 @@ import os
 /// crash mid-capture still leaves its trail. Its overall outcome is set once both the
 /// pipeline and auto-collect have ended. Steps arrive from the pipeline's task and the main
 /// actor; the lock keeps them, and the order they're saved in, consistent.
-public final class CaptureTelemetry: CapturePipelineObserver {
+public final class CaptureTelemetry: Sendable {
     private struct State {
         var event: TelemetryEvent
         var pipelineDone = false
@@ -85,10 +85,6 @@ public final class CaptureTelemetry: CapturePipelineObserver {
     public func pipelineFinished() { update(pipelineFinished: true) { _ in } }
 
     public func record(_ error: Error, stage: String) { errors.record(error, stage: stage) }
-
-    public func failed(_ error: Error, stage: CapturePipeline.Stage?) {
-        record(error, stage: stage?.rawValue ?? "pipeline")
-    }
 
     private func update(pipelineFinished: Bool = false, collectFinished: Bool = false,
                         _ change: (inout TelemetryEvent) -> Void) {
