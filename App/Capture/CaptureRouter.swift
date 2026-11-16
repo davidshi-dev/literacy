@@ -21,6 +21,9 @@ final class CaptureRouter {
         var fromCard = false
     }
 
+    /// True when no capture is showing.
+    var isIdle: Bool { if case .none = state { true } else { false } }
+
     enum State {
         case none
         /// The in-app camera (002-viewing-capture); the photo button takes the photo.

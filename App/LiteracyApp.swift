@@ -94,9 +94,7 @@ extension LiteracyApp {
                     var polls = 0
                     var shown = false
                     while polls < 6_000 {
-                        let idle: Bool
-                        if case .none = router.state { idle = true } else { idle = false }
-                        if !idle { shown = true } else if shown { break }
+                        if !router.isIdle { shown = true } else if shown { break }
                         try? await Task.sleep(for: .milliseconds(100))
                         polls += 1
                     }
@@ -144,7 +142,7 @@ struct RootView: View {
         content
             // Attached here, not to the list: a capture arriving (e.g. the Shortcut cold-
             // launching the app) must be able to replace the list while setup is up.
-            .sheet(isPresented: Binding(get: { !setupComplete && isIdle }, set: { _ in })) {
+            .sheet(isPresented: Binding(get: { !setupComplete && router.isIdle }, set: { _ in })) {
                 SetupView(services: services,
                           onWordHoursChange: services.wordPlanChanged, onDone: { setupComplete = true })
                     .interactiveDismissDisabled()
@@ -160,7 +158,7 @@ struct RootView: View {
                 let delivery = services.delivery
                 Task.detached(priority: .utility) { await delivery.flush() }
                 while !Task.isCancelled {
-                    if isIdle { maintainTelemetry() }
+                    if router.isIdle { maintainTelemetry() }
                     try? await Task.sleep(for: .seconds(600))
                 }
             }
@@ -173,7 +171,7 @@ struct RootView: View {
                 default: break
                 }
             }
-            .onChange(of: isIdle) { _, idle in
+            .onChange(of: router.isIdle) { _, idle in
                 if idle { maintainTelemetry() }
             }
             .task { await alarms.start() }
@@ -211,10 +209,6 @@ struct RootView: View {
     private func maintainTelemetry() {
         TelemetryWriter.app.maintain()
         TelemetryWriter.group.maintain()
-    }
-
-    private var isIdle: Bool {
-        if case .none = router.state { true } else { false }
     }
 
     @ViewBuilder private var content: some View {
