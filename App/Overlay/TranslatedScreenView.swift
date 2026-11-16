@@ -62,6 +62,7 @@ struct TranslatedScreenView: View {
                         Text(model.timings).font(.caption2.monospaced()).padding(8)
                             .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
                             .foregroundStyle(.white).padding()
+                            .allowsHitTesting(false)  // A debug readout never takes the tap meant for a passage under it.
                             .accessibilityIdentifier("timings")
                             .accessibilityValue(model.figures)
                     }
