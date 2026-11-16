@@ -189,11 +189,10 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '天气'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 15))
-        // At this size each row is taller than the screen's free part: scroll (bounded) until the row's middle is well above the bar (the list ends above it).
-        let reach = app.windows.firstMatch.frame.height * 0.75
-        for _ in 0..<6 where word.frame.midY > reach { app.swipeUp() }
-        XCTAssertLessThanOrEqual(word.frame.midY, reach, "the word's row is scrolled into reach")
-        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        // A row at this size is as tall as the space between the bars: scroll its title clear, and tap that.
+        let title = word.staticTexts["天气"]
+        scrollClearOfBars(app, title, named: "the 天气 title")
+        title.tap()
         let report = app.buttons["Report a mistake"]
         XCTAssertTrue(report.waitForExistence(timeout: 10))
         report.tap()

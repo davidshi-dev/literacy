@@ -251,19 +251,11 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
             app.buttons["Close"].tap()
         }
         try openDetail(app, of: "蓝牙")
-        let barTop = app.buttons["photoButton"].frame.minY, navBottom = app.navigationBars.firstMatch.frame.maxY
-        /// Scrolls the sentence clear of the navigation bar and the bottom bar (a speaker under either is not tapped),
-        /// then returns its speaker.
+        /// Scrolls the sentence clear of both bars (a speaker under either is not tapped), then returns its speaker.
         /// Found again each time it is asked for: a speaker held across a scroll can point at another row.
         func speakerClearOfBar(_ passage: String) throws -> XCUIElement {
             let text = app.staticTexts[passage]
-            func clear() -> Bool { text.exists && text.isHittable && text.frame.minY > navBottom && text.frame.maxY < barTop }
-            for _ in 0..<8 {
-                if clear() { break }
-                // Scrolling the first sentence clear can carry the other past the top: bring it back down.
-                if text.exists && text.frame.maxY < barTop { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
-            }
-            XCTAssertTrue(clear(), "\(passage) is on screen between the bars (\(navBottom) to \(barTop))")
+            scrollClearOfBars(app, text, named: passage)
             return try speaker(app, beside: text)
         }
         try speakerClearOfBar(first).tap()

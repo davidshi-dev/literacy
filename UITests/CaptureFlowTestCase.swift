@@ -215,6 +215,25 @@ class CaptureFlowTestCase: XCTestCase {
         return app
     }
 
+    /// Scrolls `element` (any static text or button of a row) clear of the navigation bar and the bottom bar, which
+    /// would take a tap, swiping either way; bounded at 8 swipes, and asserts by `name` that it got there.
+    func scrollClearOfBars(_ app: XCUIApplication, _ element: XCUIElement, named name: String) {
+        // Read again each time: a large title collapses as the list scrolls, which moves the navigation bar's bottom.
+        func bars() -> (navBottom: CGFloat, barTop: CGFloat) {
+            (app.navigationBars.firstMatch.frame.maxY, app.buttons["photoButton"].frame.minY)
+        }
+        func clear() -> Bool {
+            let (navBottom, barTop) = bars()
+            return element.exists && element.isHittable && element.frame.minY > navBottom && element.frame.maxY < barTop
+        }
+        for _ in 0..<8 {
+            if clear() { break }
+            // Scrolling one row clear can carry another past the top: bring it back down.
+            if element.exists && element.frame.maxY < bars().barTop { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(clear(), "\(name) is on screen between the bars (\(bars().navBottom) to \(bars().barTop))")
+    }
+
     func fixture(_ screen: CaptureFixture) throws -> String { try screen.write() }
 }
 
