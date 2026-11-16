@@ -221,6 +221,8 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
                          extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
         let usage = { self.usage($0) }
         let count = { self.waitForUsage($0, in: app) }
+        // The stand-in server's folder outlives a launch, so reports filed by an earlier flow are counted from here.
+        let reportsBefore = usage(app)["reportFiled"] ?? 0
 
         let passage = app.buttons["EN: 主屏幕与 App资源库"]
         XCTAssertTrue(passage.waitForExistence(timeout: 30), "the passage is translated")
@@ -248,7 +250,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         description.tap()
         description.typeText("usage flow")
         app.buttons["Save"].tap()
-        XCTAssertEqual(count("reportFiled"), 1, "one report filed")
+        XCTAssertEqual(waitForUsage("reportFiled", in: app, above: reportsBefore) - reportsBefore, 1, "one report filed")
         app.buttons["Close"].tap()
 
         _ = listCount(app)
@@ -276,7 +278,8 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         let final = usage(app)
         for name in ["wordSheetOpened", "spoken", "passageMerged", "passageSplit", "listFiltered", "listSearched",
                      "entryOpened", "entryDeleted", "triageTaken", "debugModeToggled", "setupCompleted", "reportFiled"] {
-            XCTAssertEqual(final[name], 1, "\(name) was recorded exactly once: \(final)")
+            XCTAssertEqual((final[name] ?? 0) - (name == "reportFiled" ? reportsBefore : 0), 1,
+                           "\(name) was recorded exactly once: \(final)")
         }
     }
 }
