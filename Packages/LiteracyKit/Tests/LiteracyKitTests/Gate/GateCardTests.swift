@@ -15,11 +15,7 @@ struct GateCardTests {
 
     init() throws { store = try VocabularyStore.inMemory() }
 
-    func seed(_ count: Int) async throws {
-        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(count).enumerated() {
-            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
-        }
-    }
+    func seed(_ count: Int) async throws { try await seedNumbers(into: store, count: count) }
 
     func preparer(set: [SetWord] = []) -> GatePreparer {
         GatePreparer(store: store, language: language, native: VocabularyStore.defaultNative, clock: clock,

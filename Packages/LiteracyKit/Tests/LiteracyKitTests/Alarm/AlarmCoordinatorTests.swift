@@ -58,13 +58,6 @@ struct AlarmCoordinatorTests {
         }
     }
 
-    /// Answers the card on screen right.
-    func answerRight(_ challenge: AlarmChallenge) async {
-        let card = challenge.session.card!
-        if card.kind == .writeReading { await challenge.submit(reading: card.word.readings[0].pinyin) } else { await challenge.choose(card.rightChoice!) }
-        await challenge.advance()
-    }
-
     func startRing(_ coordinator: AlarmCoordinator, _ ids: [UUID]) async -> AlarmChallenge {
         await coordinator.ring(ids)
         let challenge = coordinator.challenge!
@@ -128,11 +121,11 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.calls.suffix(2) == ["followUp \(alarm.id)", "stop \(alarm.id)"], "follow-up first, then silence")
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
         clock.now += 40
-        await answerRight(challenge)
+        await answer(challenge, right: true)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "each answer moves the ring on")
         await coordinator.snooze()
         clock.now += 20
-        await answerRight(challenge)
+        await answer(challenge, right: true)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
         clock.now += 20
         await coordinator.leave()
@@ -191,7 +184,7 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == stoppedAt.addingTimeInterval(9 * 60), "the snooze stands while the cards are only open")
         await coordinator.stopped(alarmID: alarm.id)   // a second Stop in this process: still a snooze
         clock.now += 5
-        await answerRight(challenge)
+        await answer(challenge, right: true)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
     }
 
@@ -214,7 +207,7 @@ struct AlarmCoordinatorTests {
         settings.add(alarm)
         let first = coordinator()
         let challenge = await startRing(first, [alarm.id])
-        await answerRight(challenge)
+        await answer(challenge, right: true)
         let recordID = try #require(history.rings.first?.id)
         let second = coordinator()   // killed and opened again
         second.resume()
@@ -265,7 +258,7 @@ struct AlarmCoordinatorTests {
         let challenge = await startRing(coordinator, [alarm.id])
         for _ in 0..<5 {
             #expect(await scheduler.followUps[alarm.id] != nil)
-            await answerRight(challenge)
+            await answer(challenge, right: true)
         }
         let calls = await scheduler.calls
         #expect(calls.last == "cancelFollowUp \(alarm.id)")
@@ -294,7 +287,7 @@ struct AlarmCoordinatorTests {
         let challenge = await startRing(coordinator, [a.id])
         await coordinator.ring([b.id])
         #expect(coordinator.challenge === challenge)
-        for _ in 0..<5 { await answerRight(challenge) }
+        for _ in 0..<5 { await answer(challenge, right: true) }
         #expect(await scheduler.followUps.isEmpty)
         #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
         #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
@@ -305,7 +298,7 @@ struct AlarmCoordinatorTests {
         settings.add(alarm)
         let coordinator = coordinator()
         let challenge = await startRing(coordinator, [alarm.id])
-        for _ in 0..<5 { await answerRight(challenge) }
+        for _ in 0..<5 { await answer(challenge, right: true) }
         #expect(settings.alarms.first?.isOn == false)
         #expect(await scheduler.calls.contains("cancel \(alarm.id)"))
     }
@@ -336,8 +329,8 @@ struct AlarmCoordinatorTests {
         settings.add(alarm)
         let first = coordinator()
         let challenge = await startRing(first, [alarm.id])
-        await answerRight(challenge)
-        await answerRight(challenge)
+        await answer(challenge, right: true)
+        await answer(challenge, right: true)
         await first.snooze()
         let recordID = try #require(history.rings.first?.id)
 
@@ -345,7 +338,7 @@ struct AlarmCoordinatorTests {
         let resumed = await startRing(second, [alarm.id])
         #expect(resumed.needed == 8, "5 - 2 right + 5 for the snooze")
         #expect(history.rings.count == 1 && history.rings.first?.id == recordID)
-        for _ in 0..<8 { await answerRight(resumed) }
+        for _ in 0..<8 { await answer(resumed, right: true) }
         let ring = try #require(history.rings.first)
         #expect(ring.stoppedAt != nil && ring.cardsAnswered == 10 && ring.snoozes == 1)
         #expect(settings.lockReason(for: alarm.id) == nil)
@@ -357,14 +350,14 @@ struct AlarmCoordinatorTests {
         settings.add(b)
         let first = coordinator()
         let challenge = await startRing(first, [a.id])
-        await answerRight(challenge)
+        await answer(challenge, right: true)
         await first.snooze()   // 5 - 1 + 5 = 9 cards still needed
 
         let second = coordinator()   // killed; A is still pending when B rings
         let joined = await startRing(second, [b.id])
         #expect(joined.needed == 9)
         #expect(settings.cardsNeeded == 9 && settings.pendingAlarmIDs == [a.id, b.id])
-        for _ in 0..<9 { await answerRight(joined) }
+        for _ in 0..<9 { await answer(joined, right: true) }
         #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
         #expect(settings.cardsNeeded == nil && second.challenge == nil)
         #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
@@ -393,7 +386,7 @@ struct AlarmCoordinatorTests {
         let challenge = await startRing(later, [alarm.id])
         #expect(history.rings.count == 1, "one record per ringing episode")
         #expect(challenge.needed == 10, "the Stop added 5 cards")
-        for _ in 0..<10 { await answerRight(challenge) }
+        for _ in 0..<10 { await answer(challenge, right: true) }
         #expect(history.rings.first?.stoppedAt != nil && settings.lockReason(for: alarm.id) == nil)
     }
 
@@ -404,7 +397,7 @@ struct AlarmCoordinatorTests {
         let coordinator = coordinator()
         let challenge = await startRing(coordinator, [alarm.id])
         clock.now += 120
-        for _ in 0..<5 { await answerRight(challenge) }
+        for _ in 0..<5 { await answer(challenge, right: true) }
         #expect(history.rings.first?.stoppedAt != nil)
 
         clock.now += 5

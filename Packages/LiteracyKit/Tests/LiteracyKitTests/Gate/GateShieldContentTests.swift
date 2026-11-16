@@ -13,9 +13,7 @@ struct GateShieldContentTests {
 
     func gateWithCards() async throws -> Gate {
         let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
-        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(6).enumerated() {
-            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
-        }
+        try await seedNumbers(into: store)
         let preparer = GatePreparer(store: store, language: SimplifiedChinese(dictionary: dictionary), clock: clock,
                                     monthSet: [], errors: .test, shuffle: { $0.sorted() })
         let gate = Gate(defaults: defaults, clock: clock)

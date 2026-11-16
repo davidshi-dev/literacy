@@ -14,9 +14,7 @@ struct AlarmChallengeTests {
     init() throws { store = try VocabularyStore.inMemory() }
 
     func challenge(seed: Int = 6) async throws -> AlarmChallenge {
-        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(seed).enumerated() {
-            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
-        }
+        try await seedNumbers(into: store, count: seed)
         let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         await challenge.start()
         return challenge
@@ -25,9 +23,7 @@ struct AlarmChallengeTests {
     /// Issue #67: Answer, a launch and the scene becoming active can all ask for the start at once; the first card
     /// must be shown once and stay.
     @Test func concurrentStartsShowTheFirstCardOnce() async throws {
-        for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(6).enumerated() {
-            try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
-        }
+        try await seedNumbers(into: store)
         let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
         let changes = Changes()
         changes.watch(challenge)
@@ -46,19 +42,6 @@ struct AlarmChallengeTests {
                 Task { @MainActor in count += 1; watch(challenge) }
             })
         }
-    }
-
-    /// Answers the card on screen right or wrong, then moves on.
-    func answer(_ challenge: AlarmChallenge, right: Bool) async {
-        guard let card = challenge.session.card else { Issue.record("no card on screen"); return }
-        switch card.kind {
-        case .writeReading: await challenge.submit(reading: right ? card.word.readings[0].pinyin : "zzz")
-        case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")
-        case .read, .writeSentence, .writeSentenceReading, .translate:
-            Issue.record("an alarm never asks a \(card.kind) card")
-        case .fillGap: await challenge.submit(gap: right ? card.word.text : "zzz")
-        }
-        await challenge.advance()
     }
 
     @Test func needsFiveRightAnswersAndAWrongOneDoesNotCount() async throws {
