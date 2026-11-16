@@ -26,11 +26,28 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         .custom(name, words.map { $0 + CaptureFixture.runMark })
     }
 
-    /// The sign as a JPEG file, the way the camera stand-in is given a photo.
-    private func photo(of screen: CaptureFixture) throws -> String {
+    /// The sign as a JPEG stored the way a phone held in the orientation would store it, tagged with the EXIF value
+    /// that turns it upright again (1 as is, 3 upside down, 6 on its side).
+    private func photo(of screen: CaptureFixture, orientation: Int = 1) throws -> String {
         let upright = try XCTUnwrap(UIImage(contentsOfFile: try screen.write()))
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "photo-\(screen.name).jpg")
-        try XCTUnwrap(upright.jpegData(compressionQuality: 0.9)).write(to: url)
+        let (w, h) = (upright.size.width, upright.size.height)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let stored = UIGraphicsImageRenderer(size: orientation == 6 ? CGSize(width: h, height: w) : upright.size, format: format).image { ctx in
+            switch orientation {
+            case 3: ctx.cgContext.translateBy(x: w, y: h); ctx.cgContext.rotate(by: .pi)
+            case 6: ctx.cgContext.translateBy(x: 0, y: w); ctx.cgContext.rotate(by: -.pi / 2)
+            default: break
+            }
+            upright.draw(at: .zero)
+        }
+        let data = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(stored.cgImage),
+                                   [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "photo-\(screen.name)-\(orientation).jpg")
+        try (data as Data).write(to: url)
         return url.path
     }
 
