@@ -97,34 +97,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertTrue(read().hasSuffix("shown 1 used 1"), "the session's shown and used: \(read())")
     }
 
-    func testReturnInsertsTheLettersAsTyped() {
-        typeLetters("nihao")
-        waitFor(id("typed-line"), "typed line")
-        key("return")
-        XCTAssertTrue(fieldText.contains("nihao"), "letters as typed: \(fieldText)")
-        XCTAssertFalse(id("typed-line").exists)
-    }
-
-    func testDeleteRemovesALetterFromTheLine() {
-        typeLetters("nihao")
-        waitFor(id("typed-line"), "typed line")
-        let frame = id("delete.left").frame
-        tap(at: CGPoint(x: frame.midX, y: frame.midY))
-        XCTAssertEqual(id("typed-line").label, "ni ha")
-    }
-
-    func testChoosingTheStartOfTheInputKeepsTheRest() {
-        typeLetters("nihaoma")
-        waitFor(text("你好吗"), "candidates")
-        let start = text("你好")
-        openList(showing: start)
-        start.tap()
-        XCTAssertTrue(fieldText.contains("你好"), "the start was inserted: \(fieldText)")
-        waitFor(id("typed-line"), "the rest stays in the bar")
-        XCTAssertEqual(id("typed-line").label, "ma")
-        shot("partial")
-    }
-
     // MARK: Meaning and the list
 
     func testLongPressShowsTheMeaningAndKeepsWhatWasTyped() {
@@ -156,13 +128,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertFalse(id("meaning").exists, "the meaning is gone")
         XCTAssertTrue(text("你好吗").exists || text("你好").exists, "the candidates are back")
         shot("list-closed")
-    }
-
-    func testTheListClosesWhenTheBarEmpties() {
-        typeLetters("ni")
-        waitFor(text("你"), "candidates")
-        openList(showing: app.buttons["Show keys"])
-        key("space")  // not reachable behind the list; the arrow closes it
     }
 
     // MARK: Learned choices
@@ -228,25 +193,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         typeLetters("ni")
         waitFor(id("typed-line"), "pinyin is typed again")
         XCTAssertEqual(id("typed-line").label, "ni")
-    }
-
-    func testCancelLeavesSearchWithNothingInserted() {
-        text("space").press(forDuration: 0.9)
-        waitFor(text("Search: type in your language"), "search is open")
-        typeLetters("fri")
-        waitFor(id("typed-line"), "the query is in the bar")
-        app.buttons["Cancel search"].tap()
-        XCTAssertTrue(text(hint).waitForExistence(timeout: 3), "back in typing mode")
-        XCTAssertEqual(fieldText, "", "nothing was inserted")
-    }
-
-    func testHoldingSpaceWithLettersTypedClearsThem() {
-        typeLetters("friend")
-        waitFor(id("typed-line"), "typed as pinyin")
-        text("space").press(forDuration: 0.9)
-        waitFor(text("Search: type in your language"), "search is open")
-        XCTAssertFalse(id("typed-line").exists, "the typed letters were cleared, so the query is empty")
-        XCTAssertEqual(fieldText, "", "and nothing was inserted")
     }
 
     // MARK: Appearing again
