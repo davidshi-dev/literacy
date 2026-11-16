@@ -5,7 +5,7 @@
 ## Approach
 
 Built: `FeedbackStore` (LiteracyKit `Feedback/`, one JSON file per report plus images under
-`Documents/Feedback/`), `ReportButton` / `ReportsListView` (App `Feedback/`). Filing copies `TelemetryStore.app.recent(10)` into
+`Feedback/` in the App Group container (earlier `Documents/Feedback/` reports are moved there at launch)), `ReportButton` / `ReportsListView` (App `Feedback/`). Filing copies `TelemetryStore.app.recent(10)` into
 the report as a snapshot, so a report stays meaningful after the telemetry store evicts entries.
 
 Capture content (Story 1): a report filed while a capture is showing always carries three

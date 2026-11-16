@@ -1,6 +1,6 @@
 # Data Model
 
-File-backed under `Documents/Feedback/`: one `<id>.json` per report plus an optional image, read
+File-backed under `Feedback/` in the App Group container (earlier `Documents/Feedback/` reports are moved there at launch): one `<id>.json` per report plus an optional image, read
 and written by `FeedbackStore`.
 
 | Field | Rule |

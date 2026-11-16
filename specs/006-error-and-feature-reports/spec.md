@@ -129,6 +129,6 @@ the repository.
 ## Platform Notes (iOS)
 
 - `backlog/inbox/` may hold private images and is gitignored.
-- Reports are stored in `Documents/Feedback/` (JSON plus images).
+- Reports are stored in `Feedback/` in the App Group container, so every target files where delivery reads (JSON plus images). Reports an earlier build kept in an app's or extension's own `Documents/Feedback/` are moved there once, at launch.
 - The server is the Cloudflare Worker described by telemetry; it holds the GitHub credential as a
   secret. GitHub has no public API for issue attachments, so the images are served from R2.

@@ -105,8 +105,8 @@ public struct FeedbackStore: Sendable {
     }
 
     /// Moves reports an earlier build kept in the app's own `Documents/Feedback` into this folder. Nothing is
-    /// overwritten and no event is recorded (they were filed then). Reports a share extension filed into its own
-    /// container are out of the app's reach and stay there.
+    /// overwritten and no event is recorded (they were filed then). The app and the share extension (its own
+    /// `AppServices`) each run it on launch, so each rescues the reports left in its own container.
     public func adopt(from old: URL) {
         let fm = FileManager.default
         guard old.standardizedFileURL != folder.standardizedFileURL,

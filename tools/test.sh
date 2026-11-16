@@ -353,6 +353,9 @@ wipe_data() {
   done
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
   [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer" "$data/Documents/Feedback"
+  for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
+    rm -rf "$dir/Feedback"
+  done
   return 0
 }
 
