@@ -1,7 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (3 of 7 stories met). Capture telemetry, delivery to the server and the
-"what is sent" screen are built on dedicated types; the general event library and feature-usage events are not.
+**Status**: Approved · Partly met (6 of 7 stories met). Story 4's live delivery trials are open.
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
 at the place it happens. Recorded events are kept on the phone until the server confirms them, then stored
@@ -86,7 +85,7 @@ The owner reads events from a computer with the phone untouched.
 pass. Not done: the live 1-minute and 20-trial targets, the 90-day retention checked live, and
 removing the wired pull.
 
-### Story 5: See what is sent (P2) · Partly met
+### Story 5: See what is sent (P2) · Met
 
 - A screen reachable in one tap from More says in plain words what events send (their names, values,
   the install id and app version), that telemetry is always on, and that a report sends the capture
@@ -96,10 +95,9 @@ removing the wired pull.
 - Targets: every declared event and field is named on the screen; the screen is readable at large
   Dynamic Type and every control has a VoiceOver label.
 
-**Open:** the screen and its field check pass on the capture types; `TelemetryDisclosure.events` lists every
-declared event and field, and the screen shows them once the app passes its declarations (Stories 1-3, 7).
+**Open:** capture, error and benchmark events are still listed from their own types, not from declarations.
 
-### Story 6: Record any event with named values (P1) · Not met
+### Story 6: Record any event with named values (P1) · Met
 
 The developer defines what to measure in one place and records it where it happens.
 
