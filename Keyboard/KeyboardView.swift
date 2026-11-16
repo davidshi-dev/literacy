@@ -127,6 +127,27 @@ private final class SuggestionBarState {
     }
 }
 
+/// The chevron at the right of the bar and of the list: it opens the list, or from the list shows the keys.
+private struct ArrowButton: View {
+    static let width: CGFloat = 52
+    let session: KeyboardController
+    let state: SuggestionBarState
+    let height: CGFloat
+
+    var body: some View {
+        Image(systemName: state.expanded ? "chevron.up" : "chevron.down")
+            .contentTransition(.identity)
+            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
+            .frame(width: Self.width, height: height).touchable()
+            .onTapGesture {
+                session.dismissMeaning()
+                state.expanded.toggle()
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
+    }
+}
+
 /// The typed text first, then the suggestions that fit, divided by thin lines, as the system's bar is; an
 /// arrow at the right opens the list of all of them. With nothing typed the bar says how to look a word up.
 private struct SuggestionBar: View {
@@ -165,18 +186,9 @@ private struct SuggestionBar: View {
                         typed(maxWidth: bar.size.width * 0.4)
                         if !state.expanded { suggestionItems }
                     }
-                    .frame(width: bar.size.width - arrowWidth, alignment: .leading).clipped()
+                    .frame(width: bar.size.width - ArrowButton.width, alignment: .leading).clipped()
                     if !session.items.isEmpty {
-                        Image(systemName: state.expanded ? "chevron.up" : "chevron.down")
-                            .contentTransition(.identity)
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
-                            .frame(width: arrowWidth, height: bar.size.height).touchable()
-                            .onTapGesture {
-                                session.dismissMeaning()
-                                state.expanded.toggle()
-                            }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel(state.expanded ? "Show keys" : "Show all suggestions")
+                        ArrowButton(session: session, state: state, height: bar.size.height)
                     }
                 }
             }
@@ -208,8 +220,6 @@ private struct SuggestionBar: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Cancel search")
     }
-
-    private let arrowWidth: CGFloat = 52
 
     static func text(of meaning: Meaning) -> String {
         switch meaning {
@@ -275,8 +285,6 @@ private struct SuggestionList: View {
     let state: SuggestionBarState
 
     private let columnWidth: CGFloat = 110
-    private let arrowWidth: CGFloat = 52
-
     var body: some View {
         GeometryReader { list in
             let columns = max(2, Int(list.size.width / columnWidth))
@@ -293,16 +301,7 @@ private struct SuggestionList: View {
                     }
                     HStack(spacing: 0) {
                         ForEach(first) { item in cell(item, .firstRow) }
-                        Image(systemName: "chevron.up")
-                            .contentTransition(.identity)
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.secondary)
-                            .frame(width: arrowWidth, height: KeyboardView.barHeight).touchable()
-                            .onTapGesture {
-                                session.dismissMeaning()
-                                state.expanded = false
-                            }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel("Show keys")
+                        ArrowButton(session: session, state: state, height: KeyboardView.barHeight)
                     }
                     .frame(height: KeyboardView.barHeight)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: columns), spacing: 0) {
@@ -423,11 +422,11 @@ private struct KeyGrid: View {
 
     private var numberRows: some View {
         VStack(spacing: 11) {
-            symbols(page.rows[0])
-            symbols(page.rows[1])
+            row(page.rows[0], symbols: true)
+            row(page.rows[1], symbols: true)
             HStack(spacing: 14) {
                 special(.page(page.switchKey), text: page.switchKeyLabel).frame(width: 45)
-                symbols(page.rows[2])
+                row(page.rows[2], symbols: true)
                 delete
             }
         }
@@ -449,20 +448,15 @@ private struct KeyGrid: View {
         special(.delete, symbol: "delete.left").frame(width: 45)
     }
 
-    private func row(_ letters: String) -> some View {
-        HStack(spacing: 6) {
-            ForEach(Array(letters), id: \.self) { letter in
-                LetterKey(letter: letter, input: input, look: presentation.look(of: .letter(letter)))
-            }
-        }
-        .frame(height: 43)
-    }
-
-    private func symbols(_ characters: String) -> some View {
+    private func row(_ characters: String, symbols: Bool = false) -> some View {
         HStack(spacing: 6) {
             ForEach(Array(characters), id: \.self) { character in
-                KeyCap(key: .symbol(String(character)), look: presentation.look(of: .symbol(String(character)))) {
-                    Text(String(character)).font(.system(size: 25))
+                if symbols {
+                    KeyCap(key: .symbol(String(character)), look: presentation.look(of: .symbol(String(character)))) {
+                        Text(String(character)).font(.system(size: 25))
+                    }
+                } else {
+                    LetterKey(letter: character, input: input, look: presentation.look(of: .letter(character)))
                 }
             }
         }
