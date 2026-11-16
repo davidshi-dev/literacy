@@ -184,6 +184,18 @@ enum UITestProfile {
         }
     }
 
+    /// The launch's seeding: practice kinds always, and the list, word schedule and sentence when `store` is open.
+    @MainActor static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {
+        setPracticeKinds(practice, defaults: AppGroup.defaults)
+        guard let store else { return }
+        let (language, native) = (languages.language, languages.native.minimalIdentifier)
+        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: reseed) }
+        seedWordSchedule(store: store, language: language, native: native)
+        if seedSentence {
+            try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
+        }
+    }
+
     /// `-uitest-word-open YES`: the first seeded word's link; nil without the flag.
     static func wordLinkToOpen(language: String, native: String) -> URL? {
         guard mayReplaceRealData, UserDefaults.standard.bool(forKey: "uitest-word-open") else { return nil }
