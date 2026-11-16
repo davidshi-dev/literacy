@@ -9,7 +9,7 @@ struct CollectionTests {
     let directory = FileManager.default.temporaryDirectory.appending(path: "collect-\(UUID().uuidString)")
     let store: VocabularyStore
     let clock = FakeWallClock()
-    let language: any LearningLanguage = SimplifiedChinese(dictionary: FrequentDictionary(common: CollectionTests.words))
+    let language: any LearningLanguage = SimplifiedChinese(dictionary: StubDictionary(common: CollectionTests.words))
     let pair = WordSchedule.key(language: "zh-Hans", native: "en")
 
     init() throws {

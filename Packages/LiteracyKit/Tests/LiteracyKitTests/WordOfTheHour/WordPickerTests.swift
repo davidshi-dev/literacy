@@ -2,27 +2,13 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// A dictionary with a learning order: `order[i]` has rank i + 1; words in `unreadable` have no reading.
-struct OrderedDictionary: DictionaryLookup {
-    let order: [String]
-    var unreadable: Set<String> = []
-    func readings(for simplified: String) -> [Reading] {
-        unreadable.contains(simplified) ? [] : [Reading(pinyin: "p", pinyinPlain: "p", definitions: ["d"])]
-    }
-    func contains(_ simplified: String) -> Bool { true }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-    func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
-        order.indices.dropFirst(rank).prefix(limit).map { (rank: $0 + 1, word: order[$0]) }
-    }
-}
-
 @MainActor
 struct WordPickerTests {
     let store: VocabularyStore
     init() throws { store = try VocabularyStore.inMemory() }
 
     func picker(_ order: [String], unreadable: Set<String> = []) -> WordPicker {
-        WordPicker(language: SimplifiedChinese(dictionary: OrderedDictionary(order: order, unreadable: unreadable)),
+        WordPicker(language: SimplifiedChinese(dictionary: StubDictionary(order: order, unreadable: unreadable)),
                    native: "en", store: store)
     }
 

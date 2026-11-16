@@ -22,7 +22,7 @@ struct WordOfTheHourSentenceTests {
     /// A service over a language whose bank holds `rows`; the first words of the order are in the To Learn list.
     func service(_ rows: [(String, Double, [String])], sentences: (any SentenceSource)? = nil) throws -> WordOfTheHourService {
         let bank = try SentenceBank(url: SentenceBankTests.makeBank(rows))
-        let language = SimplifiedChinese(dictionary: OrderedDictionary(order: order), bank: bank)
+        let language = SimplifiedChinese(dictionary: StubDictionary(order: order), bank: bank)
         return WordOfTheHourService(file: file, store: store, language: language, native: "en", clock: clock, hours: hours,
                                     sentences: sentences, shuffle: { $0 })
     }
