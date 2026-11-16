@@ -1,4 +1,5 @@
 #if DEBUG
+import LiteracyKit
 import SwiftUI
 import UIKit
 
@@ -12,6 +13,8 @@ struct KeyboardTestHost: View {
     /// Bumped by Reset: the field is replaced by a new one, which the keyboard sees as another document.
     @State private var generation = 0
     @State private var showLearned = false
+    /// `keyboardSession` events the keyboard wrote to the group's telemetry, read when the button is tapped.
+    @State private var sessions = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -35,6 +38,11 @@ struct KeyboardTestHost: View {
             // The button of the setup screen that forgets learned choices, in a sheet so it reads the folder when it opens.
             Button("Learned choices") { showLearned = true }
                 .accessibilityIdentifier("host-learned")
+            // 007 Story 7: how many keyboard sessions the keyboard has recorded.
+            Button("Sessions: \(sessions)") {
+                sessions = ((try? TelemetryStore.group.usage()) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }.count
+            }
+            .accessibilityIdentifier("host-sessions")
             // What the system offers, so a test that gets another keyboard says which ones there were.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)

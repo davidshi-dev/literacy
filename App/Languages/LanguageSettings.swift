@@ -49,7 +49,15 @@ final class LanguageSettings {
     /// Runs after the pair is saved, whoever changed it (the widgets plan words per pair, 017-daily-word).
     var onPairSaved: () -> Void = {}
 
+    /// Runs after the owner picked a language; not for the automatic fallback.
+    var onPairChosen: () -> Void = {}
+
     func setNative(_ native: Locale.Language) {
+        save(native)
+        onPairChosen()
+    }
+
+    private func save(_ native: Locale.Language) {
         pair.native = native
         store.pair = pair
         onPairSaved()
@@ -61,7 +69,7 @@ final class LanguageSettings {
     func resetNativeIfUnsupported(catalog: some TranslationCatalog) async {
         guard pair.native != LanguagePair.initial.native,
               await catalog.availability(from: language.locale, to: pair.native) == .unsupported else { return }
-        setNative(LanguagePair.initial.native)
+        save(LanguagePair.initial.native)
         fellBack = true
     }
 }

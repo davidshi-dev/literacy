@@ -119,7 +119,6 @@ targets:
     sources:
       - Share
       - App/AppServices.swift
-      - App/AppVersion.swift
       - App/ConfirmDelete.swift
       - App/Languages
       - App/Overlay
@@ -170,7 +169,6 @@ targets:
     sources:
       - AlarmWidget
       - App/Alarm/AlarmData.swift
-      - App/AppVersion.swift
       - App/Languages/LanguageSettings.swift
     dependencies:
       - package: LiteracyKit
@@ -230,7 +228,6 @@ targets:
     platform: iOS
     sources:
       - GateAction
-      - App/AppVersion.swift
       - App/Gate/GateAppKey.swift
       - App/Gate/GateBlocker.swift
     dependencies:

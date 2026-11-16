@@ -29,7 +29,7 @@ struct WordSheetView: View {
                     HStack {
                         Text(model.passage.text).font(.title3).fixedSize(horizontal: false, vertical: true)
                         Spacer()
-                        SpeakButton(services: services, text: model.passage.text, id: "passage")
+                        SpeakButton(services: services, text: model.passage.text, id: "passage", isPassage: true)
                     }
                     if let translation = model.passage.translation {
                         Text(translation).foregroundStyle(.secondary)
@@ -74,7 +74,7 @@ struct WordSheetView: View {
                     Text(error).foregroundStyle(.red)
                 }
             }
-            .onAppear { services.events.record("wordSheetOpened") }
+            .onAppear { services.events.record(UsageEvents.wordSheetOpened.name) }
             .onDisappear { services.speaker.stop() }
             .onChange(of: model.canCorrect) { model.refresh() }
             .sheet(item: $report) { draft in

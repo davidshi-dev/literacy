@@ -53,7 +53,7 @@ struct ToLearnListView: View {
                         if let entry = try? services.store.entries(withIDs: [item.id]).first {
                             EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
                                 .aboveTheBar()
-                                .onAppear { services.events.record("entryOpened") }
+                                .onAppear { services.events.record(UsageEvents.entryOpened.name) }
                         }
                     } label: {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item], action: "setLevel") }
@@ -86,8 +86,7 @@ struct ToLearnListView: View {
                                 titleVisibility: .visible, presenting: pendingDelete) { item in
                 Button("Delete", role: .destructive) {
                     if let entry = try? services.store.entries(withIDs: [item.id]).first {
-                        try? services.store.delete(entry)
-                        services.events.record("entryDeleted")
+                        if (try? services.store.delete(entry)) != nil { services.events.record(UsageEvents.entryDeleted.name) }
                     }
                     reload()
                 }
@@ -130,10 +129,10 @@ struct ToLearnListView: View {
             if !Task.isCancelled { reload() }
         }
         .onChange(of: familiarity) {
-            if let familiarity { services.events.record("listFiltered", ["familiarity": .choice(String(familiarity.rawValue))]) }
+            if let familiarity { services.events.record(UsageEvents.listFiltered.name, ["familiarity": .choice(String(familiarity.rawValue))]) }
             reload()
         }
-        .onChange(of: debugMode) { services.events.record("debugModeToggled", ["on": .flag(debugMode)]) }
+        .onChange(of: debugMode) { services.events.record(UsageEvents.debugModeToggled.name, ["on": .flag(debugMode)]) }
         .onChange(of: sort) { reload() }
         .onChange(of: scope) { reload() }
         // The keyboard adds words while the app is in the background.
@@ -154,7 +153,7 @@ struct ToLearnListView: View {
             if let undo {
                 Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
                     try? services.store.restore(undo)
-                    services.events.record("triageTaken", ["action": .choice("undo")])
+                    services.events.record(UsageEvents.triageTaken.name, ["action": .choice("undo")])
                     patch(undo.map { ($0.entry.persistentModelID, $0.was) })
                     self.undo = nil
                 }
@@ -171,7 +170,7 @@ struct ToLearnListView: View {
         guard let entries = try? services.store.entries(withIDs: changed.map(\.id)),
               let previous = try? services.store.setFamiliarity(level, for: entries) else { return }
         patch(changed.map { ($0.id, level) })
-        services.events.record("triageTaken", ["action": .choice(action)])
+        services.events.record(UsageEvents.triageTaken.name, ["action": .choice(action)])
         if offerUndo { undo = previous }
     }
 
@@ -196,7 +195,7 @@ struct ToLearnListView: View {
             guard !Task.isCancelled else { return }
             items = found ?? []
             if !query.isEmpty, query != searchedQuery {   // one event per search, not per reload
-                services.events.record("listSearched", ["results": .number(Double(items.count))])
+                services.events.record(UsageEvents.listSearched.name, ["results": .number(Double(items.count))])
             }
             searchedQuery = query
             total = (try? services.store.count(language: language.id, native: native)) ?? 0

@@ -67,7 +67,7 @@ struct EntryDetailView: View {
                         HStack {
                             Text(occasion.text).fixedSize(horizontal: false, vertical: true)
                             Spacer()
-                            SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)")
+                            SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)", isPassage: true)
                         }
                         if let reading = occasion.reading {
                             Text(reading).font(.subheadline).foregroundStyle(.secondary)
@@ -137,8 +137,7 @@ struct EntryDetailView: View {
                 // rendering traps in SwiftData.
                 let store = services.store, entry = entry, onChange = onChange, events = services.events
                 afterLeaving = {
-                    try? store.delete(entry)
-                    events.record("entryDeleted")
+                    if (try? store.delete(entry)) != nil { events.record(UsageEvents.entryDeleted.name) }
                     onChange()
                 }
                 dismiss()

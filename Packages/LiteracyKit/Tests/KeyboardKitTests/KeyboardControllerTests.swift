@@ -37,6 +37,30 @@ struct KeyboardControllerTests {
         return controller
     }
 
+    @Test func aSessionRecordsOneEventWithSuggestionsShownAndUsedWhenItEnds() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "kbd-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = TelemetryStore(folder: folder)
+        let writer = TelemetryWriter(store: store)
+        let controller = KeyboardController(search: SearchSession(debounce: .seconds(60)),
+                                            events: .usage(writer: writer, appVersion: "1"))
+        controller.attach(decoder: StubDecoder())
+        controller.attach(language: Languages.chinese(), translator: nil)
+        controller.endSession()
+        _ = await writer.recent(1)
+        #expect(try store.usage().isEmpty, "a session with nothing offered records nothing")
+        controller.type("n"); controller.type("i")
+        controller.suggestionsShown()
+        _ = controller.choose(try #require(controller.items.first))
+        controller.endSession()
+        controller.endSession()
+        _ = await writer.recent(1)
+        let usage = try store.usage()
+        #expect(usage.map(\.name) == ["keyboardSession"])
+        #expect(usage.first?.values == ["shown": .number(1), "used": .number(1)])
+        #expect(try store.errors().isEmpty)
+    }
+
     @Test func opensInTypingMode() {
         #expect(controller().mode == .typing)
     }

@@ -114,7 +114,7 @@ The developer defines what to measure in one place and records it where it happe
 - Targets: recording one event adds under 1 ms on the calling thread; an event with an undeclared field or
   an over-long id is dropped in 100% of 100 trials.
 
-### Story 7: Know which features are used (P2) · Not met
+### Story 7: Know which features are used (P2) · Met
 
 The owner sees how often each action happens, per install and over time, with no content.
 

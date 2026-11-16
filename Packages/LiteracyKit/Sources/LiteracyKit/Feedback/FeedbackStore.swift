@@ -87,14 +87,17 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
 /// Reports as `<id>.json` (+ optional `<id>.png`) in one folder.
 public struct FeedbackStore: Sendable {
     public let folder: URL
+    /// Told of each report filed (`reportFiled`): every way of filing ends in `add`, so this is the one place.
+    private let events: EventRecorder?
 
-    public init(folder: URL) {
+    public init(folder: URL, events: EventRecorder? = nil) {
         self.folder = folder
+        self.events = events
     }
 
     /// `Documents/Feedback` in the app container.
     public static var app: FeedbackStore {
-        FeedbackStore(folder: URL.documentsDirectory.appending(path: "Feedback"))
+        FeedbackStore(folder: URL.documentsDirectory.appending(path: "Feedback"), events: .usage(writer: .app))
     }
 
     public func add(_ report: FeedbackReport, attachment: Data?, translatedView: Data? = nil) throws {
@@ -109,6 +112,7 @@ public struct FeedbackStore: Sendable {
             report.hasTranslatedView = true
         }
         try write(report.limited())
+        events?.record(UsageEvents.reportFiled.name, ["kind": .choice(report.kind.rawValue)])
     }
 
     /// `add`, encoding the images as PNG first on a detached task, so a caller on the main actor

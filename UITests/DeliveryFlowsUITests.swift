@@ -189,6 +189,31 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(usage(app)["rejectedPassageAccepted"], 1, "and still one")
     }
 
+    /// 007 Story 7: the owner picking a language is one `languageChanged`; the automatic fallback to English is none.
+    func test08_aLanguageChangeRecordsOneEventAndTheFallbackNone() throws {
+        executionTimeAllowance = 180
+        // Without the catalog the simulator reports every pair unsupported, so a stored French falls back to English.
+        let fallback = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-language.native", "fr"])
+        let before = usage(fallback)["languageChanged"] ?? 0
+        openMore(fallback, "Languages")
+        XCTAssertTrue(fallback.staticTexts.containing(NSPredicate(format: "label CONTAINS 'set back to English'"))
+            .firstMatch.waitForExistence(timeout: 10), "the fallback happened")
+        XCTAssertEqual(usage(fallback)["languageChanged"] ?? 0, before, "the fallback recorded no language change")
+        fallback.terminate()
+
+        let app = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-catalog", "on",
+                                              "-language.native", "en", "-language.fellBack", "NO"])
+        let start = usage(app)["languageChanged"] ?? 0
+        openMore(app, "Languages")
+        app.buttons["My language, English"].tap()
+        let french = app.buttons["French"]
+        XCTAssertTrue(french.waitForExistence(timeout: 10), "French is offered")
+        french.tap()
+        XCTAssertTrue(app.buttons["My language, French"].waitForExistence(timeout: 5), "choice saved")
+        XCTAssertEqual(waitForUsage("languageChanged", in: app, above: start), start + 1, "one language change")
+        XCTAssertEqual(usage(app)["languageChanged"], start + 1, "and still one")
+    }
+
     /// 007 Story 7: each listed action, performed once, is one usage event of that name at the stand-in server.
     func test05_eachUsageActionRecordsExactlyOneEvent() throws {
         executionTimeAllowance = 240
@@ -215,6 +240,15 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         app.buttons["Split"].tap()
         XCTAssertEqual(count("passageSplit"), 1, "one split")
         app.buttons["Done"].tap()
+        let report = app.buttons["Report"].firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 10), "the report button is on the screen")
+        report.tap()
+        let description = app.textFields["Describe it"].firstMatch
+        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
+        description.tap()
+        description.typeText("usage flow")
+        app.buttons["Save"].tap()
+        XCTAssertEqual(count("reportFiled"), 1, "one report filed")
         app.buttons["Close"].tap()
 
         _ = listCount(app)
@@ -241,7 +275,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(count("entryDeleted"), 1, "one entry deleted")
         let final = usage(app)
         for name in ["wordSheetOpened", "spoken", "passageMerged", "passageSplit", "listFiltered", "listSearched",
-                     "entryOpened", "entryDeleted", "triageTaken", "debugModeToggled", "setupCompleted"] {
+                     "entryOpened", "entryDeleted", "triageTaken", "debugModeToggled", "setupCompleted", "reportFiled"] {
             XCTAssertEqual(final[name], 1, "\(name) was recorded exactly once: \(final)")
         }
     }

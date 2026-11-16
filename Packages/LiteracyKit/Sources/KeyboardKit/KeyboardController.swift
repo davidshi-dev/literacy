@@ -26,9 +26,28 @@ public final class KeyboardController: InputMode {
     /// False for a language that isn't typed by its reading aid: the keyboard is search only.
     @ObservationIgnored private var typesByReading = true
 
-    public init(typing: TypingSession = TypingSession(), search: SearchSession = SearchSession()) {
+    /// Suggestions shown and used since the keyboard appeared; recorded as one `keyboardSession` by `endSession`.
+    @ObservationIgnored private var shown = 0
+    @ObservationIgnored private var used = 0
+    @ObservationIgnored private let events: EventRecorder?
+
+    public init(typing: TypingSession = TypingSession(), search: SearchSession = SearchSession(),
+                events: EventRecorder? = nil) {
         self.typing = typing
         self.search = search
+        self.events = events
+    }
+
+    /// The bar went from nothing to suggestions.
+    public func suggestionsShown() { shown += 1 }
+
+    /// The keyboard went away or is about to open for another field: what was shown and used is recorded, once.
+    public func endSession() {
+        guard shown > 0 || used > 0 else { return }
+        events?.record(UsageEvents.keyboardSession.name,
+                       ["shown": .number(Double(shown)), "used": .number(Double(used))])
+        shown = 0
+        used = 0
     }
 
     private var active: any InputMode { mode == .typing ? typing : search }
@@ -147,12 +166,14 @@ public final class KeyboardController: InputMode {
     public func choose(_ item: BarItem) -> String {
         dismissMeaning()
         let text = active.choose(item)
+        if !text.isEmpty { used += 1 }
         if mode == .search { leaveSearch() }
         return text
     }
 
     /// The keyboard appears for a field: it always opens in typing mode.
     public func reset() {
+        endSession()
         dismissMeaning()
         typing.reset()
         search.reset()

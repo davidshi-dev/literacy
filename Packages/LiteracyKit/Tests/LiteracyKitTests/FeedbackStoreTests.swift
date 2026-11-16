@@ -19,6 +19,21 @@ struct FeedbackStoreTests {
         #expect(try store.all().map(\.description) == ["new", "old"])
     }
 
+    @Test func fileingAReportRecordsOneReportFiledEventWithItsKindAndAnEditRecordsNone() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let telemetry = TelemetryStore(folder: folder.appending(path: "t"))
+        let writer = TelemetryWriter(store: telemetry)
+        let store = FeedbackStore(folder: folder, events: .usage(writer: writer, appVersion: "1"))
+        let filed = report("a", kind: .feature)
+        try store.add(filed, attachment: nil)
+        try store.update(filed)
+        _ = await writer.recent(1)
+        let usage = try telemetry.usage()
+        #expect(usage.map(\.name) == ["reportFiled"])
+        #expect(usage.first?.values == ["kind": .choice("feature")])
+        #expect(try telemetry.errors().isEmpty)
+    }
+
     @Test func storesAttachmentAlongsideReport() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let r = report("crash")

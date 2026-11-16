@@ -143,7 +143,8 @@ A check that has never failed proves little: break the behaviour once and see it
 ## How the keyboard and capture flows work
 
 - **The keyboard's host is the app itself** (`App/Testing/KeyboardTestHost.swift`, DEBUG, `-keyboard-test-host`):
-  one text field that asks for this keyboard by its input mode, a Reset button, and the field's text. Safari isn't
+  one text field that asks for this keyboard by its input mode, a Reset button, the field's text, and a button that
+  counts the `keyboardSession` events the keyboard wrote to the group's telemetry (007 Story 7). Safari isn't
   used: its start page, focus changes and relaunches failed the first tests for reasons unrelated to the keyboard.
 - **One launch per run.** `KeyboardHostTestCase` starts the app once and every test begins by pressing Reset, which
   replaces the field with a new one (the keyboard sees another document, as in the system). A test that needs a

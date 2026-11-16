@@ -9,7 +9,7 @@ import UIKit
 /// The view is built once; each time the keyboard appears it only resets for the field and starts the
 /// background loading.
 final class KeyboardViewController: UIInputViewController {
-    private let session = KeyboardController()
+    private let session = KeyboardController(events: .usage(writer: .group))
     private let feedback = KeyFeedback(haptics: false)
     private var input: KeyboardInput?
     private var heightConstraint: NSLayoutConstraint?
@@ -99,6 +99,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        session.endSession()
         sizedThisShowing = false
         topSpace = 0
     }

@@ -237,7 +237,7 @@ struct TranslatedScreenView: View {
 
     /// A picture-like outline is kept on tap.
     private func open(_ passage: Passage) {
-        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { services.events.record("rejectedPassageAccepted"); Task { await model.accept(passage.id) } }
+        if passage.isKept { translatedView = ReportButton.snapshot(); selected = passage } else { services.events.record(UsageEvents.rejectedPassageAccepted.name); Task { await model.accept(passage.id) } }
     }
 
     private func startDownload() {

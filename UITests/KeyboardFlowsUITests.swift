@@ -72,6 +72,28 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         shot("inserted")
     }
 
+    /// 007 Story 7: one keyboard appearance in which a suggestion was offered and used is one `keyboardSession`
+    /// (written by the extension to the group's telemetry; the host counts them). Another field ends the session.
+    func testASessionOfTypingAndChoosingRecordsExactlyOneEvent() {
+        executionTimeAllowance = 90
+        func sessions() -> Int {
+            let button = id("host-sessions")
+            button.tap()
+            return Int(button.label.replacingOccurrences(of: "Sessions: ", with: "")) ?? -1
+        }
+        let before = sessions()
+        typeLetters("nihaoma")
+        waitFor(text("你好吗"), "candidate")
+        key("space")
+        XCTAssertTrue(fieldText.contains("你好吗"), "inserted into the field: \(fieldText)")
+        XCTAssertEqual(sessions(), before, "the session is still going: nothing recorded yet")
+        id("host-reset").tap()
+        let deadline = Date().addingTimeInterval(20)
+        var now = sessions()
+        while now == before, Date() < deadline { Thread.sleep(forTimeInterval: 1); now = sessions() }
+        XCTAssertEqual(now, before + 1, "ending the session recorded one keyboardSession")
+    }
+
     func testReturnInsertsTheLettersAsTyped() {
         typeLetters("nihao")
         waitFor(id("typed-line"), "typed line")
