@@ -254,8 +254,10 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         var texts: [XCUIElement] = []
         for _ in 0..<6 {
             texts = [app.staticTexts[first], app.staticTexts[second]]
-            if texts.allSatisfy({ $0.exists && $0.isHittable }) { break }
-            app.swipeUp()
+            // Hittable is not enough: a speaker in the bottom strip (the home indicator) is not tapped.
+            let clear = app.windows.firstMatch.frame.height * 0.85
+            if texts.allSatisfy({ $0.exists && $0.isHittable && $0.frame.maxY < clear }) { break }
+            app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(texts.allSatisfy { $0.isHittable }, "both sightings' sentences are on screen")
         let firstSpeaker = try speaker(app, beside: texts[0])
