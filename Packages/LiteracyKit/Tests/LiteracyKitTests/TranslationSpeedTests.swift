@@ -116,7 +116,7 @@ struct TranslationSpeedTests {
         let recorder = Recorder()
         let pipeline = CapturePipeline(recognizer: FakeRecognizer(result: [plain1]),
                                        translator: local(EngineLog(), warmed: warmed))
-        for try await _ in pipeline.updates(on: image, onStep: recorder.add) {}
+        for try await _ in pipeline.updates(on: image, observer: recorder) {}
         #expect(warmed.calls.count == 1)
         #expect(recorder.step(.engine)?.outcome == .succeeded)
     }

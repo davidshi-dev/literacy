@@ -176,32 +176,49 @@ public final class CaptureSession {
             telemetry.pipelineFinished()
             refreshTimings()
         }
+        await whileTranslating {
+            do {
+                for try await update in updates() {
+                    switch update {
+                    case .noLearnableText: state = .noLearnableText
+                    case .ready(let passages, let availability):
+                        if case .loading = state {
+                            telemetry.recognized(passages)
+                            let kept = passages.filter(\.isKept)
+                            let first = prepareFirst.map { min($0, kept.count) } ?? kept.count
+                            collect(Array(kept.prefix(first)))
+                            if first < kept.count { collect(Array(kept.dropFirst(first))) }
+                        }
+                        show(merged(passages), availability)
+                    }
+                    onUpdate?()
+                }
+            } catch {
+                fail(error)
+            }
+            startSentenceTranslation()
+        }
+    }
+
+    /// Runs `body` with `translating` set, then redraws.
+    private func whileTranslating(_ body: () async -> Void) async {
         translating = true
         defer {
             translating = false
             redrawNow()
             onUpdate?()
         }
-        do {
-            for try await update in updates() {
-                switch update {
-                case .noLearnableText: state = .noLearnableText
-                case .ready(let passages, let availability):
-                    if case .loading = state {
-                        telemetry.recognized(passages)
-                        let kept = passages.filter(\.isKept)
-                        let first = prepareFirst.map { min($0, kept.count) } ?? kept.count
-                        collect(Array(kept.prefix(first)))
-                        if first < kept.count { collect(Array(kept.dropFirst(first))) }
-                    }
-                    show(merged(passages), availability)
-                }
-                onUpdate?()
-            }
-        } catch {
-            fail(error)
+        await body()
+    }
+
+    /// Translates `passages` again and shows each result as it arrives; throws what the pipeline throws.
+    private func retranslate(_ passages: [Passage], redrawEach: Bool) async throws {
+        for try await update in pipeline.retranslate(passages, observer: telemetry) {
+            guard case .ready(let translated, let availability) = update else { continue }
+            showTranslations(of: translated, availability)
+            if redrawEach { redrawNow() }
+            onUpdate?()
         }
-        startSentenceTranslation()
     }
 
     /// Translates the sentences of each kept multi-sentence passage for their sightings, once collection
@@ -264,27 +281,14 @@ public final class CaptureSession {
 
     private func translateMissing() async {
         guard case .ready(let passages, _) = state else { return }
-        let telemetry = telemetry
         error = nil
         defer { refreshTimings() }
-        translating = true
-        defer {
-            translating = false
-            redrawNow()
-            onUpdate?()
-        }
-        do {
-            for try await update in pipeline.retranslate(
-                passages.filter { $0.isKept && $0.translation == nil }, onStep: telemetry.add,
-                onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
-            ) {
-                if case .ready(let translated, let availability) = update {
-                    showTranslations(of: translated, availability)
-                    onUpdate?()
-                }
+        await whileTranslating {
+            do {
+                try await retranslate(passages.filter { $0.isKept && $0.translation == nil }, redrawEach: false)
+            } catch {
+                fail(error)
             }
-        } catch {
-            fail(error)
         }
     }
 
@@ -307,17 +311,8 @@ public final class CaptureSession {
             onUpdate?()
             collect([kept])
         }
-        let telemetry = telemetry
         do {
-            for try await update in pipeline.retranslate(
-                [kept], onStep: telemetry.add,
-                onError: { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
-            ) {
-                guard case .ready(let translated, let availability) = update else { continue }
-                showTranslations(of: translated, availability)
-                redrawNow()
-                onUpdate?()
-            }
+            try await retranslate([kept], redrawEach: true)
         } catch {
             // Recorded by the pipeline. The passage stays kept and untranslated, with a retry.
             if !Task.isCancelled && !(error is CancellationError) { failedAccepts.insert(id) }
@@ -558,17 +553,11 @@ public final class CaptureSession {
 
     /// The pipeline's stream for this source: recognize a picture, or split shared text.
     private func updates() -> AsyncThrowingStream<CapturePipeline.Result, Error> {
-        let telemetry = telemetry
-        let onError: @Sendable (CapturePipeline.Stage?, Error) -> Void = { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
         switch source {
         case .image(let image):
-            return pipeline.updates(on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
-                                    onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
-                                    onError: onError)
+            return pipeline.updates(on: image, observer: telemetry)
         case .text(let text):
-            return pipeline.updates(for: TextPassages.split(text, language: language), onStep: telemetry.add,
-                                    onFirstShown: telemetry.firstShown, onFirstTranslation: telemetry.firstTranslation,
-                                    onError: onError)
+            return pipeline.updates(for: TextPassages.split(text, language: language), observer: telemetry)
         }
     }
 

@@ -1,6 +1,28 @@
 import CoreGraphics
 import Foundation
 
+/// What a pipeline run reports as it goes. Every method has a no-op default.
+public protocol CapturePipelineObserver: Sendable {
+    func add(_ step: TelemetryStep)
+    func firstShown(at time: Duration)
+    func firstTranslation(at time: Duration)
+    func rereads(_ records: [RereadRecord])
+    /// An unexpected failure of `stage`, once, right before the stream re-throws it.
+    func failed(_ error: Error, stage: CapturePipeline.Stage?)
+}
+
+public extension CapturePipelineObserver {
+    func add(_ step: TelemetryStep) {}
+    func firstShown(at time: Duration) {}
+    func firstTranslation(at time: Duration) {}
+    func rereads(_ records: [RereadRecord]) {}
+    func failed(_ error: Error, stage: CapturePipeline.Stage?) {}
+}
+
+public struct SilentPipelineObserver: CapturePipelineObserver {
+    public init() {}
+}
+
 /// Screenshot → recognized passages → native language, streamed so the view can show each line's
 /// translation as it arrives.
 public struct CapturePipeline: Sendable {
@@ -9,7 +31,7 @@ public struct CapturePipeline: Sendable {
         case ready([Passage], translationAvailability: TranslationAvailability)
     }
 
-    /// Where an unexpected error happened, for `onError`.
+    /// Where an unexpected error happened, for `failed(_:stage:)`.
     public enum Stage: String, Sendable { case recognize, translate }
 
     private let recognizer: TextRecognizing
@@ -48,23 +70,18 @@ public struct CapturePipeline: Sendable {
     /// the picture filter finish, then one `.ready` per change: a translation received, or a passage
     /// whose text the re-read corrected (its old translation cleared, the new text translated).
     /// Nothing else gates the first `.ready`.
-    /// `onStep` receives each step as it ends;
-    /// `onError` receives the stage and error of an unexpected failure, once, right before it is
-    /// re-thrown. Closing the view cancels the stream, and with it the re-read and
+    /// `observer` receives each step as it ends, and the stage and error of an unexpected failure.
+    /// Closing the view cancels the stream, and with it the re-read and
     /// translation: that is reported as a cancelled step, never as an error.
     ///
     /// Translation is attempted even when the availability check says the pack is downloadable:
     /// on device that check sometimes reports an installed pack as missing. Only a translator
     /// that throws `TranslationNotInstalled` makes the result `.downloadable`.
     public func updates(on image: CGImage,
-                        onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
-                        onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
-                        onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
-                        onReread: @escaping @Sendable ([RereadRecord]) -> Void = { _ in },
-                        onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+                        observer: any CapturePipelineObserver = SilentPipelineObserver())
         -> AsyncThrowingStream<Result, Error> {
-        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
-            let (check, warm) = startEngine(run, onStep: onStep)
+        stream(observer) { run in
+            let (check, warm) = startEngine(run)
             defer { check.cancel(); warm.cancel() }
             let passages: [Passage]
             do {
@@ -72,14 +89,14 @@ public struct CapturePipeline: Sendable {
             } catch {
                 return run.fail(.recognize, .recognize, error)
             }
-            onStep(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
-            guard show(passages, run, onFirstShown: onFirstShown) else { return }
+            run.observer.add(TelemetryStep(.recognize, .succeeded, at: run.elapsed, took: run.elapsed, done: passages.count))
+            guard show(passages, run) else { return }
 
             let screen = Screen(passages, run: run)
             let (changes, changed) = AsyncStream<Passage>.makeStream()
             await withTaskGroup(of: Void.self) { group in
                 group.addTask {
-                    await reread(passages, in: image, screen, run, changed: changed, onReread: onReread)
+                    await reread(passages, in: image, screen, run, changed: changed)
                 }
                 group.addTask {
                     for await passage in changes { await translate([passage], screen, run, warm: warm) }
@@ -92,40 +109,34 @@ public struct CapturePipeline: Sendable {
 
     /// The same stream for passages that need no recognition or re-read, such as shared text: they are shown at once and translated exactly like recognized ones.
     public func updates(for passages: [Passage],
-                        onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
-                        onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
-                        onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
-                        onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+                        observer: any CapturePipelineObserver = SilentPipelineObserver())
         -> AsyncThrowingStream<Result, Error> {
-        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
-            let (check, warm) = startEngine(run, onStep: onStep)
+        stream(observer) { run in
+            let (check, warm) = startEngine(run)
             defer { check.cancel(); warm.cancel() }
-            guard show(passages, run, onFirstShown: onFirstShown) else { return }
+            guard show(passages, run) else { return }
             let screen = Screen(passages, run: run)
             await translateKept(screen, run, warm: warm, check: check)
             await finish(screen, run)
         }
     }
 
-    /// One result stream: `body` runs with the stream's callbacks and clock, and is cancelled when the stream ends.
-    private func stream(onStep: @escaping @Sendable (TelemetryStep) -> Void,
-                        onFirstTranslation: @escaping @Sendable (Duration) -> Void,
-                        onError: @escaping @Sendable (Stage?, Error) -> Void,
+    /// One result stream: `body` runs with the stream's observer and clock, and is cancelled when the stream ends.
+    private func stream(_ observer: any CapturePipelineObserver,
                         _ body: @escaping @Sendable (Run) async -> Void) -> AsyncThrowingStream<Result, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                await body(Run(continuation: continuation, onStep: onStep,
-                               onFirstTranslation: onFirstTranslation, onError: onError))
+                await body(Run(continuation: continuation, observer: observer))
             }
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
     /// Shows the passages at once, or that there is nothing to learn, which ends the stream; false when there were none.
-    private func show(_ passages: [Passage], _ run: Run, onFirstShown: (Duration) -> Void) -> Bool {
-        onFirstShown(run.elapsed)
+    private func show(_ passages: [Passage], _ run: Run) -> Bool {
+        run.observer.firstShown(at: run.elapsed)
         guard !passages.isEmpty else {
-            run.onStep(TelemetryStep(.translate, .skipped))
+            run.observer.add(TelemetryStep(.translate, .skipped))
             run.continuation.yield(.noLearnableText)
             run.continuation.finish()
             return false
@@ -136,7 +147,7 @@ public struct CapturePipeline: Sendable {
 
     /// The availability check (~200 ms on device) and the engine warm-up (~1 s), started alongside
     /// whatever produces the passages; both return at once when already known.
-    private func startEngine(_ run: Run, onStep: @escaping @Sendable (TelemetryStep) -> Void)
+    private func startEngine(_ run: Run)
         -> (check: Task<(TranslationAvailability, Duration), Never>, warm: Task<Void, Never>) {
         let translator = translator
         let check = Task {
@@ -145,7 +156,7 @@ public struct CapturePipeline: Sendable {
         }
         let warm = Task {
             await translator.warmUp()
-            onStep(TelemetryStep(.engine, .succeeded, at: run.elapsed, took: run.elapsed))
+            run.observer.add(TelemetryStep(.engine, .succeeded, at: run.elapsed, took: run.elapsed))
         }
         return (check, warm)
     }
@@ -171,13 +182,10 @@ public struct CapturePipeline: Sendable {
     }
 
     /// Translates passages already on screen, e.g. again after the language pack is downloaded.
-    /// Same results and callbacks as the translate part of `updates`.
-    public func retranslate(_ passages: [Passage],
-                            onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
-                            onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
-                            onError: @escaping @Sendable (Stage?, Error) -> Void = { _, _ in })
+    /// Same results and reports as the translate part of `updates`.
+    public func retranslate(_ passages: [Passage], observer: any CapturePipelineObserver = SilentPipelineObserver())
         -> AsyncThrowingStream<Result, Error> {
-        stream(onStep: onStep, onFirstTranslation: onFirstTranslation, onError: onError) { run in
+        stream(observer) { run in
             let screen = Screen(passages.map { var passage = $0; passage.translation = nil; return passage }, run: run)
             await screen.publish()
             await translateKept(screen, run, warm: nil, check: nil)
@@ -185,12 +193,10 @@ public struct CapturePipeline: Sendable {
         }
     }
 
-    /// One stream's callbacks and clock.
+    /// One stream's observer and clock.
     private struct Run: Sendable {
         let continuation: AsyncThrowingStream<Result, Error>.Continuation
-        let onStep: @Sendable (TelemetryStep) -> Void
-        let onFirstTranslation: @Sendable (Duration) -> Void
-        let onError: @Sendable (Stage?, Error) -> Void
+        let observer: any CapturePipelineObserver
         let clock = ContinuousClock()
         let start = ContinuousClock.now
 
@@ -199,11 +205,11 @@ public struct CapturePipeline: Sendable {
         /// Reports a step that threw — as cancelled if the view went away — and ends the stream.
         func fail(_ stage: Stage, _ name: TelemetryStep.Name, _ error: Error, done: Int? = nil, total: Int? = nil) {
             if Task.isCancelled || error is CancellationError {
-                onStep(TelemetryStep(name, .cancelled, at: elapsed, done: done, total: total))
+                observer.add(TelemetryStep(name, .cancelled, at: elapsed, done: done, total: total))
             } else {
-                onStep(TelemetryStep(name, .failed, at: elapsed, done: done, total: total,
+                observer.add(TelemetryStep(name, .failed, at: elapsed, done: done, total: total,
                                      note: String(describing: type(of: error))))
-                onError(stage, error)
+                observer.failed(error, stage: stage)
             }
             continuation.finish(throwing: error)
         }
@@ -285,15 +291,14 @@ public struct CapturePipeline: Sendable {
         private func noteTranslation() {
             guard !translatedFirst else { return }
             translatedFirst = true
-            run.onFirstTranslation(run.elapsed)
+            run.observer.firstTranslation(at: run.elapsed)
         }
     }
 
     /// The re-read: runs beside translation, sends each corrected
     /// passage to `changed` to be translated again, and reports what it did with every passage.
     private func reread(_ passages: [Passage], in image: CGImage, _ screen: Screen, _ run: Run,
-                        changed: AsyncStream<Passage>.Continuation,
-                        onReread: @Sendable ([RereadRecord]) -> Void) async {
+                        changed: AsyncStream<Passage>.Continuation) async {
         defer { changed.finish() }
         let started = run.elapsed
         var records: [Passage.ID: RereadRecord] = [:]
@@ -304,10 +309,10 @@ public struct CapturePipeline: Sendable {
             changed.yield(passage)
         }
         guard !records.isEmpty else { return }
-        onReread(passages.compactMap { records[$0.id] })
+        run.observer.rereads(passages.compactMap { records[$0.id] })
         let attempted = records.values.count { $0.outcome != .notAttempted }
         guard attempted > 0 else { return }
-        run.onStep(TelemetryStep(.reread, Task.isCancelled ? .cancelled : .succeeded, at: run.elapsed,
+        run.observer.add(TelemetryStep(.reread, Task.isCancelled ? .cancelled : .succeeded, at: run.elapsed,
                                  took: run.elapsed - started, done: records.values.count { $0.outcome == .changed },
                                  total: attempted))
     }
@@ -319,7 +324,7 @@ public struct CapturePipeline: Sendable {
         let kept = await screen.kept
         if let check {
             let (reported, took) = await check.value
-            run.onStep(TelemetryStep(.availability, .succeeded, at: run.elapsed, took: took, note: reported.rawValue))
+            run.observer.add(TelemetryStep(.availability, .succeeded, at: run.elapsed, took: took, note: reported.rawValue))
             if reported == .unsupported, !kept.isEmpty {
                 return await screen.finish(.unsupported, availability: .unsupported)
             }
@@ -354,17 +359,17 @@ public struct CapturePipeline: Sendable {
         let (done, total, took) = (await screen.translatedCount, await screen.kept.count, run.elapsed - screen.began)
         switch await screen.end {
         case .skipped:
-            run.onStep(TelemetryStep(.translate, .skipped))
+            run.observer.add(TelemetryStep(.translate, .skipped))
         case .unsupported:
-            run.onStep(TelemetryStep(.translate, .failed, done: 0, total: total, note: "unsupported"))
+            run.observer.add(TelemetryStep(.translate, .failed, done: 0, total: total, note: "unsupported"))
         case .notInstalled:
-            run.onStep(TelemetryStep(.translate, .failed, at: run.elapsed, took: took, done: done, total: total,
+            run.observer.add(TelemetryStep(.translate, .failed, at: run.elapsed, took: took, done: done, total: total,
                                      note: "notInstalled"))
         case .failed(let error):
             return run.fail(.translate, .translate, error, done: done, total: total)
         case .running:
             let outcome: TelemetryStep.Outcome = Task.isCancelled ? .cancelled : done == total ? .succeeded : .partial
-            run.onStep(TelemetryStep(.translate, outcome, at: run.elapsed, took: took, done: done, total: total))
+            run.observer.add(TelemetryStep(.translate, outcome, at: run.elapsed, took: took, done: done, total: total))
         }
         run.continuation.finish()
     }
