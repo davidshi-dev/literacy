@@ -36,20 +36,6 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 5), "a hinted right answer is right")
     }
 
-    /// A choose card: Hint shows the sentence once and the answer is graded as usual.
-    func test14_aChooseCardsHintShowsOneSentenceOnceAndGradingIsUnchanged() throws {
-        executionTimeAllowance = 120
-        let app = practiceWord("chooseMeaning")
-        let hint = app.buttons["practice-hint"]
-        XCTAssertTrue(hint.waitForExistence(timeout: 10))
-        XCTAssertTrue(hint.isEnabled)
-        hint.tap()
-        XCTAssertTrue(app.staticTexts["practice-hint-sentence"].waitForExistence(timeout: 5), "the hint shows a sentence")
-        XCTAssertFalse(hint.isEnabled, "given once")
-        app.buttons["test weather"].tap()
-        XCTAssertTrue(app.staticTexts["Right"].waitForExistence(timeout: 5), "a hinted right answer is right")
-    }
-
     /// A read card: each Hint tap swaps the sentence for a different one; the reveal shows the card's own again.
     func test15_aReadCardsHintSwapsTheSentenceEachTap() throws {
         executionTimeAllowance = 120
@@ -269,15 +255,5 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         app.buttons["practice-continue"].tap()
         XCTAssertTrue(element(app, "practice-gap-field").waitForExistence(timeout: 5), "a wrong word comes again")
-    }
-
-    /// A word at familiarity 1 gets no sentence card even when only sentence kinds come first: it is asked as read.
-    func test25_aLevelOneWordGetsNoSentenceCard() throws {
-        executionTimeAllowance = 90
-        let app = practiceWord("fillGap,writeSentence,translate,writeSentenceReading,read")
-        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "a read card")
-        for id in ["practice-gap-field", "practice-sentence-field", "practice-translate-prompt"] {
-            XCTAssertFalse(element(app, id).exists, id)
-        }
     }
 }

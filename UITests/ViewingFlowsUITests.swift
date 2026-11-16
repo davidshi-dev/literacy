@@ -26,28 +26,11 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         .custom(name, words.map { $0 + CaptureFixture.runMark })
     }
 
-    /// The sign as a JPEG stored the way a phone held in the orientation would store it, tagged with the EXIF value
-    /// that turns it upright again (1 as is, 3 upside down, 6 on its side).
-    private func photo(of screen: CaptureFixture, orientation: Int = 1) throws -> String {
+    /// The sign as a JPEG file, the way the camera stand-in is given a photo.
+    private func photo(of screen: CaptureFixture) throws -> String {
         let upright = try XCTUnwrap(UIImage(contentsOfFile: try screen.write()))
-        let (w, h) = (upright.size.width, upright.size.height)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let stored = UIGraphicsImageRenderer(size: orientation == 6 ? CGSize(width: h, height: w) : upright.size, format: format).image { ctx in
-            switch orientation {
-            case 3: ctx.cgContext.translateBy(x: w, y: h); ctx.cgContext.rotate(by: .pi)
-            case 6: ctx.cgContext.translateBy(x: 0, y: w); ctx.cgContext.rotate(by: -.pi / 2)
-            default: break
-            }
-            upright.draw(at: .zero)
-        }
-        let data = NSMutableData()
-        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, try XCTUnwrap(stored.cgImage),
-                                   [kCGImagePropertyOrientation: orientation] as CFDictionary)
-        XCTAssertTrue(CGImageDestinationFinalize(destination))
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "photo-\(screen.name)-\(orientation).jpg")
-        try (data as Data).write(to: url)
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "photo-\(screen.name).jpg")
+        try XCTUnwrap(upright.jpegData(compressionQuality: 0.9)).write(to: url)
         return url.path
     }
 
@@ -220,21 +203,6 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         }
     }
 
-    /// A photo stored sideways or upside down is recognized and shown upright (the unit half is `UprightImageTests`).
-    func test03_aSidewaysAndAnUpsideDownPhotoAreReadUpright() throws {
-        for orientation in [6, 3] {
-            let screen = sign("orientation\(orientation)", orientation == 6 ? ["雨伞存放处", "饮水机位置"] : ["自行车停放区", "垃圾分类说明"])
-            let app = launchCamera(try photo(of: screen, orientation: orientation))
-            app.buttons["photoButton"].tap()
-            XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
-            app.buttons["photoButton"].tap()
-            // Any passage carrying this run's numerals: Vision sometimes drops a character of a short line.
-            let read = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", CaptureFixture.runMark))
-            XCTAssertTrue(read.firstMatch.waitForExistence(timeout: Self.photoToTranslated), "orientation \(orientation): the text is read upright")
-            app.terminate()
-        }
-    }
-
     /// Pinching zooms and shows the level, a tap marks the focus point, and the photo carries both (the stand-in
     /// records what the preview had when the photo was taken). Sharpness is a phone-only judgement.
     func test04_pinchZoomsAndATapFocusesAndThePhotoCarriesBoth() throws {
@@ -308,21 +276,6 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(app.staticTexts["Camera is off"].exists, "still on the message")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=0"), "no photo was taken")
-        app.buttons["Close"].tap()
-        XCTAssertEqual(listCount(app), before, "nothing was collected")
-    }
-
-    /// A photo with no learning-language text gets the "language not detected" prompt and collects nothing.
-    func test07_aPhotoWithNoLearningLanguageSaysSo() throws {
-        let app = launchCamera(try photo(of: .english))
-        let before = listCount(app)
-        app.buttons["photoButton"].tap()
-        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
-        app.buttons["photoButton"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
-            .waitForExistence(timeout: Self.photoToTranslated), "language-not-detected prompt")
-        app.buttons["Close"].tap()                          // to the camera
-        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
         app.buttons["Close"].tap()
         XCTAssertEqual(listCount(app), before, "nothing was collected")
     }

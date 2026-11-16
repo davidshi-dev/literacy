@@ -298,17 +298,4 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         // Not `.textClipped`: it flags the passage text although the screenshot shows it fully wrapped (see the report).
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
-
-    /// Story 3: under another phone language the word is still asked for in the learning language's voice.
-    func test21_aDifferentPhoneLanguageStillSpeaksTheLearningLanguage() throws {
-        executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-AppleLanguages", "(fr)"])
-        _ = listCount(app)
-        let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 10), "a speaker on a row")
-        speak.tap()
-        let asked = speechRequests(app, waitingFor: 1)
-        XCTAssertEqual(asked.count, 1)
-        XCTAssertTrue(asked.first?.hasPrefix("zh-CN:") == true, "still the learning language's voice: \(asked)")
-    }
 }

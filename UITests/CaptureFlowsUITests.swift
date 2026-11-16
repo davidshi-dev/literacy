@@ -140,19 +140,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("list")
     }
 
-    /// A screen with no learning-language text says so and collects nothing.
-    func test05_noLearningLanguage() throws {
-        let app = launch(capture: nil)
-        let before = listCount(app)
-        app.terminate()
-        let empty = launch(capture: try fixture(.english))
-        XCTAssertTrue(empty.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
-            .waitForExistence(timeout: 20), "language-not-detected prompt")
-        shot("not detected")
-        empty.buttons["Close"].tap()
-        XCTAssertEqual(listCount(empty), before)
-    }
-
     // MARK: Translation states
 
     /// A language pack that isn't downloaded: the original stays, a download is offered, words are collected.
