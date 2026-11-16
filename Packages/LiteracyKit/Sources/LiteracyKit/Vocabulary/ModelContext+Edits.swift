@@ -18,16 +18,6 @@ extension ModelContext {
         return try fetch(descriptor).first
     }
 
-    /// Existing entry for the word, or a new one inserted into the context.
-    func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
-                      familiarity: Familiarity = .unfamiliar) throws -> (VocabEntry, isNew: Bool) {
-        if let existing = try wordEntry(for: word.text, language: language, native: native) { return (existing, false) }
-        let entry = VocabEntry(language: language, native: native, text: word.text, readings: word.readings,
-                               createdAt: date, familiarity: familiarity)
-        insert(entry)
-        return (entry, true)
-    }
-
     func unlink(_ entry: VocabEntry, _ occasion: Occasion) {
         entry.occasions.removeAll { $0.id == occasion.id }
         entry.sightingCount -= 1
@@ -45,7 +35,14 @@ extension ModelContext {
             unlinked.append(entry)
         }
         for word in adding where !occasion.entries.contains(where: { $0.text == word.text }) {
-            let (entry, _) = try findOrCreate(word, language: language, native: native, at: occasion.capturedAt)
+            let entry: VocabEntry
+            if let existing = try wordEntry(for: word.text, language: language, native: native) {
+                entry = existing
+            } else {
+                entry = VocabEntry(language: language, native: native, text: word.text, readings: word.readings,
+                                   createdAt: occasion.capturedAt)
+                insert(entry)
+            }
             link(entry, occasion)
         }
         for entry in unlinked where entry.sightingCount == 0 {
@@ -77,11 +74,7 @@ extension ModelContext {
     /// See `VocabularyStore.removeSightings(ofTexts:)`.
     @discardableResult
     func removeSightings(ofTexts texts: [String], language: String, native: String) throws -> (unstored: [String], removed: [UUID]) {
-        let wordOfTheHour = CaptureOrigin.wordOfTheHour.rawValue
-        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
-            texts.contains(occasion.text) && occasion.originRaw != wordOfTheHour
-                && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
-        })
+        var descriptor = storedPassages(texts, language: language, native: native)
         descriptor.propertiesToFetch = [\.id]
         var result: (unstored: [String], removed: [UUID]) = ([], [])
         for id in try fetch(descriptor).map(\.id) {

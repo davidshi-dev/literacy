@@ -228,29 +228,21 @@ public final class VocabularyStore {
     /// in the list are absent.
     public func familiarities(for texts: [String], language: String = defaultLanguage,
                               native: String = defaultNative) throws -> [String: Familiarity] {
-        let descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
-        })
-        return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.familiarity) })
+        try storedWords(texts, language: language, native: native).mapValues(\.familiarity)
     }
 
     /// Sighting count per stored word; words not in the list are absent.
     public func sightingCounts(for texts: [String], language: String = defaultLanguage,
                                native: String = defaultNative) throws -> [String: Int] {
+        try storedWords(texts, language: language, native: native).mapValues(\.sightingCount)
+    }
+
+    private func storedWords(_ texts: [String], language: String, native: String) throws -> [String: VocabEntry] {
         let descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
         })
-        return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0.sightingCount) })
+        return Dictionary(uniqueKeysWithValues: try context.fetch(descriptor).map { ($0.text, $0) })
     }
-
-    func occasion(_ id: UUID) throws -> Occasion? { try context.occasion(id) }
-
-    func findOrCreate(_ word: WordToken, language: String, native: String, at date: Date,
-                      familiarity: Familiarity = .unfamiliar) throws -> (VocabEntry, isNew: Bool) {
-        try context.findOrCreate(word, language: language, native: native, at: date, familiarity: familiarity)
-    }
-
-    func unlink(_ entry: VocabEntry, _ occasion: Occasion) { context.unlink(entry, occasion) }
 
     public func entry(for text: String, language: String = defaultLanguage,
                       native: String = defaultNative) throws -> VocabEntry? {

@@ -192,14 +192,18 @@ actor StoreWorker {
 }
 
 extension ModelContext {
-    /// Which of `texts` are already stored as a passage of the list for `language` → `native`: one query,
-    /// reading only each sighting's text.
-    func storedTexts(_ texts: [String], language: String, native: String) throws -> Set<String> {
+    /// The stored passages among `texts` in the list for `language` → `native`.
+    func storedPassages(_ texts: [String], language: String, native: String) -> FetchDescriptor<Occasion> {
         let wordOfTheHour = CaptureOrigin.wordOfTheHour.rawValue
-        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
+        return FetchDescriptor<Occasion>(predicate: #Predicate { occasion in
             texts.contains(occasion.text) && occasion.originRaw != wordOfTheHour
                 && occasion.entries.contains { $0.languageRaw == language && $0.nativeRaw == native }
         })
+    }
+
+    /// Which of `texts` are already stored as a passage of the list: one query, reading only each text.
+    func storedTexts(_ texts: [String], language: String, native: String) throws -> Set<String> {
+        var descriptor = storedPassages(texts, language: language, native: native)
         descriptor.propertiesToFetch = [\.text]
         return Set(try fetch(descriptor).map(\.text))
     }

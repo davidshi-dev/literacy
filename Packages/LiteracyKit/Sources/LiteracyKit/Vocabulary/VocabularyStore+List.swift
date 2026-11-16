@@ -31,8 +31,7 @@ extension VocabularyStore {
         guard language.id == entry.language else { return }
         var changed = false
         for occasion in entry.occasions where occasion.reading == nil {
-            guard let reading = language.sentenceReading(of: occasion.text, words: language.segmenter.words(in: occasion.text))
-            else { continue }
+            guard let reading = Collector.prepare(occasion.text, language: language).reading else { continue }
             occasion.reading = reading
             changed = true
         }
