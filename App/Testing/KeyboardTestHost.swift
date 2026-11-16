@@ -15,6 +15,8 @@ struct KeyboardTestHost: View {
     @State private var showLearned = false
     /// `keyboardSession` events the keyboard wrote to the group's telemetry, read when the button is tapped.
     @State private var sessions = 0
+    /// The newest one's `shown/used`.
+    @State private var latest = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -39,8 +41,14 @@ struct KeyboardTestHost: View {
             Button("Learned choices") { showLearned = true }
                 .accessibilityIdentifier("host-learned")
             // 007 Story 7: how many keyboard sessions the keyboard has recorded.
-            Button("Sessions: \(sessions)") {
-                sessions = ((try? TelemetryStore.group.usage()) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }.count
+            Button("Sessions: \(sessions) \(latest)") {
+                let found = ((try? TelemetryStore.group.usage()) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }
+                sessions = found.count
+                func number(_ key: String) -> Int {
+                    if case .number(let value)? = found.first?.values[key] { return Int(value) }
+                    return -1
+                }
+                latest = "shown \(number("shown")) used \(number("used"))"   // `usage()` is newest first
             }
             .accessibilityIdentifier("host-sessions")
             // What the system offers, so a test that gets another keyboard says which ones there were.

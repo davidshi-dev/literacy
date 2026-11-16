@@ -37,7 +37,8 @@ struct KeyboardControllerTests {
         return controller
     }
 
-    @Test func aSessionRecordsOneEventWithSuggestionsShownAndUsedWhenItEnds() async throws {
+    /// Typing "ni" and then `key` inserts the top suggestion; the session then records what was shown and used.
+    private func session(ending key: (KeyboardController) -> Void) async throws -> [EventValue?] {
         let folder = FileManager.default.temporaryDirectory.appending(path: "kbd-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = TelemetryStore(folder: folder)
@@ -50,15 +51,36 @@ struct KeyboardControllerTests {
         _ = await writer.recent(1)
         #expect(try store.usage().isEmpty, "a session with nothing offered records nothing")
         controller.type("n"); controller.type("i")
-        controller.suggestionsShown()
-        _ = controller.choose(try #require(controller.items.first))
+        for _ in 0..<50 where controller.items.isEmpty { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(50))   // the bar's watcher counts on the main actor
+        key(controller)
         controller.endSession()
         controller.endSession()
         _ = await writer.recent(1)
         let usage = try store.usage()
         #expect(usage.map(\.name) == ["keyboardSession"])
-        #expect(usage.first?.values == ["shown": .number(1), "used": .number(1)])
         #expect(try store.errors().isEmpty)
+        return [usage.first?.values["shown"], usage.first?.values["used"]]
+    }
+
+    @Test func aSuggestionChosenIsOneShownAndOneUsed() async throws {
+        let values = try await session { _ = $0.choose($0.items[0]) }
+        #expect(values == [.number(1), .number(1)])
+    }
+
+    @Test func spaceInsertingTheTopSuggestionIsUsed() async throws {
+        let values = try await session { #expect($0.space() == .insert("你")) }
+        #expect(values == [.number(1), .number(1)])
+    }
+
+    @Test func aMarkInsertingTheTopSuggestionIsUsed() async throws {
+        let values = try await session { #expect($0.symbol(",").count == 2) }
+        #expect(values == [.number(1), .number(1)])
+    }
+
+    @Test func suggestionsOfferedAndNotUsedAreShownOnly() async throws {
+        let values = try await session { _ = $0.backspace() }
+        #expect(values == [.number(1), .number(0)])
     }
 
     @Test func opensInTypingMode() {

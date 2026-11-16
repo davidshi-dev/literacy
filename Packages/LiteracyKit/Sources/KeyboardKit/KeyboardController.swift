@@ -36,10 +36,31 @@ public final class KeyboardController: InputMode {
         self.typing = typing
         self.search = search
         self.events = events
+        if events != nil { watchBar() }
     }
 
-    /// The bar went from nothing to suggestions.
-    public func suggestionsShown() { shown += 1 }
+    /// Counts each time the bar goes from nothing to suggestions, whichever mode or late result put them there.
+    @ObservationIgnored private var barHadItems = false
+
+    private func watchBar() {
+        withObservationTracking { _ = items } onChange: { [weak self] in
+            // Runs before the change lands: look once it has.
+            Task { @MainActor in self?.barChanged() }
+        }
+    }
+
+    private func barChanged() {
+        let has = !items.isEmpty
+        if has && !barHadItems { shown += 1 }
+        barHadItems = has
+        watchBar()
+    }
+
+    /// A suggestion was on the bar and the key inserted text: it was used. Typing's space and marks insert the first
+    /// suggestion; search's keep composing and insert nothing; an apostrophe splits a syllable and inserts nothing.
+    private func countUse(_ inserted: Bool, whenBarHad hadSuggestion: Bool) {
+        if hadSuggestion, inserted { used += 1 }
+    }
 
     /// The keyboard went away or is about to open for another field: what was shown and used is recorded, once.
     public func endSession() {
@@ -138,7 +159,10 @@ public final class KeyboardController: InputMode {
 
     public func space() -> HostEdit? {
         dismissMeaning()
-        return active.space()
+        let had = !active.items.isEmpty
+        let edit = active.space()
+        countUse(edit != nil, whenBarHad: had)
+        return edit
     }
 
     public func backspace() -> HostEdit? {
@@ -148,7 +172,10 @@ public final class KeyboardController: InputMode {
 
     public func symbol(_ text: String) -> [HostEdit] {
         dismissMeaning()
-        return active.symbol(text)
+        let had = !active.items.isEmpty
+        let edits = active.symbol(text)
+        countUse(!edits.isEmpty, whenBarHad: had)
+        return edits
     }
 
     public func explain(_ item: BarItem) async -> [String] { await active.explain(item) }
@@ -166,7 +193,7 @@ public final class KeyboardController: InputMode {
     public func choose(_ item: BarItem) -> String {
         dismissMeaning()
         let text = active.choose(item)
-        if !text.isEmpty { used += 1 }
+        countUse(!text.isEmpty, whenBarHad: true)
         if mode == .search { leaveSearch() }
         return text
     }

@@ -76,11 +76,12 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
     /// (written by the extension to the group's telemetry; the host counts them). Another field ends the session.
     func testASessionOfTypingAndChoosingRecordsExactlyOneEvent() {
         executionTimeAllowance = 90
-        func sessions() -> Int {
+        func read() -> String {
             let button = id("host-sessions")
             button.tap()
-            return Int(button.label.replacingOccurrences(of: "Sessions: ", with: "")) ?? -1
+            return button.label
         }
+        func sessions() -> Int { Int(read().split(separator: " ").dropFirst().first ?? "") ?? -1 }
         let before = sessions()
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidate")
@@ -92,6 +93,8 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         var now = sessions()
         while now == before, Date() < deadline { Thread.sleep(forTimeInterval: 1); now = sessions() }
         XCTAssertEqual(now, before + 1, "ending the session recorded one keyboardSession")
+        // Space inserted the top candidate: that is one suggestion used, whichever key inserted it.
+        XCTAssertTrue(read().hasSuffix("shown 1 used 1"), "the session's shown and used: \(read())")
     }
 
     func testReturnInsertsTheLettersAsTyped() {

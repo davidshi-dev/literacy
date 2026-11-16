@@ -138,7 +138,6 @@ private struct SuggestionBar: View {
     var body: some View {
         content
             .onChange(of: session.lastCollection) { state.collected(session.lastCollection) }
-            .onChange(of: session.items.isEmpty) { if !session.items.isEmpty { session.suggestionsShown() } }
     }
 
     @ViewBuilder private var content: some View {

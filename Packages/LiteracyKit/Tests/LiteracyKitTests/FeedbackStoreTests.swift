@@ -19,7 +19,7 @@ struct FeedbackStoreTests {
         #expect(try store.all().map(\.description) == ["new", "old"])
     }
 
-    @Test func fileingAReportRecordsOneReportFiledEventWithItsKindAndAnEditRecordsNone() async throws {
+    @Test func filingAReportRecordsOneReportFiledEventWithItsKindAndAnEditRecordsNone() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let telemetry = TelemetryStore(folder: folder.appending(path: "t"))
         let writer = TelemetryWriter(store: telemetry)
