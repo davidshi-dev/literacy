@@ -251,23 +251,27 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
             app.buttons["Close"].tap()
         }
         try openDetail(app, of: "蓝牙")
-        var texts: [XCUIElement] = []
-        for _ in 0..<6 {
-            texts = [app.staticTexts[first], app.staticTexts[second]]
-            // Hittable is not enough: a speaker in the bottom strip (the home indicator) is not tapped.
-            let clear = app.windows.firstMatch.frame.height * 0.85
-            if texts.allSatisfy({ $0.exists && $0.isHittable && $0.frame.maxY < clear }) { break }
-            app.swipeUp(velocity: .slow)
+        let barTop = app.buttons["photoButton"].frame.minY, navBottom = 120.0
+        /// Scrolls the sentence clear of the navigation bar and the bottom bar (a speaker under either is not tapped),
+        /// then returns its speaker.
+        /// Found again each time it is asked for: a speaker held across a scroll can point at another row.
+        func speakerClearOfBar(_ passage: String) throws -> XCUIElement {
+            let text = app.staticTexts[passage]
+            func clear() -> Bool { text.exists && text.isHittable && text.frame.minY > navBottom && text.frame.maxY < barTop }
+            for _ in 0..<8 {
+                if clear() { break }
+                // Scrolling the first sentence clear can carry the other past the top: bring it back down.
+                if text.exists && text.frame.maxY < barTop { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertTrue(clear(), "\(passage) is on screen between the bars (\(navBottom) to \(barTop))")
+            return try speaker(app, beside: text)
         }
-        XCTAssertTrue(texts.allSatisfy { $0.isHittable }, "both sightings' sentences are on screen")
-        let firstSpeaker = try speaker(app, beside: texts[0])
-        let secondSpeaker = try speaker(app, beside: texts[1])
-        firstSpeaker.tap()
+        try speakerClearOfBar(first).tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:" + first], "the first sentence is asked for")
-        secondSpeaker.tap()
+        try speakerClearOfBar(second).tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 2), ["zh-CN:" + first, "zh-CN:" + second], "then the second")
-        XCTAssertEqual(secondSpeaker.label, "Stop speaking")
-        XCTAssertEqual(firstSpeaker.label, "Speak", "the second replaced the first")
+        XCTAssertEqual(try speakerClearOfBar(second).label, "Stop speaking")
+        XCTAssertEqual(try speakerClearOfBar(first).label, "Speak", "the second replaced the first")
     }
 
     /// Story 3: with no voice installed, the word sheet and the word detail each have every speak control disabled and
