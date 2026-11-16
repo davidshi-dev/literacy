@@ -145,12 +145,13 @@ final class AppServices {
     init(telemetry: TelemetryWriter = .app, openStore: @escaping @MainActor () throws -> VocabularyStore) {
         self.telemetry = telemetry
         self.openStore = openStore
+        FeedbackStore.group.adopt(from: URL.documentsDirectory.appending(path: "Feedback"))   // reports kept there before 006 #95
         let delivery = TelemetryDelivery(
-            stores: [.app, .group], feedback: .app, server: InstallIdentity.main.server, installID: InstallIdentity.main.id,
+            stores: [.app, .group], feedback: .group, server: InstallIdentity.main.server, installID: InstallIdentity.main.id,
             appVersion: AppVersion.current, defaults: Self.deliveryDefaults
         ) { onReply in Self.deliveryTransport(onReply: onReply) }
         self.delivery = delivery
-        TelemetryWriter.app.onFinished { Task.detached(priority: .utility) { await delivery.flush() } }
+        for writer in [TelemetryWriter.app, .group] { writer.onFinished { Task.detached(priority: .utility) { await delivery.flush() } } }
         Task.detached(priority: .utility) { await delivery.flush() }
         do {
             store = try openStore()

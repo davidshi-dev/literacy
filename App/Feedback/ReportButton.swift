@@ -123,7 +123,7 @@ struct ReportView: View {
                                     screen: draft.screen, appVersion: AppVersion.current, telemetry: telemetry)
         report.passages = draft.content?.passages
         do {
-            try await FeedbackStore.app.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
+            try await FeedbackStore.group.add(report, attachment: draft.content?.original, translatedView: draft.translatedView)
             AppServices.shared.reportChanged()
             dismiss()
         } catch {

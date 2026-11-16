@@ -95,9 +95,26 @@ public struct FeedbackStore: Sendable {
         self.events = events
     }
 
-    /// `Documents/Feedback` in the app container.
-    public static var app: FeedbackStore {
-        FeedbackStore(folder: URL.documentsDirectory.appending(path: "Feedback"), events: .usage(writer: .app))
+    /// `Feedback` in the App Group container, where the delivery reads: every target (app, share extension) files
+    /// here, with its `reportFiled` event in the group's telemetry. Falls back to the process's own Documents when
+    /// the group isn't entitled.
+    public static var group: FeedbackStore { group(container: AppGroup.container) }
+
+    static func group(container: URL?) -> FeedbackStore {
+        FeedbackStore(folder: (container ?? .documentsDirectory).appending(path: "Feedback"), events: .usage(writer: .group))
+    }
+
+    /// Moves reports an earlier build kept in the app's own `Documents/Feedback` into this folder. Nothing is
+    /// overwritten and no event is recorded (they were filed then). Reports a share extension filed into its own
+    /// container are out of the app's reach and stay there.
+    public func adopt(from old: URL) {
+        let fm = FileManager.default
+        guard old.standardizedFileURL != folder.standardizedFileURL,
+              let files = try? fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil), !files.isEmpty else { return }
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in files where !fm.fileExists(atPath: folder.appending(path: file.lastPathComponent).path) {
+            try? fm.moveItem(at: file, to: folder.appending(path: file.lastPathComponent))
+        }
     }
 
     public func add(_ report: FeedbackReport, attachment: Data?, translatedView: Data? = nil) throws {

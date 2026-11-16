@@ -177,7 +177,7 @@ struct EntryDetailView: View {
     private var reporter: WordReporter? {
         let language = services.languages.language
         guard language.id == entry.language else { return nil }
-        return WordReporter(store: services.store, feedback: .app, language: language, native: entry.native)
+        return WordReporter(store: services.store, feedback: .group, language: language, native: entry.native)
     }
 
     private func draft(for occasion: Occasion) -> WordReportDraft {

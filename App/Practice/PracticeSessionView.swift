@@ -321,7 +321,7 @@ struct CardScreen: View {
     }
 
     private var wordReporter: WordReporter {
-        WordReporter(store: services.store, feedback: .app, language: services.languages.language,
+        WordReporter(store: services.store, feedback: .group, language: services.languages.language,
                      native: services.languages.native.minimalIdentifier)
     }
 

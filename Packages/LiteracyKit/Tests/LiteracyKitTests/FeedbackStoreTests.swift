@@ -34,6 +34,25 @@ struct FeedbackStoreTests {
         #expect(try telemetry.errors().isEmpty)
     }
 
+    @Test func theGroupStoreIsTheFeedbackFolderOfTheGroupContainerForEveryTarget() {
+        #expect(FeedbackStore.group(container: folder).folder == folder.appending(path: "Feedback"))
+    }
+
+    @Test func adoptMovesEarlierAppReportsAndAttachmentsAndKeepsWhatIsThere() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = FeedbackStore(folder: folder.appending(path: "old"))
+        let new = FeedbackStore(folder: folder.appending(path: "new"))
+        let a = report("a", at: 1), b = report("b", at: 2)
+        try old.add(a, attachment: Data([1]))
+        try old.add(b, attachment: nil)
+        try new.add(b, attachment: nil)
+        new.adopt(from: old.folder)
+        #expect(Set(try new.all().map(\.id)) == [a.id, b.id])
+        #expect(new.attachment(for: a) == Data([1]))
+        new.adopt(from: new.folder)
+        #expect(try new.all().count == 2)
+    }
+
     @Test func storesAttachmentAlongsideReport() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let r = report("crash")

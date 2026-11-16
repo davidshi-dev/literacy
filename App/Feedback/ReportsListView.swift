@@ -39,7 +39,7 @@ struct ReportsListView: View {
                 .onDelete { offsets in
                     for index in offsets {
                         let report = reports[index]
-                        try? FeedbackStore.app.delete(report)
+                        try? FeedbackStore.group.delete(report)
                         AppServices.shared.reportChanged(report.id)   // cancels its upload in flight
                     }
                     reload()
@@ -72,13 +72,13 @@ struct ReportsListView: View {
     }
 
     private func retry(_ report: FeedbackReport) {
-        try? FeedbackStore.app.retry(report.id)
+        try? FeedbackStore.group.retry(report.id)
         AppServices.shared.reportChanged()
         reload()
     }
 
     private func reload() {
-        reports = (try? FeedbackStore.app.all()) ?? []
+        reports = (try? FeedbackStore.group.all()) ?? []
     }
 }
 
@@ -112,12 +112,12 @@ private struct ReportDetailView: View {
                                      lines: 1...6, idPrefix: "expected")
                 }
             }
-            if let data = FeedbackStore.app.translatedView(for: report), let image = UIImage(data: data) {
+            if let data = FeedbackStore.group.translatedView(for: report), let image = UIImage(data: data) {
                 Section("Translated view") {
                     Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 320)
                 }
             }
-            if let data = FeedbackStore.app.attachment(for: report), let image = UIImage(data: data) {
+            if let data = FeedbackStore.group.attachment(for: report), let image = UIImage(data: data) {
                 Section("Original screenshot") {
                     Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 320)
                 }
@@ -146,7 +146,7 @@ private struct ReportDetailView: View {
         .onDisappear {
             // A sent report is final; one waiting or failed is saved and goes again.
             guard !report.sent, let opened,
-                  (try? FeedbackStore.app.saveEdit(report, from: opened)) == true else { return }
+                  (try? FeedbackStore.group.saveEdit(report, from: opened)) == true else { return }
             AppServices.shared.reportChanged(report.id)
             onChange()
         }

@@ -137,7 +137,7 @@ final class DeliveryProbe: @unchecked Sendable {
         }
         let unsent = [TelemetryStore.app, TelemetryStore.group].reduce(0) { $0 + $1.unsent(limit: .max).count }
         let images = ((try? FileManager.default.contentsOfDirectory(
-            at: URL.documentsDirectory.appending(path: "Feedback"), includingPropertiesForKeys: nil)) ?? [])
+            at: FeedbackStore.group.folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "png" }.count
         return "recorded=\(ids.count) unsent=\(unsent) duplicates=\(ids.count - Set(ids).count) han=\(han) "
             + "reports=\(reports) reportParts=\(reportParts.sorted().joined(separator: ",")) feedbackImages=\(images) "

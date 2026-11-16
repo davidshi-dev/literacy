@@ -54,7 +54,7 @@ final class WordSheetModel {
     }
 
     var reporter: WordReporter {
-        WordReporter(store: services.store, feedback: .app, language: capture.language, native: capture.native)
+        WordReporter(store: services.store, feedback: .group, language: capture.language, native: capture.native)
     }
 
     /// A word report on `token`, with the capture's original screen: what the
