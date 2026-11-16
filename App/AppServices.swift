@@ -88,18 +88,12 @@ final class AppServices {
     /// Translates a read card's sentence on-device, from the learning language to the native one; the UI tests' stand-in
     /// in a debug run that chose one.
     private static func textTranslator(_ languages: LanguageSettings) -> any TextTranslating {
-        #if DEBUG
-        if let fake = UITestProfile.textTranslator { return fake }
-        #endif
-        return AppleTranslator(source: languages.language.locale, target: languages.native, sampleText: languages.language.sampleText)
+        Fake.textTranslator ?? AppleTranslator(source: languages.language.locale, target: languages.native, sampleText: languages.language.sampleText)
     }
 
     /// The phone's language model, which comments on a sentence the user wrote; the UI tests' stand-in in a debug run that chose one.
     private static var commenter: any SentenceCommenting {
-        #if DEBUG
-        if let fake = UITestProfile.commenter { return fake }
-        #endif
-        return SystemSentenceCommenter()
+        Fake.commenter ?? SystemSentenceCommenter()
     }
 
     /// One pipeline, so the translation engine warmed at launch is the one captures use.
@@ -107,7 +101,7 @@ final class AppServices {
     var pipeline: CapturePipeline {
         if let built, built.pair == languages.pair { return built.pipeline }
         let pipeline = CapturePipeline(language: languages.language, native: languages.native, store: store,
-                                       engine: Self.testEngine, recognizing: Self.recognizing(languages.language))
+                                       engine: Fake.translator, recognizing: Fake.recognizing(language: languages.language))
         built = (languages.pair, pipeline)
         return pipeline
     }
@@ -119,14 +113,14 @@ final class AppServices {
     func captureSession(for image: CGImage, origin: CaptureOrigin = .screenshot) -> CaptureSession {
         CaptureSession(image: image, origin: origin, pipeline: pipeline, language: languages.language,
                        native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry,
-                       collectionGate: Self.collectionGate)
+                       collectionGate: Fake.collectionGate)
     }
 
     /// A capture of shared text.
     func captureSession(forText text: String) -> CaptureSession {
         CaptureSession(text: text, pipeline: pipeline, language: languages.language,
                        native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry,
-                       collectionGate: Self.collectionGate)
+                       collectionGate: Fake.collectionGate)
     }
 
     private var captureTelemetry: CaptureTelemetry {
@@ -167,20 +161,7 @@ final class AppServices {
         } catch {
             fatalError("Bundled dictionary missing: \(error)")
         }
-        #if DEBUG
-        UITestProfile.setPracticeKinds(practicePreferences, defaults: AppGroup.defaults)
-        if UITestProfile.seedCount > 0, storeError == nil {
-            try? store.seed(UITestProfile.seedCount, language: languages.language.id,
-                            native: languages.native.minimalIdentifier, replacing: UITestProfile.reseed)
-        }
-        if storeError == nil {
-            UITestProfile.seedWordSchedule(store: store, language: languages.language, native: languages.native.minimalIdentifier)
-        }
-        if UITestProfile.seedSentence, storeError == nil {
-            try? store.seedSentence(language: languages.language.id, native: languages.native.minimalIdentifier,
-                                   alsoWord: UITestProfile.seedSentenceNeighbour, familiarity: UITestProfile.seedLevel)
-        }
-        #endif
+        Fake.seed(store: storeError == nil ? store : nil, languages: languages, practice: practicePreferences)
         languages.onPairSaved = { [weak self] in
             guard let self else { return }
             wordPlanChanged()
@@ -215,56 +196,31 @@ final class AppServices {
 
     /// The shared store. Opening never deletes, resets or recreates a store file.
     static func openAppStore() throws -> VocabularyStore {
-        #if DEBUG
-        if UITestProfile.storeFailsOnce { throw StoreUnreadable() }
-        #endif
-        let group = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
-        #if DEBUG
-        if try UITestProfile.setsTheGroupStoreAside(group) { throw StoreUnreadable() }
-        #endif
+        if Fake.storeFailsOnce { throw StoreUnreadable() }
+        if try Fake.setsTheGroupStoreAside(VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)) { throw StoreUnreadable() }
         return try VocabularyStore.shared(appGroupID: AppGroup.id)
     }
 
     /// The system's speech, or the UI tests' stand-in for it.
     private static var synthesizer: any SpeechSynthesizing {
-        #if DEBUG
-        if let fake = UITestProfile.synthesizer { return fake }
-        #endif
-        return SystemSpeechSynthesizer()
+        Fake.synthesizer ?? SystemSpeechSynthesizer()
     }
 
     /// Whether a voice is installed: the system's answer, or the UI tests' stand-in for it.
     private static var hasVoice: @Sendable (String) -> Bool {
-        #if DEBUG
-        if let fake = UITestProfile.hasVoice { return fake }
-        #endif
-        return SystemSpeechSynthesizer.hasVoice
+        Fake.hasVoice ?? SystemSpeechSynthesizer.hasVoice
     }
 
     /// Which languages can be translated: the system's, or the UI tests' list (the simulator reports none).
     static var catalog: any TranslationCatalog {
-        #if DEBUG
-        if let fake = UITestProfile.catalog { return fake }
-        #endif
-        return SystemTranslationCatalog()
+        Fake.catalog ?? SystemTranslationCatalog()
     }
 
     /// Test-translates with the current pair's language pack: the system's, or the UI tests' stand-in for it.
     static func checkPack(_ languages: LanguageSettings) async -> PackCheck {
-        #if DEBUG
-        if let fake = UITestProfile.packCheck(sample: languages.language.sampleText) { return fake }
-        #endif
+        if let fake = Fake.packCheck(sample: languages.language.sampleText) { return fake }
         return await AppleTranslator(source: languages.language.locale, target: languages.native,
                                      sampleText: languages.language.sampleText).checkPack()
-    }
-
-    /// The UI tests' translator in place of Apple Translation; nil in a normal run and in release builds.
-    private static var testEngine: PassageTranslating? {
-        #if DEBUG
-        UITestProfile.translator
-        #else
-        nil
-        #endif
     }
 
     /// A report was saved, edited or deleted: send what is waiting now, off the main actor. An upload in flight for
@@ -279,20 +235,14 @@ final class AppServices {
 
     /// Where the delivery keeps its daily count: the group's defaults, or the UI tests' own.
     private static var deliveryDefaults: UserDefaults {
-        #if DEBUG
-        if let fake = UITestProfile.deliveryDefaults { return fake }
-        #endif
-        return AppGroup.defaults
+        Fake.deliveryDefaults ?? AppGroup.defaults
     }
 
     /// The background session, or the UI tests' stand-in server.
     private static func deliveryTransport(
         onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void
     ) -> DeliveryTransport {
-        #if DEBUG
-        if let fake = UITestProfile.serverTransport(onReply: onReply) { return fake }
-        #endif
-        return BackgroundTransport(onReply: onReply)
+        Fake.serverTransport(onReply: onReply) ?? BackgroundTransport(onReply: onReply)
     }
 
     /// The simulator's `-uitest-store unreadable`.
@@ -300,25 +250,29 @@ final class AppServices {
         var description: String { "The To Learn list could not be opened (test stand-in)." }
     }
 
-    /// The UI tests' second read in place of Vision's; nil in a normal run and in release builds.
-    private static func recognizing(_ language: any LearningLanguage) -> ((any TextRecognizing) -> any TextRecognizing)? {
-        #if DEBUG
-        UITestProfile.recognizing(language: language)
-        #else
-        nil
-        #endif
-    }
-
-    /// When collection starts: always straight away, except in the UI tests.
-    private static var collectionGate: CollectionGate {
-        #if DEBUG
-        UITestProfile.collectionGate
-        #else
-        .open
-        #endif
-    }
-
     private static func standIn() -> VocabularyStore {
         do { return try VocabularyStore.inMemory() } catch { fatalError("Couldn't create a stand-in store: \(error)") }
     }
 }
+
+#if DEBUG
+private typealias Fake = UITestProfile
+#else
+/// A release build has no stand-ins: each choice falls through to the real service.
+private enum Fake {
+    static var textTranslator: (any TextTranslating)? { nil }
+    static var commenter: (any SentenceCommenting)? { nil }
+    static var translator: PassageTranslating? { nil }
+    static var synthesizer: (any SpeechSynthesizing)? { nil }
+    static var hasVoice: (@Sendable (String) -> Bool)? { nil }
+    static var catalog: (any TranslationCatalog)? { nil }
+    static var deliveryDefaults: UserDefaults? { nil }
+    static var storeFailsOnce: Bool { false }
+    static var collectionGate: CollectionGate { .open }
+    static func packCheck(sample: String) -> PackCheck? { nil }
+    static func serverTransport(onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void) -> DeliveryTransport? { nil }
+    static func recognizing(language: any LearningLanguage) -> ((any TextRecognizing) -> any TextRecognizing)? { nil }
+    static func setsTheGroupStoreAside(_ group: URL) throws -> Bool { false }
+    static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {}
+}
+#endif

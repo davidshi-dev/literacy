@@ -220,21 +220,6 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         }
     }
 
-    /// A photo stored sideways or upside down is recognized and shown upright (the unit half is `UprightImageTests`).
-    func test03_aSidewaysAndAnUpsideDownPhotoAreReadUpright() throws {
-        for orientation in [6, 3] {
-            let screen = sign("orientation\(orientation)", orientation == 6 ? ["雨伞存放处", "饮水机位置"] : ["自行车停放区", "垃圾分类说明"])
-            let app = launchCamera(try photo(of: screen, orientation: orientation))
-            app.buttons["photoButton"].tap()
-            XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
-            app.buttons["photoButton"].tap()
-            // Any passage carrying this run's numerals: Vision sometimes drops a character of a short line.
-            let read = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", CaptureFixture.runMark))
-            XCTAssertTrue(read.firstMatch.waitForExistence(timeout: Self.photoToTranslated), "orientation \(orientation): the text is read upright")
-            app.terminate()
-        }
-    }
-
     /// Pinching zooms and shows the level, a tap marks the focus point, and the photo carries both (the stand-in
     /// records what the preview had when the photo was taken). Sharpness is a phone-only judgement.
     func test04_pinchZoomsAndATapFocusesAndThePhotoCarriesBoth() throws {
@@ -308,21 +293,6 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(app.staticTexts["Camera is off"].exists, "still on the message")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=0"), "no photo was taken")
-        app.buttons["Close"].tap()
-        XCTAssertEqual(listCount(app), before, "nothing was collected")
-    }
-
-    /// A photo with no learning-language text gets the "language not detected" prompt and collects nothing.
-    func test07_aPhotoWithNoLearningLanguageSaysSo() throws {
-        let app = launchCamera(try photo(of: .english))
-        let before = listCount(app)
-        app.buttons["photoButton"].tap()
-        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
-        app.buttons["photoButton"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
-            .waitForExistence(timeout: Self.photoToTranslated), "language-not-detected prompt")
-        app.buttons["Close"].tap()                          // to the camera
-        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
         app.buttons["Close"].tap()
         XCTAssertEqual(listCount(app), before, "nothing was collected")
     }

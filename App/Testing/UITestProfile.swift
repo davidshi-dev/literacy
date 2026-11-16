@@ -72,7 +72,7 @@ import os
 ///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time; `unlock-failing` is `on` and the first block the blocker is asked to lift stays, as when
 ///   the phone would not lift it, 016 Story 2); the picker's
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
-///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i-a`..`d` at index i mod 4), so a flow
+///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
 ///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
 /// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
@@ -181,6 +181,18 @@ enum UITestProfile {
                                         reading: word.1, meaning: word.2, sentence: word.3, collected: false))
             }
             schedule.pairs[WordSchedule.key(language: language.id, native: native)] = pair
+        }
+    }
+
+    /// The launch's seeding: practice kinds always, and the list, word schedule and sentence when `store` is open.
+    @MainActor static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {
+        setPracticeKinds(practice, defaults: AppGroup.defaults)
+        guard let store else { return }
+        let (language, native) = (languages.language, languages.native.minimalIdentifier)
+        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: reseed) }
+        seedWordSchedule(store: store, language: language, native: native)
+        if seedSentence {
+            try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
         }
     }
 

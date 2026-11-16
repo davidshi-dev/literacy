@@ -30,14 +30,12 @@ struct TranslateScreenshotCardIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let received = ContinuousClock.now
-        guard AppServices.shared.storeError == nil else {
-            // The To Learn list can't be opened: don't collect words into a stand-in.
-            let id = CaptureCard.shared.show(unreadable: "Couldn't open your To Learn list. Open literacy.")
-            try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
-            return .result(dialog: "")
-        }
-        guard let image = UprightImage.make(from: screenshot.data) else {
-            let id = CaptureCard.shared.show(unreadable: "Couldn't read that screenshot")
+        // A To Learn list that can't be opened gets no capture: don't collect words into a stand-in.
+        let image = AppServices.shared.storeError == nil ? UprightImage.make(from: screenshot.data) : nil
+        guard let image else {
+            let message = AppServices.shared.storeError == nil
+                ? "Couldn't read that screenshot" : "Couldn't open your To Learn list. Open literacy."
+            let id = CaptureCard.shared.show(unreadable: message)
             try await requestConfirmation(actionName: .open, snippetIntent: CaptureCardSnippetIntent(captureID: id.uuidString))
             return .result(dialog: "")
         }
