@@ -36,24 +36,10 @@ public final class KeyboardController: InputMode {
         self.typing = typing
         self.search = search
         self.events = events
-        if events != nil { watchBar() }
-    }
-
-    /// Counts each time the bar goes from nothing to suggestions, whichever mode or late result put them there.
-    @ObservationIgnored private(set) var barHadItems = false
-
-    private func watchBar() {
-        withObservationTracking { _ = items } onChange: { [weak self] in
-            // Runs before the change lands: look once it has.
-            Task { @MainActor in self?.barChanged() }
+        if events != nil {
+            typing.onBarShown = { [weak self] in self?.shown += 1 }
+            search.onBarShown = { [weak self] in self?.shown += 1 }
         }
-    }
-
-    private func barChanged() {
-        let has = !items.isEmpty
-        if has && !barHadItems { shown += 1 }
-        barHadItems = has
-        watchBar()
     }
 
     /// A suggestion was on the bar and the key inserted text: it was used. Typing's space and marks insert the first

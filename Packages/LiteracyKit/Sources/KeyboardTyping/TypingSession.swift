@@ -9,7 +9,11 @@ import Observation
 @MainActor @Observable
 public final class TypingSession: InputMode {
     public private(set) var composition = ""
-    public private(set) var items: [BarItem] = []
+    public private(set) var items: [BarItem] = [] {
+        didSet { if oldValue.isEmpty, !items.isEmpty { onBarShown?() } }
+    }
+    /// Called each time the bar goes from nothing to suggestions.
+    @ObservationIgnored public var onBarShown: (() -> Void)?
     public var isWorking: Bool { false }
     public var notice: BarNotice? { nil }
     public var lastCollection: CollectionSummary? { nil }

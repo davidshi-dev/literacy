@@ -21,7 +21,11 @@ public final class SearchSession: InputMode {
     }
 
     public private(set) var composition = ""
-    public private(set) var items: [BarItem] = []
+    public private(set) var items: [BarItem] = [] {
+        didSet { if oldValue.isEmpty, !items.isEmpty { onBarShown?() } }
+    }
+    /// Called each time the bar goes from nothing to suggestions.
+    @ObservationIgnored public var onBarShown: (() -> Void)?
     public private(set) var status = Status.ready
     public var isWorking: Bool { status == .translating }
     public var notice: BarNotice? {

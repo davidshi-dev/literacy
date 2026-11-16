@@ -52,12 +52,6 @@ struct KeyboardControllerTests {
         #expect(try store.usage().isEmpty, "a session with nothing offered records nothing")
         controller.type("n"); controller.type("i")
         for _ in 0..<50 where controller.items.isEmpty { await Task.yield() }
-        // the bar's watcher counts on the main actor: wait (bounded) until it has recorded what was shown
-        let deadline = ContinuousClock.now + .seconds(5)
-        while ContinuousClock.now < deadline {
-            if controller.barHadItems { break }
-            try await Task.sleep(for: .milliseconds(10))
-        }
         key(controller)
         controller.endSession()
         controller.endSession()
