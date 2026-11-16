@@ -18,12 +18,6 @@ struct HintTests {
                           bank: try SentenceBank(url: SentenceBankTests.makeBank(rows)))
     }
 
-    func sight(_ words: [WordToken], _ text: String, at t: TimeInterval) async throws {
-        let plain = Words.occasion(words, text: text, at: t)
-        try await store.collect([NewOccasion(id: plain.id, text: text, translation: nil, cropJPEG: nil,
-                                             origin: .screenshot, capturedAt: plain.capturedAt, words: words)])
-    }
-
     /// A session on its first card; `pick` chooses among the hint's sentences.
     func session(_ kind: CardKind, language: any LearningLanguage, pick: @escaping @Sendable (Int) -> Int = { _ in 0 }) async -> PracticeSession {
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [kind], order: .bestKnownFirst, newPerDay: 10),
@@ -34,8 +28,8 @@ struct HintTests {
 
     /// Two sentences of its own (8.86 and 8.82) and two of the bank's.
     func seed() async throws -> any LearningLanguage {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         return try language(bank: [("天气好。", 9.9, ["天气", "好"]), ("今天天气好。", 9.5, ["今天", "天气", "好"])])
     }
 
@@ -85,7 +79,7 @@ struct HintTests {
     }
 
     @Test func withOneSentenceBesidesTheCardsOwnTheSecondTapReturnsTheCardsOwn() async throws {
-        try await sight([Words.weather], "天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 10)
         let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         let card = try #require(session.card)
         let shown = try #require(card.passage?.text)
@@ -94,7 +88,7 @@ struct HintTests {
     }
 
     @Test func askingWhetherAHintIsAvailableUsesUpNothing() async throws {
-        try await sight([Words.weather], "天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 10)
         let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         let card = try #require(session.card)
         #expect(await session.hintAvailable(for: card))
@@ -104,21 +98,21 @@ struct HintTests {
     }
 
     @Test func noHintIsAvailableWithNoGoodSentence() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))
         let card = try #require(session.card)
         #expect(await session.hintAvailable(for: card) == false)
     }
 
     @Test func aHintIsNilWithNoGoodSentence() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("今天很好。", 9, ["今天", "很", "好"])]))
         let card = try #require(session.card)
         #expect(await session.hint(for: card) == nil)
     }
 
     @Test func aHintIsNilWhenTheOnlySentenceIsTheOneShown() async throws {
-        try await sight([Words.weather], "天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 10)
         let session = await session(.read, language: try language(bank: []))
         let card = try #require(session.card)
         #expect(await session.hint(for: card) == nil)
@@ -128,9 +122,7 @@ struct HintTests {
         let language = try await seed()
         func answered(hinted: Bool) async throws -> (GivenAnswer, Familiarity?) {
             let store = try VocabularyStore.inMemory()
-            let plain = Words.occasion([Words.weather], text: "天气很好。", at: 10)
-            try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: nil,
-                                                 origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+            try await store.sight([Words.weather], "天气很好。", at: 10)
             let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [.chooseMeaning], order: .bestKnownFirst, newPerDay: 10),
                                           store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
             await session.start()
@@ -153,7 +145,7 @@ struct HintTests {
         let card = try #require(session.card)
         #expect(await session.hintAvailable(for: card))
         // A sentence met after the check is not in the choice the check made.
-        try await sight([Words.weather], "天气今天很好。", at: 40)
+        try await store.sight([Words.weather], "天气今天很好。", at: 40)
         _ = await session.hint(for: card)
         #expect(counted.value == 4, "the tap chose its sentences again")
     }
@@ -163,9 +155,7 @@ struct HintTests {
     @Test func aReadCardShowsTheCropOfItsOwnSightingOnly() async throws {
         let language = try language(bank: [])
         for (text, crop, at) in [("天气很好。", Data([1]), 30.0), ("今天天气很好。", Data([2]), 20.0)] {
-            let plain = Words.occasion([Words.weather], text: text, at: at)
-            try await store.collect([NewOccasion(id: plain.id, text: text, translation: nil, cropJPEG: crop,
-                                                 origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
+            try await store.sight([Words.weather], text, at: at, crop: crop)
         }
         let id = try #require(try store.entry(for: "天气")).persistentModelID
         let first = try #require(try await store.worker.passage(for: id, language: language))
@@ -181,7 +171,7 @@ struct HintTests {
                                          bank: try SentenceBank(url: BundledDictionary.sentencesURL!))
         try store.seed(5_000, language: "zh-Hans", native: "en")
         for i in 0..<(StoreWorker.sightingsExamined + 10) {
-            try await sight([Words.token("什")], "大家很好\(String(repeating: "很好", count: i % 5))。", at: Double(i))
+            try await store.sight([Words.token("什")], "大家很好\(String(repeating: "很好", count: i % 5))。", at: Double(i))
         }
         let session = await session(.writeReading, language: withBank)
         let card = try #require(session.card)

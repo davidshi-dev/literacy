@@ -16,9 +16,10 @@ enum Words {
     }
 
     /// Without `text` each call is a different passage; pass the same `text` for a repeat capture.
-    static func occasion(_ words: [WordToken], text: String? = nil, id: UUID = UUID(),
-                         at t: TimeInterval = 1_000, reading: String? = nil) -> NewOccasion {
-        NewOccasion(id: id, text: text ?? "passage \(id)", reading: reading, cropJPEG: Data([0xFF, 0xD8]), origin: .screenshot,
+    static func occasion(_ words: [WordToken], text: String? = nil, id: UUID = UUID(), at t: TimeInterval = 1_000,
+                         reading: String? = nil, translation: String? = nil, crop: Data? = Data([0xFF, 0xD8]),
+                         origin: CaptureOrigin = .screenshot) -> NewOccasion {
+        NewOccasion(id: id, text: text ?? "passage \(id)", reading: reading, translation: translation, cropJPEG: crop, origin: origin,
                     capturedAt: Date(timeIntervalSince1970: t), words: words)
     }
 }

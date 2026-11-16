@@ -24,18 +24,12 @@ struct ReadSentenceChoiceTests {
                           bank: try SentenceBank(url: SentenceBankTests.makeBank(rows)))
     }
 
-    func sight(_ words: [WordToken], _ text: String, at t: TimeInterval, translation: String? = nil) async throws {
-        let plain = Words.occasion(words, text: text, at: t)
-        try await store.collect([NewOccasion(id: plain.id, text: text, translation: translation, cropJPEG: plain.cropJPEG,
-                                             origin: .screenshot, capturedAt: plain.capturedAt, words: words)])
-    }
-
     /// Scores 8.86, 8.82 and 8.80 (best first) and one below the line.
     func seedThreeGoodSentences() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10, translation: "whole")
-        try await sight([Words.weather], "天气好。我喜欢序列化。", at: 20)
-        try await sight([Words.weather], "天气很好。", at: 30)
-        try await sight([Words.weather], "序列化天气。", at: 40)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10, translation: "whole")
+        try await store.sight([Words.weather], "天气好。我喜欢序列化。", at: 20)
+        try await store.sight([Words.weather], "天气很好。", at: 30)
+        try await store.sight([Words.weather], "序列化天气。", at: 40)
     }
 
     /// A session for the best known words: a word answered before is still asked.
@@ -55,19 +49,19 @@ struct ReadSentenceChoiceTests {
     }
 
     @Test func aSightingIsCutToTheSentenceHoldingTheWordWithoutItsCropOrTranslation() async throws {
-        try await sight([Words.weather], "天气好。我喜欢序列化。", at: 20, translation: "two sentences")
+        try await store.sight([Words.weather], "天气好。我喜欢序列化。", at: 20, translation: "two sentences")
         let cut = try #require(await card().first?.passage)
         #expect(cut.text == "天气好。" && cut.translation == nil && cut.cropJPEG == nil)
     }
 
     @Test func aSentenceThatIsTheWholeSightingKeepsItsCropAndTranslation() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 30, translation: "whole")
+        try await store.sight([Words.weather], "今天天气很好。", at: 30, translation: "whole")
         let whole = try #require(await card().first?.passage)
         #expect(whole.text == "今天天气很好。" && whole.translation == "whole" && whole.cropJPEG != nil)
     }
 
     @Test func aSubstringThatIsNotTheWordDoesNotCount() async throws {
-        try await sight([Words.token("大")], "大家很好。", at: 10)
+        try await store.sight([Words.token("大")], "大家很好。", at: 10)
         #expect(try #require(await card().first).passage == nil)
     }
 
@@ -80,8 +74,8 @@ struct ReadSentenceChoiceTests {
     }
 
     @Test func equalScoresAreChosenNewestFirst() async throws {
-        try await sight([Words.weather], "好天气。", at: 10)
-        try await sight([Words.weather], "天气好。", at: 20)
+        try await store.sight([Words.weather], "好天气。", at: 10)
+        try await store.sight([Words.weather], "天气好。", at: 20)
         #expect(try #require(await card().first?.passage).text == "天气好。")
     }
 
@@ -94,14 +88,14 @@ struct ReadSentenceChoiceTests {
     }
 
     @Test func aWordWithNoGoodSentenceOfItsOwnGetsNone() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         #expect(try #require(await card().first).passage == nil)
     }
 
     /// Fallback (research R10): the bank's sentences, rotated by the same read-answer count; translated later by the
     /// session like any cut sentence, so none is stored.
     @Test func aWordWithNoGoodSentenceOfItsOwnGetsABankSentenceRotatedLikeItsOwn() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         let language = try language(bank: [("天气好。", 8.8, ["天气", "好"]), ("今天天气很好。", 9.1, ["今天", "天气", "很", "好"])])
         var shown: [PracticePassage] = []
         for _ in 0..<3 { shown.append(try #require(await card(language: language).first?.passage)) }
@@ -111,14 +105,14 @@ struct ReadSentenceChoiceTests {
     }
 
     @Test func aWordWithNoSentenceAnywhereShowsTheWordAloneAndStillWorks() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         let language = try language(bank: [("今天很好。", 9, ["今天", "很", "好"])])
         let cards = await card(language: language)
         #expect(cards.count == 1 && cards[0].passage == nil && cards[0].kind == .read)
     }
 
     @Test func aWordWithAGoodSentenceOfItsOwnNeverReadsTheBank() async throws {
-        try await sight([Words.weather], "天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 10)
         let language = CountingLanguage(try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         #expect(try #require(await card(language: language).first?.passage).text == "天气很好。")
         #expect(language.bankLookups == 0, "the bank was read although the word had a sentence of its own")
@@ -126,7 +120,7 @@ struct ReadSentenceChoiceTests {
 
     /// The counter is live: a word with no sentence of its own does read the bank, once per card.
     @Test func aWordWithNoGoodSentenceOfItsOwnReadsTheBankOnce() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)
+        try await store.sight([Words.weather], "序列化天气。", at: 10)
         let language = CountingLanguage(try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         #expect(try #require(await card(language: language).first?.passage).text == "天气好。")
         #expect(language.bankLookups == 1)
@@ -157,9 +151,7 @@ struct ReadSentenceChoiceTests {
 
     /// A word whose sightings are all typed (the keyboard's inserted text) uses that text as its sentence.
     @Test func aWordWhoseSightingsAreAllTypedUsesTheInsertedText() async throws {
-        let plain = Words.occasion([Words.weather], text: "天气很好。", at: 10)
-        try await store.collect([NewOccasion(id: plain.id, text: "天气很好。", translation: nil, cropJPEG: nil,
-                                             origin: .keyboard, capturedAt: plain.capturedAt, words: [Words.weather])])
+        try await store.sight([Words.weather], "天气很好。", at: 10, origin: .keyboard)
         let language = try language(bank: [("天气好。", 9.9, ["天气", "好"])])
         #expect(try #require(await card(language: language).first?.passage).text == "天气很好。")
     }
@@ -190,7 +182,7 @@ struct ReadSentenceChoiceTests {
     func firstCardTime(of word: WordToken, sightedAs text: String, language: any LearningLanguage) async throws -> (Duration, Card?) {
         try store.seed(5_000, language: "zh-Hans", native: "en")
         for i in 0..<(StoreWorker.sightingsExamined + 10) {
-            try await sight([word], "\(text)\(String(repeating: "很好", count: i % 5))。", at: Double(i))
+            try await store.sight([word], "\(text)\(String(repeating: "很好", count: i % 5))。", at: Double(i))
         }
         var first: Card?
         let elapsed = await bestTime(within: .milliseconds(500)) {

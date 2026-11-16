@@ -27,12 +27,6 @@ struct SentenceSessionTests {
         }
     }
 
-    /// Bounded: polls up to two seconds for `condition`.
-    func eventually(_ what: String, _ condition: () -> Bool) async -> Bool {
-        for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
-        return condition()
-    }
-
     func write(_ kind: CardKind = .writeSentence, commenter: any SentenceCommenting, translation: String? = nil) async throws -> PracticeSession {
         try await fixture.sight("天气很好。", translation: translation)
         let session = await fixture.session([kind], language: try fixture.language(), commenter: commenter)
