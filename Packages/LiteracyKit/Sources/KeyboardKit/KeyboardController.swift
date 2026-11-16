@@ -40,7 +40,7 @@ public final class KeyboardController: InputMode {
     }
 
     /// Counts each time the bar goes from nothing to suggestions, whichever mode or late result put them there.
-    @ObservationIgnored private var barHadItems = false
+    @ObservationIgnored private(set) var barHadItems = false
 
     private func watchBar() {
         withObservationTracking { _ = items } onChange: { [weak self] in
