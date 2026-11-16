@@ -4,28 +4,25 @@ import Testing
 
 /// Reports ride the telemetry queue (006-error-and-feature-reports Story 3).
 struct ReportDeliveryTests {
-    let feedbackFolder = FileManager.default.temporaryDirectory.appending(path: "rd-feedback-\(UUID().uuidString)")
-    let telemetryFolder = FileManager.default.temporaryDirectory.appending(path: "rd-telemetry-\(UUID().uuidString)")
-    let defaultsName = "rd-\(UUID().uuidString)"
-    let server = InstallIdentity.Server(url: URL(string: "https://literacy-api.example.dev")!, key: "k")
-    let noon = Date(timeIntervalSince1970: 1_791_892_800)   // 2026-10-13 12:00 UTC
+    let fixture = DeliveryFixture(folders: "rd-feedback", "rd-telemetry")
+    var feedbackFolder: URL { fixture.folders[0] }
+    var telemetryFolder: URL { fixture.folders[1] }
+    let server = DeliveryFixture.server
+    let noon = DeliveryFixture.noon
     let transport = FakeTransport()
     let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7])
 
     var feedback: FeedbackStore { FeedbackStore(folder: feedbackFolder) }
     var telemetry: TelemetryStore { TelemetryStore(folder: telemetryFolder, delivering: true) }
 
-    func queue(clock: Clock? = nil, feedback store: FeedbackStore? = nil) -> DeliveryQueue {
-        let clock = clock ?? Clock(noon)
+    func queue(clock: FakeWallClock? = nil, feedback store: FeedbackStore? = nil) -> DeliveryQueue {
+        let clock = clock ?? FakeWallClock(noon)
         return DeliveryQueue(stores: [telemetry], feedback: store ?? feedback, server: server, installID: UUID(),
                              appVersion: "0.1.0 (1)", transport: transport,
-                             defaults: UserDefaults(suiteName: defaultsName)!, now: { clock.now })
+                             defaults: fixture.defaults, now: { clock.now })
     }
 
-    func cleanUp() {
-        for url in [feedbackFolder, telemetryFolder] { try? FileManager.default.removeItem(at: url) }
-        UserDefaults().removePersistentDomain(forName: defaultsName)
-    }
+    func cleanUp() { fixture.cleanUp() }
 
     @discardableResult
     func file(_ text: String, at t: TimeInterval = 1_000, images: Bool = true) throws -> FeedbackReport {
@@ -147,7 +144,7 @@ struct ReportDeliveryTests {
     @Test func a429HoldsReportsUntilTheNextUTCDayAndNeverFailsThem() async throws {
         defer { cleanUp() }
         try file("crash")
-        let clock = Clock(noon)
+        let clock = FakeWallClock(noon)
         let q = queue(clock: clock)
         let item = try #require(await q.pending().first)
         q.complete(item.payload, reply: DeliveryReply(status: 429, errorText: "daily limit reached"))
@@ -196,7 +193,7 @@ struct ReportDeliveryTests {
         defer { cleanUp() }
         try file("crash")
         let q = DeliveryQueue(stores: [telemetry], feedback: feedback, server: nil, installID: UUID(), appVersion: "v",
-                              transport: transport, defaults: UserDefaults(suiteName: defaultsName)!)
+                              transport: transport, defaults: fixture.defaults)
         #expect(await q.pending().isEmpty)
     }
 }

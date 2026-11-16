@@ -43,7 +43,7 @@ struct PhoneLocaleTests {
     }
 
     @Test func aHundredCapturesWithTheLearningLanguageInjectedAreAllTheSame() async throws {
-        let defaults = UserDefaults(suiteName: "PhoneLocaleTests.\(UUID().uuidString)")!
+        let defaults = ScratchDefaults.defaults("PhoneLocaleTests")
         let pair = LanguageSettingsStore(defaults: defaults).pair
         let language = SimplifiedChinese(dictionary: FakeDictionary(words: ["天气", "很", "好"]))
         #expect(pair.learning == language.id)

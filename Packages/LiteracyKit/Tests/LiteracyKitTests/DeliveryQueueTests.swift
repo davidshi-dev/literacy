@@ -2,39 +2,27 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// Telemetry delivery (007-telemetry-logging Story 4) against a fake transport.
-final class Clock: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _now: Date
-    init(_ now: Date) { _now = now }
-    var now: Date { get { lock.withLock { _now } } set { lock.withLock { _now = newValue } } }
-}
-
 struct DeliveryQueueTests {
-    let appFolder = FileManager.default.temporaryDirectory.appending(path: "delivery-app-\(UUID().uuidString)")
-    let groupFolder = FileManager.default.temporaryDirectory.appending(path: "delivery-group-\(UUID().uuidString)")
+    let fixture = DeliveryFixture(folders: "delivery-app", "delivery-group")
+    var appFolder: URL { fixture.folders[0] }
+    var groupFolder: URL { fixture.folders[1] }
     let session = UUID()
-    let server = InstallIdentity.Server(url: URL(string: "https://literacy-api.example.dev")!, key: "k")
+    let server = DeliveryFixture.server
     let transport = FakeTransport()
-    let defaultsName = "delivery-\(UUID().uuidString)"
-    // 2026-10-13 12:00 UTC
-    let noon = Date(timeIntervalSince1970: 1_791_892_800)
+    let noon = DeliveryFixture.noon
 
     var appStore: TelemetryStore { TelemetryStore(folder: appFolder, delivering: true) }
     var groupStore: TelemetryStore { TelemetryStore(folder: groupFolder, delivering: true) }
-    var defaults: UserDefaults { UserDefaults(suiteName: defaultsName)! }
+    var defaults: UserDefaults { fixture.defaults }
 
-    func queue(server: InstallIdentity.Server? = nil, clock: Clock? = nil, stores: [TelemetryStore]? = nil) -> DeliveryQueue {
-        let clock = clock ?? Clock(noon)
+    func queue(server: InstallIdentity.Server? = nil, clock: FakeWallClock? = nil, stores: [TelemetryStore]? = nil) -> DeliveryQueue {
+        let clock = clock ?? FakeWallClock(noon)
         return DeliveryQueue(stores: stores ?? [appStore, groupStore], server: server ?? self.server, installID: UUID(),
                              appVersion: "0.1.0 (1)", transport: transport, defaults: defaults,
                              now: { clock.now })
     }
 
-    func cleanUp() {
-        for url in [appFolder, groupFolder] { try? FileManager.default.removeItem(at: url) }
-        UserDefaults().removePersistentDomain(forName: defaultsName)
-    }
+    func cleanUp() { fixture.cleanUp() }
 
     @discardableResult
     func record(_ store: TelemetryStore, count: Int, from first: Int = 0, kind: String = "error") throws -> [UUID] {
@@ -153,7 +141,7 @@ struct DeliveryQueueTests {
     @Test func atMost1000EntriesAreHandedOutPerUTCDayAndMoreAfterMidnight() async throws {
         defer { cleanUp() }
         try record(appStore, count: 1_200)
-        let clock = Clock(noon)
+        let clock = FakeWallClock(noon)
         let q = queue(clock: clock)
         var total = 0
         while let batch = await q.pending().first {
@@ -193,7 +181,7 @@ struct DeliveryQueueTests {
     @Test func a429HoldsTelemetryUntilTheNextUTCDay() async throws {
         defer { cleanUp() }
         try record(appStore, count: 5)
-        let clock = Clock(noon)
+        let clock = FakeWallClock(noon)
         let q = queue(clock: clock)
         let batch = try #require(await q.pending().first)
         q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: 429))

@@ -3,7 +3,7 @@ import Testing
 @testable import LiteracyKit
 
 struct AlarmHistoryTests {
-    let suite = "AlarmHistoryTests.\(UUID().uuidString)"
+    let suite = ScratchDefaults.suite("AlarmHistoryTests")
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 
 

@@ -4,10 +4,7 @@ import Testing
 
 struct InstallIdentityTests {
     func defaults() -> UserDefaults {
-        let name = "install-\(UUID().uuidString)"
-        let d = UserDefaults(suiteName: name)!
-        d.removePersistentDomain(forName: name)
-        return d
+        ScratchDefaults.defaults("install")
     }
 
     @Test func theIDIsCreatedOnFirstReadAndStable() {

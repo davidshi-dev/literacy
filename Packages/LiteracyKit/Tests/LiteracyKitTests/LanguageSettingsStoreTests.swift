@@ -5,7 +5,7 @@ import Testing
 struct LanguageSettingsStoreTests {
     /// A fresh, empty defaults domain per test.
     func makeStore() -> LanguageSettingsStore {
-        let suite = "LanguageSettingsStoreTests.\(UUID().uuidString)"
+        let suite = ScratchDefaults.suite("LanguageSettingsStoreTests")
         return LanguageSettingsStore(defaults: UserDefaults(suiteName: suite)!)
     }
 
@@ -16,19 +16,19 @@ struct LanguageSettingsStoreTests {
     }
 
     @Test func persistsChanges() {
-        let suite = "LanguageSettingsStoreTests.\(UUID().uuidString)"
+        let suite = ScratchDefaults.suite("LanguageSettingsStoreTests")
         LanguageSettingsStore(defaults: UserDefaults(suiteName: suite)!).pair.native = Locale.Language(identifier: "fr")
         #expect(LanguageSettingsStore(defaults: UserDefaults(suiteName: suite)!).pair.native == Locale.Language(identifier: "fr"))
     }
 
     @Test func unsupportedLearningLanguageFallsBackToDefault() {
-        let suite = "LanguageSettingsStoreTests.\(UUID().uuidString)"
+        let suite = ScratchDefaults.suite("LanguageSettingsStoreTests")
         UserDefaults(suiteName: suite)!.set("tlh", forKey: "language.learning")
         #expect(LanguageSettingsStore(defaults: UserDefaults(suiteName: suite)!).pair.learning == "zh-Hans")
     }
 
     @Test func adoptsTheOldSettingsOnceWhenNoneAreSet() {
-        let old = UserDefaults(suiteName: "old.\(UUID().uuidString)")!
+        let old = ScratchDefaults.defaults("old")
         LanguageSettingsStore(defaults: old).pair.native = Locale.Language(identifier: "fr")
         LanguageSettingsStore(defaults: old).fellBack = true
         let store = makeStore()

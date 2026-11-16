@@ -3,7 +3,7 @@ import Testing
 @testable import LiteracyKit
 
 struct GateLedgerTests {
-    let suite = "GateLedgerTests.\(UUID().uuidString)"
+    let suite = ScratchDefaults.suite("GateLedgerTests")
     let clock = FakeWallClock(Date(timeIntervalSince1970: 1_700_000_000))
     var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
     var ledger: GateLedger { GateLedger(defaults: defaults, clock: clock) }

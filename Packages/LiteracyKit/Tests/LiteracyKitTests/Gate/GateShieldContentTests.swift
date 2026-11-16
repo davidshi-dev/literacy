@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct GateShieldContentTests {
-    let suite = "GateShieldContentTests.\(UUID().uuidString)"
+    let suite = ScratchDefaults.suite("GateShieldContentTests")
     let store: VocabularyStore
     let clock = FakeWallClock()
     var defaults: UserDefaults { UserDefaults(suiteName: suite)! }

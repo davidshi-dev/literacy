@@ -8,7 +8,7 @@ struct WordOfTheHourSentenceTests {
     static let day = TimelineTests.day
     let directory = FileManager.default.temporaryDirectory.appending(path: "sentence-\(UUID().uuidString)")
     let clock = FakeWallClock(WordOfTheHourSentenceTests.day.addingTimeInterval(12.5 * 3600))
-    let hours = WordOfTheHourSettings(defaults: UserDefaults(suiteName: "sentence-\(UUID().uuidString)")!)
+    let hours = WordOfTheHourSettings(defaults: ScratchDefaults.defaults("sentence"))
     let store: VocabularyStore
     let order = HanWords.order(200)
 

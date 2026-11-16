@@ -4,7 +4,7 @@ import Testing
 
 struct KeyboardSettingsStoreTests {
     @Test func hapticsAreOnUntilTurnedOffAndTheChoiceIsKept() {
-        let suite = "KeyboardSettingsStoreTests.\(UUID().uuidString)"
+        let suite = ScratchDefaults.suite("KeyboardSettingsStoreTests")
         let store = KeyboardSettingsStore(defaults: UserDefaults(suiteName: suite)!)
         #expect(store.haptics)
         store.haptics = false
@@ -16,7 +16,7 @@ struct LearnedChoicesTests {
     private func choices() throws -> LearnedChoices {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("learned-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return LearnedChoices(directory: directory, defaults: UserDefaults(suiteName: "LearnedChoicesTests.\(UUID().uuidString)")!)
+        return LearnedChoices(directory: directory, defaults: ScratchDefaults.defaults("LearnedChoicesTests"))
     }
 
     @Test func nothingIsLearnedUntilTheEngineStoresAChoice() throws {

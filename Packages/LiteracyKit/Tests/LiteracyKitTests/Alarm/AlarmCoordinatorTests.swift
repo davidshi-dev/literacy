@@ -38,7 +38,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
 
 @MainActor
 struct AlarmCoordinatorTests {
-    let suite = "AlarmCoordinatorTests.\(UUID().uuidString)"
+    let suite = ScratchDefaults.suite("AlarmCoordinatorTests")
     let clock = FakeWallClock()
     let scheduler = FakeAlarmScheduler()
     let store: VocabularyStore

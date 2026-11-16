@@ -4,7 +4,7 @@ import Testing
 
 struct WordOfTheHourSettingsTests {
     func settings() -> WordOfTheHourSettings {
-        WordOfTheHourSettings(defaults: UserDefaults(suiteName: "wordhour-\(UUID().uuidString)")!)
+        WordOfTheHourSettings(defaults: ScratchDefaults.defaults("wordhour"))
     }
 
     @Test func defaultsAreEightAndTwentyTwo() {

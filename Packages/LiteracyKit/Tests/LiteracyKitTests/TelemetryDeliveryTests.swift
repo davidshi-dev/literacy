@@ -3,9 +3,9 @@ import Testing
 @testable import LiteracyKit
 
 struct TelemetryDeliveryTests {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "tdelivery-\(UUID().uuidString)")
-    let defaultsName = "tdelivery-\(UUID().uuidString)"
-    let server = InstallIdentity.Server(url: URL(string: "https://literacy-api.example.dev")!, key: "k")
+    let fixture = DeliveryFixture(folders: "tdelivery")
+    var folder: URL { fixture.folders[0] }
+    let server = DeliveryFixture.server
 
     func record(_ count: Int) throws {
         let store = TelemetryStore(folder: folder, delivering: true)
@@ -17,7 +17,7 @@ struct TelemetryDeliveryTests {
 
     func delivery(_ transport: FakeTransport, replies: ReplyCapture = ReplyCapture()) -> TelemetryDelivery {
         TelemetryDelivery(stores: [TelemetryStore(folder: folder, delivering: true)], server: server, installID: UUID(),
-                          appVersion: "1", defaults: UserDefaults(suiteName: defaultsName)!) { onReply in
+                          appVersion: "1", defaults: fixture.defaults) { onReply in
             replies.onReply = onReply
             return transport
         }
@@ -28,7 +28,7 @@ struct TelemetryDeliveryTests {
     }
 
     @Test func aReplyFromTheTransportReachesTheQueue() async throws {
-        defer { try? FileManager.default.removeItem(at: folder); UserDefaults().removePersistentDomain(forName: defaultsName) }
+        defer { fixture.cleanUp() }
         try record(3)
         let transport = FakeTransport()
         let replies = ReplyCapture()
@@ -42,7 +42,7 @@ struct TelemetryDeliveryTests {
     }
 
     @Test func overlappingFlushesSendEachEntryOnce() async throws {
-        defer { try? FileManager.default.removeItem(at: folder); UserDefaults().removePersistentDomain(forName: defaultsName) }
+        defer { fixture.cleanUp() }
         try record(5)
         let transport = FakeTransport()
         transport.inFlightDelay = .milliseconds(50)
@@ -55,7 +55,7 @@ struct TelemetryDeliveryTests {
     }
 
     @Test func aFlushRequestedWhileOneRunsStillSeesWhatArrivedMeanwhile() async throws {
-        defer { try? FileManager.default.removeItem(at: folder); UserDefaults().removePersistentDomain(forName: defaultsName) }
+        defer { fixture.cleanUp() }
         try record(1)
         let transport = FakeTransport()
         transport.inFlightDelay = .milliseconds(80)

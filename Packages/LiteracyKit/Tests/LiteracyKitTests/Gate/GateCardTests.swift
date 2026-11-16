@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct GateCardTests {
-    let suite = "GateCardTests.\(UUID().uuidString)"
+    let suite = ScratchDefaults.suite("GateCardTests")
     let store: VocabularyStore
     let clock = FakeWallClock()
     let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
@@ -141,7 +141,7 @@ struct GateCardTests {
         for _ in 0..<5 { _ = gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a") }
         #expect(gate.upcoming(for: "a").count == 1, "10 are needed, but the deck has 1 left")
         #expect(gate.upcoming(for: "b").count == 1, "another app is still at 5, from the same deck")
-        #expect(Gate(defaults: UserDefaults(suiteName: "none.\(UUID())")!, clock: clock).upcoming(for: "a").isEmpty)
+        #expect(Gate(defaults: ScratchDefaults.defaults("none"), clock: clock).upcoming(for: "a").isEmpty)
     }
 
     // MARK: Recording and refilling

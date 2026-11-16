@@ -26,7 +26,7 @@ struct TimelineTests {
     let directory = FileManager.default.temporaryDirectory.appending(path: "timeline-\(UUID().uuidString)")
     let store: VocabularyStore
     let clock = FakeWallClock(TimelineTests.day.addingTimeInterval(12.5 * 3600))
-    let hours = WordOfTheHourSettings(defaults: UserDefaults(suiteName: "timeline-\(UUID().uuidString)")!)
+    let hours = WordOfTheHourSettings(defaults: ScratchDefaults.defaults("timeline"))
     let language: any LearningLanguage = SimplifiedChinese(dictionary: StubDictionary(order: HanWords.order(200)))
 
     init() throws {
