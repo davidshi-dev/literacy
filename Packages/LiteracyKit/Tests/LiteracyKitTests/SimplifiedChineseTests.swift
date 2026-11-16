@@ -13,7 +13,7 @@ struct SimplifiedChineseTests {
     }
 
     @Test func asksTheDictionaryForLevels() {
-        let language = SimplifiedChinese(dictionary: LeveledDictionary())
+        let language = SimplifiedChinese(dictionary: StubDictionary(levelTable: ["你好": 1]))
         #expect(language.levels(of: ["你好", "天气"]) == ["你好": 1])
     }
 
@@ -141,20 +141,8 @@ struct SimplifiedChineseTests {
 }
 
 struct LearnableWordsTests {
-    private struct Ordered: DictionaryLookup {
-        let order: [String]
-        func readings(for simplified: String) -> [Reading] {
-            order.contains(simplified) && simplified != "无" ? [Reading(pinyin: "p", pinyinPlain: "p", definitions: ["d"])] : []
-        }
-        func contains(_ simplified: String) -> Bool { order.contains(simplified) }
-        func words(meaning: String, limit: Int) -> [WordToken] { [] }
-        func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
-            order.enumerated().map { (rank: $0.offset + 1, word: $0.element) }.filter { $0.rank > rank }.prefix(limit).map { $0 }
-        }
-    }
-
     @Test func skipsWhatIsNotLearnableAndStillFillsTheLimitWithRanks() {
-        let language = SimplifiedChinese(dictionary: Ordered(order: ["ab", "你", "无", "好", "OK", "他", "她"]))
+        let language = SimplifiedChinese(dictionary: StubDictionary(order: ["ab", "你", "无", "好", "OK", "他", "她"], unreadable: ["无"]))
         let words = language.learnableWords(after: 0, limit: 3, skipping: { _ in [] })
         #expect(words.map(\.word.text) == ["你", "好", "他"])
         #expect(words.map(\.rank) == [2, 4, 6])
@@ -163,7 +151,7 @@ struct LearnableWordsTests {
     }
 
     @Test func excludedWordsAreSkippedWithoutCountingAgainstTheLimit() {
-        let language = SimplifiedChinese(dictionary: Ordered(order: ["你", "好", "他", "她", "们"]))
+        let language = SimplifiedChinese(dictionary: StubDictionary(order: ["你", "好", "他", "她", "们"]))
         #expect(language.learnableWords(after: 0, limit: 2, skipping: { Set($0).intersection(["你", "他"]) }).map(\.word.text) == ["好", "她"])
     }
 
@@ -179,11 +167,4 @@ struct LearnableWordsTests {
         #expect(StandInLanguage().learnableWords(after: 0, limit: 10, skipping: { _ in [] }).isEmpty)
         #expect(SimplifiedChinese(dictionary: FakeDictionary(words: ["你"])).learnableWords(after: 0, limit: 10, skipping: { _ in [] }).isEmpty)
     }
-}
-
-private struct LeveledDictionary: DictionaryLookup {
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-    func levels(for words: [String]) -> [String: Int] { words.contains("你好") ? ["你好": 1] : [:] }
 }

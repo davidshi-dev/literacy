@@ -12,7 +12,7 @@ struct GateShieldContentTests {
     init() throws { store = try VocabularyStore.inMemory() }
 
     func gateWithCards() async throws -> Gate {
-        let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+        let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
         for (i, (text, pinyin, meaning)) in PracticeSessionTests.numbers.prefix(6).enumerated() {
             try await store.collect([Words.occasion([Words.token(text, pinyin, pinyin, [meaning])], text: "passage \(text)", at: 1_000 + Double(i))])
         }

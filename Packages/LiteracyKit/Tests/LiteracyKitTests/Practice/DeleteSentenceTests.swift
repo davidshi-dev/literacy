@@ -17,8 +17,8 @@ extension HintTests {
 
     @Test func deletingTheCardsSentenceRemovesItsWholeSightingAndShowsTheNextOne() async throws {
         // One sighting of two sentences, the first the better one, and a second sighting.
-        try await sight([Words.weather], "今天天气很好。我们明天去公园玩。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。我们明天去公园玩。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         let card = try #require(session.card)
         let shown = try #require(card.passage?.text)
@@ -33,7 +33,7 @@ extension HintTests {
     }
 
     @Test func withNoOwnSentenceLeftTheCardShowsTheLibrarys() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
         let session = await session(.read, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         let card = try #require(session.card)
         #expect(await session.deleteSentence(of: card))
@@ -46,8 +46,8 @@ extension HintTests {
     }
 
     @Test func gradingIsUnchangedAfterADelete() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.read, language: try language(bank: []))
         #expect(await session.deleteSentence(of: try #require(session.card)))
         session.reveal()
@@ -58,8 +58,8 @@ extension HintTests {
     }
 
     @Test func aDeletedHintSentenceIsNeverOfferedAgain() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.writeReading, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]), pick: { _ in 0 })
         let card = try #require(session.card)
         let hint = try #require(await session.hint(for: card))
@@ -71,7 +71,7 @@ extension HintTests {
     }
 
     @Test func aLibraryHintCannotBeDeleted() async throws {
-        try await sight([Words.weather], "序列化天气。", at: 10)   // not a good sentence: only the library's is offered
+        try await store.sight([Words.weather], "序列化天气。", at: 10)   // not a good sentence: only the library's is offered
         let session = await session(.writeReading, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]))
         let card = try #require(session.card)
         #expect(await session.hint(for: card) == "天气好。")
@@ -80,8 +80,8 @@ extension HintTests {
     }
 
     @Test func aWrongAnswersRepeatDoesNotShowADeletedSentence() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.read, language: try language(bank: []))
         let first = try #require(session.card)
         let shown = try #require(first.passage?.text)
@@ -94,8 +94,8 @@ extension HintTests {
     }
 
     @Test func theCardKeepsItsIdentityWhenItsSentenceIsDeleted() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.read, language: try language(bank: []))
         let card = try #require(session.card)
         #expect(await session.deleteSentence(of: card))
@@ -104,11 +104,11 @@ extension HintTests {
     }
 
     @Test func aRepeatShowingASameTextSightingDoesNotShowTheSentenceAfterItsTwinIsDeleted() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
         // The same text, another sighting (a screenshot passage is stored once, a typed one each time).
         try await store.collect([NewOccasion(id: UUID(), text: "今天天气很好。", reading: nil, cropJPEG: nil, origin: .keyboard,
                                              capturedAt: Date(timeIntervalSince1970: 11), words: [Words.weather])])
-        try await sight([Words.weather], "天气很好。", at: 5)
+        try await store.sight([Words.weather], "天气很好。", at: 5)
         let session = await session(.read, language: try language(bank: []))
         let first = try #require(session.card)
         let shown = try #require(first.passage)

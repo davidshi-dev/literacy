@@ -6,7 +6,7 @@ import Testing
 /// sentence cannot, and a report that removes the sighting swaps the card's sentence as a delete does.
 extension HintTests {
     @Test func aSightingForAReportHoldsItsTextWordsInOrderCropAndOriginInOneFetchOffMain() async throws {
-        try await sight([Words.token("很"), Words.weather, Words.token("好")], "天气很好。", at: 10)
+        try await store.sight([Words.token("很"), Words.weather, Words.token("好")], "天气很好。", at: 10)
         let session = await session(.read, language: try language(bank: []))
         let id = try #require(session.card?.passage?.sightingID)
         let found = try #require(await store.reportSighting(id))
@@ -17,7 +17,7 @@ extension HintTests {
     }
 
     @Test func aCardAndHintSentenceOfTheOwnersCapturesGiveAReportSourceButALibraryOneDoesNot() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
         let session = await session(.writeReading, language: try language(bank: [("天气好。", 9.9, ["天气", "好"])]), pick: { _ in 0 })
         let card = try #require(session.card)
         let hint = try #require(await session.hint(for: card))
@@ -33,8 +33,8 @@ extension HintTests {
     }
 
     @Test func aReportThatRemovesTheSightingSwapsTheCardsSentenceKeepingItsIdentity() async throws {
-        try await sight([Words.weather], "今天天气很好。", at: 10)
-        try await sight([Words.weather], "天气很好。", at: 20)
+        try await store.sight([Words.weather], "今天天气很好。", at: 10)
+        try await store.sight([Words.weather], "天气很好。", at: 20)
         let session = await session(.read, language: try language(bank: []))
         let card = try #require(session.card)
         let id = try #require(card.passage?.sightingID)

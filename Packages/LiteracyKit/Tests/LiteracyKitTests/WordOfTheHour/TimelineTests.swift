@@ -27,7 +27,7 @@ struct TimelineTests {
     let store: VocabularyStore
     let clock = FakeWallClock(TimelineTests.day.addingTimeInterval(12.5 * 3600))
     let hours = WordOfTheHourSettings(defaults: UserDefaults(suiteName: "timeline-\(UUID().uuidString)")!)
-    let language: any LearningLanguage = SimplifiedChinese(dictionary: OrderedDictionary(order: HanWords.order(200)))
+    let language: any LearningLanguage = SimplifiedChinese(dictionary: StubDictionary(order: HanWords.order(200)))
 
     init() throws {
         store = try VocabularyStore.inMemory()
@@ -126,7 +126,7 @@ struct TimelineTests {
     }
 
     @Test func nextWithNoWordLeftChangesNothing() async throws {
-        let empty = WordOfTheHourService(file: file, store: store, language: SimplifiedChinese(dictionary: OrderedDictionary(order: [])),
+        let empty = WordOfTheHourService(file: file, store: store, language: SimplifiedChinese(dictionary: StubDictionary(order: [])),
                                          native: "en", clock: clock, hours: hours)
         #expect(try await empty.next() == nil)
         #expect(try await empty.timeline().isEmpty)

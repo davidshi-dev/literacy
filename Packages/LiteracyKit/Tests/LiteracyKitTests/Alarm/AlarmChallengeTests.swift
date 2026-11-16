@@ -7,7 +7,7 @@ import Testing
 struct AlarmChallengeTests {
     let store: VocabularyStore
     let clock = FakeWallClock()
-    let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+    let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
 
     var language: any LearningLanguage { SimplifiedChinese(dictionary: dictionary) }
 

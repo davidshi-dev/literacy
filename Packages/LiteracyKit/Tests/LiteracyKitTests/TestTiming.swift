@@ -57,6 +57,13 @@ final class Latch: Sendable {
     }
 }
 
+/// Polls up to `seconds` for `condition`; returns whether it holds.
+@MainActor
+func eventually(_ what: String, seconds: Double = 2, _ condition: () -> Bool) async -> Bool {
+    for _ in 0..<Int(seconds * 100) where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
+    return condition()
+}
+
 /// Returns once `condition` holds, checked after every update `capture` reports. Fails after `timeout`
 /// (a stuck capture), which is a safety net and not something the test relies on.
 @MainActor

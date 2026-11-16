@@ -19,10 +19,7 @@ struct SentenceFixture {
 
     /// The word is met in `text`; its familiarity is set to `level`.
     func sight(_ text: String, translation: String? = nil, at t: TimeInterval = 10, level: Familiarity = .recognize) async throws {
-        let plain = Words.occasion([Words.weather], text: text, at: t)
-        try await store.collect([NewOccasion(id: plain.id, text: text, translation: translation, cropJPEG: nil,
-                                             origin: .screenshot, capturedAt: plain.capturedAt, words: [Words.weather])])
-        if let entry = try store.entry(for: "天气") { try store.setFamiliarity(level, for: entry) }
+        try await store.sight([Words.weather], text, at: t, translation: translation, crop: nil, level: level)
     }
 
     func session(_ kinds: [CardKind], language: any LearningLanguage, commenter: any SentenceCommenting = FakeSentenceCommenter(),
@@ -32,5 +29,39 @@ struct SentenceFixture {
                                       shuffle: { $0.sorted() }, pick: pick)
         await session.start()
         return session
+    }
+}
+
+extension VocabularyStore {
+    /// `words` are met in `text`; each is set to `level` when there is one.
+    @MainActor
+    func sight(_ words: [WordToken], _ text: String, at t: TimeInterval, translation: String? = nil, crop: Data? = Data([0xFF, 0xD8]),
+               origin: CaptureOrigin = .screenshot, level: Familiarity? = nil) async throws {
+        try await collect([Words.occasion(words, text: text, at: t, translation: translation, crop: crop, origin: origin)])
+        guard let level else { return }
+        for word in words { if let entry = try entry(for: word.text) { try setFamiliarity(level, for: entry) } }
+    }
+}
+
+/// Answers "EN: <text>" once released (at once unless `held`); throws `TranslationNotInstalled` when `missing`.
+final class HeldTranslator: TextTranslating, @unchecked Sendable {
+    private let lock = NSLock()
+    private var asked: [String] = []
+    private var answered = 0
+    private let latch = Latch()
+    let missing: Bool
+    init(held: Bool = false, missing: Bool = false) {
+        self.missing = missing
+        if !held { latch.open() }
+    }
+    var requests: [String] { lock.withLock { asked } }
+    var finished: Int { lock.withLock { answered } }
+    func release() { latch.open() }
+    func translate(_ text: String) async throws -> String {
+        lock.withLock { asked.append(text) }
+        await latch.wait()
+        if missing { throw TranslationNotInstalled() }
+        lock.withLock { answered += 1 }
+        return "EN: \(text)"
     }
 }

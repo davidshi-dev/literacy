@@ -2,15 +2,6 @@ import Foundation
 import Testing
 @testable import LiteracyKit
 
-/// A dictionary with a level list (024-word-levels): words absent from `levels` are beyond the list.
-struct ListedLevelsDictionary: DictionaryLookup {
-    let levels: [String: Int]
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-    func levels(for words: [String]) -> [String: Int] { Dictionary(uniqueKeysWithValues: words.compactMap { w in levels[w].map { (w, $0) } }) }
-}
-
 /// New words enter practice easiest level first (024-word-levels, Story 2), through the session.
 @MainActor
 struct PracticeLevelOrderTests {
@@ -20,7 +11,7 @@ struct PracticeLevelOrderTests {
     init() throws { store = try VocabularyStore.inMemory() }
 
     func language(_ levels: [String: Int]) -> any LearningLanguage {
-        SimplifiedChinese(dictionary: ListedLevelsDictionary(levels: levels))
+        SimplifiedChinese(dictionary: StubDictionary(levelTable: levels))
     }
 
     /// `seen[i]` sightings of the word `texts[i]`; texts[0] is the oldest.

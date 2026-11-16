@@ -9,7 +9,7 @@ struct GateCardTests {
     let suite = "GateCardTests.\(UUID().uuidString)"
     let store: VocabularyStore
     let clock = FakeWallClock()
-    let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+    let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
     var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
     var language: any LearningLanguage { SimplifiedChinese(dictionary: dictionary) }
 
@@ -220,11 +220,11 @@ struct GateCardTests {
 
 /// A dictionary that notes the thread of each common-words lookup.
 final class ThreadSpy: DictionaryLookup, @unchecked Sendable {
-    private let inner: FrequentDictionary
+    private let inner: StubDictionary
     private let lock = NSLock()
     private var threads: [Bool] = []
     var commonWordsThreads: [Bool] { lock.withLock { threads } }
-    init(common: [WordToken]) { inner = FrequentDictionary(common: common) }
+    init(common: [WordToken]) { inner = StubDictionary(common: common) }
     func readings(for simplified: String) -> [Reading] { inner.readings(for: simplified) }
     func contains(_ simplified: String) -> Bool { inner.contains(simplified) }
     func words(meaning: String, limit: Int) -> [WordToken] { inner.words(meaning: meaning, limit: limit) }

@@ -42,7 +42,7 @@ struct AlarmCoordinatorTests {
     let clock = FakeWallClock()
     let scheduler = FakeAlarmScheduler()
     let store: VocabularyStore
-    let dictionary = FrequentDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
+    let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
     var history: AlarmHistory { AlarmHistory(defaults: UserDefaults(suiteName: suite)!) }
 

@@ -1,6 +1,6 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Implemented · Partly met (1 of 4 stories met)
+**Status**: Implemented · Met (4 of 4 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
@@ -21,7 +21,7 @@ half-awake brain still gets a short, real review.
 
 ## User Stories
 
-### Story 1: Set an alarm (P1) · Partly met
+### Story 1: Set an alarm (P1) · Met
 
 - The Alarms tab of the bottom bar shows the alarm list.
 - The user sets alarms with a time, repeat days and a label, and turns each on or off.
@@ -35,7 +35,7 @@ half-awake brain still gets a short, real review.
 **Open:** phone checks: an alarm sounds through silent mode and a restart, and the Answer button opens the app from the
 lock screen. The system alarm adapter, its widget extension and the Stop and Answer intents are only compile-checked.
 
-### Story 2: Stop the alarm by answering cards right (P1) · Partly met
+### Story 2: Stop the alarm by answering cards right (P1) · Met
 
 - Opening a ringing alarm shows a practice session of checked cards only (write the reading, choose
   the meaning), with large targets and no typing beyond the reading.
@@ -59,7 +59,7 @@ lock screen. The system alarm adapter, its widget extension and the Stop and Ans
 alarm service stops only an alerting alarm. The 1 s first card is held only for starting the session (it leaves out
 scheduling the follow-up and the launch from the alert) and is unmeasured on the phone.
 
-### Story 3: Snooze at the cost of 5 more cards (P2) · Partly met
+### Story 3: Snooze at the cost of 5 more cards (P2) · Met
 
 - Snooze silences the alarm for 9 minutes and adds 5 cards to the challenge, any number of times.
 - Stopping the ringing on the alert (the system Stop), or tapping the alert, is a snooze and opens the

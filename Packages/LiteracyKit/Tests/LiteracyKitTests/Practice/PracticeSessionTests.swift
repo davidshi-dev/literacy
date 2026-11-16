@@ -4,17 +4,6 @@ import SwiftData
 import Testing
 @testable import LiteracyKit
 
-/// A dictionary with a few common words, for fillers and wrong meanings.
-struct FrequentDictionary: DictionaryLookup {
-    let common: [WordToken]
-    func readings(for simplified: String) -> [Reading] { common.first { $0.text == simplified }?.readings ?? [] }
-    func contains(_ simplified: String) -> Bool { common.contains { $0.text == simplified } }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-    func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] {
-        Array(common.filter { !excluding.contains($0.text) }.prefix(limit))
-    }
-}
-
 @MainActor
 struct PracticeSessionTests {
     static let numbers: [(String, String, String)] = [("一", "yī", "one"), ("二", "èr", "two"), ("三", "sān", "three"),
@@ -271,7 +260,7 @@ struct PracticeSessionTests {
     }
 
     @Test func fewWordsInTheListAreFilledFromTheDictionary() async throws {
-        let dictionary = FrequentDictionary(common: [Words.token("的", "de", "de", ["of"]), Words.token("我", "wǒ", "wo", ["I"]),
+        let dictionary = StubDictionary(common: [Words.token("的", "de", "de", ["of"]), Words.token("我", "wǒ", "wo", ["I"]),
                                                      Words.token("你", "nǐ", "ni", ["you"])])
         let chinese = SimplifiedChinese(dictionary: dictionary)
         try await seed(1)
@@ -338,7 +327,7 @@ struct PracticeSessionTests {
     // MARK: Story 7
 
     @Test func aRoutineSessionKeepsItsOwnShapeAndFillsFromCommonWordsWithoutRecording() async throws {
-        let dictionary = FrequentDictionary(common: [Words.token("的", "de", "de", ["of"]), Words.token("我", "wǒ", "wo", ["I"])])
+        let dictionary = StubDictionary(common: [Words.token("的", "de", "de", ["of"]), Words.token("我", "wǒ", "wo", ["I"])])
         let chinese = SimplifiedChinese(dictionary: dictionary)
         try await seed(2)
         try store.setFamiliarity(.know, for: entry("二"))
@@ -370,7 +359,7 @@ struct PracticeCollectsWordOfTheHourTests {
         let store = try VocabularyStore.inMemory()
         let clock = FakeWallClock()
         let token = Words.token("一", "yī", "yi", ["one"])
-        let language = SimplifiedChinese(dictionary: FrequentDictionary(common: [token]))
+        let language = SimplifiedChinese(dictionary: StubDictionary(common: [token]))
         let folder = FileManager.default.temporaryDirectory.appending(path: "practice-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = WordScheduleFile(url: folder.appending(path: "w.json"))
@@ -392,7 +381,7 @@ struct PracticeCollectsWordOfTheHourTests {
         let store = try VocabularyStore.inMemory()
         let clock = FakeWallClock()
         let token = Words.token("一", "yī", "yi", ["one"])
-        let language = SimplifiedChinese(dictionary: FrequentDictionary(common: [token]))
+        let language = SimplifiedChinese(dictionary: StubDictionary(common: [token]))
         try await store.collect([Words.occasion([token])])
         let folder = FileManager.default.temporaryDirectory.appending(path: "practice-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
