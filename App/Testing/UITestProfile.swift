@@ -72,7 +72,7 @@ import os
 ///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time; `unlock-failing` is `on` and the first block the blocker is asked to lift stays, as when
 ///   the phone would not lift it, 016 Story 2); the picker's
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
-///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i-a`..`d` at index i mod 4), so a flow
+///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
 ///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
 /// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
