@@ -13,8 +13,8 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
    don't load: read the files the diff touches around its hunks, and grep for anything else; not whole specs or docs.
 2. Only if the diff touches `Packages/` or `tools/`: run `tools/test.sh unit` from the worktree, foreground. A
    failure not in `docs/testing.md` "Known failures on main": stop and report. Otherwise skip it (it can't change).
-   Failures: `grep -hE '✘|error:' build/unit-*.log`. A test the script skips as "passed on this code already" was
-   not run by you: say so in EVIDENCE.
+   Failures: `grep -hE '✘|error:' build/unit-*.log`. A test the script skips as "passed on this code already" is a
+   pass (the cache is keyed on the code): cite it as cached; `TEST_FORCE=1` only for a specific doubt you name.
 3. Run only the UI tests that cover the story and those the diff changed, plus any earlier test they rely on,
    in one run: `tools/test.sh sim "<Class>/<test> <Class>/<test>"` (or `keyboard`); each run costs a build. Whole
    classes are the merge gate's, the full suite runs weekly on main. The script leases a simulator and waits

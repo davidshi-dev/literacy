@@ -31,7 +31,8 @@ agent notifications, and no cadence can be promised.
   branch; worktree; review round), the issue each unit came from, the digest issue number, the date and
   commit of the last quality review, what you decided, and machine state.
 - The board holds current state only, so each tick's read stays small. Rewrite a unit's line in place (status
-  and the one next step); never append a running log. A merged unit leaves the board (its commit and closed
+  and the one next step, at most two lines; findings and history live in the issue, the report or the commit); never
+  append a running log. A merged unit leaves the board (its commit and closed
   issue are the record); a decision stays only while it still binds. `.orchestrator/archive/` is not read.
 - The **digest issue**: one pinned GitHub issue titled "Orchestrator digest", label `orchestrator`. Create
   and pin it if it is missing. Its body is the current digest, rewritten only when it changes: waiting on
