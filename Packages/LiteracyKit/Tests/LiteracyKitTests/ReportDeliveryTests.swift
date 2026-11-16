@@ -132,7 +132,7 @@ struct ReportDeliveryTests {
         let item = try #require(await q.pending().first)
         q.complete(item.payload, reply: DeliveryReply(status: status, errorText: "body over 25 MB"))
         #expect(try feedback.all().first?.failed == "body over 25 MB")
-        let errors = try telemetry.errors()
+        let errors = try telemetry.list(TelemetryErrorEntry.self)
         #expect(errors.count == 1 && errors[0].stage == "delivery" && errors[0].message == "LiteracyKit.DeliveryRejected \(status)")
         #expect(!errors[0].message.contains("body over 25 MB"))
         // Not offered again until retried; the error entry is the only thing left (telemetry).

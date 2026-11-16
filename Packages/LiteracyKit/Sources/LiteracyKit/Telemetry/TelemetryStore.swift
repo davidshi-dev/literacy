@@ -44,40 +44,13 @@ public struct TelemetryStore: Sendable {
                        delivering: InstallIdentity.main.server != nil)
     }
 
-    public func record(_ event: TelemetryEvent) throws {
-        try write(event, id: event.id, kind: .event)
+    public func record<T: TelemetryFile>(_ value: T) throws {
+        try write(value, id: value.id, kind: T.kind)
     }
 
-    public func record(_ error: TelemetryErrorEntry) throws {
-        try write(error, id: error.id, kind: .error)
-    }
-
-    public func record(_ benchmark: TelemetryBenchmark) throws {
-        try write(benchmark, id: benchmark.id, kind: .benchmark)
-    }
-
-    public func record(_ usage: TelemetryUsageEntry) throws {
-        try write(usage, id: usage.id, kind: .usage)
-    }
-
-    /// Newest first.
-    public func usage() throws -> [TelemetryUsageEntry] {
-        decodeAll(.usage, as: TelemetryUsageEntry.self).sorted { $0.createdAt > $1.createdAt }
-    }
-
-    /// Newest first.
-    public func events() throws -> [TelemetryEvent] {
-        decodeAll(.event, as: TelemetryEvent.self).sorted { $0.createdAt > $1.createdAt }
-    }
-
-    /// Newest first.
-    public func errors() throws -> [TelemetryErrorEntry] {
-        decodeAll(.error, as: TelemetryErrorEntry.self).sorted { $0.createdAt > $1.createdAt }
-    }
-
-    /// Newest first.
-    public func benchmarks() throws -> [TelemetryBenchmark] {
-        decodeAll(.benchmark, as: TelemetryBenchmark.self).sorted { $0.createdAt > $1.createdAt }
+    /// Every readable file of one kind, newest first.
+    public func list<T: TelemetryFile>(_ type: T.Type) throws -> [T] {
+        decodeAll(T.kind, as: T.self).sorted { $0.createdAt > $1.createdAt }
     }
 
     /// The newest `limit` events and errors combined, newest first — for attaching to a
@@ -231,27 +204,12 @@ public final class TelemetryWriter: Sendable {
         finished.withLock { $0 }?()
     }
 
-    public func record(_ event: TelemetryEvent) {
+    public func record<T: TelemetryFile>(_ value: T) {
         queue.async { [store] in
-            try? store.record(event)
-            if event.outcome != .inProgress { self.notifyFinished() }
+            try? store.record(value)
+            if value.finishesDelivery { self.notifyFinished() }
         }
     }
-
-    public func record(_ error: TelemetryErrorEntry) {
-        queue.async { [store] in
-            try? store.record(error)
-            self.notifyFinished()
-        }
-    }
-    public func record(_ usage: TelemetryUsageEntry) {
-        queue.async { [store] in
-            try? store.record(usage)
-            self.notifyFinished()
-        }
-    }
-
-    public func record(_ benchmark: TelemetryBenchmark) { queue.async { [store] in try? store.record(benchmark) } }
 
     /// See `TelemetryStore.maintain`. Queued behind any pending writes.
     public func maintain() {
@@ -265,4 +223,34 @@ public final class TelemetryWriter: Sendable {
             queue.async { [store] in continuation.resume(returning: (try? store.recent(limit)) ?? []) }
         }
     }
+}
+
+/// A kind of telemetry file: it names its file kind, its id and its time, so one `record` and one `list` serve all four.
+public protocol TelemetryFile: Codable, Identifiable, Sendable where ID == UUID {
+    static var kind: TelemetryStore.Kind { get }
+    var createdAt: Date { get }
+    /// Whether the writer starts a delivery once this is on disk. An event still in progress and a benchmark don't.
+    var finishesDelivery: Bool { get }
+}
+
+extension TelemetryFile {
+    public var finishesDelivery: Bool { true }
+}
+
+extension TelemetryEvent: TelemetryFile {
+    public static var kind: TelemetryStore.Kind { .event }
+    public var finishesDelivery: Bool { outcome != .inProgress }
+}
+
+extension TelemetryErrorEntry: TelemetryFile {
+    public static var kind: TelemetryStore.Kind { .error }
+}
+
+extension TelemetryBenchmark: TelemetryFile {
+    public static var kind: TelemetryStore.Kind { .benchmark }
+    public var finishesDelivery: Bool { false }
+}
+
+extension TelemetryUsageEntry: TelemetryFile {
+    public static var kind: TelemetryStore.Kind { .usage }
 }

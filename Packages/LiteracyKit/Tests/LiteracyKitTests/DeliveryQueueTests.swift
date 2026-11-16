@@ -81,7 +81,7 @@ struct DeliveryQueueTests {
         for batch in await q.pending() { q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: status)) }
         #expect(sentNames(appStore) == 0)
         #expect(await q.pending().flatMap(\.entries).count == 3)
-        #expect(try appStore.errors().count == 3)
+        #expect(try appStore.list(TelemetryErrorEntry.self).count == 3)
     }
 
     @Test(arguments: [400, 413])
@@ -93,7 +93,7 @@ struct DeliveryQueueTests {
         q.complete(.telemetry(batch.entries), reply: DeliveryReply(status: status, errorText: "an id that is not a UUID"))
         let rejected = try FileManager.default.contentsOfDirectory(atPath: appFolder.appending(path: "Rejected").path)
         #expect(rejected.count == 2)
-        let errors = try appStore.errors()
+        let errors = try appStore.list(TelemetryErrorEntry.self)
         #expect(errors.count == 1)
         #expect(errors[0].stage == "delivery")
         #expect(errors[0].message == "LiteracyKit.DeliveryRejected \(status)")

@@ -95,7 +95,7 @@ Sizes and the extension memory figure are the only numbers not from Apple (R2 no
   empty. Outside waking hours the last word stays (no entry is added).
 - **Pruning**: collected entries older than the current one are deleted. The set (at most 300 words) is replaced each
   month; `deleted` is the only list kept for good.
-- **The month's set**: made by the first planning of a calendar month (or of a pair), from `WordPicker.set`; the deck is
+- **The month's set**: made by the first planning of a calendar month (or of a pair), from `WordOfTheHourService.unlisted`; the deck is
   the set shuffled, drawn from the front; when empty it is shuffled again, so every word comes once before any repeats.
 
 ### R6 The word's data on the widget

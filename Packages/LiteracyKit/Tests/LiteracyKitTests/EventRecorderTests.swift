@@ -25,7 +25,7 @@ struct EventRecorderTests {
         recorder.record("listSearch", ["results": .number(3), "exact": .flag(true), "familiarity": .choice("new"),
                                        "language": .id("zh-Hans")])
         await flush(writer)
-        let usage = try store.usage()
+        let usage = try store.list(TelemetryUsageEntry.self)
         #expect(usage.count == 1)
         let entry = try #require(usage.first)
         #expect(entry.name == "listSearch")
@@ -34,7 +34,7 @@ struct EventRecorderTests {
         #expect(entry.createdAt >= before.addingTimeInterval(-1))
         #expect(entry.values["results"] == .number(3))
         #expect(entry.values["exact"] == .flag(true))
-        #expect(try store.errors().isEmpty)
+        #expect(try store.list(TelemetryErrorEntry.self).isEmpty)
     }
 
     @Test(arguments: [
@@ -49,8 +49,8 @@ struct EventRecorderTests {
         let (recorder, writer) = recorder()
         recorder.record(name, values)
         await flush(writer)
-        #expect(try store.usage().isEmpty, "\(why)")
-        let errors = try store.errors()
+        #expect(try store.list(TelemetryUsageEntry.self).isEmpty, "\(why)")
+        let errors = try store.list(TelemetryErrorEntry.self)
         #expect(errors.count == 1, "\(why)")
         #expect(errors.first?.message == named, "\(why)")
     }
@@ -62,15 +62,15 @@ struct EventRecorderTests {
                                                               : ["language": .id(String(repeating: "b", count: 64 + 1 + i))])
         }
         await flush(writer)
-        #expect(try store.usage().isEmpty)
-        #expect(try store.errors().count == 100)
+        #expect(try store.list(TelemetryUsageEntry.self).isEmpty)
+        #expect(try store.list(TelemetryErrorEntry.self).count == 100)
     }
 
     @Test func idOfExactly64CharactersIsKept() async throws {
         let (recorder, writer) = recorder()
         recorder.record("listSearch", ["language": .id(String(repeating: "a", count: 64))])
         await flush(writer)
-        #expect(try store.usage().count == 1)
+        #expect(try store.list(TelemetryUsageEntry.self).count == 1)
     }
 
     @Test func latencyRecordingOffMainAddsUnderOneMillisecond() async throws {
@@ -104,7 +104,7 @@ struct UsageEventsTests {
         recorder.record("triageTaken", ["action": .choice("markAllKnow")])
         recorder.record("spoken", ["what": .choice("passage")])
         _ = await writer.recent(1)
-        #expect(try store.usage().count == Familiarity.allCases.count + 2)
-        #expect(try store.errors().isEmpty)
+        #expect(try store.list(TelemetryUsageEntry.self).count == Familiarity.allCases.count + 2)
+        #expect(try store.list(TelemetryErrorEntry.self).isEmpty)
     }
 }

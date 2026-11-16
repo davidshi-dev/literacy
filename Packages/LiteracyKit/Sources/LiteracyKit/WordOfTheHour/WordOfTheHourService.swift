@@ -44,8 +44,8 @@ public struct WordOfTheHourService: Sendable {
     /// not saved and stays unmarked. Nothing due reads one small file and writes none. Throws when a write failed,
     /// and then marks nothing collected, so the next run tries again. Runs off the main actor.
     public func collectDue() async throws {
-        let (file, key, now) = (file, key, clock.now)
-        let due = await Task.detached { file.read().pairs[key]?.entries.filter { $0.date <= now && !$0.collected } ?? [] }.value
+        let (key, now) = (key, clock.now)
+        let due = await readPair()?.entries.filter { $0.date <= now && !$0.collected } ?? []
         guard !due.isEmpty else { return }
         let tokens = language.segmenter.tokens(due.map(\.word))
         let occasions = zip(due, tokens).map { entry, token in
@@ -56,20 +56,18 @@ public struct WordOfTheHourService: Sendable {
         guard !saved.isEmpty else { return }
         try await store.collect(saved, language: language, native: native)
         let done = Set(saved.map(\.id))
-        try await Task.detached {
-            try file.update { schedule in
-                guard var pair = schedule.pairs[key] else { return }
-                pair.markCollected(done)
-                pair.prune(now: now)
-                schedule.pairs[key] = pair
-            }
-        }.value
+        try await update { schedule in
+            guard var pair = schedule.pairs[key] else { return }
+            pair.markCollected(done)
+            pair.prune(now: now)
+            schedule.pairs[key] = pair
+        }
     }
 
     /// The word shown now: the last entry dated at or before now; nil before any was planned.
     public func current() async -> ScheduledWord? {
-        let (file, key, now) = (file, key, clock.now)
-        return await Task.detached { file.read().pairs[key]?.current(at: now) }.value
+        let now = clock.now
+        return await readPair()?.current(at: now)
     }
 
     /// What the widget draws from now on: the current word at now, then every word planned later. Makes sure each
@@ -78,14 +76,14 @@ public struct WordOfTheHourService: Sendable {
     /// Hours already planned keep their words, so running it again, or beside another timeline, adds nothing twice.
     /// Plans only; collecting is `collectDue`. Empty when the language has no word to offer.
     public func timeline() async throws -> [WordTimelineEntry] {
-        let (file, key, now) = (file, key, clock.now)
-        let before = await Task.detached { file.read().pairs[key] }.value
+        let now = clock.now
+        let before = await readPair()
         if before?.current(at: now) == nil { try await plan(at: [now]) { pair, _ in pair.current(at: now) == nil } }
         let planned = Set(before?.entries.map(\.date) ?? [])
         try await plan(at: wakingHours(after: now).filter { !planned.contains($0) }) { pair, slot in
             !pair.entries.contains { $0.date == slot }
         }
-        let pair = await Task.detached { file.read().pairs[key] }.value
+        let pair = await readPair()
         guard let current = pair?.current(at: now) else { return [] }
         let later = (pair?.entries ?? []).filter { $0.date > now }.map { WordTimelineEntry(date: $0.date, word: $0) }
         return [WordTimelineEntry(date: now, word: current)] + later
@@ -104,12 +102,10 @@ public struct WordOfTheHourService: Sendable {
     /// Drops every entry dated after now, for every pair, and returns their words to the deck: the waking hours or
     /// the language pair changed, so the next timeline plans afresh (research R5).
     public func resetFuture() async throws {
-        let (file, now) = (file, clock.now)
-        try await Task.detached {
-            try file.update { schedule in
-                for key in schedule.pairs.keys { schedule.pairs[key]?.dropFuture(after: now) }
-            }
-        }.value
+        let now = clock.now
+        try await update { schedule in
+            for key in schedule.pairs.keys { schedule.pairs[key]?.dropFuture(after: now) }
+        }
     }
 
     /// The whole hours of the waking window after `now`: the rest of today's, else the first of tomorrow's.
@@ -131,30 +127,54 @@ public struct WordOfTheHourService: Sendable {
     /// planned (nothing when the language has no word to offer).
     @discardableResult
     private func plan(at dates: [Date], when isOpen: @escaping @Sendable (PairSchedule, Date) -> Bool) async throws -> [ScheduledWord] {
-        let (file, key, sentences, shuffle, month, now) = (file, key, sentences, shuffle, monthKey(clock.now), clock.now)
-        let picker = WordPicker(language: language, native: native, store: store)
-        let before = await Task.detached { file.read().pairs[key] }.value
+        let (key, sentences, shuffle, month, now) = (key, sentences, shuffle, monthKey(clock.now), clock.now)
+        let before = await readPair()
         let held = before?.listed ?? []
-        let deleted = held.isEmpty ? [] : held.subtracting(try await picker.listed(among: held))
-        let made: [SetWord] = before?.month == month ? [] : try await picker
-            .set(count: setSize(at: clock.now), excluding: (before?.deleted ?? []).union(deleted)).map {
+        let deleted = held.isEmpty ? [] : held.subtracting(try await listed(among: held))
+        let made: [SetWord] = before?.month == month ? [] : try await
+            unlisted(count: setSize(at: clock.now), excluding: (before?.deleted ?? []).union(deleted)).map {
                 let reading = $0.word.readings.first
                 return SetWord(word: $0.word.text, reading: reading?.pronunciation ?? "", meaning: reading?.definitions.first ?? "")
             }
-        return try await Task.detached {
-            try file.update { schedule in
-                var pair = schedule.pairs[key] ?? PairSchedule()
-                pair.makeSet(made, month: month, shuffle: shuffle)
-                pair.remove(deleted, after: now)
-                var planned: [ScheduledWord] = []
-                for date in dates where isOpen(pair, date) {
-                    guard let entry = pair.draw(at: date, shuffle: shuffle, sentence: { sentences.sentence(containing: $0) }) else { break }
-                    planned.append(entry)
-                }
-                schedule.pairs[key] = pair
-                return planned
+        return try await update { schedule in
+            var pair = schedule.pairs[key] ?? PairSchedule()
+            pair.makeSet(made, month: month, shuffle: shuffle)
+            pair.remove(deleted, after: now)
+            var planned: [ScheduledWord] = []
+            for date in dates where isOpen(pair, date) {
+                guard let entry = pair.draw(at: date, shuffle: shuffle, sentence: { sentences.sentence(containing: $0) }) else { break }
+                planned.append(entry)
             }
-        }.value
+            schedule.pairs[key] = pair
+            return planned
+        }
+    }
+
+    /// This pair's schedule, read off the main actor.
+    private func readPair() async -> PairSchedule? {
+        let (file, key) = (file, key)
+        return await Task.detached { file.read().pairs[key] }.value
+    }
+
+    /// Changes the schedule file under its lock, off the main actor.
+    private func update<T: Sendable>(_ change: @escaping @Sendable (inout WordSchedule) -> T) async throws -> T {
+        let file = file
+        return try await Task.detached { try file.update(change) }.value
+    }
+
+    /// The first `count` words of the learning order that are learnable and not in the list, in order, fewer when the
+    /// order runs out, from one walk. Words in the list are passed over by a count per batch of the order, so a long
+    /// list costs a few light queries, not a dictionary read or a loaded row per word skipped (`StoreWorker.unlisted`).
+    /// `excluding` are passed over too (words the user deleted after they were collected).
+    func unlisted(count: Int, excluding: Set<String> = []) async throws -> [RankedWord] {
+        let (language, native) = (language, native)
+        return try await store.offMain { try await $0.unlisted(in: language, native: native, count: count, excluding: excluding) }
+    }
+
+    /// Which of `words` are still in the list.
+    func listed(among words: Set<String>) async throws -> Set<String> {
+        let (language, native) = (language.id, native)
+        return try await store.offMain { try await $0.listed(among: words, language: language, native: native) }
     }
 
     /// "2026-11": the month a set belongs to.

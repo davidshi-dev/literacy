@@ -3,18 +3,22 @@ import Testing
 @testable import LiteracyKit
 
 @MainActor
-struct WordPickerTests {
+struct UnlistedWordsTests {
     let store: VocabularyStore
     init() throws { store = try VocabularyStore.inMemory() }
 
-    func picker(_ order: [String], unreadable: Set<String> = []) -> WordPicker {
-        WordPicker(language: SimplifiedChinese(dictionary: StubDictionary(order: order, unreadable: unreadable)),
-                   native: "en", store: store)
+    func picker(_ order: [String], unreadable: Set<String> = []) -> WordOfTheHourService {
+        service(SimplifiedChinese(dictionary: StubDictionary(order: order, unreadable: unreadable)))
+    }
+
+    func service(_ language: any LearningLanguage) -> WordOfTheHourService {
+        WordOfTheHourService(file: WordScheduleFile(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID()).json")),
+                             store: store, language: language, native: "en")
     }
 
     @Test func theSetIsTheFirstLearnableWordsNotInTheListInOrder() async throws {
         try await store.collect([Words.occasion([Words.token("一"), Words.token("三")])])
-        let set = try await picker(["一", "二", "三", "四", "五", "六"]).set(count: 3)
+        let set = try await picker(["一", "二", "三", "四", "五", "六"]).unlisted(count: 3)
         #expect(set.map(\.word.text) == ["二", "四", "五"])
         #expect(set.map(\.rank) == [2, 4, 5])
     }
@@ -22,14 +26,14 @@ struct WordPickerTests {
     @Test func aWordDeletedFromTheListIsEligibleAgain() async throws {
         let id = UUID()
         try await store.collect([Words.occasion([Words.token("一")], id: id)])
-        #expect(try await picker(["一", "二"]).set(count: 1).map(\.word.text) == ["二"])
+        #expect(try await picker(["一", "二"]).unlisted(count: 1).map(\.word.text) == ["二"])
         try store.removeOccasion(id)
-        #expect(try await picker(["一", "二"]).set(count: 1).map(\.word.text) == ["一"])
+        #expect(try await picker(["一", "二"]).unlisted(count: 1).map(\.word.text) == ["一"])
     }
 
     @Test func fewerWordsLeftThanAskedGivesWhatIsLeft() async throws {
-        #expect(try await picker(["一", "二"]).set(count: 5).map(\.word.text) == ["一", "二"])
-        #expect(try await picker(["一", "二"], unreadable: ["一"]).set(count: 5).map(\.word.text) == ["二"])
+        #expect(try await picker(["一", "二"]).unlisted(count: 5).map(\.word.text) == ["一", "二"])
+        #expect(try await picker(["一", "二"], unreadable: ["一"]).unlisted(count: 5).map(\.word.text) == ["二"])
     }
 
     @Test func skippedWordsDoNotCountAgainstTheBatchAndAPairWithNoWordsIsEmpty() async throws {
@@ -38,9 +42,9 @@ struct WordPickerTests {
         let listed = (0..<60).map { "列\($0)" }
         try await store.collect([Words.occasion(listed.map { Words.token($0) }, text: "listed")])
         // "无N" is not all Han, so it is skipped without a reading check.
-        #expect(try await picker(bad + listed + ["好"]).set(count: 1).map(\.word.text) == ["好"])
-        #expect(try await picker([]).set(count: 1).isEmpty)
-        #expect(try await WordPicker(language: StandInLanguage(), native: "en", store: store).set(count: 1).isEmpty)
+        #expect(try await picker(bad + listed + ["好"]).unlisted(count: 1).map(\.word.text) == ["好"])
+        #expect(try await picker([]).unlisted(count: 1).isEmpty)
+        #expect(try await service(StandInLanguage()).unlisted(count: 1).isEmpty)
     }
 
     @Test func listedAmongNamesTheWordsStillInTheList() async throws {
@@ -76,9 +80,9 @@ struct WordPickerTests {
         for chunk in stride(from: 0, to: words.count, by: 500) {
             try await store.collect([Words.occasion(Array(words[chunk..<chunk + 500]), text: "c\(chunk)")])
         }
-        let picker = WordPicker(language: language, native: "en", store: store)
+        let picker = service(language)
         var set: [RankedWord] = []
-        let best = try await bestTime(within: .milliseconds(50)) { set = try await picker.set(count: 300) }
+        let best = try await bestTime(within: .milliseconds(50)) { set = try await picker.unlisted(count: 300) }
         #expect(set.map(\.word.text) == first[5_000..<5_300].map(\.word.text))
         #expect(best < .milliseconds(50), "making the set took \(best)")
         #expect(await store.worker.mainThreadRuns == 0)

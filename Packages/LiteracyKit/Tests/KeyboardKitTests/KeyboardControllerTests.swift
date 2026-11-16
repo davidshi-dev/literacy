@@ -49,16 +49,16 @@ struct KeyboardControllerTests {
         controller.attach(language: Languages.chinese(), translator: nil)
         controller.endSession()
         _ = await writer.recent(1)
-        #expect(try store.usage().isEmpty, "a session with nothing offered records nothing")
+        #expect(try store.list(TelemetryUsageEntry.self).isEmpty, "a session with nothing offered records nothing")
         controller.type("n"); controller.type("i")
         for _ in 0..<50 where controller.items.isEmpty { await Task.yield() }
         key(controller)
         controller.endSession()
         controller.endSession()
         _ = await writer.recent(1)
-        let usage = try store.usage()
+        let usage = try store.list(TelemetryUsageEntry.self)
         #expect(usage.map(\.name) == ["keyboardSession"])
-        #expect(try store.errors().isEmpty)
+        #expect(try store.list(TelemetryErrorEntry.self).isEmpty)
         return [usage.first?.values["shown"], usage.first?.values["used"]]
     }
 

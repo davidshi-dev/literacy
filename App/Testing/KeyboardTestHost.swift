@@ -42,7 +42,7 @@ struct KeyboardTestHost: View {
                 .accessibilityIdentifier("host-learned")
             // 007 Story 7: how many keyboard sessions the keyboard has recorded.
             Button("Sessions: \(sessions) \(latest)") {
-                let found = ((try? TelemetryStore.group.usage()) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }
+                let found = ((try? TelemetryStore.group.list(TelemetryUsageEntry.self)) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }
                 sessions = found.count
                 func number(_ key: String) -> Int {
                     if case .number(let value)? = found.first?.values[key] { return Int(value) }

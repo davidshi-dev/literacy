@@ -6,10 +6,9 @@ All decisions are in LiteracyKit; the widgets, the intent and the app's hooks ar
 
 - `tools/build_dict.py` writes `word_order` (research R3); `LearningLanguage.learnableWords(after:limit:)` reads it
   in rank order. `SimplifiedChinese` implements it over the dictionary; the default returns none.
-- `WordOfTheHour/` in the kit: `WordSchedule` (the file, data-model.md), `WordOfTheHourSettings`, `WordPicker`
-  (makes the month's set: the first words in rank order that are learnable and not in the list, in batches, off the
-  main actor; the schedule holds the set and the shuffled deck it is played from),
-  `WordOfTheHourService` (the one entry point: `timeline()`, `next()`, `current()` (the service's clock is now), `collectDue()`,
+- `WordOfTheHour/` in the kit: `WordSchedule` (the file, data-model.md), `WordOfTheHourSettings`,
+  `WordOfTheHourService` (makes the month's set: the first words in rank order that are learnable and not in the list, in batches, off the
+  main actor; the schedule holds the set and the shuffled deck it is played from; the one entry point: `timeline()`, `next()`, `current()` (the service's clock is now), `collectDue()`,
   `resetFuture()`), and `SentenceSource` (a protocol; the bank plugs in at U7).
 - `CaptureOrigin.wordOfTheHour`; collection stores one sighting per due entry through the existing
   `VocabularyStore.collect`, the sighting's id being the entry's id.

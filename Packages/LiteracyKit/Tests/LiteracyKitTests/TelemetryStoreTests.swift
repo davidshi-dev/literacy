@@ -41,7 +41,7 @@ struct TelemetryStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(event(at: 1, passages: 1))
         try store.record(event(at: 2, passages: 2))
-        #expect(try store.events().map(\.passageCount) == [2, 1])
+        #expect(try store.list(TelemetryEvent.self).map(\.passageCount) == [2, 1])
     }
 
     @Test func recordingAnEventAgainReplacesIt() throws {
@@ -51,7 +51,7 @@ struct TelemetryStoreTests {
         e.outcome = .succeeded
         e.steps.append(TelemetryStep(.translate, .succeeded, done: 1, total: 1))
         try store.record(e)
-        let events = try store.events()
+        let events = try store.list(TelemetryEvent.self)
         #expect(events.count == 1)
         #expect(events[0].outcome == .succeeded)
         #expect(events[0].steps.map(\.name) == [.recognize, .translate])
@@ -64,7 +64,7 @@ struct TelemetryStoreTests {
         e.steps = [TelemetryStep(.reread, .succeeded, at: .milliseconds(900), took: .milliseconds(540), done: 1, total: 4)]
         e.firstShownMs = 310
         try store.record(e)
-        let back = try #require(try store.events().first)
+        let back = try #require(try store.list(TelemetryEvent.self).first)
         #expect(back.steps.first?.durationMs == 540 && back.firstShownMs == 310)
 
         let old = #"{"name":"recognize","outcome":"succeeded","atMs":200,"done":3}"#
@@ -93,7 +93,7 @@ struct TelemetryStoreTests {
                          confidenceAfter: 1, charactersAfter: 5),
         ]
         try store.record(e)
-        let back = try #require(try store.events().first)
+        let back = try #require(try store.list(TelemetryEvent.self).first)
         #expect(back.rereads == e.rereads)
         let json = try String(contentsOf: #require(FileManager.default
             .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first), encoding: .utf8)
@@ -105,7 +105,7 @@ struct TelemetryStoreTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(errorEntry(at: 1, code: 1))
         try store.record(errorEntry(at: 2, code: 2))
-        #expect(try store.errors().map(\.message).map { $0.split(separator: " ").last! } == ["2", "1"])
+        #expect(try store.list(TelemetryErrorEntry.self).map(\.message).map { $0.split(separator: " ").last! } == ["2", "1"])
     }
 
     /// 007 Story 2 (#91): the message is the error's kind and code. A description, `userInfo` or an enum case's
@@ -121,7 +121,7 @@ struct TelemetryStoreTests {
             try store.record(TelemetryErrorEntry(stage: "save", error: error, languagePairID: "zh-Hans>en",
                                                  appVersion: "0.1.0 (1)", createdAt: Date(timeIntervalSince1970: TimeInterval(i))))
         }
-        let messages = try store.errors().reversed().map(\.message)
+        let messages = try store.list(TelemetryErrorEntry.self).reversed().map(\.message)
         #expect(messages[0] == "NSCocoaErrorDomain 1570")
         #expect(messages[1].hasSuffix("TestError 7"))
         #expect(messages[2].hasSuffix("Failure 0"))
@@ -134,7 +134,7 @@ struct TelemetryStoreTests {
     @Test func recordsBenchmarks() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try store.record(TelemetryBenchmark(lines: ["batch of 10: 900 ms"], appVersion: "0.1.0 (1)"))
-        #expect(try store.benchmarks().map(\.lines) == [["batch of 10: 900 ms"]])
+        #expect(try store.list(TelemetryBenchmark.self).map(\.lines) == [["batch of 10: 900 ms"]])
     }
 
     @Test func recordingNeverEvicts() throws {
@@ -142,7 +142,7 @@ struct TelemetryStoreTests {
         for i in 0..<(TelemetryStore.errorCap + 2) {
             try store.record(errorEntry(at: TimeInterval(i), code: i))
         }
-        #expect(try store.errors().count == TelemetryStore.errorCap + 2)
+        #expect(try store.list(TelemetryErrorEntry.self).count == TelemetryStore.errorCap + 2)
     }
 
     @Test func maintainEvictsOldestOverCapPerKind() throws {
@@ -154,11 +154,11 @@ struct TelemetryStoreTests {
             try age("error", by: i, of: e.id)
         }
         store.maintain(currentSession: session)
-        let codes = try store.errors().map { $0.message.split(separator: " ").last! }
+        let codes = try store.list(TelemetryErrorEntry.self).map { $0.message.split(separator: " ").last! }
         #expect(codes.count == TelemetryStore.errorCap)
         #expect(codes.first == "\(TelemetryStore.errorCap + 2)")
         #expect(codes.last == "3")
-        #expect(try store.events().count == 1)
+        #expect(try store.list(TelemetryEvent.self).count == 1)
     }
 
     @Test func maintainMarksEarlierLaunchesInProgressCapturesInterrupted() throws {
@@ -168,7 +168,7 @@ struct TelemetryStoreTests {
         try store.record(crashed)
         try store.record(running)
         store.maintain(currentSession: session)
-        let outcomes = Dictionary(uniqueKeysWithValues: try store.events().map { ($0.id, $0.outcome) })
+        let outcomes = Dictionary(uniqueKeysWithValues: try store.list(TelemetryEvent.self).map { ($0.id, $0.outcome) })
         #expect(outcomes[crashed.id] == .interrupted)
         #expect(outcomes[running.id] == .inProgress)
     }
@@ -179,8 +179,8 @@ struct TelemetryStoreTests {
         try store.record(errorEntry(at: 2))
         // A second instance over the same folder simulates the app relaunching after a crash.
         let reopened = TelemetryStore(folder: folder)
-        #expect(try reopened.events().count == 1)
-        #expect(try reopened.errors().count == 1)
+        #expect(try reopened.list(TelemetryEvent.self).count == 1)
+        #expect(try reopened.list(TelemetryErrorEntry.self).count == 1)
     }
 
     @Test func recordReturnsOnlyAfterTheFileIsOnDisk() throws {
@@ -201,7 +201,7 @@ struct TelemetryStoreTests {
         // Reading through the writer waits for the writes above without blocking this thread.
         let recent = await writer.recent(5)
         #expect(recent.count == 1 && recent[0].summary.hasPrefix("capture succeeded"))
-        #expect(try store.events().map(\.outcome) == [.succeeded])
+        #expect(try store.list(TelemetryEvent.self).map(\.outcome) == [.succeeded])
     }
 
     /// The newest files by file date are the only ones decoded. The files' dates run
@@ -231,8 +231,8 @@ struct TelemetryStoreTests {
     }
 
     @Test func missingFolderListsNothing() throws {
-        #expect(try store.events().isEmpty)
-        #expect(try store.errors().isEmpty)
+        #expect(try store.list(TelemetryEvent.self).isEmpty)
+        #expect(try store.list(TelemetryErrorEntry.self).isEmpty)
         #expect(try store.recent(5).isEmpty)
         store.maintain(currentSession: session)
     }
@@ -366,7 +366,7 @@ extension TelemetryStoreTests {
         store.markSent(items.filter { $0.id != keep.id })
         #expect(names("Sent") == ["\(e.id.uuidString).event.json", "\(x.id.uuidString).error.json"].sorted())
         #expect(store.unsent(limit: 100).map(\.id) == [keep.id])
-        #expect(try store.events().map(\.id) == [keep.id])
+        #expect(try store.list(TelemetryEvent.self).map(\.id) == [keep.id])
     }
 
     @Test func rejectMovesTheFilesToRejected() throws {

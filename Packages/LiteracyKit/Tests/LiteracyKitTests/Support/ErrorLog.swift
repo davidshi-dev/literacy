@@ -16,7 +16,7 @@ struct ErrorLog {
     /// The errors written so far, oldest first, once the writer has put them on disk.
     func recorded() async throws -> [TelemetryErrorEntry] {
         _ = await writer.recent(1)
-        return try telemetry.errors().reversed()
+        return try telemetry.list(TelemetryErrorEntry.self).reversed()
     }
 }
 

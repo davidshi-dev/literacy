@@ -28,10 +28,10 @@ struct FeedbackStoreTests {
         try store.add(filed, attachment: nil)
         try store.update(filed)
         _ = await writer.recent(1)
-        let usage = try telemetry.usage()
+        let usage = try telemetry.list(TelemetryUsageEntry.self)
         #expect(usage.map(\.name) == ["reportFiled"])
         #expect(usage.first?.values == ["kind": .choice("feature")])
-        #expect(try telemetry.errors().isEmpty)
+        #expect(try telemetry.list(TelemetryErrorEntry.self).isEmpty)
     }
 
     @Test func theGroupStoreIsTheFeedbackFolderOfTheGroupContainerForEveryTarget() {

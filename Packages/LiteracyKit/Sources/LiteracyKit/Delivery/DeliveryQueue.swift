@@ -121,36 +121,38 @@ public final class DeliveryQueue: @unchecked Sendable {
     }
 
     private func completeReport(_ id: UUID, reply: DeliveryReply) {
-        switch reply.status {
-        case 200:
+        if reply.status == 200 {
             try? feedback?.markSent([id])
-        case 400, 413:
-            let reason = reply.errorText ?? "the server refused the report (\(reply.status ?? 0))"
-            try? feedback?.markFailed(id, reason: reason)
-            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0),
-                                                          languagePairID: "", appVersion: appVersion))
-        case 429:
-            lock.withLock { defaults.set(currentDay(), forKey: Keys.reportHoldDay) }
-        default:
-            break
+        } else {
+            fail(reply, holdKey: Keys.reportHoldDay) {
+                try? feedback?.markFailed(id, reason: reply.errorText ?? "the server refused the report (\(reply.status ?? 0))")
+            }
         }
     }
 
     private func completeTelemetry(_ entries: [TelemetryStore.Item], reply: DeliveryReply) {
-        switch reply.status {
-        case 200:
+        if reply.status == 200 {
             for store in stores { store.markSent(entries) }
             lock.withLock {
                 let day = currentDay()
                 defaults.set(day, forKey: Keys.day)
                 defaults.set(count(on: day) + entries.count, forKey: Keys.count)
             }
+        } else {
+            fail(reply, holdKey: Keys.holdDay) { for store in stores { store.reject(entries) } }
+        }
+    }
+
+    /// A reply that is not 200: 400 and 413 run `refuse` and record one error entry; 429 holds that kind until
+    /// tomorrow; anything else changes nothing, so it is sent again.
+    private func fail(_ reply: DeliveryReply, holdKey: String, refuse: () -> Void) {
+        switch reply.status {
         case 400, 413:
-            for store in stores { store.reject(entries) }
-            let error = DeliveryRejected(status: reply.status ?? 0)
-            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: error, languagePairID: "", appVersion: appVersion))
+            refuse()
+            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0),
+                                                          languagePairID: "", appVersion: appVersion))
         case 429:
-            lock.withLock { defaults.set(currentDay(), forKey: Keys.holdDay) }
+            lock.withLock { defaults.set(currentDay(), forKey: holdKey) }
         default:
             break
         }
