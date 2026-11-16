@@ -219,7 +219,7 @@ public final class PracticeSession {
         guard let card, result == nil else { return }
         if card.kind == .read, isRevealed {
             await finish(card, correct: knew, wrongSyllables: [], right: nil)
-        } else if card.kind.isSentence, !card.kind.isChecked, let submitted {
+        } else if card.kind.isSentence, !card.kind.isChecked, submitted != nil {
             await finish(card, correct: knew, wrongSyllables: [], right: nil)
         }
     }

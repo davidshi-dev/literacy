@@ -96,7 +96,7 @@ struct TelemetryStoreTests {
         let back = try #require(try store.events().first)
         #expect(back.rereads == e.rereads)
         let json = try String(contentsOf: #require(FileManager.default
-            .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first))
+            .contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).first), encoding: .utf8)
         #expect(json.contains("\"charactersBefore\":6") && json.contains("\"reason\":\"rejected\""))
         #expect(!json.contains("text"))
     }

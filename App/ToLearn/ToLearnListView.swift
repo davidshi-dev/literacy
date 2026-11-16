@@ -257,7 +257,7 @@ private struct EntryRow: View {
         Text("\(item.sightingCount)×").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         // Two taps from the list: open the menu, pick a level.
         Menu {
-            Picker("Familiarity", selection: Binding(get: { item.familiarity }, set: setFamiliarity)) {
+            Picker("Familiarity", selection: Binding(get: { item.familiarity }, set: { setFamiliarity($0) })) {
                 ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue) · \($0.title)").tag($0) }
             }
         } label: {

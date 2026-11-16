@@ -24,7 +24,7 @@ struct SystemGateAuthorization: GateAuthorizing {
     var access: GateAccess {
         guard #available(iOS 26.4, *) else { return .off(reason: Self.needsNewerSystem, canAsk: false) }
         switch AuthorizationCenter.shared.authorizationStatus {
-        case .approved: return .on
+        case .approved, .approvedWithDataAccess: return .on
         case .denied: return .off(reason: "Screen Time access was refused or taken back. Ask again, or allow it in Settings → Screen Time.", canAsk: true)
         case .notDetermined: return .notAsked
         @unknown default: return .off(reason: "Screen Time access is not available.", canAsk: true)

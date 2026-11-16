@@ -40,8 +40,8 @@ public final class Speaker {
 
     /// Posted when a call, an alarm or other audio interrupts this app's audio (`AVAudioSession.interruptionNotification`).
     public static let interrupted = Notification.Name("AVAudioSessionInterruptionNotification")
-    private static let interruptionTypeKey = "AVAudioSessionInterruptionTypeKey"
-    private static let interruptionBegan: UInt = 1
+    private nonisolated static let interruptionTypeKey = "AVAudioSessionInterruptionTypeKey"
+    private nonisolated static let interruptionBegan: UInt = 1
 
     public init(synthesizer: any SpeechSynthesizing, hasVoice: @escaping @Sendable (String) -> Bool,
                 notifications: NotificationCenter = .default) {

@@ -151,7 +151,7 @@ private struct PreviewRepresentable: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    final class Coordinator: NSObject {
+    @MainActor final class Coordinator: NSObject {
         var parent: PreviewRepresentable
         init(_ parent: PreviewRepresentable) { self.parent = parent }
 

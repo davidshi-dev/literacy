@@ -108,7 +108,7 @@ struct TimelineTests {
         let shownNow = try #require(await service().current())
         let word = try #require(try await service().next())
         #expect(word.word != shownNow.word && word.date == clock.now)
-        #expect(try await service().current()?.id == word.id)
+        #expect(await service().current()?.id == word.id)
         // The three words shown so far and the new one are in the list; the hours still to come are not.
         #expect(try await listed() == Set(planned.prefix(3).map(\.word.word) + [word.word]))
         // The hours planned later keep their words, and the next timeline carries on from the new word.

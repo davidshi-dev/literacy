@@ -88,7 +88,7 @@ import os
 /// pipeline and the collection run exactly as on a phone (docs/testing.md).
 enum UITestProfile {
     /// Applied once at launch, before the first screen.
-    static func applyLaunchArguments() {
+    @MainActor static func applyLaunchArguments() {
         if let identity = serverIdentity { InstallIdentity.main = identity }
         #if !SHARE_EXTENSION
         if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }

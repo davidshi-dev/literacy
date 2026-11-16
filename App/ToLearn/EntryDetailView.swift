@@ -76,7 +76,7 @@ struct EntryDetailView: View {
                         if let translation = occasion.translation {
                             Text(translation).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                         }
-                        if let reporter {
+                        if reporter != nil {
                             Button("Report a mistake", systemImage: "exclamationmark.bubble") {
                                 report = draft(for: occasion)
                             }
@@ -126,7 +126,7 @@ struct EntryDetailView: View {
             removedSightings.formUnion(asked.gone)
             let store = services.store, onChange = onChange
             Task {
-                try? await store.removeSighting(asked.id)
+                _ = try? await store.removeSighting(asked.id)
                 onChange()
             }
         }

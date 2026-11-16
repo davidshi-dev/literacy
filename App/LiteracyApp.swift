@@ -103,7 +103,7 @@ extension LiteracyApp {
                     guard polls < 6_000 else { return }
                 }
                 if UITestProfile.capturesThroughTheIntent {
-                    var intent = TranslateScreenshotIntent()
+                    let intent = TranslateScreenshotIntent()
                     intent.screenshot = IntentFile(data: data, filename: "screenshot.png", type: .png)
                     _ = try? await intent.perform()
                 } else {

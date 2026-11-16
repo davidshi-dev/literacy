@@ -96,7 +96,7 @@ struct RemoveSightingTests {
         let store = store
         let caller = Task { try await store.removeSighting(only.id) }
         caller.cancel()
-        try? await caller.value
+        _ = try? await caller.value
         #expect(try store.occasionCount() == 0)
         #expect(try count(Words.weather) == 0)
     }

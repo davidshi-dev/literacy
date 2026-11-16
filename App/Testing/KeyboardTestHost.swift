@@ -102,7 +102,7 @@ private struct ForcedKeyboardField: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
-    final class Coordinator: NSObject {
+    @MainActor final class Coordinator: NSObject {
         var text: Binding<String>
         init(text: Binding<String>) { self.text = text }
         @objc func changed(_ field: UITextField) { text.wrappedValue = field.text ?? "" }
