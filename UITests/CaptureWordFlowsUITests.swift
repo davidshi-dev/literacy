@@ -251,7 +251,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
             app.buttons["Close"].tap()
         }
         try openDetail(app, of: "蓝牙")
-        let barTop = app.buttons["photoButton"].frame.minY, navBottom = 120.0
+        let barTop = app.buttons["photoButton"].frame.minY, navBottom = app.navigationBars.firstMatch.frame.maxY
         /// Scrolls the sentence clear of the navigation bar and the bottom bar (a speaker under either is not tapped),
         /// then returns its speaker.
         /// Found again each time it is asked for: a speaker held across a scroll can point at another row.
