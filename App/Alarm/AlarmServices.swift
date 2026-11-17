@@ -17,9 +17,6 @@ final class AlarmServices {
     @ObservationIgnored private let started: AsyncStream<[UUID]>?
 
     init(services: AppServices) {
-        #if DEBUG
-        UITestProfile.resetAlarms(AppGroup.defaults)
-        #endif
         let scheduler: any AlarmScheduling
         var started: AsyncStream<[UUID]>?
         #if DEBUG
