@@ -74,6 +74,7 @@ import os
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
 ///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
 ///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
+/// - `-uitest-keep`: skips the launch reset (`resetAll`); a later launch of a flow that must find what an earlier one left passes it.
 /// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
@@ -89,6 +90,7 @@ import os
 enum UITestProfile {
     /// Applied once at launch, before the first screen.
     @MainActor static func applyLaunchArguments() {
+        resetAll()
         if let identity = serverIdentity { InstallIdentity.main = identity }
         #if !SHARE_EXTENSION
         if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }
@@ -530,8 +532,38 @@ final class FakeSynthesizer: SpeechSynthesizing {
         done?()
     }
 }
-#if !SHARE_EXTENSION
+#if SHARE_EXTENSION
 extension UITestProfile {
+    /// The share extension never resets: the app's launch did, and the flow shares what the app holds.
+    @MainActor static func resetAll() {}
+}
+#else
+extension UITestProfile {
+    static let keepArgument = "-uitest-keep"
+
+    @MainActor private static var hasReset = false
+
+    /// Every UI-test launch (any `-uitest-` argument, or `-keyboard-test-host`) starts from the same point: no list,
+    /// telemetry, reports or stand-in server files, and none of the app's or the App Group's defaults, so what a test
+    /// finds does not depend on what ran before it. Runs once, first in the app's `init` (SwiftUI builds `AppServices.shared` lazily, after the launch arguments are applied,
+    /// and those write the group's defaults for the share extension) and in `AppServices.shared`, before anything reads them.
+    /// `-uitest-keep` skips it, for a launch that must find what the one before left. `rime/user` is `tools/test.sh`'s.
+    @MainActor static func resetAll() {
+        guard !hasReset else { return }
+        hasReset = true
+        let arguments = ProcessInfo.processInfo.arguments
+        guard mayReplaceRealData, !arguments.contains(keepArgument),
+              arguments.contains(where: { $0.hasPrefix("-uitest-") || $0 == KeyboardTestHost.launchArgument }) else { return }
+        let files = FileManager.default
+        let store = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
+        var doomed = ["", "-shm", "-wal"].flatMap { suffix in [store.path + suffix, store.path + suffix + ".hidden"] }.map(URL.init(fileURLWithPath:))
+        for name in ["Telemetry", "UITestServer", "Feedback"] { doomed.append(URL.documentsDirectory.appending(path: name)) }
+        for name in ["Telemetry", "Feedback"] { if let group = AppGroup.container { doomed.append(group.appending(path: name)) } }
+        for url in doomed { try? files.removeItem(at: url) }
+        if let bundle = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: bundle) }
+        for suite in [AppGroup.id, "uitest-delivery"] { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    }
+
     /// `-uitest-gate`: see the list above.
     private static var gateMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-gate") : nil }
 

@@ -132,7 +132,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let before = listCount(app)
         let seen = try XCTUnwrap(row(app, "通用"), "word from the first capture").label
         app.terminate()
-        let again = launch(capture: try fixture(.chinese))
+        let again = launch(capture: try fixture(.chinese), extra: ["-uitest-keep"])
         XCTAssertTrue(again.buttons["EN: 辅助功能"].waitForExistence(timeout: 20))
         again.buttons["Close"].tap()
         XCTAssertEqual(listCount(again), before, "no new words")
@@ -142,10 +142,10 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// A screen with no learning-language text says so and collects nothing.
     func test05_noLearningLanguage() throws {
-        let app = launch(capture: nil)
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         let before = listCount(app)
         app.terminate()
-        let empty = launch(capture: try fixture(.english))
+        let empty = launch(capture: try fixture(.english), extra: ["-uitest-keep"])
         XCTAssertTrue(empty.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
             .waitForExistence(timeout: 20), "language-not-detected prompt")
         shot("not detected")

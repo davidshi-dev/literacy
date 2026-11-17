@@ -154,6 +154,11 @@ A check that has never failed proves little: break the behaviour once and see it
 - **The capture flows share one install but each passes run alone**: a test seeds (`-uitest-seed`) or captures what
   it needs, and asserts about its own words. `tools/test.sh` clears the list and telemetry first. Stored translations are shown without the engine, so a
   test of a missing pack or a failing engine uses text no earlier test stored.
+- **Every UI-test launch resets the app** (`UITestProfile.resetAll`, first in `AppServices.shared`, before anything reads
+  state; any `-uitest-` argument or `-keyboard-test-host`, simulator only): the list, telemetry, reports and stand-in
+  server files, and all of the app's and the App Group's defaults are cleared, so a test never depends on what ran before
+  it and the simulator is not recycled. `rime/user` stays with `tools/test.sh`. A launch that must find what the one
+  before left (a relaunch, or a share after the list was filled) passes `-uitest-keep`, which skips the reset.
 - **A passage that is one dictionary word shows its gloss, not the translator's text.** Tests for translated
   text use phrases that aren't dictionary words.
 - **A failing flow leaves evidence** in `/tmp/literacy-keyboard-shots`: `FAILED-<test>.png` and `.txt` (every element

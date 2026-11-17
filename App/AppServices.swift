@@ -8,7 +8,10 @@ import WidgetKit
 @MainActor @Observable
 final class AppServices {
     /// One per process: the app's screens and the background card intent share it.
-    static let shared = AppServices(openStore: AppServices.openAppStore)
+    static let shared: AppServices = {
+        Fake.resetAll()   // a UI-test launch starts from nothing, before anything below reads it
+        return AppServices(openStore: AppServices.openAppStore)
+    }()
 
     /// The To Learn store. While `storeError` is set this is an empty in-memory stand-in that nothing
     /// may save to; the recovery screen covers the app until a retry opens the real one.
@@ -274,5 +277,6 @@ private enum Fake {
     static func recognizing(language: any LearningLanguage) -> ((any TextRecognizing) -> any TextRecognizing)? { nil }
     static func setsTheGroupStoreAside(_ group: URL) throws -> Bool { false }
     static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {}
+    static func resetAll() {}
 }
 #endif

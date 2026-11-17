@@ -53,7 +53,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(held.recorded, before.recorded, "offline, nothing reached the server")
         offline.terminate()
 
-        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes"])
+        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
         let sent = wait(online, timeout: 60) { $0.unsent == 0 && $0.recorded >= before.recorded + 5 }
         XCTAssertEqual(sent.unsent, 0, "everything waiting was sent within a minute")
         XCTAssertGreaterThanOrEqual(sent.recorded, before.recorded + 5, "the five events arrived")
@@ -105,7 +105,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(held.reports, before.reports, "offline, no report reached the server")
         offline.terminate()
 
-        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes"])
+        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
         let sent = wait(online, timeout: 60) { $0.reports >= before.reports + 1 && $0.feedbackImages == 0 }
         XCTAssertEqual(sent.reports, before.reports + 1, "the report arrived exactly once")
         XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")

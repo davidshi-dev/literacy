@@ -46,6 +46,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let tapped = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
         XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 5), "level shown on the row of \(word)")
         app.terminate()
+        app.launchArguments += ["-uitest-keep"]   // the relaunch must find the level
         app.launch()
         XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 10), "\(word) keeps its level after relaunch")
     }
