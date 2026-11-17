@@ -48,6 +48,9 @@ lock screen. The system alarm adapter, its widget extension and the Stop and Ans
 - A wrong answer shows the right one and the next card comes; it does not count.
 - Its cards offer practice's hint (011 Story 9); a right answer after a hint counts.
 - Answers count as practice: they move each word's schedule and familiarity.
+- A word answered on the blocking screen (016) is not asked here until it is next due: answers given there
+  are saved before the alarm chooses its cards. The easier cards that follow wrong answers ignore due dates and
+  can repeat such a word; so can filler words that are not in the user's list.
 - Each alarm records when it rang, when it stopped, snoozes and cards answered.
 - Targets:
   - The first card appears within 1 s of opening the ringing alarm.

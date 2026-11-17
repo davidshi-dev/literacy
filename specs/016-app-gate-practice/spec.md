@@ -42,6 +42,9 @@ iOS update reading as a new app.
   choose-the-meaning distractors; which one a card shows is not predictable.
 - A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
   and the next card comes. Answers count as practice for the word.
+- A word answered at the alarm (012) is not asked here until it is next due: its card leaves the prepared
+  cards when the alarm answer is saved. A card already on the blocking screen stays. The prepared cards hold
+  each word once. Filler words that are not in the user's list have no schedule and can repeat.
 - The card shows the word without its reading aid.
 - When no card is ready, the blocking screen says so and that opening Literacy once prepares cards.
 - When the last right answer cannot lift the block, the blocking screen says the app couldn't be opened and to
