@@ -183,7 +183,9 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "PAIR", "-UIPreferredContentSizeCategoryName",
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '天气'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        // The Learned link above the rows can fill the screen at this size: scroll, bounded, until the row exists.
+        for _ in 0..<6 where !word.waitForExistence(timeout: 3) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(word.exists, "the 天气 row is in the list")
         // A row at this size is as tall as the space between the bars: scroll its title clear, and tap that.
         let title = word.staticTexts["天气"]
         scrollClearOfBars(app, title, named: "the 天气 title")

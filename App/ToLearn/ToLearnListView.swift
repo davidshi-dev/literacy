@@ -54,8 +54,10 @@ struct ToLearnListView: View {
             .pickerStyle(.segmented)
             .listRowBackground(Color.clear)
             NoVoiceNotice(services: services)
-            NavigationLink("Learned (\(learnedTotal))") { ToLearnListView(services: services, list: .learned) }
-                .accessibilityIdentifier("learned-link")
+            if query.isEmpty {
+                NavigationLink("Learned (\(learnedTotal))") { ToLearnListView(services: services, list: .learned) }
+                    .accessibilityIdentifier("learned-link")
+            }
         }
     }
 

@@ -115,7 +115,7 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
 - Fully familiar words (familiarity 5) are not in the To Learn list. They are in a Learned list, opened from the
   To Learn screen, which is browsed, searched and opened like To Learn. Lowering a word's familiarity there returns
   it to To Learn. Each list's count is the words it shows. A word set to 5 stays on screen until the list is next
-  sorted, filtered or reopened. A fully familiar word met in a new capture gains its sighting and stays in Learned.
+  sorted, filtered or reopened. The link is hidden while the list is searched. A fully familiar word met in a new capture gains its sighting and stays in Learned.
 - There is no UI stall over 100 ms while a 70-passage capture runs. A stall is measured on the app launched without
   the UI-test harness, whose accessibility work adds its own stalls.
 

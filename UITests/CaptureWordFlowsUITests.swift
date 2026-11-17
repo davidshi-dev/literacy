@@ -150,6 +150,14 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let tapped = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
         XCTAssertTrue(tapped.buttons["Fully familiar"].waitForExistence(timeout: 5), "the word stays on screen at 5")
         XCTAssertEqual(listCount(app), 3, "the count is not redrawn until the list is reopened")
+        let search0 = app.searchFields.firstMatch
+        search0.tap()
+        search0.typeText("a")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["learned-link"])
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 5), .completed, "the Learned link is hidden while the list is searched")
+        search0.buttons["Clear text"].tap()
+        tapWhenShown(app.navigationBars.buttons["Close"], "the search closes", timeout: 5)
+        XCTAssertTrue(app.buttons["learned-link"].waitForExistence(timeout: 5), "and is back when the search is cleared")
         app.buttons["learned-link"].tap()
         let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Learned'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the Learned list opens")

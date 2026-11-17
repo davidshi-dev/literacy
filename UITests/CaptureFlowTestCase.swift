@@ -42,7 +42,10 @@ class CaptureFlowTestCase: XCTestCase {
         for _ in 0..<12 {
             if match.exists, match.isHittable {
                 let y = match.frame.midY
-                if y > height * 0.25, y < height * 0.65 { return match }
+                // With the keyboard up the tab bar floats above it: the row must be clear of that too.
+                let bar = app.buttons["tolearn-button"]
+                let clearOfBar = !app.keyboards.firstMatch.exists || !bar.exists || match.frame.maxY < bar.frame.minY
+                if y > height * 0.25, y < height * 0.65, clearOfBar { return match }
                 // Drag the row towards the middle, by at most a third of the screen.
                 let delta = min(max(y - height * 0.45, -height / 3), height / 3)
                 let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5 + delta / height / 2))
