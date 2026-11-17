@@ -13,10 +13,8 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
                       || app.staticTexts["due now"].waitForExistence(timeout: 2), "the counts are shown")
         start(app)
         let reveal = app.buttons["practice-reveal"]
-        XCTAssertTrue(reveal.waitForExistence(timeout: 5), "the first card is a read card")
-        reveal.tap()
-        XCTAssertTrue(app.buttons["practice-knew"].waitForExistence(timeout: 5), "revealing shows the grades")
-        app.buttons["practice-knew"].tap()
+        tapWhenShown(reveal, "the first card is a read card", timeout: 5)
+        tapWhenShown(app.buttons["practice-knew"], "revealing shows the grades", timeout: 5)
         XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5),
                       "the next card is a write-the-reading card")
     }
@@ -31,8 +29,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         app.buttons["practice-knew"].tap()
 
         let field = app.textFields["practice-reading-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        tapWhenShown(field, timeout: 5)
         field.typeText("ce4 shi4")
         app.buttons["practice-check"].tap()
         // A right answer moves on by itself; a wrong one would wait on Continue.
@@ -58,8 +55,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(know.exists, "every card offers I know this")
         know.tap()
         let undo = app.buttons["practice-undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 5), "undo is offered right after")
-        undo.tap()
+        tapWhenShown(undo, "undo is offered right after", timeout: 5)
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5), "the word is asked again")
         XCTAssertFalse(undo.exists, "undo is spent")
     }
@@ -72,8 +68,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         start(app)
         app.buttons["practice-reveal"].tap()
         app.buttons["practice-forgot"].tap()
-        XCTAssertTrue(app.buttons["practice-dont-know"].waitForExistence(timeout: 5))
-        app.buttons["practice-dont-know"].tap()
+        tapWhenShown(app.buttons["practice-dont-know"], timeout: 5)
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5), "Don't know is a wrong answer")
         XCTAssertTrue(app.buttons["practice-continue"].exists, "a wrong answer waits to be read")
         app.buttons["practice-leave"].tap()
@@ -185,8 +180,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         app.buttons["practice-reveal"].tap()
         app.buttons["practice-knew"].tap()
         let field = app.textFields["practice-reading-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        tapWhenShown(field, timeout: 5)
         field.typeText("ce shu")
         app.buttons["practice-check"].tap()
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
@@ -244,8 +238,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         start(app)
         app.buttons["practice-reveal"].tap()
         let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 5), "the revealed card has a speaker")
-        speak.tap()
+        tapWhenShown(speak, "the revealed card has a speaker", timeout: 5)
         let asked = speechRequests(app, waitingFor: 1)
         XCTAssertEqual(asked.count, 1)
         XCTAssertTrue(asked.first?.hasPrefix("zh-CN:测试") == true, "the card's word is asked for in its voice: \(asked)")
@@ -282,8 +275,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         for _ in 0..<4 { app.swipeUp() }
         XCTAssertEqual(voiceLookups(app), drawn, "scrolling made none")
         let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 5))
-        speak.tap()
+        tapWhenShown(speak, timeout: 5)
         XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
     }
 }

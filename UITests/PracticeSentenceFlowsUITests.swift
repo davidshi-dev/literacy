@@ -70,20 +70,16 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(sentence.waitForExistence(timeout: 10))
         let own = sentence.label
         let delete = app.buttons["practice-delete-sentence"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the owner's own sentence has a delete")
-        delete.tap()
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
-        app.buttons["Cancel"].tap()
+        tapWhenShown(delete, "the owner's own sentence has a delete", timeout: 5)
+        tapWhenShown(app.buttons["Cancel"], "it asks first", timeout: 5)
         XCTAssertEqual(sentence.label, own, "cancelling keeps it")
         delete.tap()
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        app.buttons["Delete"].tap()
+        tapWhenShown(app.buttons["Delete"], timeout: 5)
         XCTAssertTrue(labelChanges(sentence, from: own), "the library's sentence replaces it")
         XCTAssertTrue(sentence.label.contains("天气"))
         XCTAssertFalse(delete.waitForExistence(timeout: 2), "a library sentence has no delete")
         app.buttons["practice-reveal"].tap()
-        XCTAssertTrue(app.buttons["practice-knew"].waitForExistence(timeout: 5), "the card is graded as usual")
-        app.buttons["practice-knew"].tap()
+        tapWhenShown(app.buttons["practice-knew"], "the card is graded as usual", timeout: 5)
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["practice-knew"])
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 5), .completed, "and the session moves on")
     }
@@ -97,8 +93,7 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(sentence.waitForExistence(timeout: 10))
         let own = sentence.label
         let report = app.buttons["practice-report-sentence"]
-        XCTAssertTrue(report.waitForExistence(timeout: 5), "the owner's own sentence has a Report")
-        report.tap()
+        tapWhenShown(report, "the owner's own sentence has a Report", timeout: 5)
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5))
         let word = app.buttons["天气"], other = app.buttons["公园"]
         XCTAssertTrue(word.waitForExistence(timeout: 5) && other.exists, "the sentence's words are chips")
@@ -244,8 +239,7 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         executionTimeAllowance = 90
         let app = sentenceCard("fillGap", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let field = element(app, "practice-gap-field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
+        tapWhenShown(field, timeout: 10)
         field.typeText("朋友")
         // With the gap field and its keyboard on screen; the keyboard's own cells are not ours, so only clipping is audited here.
         try app.performAccessibilityAudit(for: .textClipped)

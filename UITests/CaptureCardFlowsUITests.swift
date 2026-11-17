@@ -10,8 +10,7 @@ final class CaptureCardFlowsUITests: CaptureFlowTestCase {
         let path = try fixture(.chinese)
         let app = launch(capture: nil, extra: ["-uitest-card-open", path, "-uitest-present", path])
         let open = app.buttons["open-from-card"]
-        XCTAssertTrue(open.waitForExistence(timeout: 15), "the card stand-in is there")
-        open.tap()
+        tapWhenShown(open, "the card stand-in is there", timeout: 15)
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "the overlay shows the card's capture")
         XCTAssertTrue(app.buttons["Show Original"].exists, "with its other controls")
         XCTAssertFalse(app.buttons["Close"].exists, "and no close button")
@@ -19,8 +18,7 @@ final class CaptureCardFlowsUITests: CaptureFlowTestCase {
 
         // The same capture through the screenshot path replaces it and keeps Close.
         app.buttons["present-capture"].tap()
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "every other overlay keeps its close button")
-        app.buttons["Close"].tap()
+        tapWhenShown(app.buttons["Close"], "every other overlay keeps its close button", timeout: 20)
         XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5), "and Close leaves the overlay")
     }
 
@@ -29,8 +27,7 @@ final class CaptureCardFlowsUITests: CaptureFlowTestCase {
     func test02_afterTheSourceAppWasInFrontLiteracyOpensOnToLearn() throws {
         let path = try fixture(.chinese)
         let app = launch(capture: nil, extra: ["-uitest-card-open", path, "-uitest-present", path])
-        XCTAssertTrue(app.buttons["open-from-card"].waitForExistence(timeout: 15), "the card stand-in is there")
-        app.buttons["open-from-card"].tap()
+        tapWhenShown(app.buttons["open-from-card"], "the card stand-in is there", timeout: 15)
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "the overlay shows the card's capture")
         XCTAssertTrue(app.buttons["Show Original"].waitForExistence(timeout: 20), "and has finished collecting")
 

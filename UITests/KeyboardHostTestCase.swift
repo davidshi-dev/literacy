@@ -26,8 +26,7 @@ class KeyboardHostTestCase: XCTestCase {
         }
         if let running = Self.sharedApp, running.state == .runningForeground {
             let reset = running.buttons["host-reset"]
-            XCTAssertTrue(reset.waitForExistence(timeout: 5), "the test host is showing")
-            reset.tap()
+            tapWhenShown(reset, "the test host is showing", timeout: 5)
         } else {
             launch()
         }
@@ -96,9 +95,5 @@ class KeyboardHostTestCase: XCTestCase {
     var fieldText: String {
         let value = (field.value as? String) ?? ""
         return value == "Type here" ? "" : value
-    }
-
-    func waitFor(_ element: XCUIElement, _ message: String, timeout: TimeInterval = 8) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), message)
     }
 }

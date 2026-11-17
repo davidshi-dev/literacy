@@ -18,6 +18,17 @@ extension XCTestCase {
         }
     }
 
+    /// Fails at the calling line unless `element` appears within `timeout` seconds.
+    func waitFor(_ element: XCUIElement, _ message: String = "", timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), message, file: file, line: line)
+    }
+
+    /// `waitFor`, then taps `element`.
+    func tapWhenShown(_ element: XCUIElement, _ message: String = "", timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(element, message, timeout: timeout, file: file, line: line)
+        element.tap()
+    }
+
     /// The screen as `<TestClass>-<name>.png`.
     func shot(_ name: String) {
         try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)

@@ -43,8 +43,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
 
     func openGateSetup(_ app: XCUIApplication) {
         let tab = app.buttons["gate-button"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "the App gate tab is in the bottom bar")
-        tab.tap()
+        tapWhenShown(tab, "the App gate tab is in the bottom bar", timeout: 10)
         XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "the app blocking setup opened")
     }
 
@@ -87,8 +86,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(app.buttons["gate-choose-apps"].exists, "no app is chosen before the permission")
         try audit(app)
         app.buttons["gate-turn-on"].tap()
-        XCTAssertTrue(app.buttons["gate-choose-apps"].waitForExistence(timeout: 5), "the permission was given")
-        app.buttons["gate-choose-apps"].tap()
+        tapWhenShown(app.buttons["gate-choose-apps"], "the permission was given", timeout: 5)
         for name in Self.apps {
             let row = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Next open: 5 cards, starting with 词1  词2  词3'", name)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) lists its 5 next cards by their first three words")
@@ -121,8 +119,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(picker.label.contains("15"), "15 minutes by default, not \(picker.label)")
         picker.tap()
         let thirty = app.buttons["30 minutes"]
-        XCTAssertTrue(thirty.waitForExistence(timeout: 5), "30 minutes is a choice")
-        thirty.tap()
+        tapWhenShown(thirty, "30 minutes is a choice", timeout: 5)
         XCTAssertTrue(app.buttons["gate-allowed-time"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["gate-allowed-time"].label.contains("30"), "the choice shows")
         chooseApps(app)
@@ -220,8 +217,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         for card in 2...6 { answerRight(app, card: card) }
         XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 5), "the fifth right answer opens the app")
         app.navigationBars.buttons.firstMatch.tap()   // back to Block apps
-        XCTAssertTrue(app.buttons["practice-button"].waitForExistence(timeout: 10), "the practice button is on the main screen")
-        app.buttons["practice-button"].tap()
+        tapWhenShown(app.buttons["practice-button"], "the practice button is on the main screen", timeout: 10)
         let numbers = app.descendants(matching: .any)["practice-gate-counts"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 10), "practice shows the gate's numbers")
         XCTAssertEqual(numbers.label, "App gate. Today 1 gate passed, 6 cards answered. This week 1 gate passed, 6 cards answered.")

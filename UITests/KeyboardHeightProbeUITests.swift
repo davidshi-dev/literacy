@@ -53,8 +53,7 @@ final class KeyboardHeightProbeUITests: XCTestCase {
             let back = notes.navigationBars.buttons["BackButton"].firstMatch
             if back.exists { back.tap() }
         }
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "Notes shows no search field")
-        search.tap()
+        tapWhenShown(search, "Notes shows no search field", timeout: 5)
     }
 
     /// Our keyboard's debug element, readable from the host.

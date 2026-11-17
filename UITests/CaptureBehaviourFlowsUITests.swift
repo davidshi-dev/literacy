@@ -39,15 +39,13 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let screen = CaptureFixture.custom("held", ["系统偏好设定", "输入法切换键"])
         let app = launch(capture: try fixture(screen), extra: ["-uitest-collect-delay", "15000"])
         let passage = app.buttons["EN: 系统偏好设定"]
-        XCTAssertTrue(passage.waitForExistence(timeout: 20))
-        passage.tap()
+        tapWhenShown(passage, timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet opened")
         let word = app.staticTexts["系统"]   // a word row, not the passage at the top of the sheet
         XCTAssertTrue(word.waitForExistence(timeout: 5))
         swipeRowLeft(word)
         let held = app.buttons.matching(NSPredicate(format: "label CONTAINS 'still collecting'"))
-        XCTAssertTrue(held.firstMatch.waitForExistence(timeout: 5), "an action says it is still collecting")
-        held.firstMatch.tap()
+        tapWhenShown(held.firstMatch, "an action says it is still collecting", timeout: 5)
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.staticTexts["系统偏好"].exists, "and it does nothing")
         let delete = app.buttons["Delete passage (still collecting)"]
@@ -64,8 +62,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Close"].tap()
         // Under Most seen older words can come first: pick Newest so the first row is one of this passage's words.
         app.buttons["Sort"].tap()
-        XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "the sort menu is open")
-        app.buttons["Newest"].tap()
+        tapWhenShown(app.buttons["Newest"], "the sort menu is open", timeout: 5)
         let word = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 10))
         let ready = NSPredicate(format: "isHittable == true")
@@ -192,8 +189,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let screen = CaptureFixture.custom("triage", ["蓝牙耳机配对", "打印机共享设置"].map { $0 + CaptureFixture.runMark })
         let app = launch(capture: try fixture(screen))
         let chip = summary(app)
-        XCTAssertTrue(chip.waitForExistence(timeout: 20), "the summary")
-        chip.tap()
+        tapWhenShown(chip, "the summary", timeout: 20)
         let title = app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS ' of '")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the list shows only this capture's new words: N of M")
         app.buttons["Mark all Know"].tap()

@@ -137,10 +137,8 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         assertEndsAboveBar("App gate", lowestCell)
         // Tabs keep their state: a practice session in progress is still on the same card after a visit elsewhere.
         practice.tap()
-        XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10), "practice offers to start")
-        app.buttons["practice-start"].tap()
-        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "the first card is asked")
-        app.buttons["practice-reveal"].tap()
+        tapWhenShown(app.buttons["practice-start"], "practice offers to start", timeout: 10)
+        tapWhenShown(app.buttons["practice-reveal"], "the first card is asked", timeout: 10)
         XCTAssertTrue(app.buttons["practice-forgot"].waitForExistence(timeout: 5), "the card is revealed")
         alarms.tap()
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5))
@@ -211,10 +209,8 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         for _ in 0..<2 {                                // the second photo replaces the first
             app.buttons["photoButton"].tap()
             let passage = app.buttons["EN: " + first.lines[0]]
-            XCTAssertTrue(passage.waitForExistence(timeout: Self.photoToTranslated))
-            passage.tap()                               // takes the window snapshot
-            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
-            app.buttons["Done"].tap()
+            tapWhenShown(passage, timeout: Self.photoToTranslated)                               // takes the window snapshot
+            tapWhenShown(app.buttons["Done"], timeout: 10)
             app.buttons["Close"].tap()                  // back to the camera: the photo and snapshot are no longer needed
             waitFor("released", "closing the translated view lets go of the photo and the snapshot")
         }
@@ -417,8 +413,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// Back in the app after the share: the host's own button is on screen again.
     private func closeShare(_ app: XCUIApplication) {
         let close = extensionClose(app)
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "the shared view has a Close")
-        close.tap()
+        tapWhenShown(close, "the shared view has a Close", timeout: 10)
         XCTAssertTrue(app.buttons["host-share"].waitForExistence(timeout: 10), "closing returns to the app that shared")
     }
 

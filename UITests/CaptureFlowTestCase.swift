@@ -79,8 +79,7 @@ class CaptureFlowTestCase: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 10) && more.isHittable, "the More menu is reachable")
         more.tap()
         let entry = app.buttons[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "\(item) is in the More menu")
-        entry.tap()
+        tapWhenShown(entry, "\(item) is in the More menu", timeout: 5)
     }
 
     /// N from the list's "To Learn (N)" title.

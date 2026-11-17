@@ -30,8 +30,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// Narrows the list to the seeded words, which earlier runs on this simulator may have left below others.
     private func showSeededWords(_ app: XCUIApplication) {
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 15), "the list has a search field")
-        search.tap()
+        tapWhenShown(search, "the list has a search field", timeout: 15)
         search.typeText("测试")
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
         if !word.waitForExistence(timeout: 5) {   // the first keystrokes after a cold launch are sometimes dropped
@@ -85,8 +84,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let reported = word.label
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let report = app.buttons["Report a mistake"]
-        XCTAssertTrue(report.waitForExistence(timeout: 10), "the detail has a report button")
-        report.tap()
+        tapWhenShown(report, "the detail has a report button", timeout: 10)
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5), "the report sheet opens")
         // "Not text" is the default: the word's only sighting goes, so the word does, and the detail leaves with it.
         app.buttons["Save"].tap()
@@ -111,8 +109,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let filedBefore = reportsLabelled(app, "Not text: 天气, 公园")   // reports outlive a launch
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let report = app.buttons["Report a mistake"]
-        XCTAssertTrue(report.waitForExistence(timeout: 10))
-        report.tap()
+        tapWhenShown(report, timeout: 10)
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5))
         let opening = app.buttons["天气"], other = app.buttons["公园"]
         XCTAssertTrue(opening.waitForExistence(timeout: 5) && other.exists, "the sentence's words are chips")
@@ -164,11 +161,9 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         second.tap()
         let meaning = app.descendants(matching: .any)["Wrong reading or meaning"].firstMatch
         for _ in 0..<3 where !meaning.exists { app.swipeUp() }   // the kinds are below the picture and the chips
-        XCTAssertTrue(meaning.waitForExistence(timeout: 5), "the kinds of mistake are listed")
-        meaning.tap()
+        tapWhenShown(meaning, "the kinds of mistake are listed", timeout: 5)
         let field = app.textFields["Optional"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        tapWhenShown(field, timeout: 5)
         field.typeText(note)
         app.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 10), "back on the word sheet")
@@ -194,8 +189,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         scrollClearOfBars(app, title, named: "the 天气 title")
         title.tap()
         let report = app.buttons["Report a mistake"]
-        XCTAssertTrue(report.waitForExistence(timeout: 10))
-        report.tap()
+        tapWhenShown(report, timeout: 10)
         XCTAssertTrue(app.buttons["公园"].waitForExistence(timeout: 5), "the sheet is open")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         try app.performAccessibilityAudit(for: .textClipped)
@@ -217,13 +211,11 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(passage.exists)
         XCTAssertTrue(app.staticTexts["Seen 1×"].exists)
         delete.tap()
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
-        app.buttons["Cancel"].tap()
+        tapWhenShown(app.buttons["Cancel"], "it asks first", timeout: 5)
         XCTAssertTrue(disappears(app.buttons["Cancel"]))
         XCTAssertTrue(passage.exists, "cancelling keeps the sentence")
         delete.tap()
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        app.buttons["Delete"].tap()
+        tapWhenShown(app.buttons["Delete"], timeout: 5)
         XCTAssertTrue(disappears(passage), "the sentence leaves the screen at once")
         XCTAssertTrue(app.staticTexts["Seen 0×"].waitForExistence(timeout: 5), "and the count drops")
         XCTAssertFalse(delete.exists)
@@ -244,16 +236,13 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "collected")
         passage.tap()
         let delete = app.buttons["Delete passage"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "collection is done: the delete is on")
-        delete.tap()
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "it asks first")
-        app.buttons["Cancel"].tap()
+        tapWhenShown(delete, "collection is done: the delete is on", timeout: 5)
+        tapWhenShown(app.buttons["Cancel"], "it asks first", timeout: 5)
         XCTAssertTrue(disappears(app.buttons["Cancel"]))
         XCTAssertTrue(delete.exists, "cancelling keeps the sheet and the passage")
         delete.tap()
         let confirm = app.buttons["Delete"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
+        tapWhenShown(confirm, timeout: 5)
         XCTAssertTrue(disappears(passage), "its box leaves the picture")
         XCTAssertTrue(app.buttons["EN: 系统输入法"].exists, "the other box stays")
         app.buttons["Close"].tap()
