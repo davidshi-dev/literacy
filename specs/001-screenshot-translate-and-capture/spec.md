@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (10 of 12 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (9 of 12 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -101,7 +101,7 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
 
 **Open:** the 85% split target is unmeasured: no reference set yet.
 
-### Story 4: Browse and search the To Learn list (P3) · Met
+### Story 4: Browse and search the To Learn list (P3) · Partly met
 
 - Opening the app without a screenshot shows the list, in the default sort (Story 6).
 - Search finds words by the word, its reading aid (tone marks optional where the language has them)
@@ -112,19 +112,22 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
 - A sighting's reading is computed once and kept; no screen derives it again on redraw.
 - A word's detail lists its sightings newest first: passage, reading, translation (if any), crop (if
   any), origin, date.
-- With 10,000 entries, search results appear within 300 ms of typing pausing, and there is no UI
-  stall over 100 ms while a 70-passage capture runs or a 10,000-word list is searched or scrolled. A stall is measured
-  on the app launched without the UI-test harness, whose accessibility work adds its own stalls.
+- Fully familiar words (familiarity 5) are not in the To Learn list. They are in a Learned list, opened from the
+  To Learn screen, which is browsed, searched and opened like To Learn. Lowering a word's familiarity there returns
+  it to To Learn. Each list's count is the words it shows. A word set to 5 stays on screen until the list is next
+  sorted, filtered or reopened. A fully familiar word met in a new capture gains its sighting and stays in Learned.
+- There is no UI stall over 100 ms while a 70-passage capture runs. A stall is measured on the app launched without
+  the UI-test harness, whose accessibility work adds its own stalls.
 
-**Open:** the 300 ms search result and the 100 ms stall are unmeasured on the phone (the simulator's stall check
-holds both). The first search after launch still loads every row once.
+**Open:** the 100 ms stall is unmeasured on the phone (the simulator's stall check holds it). The first search after
+launch still loads every row once.
 
 ### Story 5: Rate familiarity (P3) · Met
 
 - Each entry has familiarity 1 Unfamiliar · 2 Recognize · 3 Know · 4 Confident · 5 Fully familiar;
   new entries start at 1.
 - Familiarity is set from the list row and from the detail, in at most 2 taps from the list.
-- The list can be filtered by familiarity.
+- The To Learn list can be filtered by familiarity 1 to 4.
 - Familiarity changes only when the user sets it or a practice answer moves it.
 
 ### Story 6: See how often words turn up and remove a word (P4) · Met
