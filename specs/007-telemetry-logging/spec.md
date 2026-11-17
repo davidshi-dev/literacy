@@ -95,7 +95,9 @@ removing the wired pull.
 - Targets: every declared event and field is named on the screen; the screen is readable at large
   Dynamic Type and every control has a VoiceOver label.
 
-**Open:** capture, error and benchmark events are still listed from their own types, not from declarations.
+- Capture, error and benchmark events keep their own types, because they carry lists and short text that
+  declarations have no type for; the screen lists their fields from those types, and a test fails when the list and
+  the types differ.
 
 ### Story 6: Record any event with named values (P1) · Met
 
@@ -137,8 +139,8 @@ The owner sees how often each action happens, per install and over time, with no
 
 ## Key Entities
 
-- **Event declaration**: a name and its typed fields; the single source for recording, delivery
-  validation and the "what is sent" screen.
+- **Event declaration**: a usage event's name and typed fields; the single source for its recording, delivery
+  validation and its lines on the "what is sent" screen.
 - **Event**: one recording of a declared event: its values, time, install id, app version and a stable id.
 - **Install id**: a random id created on first launch; identifies an install, not a person.
 
@@ -147,8 +149,6 @@ The owner sees how often each action happens, per install and over time, with no
 - Every install sends telemetry, the owner's and everyone else's. There is no account and no consent
   step; Story 5 says what is sent.
 - Until delivery is verified, the wired pull is the only route; the pull tools are removed once it is.
-- The capture and error events of Stories 1 and 2 are declarations of the library once it exists; their
-  stored form and delivery are the library's.
 
 ## Platform Notes (iOS)
 
