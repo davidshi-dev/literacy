@@ -6,6 +6,19 @@ public enum Familiarity: Int, CaseIterable, Codable, Sendable {
     case unfamiliar = 1, recognize, know, confident, fullyFamiliar
 }
 
+/// The two lists a word is in by familiarity: fully familiar words are Learned, all others To Learn (001 Story 4).
+public enum WordList: Sendable {
+    case toLearn, learned
+
+    /// The familiarity levels the list holds.
+    public var levels: ClosedRange<Int> {
+        switch self {
+        case .toLearn: Familiarity.unfamiliar.rawValue...Familiarity.confident.rawValue
+        case .learned: Familiarity.fullyFamiliar.rawValue...Familiarity.fullyFamiliar.rawValue
+        }
+    }
+}
+
 /// `.new` until the word's first practice answer, then `.learning`.
 public enum LearningStatus: String, Codable, Sendable {
     case new, learning

@@ -81,15 +81,15 @@ actor StoreWorker {
     }
 
     /// See `VocabularyStore.listItems`.
-    func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity?, matching query: String?,
-                   sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
+    func listItems(in language: any LearningLanguage, native: String, list: WordList?, familiarity: Familiarity?,
+                   matching query: String?, sort: EntrySort, words: [String]?) throws -> [EntryListItem] {
         noteThread()
         var words = words
         if let query = query?.trimmingCharacters(in: .whitespaces), !query.isEmpty {
             let matched = try matchingTexts(query, in: language, native: native)
             words = words.map { allowed in Set(allowed).intersection(matched).map { $0 } } ?? matched
         }
-        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, familiarity: familiarity,
+        let descriptor = VocabEntry.listDescriptor(language: language.id, native: native, list: list, familiarity: familiarity,
                                                    sort: sort, words: words)
         fetches += 1
         let entries = try modelContext.fetch(descriptor)
@@ -140,7 +140,7 @@ actor StoreWorker {
     func capturedPhrases(language: String, native: String, limit: Int,
                          longestSentence: Int) throws -> [CapturedPhrase] {
         noteThread()
-        var descriptor = VocabEntry.listDescriptor(language: language, native: native, familiarity: nil, sort: .newest,
+        var descriptor = VocabEntry.listDescriptor(language: language, native: native, list: nil, familiarity: nil, sort: .newest,
                                                    words: nil)
         descriptor.fetchLimit = limit
         descriptor.relationshipKeyPathsForPrefetching = [\.occasions]

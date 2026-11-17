@@ -167,6 +167,30 @@ struct ToLearnListStoreTests {
         #expect(try store.count(language: Words.chinese.id, native: "fr") == 0)
     }
 
+    @Test func fullyFamiliarWordsAreInLearnedNotToLearn() async throws {
+        let coffee = try #require(try store.entry(for: "咖啡"))
+        try store.setFamiliarity(.fullyFamiliar, for: [coffee])
+        #expect(try await entries().map(\.text).contains("咖啡") == false)
+        #expect(try store.count(language: Words.chinese.id, native: "en") == 2)
+        let learned = try await store.listItems(in: Words.chinese, native: "en", list: .learned)
+        #expect(learned.map(\.text) == ["咖啡"])
+        #expect(try store.count(language: Words.chinese.id, native: "en", list: .learned) == 1)
+        #expect(try await store.listItems(in: Words.chinese, native: "en", list: .learned, matching: "tian").isEmpty)
+        #expect(try await store.listItems(in: Words.chinese, native: "en", list: .learned, matching: "kafei").map(\.text) == ["咖啡"])
+        try store.setFamiliarity(.confident, for: [coffee])
+        #expect(try await entries().count == 3)
+        #expect(try store.count(language: Words.chinese.id, native: "en", list: .learned) == 0)
+    }
+
+    @Test func aCaptureSeeingAFullyFamiliarWordKeepsItLearned() async throws {
+        let coffee = try #require(try store.entry(for: "咖啡"))
+        try store.setFamiliarity(.fullyFamiliar, for: [coffee])
+        try await store.collect([Words.occasion([Words.coffee], at: 5)])
+        let learned = try await store.listItems(in: Words.chinese, native: "en", list: .learned)
+        #expect(learned.map(\.text) == ["咖啡"])
+        #expect(learned.first?.sightingCount == 2 && learned.first?.familiarity == .fullyFamiliar)
+    }
+
     @Test func marksManyKnownAndUndoes() async throws {
         let all = try await entries()
         try store.setFamiliarity(.recognize, for: [all[0]])

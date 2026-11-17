@@ -84,7 +84,7 @@ final class AppServices {
     func listItem(for link: WordLink) async -> EntryListItem? {
         let language = languages.language, native = languages.native.minimalIdentifier
         guard link.language == language.id, link.native == native else { return nil }
-        let items = try? await store.listItems(in: language, native: native, words: [link.text])
+        let items = try? await store.listItems(in: language, native: native, list: nil, words: [link.text])
         return items?.first
     }
 

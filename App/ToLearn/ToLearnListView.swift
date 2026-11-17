@@ -6,6 +6,8 @@ import SwiftUI
 /// the learning phase shows them less often.
 struct ToLearnListView: View {
     let services: AppServices
+    /// To Learn, or the Learned list (fully familiar words) opened from it: the same screen with another range of levels.
+    let list: WordList
     /// A capture's new words: the list shows only these, with "Mark all Know".
     let captureWords: [String]?
     @State private var scope: [String]?
@@ -16,6 +18,7 @@ struct ToLearnListView: View {
     @State private var sort: EntrySort = .mostSeen
     @State private var items: [EntryListItem] = []
     @State private var total = 0
+    @State private var learnedTotal = 0
     @State private var loading: Task<Void, Never>?
     @State private var undo: [(entry: VocabEntry, was: Familiarity)]?
     @State private var pendingDelete: EntryListItem?
@@ -28,25 +31,38 @@ struct ToLearnListView: View {
     @State private var showReports = false
     @State private var showLanguages = false
 
-    init(services: AppServices, captureWords: [String]? = nil) {
+    init(services: AppServices, captureWords: [String]? = nil, list: WordList = .toLearn) {
         self.services = services
+        self.list = list
         self.captureWords = captureWords
         _scope = State(initialValue: captureWords)
     }
 
     private var filtering: Bool { familiarity != nil || !query.isEmpty || scope != nil }
 
-    var body: some View {
-        NavigationStack {
+    private var learned: Bool { list == .learned }
+    private var name: String { learned ? "Learned" : "To Learn" }
+
+    @ViewBuilder private var filterRows: some View {
+        if !learned {
+            Picker("Familiarity", selection: $familiarity) {
+                Text("All").tag(Familiarity?.none)
+                ForEach(Familiarity.allCases.filter { list.levels.contains($0.rawValue) }, id: \.self) {
+                    Text("\($0.rawValue)").tag(Optional($0))
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            NoVoiceNotice(services: services)
+            NavigationLink("Learned (\(learnedTotal))") { ToLearnListView(services: services, list: .learned) }
+                .accessibilityIdentifier("learned-link")
+        }
+    }
+
+    private var screen: some View {
             List {
                 if scope != nil { captureBanner }
-                Picker("Familiarity", selection: $familiarity) {
-                    Text("All").tag(Familiarity?.none)
-                    ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag(Optional($0)) }
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                NoVoiceNotice(services: services)
+                filterRows
 
                 ForEach(items) { item in
                     NavigationLink {
@@ -69,13 +85,13 @@ struct ToLearnListView: View {
             }
             .overlay {
                 if items.isEmpty {
-                    ContentUnavailableView(query.isEmpty ? "No words yet" : "No matches",
+                    ContentUnavailableView(query.isEmpty ? (learned ? "No fully familiar words yet" : "No words yet") : "No matches",
                                            systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
+                                           description: Text(query.isEmpty && !learned ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
             .aboveTheBar()
-            .navigationTitle(filtering ? "To Learn (\(items.count) of \(total))" : "To Learn (\(total))")
+            .navigationTitle(filtering ? "\(name) (\(items.count) of \(total))" : "\(name) (\(total))")
             .navigationSubtitle(services.languages.listName)
             // At the top, so the bottom belongs to the bar. The language's prompt is too long for the field at
             // accessibility sizes.
@@ -100,16 +116,16 @@ struct ToLearnListView: View {
                         }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: "To Learn") }
+                ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: name) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("More", systemImage: "ellipsis.circle") {
+                    if !learned { Menu("More", systemImage: "ellipsis.circle") {
                         Button("Reports", systemImage: "ladybug") { showReports = true }
                         Button("Languages", systemImage: "globe") { showLanguages = true }
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
                         Button("What is sent", systemImage: "arrow.up.circle") { showWhatIsSent = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
                         Toggle("Debug mode", systemImage: "hammer", isOn: $debugMode)
-                    }
+                    } }
                 }
             }
             .sheet(isPresented: $showReports) { ReportsListView() }
@@ -118,9 +134,12 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
             .sheet(isPresented: $showWhatIsSent) { WhatIsSentView(declarations: UsageEvents.all) }
-        }
-        // Coming back from a detail applies the filter again; this also loads the list at first.
-        .onAppear(perform: reload)
+            // Coming back from a detail or from Learned applies the filter again; this also loads the list at first.
+            .onAppear(perform: reload)
+    }
+
+    var body: some View {
+        Group { if learned { screen } else { NavigationStack { screen } } }
         .onDisappear { services.speaker.stop() }
         // Typing waits for a pause; clearing the search does not.
         .task(id: query) {
@@ -182,7 +201,7 @@ struct ToLearnListView: View {
         loading?.cancel()
         loading = Task {
             await services.collectWordsDue()   // the words shown so far are in the list before it reads (017-daily-word)
-            let found = try? await services.store.listItems(in: language, native: native, familiarity: familiarity,
+            let found = try? await services.store.listItems(in: language, native: native, list: list, familiarity: familiarity,
                                                             matching: query, sort: sort, words: scope)
             guard !Task.isCancelled else { return }
             items = found ?? []
@@ -190,7 +209,8 @@ struct ToLearnListView: View {
                 services.events.record(UsageEvents.listSearched.name, ["results": .number(Double(items.count))])
             }
             searchedQuery = query
-            total = (try? services.store.count(language: language.id, native: native)) ?? 0
+            total = (try? services.store.count(language: language.id, native: native, list: list)) ?? 0
+            if !learned { learnedTotal = (try? services.store.count(language: language.id, native: native, list: .learned)) ?? 0 }
         }
     }
 }

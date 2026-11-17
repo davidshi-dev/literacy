@@ -134,6 +134,48 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(seeded.label.contains("Beyond HSK"), "a word beyond the list says so: \(seeded.label)")
     }
 
+    /// 001 Story 4: a word set to 5 stays on To Learn until it is reopened, then it is in Learned, which is searched and
+    /// opened like To Learn and shows its own count; lowering the level there returns the word; the filter offers 1 to 4.
+    func test23_aFullyFamiliarWordMovesToTheLearnedListAndBack() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        XCTAssertEqual(listCount(app), 3)
+        XCTAssertFalse(app.buttons["5"].exists, "the familiarity filter offers 1 to 4")
+        XCTAssertTrue(app.buttons["4"].waitForExistence(timeout: 5))
+        let first = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let word = String(first.label.prefix { $0 != "," })
+        first.buttons["Unfamiliar"].firstMatch.tap()
+        app.buttons["5 · Fully familiar"].tap()
+        let tapped = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
+        XCTAssertTrue(tapped.buttons["Fully familiar"].waitForExistence(timeout: 5), "the word stays on screen at 5")
+        XCTAssertEqual(listCount(app), 3, "the count is not redrawn until the list is reopened")
+        app.buttons["learned-link"].tap()
+        let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Learned'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the Learned list opens")
+        XCTAssertEqual(title.identifier, "Learned (1)", "its count is the words it shows")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch.waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("zzzz")
+        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 5), "Learned is searched like To Learn")
+        search.buttons["Clear text"].tap()
+        tapWhenShown(app.navigationBars.buttons["Close"], "the search closes", timeout: 5)
+        let learned = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
+        XCTAssertTrue(learned.waitForExistence(timeout: 5))
+        learned.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+            .waitForExistence(timeout: 5), "a word opens from Learned")
+        app.navigationBars.buttons.firstMatch.tap()
+        learned.buttons["Fully familiar"].firstMatch.tap()
+        app.buttons["2 · Recognize"].tap()
+        XCTAssertTrue(learned.buttons["Recognize"].waitForExistence(timeout: 5), "the row stays until the list is reopened")
+        tapWhenShown(app.buttons["BackButton"], "the back button of Learned", timeout: 5)
+        XCTAssertTrue(waitForCount(app, 3), "the word is back in To Learn")
+        XCTAssertTrue(app.buttons["learned-link"].label.contains("(0)"), "and Learned is empty")
+    }
+
     /// 010 stories 1 and 3: the speaker on a row asks for that word in the learning language's voice within 0.5 s, the
     /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {

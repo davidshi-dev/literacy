@@ -158,11 +158,11 @@ public final class VocabularyStore {
 
     /// The rows of the To Learn list, built off the main actor: the fetch, the search match and each row's
     /// decoded reading all happen on the store's own context, and only values come back.
-    public func listItems(in language: any LearningLanguage, native: String, familiarity: Familiarity? = nil,
-                          matching query: String? = nil, sort: EntrySort = .newest,
+    public func listItems(in language: any LearningLanguage, native: String, list: WordList? = .toLearn,
+                          familiarity: Familiarity? = nil, matching query: String? = nil, sort: EntrySort = .newest,
                           words: [String]? = nil) async throws -> [EntryListItem] {
         try await offMain {
-            try await $0.listItems(in: language, native: native, familiarity: familiarity, matching: query, sort: sort,
+            try await $0.listItems(in: language, native: native, list: list, familiarity: familiarity, matching: query, sort: sort,
                                    words: words)
         }
     }
@@ -259,14 +259,17 @@ public final class VocabularyStore {
 }
 
 extension VocabEntry {
-    /// One predicate for every filter; 0 and nil mean "any".
-    static func listDescriptor(language id: String, native: String, familiarity: Familiarity?, sort: EntrySort,
-                               words: [String]?) -> FetchDescriptor<VocabEntry> {
+    /// One predicate for every filter; 0 and nil mean "any" (a nil list is every word).
+    static func listDescriptor(language id: String, native: String, list: WordList?, familiarity: Familiarity?,
+                               sort: EntrySort, words: [String]?) -> FetchDescriptor<VocabEntry> {
+        let levels = list?.levels ?? Familiarity.unfamiliar.rawValue...Familiarity.fullyFamiliar.rawValue
+        let lowest = levels.lowerBound, highest = levels.upperBound
         let raw = familiarity?.rawValue ?? 0
         let texts = words ?? []
         let limited = words != nil
         let predicate = #Predicate<VocabEntry> {
-            $0.languageRaw == id && $0.nativeRaw == native && (raw == 0 || $0.familiarityRaw == raw)
+            $0.languageRaw == id && $0.nativeRaw == native && $0.familiarityRaw >= lowest && $0.familiarityRaw <= highest
+                && (raw == 0 || $0.familiarityRaw == raw)
                 && (!limited || texts.contains($0.text))
         }
         let order: [SortDescriptor<VocabEntry>] = switch sort {

@@ -9,9 +9,9 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 - [x] L1 Remove the 10,000-entry search (300 ms) and list scroll/search stall checks: `UITests/CaptureScaleFlowsUITests.swift`
   test04's list part, the search part of `tools/test.sh`'s stall check, the seed size only they need; keep the 70-passage
   capture stall check, on the ordinary test list. Update `docs/testing.md` and `research.md`'s targets table to match.
-- [ ] L2 Kit test, then code: the To Learn list's query and counts leave out familiarity 5; a Learned query returns only
+- [x] L2 Kit test, then code: the To Learn list's query and counts leave out familiarity 5; a Learned query returns only
   familiarity 5, searched like To Learn; a capture's sighting of a familiarity-5 word leaves it at 5.
-- [ ] L3 App: a Learned list opened from the To Learn screen (browse, search, open a word); lowering familiarity there
+- [x] L3 App: a Learned list opened from the To Learn screen (browse, search, open a word); lowering familiarity there
   returns the word to To Learn; a word set to 5 stays until the list is next sorted, filtered or reopened; the
   familiarity filter offers 1 to 4. A flow covers each, with the accessibility audit.
 

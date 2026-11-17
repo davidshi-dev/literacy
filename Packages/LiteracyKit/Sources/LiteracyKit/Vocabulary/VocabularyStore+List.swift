@@ -3,10 +3,11 @@ import SwiftData
 
 /// Operations of the To Learn list and entry screens.
 extension VocabularyStore {
-    /// Entries in the list for `language` → `native`, before any filter.
-    public func count(language: String, native: String) throws -> Int {
-        try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native
+    /// Entries in `list` for `language` → `native`, before any filter.
+    public func count(language: String, native: String, list: WordList = .toLearn) throws -> Int {
+        let lowest = list.levels.lowerBound, highest = list.levels.upperBound
+        return try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw >= lowest && $0.familiarityRaw <= highest
         }))
     }
 
