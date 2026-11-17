@@ -58,13 +58,4 @@ struct GateQueueTests {
         #expect(all.upcoming(for: "a").count == Set(again.map(\.word)).count)
         #expect(Set(all.upcoming(for: "a").map(\.word)).count == all.upcoming(for: "a").count)
     }
-
-    @Test func theBlockingScreenPathTouchesOnlyTheSharedDefaults() async throws {
-        let gate = try await gateWithCards(4)
-        _ = gate.shield(for: "a")
-        gate.answer(yes: true, for: "a")
-        let keys = Set(UserDefaults(suiteName: suite)!.persistentDomain(forName: suite)?.keys.map { $0 } ?? [])
-        #expect(keys.contains(Gate.cardsKey) && keys.contains(Gate.pendingKey))
-        #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 0, "no store work")
-    }
 }

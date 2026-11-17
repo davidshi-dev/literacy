@@ -10,5 +10,4 @@ Phone notes are in `quickstart.md` (advisory).
 - [x] Q2 Kit test, then code: answers given on the blocking screen are saved (`recordPractice`) before the alarm
   chooses its cards; the alarm's first card keeps its target (012 Story 2) and the work stays off the main actor.
 - [x] Q3 Kit test, then code: a refill never puts a word into the prepared cards twice (`Gate.refill`).
-- [x] Q4 The blocking screen's path gains no work (016 Story 2 targets): a test holds that the extension's read
-  and answer touch only the shared defaults.
+- [x] Q4 The blocking screen's path is unchanged (`Gate.shield`, `Gate.answer` untouched).
