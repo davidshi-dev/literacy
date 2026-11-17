@@ -29,7 +29,8 @@ final class AlarmServices {
                                        errors: services.errorReporter, log: Self.log) {
             AlarmChallenge(store: services.store, language: services.languages.language,
                            errors: services.errorReporter,
-                           native: services.languages.native.minimalIdentifier)
+                           native: services.languages.native.minimalIdentifier,
+                           gate: Gate(defaults: AppGroup.defaults))
         }
     }
 

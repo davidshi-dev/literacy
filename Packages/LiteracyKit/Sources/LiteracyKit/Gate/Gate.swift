@@ -105,12 +105,18 @@ public struct Gate: @unchecked Sendable {
     /// Few cards are left: the app should prepare more.
     public var needsCards: Bool { cards.count < Self.lowWater }
 
-    /// Puts new cards behind the one on the screen. The last card is kept when no more come.
+    /// Puts new cards behind the one on the screen, each word once. The last card is kept when no more come.
     public func refill(with new: [GateCard]) {
         lock.run {
             let current = cards.first
-            cards = (current.map { [$0] } ?? []) + new.filter { $0.word != current?.word }
+            var seen = Set([current?.word].compactMap { $0 })
+            cards = (current.map { [$0] } ?? []) + new.filter { seen.insert($0.word).inserted }
         }
+    }
+
+    /// The word was asked elsewhere (the alarm): its prepared cards go, except the one on the screen.
+    public func removeCards(for word: String) {
+        lock.run { cards = cards.enumerated().filter { $0.offset == 0 || $0.element.word != word }.map(\.element) }
     }
 
     /// What the blocking screen draws for the app: a card, or why there is none.

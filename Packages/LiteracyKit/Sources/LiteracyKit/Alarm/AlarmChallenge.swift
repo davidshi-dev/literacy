@@ -62,12 +62,18 @@ public final class AlarmChallenge {
     private var progress = ChallengeProgress()
     private var sessionStep = 0
     @ObservationIgnored private var starting: Task<Void, Never>?
+    private let store: VocabularyStore
+    private let errors: ErrorReporter
+    private let gate: Gate?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
     public init(store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
                 native: String = VocabularyStore.defaultNative,
-                clock: any WallClock = SystemWallClock(),
+                clock: any WallClock = SystemWallClock(), gate: Gate? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+        self.store = store
+        self.errors = errors
+        self.gate = gate
         let make: @MainActor (SessionConfiguration) -> PracticeSession = {
             PracticeSession(configuration: $0, store: store, language: language, errors: errors, native: native, clock: clock, shuffle: shuffle)
         }
@@ -93,11 +99,20 @@ public final class AlarmChallenge {
     public func start() async {
         let starting = starting ?? Task { @MainActor in
             let began = ContinuousClock.now
+            await savePendingGateAnswers()
             await session.start()
             firstCardMs = (ContinuousClock.now - began).milliseconds
         }
         self.starting = starting
         await starting.value
+    }
+
+    /// Answers given on the blocking screen count as practice before the cards are chosen, so the gate and the
+    /// alarm share one question queue (016 Story 2). Runs off the main actor.
+    private func savePendingGateAnswers() async {
+        guard let gate else { return }
+        let store = store, errors = errors
+        await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
     }
 
     /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them
@@ -139,7 +154,9 @@ public final class AlarmChallenge {
     private func counting(_ answer: (PracticeSession) async -> Void) async {
         let before = session.answers.count
         await answer(session)
-        guard session.answers.count > before, let correct = session.answers.last?.correct else { return }
+        guard session.answers.count > before, let given = session.answers.last else { return }
+        let correct = given.correct
+        gate?.removeCards(for: given.card.word.text)
         answered += 1
         if correct { right += 1 }
         progress.record(correct: correct)
