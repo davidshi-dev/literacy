@@ -156,7 +156,10 @@ public final class AlarmChallenge {
         await answer(session)
         guard session.answers.count > before, let given = session.answers.last else { return }
         let correct = given.correct
-        gate?.removeCards(for: given.card.word.text)
+        if let gate {
+            let word = given.card.word.text
+            await Task.detached { gate.removeCards(for: word) }.value
+        }
         answered += 1
         if correct { right += 1 }
         progress.record(correct: correct)

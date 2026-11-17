@@ -48,6 +48,7 @@ struct GateQueueTests {
         #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 0)
         await challenge(gate).start()
         #expect(try ModelContext(store.container).fetchCount(FetchDescriptor<PracticeAnswer>()) == 1)
+        #expect(await store.worker.mainThreadRuns == 0)
     }
 
     @Test func aRefillHoldsEachWordOnce() async throws {
