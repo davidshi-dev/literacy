@@ -119,7 +119,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(scrollTo(installed, installed.staticTexts.containing(
             NSPredicate(format: "label CONTAINS 'downloaded and working'")).firstMatch), "the step shows completion")
         for _ in 0..<6 where !installed.buttons["Done"].isHittable { installed.swipeDown() }
-        installed.buttons["Done"].tap()   // leave setup complete for what follows
+        installed.buttons["Done"].tap()   // finish setup
     }
 
     /// An engine that errors: the passages stay, the banner counts what was translated and Retry is offered.

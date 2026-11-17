@@ -221,7 +221,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
                          extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3"])
         let usage = { self.usage($0) }
         let count = { self.waitForUsage($0, in: app) }
-        // The stand-in server's folder outlives a launch, so reports filed by an earlier flow are counted from here.
+        // Reports filed before this launch (the relaunches that keep state) are counted from here.
         let reportsBefore = usage(app)["reportFiled"] ?? 0
 
         let passage = app.buttons["EN: 主屏幕与 App资源库"]

@@ -345,7 +345,7 @@ boot() {
 }
 
 # Every UI-test launch resets the app and moves what the scans read (the store, telemetry, reports) into
-# Documents/UITestArchive/<launch number> (UITestProfile.resetAll); a class starts with that archive empty.
+# Documents/UITestArchive/<launch number> (UITestProfile.resetAll); every class run and the stall run start with that archive empty.
 clear_archive() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
@@ -454,7 +454,7 @@ group() {
   sim=$(simulator_id "$simname")
   # The keyboard's learned choices are forgotten so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureWordFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" PracticeSentenceFlowsUITests "*|*" CaptureReportFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) clear_archive "$sim" ;; esac
+  clear_archive "$sim"
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
@@ -590,7 +590,7 @@ stall_check_on() {
       -only-testing:LiteracyUITests/StallFixtureUITests -test-timeouts-enabled YES \
       -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 )
   run_passed build/stall-fixture.log && [ -s "$sc_png" ] || { echo "stall check FAILED: the 70-passage fixture was not drawn (log: build/stall-fixture.log)"; return 1; }
-  boot "$sc_id"
+  clear_archive "$sc_id"
   bounded 120 xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
   # Streamed from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.
   : > build/stall-log.txt

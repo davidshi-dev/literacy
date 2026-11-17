@@ -14,7 +14,7 @@ import os
 /// - `-uitest-catalog on`: the language picker offers English, French, German, Spanish and Japanese, each
 ///   installed (the simulator reports no translation languages).
 ///
-/// - `-uitest-fresh-setup`: forgets that setup was completed, so the first-run screen shows.
+/// - `-uitest-fresh-setup`: only a marker for the UI tests: they do not pass `-setupComplete YES` with it, so the first-run screen shows.
 ///
 /// - `-uitest-no-collect`: collection is skipped, so a flow can time the view on its own.
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
@@ -523,9 +523,10 @@ extension UITestProfile {
     @MainActor private static var hasReset = false
 
     /// Every UI-test launch (any `-uitest-` argument, or `-keyboard-test-host`) starts from the same point: no list,
-    /// telemetry, reports or stand-in server files, and none of the app's or the App Group's defaults, so what a test
-    /// finds does not depend on what ran before it. Runs once, first in the app's `init` (SwiftUI builds `AppServices.shared` lazily, after the launch arguments are applied,
-    /// and those write the group's defaults for the share extension) and in `AppServices.shared`, before anything reads them.
+    /// telemetry, reports, word schedule or stand-in server files, and none of the app's or the App Group's defaults, so what a test
+    /// finds does not depend on what ran before it. Runs once per process: the `@State` initialiser in `LiteracyApp` builds
+    /// `AppServices.shared` before the app's `init()`, so the first call is the one in `AppServices.shared`, ahead of anything that reads state;
+    /// `applyLaunchArguments` (which writes the group's defaults for the share extension) calls it again as a no-op.
     /// `-uitest-keep` skips it, for a launch that must find what the one before left. `rime/user` is `tools/test.sh`'s.
     @MainActor static func resetAll() {
         guard !hasReset else { return }
@@ -537,7 +538,7 @@ extension UITestProfile {
         let store = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
         // What `tools/test.sh`'s scans read (the store's images, telemetry) is moved into `Documents/UITestArchive/<launch number>`,
         // not deleted, so the scans after a class still see every test's files. Telemetry under `Documents` keeps its name
-        // there (the scan finds it); the rest is prefixed by where it came from. `tools/test.sh` empties the archive when a class starts.
+        // there (the scan finds it); the rest is prefixed by where it came from. `tools/test.sh` empties the archive when a class or stall run starts.
         let archive = URL.documentsDirectory.appending(path: "UITestArchive")
         let launches = (try? files.contentsOfDirectory(atPath: archive.path))?.count ?? 0
         let slot = archive.appending(path: String(launches + 1))
@@ -546,6 +547,10 @@ extension UITestProfile {
             .map { (URL(fileURLWithPath: $0), "group-" + URL(fileURLWithPath: $0).lastPathComponent) }
         for name in ["Telemetry", "UITestServer", "Feedback"] { moved.append((URL.documentsDirectory.appending(path: name), name)) }
         for name in ["Telemetry", "Feedback"] { if let group = AppGroup.container { moved.append((group.appending(path: name), "group-" + name)) } }
+        // Beside the store: SwiftData's external storage (the crops) and the read corrections; the word schedule is the group's own file.
+        moved.append((store.deletingLastPathComponent().appending(path: ".\(store.deletingPathExtension().lastPathComponent)_SUPPORT"), "group-support"))
+        moved.append((store.deletingLastPathComponent().appending(path: "ReadCorrections.json"), "group-ReadCorrections.json"))
+        moved.append((WordScheduleFile.shared.url, "group-" + WordScheduleFile.shared.url.lastPathComponent))
         for (url, name) in moved { try? files.moveItem(at: url, to: slot.appending(path: name)) }
         if let bundle = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: bundle) }
         for suite in [AppGroup.id, "uitest-delivery"] { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }

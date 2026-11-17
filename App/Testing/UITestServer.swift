@@ -66,10 +66,9 @@ extension UITestProfile {
                                info: ["LiteracyAPIURL": "https://uitest.invalid", "LiteracyInstallKey": "uitest-key"])
     }
 
-    /// A counter store cleared at each launch, so earlier runs' sends never fill the day's cap. Nil in a normal run.
+    /// The counter store (cleared by the launch reset, so earlier runs' sends never fill the day's cap). Nil in a normal run.
     static var deliveryDefaults: UserDefaults? {
         guard serverMode != nil, let defaults = UserDefaults(suiteName: "uitest-delivery") else { return nil }
-        defaults.removePersistentDomain(forName: "uitest-delivery")
         return defaults
     }
 

@@ -141,7 +141,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     func test13_speakAWordFromTheList() throws {
         executionTimeAllowance = 90
         let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
-        _ = listCount(app)   // a small, same list whatever earlier tests left: every probe read walks the whole list
+        _ = listCount(app)   // a small list: every probe read walks the whole list
         let speak = app.buttons["Speak"].firstMatch
         XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
         let tapped = ProcessInfo.processInfo.systemUptime
@@ -175,7 +175,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
     private func openWordSheet(_ screen: CaptureFixture, passage: String, voice: String = "present",
                                seed: Bool = false) throws -> XCUIApplication {
-        // `seed` starts from a known list (one seeded word) instead of whatever earlier flows left.
+        // `seed` starts with one seeded word in the list.
         let app = launch(capture: try fixture(screen), voice: voice,
                          extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1"] : []))
         let button = app.buttons["EN: " + passage]
