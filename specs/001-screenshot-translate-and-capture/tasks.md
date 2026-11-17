@@ -6,7 +6,7 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 
 ## Story 4: Learned list, and no 10,000-word list checks (owner, 2026-11-17; #116)
 
-- [ ] L1 Remove the 10,000-entry search (300 ms) and list scroll/search stall checks: `UITests/CaptureScaleFlowsUITests.swift`
+- [x] L1 Remove the 10,000-entry search (300 ms) and list scroll/search stall checks: `UITests/CaptureScaleFlowsUITests.swift`
   test04's list part, the search part of `tools/test.sh`'s stall check, the seed size only they need; keep the 70-passage
   capture stall check, on the ordinary test list. Update `docs/testing.md` and `research.md`'s targets table to match.
 - [ ] L2 Kit test, then code: the To Learn list's query and counts leave out familiarity 5; a Learned query returns only

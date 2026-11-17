@@ -108,13 +108,6 @@ extension LiteracyApp {
                     router.present(imageData: data)
                 }
             }
-            if let query = UITestProfile.searchQuery {   // as test04: close the capture, let the list settle, then search
-                try? await Task.sleep(for: .seconds(10))
-                router.close()
-                try? await Task.sleep(for: .seconds(4))
-                StallMeter.shared.reset()
-                NotificationCenter.default.post(name: UITestProfile.searchNotification, object: query)
-            }
         }
     }
 }

@@ -564,31 +564,24 @@ class_weight() {
   if [ -f "$SIMSTATE/seconds-$1" ]; then cat "$SIMSTATE/seconds-$1"; else echo $(( $(expand_tests "$1" | wc -l) * 25 )); fi
 }
 
-# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall and the
-# 10,000-word search's (specs/001 Story 4, 100 ms; results 0.3 s after the typing pause) are measured on the app launched
-# directly (simctl, no XCUITest) with the seed and the fixture of CaptureScaleFlowsUITests/test04. The app's stall meter
-# (-uitest-probes) logs every stall over 50 ms and its restart; the capture's restart is when it opens, the search's when
-# `-uitest-search` has closed it and set the query; the capture's figures and the search's "search results after N ms" (from
-# the end of the pause) end each phase. This reads that log. A log without both restarts, the capture's collection or the
-# search's results did not measure them and fails.
+# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall
+# (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the fixture of
+# CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms and its restart; the
+# restart is when the capture opens and its figures line with collect= ends the run. This reads that log. A log without the
+# restart or the capture's collection did not measure it and fails.
 STALL_LIMIT=100
-STALL_SEARCH_LIMIT_MS=300
-STALL_WAIT=${STALL_WAIT:-60}   # seconds to wait for the search's results line
-STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before the launch, and for the rows drawn after the results line
-STALL_QUERY="测试9999"
+STALL_WAIT=${STALL_WAIT:-60}   # seconds to wait for the capture's figures line
+STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before the launch, and for the rows drawn after the figures line
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
 stall_pending() { stall_wanted && ! is_cached stall-check; }
 
-# stall_read: prints "<capture's longest stall ms> <1 when its collection finished> <search's longest stall ms>
-# <search results ms, or -1 when none>" from the log streamed so far (build/stall-log.txt), or nothing before the
-# search's restart. The search is finished when the last field is not -1.
+# stall_read: prints "<capture's longest stall ms> <1 when its collection finished>" from the log streamed so far
+# (build/stall-log.txt), or nothing before the capture's restart.
 stall_read() {
   awk 'index($0, "stall meter reset") { phase++; next }
-       match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0
-         if (phase == 1 && n > cmax) cmax = n; else if (phase >= 2 && n > smax) smax = n }
-       phase == 1 && /figures .*collect=/ { cfig = 1 }
-       phase >= 2 && match($0, /search results after [0-9]+ ms/) { sms = substr($0, RSTART + 21, RLENGTH - 24) + 0 }
-       END { if (phase >= 2) print cmax + 0, cfig + 0, smax + 0, (sms == "" ? -1 : sms) }' build/stall-log.txt
+       phase >= 1 && match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0; if (n > cmax) cmax = n }
+       phase >= 1 && /figures .*collect=/ { cfig = 1 }
+       END { if (phase >= 1) print cmax + 0, cfig + 0 }' build/stall-log.txt
 }
 
 # stall_check_on SIMULATOR_NAME: the leased, prepared simulator.
@@ -613,26 +606,26 @@ stall_check_on() {
   ( export SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png"
     bounded 60 xcrun simctl launch "$sc_id" "$BUNDLE" \
       -uitest-translator installed -uitest-voice present -setupComplete YES \
-      -debugMode YES -uitest-probes -uitest-seed 10000 -uitest-search "$STALL_QUERY" ) > build/stall-launch.log 2>&1 \
+      -debugMode YES -uitest-probes ) > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
-  # The search runs about 19 s after launch (capture 4 s, shown 10 s, list 4 s); wait for its own results line, STALL_WAIT s at most.
+  # The capture opens 4 s after launch; wait for its figures line, STALL_WAIT s at most.
   sc_t=$(date +%s); sc_result=""
   while :; do
     sc_result=$(stall_read)
-    case "$sc_result" in *" -1"|"") ;; *) break ;; esac
+    case "$sc_result" in *" 1") break ;; esac
     [ $(( $(date +%s) - sc_t )) -ge "$STALL_WAIT" ] && break
     sleep 2
   done
-  sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # the rows drawn after the results line count too
+  sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # the rows drawn after the figures line count too
   bounded 30 xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
   pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; { wait "$sc_stream"; } 2>/dev/null || true
   echo "$sc_result" > build/stall-result.txt
-  read -r sc_capture sc_collected sc_search sc_ms <<< "$sc_result"
-  if [ -z "$sc_result" ] || [ "$sc_collected" != 1 ] || [ "$sc_ms" = -1 ]; then
-    echo "stall check FAILED: the log does not show a finished 70-passage capture and a search after it (result: '$sc_result'; logs: build/stall-launch.log, build/stall-log.txt)"; return 1
+  read -r sc_capture sc_collected <<< "$sc_result"
+  if [ -z "$sc_result" ] || [ "$sc_collected" != 1 ]; then
+    echo "stall check FAILED: the log does not show a finished 70-passage capture (result: '$sc_result'; logs: build/stall-launch.log, build/stall-log.txt)"; return 1
   fi
-  echo "stall check: capture ${sc_capture} ms (limit ${STALL_LIMIT}), search stall ${sc_search} ms (limit ${STALL_LIMIT}), search results ${sc_ms} ms after the typing pause (limit ${STALL_SEARCH_LIMIT_MS})"
-  if [ "$sc_capture" -gt "$STALL_LIMIT" ] || [ "$sc_search" -gt "$STALL_LIMIT" ] || [ "$sc_ms" -gt "$STALL_SEARCH_LIMIT_MS" ]; then
+  echo "stall check: capture ${sc_capture} ms (limit ${STALL_LIMIT})"
+  if [ "$sc_capture" -gt "$STALL_LIMIT" ]; then
     echo "stall check FAILED: over a limit above"; return 1
   fi
   echo "stall check PASSED"

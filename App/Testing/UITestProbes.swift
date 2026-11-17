@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// - `stall-meter` (value `max=<ms>`): the longest the main thread was unavailable, so a flow can assert "no stall
 ///   over 100 ms". A background timer asks the main queue to answer every 10 ms; the longest wait for an answer is
-///   the longest stall. The button `stall-reset` clears it just before the action being measured.
+///   the longest stall.
 /// - `engine-passages` (value `<n>`): how many passages the stand-in translator has been asked for since launch.
 /// - `speech-requests` (value `<language>:<text>` for each request, joined by `|`; `-` when none): what the stand-in
 ///   synthesizer was asked to say since launch. `speech-asked-at` is `ProcessInfo.systemUptime` of the latest request
@@ -194,8 +194,6 @@ struct StallMeterView: View {
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("stall-meter")
                 .accessibilityValue("max=\(meter.maxMs)")
-            Button("·") { meter.reset() }.font(.system(size: 1))
-                .accessibilityIdentifier("stall-reset")
         }
         .onAppear {
             meter.start()

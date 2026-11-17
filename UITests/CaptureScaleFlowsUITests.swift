@@ -81,41 +81,19 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
                                  "collection ends within 2 s of the view: \(full)")
     }
 
-    /// A 70-passage screen against a list of 10,000: collected within 1 s of the view, the list is seeded, the search
-    /// finds the word and scrolling does not stall. The capture's and the search's stalls and the search's time to
-    /// results are attached, not asserted: XCUITest's accessibility work adds 60-200 ms to a stall and to the wait, so
-    /// `tools/test.sh` checks them on the app launched without XCUITest (docs/testing.md, "Stall check").
-    /// The flow asks the app nothing while the capture runs (a query is itself a stall
+    /// A 70-passage screen: collected within 1 s of the view. The capture's stall is attached, not asserted: XCUITest's
+    /// accessibility work adds 60-200 ms to a stall, so `tools/test.sh` checks it on the app launched without XCUITest
+    /// (docs/testing.md, "Stall check"). The flow asks the app nothing while the capture runs (a query is itself a stall
     /// the app would measure): the capture opens four seconds after launch, the meter restarts as it does, and
     /// the flow reads everything once, ten seconds later.
-    func test04_aSeventyPassageCaptureAndASearchOnATenThousandWordList() throws {
-        executionTimeAllowance = 200
-        let app = launch(capture: try fixture(.seventy),
-                         extra: debug + ["-uitest-probes", "-uitest-seed", "10000"])
+    func test04_aSeventyPassageCapture() throws {
+        executionTimeAllowance = 100
+        let app = launch(capture: try fixture(.seventy), extra: debug + ["-uitest-probes"])
         Thread.sleep(forTimeInterval: 14)
         let during = longestStall(app)   // first: reading the screen is itself a stall, and comes after this value
         let capture = figures(app, timeout: 30)
-        add(XCTAttachment(string: "70-passage capture on 10,000 words: longest stall \(during) ms; \(capture)"))
+        add(XCTAttachment(string: "70-passage capture: longest stall \(during) ms; \(capture)"))
         XCTAssertLessThanOrEqual(try XCTUnwrap(capture["collect"]) - (try XCTUnwrap(capture["firstShown"])), 1000,
                                  "collected within 1 s of the view: \(capture)")
-        app.buttons["Close"].tap()
-
-        let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "the 10,000-word list opens")
-        XCTAssertGreaterThanOrEqual(listCount(app), 10_000, "the list is seeded")
-        resetStallMeter(app)
-        let search = app.searchFields.firstMatch
-        search.tap()
-        search.typeText("测试9999")
-        let typed = Date()
-        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试9999,'")).firstMatch
-        XCTAssertTrue(hit.waitForExistence(timeout: 5), "the search finds the word")
-        let waited = Date().timeIntervalSince(typed)
-        let searching = longestStall(app)
-        search.buttons["Clear text"].tap()
-        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
-        let scrolling = longestStall(app)
-        add(XCTAttachment(string: "10,000 words: search took \(waited) s with a longest stall of \(searching) ms; scrolling \(scrolling) ms"))
-        XCTAssertLessThanOrEqual(scrolling, 100, "no stall over 100 ms while scrolling")
     }
 }

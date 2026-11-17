@@ -140,10 +140,6 @@ class CaptureFlowTestCase: XCTestCase {
         return Self.parse(meter.value as? String ?? "")["max"] ?? -1
     }
 
-    func resetStallMeter(_ app: XCUIApplication) {
-        app.descendants(matching: .any).matching(identifier: "stall-reset").firstMatch.tap()
-    }
-
     /// How many passages the UI tests' translator has been asked for since launch (`-uitest-probes`).
     func engineRequests(_ app: XCUIApplication) -> Int {
         let probe = app.descendants(matching: .any).matching(identifier: "engine-passages").firstMatch

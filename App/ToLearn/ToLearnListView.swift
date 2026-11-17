@@ -139,11 +139,6 @@ struct ToLearnListView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
         .onChange(of: services.languages.pair) { reload() }
-        #if DEBUG
-        .onReceive(NotificationCenter.default.publisher(for: UITestProfile.searchNotification)) { note in
-            query = (note.object as? String) ?? ""
-        }
-        #endif
     }
 
     /// The capture's new words, with the one-tap "Mark all Know" and its Undo.
@@ -185,9 +180,6 @@ struct ToLearnListView: View {
         let native = services.languages.native.minimalIdentifier
         loadedQuery = query
         loading?.cancel()
-        #if DEBUG
-        let began = Date()
-        #endif
         loading = Task {
             await services.collectWordsDue()   // the words shown so far are in the list before it reads (017-daily-word)
             let found = try? await services.store.listItems(in: language, native: native, familiarity: familiarity,
@@ -199,11 +191,6 @@ struct ToLearnListView: View {
             }
             searchedQuery = query
             total = (try? services.store.count(language: language.id, native: native)) ?? 0
-            #if DEBUG
-            if DebugMode.logsStalls, !query.isEmpty {   // from the end of the typing pause; the stall check reads it (docs/testing.md)
-                DebugMode.stallLog.notice("search results after \(Int(Date().timeIntervalSince(began) * 1000)) ms, \(items.count) rows")
-            }
-            #endif
         }
     }
 }
