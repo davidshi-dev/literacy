@@ -218,7 +218,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
     func test05_eachUsageActionRecordsExactlyOneEvent() throws {
         executionTimeAllowance = 240
         let app = launch(capture: try fixture(.chinese),
-                         extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+                         extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3"])
         let usage = { self.usage($0) }
         let count = { self.waitForUsage($0, in: app) }
         // The stand-in server's folder outlives a launch, so reports filed by an earlier flow are counted from here.

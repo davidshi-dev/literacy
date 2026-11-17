@@ -117,7 +117,7 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
     /// A word with no example sentence: Hint is disabled and says why.
     func test16_withNoExampleSentenceTheHintIsOffAndSaysWhy() throws {
         executionTimeAllowance = 90
-        let app = practiceWord("writeReading", extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = practiceWord("writeReading", extra: ["-uitest-seed", "3"])
         let hint = app.buttons["practice-hint"]
         XCTAssertTrue(hint.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["practice-hint-unavailable"].waitForExistence(timeout: 5), "the card says why")

@@ -268,7 +268,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// two such waits ran past the allowance, so each wait is only paid when the element is not yet showing.
     func test10_fiftyDeletesInARow() throws {
         executionTimeAllowance = 220
-        let app = launch(capture: nil, extra: ["-uitest-seed", "60", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)
         app.buttons["Sort"].tap()

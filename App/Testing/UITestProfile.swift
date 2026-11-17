@@ -95,9 +95,6 @@ enum UITestProfile {
         #if !SHARE_EXTENSION
         if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }
         #endif
-        if mayReplaceRealData, isSet("-uitest-fresh-setup") {
-            UserDefaults.standard.removeObject(forKey: "setupComplete")
-        }
     }
 
     /// Where the stand-ins are read: the launch arguments, or in the share extension (which has none) the values the
@@ -165,13 +162,10 @@ enum UITestProfile {
         UserDefaults.standard.string(forKey: "uitest-seed-sentence") == "PAIR" ? "公园" : nil
     }
 
-    /// Every `-uitest-` launch starts with no word schedule; `-uitest-word-seed YES` then plans three words that are
-    /// due and not yet collected, and empties the list so they are all it holds.
+    /// `-uitest-word-seed YES` plans three words that are due and not yet collected, and empties the list so they are all it holds.
     @MainActor static func seedWordSchedule(store: VocabularyStore, language: any LearningLanguage, native: String) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
+        guard mayReplaceRealData, UserDefaults.standard.bool(forKey: "uitest-word-seed") else { return }
         let file = WordScheduleFile.shared
-        try? FileManager.default.removeItem(at: file.url)
-        guard UserDefaults.standard.bool(forKey: "uitest-word-seed") else { return }
         try? store.seed(0, language: language.id, native: native, replacing: true)
         let words = [("天气", "tiān qì", "test weather", "今天天气很好。"), ("朋友", "péng you", "test friend", nil),
                      ("学习", "xué xí", "test study", nil)]
@@ -188,10 +182,10 @@ enum UITestProfile {
 
     /// The launch's seeding: practice kinds always, and the list, word schedule and sentence when `store` is open.
     @MainActor static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {
-        setPracticeKinds(practice, defaults: AppGroup.defaults)
+        setPracticeKinds(practice)
         guard let store else { return }
         let (language, native) = (languages.language, languages.native.minimalIdentifier)
-        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: reseed) }
+        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: false) }
         seedWordSchedule(store: store, language: language, native: native)
         if seedSentence {
             try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
@@ -207,9 +201,6 @@ enum UITestProfile {
     /// `-uitest-word-widget YES`: see the list above.
     static var wordWidgetGallery: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-word-widget") }
 
-    /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
-    static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }
-
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
@@ -222,22 +213,10 @@ enum UITestProfile {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
 
-    /// Every UI-test launch (any `-uitest-` argument) starts from no alarms and no ring in progress, so a challenge
-    /// an earlier flow left unmet in the app group's defaults doesn't open over this one; `-uitest-alarm` then sets its own.
-    static func resetAlarms(_ defaults: UserDefaults) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
-            defaults.removeObject(forKey: key)
-        }
-    }
-
-    /// Every UI-test launch starts with the card kinds `-uitest-practice-kinds` names, else all of them.
-    static func setPracticeKinds(_ preferences: PracticePreferences, defaults: UserDefaults) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        defaults.removeObject(forKey: PracticePreferences.offKindsKey)
-        if let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") {
-            preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
-        }
+    /// `-uitest-practice-kinds a,b`: the card kinds on; every kind otherwise.
+    static func setPracticeKinds(_ preferences: PracticePreferences) {
+        guard mayReplaceRealData, let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") else { return }
+        preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
     }
 
     enum AlarmLaunch: String { case answer = "ring", pending, stop }
@@ -556,10 +535,18 @@ extension UITestProfile {
               arguments.contains(where: { $0.hasPrefix("-uitest-") || $0 == KeyboardTestHost.launchArgument }) else { return }
         let files = FileManager.default
         let store = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
-        var doomed = ["", "-shm", "-wal"].flatMap { suffix in [store.path + suffix, store.path + suffix + ".hidden"] }.map(URL.init(fileURLWithPath:))
-        for name in ["Telemetry", "UITestServer", "Feedback"] { doomed.append(URL.documentsDirectory.appending(path: name)) }
-        for name in ["Telemetry", "Feedback"] { if let group = AppGroup.container { doomed.append(group.appending(path: name)) } }
-        for url in doomed { try? files.removeItem(at: url) }
+        // What `tools/test.sh`'s scans read (the store's images, telemetry) is moved into `Documents/UITestArchive/<launch number>`,
+        // not deleted, so the scans after a class still see every test's files. Telemetry under `Documents` keeps its name
+        // there (the scan finds it); the rest is prefixed by where it came from. `tools/test.sh` empties the archive when a class starts.
+        let archive = URL.documentsDirectory.appending(path: "UITestArchive")
+        let launches = (try? files.contentsOfDirectory(atPath: archive.path))?.count ?? 0
+        let slot = archive.appending(path: String(launches + 1))
+        try? files.createDirectory(at: slot, withIntermediateDirectories: true)
+        var moved = ["", "-shm", "-wal"].flatMap { suffix in [store.path + suffix, store.path + suffix + ".hidden"] }
+            .map { (URL(fileURLWithPath: $0), "group-" + URL(fileURLWithPath: $0).lastPathComponent) }
+        for name in ["Telemetry", "UITestServer", "Feedback"] { moved.append((URL.documentsDirectory.appending(path: name), name)) }
+        for name in ["Telemetry", "Feedback"] { if let group = AppGroup.container { moved.append((group.appending(path: name), "group-" + name)) } }
+        for (url, name) in moved { try? files.moveItem(at: url, to: slot.appending(path: name)) }
         if let bundle = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: bundle) }
         for suite in [AppGroup.id, "uitest-delivery"] { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
     }
@@ -570,13 +557,9 @@ extension UITestProfile {
     @MainActor static let gateAuthorization: FakeGateAuthorization? = gateMode.map { FakeGateAuthorization(mode: $0) }
     static let gateBlocker: RecordingGateBlocker? = gateMode.map { RecordingGateBlocker(failsFirstLift: $0 == "unlock-failing") }
 
-    /// With `-uitest-gate`, the gate starts from nothing: no apps, counts, tallies or allowed time, and the fixed deck.
+    /// With `-uitest-gate` (and no `-uitest-keep`), the gate's deck is the fixed one; the launch reset left it nothing else.
     static func resetGate(defaults: UserDefaults) {
-        guard gateMode != nil else { return }
-        for key in [Gate.cardsKey, Gate.pendingKey, GateLedger.key, GateStats.key, GateSettings.key,
-                    SystemGateBlocker.tokensKey, SystemGateBlocker.selectionKey] {
-            defaults.removeObject(forKey: key)
-        }
+        guard gateMode != nil, !ProcessInfo.processInfo.arguments.contains(keepArgument) else { return }
         let deck = (1...30).map { number in
             ["word": "词\(number)", "reading": "cí", "rightMeaning": "meaning \(number)",
              "shown": number % 2 == 0 ? "meaning \(number)" : "other \(number)"]

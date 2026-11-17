@@ -109,7 +109,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
 
     /// A ringing alarm over twelve seeded words ("测试N", reading "cè shì", meaning "test meaning N"), cards shown.
     func ring(mode: String = "ring", extra: [String] = []) -> XCUIApplication {
-        launch(capture: nil, extra: ["-uitest-alarm", mode, "-uitest-seed", "12", "-uitest-reseed", "YES"] + extra)
+        launch(capture: nil, extra: ["-uitest-alarm", mode, "-uitest-seed", "12"] + extra)
     }
 
     func left(_ app: XCUIApplication) -> String {

@@ -344,18 +344,12 @@ boot() {
   bounded 180 xcrun simctl bootstatus "$1" -b >/dev/null
 }
 
-# The capture flows start from an empty list and no telemetry; the install itself is kept.
-wipe_data() {
+# Every UI-test launch resets the app and moves what the scans read (the store, telemetry, reports) into
+# Documents/UITestArchive/<launch number> (UITestProfile.resetAll); a class starts with that archive empty.
+clear_archive() {
   boot "$1"
-  xcrun simctl terminate "$1" "$BUNDLE" 2>/dev/null || true
-  for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
-    find "$dir" -name 'Vocabulary.store*' -delete 2>/dev/null || true
-  done
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
-  [ -n "$data" ] && rm -rf "$data/Documents/Telemetry" "$data/Documents/UITestServer" "$data/Documents/Feedback"
-  for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
-    rm -rf "$dir/Feedback"
-  done
+  [ -n "$data" ] && rm -rf "$data/Documents/UITestArchive"
   return 0
 }
 
@@ -396,10 +390,10 @@ scan_container() {
   bad=0
   scan_images "$1" || bad=1
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data)
-  telemetry="$data/Documents/Telemetry"
-  events=$(find "$telemetry" -name '*.event.json' 2>/dev/null | wc -l | tr -d ' ')
-  none=$(grep -l noLearnableText "$telemetry"/*.event.json 2>/dev/null | wc -l | tr -d ' ')
-  text=$(grep -lP '[\x{4e00}-\x{9fff}]' "$telemetry"/*.json 2>/dev/null | wc -l | tr -d ' ')
+  # the live Telemetry folder and the one each launch's reset archived (UITestProfile.resetAll): every test's files
+  events=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.event.json' | wc -l | tr -d ' ')
+  none=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.event.json' -exec grep -l noLearnableText {} + | wc -l | tr -d ' ')
+  text=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.json' -exec grep -lP '[\x{4e00}-\x{9fff}]' {} + | wc -l | tr -d ' ')
   if [ "$events" -gt 0 ] && [ "$none" -gt 0 ] && [ "$text" -eq 0 ]; then
     echo "telemetry PASSED: $events events, $none for a screen with no text, no captured text stored"
   else
@@ -460,7 +454,7 @@ group() {
   sim=$(simulator_id "$simname")
   # The keyboard's learned choices are forgotten so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
-  case " $names " in *" CaptureFlowsUITests "*|*" CaptureWordFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" PracticeSentenceFlowsUITests "*|*" CaptureReportFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) wipe_data "$sim" ;; esac
+  case " $names " in *" CaptureFlowsUITests "*|*" CaptureWordFlowsUITests "*|*" CaptureBehaviourFlowsUITests "*|*" CaptureCardFlowsUITests "*|*" CaptureScaleFlowsUITests "*|*" DeliveryFlowsUITests "*|*" PracticeFlowsUITests "*|*" PracticeSentenceFlowsUITests "*|*" CaptureReportFlowsUITests "*|*" AlarmFlowsUITests "*|*" ViewingFlowsUITests "*|*" WordOfTheHourFlowsUITests "*) clear_archive "$sim" ;; esac
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
@@ -596,7 +590,6 @@ stall_check_on() {
       -only-testing:LiteracyUITests/StallFixtureUITests -test-timeouts-enabled YES \
       -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 )
   run_passed build/stall-fixture.log && [ -s "$sc_png" ] || { echo "stall check FAILED: the 70-passage fixture was not drawn (log: build/stall-fixture.log)"; return 1; }
-  wipe_data "$sc_id"
   boot "$sc_id"
   bounded 120 xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
   # Streamed from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.

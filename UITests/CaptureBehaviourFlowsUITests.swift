@@ -189,7 +189,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
 
     /// Know and delete from a row, a capture's summary, Mark all Know and Undo.
     func test09_triageFromTheSummaryAndTheRows() throws {
-        let screen = CaptureFixture.custom("triage", ["蓝牙耳机配对", "打印机共享设置"])
+        let screen = CaptureFixture.custom("triage", ["蓝牙耳机配对", "打印机共享设置"].map { $0 + CaptureFixture.runMark })
         let app = launch(capture: try fixture(screen))
         let chip = summary(app)
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "the summary")

@@ -205,7 +205,7 @@ class CaptureFlowTestCase: XCTestCase {
     /// collected and closes the capture, leaving the To Learn list. `reseed` first replaces the list with one seeded word,
     /// so a flow starts from the same words whatever earlier tests left.
     func collectChineseScreen(reseed: Bool = false) throws -> XCUIApplication {
-        let app = launch(capture: try fixture(.chinese), extra: reseed ? ["-uitest-seed", "1", "-uitest-reseed", "YES"] : [])
+        let app = launch(capture: try fixture(.chinese), extra: reseed ? ["-uitest-seed", "1"] : [])
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "recognized and translated passage")
         // The summary shows new words; a screen captured before has none, so this wait may run out (bounded) and the
         // list's size says whether the words are in.

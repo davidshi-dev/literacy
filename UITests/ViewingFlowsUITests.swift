@@ -103,7 +103,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// bar's top edge; the app opens on To Learn and a tap switches tab.
     func test01b_theBottomBarIsTabsWithARaisedPhotoButton() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         let learn = app.buttons["tolearn-button"], practice = app.buttons["practice-button"]
         let alarms = app.buttons["alarm-button"], gate = app.buttons["gate-button"], photo = app.buttons["photoButton"]
         XCTAssertTrue(learn.waitForExistence(timeout: 15), "the To Learn tab is in the bar")
@@ -154,7 +154,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// A screen pushed onto a tab (a word's detail) ends above the bar too: its last control scrolls clear of it.
     func test01c_aPushedWordDetailEndsAboveTheBar() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         let photo = app.buttons["photoButton"]
         let row = app.buttons.matching(identifier: "entry-level").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")

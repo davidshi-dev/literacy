@@ -140,7 +140,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
         _ = listCount(app)   // a small, same list whatever earlier tests left: every probe read walks the whole list
         let speak = app.buttons["Speak"].firstMatch
         XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
@@ -177,7 +177,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
                                seed: Bool = false) throws -> XCUIApplication {
         // `seed` starts from a known list (one seeded word) instead of whatever earlier flows left.
         let app = launch(capture: try fixture(screen), voice: voice,
-                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1", "-uitest-reseed", "YES"] : []))
+                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1"] : []))
         let button = app.buttons["EN: " + passage]
         XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
         button.tap()
@@ -188,7 +188,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// Stories 1 and 2: the detail's speaker asks for the word, and going back stops it.
     func test17_theDetailSpeaksTheWordAndGoingBackStopsIt() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
         try openDetail(app, of: "测试1")
         app.buttons["Speak"].firstMatch.tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:测试1"], "the word is asked for in its voice")
