@@ -6,7 +6,8 @@
     tools/telemetry.py recent  [--limit N]    the newest entries
     tools/telemetry.py install ID [--limit N] one install's newest entries
     tools/telemetry.py events [--event NAME] [--where field=value]... [--install ID] [--days N] [--limit N]
-                                              usage events by name, a value in their fields, install and time
+                                              usage events by name, install and time (asked of the server),
+                                              then by --where values in their fields (on this Mac)
 
 Needs CF_ANALYTICS_TOKEN (a token with Account Analytics: Read) and CF_ACCOUNT_ID, from the environment or from
 ~/.config/literacy/cf-analytics.env. Every request stops after 30 seconds.
@@ -72,28 +73,59 @@ def since(days):
 FIELD = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 
-def literal(value):
-    """A SQL string literal: backslash and quote are escaped, so a value never leaves its quotes."""
-    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+FETCH = 1000  # rows asked of the engine; --where and --limit apply to these on the Mac
 
 
-def events_sql(event=None, where=(), install=None, days=7, limit=20):
-    """Usage entries (blob1 'usage', blob2 the name, blob13 the values as JSON) filtered by the given parts."""
+def literal(value, what):
+    """A SQL string literal. Only documented SQL is used, so a single quote cannot be escaped: it is refused."""
+    if "'" in value:
+        sys.exit(f"{what} must not contain a single quote: {value!r}")
+    return f"'{value}'"
+
+
+def events_sql(event=None, install=None, days=7):
+    """Usage entries (blob1 'usage', blob2 the name, blob13 the values as JSON) in time, by name and install."""
     conditions = ["blob1 = 'usage'", since(days)]
     if event:
-        conditions.append(f"blob2 = {literal(event)}")
+        conditions.append(f"blob2 = {literal(event, '--event')}")
     if install:
         if not UUID.match(install):
             sys.exit("--install needs the install id (a UUID)")
-        conditions.append(f"index1 = {literal(install.lower())}")
-    for item in where:
+        conditions.append(f"index1 = {literal(install.lower(), '--install')}")
+    return (f"SELECT timestamp, blob2 AS event, blob4 AS version, blob13 AS fields, index1 AS install "
+            f"FROM literacy_telemetry WHERE {' AND '.join(conditions)} ORDER BY timestamp DESC LIMIT {FETCH}")
+
+
+def parse_where(items):
+    """[(field, value)] from field=value strings."""
+    pairs = []
+    for item in items:
         field, sep, value = item.partition("=")
         if not sep or not FIELD.match(field):
             sys.exit(f"--where needs field=value with a field of letters, digits and _: {item!r}")
-        conditions.append(f"(JSONExtractString(blob13, {literal(field)}) = {literal(value)} "
-                          f"OR JSONExtractRaw(blob13, {literal(field)}) = {literal(value)})")
-    return (f"SELECT timestamp, blob2 AS event, blob4 AS version, blob13 AS fields, index1 AS install "
-            f"FROM literacy_telemetry WHERE {' AND '.join(conditions)} ORDER BY timestamp DESC LIMIT {int(limit)}")
+        literal(value, "--where value")
+        pairs.append((field, value))
+    return pairs
+
+
+def matches(row, pairs):
+    try:
+        fields = json.loads(row.get("fields") or "{}")
+    except ValueError:
+        return False
+    if not isinstance(fields, dict):
+        return False
+    for field, value in pairs:
+        got = fields.get(field)
+        if isinstance(got, bool):
+            got = "true" if got else "false"
+        if got is None or str(got) != value:
+            return False
+    return True
+
+
+def filter_rows(rows, pairs, limit):
+    return [row for row in rows if matches(row, pairs)][:int(limit)]
 
 
 # Columns are in research R10 / data-model.md "Data point".
@@ -126,7 +158,12 @@ def main():
         table(query("SELECT blob2 AS stage, blob13 AS message, SUM(_sample_interval) AS errors FROM literacy_telemetry "
                     f"WHERE blob1 = 'error' AND {since(args.days)} GROUP BY stage, message ORDER BY errors DESC"))
     elif args.command == "events":
-        table(query(events_sql(args.event, args.where, args.install, args.days, args.limit)))
+        pairs = parse_where(args.where)
+        rows = query(events_sql(args.event, args.install, args.days))
+        if len(rows) >= FETCH:
+            print(f"(only the newest {FETCH} entries in the window were fetched; narrow --days, --event or --install)",
+                  file=sys.stderr)
+        table(filter_rows(rows, pairs, args.limit))
     elif args.command == "recent":
         table(query(f"{ENTRY} FROM literacy_telemetry ORDER BY timestamp DESC LIMIT {int(args.limit)}"))
     else:
