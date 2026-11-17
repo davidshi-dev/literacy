@@ -27,20 +27,6 @@ struct LanguageSettingsStoreTests {
         #expect(LanguageSettingsStore(defaults: UserDefaults(suiteName: suite)!).pair.learning == "zh-Hans")
     }
 
-    @Test func adoptsTheOldSettingsOnceWhenNoneAreSet() {
-        let old = ScratchDefaults.defaults("old")
-        LanguageSettingsStore(defaults: old).pair.native = Locale.Language(identifier: "fr")
-        LanguageSettingsStore(defaults: old).fellBack = true
-        let store = makeStore()
-        store.adopt(from: old)
-        #expect(store.pair.native == Locale.Language(identifier: "fr"))
-        #expect(store.fellBack)
-
-        LanguageSettingsStore(defaults: old).pair.native = Locale.Language(identifier: "de")
-        store.adopt(from: old)
-        #expect(store.pair.native == Locale.Language(identifier: "fr"), "settings already present are kept")
-    }
-
     @Test func fellBackFlagRoundTrips() {
         let store = makeStore()
         #expect(!store.fellBack)

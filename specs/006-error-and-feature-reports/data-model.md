@@ -20,9 +20,8 @@ types, so a report stays readable if the telemetry schema changes.
 
 `failed` holds the server's reason when it rejected the report; cleared by a retry or an edit.
 
-`pulled` is `sent`: set once the server confirms receipt; the images,
-`passages` and `telemetry` are then removed and `kind`, `description` and `createdAt` kept. A stored
-`pulled` key decodes as `sent`.
+`sent` is set once the server confirms receipt; the images,
+`passages` and `telemetry` are then removed and `kind`, `description` and `createdAt` kept.
 
 ## Upload
 

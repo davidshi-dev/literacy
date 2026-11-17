@@ -15,7 +15,6 @@ final class LanguageSettings {
     }
 
     init() throws {
-        store.adopt(from: .standard)
         pair = store.pair
         // Neither the app nor the share extension carries a dictionary: both open the keyboard extension's copy,
         // which sits in the app's PlugIns folder (the extension's own bundle is one of its entries).

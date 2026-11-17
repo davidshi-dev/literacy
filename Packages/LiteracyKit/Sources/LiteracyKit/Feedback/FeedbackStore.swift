@@ -46,9 +46,6 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         self.createdAt = createdAt
     }
 
-    /// `sent` was stored as `pulled` before delivery to the server; both read as sent.
-    private enum LegacyKeys: String, CodingKey { case pulled }
-
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -63,9 +60,7 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         passages = try c.decodeIfPresent([CapturedPassage].self, forKey: .passages)
         hasAttachment = try c.decodeIfPresent(Bool.self, forKey: .hasAttachment) ?? false
         hasTranslatedView = try c.decodeIfPresent(Bool.self, forKey: .hasTranslatedView) ?? false
-        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
-        sent = try c.decodeIfPresent(Bool.self, forKey: .sent)
-            ?? legacy.decodeIfPresent(Bool.self, forKey: .pulled) ?? false
+        sent = try c.decodeIfPresent(Bool.self, forKey: .sent) ?? false
         failed = try c.decodeIfPresent(String.self, forKey: .failed)
     }
 
@@ -166,14 +161,10 @@ public struct FeedbackStore: Sendable {
             return []
         }
         let decoder = JSONDecoder.iso8601
-        // The removed wired pull left `pulled.json` (a list of ids) on phones: delete it when found.
-        // Any other unreadable file is skipped so it never hides the readable reports.
+        // An unreadable file is skipped so it never hides the readable reports.
         return files
             .filter { $0.pathExtension == "json" }
-            .compactMap { url -> FeedbackReport? in
-                if url.lastPathComponent == "pulled.json" { try? FileManager.default.removeItem(at: url); return nil }
-                return try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: url))
-            }
+            .compactMap { try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
             .sorted { $0.createdAt > $1.createdAt }
     }
 
