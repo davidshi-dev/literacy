@@ -103,7 +103,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// bar's top edge; the app opens on To Learn and a tap switches tab.
     func test01b_theBottomBarIsTabsWithARaisedPhotoButton() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         let learn = app.buttons["tolearn-button"], practice = app.buttons["practice-button"]
         let alarms = app.buttons["alarm-button"], gate = app.buttons["gate-button"], photo = app.buttons["photoButton"]
         XCTAssertTrue(learn.waitForExistence(timeout: 15), "the To Learn tab is in the bar")
@@ -137,10 +137,8 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         assertEndsAboveBar("App gate", lowestCell)
         // Tabs keep their state: a practice session in progress is still on the same card after a visit elsewhere.
         practice.tap()
-        XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10), "practice offers to start")
-        app.buttons["practice-start"].tap()
-        XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 10), "the first card is asked")
-        app.buttons["practice-reveal"].tap()
+        tapWhenShown(app.buttons["practice-start"], "practice offers to start", timeout: 10)
+        tapWhenShown(app.buttons["practice-reveal"], "the first card is asked", timeout: 10)
         XCTAssertTrue(app.buttons["practice-forgot"].waitForExistence(timeout: 5), "the card is revealed")
         alarms.tap()
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5))
@@ -154,7 +152,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// A screen pushed onto a tab (a word's detail) ends above the bar too: its last control scrolls clear of it.
     func test01c_aPushedWordDetailEndsAboveTheBar() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         let photo = app.buttons["photoButton"]
         let row = app.buttons.matching(identifier: "entry-level").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")
@@ -211,10 +209,8 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         for _ in 0..<2 {                                // the second photo replaces the first
             app.buttons["photoButton"].tap()
             let passage = app.buttons["EN: " + first.lines[0]]
-            XCTAssertTrue(passage.waitForExistence(timeout: Self.photoToTranslated))
-            passage.tap()                               // takes the window snapshot
-            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
-            app.buttons["Done"].tap()
+            tapWhenShown(passage, timeout: Self.photoToTranslated)                               // takes the window snapshot
+            tapWhenShown(app.buttons["Done"], timeout: 10)
             app.buttons["Close"].tap()                  // back to the camera: the photo and snapshot are no longer needed
             waitFor("released", "closing the translated view lets go of the photo and the snapshot")
         }
@@ -417,14 +413,13 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// Back in the app after the share: the host's own button is on screen again.
     private func closeShare(_ app: XCUIApplication) {
         let close = extensionClose(app)
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "the shared view has a Close")
-        close.tap()
+        tapWhenShown(close, "the shared view has a Close", timeout: 10)
         XCTAssertTrue(app.buttons["host-share"].waitForExistence(timeout: 10), "closing returns to the app that shared")
     }
 
-    /// Opens the detail of the word `word` in a fresh launch of the app and returns whether it shows a sighting called `origin`.
+    /// Opens the detail of the word `word` in a fresh launch of the app (keeping what the share left) and returns whether it shows a sighting called `origin`.
     private func sightingShows(_ origin: String, forWord word: String) throws -> Bool {
-        let app = launch(capture: nil)
+        let app = launch(capture: nil, extra: ["-uitest-keep"])
         let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 5))
@@ -508,24 +503,24 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
     /// An image with no learning-language text gets the "language not detected" prompt in the sheet; nothing is collected.
     func test13_aSharedImageWithNoLearningLanguageSaysSo() throws {
         let path = try CaptureFixture.english.write()
-        let count = listCount(launch(capture: nil))
-        let app = share("image", path)
+        let count = listCount(launch(capture: nil, extra: ["-uitest-seed", "3"]))
+        let app = share("image", path, extra: ["-uitest-keep"])
         chooseLiteracy(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
             .waitForExistence(timeout: 30), "language-not-detected prompt")
         XCTAssertFalse(summary(app).exists, "nothing is collected")
         closeShare(app)
         app.terminate()
-        XCTAssertEqual(listCount(launch(capture: nil)), count, "the list is the same")
+        XCTAssertEqual(listCount(launch(capture: nil, extra: ["-uitest-keep"])), count, "the list is the same")
     }
 
     /// A share before the app has ever opened its list says to open literacy once and creates no store; after the app
     /// opens, every earlier word is there.
     func test90_aShareBeforeTheAppWasOpenedSaysSoAndCreatesNoStore() throws {
-        let first = launch(capture: nil, extra: ["-uitest-store", "restore"])
+        let first = launch(capture: nil, extra: ["-uitest-store", "restore", "-uitest-seed", "3"])
         let count = listCount(first)
         first.terminate()
-        let app = share("image", try sign("beforeOpen", ["医院挂号须知", "门诊时间安排"]).write(), extra: ["-uitest-store", "hidden"])
+        let app = share("image", try sign("beforeOpen", ["医院挂号须知", "门诊时间安排"]).write(), extra: ["-uitest-store", "hidden", "-uitest-keep"])
         XCTAssertTrue(app.staticTexts["store file: absent"].waitForExistence(timeout: 10), "no store file before the share")
         chooseLiteracy(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Open Literacy once'")).firstMatch
@@ -533,7 +528,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         closeShare(app)
         XCTAssertTrue(app.staticTexts["store file: absent"].exists, "the share created no store")
         app.terminate()
-        let again = launch(capture: nil, extra: ["-uitest-store", "restore"])
+        let again = launch(capture: nil, extra: ["-uitest-store", "restore", "-uitest-keep"])
         XCTAssertEqual(listCount(again), count, "every earlier word is there after the app opens")
     }
 }

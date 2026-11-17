@@ -9,18 +9,15 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
 
     func openAlarms(_ app: XCUIApplication) {
         let button = app.buttons["alarm-button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "the alarm button is in the bottom bar")
-        button.tap()
+        tapWhenShown(button, "the alarm button is in the bottom bar", timeout: 15)
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5), "the alarm list opened")
     }
 
     func addAlarm(_ app: XCUIApplication, label: String) {
         let add = app.buttons["alarm-add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "the list offers a new alarm")
-        add.tap()
+        tapWhenShown(add, "the list offers a new alarm", timeout: 5)
         let field = app.textFields["alarm-label"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the edit sheet is open")
-        field.tap()
+        tapWhenShown(field, "the edit sheet is open", timeout: 5)
         field.typeText(label)
         app.buttons["alarm-save"].tap()
     }
@@ -44,16 +41,14 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.textFields["alarm-label"].waitForExistence(timeout: 5), "the edit sheet opened")
         try app.performAccessibilityAudit(for: Self.audited)
         app.swipeUp()   // Delete alarm is below the wheel and the repeat days
-        XCTAssertTrue(app.buttons["alarm-delete"].waitForExistence(timeout: 5), "the edit sheet offers Delete alarm")
-        app.buttons["alarm-delete"].tap()
+        tapWhenShown(app.buttons["alarm-delete"], "the edit sheet offers Delete alarm", timeout: 5)
         let asks = app.staticTexts["Delete this alarm?"]   // the confirmation is a popover: tapping outside it cancels
         XCTAssertTrue(asks.waitForExistence(timeout: 5), "Delete alarm asks first")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2)).tap()
         XCTAssertTrue(app.buttons["alarm-delete"].exists, "Cancel keeps the edit sheet and the alarm")
         app.buttons["Cancel"].tap()
         app.cells.firstMatch.swipeLeft(velocity: .slow)   // slowly, so the action is shown and not run
-        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), "a swipe offers Delete")
-        app.buttons["Delete"].tap()   // the swipe deletes without asking again
+        tapWhenShown(app.buttons["Delete"], "a swipe offers Delete", timeout: 5)   // the swipe deletes without asking again
         XCTAssertTrue(app.staticTexts["No alarms"].waitForExistence(timeout: 5), "an alarm that is not pending can be deleted by a swipe")
     }
 
@@ -91,8 +86,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-alarm", "ring", "-UIPreferredContentSizeCategoryName",
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 15), "a ring opens its challenge")
-        app.buttons["Close"].tap()   // leaving the cards does not stop the alarm
+        tapWhenShown(app.buttons["Close"], "a ring opens its challenge", timeout: 15)   // leaving the cards does not stop the alarm
         openAlarms(app)
         let reason = app.staticTexts["alarm-locked-reason"]
         XCTAssertTrue(reason.waitForExistence(timeout: 10), "the ringing alarm says why it is locked")
@@ -109,7 +103,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
 
     /// A ringing alarm over twelve seeded words ("测试N", reading "cè shì", meaning "test meaning N"), cards shown.
     func ring(mode: String = "ring", extra: [String] = []) -> XCUIApplication {
-        launch(capture: nil, extra: ["-uitest-alarm", mode, "-uitest-seed", "12", "-uitest-reseed", "YES"] + extra)
+        launch(capture: nil, extra: ["-uitest-alarm", mode, "-uitest-seed", "12"] + extra)
     }
 
     func left(_ app: XCUIApplication) -> String {
@@ -132,8 +126,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
             let meaning = rightMeaning ?? "test meaning " + word.label.dropFirst(2)
             let wrong = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'test meaning ' AND label != %@", meaning)).firstMatch
             let button = right ? app.buttons[meaning] : wrong
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "the card offers its choices")
-            button.tap()
+            tapWhenShown(button, "the card offers its choices", timeout: 5)
         }
     }
 
@@ -216,8 +209,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         app.buttons["practice-continue"].tap()
         XCTAssertTrue(app.staticTexts["Not quite"].waitForNonExistence(timeout: 8), "Continue brings the next card")
         let snooze = app.buttons["alarm-snooze"]
-        XCTAssertTrue(snooze.waitForExistence(timeout: 5), "the cards offer a snooze")
-        snooze.tap()
+        tapWhenShown(snooze, "the cards offer a snooze", timeout: 5)
         XCTAssertEqual(left(app), "Right answers to go: 10", "a snooze adds 5 cards")
         XCTAssertEqual(app.staticTexts["alarm-added"].label, "+5 for snoozing or stopping", "and the screen says so")
         XCTAssertTrue(app.staticTexts["alarm-left"].exists, "the alarm is still waiting for its cards")

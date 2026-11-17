@@ -5,13 +5,11 @@ import XCTest
 class PracticeFlowTestCase: CaptureFlowTestCase {
     func openPractice(_ app: XCUIApplication) {
         let button = app.buttons["practice-button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "the practice button is on the main screen")
-        button.tap()
+        tapWhenShown(button, "the practice button is on the main screen", timeout: 15)
     }
 
     func start(_ app: XCUIApplication) {
         let start = app.buttons["practice-start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "practice offers to start")
-        start.tap()
+        tapWhenShown(start, "practice offers to start", timeout: 10)
     }
 }

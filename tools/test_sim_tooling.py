@@ -458,6 +458,39 @@ class SimTooling(unittest.TestCase):
         self.assertIn("unit FAILED", r.stdout)
 
 
+class HanScan(unittest.TestCase):
+    """han_files from tools/test.sh, run by /bin/sh: Han text in a telemetry file is counted, an error is not read as none."""
+    def scan(self, files, grep_stub=None):
+        tmp = Path(tempfile.mkdtemp(prefix="hanscan-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "Documents" / "Telemetry").mkdir(parents=True)
+        for name, body in files.items():
+            (tmp / "Documents" / "Telemetry" / name).write_bytes(body.encode())
+        src = (ROOT / "tools/test.sh").read_text()
+        fn = src[src.index("han_files() {"):]
+        fn = fn[:fn.index("\n}\n") + 3]
+        env = dict(os.environ)
+        if grep_stub:
+            (tmp / "bin").mkdir()
+            (tmp / "bin" / "grep").write_text(grep_stub)
+            (tmp / "bin" / "grep").chmod(0o755)
+            env["PATH"] = f"{tmp}/bin:{env['PATH']}"
+        return subprocess.run(["/bin/sh", "-c", fn + '\nhan_files "$0"', str(tmp / "Documents")], env=env, capture_output=True, text=True, timeout=30)
+
+    def test_han_text_is_counted(self):
+        r = self.scan({"a.event.json": '{"text":"你好"}', "b.event.json": '{"n":1}'})
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "1"), r.stderr)
+
+    def test_no_han_text_counts_zero(self):
+        r = self.scan({"b.event.json": '{"n":1,"kana":"ひら"}'})
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "0"), r.stderr)
+
+    def test_matcher_error_fails(self):
+        r = self.scan({"a.event.json": "{}"}, grep_stub="#!/bin/sh\nexit 2\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.strip(), "")
+
+
 class Bounded(unittest.TestCase):
     def bounded(self, limit, *cmd):
         return subprocess.run(["sh", "-c", '. "$0"; bounded "$@"', str(ROOT / "tools/bounded.sh"), str(limit), *cmd],

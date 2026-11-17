@@ -7,16 +7,14 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 1 and Story 2: one tap opens practice, one more shows the first card; a read card takes a reveal and a grade.
     func test01_theFirstCardIsTwoTapsAwayAndAReadCardTakesTwo() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         openPractice(app)
         XCTAssertTrue(app.otherElements["practice-counts"].waitForExistence(timeout: 10)
                       || app.staticTexts["due now"].waitForExistence(timeout: 2), "the counts are shown")
         start(app)
         let reveal = app.buttons["practice-reveal"]
-        XCTAssertTrue(reveal.waitForExistence(timeout: 5), "the first card is a read card")
-        reveal.tap()
-        XCTAssertTrue(app.buttons["practice-knew"].waitForExistence(timeout: 5), "revealing shows the grades")
-        app.buttons["practice-knew"].tap()
+        tapWhenShown(reveal, "the first card is a read card", timeout: 5)
+        tapWhenShown(app.buttons["practice-knew"], "revealing shows the grades", timeout: 5)
         XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5),
                       "the next card is a write-the-reading card")
     }
@@ -24,15 +22,14 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Stories 3, 4 and 5: write the reading, choose a meaning, then "I know this" and undo.
     func test02_writeChooseAndKnowThisWithUndo() throws {
         executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
         app.buttons["practice-knew"].tap()
 
         let field = app.textFields["practice-reading-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        tapWhenShown(field, timeout: 5)
         field.typeText("ce4 shi4")
         app.buttons["practice-check"].tap()
         // A right answer moves on by itself; a wrong one would wait on Continue.
@@ -58,8 +55,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(know.exists, "every card offers I know this")
         know.tap()
         let undo = app.buttons["practice-undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 5), "undo is offered right after")
-        undo.tap()
+        tapWhenShown(undo, "undo is offered right after", timeout: 5)
         XCTAssertTrue(app.buttons["practice-reveal"].waitForExistence(timeout: 5), "the word is asked again")
         XCTAssertFalse(undo.exists, "undo is spent")
     }
@@ -67,13 +63,12 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 1, 8: wrong answers show the right reading, "Don't know" counts wrong, and leaving ends the session with no confirmation.
     func test03_dontKnowThenLeave() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
         app.buttons["practice-forgot"].tap()
-        XCTAssertTrue(app.buttons["practice-dont-know"].waitForExistence(timeout: 5))
-        app.buttons["practice-dont-know"].tap()
+        tapWhenShown(app.buttons["practice-dont-know"], timeout: 5)
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5), "Don't know is a wrong answer")
         XCTAssertTrue(app.buttons["practice-continue"].exists, "a wrong answer waits to be read")
         app.buttons["practice-leave"].tap()
@@ -87,7 +82,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 6: the card kinds can be turned off, and the last one cannot.
     func test04_theLastCardKindStaysOn() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
         app.buttons["Settings"].tap()
         let read = app.switches["Read the word where you met it"]
@@ -110,7 +105,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 10: the four sentence kinds are listed, on by default, and each can be turned off.
     func test04b_theFourSentenceKindsAreListedAndOnByDefault() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
         app.buttons["Settings"].tap()
         let titles = ["Write a sentence with the word", "Write a sentence in the reading aid", "Translate a sentence",
@@ -142,7 +137,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Looks: practice at the largest text size.
     func test05_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES", "-UIPreferredContentSizeCategoryName",
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
         XCTAssertTrue(app.buttons["practice-start"].waitForExistence(timeout: 10))
@@ -179,14 +174,13 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 3: a wrong reading shows the right one and the word's definitions.
     func test07_aWrongReadingShowsTheRightOneAndTheMeaning() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
         app.buttons["practice-knew"].tap()
         let field = app.textFields["practice-reading-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        tapWhenShown(field, timeout: 5)
         field.typeText("ce shu")
         app.buttons["practice-check"].tap()
         XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
@@ -213,7 +207,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// Story 8: a finished session shows its summary, and the word's detail then shows when it is next due and the answer.
     func test09_theSummaryAndTheWordsDetailShowTheSession() throws {
         executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
@@ -239,13 +233,12 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// 010 stories 2 and 3: the card's speaker asks for the word, and leaving practice stops it.
     func test10_leavingPracticeWhileTheWordSpeaksStopsIt() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-reseed", "YES", "-uitest-probes"])
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-probes"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
         let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 5), "the revealed card has a speaker")
-        speak.tap()
+        tapWhenShown(speak, "the revealed card has a speaker", timeout: 5)
         let asked = speechRequests(app, waitingFor: 1)
         XCTAssertEqual(asked.count, 1)
         XCTAssertTrue(asked.first?.hasPrefix("zh-CN:测试") == true, "the card's word is asked for in its voice: \(asked)")
@@ -258,7 +251,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// 010 story 3: with no voice installed the card's speaker is off and the card says why.
     func test11_withNoVoiceTheCardSaysWhyItsSpeakerIsOff() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, voice: "absent", extra: ["-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, voice: "absent", extra: ["-uitest-seed", "3"])
         openPractice(app)
         start(app)
         app.buttons["practice-reveal"].tap()
@@ -274,7 +267,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
     /// whole list, which the capture flows share): a 100-row list looks up the voice at most once, scrolling none.
     func test12_aHundredRowListLooksUpTheVoiceAtMostOnce() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "100", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "100"])
         XCTAssertTrue(waitForCount(app, 100), "the seeded list is showing")
         XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 10), "its rows are drawn")
         let drawn = voiceLookups(app)
@@ -282,8 +275,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         for _ in 0..<4 { app.swipeUp() }
         XCTAssertEqual(voiceLookups(app), drawn, "scrolling made none")
         let speak = app.buttons["Speak"].firstMatch
-        XCTAssertTrue(speak.waitForExistence(timeout: 5))
-        speak.tap()
+        tapWhenShown(speak, timeout: 5)
         XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
     }
 }

@@ -14,7 +14,7 @@ import os
 /// - `-uitest-catalog on`: the language picker offers English, French, German, Spanish and Japanese, each
 ///   installed (the simulator reports no translation languages).
 ///
-/// - `-uitest-fresh-setup`: forgets that setup was completed, so the first-run screen shows.
+/// - `-uitest-fresh-setup`: only a marker for the UI tests: they do not pass `-setupComplete YES` with it, so the first-run screen shows.
 ///
 /// - `-uitest-no-collect`: collection is skipped, so a flow can time the view on its own.
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
@@ -74,6 +74,7 @@ import os
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
 ///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
 ///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
+/// - `-uitest-keep`: skips the launch reset (`resetAll`); a later launch of a flow that must find what an earlier one left passes it.
 /// - `-uitest-search <query>`: see `searchQuery`.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
@@ -89,13 +90,11 @@ import os
 enum UITestProfile {
     /// Applied once at launch, before the first screen.
     @MainActor static func applyLaunchArguments() {
+        resetAll()
         if let identity = serverIdentity { InstallIdentity.main = identity }
         #if !SHARE_EXTENSION
         if isSet(ShareTestHost.launchArgument) { ShareTestHost.shareStandIns() }
         #endif
-        if mayReplaceRealData, isSet("-uitest-fresh-setup") {
-            UserDefaults.standard.removeObject(forKey: "setupComplete")
-        }
     }
 
     /// Where the stand-ins are read: the launch arguments, or in the share extension (which has none) the values the
@@ -163,13 +162,10 @@ enum UITestProfile {
         UserDefaults.standard.string(forKey: "uitest-seed-sentence") == "PAIR" ? "公园" : nil
     }
 
-    /// Every `-uitest-` launch starts with no word schedule; `-uitest-word-seed YES` then plans three words that are
-    /// due and not yet collected, and empties the list so they are all it holds.
+    /// `-uitest-word-seed YES` plans three words that are due and not yet collected, and empties the list so they are all it holds.
     @MainActor static func seedWordSchedule(store: VocabularyStore, language: any LearningLanguage, native: String) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
+        guard mayReplaceRealData, UserDefaults.standard.bool(forKey: "uitest-word-seed") else { return }
         let file = WordScheduleFile.shared
-        try? FileManager.default.removeItem(at: file.url)
-        guard UserDefaults.standard.bool(forKey: "uitest-word-seed") else { return }
         try? store.seed(0, language: language.id, native: native, replacing: true)
         let words = [("天气", "tiān qì", "test weather", "今天天气很好。"), ("朋友", "péng you", "test friend", nil),
                      ("学习", "xué xí", "test study", nil)]
@@ -186,10 +182,10 @@ enum UITestProfile {
 
     /// The launch's seeding: practice kinds always, and the list, word schedule and sentence when `store` is open.
     @MainActor static func seed(store: VocabularyStore?, languages: LanguageSettings, practice: PracticePreferences) {
-        setPracticeKinds(practice, defaults: AppGroup.defaults)
+        setPracticeKinds(practice)
         guard let store else { return }
         let (language, native) = (languages.language, languages.native.minimalIdentifier)
-        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: reseed) }
+        if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: false) }
         seedWordSchedule(store: store, language: language, native: native)
         if seedSentence {
             try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
@@ -205,9 +201,6 @@ enum UITestProfile {
     /// `-uitest-word-widget YES`: see the list above.
     static var wordWidgetGallery: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-word-widget") }
 
-    /// `-uitest-reseed YES`: the seed replaces whatever list is there, so a flow starts from the same words.
-    static var reseed: Bool { mayReplaceRealData && UserDefaults.standard.bool(forKey: "uitest-reseed") }
-
     /// The number of passages after which the stand-in engine fails; nil = never.
     static var failAfter: Int? {
         UserDefaults.standard.object(forKey: "uitest-fail-after") == nil ? nil : UserDefaults.standard.integer(forKey: "uitest-fail-after")
@@ -220,22 +213,10 @@ enum UITestProfile {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
 
-    /// Every UI-test launch (any `-uitest-` argument) starts from no alarms and no ring in progress, so a challenge
-    /// an earlier flow left unmet in the app group's defaults doesn't open over this one; `-uitest-alarm` then sets its own.
-    static func resetAlarms(_ defaults: UserDefaults) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        for key in [AlarmSettings.alarmsKey, AlarmSettings.pendingKey, AlarmSettings.neededKey, AlarmHistory.key] {
-            defaults.removeObject(forKey: key)
-        }
-    }
-
-    /// Every UI-test launch starts with the card kinds `-uitest-practice-kinds` names, else all of them.
-    static func setPracticeKinds(_ preferences: PracticePreferences, defaults: UserDefaults) {
-        guard mayReplaceRealData, ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uitest-") }) else { return }
-        defaults.removeObject(forKey: PracticePreferences.offKindsKey)
-        if let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") {
-            preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
-        }
+    /// `-uitest-practice-kinds a,b`: the card kinds on; every kind otherwise.
+    static func setPracticeKinds(_ preferences: PracticePreferences) {
+        guard mayReplaceRealData, let named = UserDefaults.standard.string(forKey: "uitest-practice-kinds") else { return }
+        preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
     }
 
     enum AlarmLaunch: String { case answer = "ring", pending, stop }
@@ -530,21 +511,60 @@ final class FakeSynthesizer: SpeechSynthesizing {
         done?()
     }
 }
-#if !SHARE_EXTENSION
+#if SHARE_EXTENSION
 extension UITestProfile {
+    /// The share extension never resets: the app's launch did, and the flow shares what the app holds.
+    @MainActor static func resetAll() {}
+}
+#else
+extension UITestProfile {
+    static let keepArgument = "-uitest-keep"
+
+    @MainActor private static var hasReset = false
+
+    /// Every UI-test launch (any `-uitest-` argument, or `-keyboard-test-host`) starts from the same point: no list,
+    /// telemetry, reports, word schedule or stand-in server files, and none of the app's or the App Group's defaults, so what a test
+    /// finds does not depend on what ran before it. Runs once per process: the `@State` initialiser in `LiteracyApp` builds
+    /// `AppServices.shared` before the app's `init()`, so the first call is the one in `AppServices.shared`, ahead of anything that reads state;
+    /// `applyLaunchArguments` (which writes the group's defaults for the share extension) calls it again as a no-op.
+    /// `-uitest-keep` skips it, for a launch that must find what the one before left. `rime/user` is `tools/test.sh`'s.
+    @MainActor static func resetAll() {
+        guard !hasReset else { return }
+        hasReset = true
+        let arguments = ProcessInfo.processInfo.arguments
+        guard mayReplaceRealData, !arguments.contains(keepArgument),
+              arguments.contains(where: { $0.hasPrefix("-uitest-") || $0 == KeyboardTestHost.launchArgument }) else { return }
+        let files = FileManager.default
+        let store = VocabularyStore.groupStoreURL(appGroupID: AppGroup.id)
+        // What `tools/test.sh`'s scans read (the store's images, telemetry) is moved into `Documents/UITestArchive/<launch number>`,
+        // not deleted, so the scans after a class still see every test's files. Telemetry under `Documents` keeps its name
+        // there (the scan finds it); the rest is prefixed by where it came from. `tools/test.sh` empties the archive when a class or stall run starts.
+        let archive = URL.documentsDirectory.appending(path: "UITestArchive")
+        let launches = (try? files.contentsOfDirectory(atPath: archive.path))?.count ?? 0
+        let slot = archive.appending(path: String(launches + 1))
+        try? files.createDirectory(at: slot, withIntermediateDirectories: true)
+        var moved = ["", "-shm", "-wal"].flatMap { suffix in [store.path + suffix, store.path + suffix + ".hidden"] }
+            .map { (URL(fileURLWithPath: $0), "group-" + URL(fileURLWithPath: $0).lastPathComponent) }
+        for name in ["Telemetry", "UITestServer", "Feedback"] { moved.append((URL.documentsDirectory.appending(path: name), name)) }
+        for name in ["Telemetry", "Feedback"] { if let group = AppGroup.container { moved.append((group.appending(path: name), "group-" + name)) } }
+        // Beside the store: SwiftData's external storage (the crops) and the read corrections; the word schedule is the group's own file.
+        moved.append((store.deletingLastPathComponent().appending(path: ".\(store.deletingPathExtension().lastPathComponent)_SUPPORT"), "group-support"))
+        moved.append((store.deletingLastPathComponent().appending(path: "ReadCorrections.json"), "group-ReadCorrections.json"))
+        moved.append((WordScheduleFile.shared.url, "group-" + WordScheduleFile.shared.url.lastPathComponent))
+        for (url, name) in moved { try? files.moveItem(at: url, to: slot.appending(path: name)) }
+        if let bundle = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: bundle) }
+        for suite in [AppGroup.id, "uitest-delivery"] { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+    }
+
     /// `-uitest-gate`: see the list above.
     private static var gateMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-gate") : nil }
 
     @MainActor static let gateAuthorization: FakeGateAuthorization? = gateMode.map { FakeGateAuthorization(mode: $0) }
     static let gateBlocker: RecordingGateBlocker? = gateMode.map { RecordingGateBlocker(failsFirstLift: $0 == "unlock-failing") }
 
-    /// With `-uitest-gate`, the gate starts from nothing: no apps, counts, tallies or allowed time, and the fixed deck.
+    /// With `-uitest-gate` (and no `-uitest-keep`), the gate's deck is the fixed one; the launch reset left it nothing else.
     static func resetGate(defaults: UserDefaults) {
-        guard gateMode != nil else { return }
-        for key in [Gate.cardsKey, Gate.pendingKey, GateLedger.key, GateStats.key, GateSettings.key,
-                    SystemGateBlocker.tokensKey, SystemGateBlocker.selectionKey] {
-            defaults.removeObject(forKey: key)
-        }
+        guard gateMode != nil, !ProcessInfo.processInfo.arguments.contains(keepArgument) else { return }
         let deck = (1...30).map { number in
             ["word": "词\(number)", "reading": "cí", "rightMeaning": "meaning \(number)",
              "shown": number % 2 == 0 ? "meaning \(number)" : "other \(number)"]

@@ -110,7 +110,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | Collection timing | `CollectionGate`: skipped, or held back | `-uitest-no-collect`, `-uitest-collect-delay <ms>` | behaviour and scale flows |
 | A practice session's card kinds | the kinds practice asks, and all three at every other UI-test launch (the choice lives in the app's defaults and would leak between flows) | `-uitest-practice-kinds <kind,kind>` | practice flows (`test13`-`test16`); the alarm flows only rely on the reset, their card kinds are fixed in `AlarmChallenge.configuration` |
 | The phone's on-device language model (Apple Intelligence: not on the simulator) | `UITestSentenceCommenter`: `available` answers at once, `slow` after `-uitest-comment-delay <ms>` (1500), `unavailable-<deviceNotEligible\|notEnabled\|notReady\|languageUnsupported>`, `failing`; a sentence holding the word is judged right. `-uitest-seed-level 2` with `-uitest-seed-sentence YES` seeds 天气 at familiarity 2 with one translated good sentence. With `-uitest-probes` the one-point `comment-ms` carries the milliseconds from submitting to the comment | `-uitest-commenter <mode>`, `-uitest-comment-delay <ms>`, `-uitest-seed-level <n>` | practice flows (`test19`-`test22`); kit tests use `FakeSentenceCommenter` |
-| A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting; `-uitest-reseed YES` replaces a list that is already there | `-uitest-seed <n>` | scale and practice flows |
+| A large list | the list seeded with n words, each with one reading ("cè shì", meaning "test meaning N") and one sighting | `-uitest-seed <n>` | scale and practice flows |
 | A read card's sentence: the seeded "passage N" are not good sentences | the list replaced by one word (天气) met in a two-sentence sighting whose first sentence is a good example and has no stored translation; its translation comes from `FakeTextTranslator` (`EN: <text>`, following `-uitest-translator`) | `-uitest-seed-sentence YES`, `-uitest-translator installed`; `PAIR` adds a second word (公园) to the same sighting | practice flows (`test06`); word report picking (`test18`, `test19`) |
 | A placed widget (the simulator cannot place one) | the schedule file holds three due, uncollected words (天气 with an example sentence, 朋友, 学习) and the list holds nothing else; every `-uitest-` launch starts with no schedule. `-uitest-word-open YES` hands the app the first word's widget link, as a tap on the widget does. `-uitest-word-widget YES` shows `WordWidgetGallery`: the widgets' own views (`WordWidgetView`, compiled into the app in DEBUG) at 160 x 72 and 329 x 155 | `-uitest-word-seed YES`, `-uitest-word-open YES`, `-uitest-word-widget YES` | word of the hour flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
@@ -152,8 +152,13 @@ A check that has never failed proves little: break the behaviour once and see it
 - **Elements have identifiers** (`typed-line`, `meaning`, `host-field`) and keys are found by label; tests tap by
   coordinate, as a thumb would, after the keyboard finishes sliding up.
 - **The capture flows share one install but each passes run alone**: a test seeds (`-uitest-seed`) or captures what
-  it needs, and asserts about its own words. `tools/test.sh` clears the list and telemetry first. Stored translations are shown without the engine, so a
+  it needs, and asserts about its own words. Every launch starts with an empty list and telemetry (next point). Stored translations are shown without the engine, so a
   test of a missing pack or a failing engine uses text no earlier test stored.
+- **Every UI-test launch resets the app** (`UITestProfile.resetAll`, first in `AppServices.shared`, before anything reads
+  state; any `-uitest-` argument or `-keyboard-test-host`, simulator only): the list, telemetry, reports and stand-in
+  server files, and all of the app's and the App Group's defaults are cleared, so a test never depends on what ran before
+  it and the simulator is not recycled. The reset moves the store, telemetry and reports into `Documents/UITestArchive/<launch number>` in place of deleting them, so the scans after a capture class (`scan_images`, `scan_container`) still read every test's files; `tools/test.sh` empties the archive when a class starts. `rime/user` stays with `tools/test.sh`. A launch that must find what the one
+  before left (a relaunch, or a share after the list was filled) passes `-uitest-keep`, which skips the reset.
 - **A passage that is one dictionary word shows its gloss, not the translator's text.** Tests for translated
   text use phrases that aren't dictionary words.
 - **A failing flow leaves evidence** in `/tmp/literacy-keyboard-shots`: `FAILED-<test>.png` and `.txt` (every element
@@ -219,7 +224,7 @@ directly instead. After the scale group (or alone: `tools/test.sh sim stall`) it
 
 1. draws the 70-passage screen of `CaptureScaleFlowsUITests/test04` (`CaptureFixture.seventy`) with
    `UITests/StallFixtureUITests`, which only writes the image to `build/stall-fixture.png`;
-2. wipes the simulator's data, installs the built app and streams the app's `stall` log to `build/stall-log.txt`;
+2. installs the built app (its launch resets the data) and streams the app's `stall` log to `build/stall-log.txt`;
 3. launches the app with `xcrun simctl launch` (no XCUITest) with the seed, translator and arguments of `test04`
    (`-uitest-probes -uitest-seed 10000 -debugMode YES`) and `LITERACY_DEBUG_CAPTURE` set to the image. The capture opens four
    seconds after launch and the meter restarts as it does. `-uitest-search 测试9999` (DEBUG, `loadDebugCapture`) then closes

@@ -58,8 +58,7 @@ final class SimSetupUITests: XCTestCase {
         if fullAccess.value as? String != "1" {
             fullAccess.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()   // the knob is at the right end of the row
             let allow = settings.alerts.buttons["Allow"]
-            XCTAssertTrue(allow.waitForExistence(timeout: 10), "iOS asks to confirm Full Access")
-            allow.tap()
+            tapWhenShown(allow, "iOS asks to confirm Full Access", timeout: 10)
         }
         let on = NSPredicate(format: "value == '1'")
         wait(for: [expectation(for: on, evaluatedWith: fullAccess)], timeout: 10)

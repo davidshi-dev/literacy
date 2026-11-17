@@ -53,7 +53,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(held.recorded, before.recorded, "offline, nothing reached the server")
         offline.terminate()
 
-        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes"])
+        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
         let sent = wait(online, timeout: 60) { $0.unsent == 0 && $0.recorded >= before.recorded + 5 }
         XCTAssertEqual(sent.unsent, 0, "everything waiting was sent within a minute")
         XCTAssertGreaterThanOrEqual(sent.recorded, before.recorded + 5, "the five events arrived")
@@ -96,8 +96,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
 
         offline.buttons["Report"].firstMatch.tap()
         let description = offline.textFields["Describe it"].firstMatch
-        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
-        description.tap()
+        tapWhenShown(description, "the form opened", timeout: 10)
         description.typeText("Delivery flow report")
         offline.buttons["Save"].tap()
         let held = wait(offline, timeout: 15) { $0.feedbackImages >= 2 }
@@ -105,7 +104,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(held.reports, before.reports, "offline, no report reached the server")
         offline.terminate()
 
-        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes"])
+        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
         let sent = wait(online, timeout: 60) { $0.reports >= before.reports + 1 && $0.feedbackImages == 0 }
         XCTAssertEqual(sent.reports, before.reports + 1, "the report arrived exactly once")
         XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")
@@ -120,11 +119,9 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-server", "offline"])
         let report = app.buttons["Report"].firstMatch
-        XCTAssertTrue(report.waitForExistence(timeout: 30), "the Report button is on the first screen")
-        report.tap()
+        tapWhenShown(report, "the Report button is on the first screen", timeout: 30)
         let description = app.textFields["Describe it"].firstMatch
-        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
-        description.tap()
+        tapWhenShown(description, "the form opened", timeout: 10)
         // Once it holds text the field is no longer found by its placeholder: the description is the form's first field.
         let field = app.textFields.firstMatch
         let counter = app.staticTexts["descriptionCounter"]
@@ -183,8 +180,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: try fixture(.outline),
                          extra: ["-uitest-pictures", "first", "-uitest-server", "recording", "-uitest-probes"])
         let outline = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Picture: '")).firstMatch
-        XCTAssertTrue(outline.waitForExistence(timeout: 30), "the first passage shows as an outline")
-        outline.tap()
+        tapWhenShown(outline, "the first passage shows as an outline", timeout: 30)
         XCTAssertEqual(waitForUsage("rejectedPassageAccepted", in: app), 1, "one accept")
         XCTAssertEqual(usage(app)["rejectedPassageAccepted"], 1, "and still one")
     }
@@ -207,8 +203,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         openMore(app, "Languages")
         app.buttons["My language, English"].tap()
         let french = app.buttons["French"]
-        XCTAssertTrue(french.waitForExistence(timeout: 10), "French is offered")
-        french.tap()
+        tapWhenShown(french, "French is offered", timeout: 10)
         XCTAssertTrue(app.buttons["My language, French"].waitForExistence(timeout: 5), "choice saved")
         XCTAssertEqual(waitForUsage("languageChanged", in: app, above: start), start + 1, "one language change")
         XCTAssertEqual(usage(app)["languageChanged"], start + 1, "and still one")
@@ -218,15 +213,14 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
     func test05_eachUsageActionRecordsExactlyOneEvent() throws {
         executionTimeAllowance = 240
         let app = launch(capture: try fixture(.chinese),
-                         extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+                         extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-seed", "3"])
         let usage = { self.usage($0) }
         let count = { self.waitForUsage($0, in: app) }
-        // The stand-in server's folder outlives a launch, so reports filed by an earlier flow are counted from here.
+        // Reports filed before this launch (the relaunches that keep state) are counted from here.
         let reportsBefore = usage(app)["reportFiled"] ?? 0
 
         let passage = app.buttons["EN: 主屏幕与 App资源库"]
-        XCTAssertTrue(passage.waitForExistence(timeout: 30), "the passage is translated")
-        passage.tap()
+        tapWhenShown(passage, "the passage is translated", timeout: 30)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "word sheet")
         XCTAssertEqual(count("wordSheetOpened"), 1, "opening the word sheet")
         app.buttons["Speak"].firstMatch.tap()
@@ -243,11 +237,9 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(count("passageSplit"), 1, "one split")
         app.buttons["Done"].tap()
         let report = app.buttons["Report"].firstMatch
-        XCTAssertTrue(report.waitForExistence(timeout: 10), "the report button is on the screen")
-        report.tap()
+        tapWhenShown(report, "the report button is on the screen", timeout: 10)
         let description = app.textFields["Describe it"].firstMatch
-        XCTAssertTrue(description.waitForExistence(timeout: 10), "the form opened")
-        description.tap()
+        tapWhenShown(description, "the form opened", timeout: 10)
         description.typeText("usage flow")
         app.buttons["Save"].tap()
         XCTAssertEqual(waitForUsage("reportFiled", in: app, above: reportsBefore) - reportsBefore, 1, "one report filed")

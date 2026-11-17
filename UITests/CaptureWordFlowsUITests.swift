@@ -10,8 +10,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     func test06_wordSheetMergeSplit() throws {
         let app = launch(capture: try fixture(.chinese))
         let passage = app.buttons["EN: 主屏幕与 App资源库"]
-        XCTAssertTrue(passage.waitForExistence(timeout: 20))
-        passage.tap()
+        tapWhenShown(passage, timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "word sheet")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save' OR label CONTAINS 'Add all'")).firstMatch.exists,
                        "no selection or save controls")
@@ -46,6 +45,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let tapped = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
         XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 5), "level shown on the row of \(word)")
         app.terminate()
+        app.launchArguments += ["-uitest-keep"]   // the relaunch must find the level
         app.launch()
         XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 10), "\(word) keeps its level after relaunch")
     }
@@ -82,8 +82,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let mostSeenOrder = visibleRows()
         shot("most seen")
         app.buttons["Sort"].tap()
-        XCTAssertTrue(app.buttons["Newest"].waitForExistence(timeout: 5), "Newest is still a choice")
-        app.buttons["Newest"].tap()
+        tapWhenShown(app.buttons["Newest"], "Newest is still a choice", timeout: 5)
         // Newest orders by when a word was first collected, Most seen by sightings first: the screen's words were
         // not collected in order of their sightings, so the visible order must change.
         let newest = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
@@ -139,8 +138,8 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// row stays in the list, the control shows stop, and a second tap stops it.
     func test13_speakAWordFromTheList() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
-        _ = listCount(app)   // a small, same list whatever earlier tests left: every probe read walks the whole list
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
+        _ = listCount(app)   // a small list: every probe read walks the whole list
         let speak = app.buttons["Speak"].firstMatch
         XCTAssertTrue(speak.waitForExistence(timeout: 10) && speak.isHittable, "a speaker on a row")
         let tapped = ProcessInfo.processInfo.systemUptime
@@ -154,8 +153,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         XCTAssertLessThan(delay, 0.5, "speech is asked for within 0.5 s of the tap (\(delay) s)")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch.exists,
                       "the row stays in the list")
-        XCTAssertTrue(app.buttons["Stop speaking"].firstMatch.waitForExistence(timeout: 3), "it shows it is speaking")
-        app.buttons["Stop speaking"].firstMatch.tap()
+        tapWhenShown(app.buttons["Stop speaking"].firstMatch, "it shows it is speaking", timeout: 3)
         XCTAssertTrue(app.buttons["Speak"].firstMatch.waitForExistence(timeout: 3), "stopped")
         XCTAssertTrue(speechActive(app, is: false), "the synthesizer was stopped")
     }
@@ -174,12 +172,11 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
     private func openWordSheet(_ screen: CaptureFixture, passage: String, voice: String = "present",
                                seed: Bool = false) throws -> XCUIApplication {
-        // `seed` starts from a known list (one seeded word) instead of whatever earlier flows left.
+        // `seed` starts with one seeded word in the list.
         let app = launch(capture: try fixture(screen), voice: voice,
-                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1", "-uitest-reseed", "YES"] : []))
+                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1"] : []))
         let button = app.buttons["EN: " + passage]
-        XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
-        button.tap()
+        tapWhenShown(button, "the passage is recognized and translated", timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
         return app
     }
@@ -187,7 +184,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// Stories 1 and 2: the detail's speaker asks for the word, and going back stops it.
     func test17_theDetailSpeaksTheWordAndGoingBackStopsIt() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3", "-uitest-reseed", "YES"])
+        let app = launch(capture: nil, extra: ["-uitest-probes", "-uitest-seed", "3"])
         try openDetail(app, of: "测试1")
         app.buttons["Speak"].firstMatch.tap()
         XCTAssertEqual(speechRequests(app, waitingFor: 1), ["zh-CN:测试1"], "the word is asked for in its voice")
@@ -283,8 +280,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         }
         expectOffWithOneNotice("the word sheet")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
-        app.buttons["Close"].tap()
+        tapWhenShown(app.buttons["Close"], timeout: 5)
         try openDetail(app, of: "蓝牙")
         expectOffWithOneNotice("the word detail")
         app.terminate()
@@ -292,8 +288,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let large = launch(capture: try fixture(.custom("novoice", [passage])), voice: "absent",
                            extra: ["-uitest-probes", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let button = large.buttons["EN: " + passage]
-        XCTAssertTrue(button.waitForExistence(timeout: 20), "the passage is recognized and translated")
-        button.tap()
+        tapWhenShown(button, "the passage is recognized and translated", timeout: 20)
         XCTAssertTrue(large.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
         // Not `.textClipped`: it flags the passage text although the screenshot shows it fully wrapped (see the report).
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
