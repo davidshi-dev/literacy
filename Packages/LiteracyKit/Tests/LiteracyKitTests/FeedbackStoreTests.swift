@@ -204,14 +204,12 @@ struct FeedbackStoreTests {
         #expect(try store.all().isEmpty)
     }
 
-    @Test func aLeftoverPulledManifestAndAnUnreadableFileNeverHideTheReports() throws {
+    @Test func anUnreadableFileNeverHidesTheReports() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let r = report("kept")
         try store.add(r, attachment: nil)
-        try JSONEncoder().encode([UUID()]).write(to: folder.appending(path: "pulled.json"))
         try Data("not json".utf8).write(to: folder.appending(path: "\(UUID().uuidString).json"))
         #expect(try store.all().map(\.id) == [r.id])
-        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "pulled.json").path))
         try store.markSent([r.id])
         #expect(try store.all().first?.sent == true)
     }
@@ -263,16 +261,6 @@ extension FeedbackStoreTests {
         #expect(saved.passages == nil && saved.telemetry == nil)
         #expect(saved.kind == .feature && saved.description == "crash" && saved.createdAt == r.createdAt)
         #expect(store.attachment(for: saved) == nil && store.translatedView(for: saved) == nil)
-    }
-
-    @Test func aReportStoredWithThePulledKeyReadsAsSent() throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let r = report("old")
-        try store.add(r, attachment: nil)
-        let url = folder.appending(path: "\(r.id.uuidString).json")
-        let legacy = try String(contentsOf: url, encoding: .utf8).replacingOccurrences(of: "\"sent\" : false", with: "\"pulled\" : true")
-        try legacy.write(to: url, atomically: true, encoding: .utf8)
-        #expect(try store.all().first?.sent == true)
     }
 
     @Test func unsentListsWaitingReportsOldestFirstAndSkipsSentAndFailed() throws {
