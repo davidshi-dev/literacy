@@ -385,6 +385,18 @@ scan_images() {
   tools/check_stored_images.py "$data" $groups $extension
 }
 
+# Prints how many telemetry files under $1 hold Han text; fails if the matcher itself errors (never reads as "none").
+# The Mac's grep has no -P: match the UTF-8 bytes of U+4E00..U+9FFF (E4..E9, then two continuation bytes) in the C locale.
+han_files() {
+  han_re=$(printf '[\344-\351][\200-\277][\200-\277]')
+  han_n=0
+  for han_f in $(find "$1" -path '*/Telemetry/*' -name '*.json'); do
+    LC_ALL=C grep -q "$han_re" "$han_f" && han_rc=0 || han_rc=$?
+    if [ "$han_rc" -eq 0 ]; then han_n=$((han_n + 1)); elif [ "$han_rc" -ne 1 ]; then echo "grep failed ($han_rc) on a telemetry file" >&2; return 1; fi
+  done
+  echo "$han_n"
+}
+
 # After the capture flows: no full screenshot is stored, and no captured text is in telemetry.
 scan_container() {
   bad=0
@@ -393,7 +405,7 @@ scan_container() {
   # the live Telemetry folder and the one each launch's reset archived (UITestProfile.resetAll): every test's files
   events=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.event.json' | wc -l | tr -d ' ')
   none=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.event.json' -exec grep -l noLearnableText {} + | wc -l | tr -d ' ')
-  text=$(find "$data/Documents" -path '*/Telemetry/*' -name '*.json' -exec grep -lP '[\x{4e00}-\x{9fff}]' {} + | wc -l | tr -d ' ')
+  text=$(han_files "$data/Documents") || { echo "telemetry FAILED: the scan for captured text could not run"; return 1; }
   if [ "$events" -gt 0 ] && [ "$none" -gt 0 ] && [ "$text" -eq 0 ]; then
     echo "telemetry PASSED: $events events, $none for a screen with no text, no captured text stored"
   else
