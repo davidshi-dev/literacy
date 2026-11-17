@@ -1,6 +1,6 @@
 # Spec 001: Screenshot Translate & Capture
 
-**Status**: Approved · Partly met (9 of 12 stories met). **Depends on**: language selection.
+**Status**: Approved · Partly met (10 of 12 stories met). **Depends on**: language selection.
 
 The user screenshots an app or screen in the language they are learning. literacy shows it back
 with each passage translated in place into their native language, and adds every word on it to a
@@ -101,7 +101,7 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
 
 **Open:** the 85% split target is unmeasured: no reference set yet.
 
-### Story 4: Browse and search the To Learn list (P3) · Partly met
+### Story 4: Browse and search the To Learn list (P3) · Met
 
 - Opening the app without a screenshot shows the list, in the default sort (Story 6).
 - Search finds words by the word, its reading aid (tone marks optional where the language has them)
