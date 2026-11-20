@@ -64,7 +64,7 @@ struct SentenceCardTests {
             let reading = await fixture.session([.writeReading], language: language, pick: { _ in index })
             let readingCard = try #require(reading.card)
             hinted.insert(try #require(await reading.hint(for: readingCard)))
-            let gap = try #require(await fixture.session([.fillGap], language: language, pick: { _ in index }).card)
+            let gap = try #require(await fixture.session([.fillGap], language: language, pick: { min(index, $0 - 1) }).card)
             gapped.insert(try #require(gap.sentence?.joined(blank: "天气")))
         }
         #expect(hinted.count == 4)
