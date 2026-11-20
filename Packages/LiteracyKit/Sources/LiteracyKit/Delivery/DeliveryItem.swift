@@ -11,7 +11,7 @@ public struct DeliveryItem: Sendable {
         case report(UUID)
     }
 
-    /// Names this request; the transport writes its body under it.
+    /// Names this request. The transport writes its body under this name.
     public let id: UUID
     public let payload: Payload
     public let body: Data

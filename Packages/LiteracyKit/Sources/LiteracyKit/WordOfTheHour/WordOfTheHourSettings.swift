@@ -1,6 +1,6 @@
 import Foundation
 
-/// The waking hours a word is planned for and the size of the month's set (017-daily-word), kept in shared defaults
+/// The waking hours a word is planned for and the size of the month's set (017), kept in shared defaults
 /// like `PracticePreferences`: a word on each whole hour from the first through the last.
 public struct WordOfTheHourSettings: @unchecked Sendable {
     public static let firstHourKey = "wordOfTheHour.firstHour"
@@ -15,19 +15,19 @@ public struct WordOfTheHourSettings: @unchecked Sendable {
         self.defaults = defaults
     }
 
-    /// The first waking hour, 0-23; 8 until set.
+    /// The first waking hour, 0-23. Default 8.
     public var firstHour: Int {
         get { Self.stored(Self.firstHourKey, in: defaults, default: 8) }
         nonmutating set { defaults.set(min(max(newValue, 0), 23), forKey: Self.firstHourKey) }
     }
 
-    /// The last waking hour, never before the first; 22 until set.
+    /// The last waking hour, never before the first. Default 22.
     public var lastHour: Int {
         get { max(Self.stored(Self.lastHourKey, in: defaults, default: 22), firstHour) }
         nonmutating set { defaults.set(min(max(newValue, firstHour), 23), forKey: Self.lastHourKey) }
     }
 
-    /// Words in a month's set: 50 to 300 in steps of 50 (a stored number is moved to the nearest step); 150 until set.
+    /// Words in a month's set: 50 to 300 in steps of 50 (a stored number moves to the nearest step). Default 150.
     public var wordsPerMonth: Int {
         get {
             guard defaults.object(forKey: Self.wordsPerMonthKey) != nil else { return 150 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One word planned for an hour (017-daily-word, data-model.md). `id` is also the sighting's id, so a word is
+/// One word planned for an hour (017, data-model.md). `id` is also the sighting's id, so a word is
 /// collected once however often collection runs.
 public struct ScheduledWord: Codable, Sendable, Equatable {
     public let id: UUID
@@ -40,11 +40,11 @@ public struct SetWord: Codable, Sendable, Equatable {
 public struct PairSchedule: Codable, Sendable, Equatable {
     /// By date; the last one dated at or before now is the current word.
     public private(set) var entries: [ScheduledWord] = []
-    /// The month the set was made for ("2026-11"); nil before any set.
+    /// The month the set was made for ("2026-11"). Nil before any set.
     public private(set) var month: String?
     /// The month's words, in the order of the learning order.
     public private(set) var set: [SetWord] = []
-    /// The words of the set not yet played in this shuffle; the next one is drawn from here, and when it is empty
+    /// The words of the set not yet played in this shuffle. The next one is drawn from here. When it is empty,
     /// the set is shuffled again.
     public private(set) var deck: [String] = []
     /// The words collected into the To Learn list, kept across months so a later deletion is still noticed. Showing
@@ -61,7 +61,7 @@ public struct PairSchedule: Codable, Sendable, Equatable {
         entries.insert(entry, at: at)
     }
 
-    /// Starts the month's set and plays it as a new deck. Does nothing when this month already has one (another
+    /// Starts the month's set and plays it as a new deck. Does nothing if this month already has one (another
     /// timeline made it first).
     public mutating func makeSet(_ words: [SetWord], month: String, shuffle: ([String]) -> [String]) {
         guard self.month != month else { return }
@@ -82,10 +82,10 @@ public struct PairSchedule: Codable, Sendable, Equatable {
     }
 
     /// Plans the deck's next word at `date`: every word of the set once before any repeats, then the set is shuffled
-    /// again. The word before it is passed over once so the same word never shows twice in a row (unless the set
+    /// again. The word before it is passed over once, so the same word never shows twice in a row (unless the set
     /// has only that word). A word already in the list, or planned earlier and not yet collected, is entered as
     /// collected: a repeat adds nothing to the list. A word planned for a later hour and not yet collected is
-    /// collected by this showing instead, so the later hour adds nothing either. nil when the set is empty.
+    /// collected by this showing instead, so the later hour adds nothing either. Nil if the set is empty.
     public mutating func draw(at date: Date, shuffle: ([String]) -> [String], sentence: (String) -> String?) -> ScheduledWord? {
         guard !set.isEmpty else { return nil }
         if deck.isEmpty { deck = shuffle(set.map(\.word)) }
@@ -110,7 +110,7 @@ public struct PairSchedule: Codable, Sendable, Equatable {
 
     public func current(at now: Date) -> ScheduledWord? { entries.last { $0.date <= now } }
 
-    /// Forgets the entries after `now` and puts their words back at the front of the deck, in their order (a
+    /// Forgets the entries after `now` and puts their words back at the front of the deck, in their order (after a
     /// changed setting or language pair).
     public mutating func dropFuture(after now: Date) {
         let dropped = entries.filter { $0.date > now }.map(\.word)
@@ -136,7 +136,7 @@ public struct WordSchedule: Codable, Sendable, Equatable {
     public static func key(language: String, native: String) -> String { "\(language)|\(native)" }
 }
 
-/// `wordofthehour.json` in the App Group: the app, the widget and the intent all read and write it, so every
+/// `wordofthehour.json` in the App Group. The app, the widget and the intent all read and write it, so every
 /// read-modify-write runs under `NSFileCoordinator` and two writers never lose an entry.
 public struct WordScheduleFile: Sendable {
     public let url: URL
@@ -145,7 +145,7 @@ public struct WordScheduleFile: Sendable {
         self.url = url
     }
 
-    /// The app's file; the temporary directory when the group isn't entitled.
+    /// The app's file. The temporary directory if the group is not entitled.
     public static var shared: WordScheduleFile {
         WordScheduleFile(url: (AppGroup.container ?? FileManager.default.temporaryDirectory).appending(path: "wordofthehour.json"))
     }
@@ -158,7 +158,7 @@ public struct WordScheduleFile: Sendable {
         return result
     }
 
-    /// Runs `change` on the current schedule and writes the result, atomically, as one coordinated step. Throws when
+    /// Runs `change` on the current schedule and writes the result, atomically, as one coordinated step. Throws if
     /// the step could not run or the write failed, so a caller never treats an unsaved change as saved.
     @discardableResult
     public func update<T>(_ change: (inout WordSchedule) -> T) throws -> T {

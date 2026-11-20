@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// The edits a sighting's words and text go through, on whichever context runs them: the main one for the word
+/// The edits to a sighting's words and text, run on whichever context needs them: the main one for the word
 /// sheet and reports, the store worker's for a capture's re-read, which corrects many passages.
 extension ModelContext {
     func occasion(_ id: UUID) throws -> Occasion? {
@@ -108,7 +108,7 @@ extension ModelContext {
         return texts.filter { !held.contains($0) }
     }
 
-    /// See `VocabularyStore.replaceText`. Returns the texts no stored passage has any more: the passage removed, or
+    /// See `VocabularyStore.replaceText`. Returns the texts that no stored passage has any more: the passage removed, or
     /// the text this one had before.
     @discardableResult
     func replaceText(occasion id: UUID, with text: String, words: [WordToken], reading: String?, language: String,
@@ -117,7 +117,7 @@ extension ModelContext {
         if text != occasion.text, try storedTexts([text], language: language, native: native).contains(text) {
             return try removeOccasion(id)
         }
-        // The old text's translation no longer applies; the new one is saved when it arrives.
+        // The old text's translation no longer applies. The new one is saved when it arrives.
         if text != occasion.text { occasion.translation = nil }
         let before = occasion.text
         occasion.text = text

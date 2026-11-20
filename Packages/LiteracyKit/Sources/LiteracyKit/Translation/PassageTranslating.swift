@@ -8,9 +8,9 @@ public enum TranslationAvailability: String, Sendable, Equatable {
     case unsupported
 }
 
-/// Thrown by `PassageTranslating.translations(for:)` when the language pack turns out not to be
-/// on the phone. The availability check alone can't be trusted: on device it sometimes reports an
-/// installed pack as downloadable, so the pipeline tries translating and relies on this instead.
+/// Thrown by `PassageTranslating.translations(for:)` when the language pack is not
+/// on the phone. The availability check alone is not reliable: on device it sometimes reports an
+/// installed pack as downloadable. So the pipeline tries translating and relies on this error.
 public struct TranslationNotInstalled: Error, Equatable {
     public init() {}
 }
@@ -28,13 +28,13 @@ public enum PackCheck: Equatable, Sendable {
 public protocol PassageTranslating: Sendable {
     func availability() async -> TranslationAvailability
     /// The native-language translation of each passage, yielded as soon as each is ready, in the passages' order.
-    /// On device each line costs ~300 ms, so streaming lets the first lines show early.
+    /// On device each line costs about 300 ms, so streaming lets the first lines show early.
     /// Throws `TranslationNotInstalled` if the language pack is missing.
     func translations(for passages: [Passage]) -> AsyncThrowingStream<(UUID, String), Error>
-    /// Loads the model ahead of use (~1 s on first call after launch). No-op if unavailable.
+    /// Loads the model ahead of use (about 1 s on the first call after launch). Does nothing if unavailable.
     func warmUp() async
-    /// Translations found without the engine,
-    /// by passage id. The pipeline shows these at once and sends the engine only the other passages.
+    /// Translations found without the engine, by passage id. The pipeline shows these at once
+    /// and sends the engine only the other passages.
     func localTranslations(for passages: [Passage]) async -> [UUID: String]
 }
 

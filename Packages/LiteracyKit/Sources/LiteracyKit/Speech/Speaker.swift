@@ -4,27 +4,27 @@ import Observation
 /// Turns text into sound. The system implementation is `SystemSpeechSynthesizer`.
 @MainActor
 public protocol SpeechSynthesizing: AnyObject {
-    /// Speaks `text`; `onFinish` runs when it ends, is stopped or is interrupted.
+    /// Speaks `text`. `onFinish` runs when it ends, stops or is interrupted.
     func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void)
     func stop()
 }
 
 /// Speaks words and passages in the learning language on request (010-speak-words). One item
-/// speaks at a time, identified by the caller's `id` so its control can show it is speaking.
+/// speaks at a time. The caller's `id` identifies it, so its control can show that it speaks.
 @MainActor @Observable
 public final class Speaker {
     /// The `id` of the item being spoken, if any.
     public private(set) var speakingID: String?
     @ObservationIgnored private let synthesizer: any SpeechSynthesizing
-    /// Whether a voice for a BCP-47 language is installed (`SystemSpeechSynthesizer.hasVoice`). Run off the main
-    /// thread: the system's lookup can block, and once hung the app at launch until the watchdog killed it.
+    /// Whether a voice for a BCP-47 language is installed (`SystemSpeechSynthesizer.hasVoice`). Run it off the main
+    /// thread: the system's lookup can block, and it once hung the app at launch until the watchdog killed it.
     @ObservationIgnored private let hasVoice: @Sendable (String) -> Bool
     @ObservationIgnored private var generation = 0
     /// Voice availability per speech language. Not observed: filling it while a
-    /// view draws must not invalidate that view. `voicesEpoch` is what views observe.
+    /// view draws must not invalidate that view. Views observe `voicesEpoch`.
     @ObservationIgnored private var voices: [String: Bool] = [:]
     @ObservationIgnored private var lookups: [String: Task<Void, Never>] = [:]
-    /// Bumped when the installed voices may have changed: a lookup started before it is out of date.
+    /// Bumped when the installed voices may have changed. A lookup that started before it is out of date.
     @ObservationIgnored private var voicesGeneration = 0
     @ObservationIgnored private let notifications: NotificationCenter
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
@@ -33,9 +33,9 @@ public final class Speaker {
 
     /// Posted when the installed voices change (`AVSpeechSynthesizer.availableVoicesDidChangeNotification`).
     public static let voicesChanged = Notification.Name("AVSpeechSynthesisAvailableVoicesDidChangeNotification")
-    /// Posted when the app comes to the foreground, e.g. after installing a voice in Settings.
+    /// Posted when the app comes to the foreground, for example after the owner installs a voice in Settings.
     public static let appBecameActive = Notification.Name("UIApplicationDidBecomeActiveNotification")
-    /// Posted when the app leaves the foreground; only coming back after this looks for voices again, so launching does not.
+    /// Posted when the app leaves the foreground. Only a return after this looks for voices again, so launch does not.
     public static let appWillResignActive = Notification.Name("UIApplicationWillResignActiveNotification")
 
     /// Posted when a call, an alarm or other audio interrupts this app's audio (`AVAudioSession.interruptionNotification`).
@@ -53,7 +53,7 @@ public final class Speaker {
         observe(Self.appBecameActive) { speaker in
             if speaker.resigned { speaker.resigned = false; speaker.invalidateVoices() }
         }
-        // Speech stops when an interruption begins and is never resumed, so its end needs no handling.
+        // Speech stops when an interruption begins and never resumes, so its end needs no handling.
         observers.append(notifications.addObserver(forName: Self.interrupted, object: nil, queue: .main) { [weak self] note in
             guard note.userInfo?[Self.interruptionTypeKey] as? UInt == Self.interruptionBegan else { return }
             MainActor.assumeIsolated { self?.stop() }
@@ -70,9 +70,9 @@ public final class Speaker {
         observers.forEach(notifications.removeObserver)
     }
 
-    /// Whether a voice is installed for the language; looked up once, off the main thread, until voices may have
-    /// changed. Until the lookup answers it says yes, so a launch never shows a speaker off or "no voice" by mistake;
-    /// views drawn meanwhile are redrawn when it answers.
+    /// Whether a voice is installed for the language. Looked up once, off the main thread, until voices may have
+    /// changed. Until the lookup answers, it says yes, so a launch never shows a speaker off or "no voice" by mistake.
+    /// Views drawn meanwhile redraw when it answers.
     public func canSpeak(_ language: any LearningLanguage) -> Bool {
         _ = voicesEpoch
         let speech = language.speechLanguage
@@ -94,7 +94,7 @@ public final class Speaker {
         }
     }
 
-    /// Waits for the lookups under way (tests).
+    /// Waits for the lookups in progress (tests).
     func settled() async {
         while let lookup = lookups.values.first { await lookup.value }
     }
@@ -105,7 +105,7 @@ public final class Speaker {
         voicesEpoch += 1
     }
 
-    /// Starts speaking `text`, replacing anything speaking; stops instead when `id` is already speaking.
+    /// Starts speaking `text` and replaces anything speaking. If `id` is already speaking, it stops instead.
     public func toggle(_ text: String, id: String, in language: any LearningLanguage) {
         guard canSpeak(language) else { return }
         let wasSpeaking = speakingID == id
@@ -115,7 +115,7 @@ public final class Speaker {
         let mine = generation
         speakingID = id
         synthesizer.speak(text, language: language.speechLanguage) { [weak self] in
-            // A replaced utterance ends after the new one starts; only its own end clears the state.
+            // A replaced utterance ends after the new one starts. Only its own end clears the state.
             guard let self, generation == mine else { return }
             speakingID = nil
         }

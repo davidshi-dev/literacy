@@ -4,19 +4,19 @@ import SwiftData
 /// The store work that touches many rows, run on its own context off the main actor: collecting a capture and looking up stored translations.
 @ModelActor
 actor StoreWorker {
-    /// Fetches issued so far; tests use it to check a capture costs a fixed number of queries.
+    /// Fetches issued so far. Tests use it to check that a capture costs a fixed number of queries.
     private(set) var fetches = 0
-    /// Saves of `setTranslations` so far; tests check a batch costs one.
+    /// Saves of `setTranslations` so far. Tests check that a batch costs one.
     private(set) var saves = 0
-    /// Rows of words the list queries have loaded so far; tests check a search loads only the matches.
+    /// Rows of words the list queries have loaded so far. Tests check that a search loads only the matches.
     private(set) var rowsRead = 0
-    /// What a search needs of each word, decoded once: `readings` never change after a word is stored, so a search
+    /// What a search needs of each word, decoded once. `readings` never change after a word is stored, so a search
     /// reads no row it does not show. Rebuilt on every search to hold exactly the words that are stored.
     private var searchKeys: [ListKey: [PersistentIdentifier: (text: String, readings: [Reading])]] = [:]
     private struct ListKey: Hashable { let language: String, native: String }
 
-    /// How many jobs ran on the main thread; tests assert it stays 0. A `@ModelActor` runs each job on the thread
-    /// that enqueued it, so a call made from the main actor would run there: `VocabularyStore` calls the worker
+    /// How many jobs ran on the main thread. Tests assert it stays 0. A `@ModelActor` runs each job on the thread
+    /// that enqueued it, so a call from the main actor would run there. `VocabularyStore` calls the worker
     /// through a detached task (see `VocabularyStore.offMain`).
     private(set) var mainThreadRuns = 0
     func noteThread() { if pthread_main_np() != 0 { mainThreadRuns += 1 } }
@@ -38,7 +38,7 @@ actor StoreWorker {
 
         var touched = Set<String>()
         var created = Set<String>()
-        // A repeated screenshot passage is one sighting; every insertion by keyboard is one.
+        // A repeated screenshot passage is one sighting. Every keyboard insertion is one sighting.
         for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || new.origin == .wordOfTheHour || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
                                     cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
@@ -98,8 +98,8 @@ actor StoreWorker {
         return entries.map { EntryListItem($0, level: levels[$0.text]) }
     }
 
-    /// The stored words of the list `language` says match `query` (it needs the readings, so this cannot be a
-    /// predicate). Only words not seen by an earlier search are loaded.
+    /// The stored words of the list `language` says match `query`. It needs the readings, so it cannot be a
+    /// predicate. Only words not seen by an earlier search are loaded.
     private func matchingTexts(_ query: String, in language: any LearningLanguage, native: String) throws -> [String] {
         let languageID = language.id
         let ids = try modelContext.fetchIdentifiers(FetchDescriptor<VocabEntry>(predicate: #Predicate {

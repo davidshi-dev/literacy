@@ -10,8 +10,8 @@ public enum Pinyin {
 
     /// Pinyin for a passage from its segmented `words` (in order): each word's first reading with
     /// syllables joined ("tiānqì"), words separated by spaces. Text between words (Latin, digits)
-    /// is kept as is; punctuation attaches to the preceding word. A word without a reading is
-    /// kept as its characters. "你好，世界！" → "nǐhǎo， shìjiè！".
+    /// stays as is. Punctuation attaches to the preceding word. A word without a reading stays
+    /// as its characters. "你好，世界！" → "nǐhǎo， shìjiè！".
     public static func sentence(_ text: String, words: [WordToken]) -> String {
         var parts: [String] = []
         func appendGap(_ gap: Substring) {
@@ -35,18 +35,18 @@ public enum Pinyin {
     }
 }
 
-/// Whether a typed reading matches a word's reading, and which syllables of the closest one it got wrong.
+/// Whether a typed reading matches a word's reading, and which syllables of the closest reading are wrong.
 public struct ReadingCheck: Equatable, Sendable {
     public let isRight: Bool
-    /// The reading that matched, else the closest one; nil when the word has no readings.
+    /// The reading that matched, else the closest. Nil if the word has no readings.
     public let reading: Reading?
-    /// Positions of the syllables of `reading` that the typed text didn't match (all after the first wrong one).
+    /// Positions of the syllables of `reading` that the typed text did not match (all after the first wrong one).
     public let wrongSyllables: [Int]
 }
 
 extension Pinyin {
-    /// Checks `typed` against every reading of a word (research R3). Only the letters count: tones, as marks or
-    /// digits or left out, are ignored, as are case and spaces, and `v`, `u:` and `ü` are the same.
+    /// Checks `typed` against every reading of a word (research R3). Only letters count. Tones
+    /// (marks, digits or none), case and spaces are ignored. `v`, `u:` and `ü` are the same.
     public static func check(_ typed: String, against readings: [Reading]) -> ReadingCheck {
         let letters = typedLetters(typed)
         var best: ReadingCheck?
@@ -84,8 +84,8 @@ extension Pinyin {
         pinyin.split(separator: " ").map { typedLetters(String($0)) }.filter { !$0.isEmpty }
     }
 
-    /// Positions of expected syllables the typed letters don't spell: from the first one that differs, or all
-    /// after the typed text ends; letters left over mark the last syllable.
+    /// Positions of expected syllables that the typed letters do not spell: from the first one that differs,
+    /// or all after the typed text ends. Extra letters mark the last syllable.
     private static func mismatches(_ typed: [Character], against expected: [[Character]]) -> [Int] {
         var position = 0
         for (index, syllable) in expected.enumerated() {

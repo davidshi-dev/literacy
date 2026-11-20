@@ -10,7 +10,7 @@ public struct KeyboardSettingsStore: @unchecked Sendable {
         self.defaults = defaults
     }
 
-    /// Tactile feedback on every key tap; on until turned off.
+    /// Tactile feedback on every key tap. On until turned off.
     public var haptics: Bool {
         get { defaults.object(forKey: Self.hapticsKey) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Self.hapticsKey) }

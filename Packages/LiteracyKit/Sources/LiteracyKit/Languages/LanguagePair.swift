@@ -14,8 +14,7 @@ public struct LanguagePair: Equatable, Sendable {
         self.native = native
     }
 
-    /// Never derived from the phone's language: the owner's phone may be set to the learning
-    /// language itself.
+    /// Never derived from the phone's language: the phone can use the learning language itself.
     public static let initial = LanguagePair(learning: LearningLanguages.defaultID,
                                              native: Locale.Language(identifier: "en"))
 }
@@ -48,8 +47,8 @@ public struct LanguageSettingsStore: @unchecked Sendable {
         }
     }
 
-    /// Set when the chosen native language stopped being supported and was reset to English;
-    /// cleared once the owner has been told.
+    /// Set when the chosen native language lost support and was reset to English.
+    /// Cleared when the owner has been told.
     public var fellBack: Bool {
         get { defaults.bool(forKey: Key.fellBack) }
         nonmutating set { defaults.set(newValue, forKey: Key.fellBack) }

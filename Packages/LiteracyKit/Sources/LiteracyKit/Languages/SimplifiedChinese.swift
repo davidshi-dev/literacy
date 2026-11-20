@@ -40,8 +40,8 @@ public struct SimplifiedChinese: LearningLanguage {
     ]
     public let searchPrompt = "汉字, pinyin or English"
     public let sampleText = "你好"
-    /// Vision only reports 0.3, 0.5 or 1.0; 0.3 rejects nothing until device data says otherwise
-    /// (008-recognition-quality research R1).
+    /// Vision reports only 0.3, 0.5 or 1.0. 0.3 rejects nothing until device data says otherwise
+    /// (008 research R1).
     public let minimumRecognitionConfidence: Float = 0.3
     public let segmenter: any WordSegmenting
     private let dictionary: DictionaryLookup
@@ -113,8 +113,8 @@ public struct SimplifiedChinese: LearningLanguage {
         }
     }
 
-    /// The mean of log(frequency + 1) over the sentence's words as the segmenter cuts them (0 for a word with no
-    /// frequency, no backing off to a compound's characters).
+    /// The mean of log(frequency + 1) over the sentence's words as the segmenter cuts them. A word with no
+    /// frequency counts 0. It does not fall back to a compound's characters.
     public func sentenceScore(_ text: String) -> SentenceScore? {
         let words = segmenter.words(in: text).map(\.text)
         guard !words.isEmpty else { return nil }
@@ -125,8 +125,8 @@ public struct SimplifiedChinese: LearningLanguage {
 
     public var goodSentenceLines: SentenceLines? { dictionary.sentenceLines }
 
-    /// Bank sentences that hold `word` as a word (the build indexed each by the words the segmenter cut out of it, so
-    /// a substring such as 大 in 大家 does not count).
+    /// Bank sentences that hold `word` as a word. The build indexed each by the words the segmenter cut from it,
+    /// so a substring such as 大 in 大家 does not count.
     public func exampleSentences(containing word: String, limit: Int) -> [String] {
         bank?.sentences(containing: word, limit: limit) ?? []
     }

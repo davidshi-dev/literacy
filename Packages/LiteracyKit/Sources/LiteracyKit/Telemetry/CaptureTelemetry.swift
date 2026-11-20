@@ -1,10 +1,10 @@
 import Foundation
 import os
 
-/// One capture's telemetry event (007-telemetry-logging), built step by step and saved after each step so a
-/// crash mid-capture still leaves its trail. Its overall outcome is set once both the
-/// pipeline and auto-collect have ended. Steps arrive from the pipeline's task and the main
-/// actor; the lock keeps them, and the order they're saved in, consistent.
+/// One capture's telemetry event (007), built step by step and saved after each step, so a
+/// crash mid-capture leaves its trail. Its overall outcome is set when the
+/// pipeline and auto-collect have both ended. Steps arrive from the pipeline's task and the main
+/// actor. The lock keeps them, and the order they are saved in, consistent.
 public final class CaptureTelemetry: Sendable {
     private struct State {
         var event: TelemetryEvent
@@ -29,7 +29,7 @@ public final class CaptureTelemetry: Sendable {
 
     public var event: TelemetryEvent { state.withLock { $0.event } }
 
-    /// Since this capture's recognition started, for steps timed outside the pipeline.
+    /// Time since this capture's recognition started, for steps timed outside the pipeline.
     public var elapsed: Duration { .now - start }
 
     public func add(_ step: TelemetryStep) {
@@ -39,7 +39,7 @@ public final class CaptureTelemetry: Sendable {
         }
     }
 
-    /// Which path showed this capture, and how long before recognition started.
+    /// Which path showed this capture, and the time before recognition started.
     public func started(mode: String, after startup: Duration) {
         update {
             $0.mode = mode

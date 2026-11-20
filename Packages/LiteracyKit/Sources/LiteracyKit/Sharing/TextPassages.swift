@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// Shared text as passages (research R8): one per line; a line over
-/// `longPassage` characters is split after each sentence ending; lines with no learning-language
-/// text are dropped, as the recognizer drops them. Passages have no position.
+/// Shared text as passages (research R8): one per line. A line over `longPassage` characters is split
+/// after each sentence ending. Lines with no learning-language text are dropped, as the recognizer drops them.
+/// Passages have no position.
 public enum TextPassages {
     static let longPassage = 200
     private static let sentenceEndings: Set<Character> = ["。", "！", "？", "；", ".", "!", "?", ";"]

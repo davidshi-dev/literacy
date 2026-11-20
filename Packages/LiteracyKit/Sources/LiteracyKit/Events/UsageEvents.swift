@@ -1,7 +1,7 @@
 import Foundation
 
-/// The usage events (007-telemetry-logging, Story 7): which actions happen, never a word, a passage or typed text.
-/// Each is recorded once at its action; `WhatIsSentView` lists them from this one list.
+/// The usage events (007 Story 7): which actions happen, never a word, a passage or typed text.
+/// Each is recorded once, at its action. `WhatIsSentView` lists them from this one list.
 public enum UsageEvents {
     public static let wordSheetOpened = EventDeclaration("wordSheetOpened")
     public static let spoken = EventDeclaration("spoken", fields: ["what": .choice(["word", "passage"])])
@@ -31,7 +31,7 @@ public enum UsageEvents {
 }
 
 extension EventRecorder {
-    /// Records the usage events into `writer`, as this install. The app, its keyboard and its reports all use this.
+    /// Records the usage events into `writer`, as this install. The app, keyboard and reports all use it.
     public static func usage(writer: TelemetryWriter, appVersion: String = AppVersion.current) -> EventRecorder {
         EventRecorder(writer: writer, declarations: UsageEvents.all, installID: InstallIdentity.main.id, appVersion: appVersion)
     }

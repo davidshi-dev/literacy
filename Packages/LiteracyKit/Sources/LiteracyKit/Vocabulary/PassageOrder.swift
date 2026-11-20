@@ -2,8 +2,7 @@ import Foundation
 
 /// The words of one sentence, ready to pick from in a word report.
 public enum PassageOrder {
-    /// `words` in the order they first appear in `text`, each once. A word not found in `text` goes last, in its
-    /// given order.
+    /// `words` in the order they first appear in `text`, each once. A word not found in `text` goes last, in its given order.
     public static func words(_ words: [String], in text: String) -> [String] {
         var seen = Set<String>()
         let unique = words.filter { seen.insert($0).inserted }

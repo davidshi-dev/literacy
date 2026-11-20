@@ -1,9 +1,9 @@
 import Foundation
 
-/// Sends requests through one background `URLSession`, so the system holds a request until the network returns and
-/// finishes it with the app closed (007-telemetry-logging R7). Each body is written to a file first, because a
-/// background session uploads only from files. Force-quit cancels the tasks; the queue asks `inFlight()` at launch
-/// and sends again whatever is unsent and not in flight.
+/// Sends requests through one background `URLSession`. The system holds a request until the network returns
+/// and finishes it with the app closed (007 R7). Each body goes to a file first, because a background session
+/// uploads only from files. Force-quit cancels the tasks. At launch the queue calls `inFlight()`
+/// and sends again what is unsent and not in flight.
 public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionDataDelegate, @unchecked Sendable {
     public static let sessionIdentifier = "com.davidshi.literacy.delivery"
 
@@ -14,7 +14,7 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
     private var launchCompletion: (@Sendable () -> Void)?
     private var _session: URLSession?
 
-    /// `onReply` receives what a request carried and how it ended; wire it to `DeliveryQueue.complete`.
+    /// `onReply` gets what a request carried and how it ended. Connect it to `DeliveryQueue.complete`.
     public init(identifier: String = sessionIdentifier,
                 bodyFolder: URL = URL.cachesDirectory.appending(path: "Delivery"),
                 onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void) {
@@ -94,14 +94,14 @@ public final class BackgroundTransport: NSObject, DeliveryTransport, URLSessionD
         }
     }
 
-    /// The app delegate's `handleEventsForBackgroundURLSession` completion, called once the session has delivered
-    /// every event that woke the app.
+    /// The app delegate's `handleEventsForBackgroundURLSession` completion.
+    /// Call it when the session has delivered every event that woke the app.
     public func handleEvents(completion: @escaping @Sendable () -> Void) {
         lock.withLock { launchCompletion = completion }
         _ = session
     }
 
-    /// A task has ended: tell the queue and delete its body file.
+    /// A task ended: tell the queue and delete its body file.
     func finish(description: String, status: Int?, body: Data?) {
         guard let parsed = Self.parse(description) else { return }
         try? FileManager.default.removeItem(at: bodyFolder.appending(path: parsed.batch.uuidString))

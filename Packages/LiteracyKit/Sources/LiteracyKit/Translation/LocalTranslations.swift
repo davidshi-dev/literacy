@@ -1,8 +1,8 @@
 import Foundation
 
 /// The engine plus translations that need no engine: a translation already stored in the list
-/// and a dictionary gloss for a single word. Only the engine calls are
-/// forwarded; `CapturePipeline` asks `localTranslations` first and sends the engine the rest.
+/// and a dictionary gloss for a single word. It forwards only the engine calls.
+/// `CapturePipeline` asks `localTranslations` first and sends the engine the rest.
 public struct LocalTranslations: PassageTranslating {
     private let engine: PassageTranslating
     private let stored: @Sendable ([String]) async -> [String: String]
@@ -12,8 +12,8 @@ public struct LocalTranslations: PassageTranslating {
     /// - Parameters:
     ///   - stored: stored translations by passage text, from the current list.
     ///   - gloss: `LearningLanguage.gloss(for:native:)` for the current pair.
-    ///   - sentences: `LearningLanguage.sentences(in:)`: a paragraph whose sentences are all stored is
-    ///     translated by joining them.
+    /// `LearningLanguage.sentences(in:)`: a paragraph whose sentences are all stored is
+    /// translated by joining them.
     public init(engine: PassageTranslating,
                 stored: @escaping @Sendable ([String]) async -> [String: String],
                 gloss: @escaping @Sendable (String) -> String?,

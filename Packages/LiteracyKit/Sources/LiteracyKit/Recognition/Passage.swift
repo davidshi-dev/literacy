@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A line of recognized text containing the learning language, or the joined lines of one paragraph. Transient: lives only while a capture is shown.
+/// A line of recognized text that contains the learning language, or the joined lines of one paragraph. Transient: it lives only while a capture shows.
 public struct Passage: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let text: String
@@ -12,7 +12,7 @@ public struct Passage: Identifiable, Hashable, Sendable {
     public let confidence: Float
     /// Box height ÷ the median height of every line on the screen (008-recognition-quality research R2).
     public let relativeHeight: Double
-    /// Why the passage looks like a picture; nil = kept. Cleared when the owner taps its outline.
+    /// Why the passage looks like a picture. Nil means kept. Cleared when the owner taps its outline.
     public var rejection: PassageRejection?
 
     public var isKept: Bool { rejection == nil }
@@ -29,7 +29,7 @@ public struct Passage: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Why a recognized passage isn't treated as text (008-recognition-quality). Raw values are telemetry reasons.
+/// Why a recognized passage is not treated as text (008). Raw values are telemetry reasons.
 public enum PassageRejection: String, Codable, Sendable {
     /// Below the learning language's confidence threshold.
     case lowConfidence
@@ -42,8 +42,8 @@ public protocol TextRecognizing: Sendable {
     /// (008-recognition-quality), which carry their `rejection`.
     func passages(in image: CGImage) async throws -> [Passage]
 
-    /// Reads each passage that might be misread again from a crop of its own box, at most 4 at a
-    /// time, handing `each` a result per passage as it is known: at once for ones not read again,
+    /// Reads each passage that might be misread again from a crop of its own box, at most 4 at a time.
+    /// It hands `each` a result per passage as it is known: at once for passages not read again,
     /// then each read as it finishes. Positions never change. Returns when all are done.
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async
 }

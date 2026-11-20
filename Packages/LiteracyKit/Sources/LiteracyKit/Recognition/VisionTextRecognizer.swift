@@ -4,8 +4,8 @@ import Vision
 
 public struct VisionTextRecognizer: TextRecognizing {
     private let language: any LearningLanguage
-    /// The learning language's, then the native language when Vision can read it, so screens
-    /// mixing both group into lines correctly.
+    /// The learning language, then the native language if Vision can read it, so screens
+    /// that mix both group into lines correctly.
     let recognitionLanguages: [Locale.Language]
 
     public init(language: any LearningLanguage, native: Locale.Language) {
@@ -17,7 +17,7 @@ public struct VisionTextRecognizer: TextRecognizing {
 
     public func passages(in image: CGImage) async throws -> [Passage] {
         let observations = try await makeRequest().perform(on: image)
-        // Every line, learnable or not, sets the screen's scale for the picture filter (008-recognition-quality).
+        // Every line, learnable or not, sets the screen's scale for the picture filter (008).
         let lines = observations.map { observation in
             let box = observation.boundingBox
             return Geometry.topLeft(fromVision: CGRect(x: box.origin.x, y: box.origin.y, width: box.width, height: box.height))

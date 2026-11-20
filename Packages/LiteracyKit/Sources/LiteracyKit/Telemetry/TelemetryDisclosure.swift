@@ -1,7 +1,7 @@
 import Foundation
 
-/// What telemetry and a filed report send, in the words the "what is sent" screen shows (007-telemetry-logging
-/// Story 5). Each item names the fields it covers by their stored names; `TelemetryDisclosureTests` checks every
+/// What telemetry and a filed report send, in the words the "what is sent" screen shows (007 Story 5).
+/// Each item names the fields it covers by their stored names. `TelemetryDisclosureTests` checks that every
 /// field the telemetry types carry is named here, so the screen cannot fall behind what is sent.
 public enum TelemetryDisclosure {
     public struct Item: Sendable, Equatable {
@@ -34,7 +34,7 @@ public enum TelemetryDisclosure {
              text: "Only in Debug mode: the timings of the translation benchmark."),
     ]
 
-    /// One line per declared event, built from its declaration so a new event or field shows with no other change.
+    /// One line per declared event, built from its declaration, so a new event or field shows with no other change.
     public static func events(_ declarations: [EventDeclaration]) -> [String] {
         declarations.map { declaration in
             guard !declaration.fields.isEmpty else { return "\(declaration.name): no values." }

@@ -12,7 +12,7 @@ public struct WordToken: Hashable, Sendable {
 }
 
 /// Splits Chinese text into dictionary words: system tokenizer first, dictionary fallback for
-/// tokens it has no entry for, and user corrections (merge/split).
+/// tokens it has no entry for, then user corrections (merge/split).
 public struct Segmenter: Sendable {
     private let dictionary: MemoizedDictionary
     private static let maxWordLength = 8
@@ -31,7 +31,7 @@ public struct Segmenter: Sendable {
             .flatMap(resplit)
     }
 
-    /// Keeps a token the dictionary knows; otherwise greedy longest match, falling back to
+    /// Keeps a token the dictionary knows. Otherwise greedy longest match, then
     /// single characters.
     func resplit(_ token: String) -> [WordToken] {
         if dictionary.contains(token) || token.count == 1 { return tokens([token]) }
@@ -75,7 +75,7 @@ public struct Segmenter: Sendable {
     }
 }
 
-/// Each text is looked up once: the dictionary is read-only, so answers
+/// Each text is looked up once. The dictionary is read-only, so answers
 /// are kept for the segmenter's lifetime, which covers every passage of a capture.
 private final class MemoizedDictionary: @unchecked Sendable {
     private let dictionary: DictionaryLookup

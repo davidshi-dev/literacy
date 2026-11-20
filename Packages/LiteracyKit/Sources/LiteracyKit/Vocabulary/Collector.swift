@@ -1,14 +1,14 @@
 import CoreGraphics
 import Foundation
 
-/// Prepares a capture's passages for `VocabularyStore.collect`: segmentation, the passage's
-/// reading, and one crop per passage, made at most `maxConcurrent` at a time. Runs off the main actor (research R3). A passage whose area cannot be
-/// cropped keeps its words without an image, rather than failing the whole screen.
+/// Prepares a capture's passages for `VocabularyStore.collect`: segmentation, the passage's reading,
+/// and one crop per passage, at most `maxConcurrent` at a time. Runs off the main actor (research R3).
+/// A passage whose area cannot be cropped keeps its words without an image. It does not fail the whole screen.
 public enum Collector {
     public static let maxConcurrent = 4
 
     /// A passage as collected: one occasion per sentence, the words of all of them, the
-    /// passage's reading, and the one crop every sentence shares.
+    /// passage's reading, and the one crop that every sentence shares.
     public struct CollectedPassage: Sendable {
         public let passage: Passage.ID
         public let occasions: [NewOccasion]
@@ -28,7 +28,7 @@ public enum Collector {
     }
 
     /// One occasion per sentence of `text`, sharing `crop`. A one-sentence passage is one sighting under the
-    /// passage's own `id`; the sentences of a longer one get ids of their own.
+    /// passage's own `id`. The sentences of a longer passage get ids of their own.
     public static func sentenceOccasions(of text: String, id: Passage.ID, crop: Data?, language: any LearningLanguage,
                                          origin: CaptureOrigin = .screenshot, at date: Date = .now) -> [NewOccasion] {
         let sentences = language.sentences(in: text)

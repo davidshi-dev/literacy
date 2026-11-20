@@ -3,9 +3,8 @@ import NaturalLanguage
 import SQLite3
 
 /// Read-only lookup over the bundled CC-CEDICT database (see tools/build_dict.py).
-///
-/// `@unchecked Sendable`: the connection is opened with SQLITE_OPEN_FULLMUTEX (serialized
-/// mode), and the two statements, prepared once, are reset, bound and stepped under `lock`.
+/// `@unchecked Sendable`: the connection uses SQLITE_OPEN_FULLMUTEX (serialized mode).
+/// `lock` guards the two prepared statements: reset, bind and step.
 public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     public enum Error: Swift.Error { case open(String) }
 
@@ -125,10 +124,10 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         func add(_ words: [String]) {
             for word in words where !found.contains(word) && found.count < limit { found.append(word) }
         }
-        // Whole-definition matches first, then every other match; each group for every form of the
+        // Whole-definition matches first, then every other match. Each group covers every form of the
         // query before the next, so "eating" ranks the whole-definition match "eat" first.
         for form in forms { add(wholeDefinition(form, limit)) }
-        // One letter would match every sense that starts with it: too many rows, and no help.
+        // One letter would match every sense that starts with it: too many rows, no help.
         for form in forms where form.count > 1 { add(otherMatches(form, limit)) }
         return found.map { WordToken(text: $0, readings: readings(for: $0)) }
     }
@@ -167,7 +166,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     }
 
     /// Lowercase, single-spaced, without a leading "to ", "a ", "an " or "the " (as `senses` in
-    /// tools/build_dict.py stores them); nil when nothing is left.
+    /// tools/build_dict.py stores them). Nil if nothing is left.
     static func normalized(_ meaning: String) -> String? {
         let query = meaning.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let bare = ["to ", "a ", "an ", "the "].first(where: query.hasPrefix).map { String(query.dropFirst($0.count)) }
@@ -218,9 +217,9 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         return result
     }
 
-    /// CC-CEDICT has no frequency data, so file order often puts a rare reading first
-    /// (行 háng before xíng). Order: common readings, then proper nouns, then
-    /// cross-references ("variant of", "used in"); within a group, more senses first.
+    /// CC-CEDICT has no frequency data, so file order often puts a rare reading first (行 háng before xíng).
+    /// Order: common readings, then proper nouns, then cross-references ("variant of", "used in").
+    /// Inside a group, more senses first.
     static func ranked(_ readings: [Reading]) -> [Reading] {
         func group(_ r: Reading) -> Int {
             if r.definitions.allSatisfy(isCrossReference) { return 2 }

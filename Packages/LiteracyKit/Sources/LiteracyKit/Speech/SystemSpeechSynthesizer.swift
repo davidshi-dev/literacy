@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Speaks with the phone's installed voices. Plays even with the silent switch on, because the
+/// Speaks with the phone's installed voices. It plays with the silent switch on, because the
 /// user asked to hear it, and works offline.
 @MainActor
 public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpeechSynthesizerDelegate {
@@ -12,15 +12,14 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
         synthesizer.delegate = self
     }
 
-    /// A stopped synthesizer can drop the utterance queued right after the stop, so each speech gets
-    /// a fresh one.
+    /// A stopped synthesizer can drop the utterance queued right after the stop, so each speech gets a new one.
     private func freshSynthesizer() {
         synthesizer.stopSpeaking(at: .immediate)
         synthesizer = AVSpeechSynthesizer()
         synthesizer.delegate = self
     }
 
-    /// Whether a voice for the BCP-47 `language` is installed. Can block: `Speaker` calls it off the main thread.
+    /// Whether a voice for the BCP-47 `language` is installed. It can block. `Speaker` calls it off the main thread.
     public nonisolated static let hasVoice: @Sendable (String) -> Bool = { AVSpeechSynthesisVoice(language: $0) != nil }
 
     public func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
@@ -43,7 +42,7 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
     private func finished(_ utterance: ObjectIdentifier) {
         finishers.removeValue(forKey: utterance)?()
         #if os(iOS)
-        // The previous speech ends after the next has begun; only the last one releases the session.
+        // The previous speech ends after the next begins. Only the last one releases the session.
         if finishers.isEmpty {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }

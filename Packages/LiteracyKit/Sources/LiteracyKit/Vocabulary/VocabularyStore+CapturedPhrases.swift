@@ -9,7 +9,7 @@ public struct CapturedPhrase: Sendable, Equatable {
 extension VocabularyStore {
     /// The newest `limit` words of the list for `language` → `native` and the sentences they were captured in (those
     /// of at most `longestSentence` characters), newest first. One limited query on the store's own context, off the
-    /// main actor; only values come back.
+    /// main actor. Only values come back.
     public func capturedPhrases(language: any LearningLanguage, native: String, limit: Int,
                                 longestSentence: Int) async throws -> [CapturedPhrase] {
         let id = language.id

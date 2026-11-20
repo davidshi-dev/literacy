@@ -5,8 +5,8 @@ public enum PassageOverlayLayout {
     /// Translated text never shrinks below this many points.
     public static let minimumFontSize: CGFloat = 11
 
-    /// Where boxes may grow: the picture (`content`) cut at the bottom of what the reader sees, which is the
-    /// `visibleHeight` of the scroll view (its safe areas already taken off) less `reservedBottom` for anything that
+    /// Where boxes may grow: the picture (`content`) cut at the bottom of what the reader sees. That is the
+    /// `visibleHeight` of the scroll view (safe areas already taken off) less `reservedBottom` for anything that
     /// overlays it. A picture shorter than that keeps its own bottom. Never less than 0 high.
     public static func growthBounds(content: CGSize, visibleHeight: CGFloat, reservedBottom: CGFloat) -> CGRect {
         CGRect(x: 0, y: 0, width: content.width,
@@ -14,7 +14,7 @@ public enum PassageOverlayLayout {
     }
 
     /// How far each box may grow downward: up to the next box below that overlaps it horizontally, or the
-    /// bottom of `bounds`, never less than 0. Depends on the boxes only, so work it out once per layout.
+    /// bottom of `bounds`. Never less than 0. It depends on the boxes only, so compute it once per layout.
     public static func rooms(for boxes: [CGRect], in bounds: CGRect) -> [CGFloat] {
         boxes.enumerated().map { i, box in
             var limit = bounds.maxY
@@ -35,7 +35,7 @@ public enum PassageOverlayLayout {
     }
 
     /// Grow the box into its `room` first, then shrink the text down to `minimumFontSize`, and only then
-    /// truncate. `textHeight` measures the translation at a size (about six calls at most, one when it fits).
+    /// truncate. `textHeight` measures the translation at a size (at most about six calls, one if it fits).
     /// A `fontSize` already under the floor is never scaled up.
     public static func fit(boxHeight: CGFloat, room: CGFloat, fontSize: CGFloat,
                            textHeight: (CGFloat) -> CGFloat) -> Fit {
@@ -53,14 +53,14 @@ public enum PassageOverlayLayout {
         return Fit(height: grown, fontSize: low, truncated: false)
     }
 
-    /// The width to measure a translation at in a box `boxWidth` wide: the box less its padding and a 4% safety margin,
-    /// because SwiftUI wraps with its own metrics and may break a line earlier than UIKit does at the edge.
+    /// The width to measure a translation at in a box `boxWidth` wide: the box less its padding and a 4% safety margin.
+    /// SwiftUI wraps with its own metrics and can break a line earlier than UIKit does at the edge.
     public static func measuringWidth(forBoxWidth boxWidth: CGFloat) -> CGFloat {
         max(1, boxWidth * 0.96 - 4)
     }
 
     /// The lines a translation may use in a box `height` points tall, given the font's `lineHeight`: as many as fit,
-    /// never more, and at least one, so a translation cut short always ends in "…" and no half line shows.
+    /// never more, and at least one. So a translation cut short always ends in "…" and no half line shows.
     /// A tiny tolerance keeps a box measured to exactly n lines at n.
     public static func lineLimit(forHeight height: CGFloat, lineHeight: CGFloat) -> Int {
         guard lineHeight > 0 else { return 1 }
@@ -68,8 +68,8 @@ public enum PassageOverlayLayout {
     }
 
     /// Items in reading order: top to bottom, and left to right within a row. An item belongs to
-    /// a row when its vertical centre lies within the row's first item.
-    /// Taking the box rather than a `Passage` lets the overlay order its per-passage models without reading them.
+    /// a row if its vertical centre lies within the row's first item.
+    /// It takes the box, not a `Passage`, so the overlay can order its per-passage models without reading them.
     public static func readingOrder<T>(_ items: [T], box: (T) -> CGRect) -> [T] {
         var rows: [[T]] = []
         var anchor = CGRect.null

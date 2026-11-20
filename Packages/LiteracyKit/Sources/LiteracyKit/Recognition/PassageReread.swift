@@ -1,18 +1,17 @@
 import CoreGraphics
 import Foundation
 
-/// What the re-read did with one passage: the numbers for
-/// telemetry, and the passage with its new text when it took the re-read.
+/// What the re-read did with one passage: the numbers for telemetry,
+/// and the passage with its new text if it took the re-read.
 public struct RereadResult: Sendable, Equatable {
     public let id: Passage.ID
     public let record: RereadRecord
-    /// The passage as it now reads; nil unless its text changed.
+    /// The passage as it reads now. Nil unless its text changed.
     public let changed: Passage?
 }
 
-/// Decides which passages to read again from a crop of their own box and whether the new reading
-/// replaces the first (research R10). Pure: the crop and the read itself
-/// are the recognizer's.
+/// Decides which passages to read again from a crop of their own box, and whether the new reading
+/// replaces the first (research R10). Pure: the recognizer does the crop and the read.
 struct PassageReread: Sendable {
     struct Reading: Sendable, Equatable {
         let text: String
@@ -27,13 +26,13 @@ struct PassageReread: Sendable {
     }
 
     let language: any LearningLanguage
-    /// Confidence at which a first reading is trusted and never re-read.
+    /// Confidence at which a first reading is trusted and not re-read.
     let trustedConfidence: Float = 1
 
     /// One reading from a crop's lines: those centred inside `region` (the passage's own box within
     /// the crop; the padding holds neighbours), joined top to bottom, left to right, at the lowest
     /// of their confidences, with `separator` between them (the language's `lineSeparator`, as the first read
-    /// joined them). Nil when no line is inside.
+    /// joined them). Nil if no line is inside.
     static func reading(from lines: [Line], inside region: CGRect, separator: String = " ") -> Reading? {
         let own = PassageOverlayLayout.readingOrder(
             lines.filter { region.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }, box: \.box)
@@ -43,8 +42,8 @@ struct PassageReread: Sendable {
 
     private static func length(_ text: String) -> Int { text.count { !$0.isWhitespace } }
 
-    /// Why a passage is not read again (kept, learnable and not fully confident are read),
-    /// as the `RereadRecord` reason; nil when it is.
+    /// Why a passage is not read again (kept, learnable and not fully confident passages are read),
+    /// as the `RereadRecord` reason. Nil if it is read.
     func skipReason(_ passage: Passage) -> String? {
         if !passage.isKept { return "rejected" }
         if !language.containsLearnableText(passage.text) { return "noLearnableText" }
@@ -52,8 +51,8 @@ struct PassageReread: Sendable {
         return nil
     }
 
-    /// The passage with the re-read's text and confidence when it has learnable text,
-    /// is more confident and no longer (a longer one took in a neighbour); otherwise
+    /// The passage with the re-read's text and confidence, if it has learnable text,
+    /// is more confident and is not longer (a longer one took in a neighbour). Otherwise
     /// unchanged. Position, size and order never change.
     func choose(_ passage: Passage, reading: Reading?) -> Passage {
         guard let reading, reading.confidence > passage.confidence,
@@ -76,7 +75,7 @@ struct PassageReread: Sendable {
         return RereadResult(id: passage.id, record: record, changed: outcome == .changed ? chosen : nil)
     }
 
-    /// Hands `each` a result for every passage: at once for those not read again, then one per read as
+    /// Hands `each` a result for every passage: at once for passages not read again, then one per read as
     /// it finishes, with at most `limit` reads running at a time. A read that throws keeps
     /// its first text.
     func run(_ passages: [Passage], limit: Int = 4,

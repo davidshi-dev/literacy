@@ -25,7 +25,7 @@ extension VocabularyStore {
         try await offMain { try await $0.bestKnownWords(language: language, native: native, limit: limit) }
     }
 
-    /// The word as stored now; nil when it was deleted.
+    /// The word as stored now. Nil if it was deleted.
     public func word(id: PersistentIdentifier) async throws -> PracticeWord? {
         try await offMain { await $0.word(id: id) }
     }
@@ -44,7 +44,7 @@ extension VocabularyStore {
         try await offMain { try await $0.restore(snapshot) }
     }
 
-    /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted); nil when it
+    /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted). Nil if it
     /// has no good sentence of its own.
     public func passage(for word: PracticeWord, language: any LearningLanguage,
                         excluding removed: Set<UUID> = []) async -> PracticePassage? {
@@ -52,7 +52,7 @@ extension VocabularyStore {
         return try? await offMain { try await $0.passage(for: id, language: language, excluding: removed) }
     }
 
-    /// The sighting `id` for a word report, read in one fetch off the main actor; nil when it is not stored.
+    /// The sighting `id` for a word report, read in one fetch off the main actor. Nil if it is not stored.
     public func reportSighting(_ id: UUID) async -> ReportSighting? {
         (try? await offMain { try await $0.reportSighting(id) }) ?? nil
     }

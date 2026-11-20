@@ -1,25 +1,25 @@
 import Foundation
 
-/// How a capture ended overall (007-telemetry-logging), derived from its steps by `TelemetryEvent.overall`.
+/// How a capture ended (007), derived from its steps by `TelemetryEvent.overall`.
 public enum TelemetryOutcome: String, Codable, Sendable {
-    /// Still running; written so a crash mid-capture leaves a trail.
+    /// Still running. It is written so a crash mid-capture leaves a trail.
     case inProgress
     /// Every step that ran succeeded.
     case succeeded
     /// Something showed, but a later step failed or did only part of its work
-    /// (e.g. no translations because the pack is missing, or some crops failed).
+    /// (for example no translations because the pack is missing, or some crops failed).
     case partial
     case noLearnableText
     /// Nothing usable: recognition failed.
     case failed
     /// The owner closed the screen before every step finished.
     case cancelled
-    /// Left `inProgress` by an earlier launch: the app was killed mid-capture.
+    /// An earlier launch left it `inProgress`: the app was killed mid-capture.
     case interrupted
 }
 
-/// One step of a capture: recognize, reread (`done` = passages changed of `total` re-read), availability, engine (when the translation
-/// engine was ready), translate, crop, collect.
+/// One step of a capture: recognize, reread (`done` = passages changed, of `total` re-read), availability,
+/// engine (when the translation engine was ready), translate, crop, collect.
 public struct TelemetryStep: Codable, Sendable, Equatable {
     public enum Name: String, Codable, Sendable { case recognize, reread, availability, engine, translate, crop, collect }
 
@@ -28,7 +28,7 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
         /// Finished, but only `done` of `total` units worked.
         case partial
         case failed
-        /// Not needed this time (e.g. translate with no passages).
+        /// Not needed this time (for example translate with no passages).
         case skipped
         case cancelled
     }
@@ -38,14 +38,14 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
     /// When the step ended, in milliseconds from the start of recognition.
     public let atMs: Int?
     /// How long the step itself took, so a step that runs beside others shows its cost.
-    /// Missing in events written before it.
+    /// Absent in older events.
     public let durationMs: Int?
     /// Units the step handled, out of `total`: passages recognized or translated, crops made,
     /// words collected.
     public let done: Int?
     public let total: Int?
-    /// Short technical detail, never on-screen text: the availability status reported,
-    /// `notInstalled`, an error type.
+    /// Short technical detail, never on-screen text: the availability status,
+    /// `notInstalled`, or an error type.
     public let note: String?
 
     public init(_ name: Name, _ outcome: Outcome, at: Duration? = nil, took: Duration? = nil, done: Int? = nil,
@@ -62,13 +62,13 @@ public struct TelemetryStep: Codable, Sendable, Equatable {
 
 /// One capture attempt: each step's result and timing, the overall outcome,
 /// language pair, passage count and what auto-collect saved. Its initializer never takes
-/// recognized text or a screenshot, so it structurally cannot carry either.
+/// recognized text or a screenshot, so it cannot carry either.
 public struct TelemetryEvent: Codable, Identifiable, Sendable {
     public let id: UUID
     public let createdAt: Date
-    /// The app launch that wrote it; an `inProgress` event from another launch was interrupted.
+    /// The app launch that wrote it. An `inProgress` event from another launch was interrupted.
     public let session: UUID
-    /// e.g. `"zh-Hans>en"` — identifiers only, never a display name.
+    /// For example `"zh-Hans>en"`. Identifiers only, never a display name.
     public let languagePairID: String
     public let appVersion: String
     public var outcome: TelemetryOutcome
@@ -79,22 +79,22 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     public var firstShownMs: Int?
     /// Milliseconds from the start of recognition to the first translation shown.
     public var firstTranslationMs: Int?
-    /// Collection (001-screenshot-translate-and-capture): distinct words added to To Learn, and how many were new.
+    /// Collection (001): distinct words added to To Learn, and how many were new.
     public var wordsCollected: Int?
     public var wordsNew: Int?
     /// Each recognized passage's numbers, for tuning the picture filter.
-    /// Missing in events written before 008-recognition-quality.
+    /// Absent in events from before 008.
     public var passages: [PassageRecord]?
-    /// What the re-read did with each recognized passage, in the same order as `passages`. Nil when no re-read ran.
+    /// What the re-read did with each recognized passage, in the same order as `passages`. Nil if no re-read ran.
     public var rereads: [RereadRecord]?
-    /// How the result was shown: `"overlay"` (the full-screen view) or `"card"` (the background
-    /// snippet over the source app, 009-capture-card). Absent in events before it.
+    /// How the result showed: `"overlay"` (the full-screen view) or `"card"` (the background
+    /// snippet over the source app, 009). Absent in older events.
     public var mode: String?
     /// Milliseconds from the screenshot reaching the app to recognition starting: decoding, plus
-    /// opening the view (overlay) or loading settings (card). Step times are after this.
+    /// opening the view (overlay) or loading settings (card). Step times start after this.
     public var startupMs: Int?
 
-    /// The event's times as exact milliseconds for a UI flow to read, e.g. `startup=12 firstShown=412 recognize=523
+    /// The event's times as exact milliseconds for a UI flow, for example `startup=12 firstShown=412 recognize=523
     /// engine=60 collect=1400`: each step by name at the time it ended, never text.
     public var figures: String {
         var parts: [String] = []
@@ -124,7 +124,7 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     }
 
     /// The overall outcome once no more steps will run. A step run again (translate after the
-    /// pack is downloaded) counts only its last attempt.
+    /// pack downloads) counts only its last attempt.
     public static func overall(_ all: [TelemetryStep]) -> TelemetryOutcome {
         var latest: [TelemetryStep.Name: TelemetryStep] = [:]
         for step in all { latest[step.name] = step }
@@ -143,19 +143,18 @@ public struct TelemetryEvent: Codable, Identifiable, Sendable {
     }
 }
 
-/// One recognized passage, as numbers only: built from a `Passage`
-/// without keeping any of its text.
+/// One recognized passage, as numbers only. Built from a `Passage` without keeping any of its text.
 public struct PassageRecord: Codable, Sendable, Hashable {
     public let confidence: Float
     /// Height ÷ the screen's median line height, to 2 decimals.
     public let relativeHeight: Double
     /// Characters, whitespace excluded.
     public let characters: Int
-    /// Kept when recognized; a later tap sets `accepted` instead.
+    /// Kept when recognized. A later tap sets `accepted` instead.
     public let kept: Bool
-    /// The `PassageRejection` raw value when not kept.
+    /// The `PassageRejection` raw value if not kept.
     public let reason: String?
-    /// True once the owner tapped the rejected passage to keep it.
+    /// True when the owner tapped the rejected passage to keep it.
     public var accepted: Bool?
 
     public init(confidence: Float, relativeHeight: Double, characters: Int, kept: Bool, reason: String?,
@@ -180,7 +179,7 @@ public struct RereadRecord: Codable, Sendable, Hashable {
     public enum Outcome: String, Codable, Sendable {
         /// Not read again; `reason` says why.
         case notAttempted
-        /// Read again; the first text stands (the same text, or nothing read).
+        /// Read again. The first text stands (the same text, or nothing read).
         case unchanged
         /// Read again and took the new text.
         case changed
@@ -189,11 +188,11 @@ public struct RereadRecord: Codable, Sendable, Hashable {
     }
 
     public let outcome: Outcome
-    /// `rejected`, `noLearnableText` or `confident` when not attempted.
+    /// `rejected`, `noLearnableText` or `confident` if not attempted.
     public let reason: String?
     public let confidenceBefore: Float
     public let charactersBefore: Int
-    /// What the re-read read, when it read anything; characters exclude whitespace.
+    /// What the re-read read, if it read anything. Characters exclude whitespace.
     public let confidenceAfter: Float?
     public let charactersAfter: Int?
 
@@ -213,9 +212,9 @@ public struct RereadRecord: Codable, Sendable, Hashable {
 }
 
 /// One handled error or unexpected condition. `message` is the error's kind (its domain, or its type for a
-/// Swift error) and its code, nothing else: an error's description or `userInfo` can quote a record's fields,
-/// passage text included, and error events are sent to the owner's server. An enum case's associated values
-/// are not part of its code. Capped so a long type name can't grow the store.
+/// Swift error) and its code, nothing else. An error's description or `userInfo` can quote a record's fields,
+/// passage text included, and error events go to the owner's server. An enum case's associated values
+/// are not part of its code. A cap stops a long type name from growing the store.
 public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     public let id: UUID
     public let createdAt: Date
@@ -244,7 +243,7 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     }
 }
 
-/// A translation benchmark run from Debug mode (007-telemetry-logging), kept so it can be pulled like the
+/// A translation benchmark run from Debug mode (007), kept so it can be pulled like the
 /// rest of telemetry. Its text is the benchmark's own fixed sentences, never on-screen text.
 public struct TelemetryBenchmark: Codable, Identifiable, Sendable {
     public let id: UUID
@@ -261,14 +260,14 @@ public struct TelemetryBenchmark: Codable, Identifiable, Sendable {
 }
 
 extension Duration {
-    /// Whole milliseconds, for telemetry that reads well once pulled.
+    /// Whole milliseconds, so pulled telemetry reads well.
     public var milliseconds: Int {
         Int(components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000)
     }
 }
 
 /// A recent event or error copied into a `FeedbackReport` at filing time, so
-/// the report stays meaningful after the telemetry store later evicts the originals (R6).
+/// the report stays meaningful after the telemetry store evicts the originals (R6).
 public struct TelemetrySnapshotEntry: Codable, Sendable, Hashable {
     public let createdAt: Date
     public let summary: String

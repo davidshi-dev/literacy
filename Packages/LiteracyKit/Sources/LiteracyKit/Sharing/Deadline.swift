@@ -1,9 +1,9 @@
 import Foundation
 
-/// Runs work that may never finish, and gives up on it after a time.
+/// Runs work that may never finish, and stops waiting after a time.
 enum Deadline {
-    /// The work's result, or nil if it has not finished within `timeout`. The waiting caller resumes exactly once;
-    /// an answer that arrives after the deadline is dropped. Work that never finishes is abandoned, not awaited.
+    /// The work's result, or nil if it has not finished within `timeout`. The waiting caller resumes once.
+    /// An answer that arrives after the deadline is dropped. Work that never finishes is abandoned, not awaited.
     static func run<T: Sendable>(within timeout: Duration, _ work: @escaping @Sendable () async -> T) async -> T? {
         let gate = Gate<T>()
         let timer = Task { try? await Task.sleep(for: timeout); gate.finish(nil) }

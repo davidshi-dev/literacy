@@ -50,7 +50,7 @@ public enum CardKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Where a sighting came from. Stored values never change; `title` is what the app shows: screenshots
+/// Where a sighting came from. Stored values never change. `title` is what the app shows: screenshots
 /// and shared text are Reading, the keyboard is Writing, photos and shared images and PDFs are Viewing.
 public enum CaptureOrigin: String, Codable, Sendable {
     case screenshot, keyboard, viewing, wordOfTheHour
@@ -105,16 +105,16 @@ public enum SchemaV5: VersionedSchema {
         @Relationship(inverse: \Occasion.entries)
         public internal(set) var occasions: [Occasion] = []
 
-        /// Days the word is expected to stay at 90% recall; nil until its first answer (research R1).
+        /// Days the word is expected to stay at 90% recall. Nil until its first answer (research R1).
         public internal(set) var stability: Double?
-        /// FSRS difficulty, 1-10; nil until its first answer.
+        /// FSRS difficulty, 1-10. Nil until its first answer.
         public internal(set) var difficulty: Double?
         /// Consecutive right answers; sets familiarity 1-4 (research R2).
         public internal(set) var run: Int = 0
-        /// Next due time; nil = new or fully familiar.
+        /// Next due time. Nil means new or fully familiar.
         public internal(set) var dueAt: Date?
         public internal(set) var lastAnsweredAt: Date?
-        /// Time of the first answer; counts new words per day.
+        /// Time of the first answer. It counts new words per day.
         public internal(set) var introducedAt: Date?
         @Relationship(deleteRule: .cascade, inverse: \PracticeAnswer.entry)
         public internal(set) var answers: [PracticeAnswer] = []
@@ -152,13 +152,13 @@ public enum SchemaV5: VersionedSchema {
 
         @Attribute(.unique) public private(set) var id: UUID
         public internal(set) var text: String
-        /// How the passage is read (pinyin for Chinese), one group per segmented word; nil for older sightings
+        /// How the passage is read (pinyin for Chinese), one group per segmented word. Nil for older sightings
         /// and for languages without a separate reading.
         public internal(set) var reading: String?
-        /// The passage in the list's native language, recorded once translation finishes; for a keyboard
+        /// The passage in the list's native language, recorded when translation finishes. For a keyboard
         /// sighting, the native-language text the user typed.
         public internal(set) var translation: String?
-        /// Small crop of the passage area; nil for keyboard occasions (004-keyboard-translate-and-capture).
+        /// Small crop of the passage area. Nil for keyboard occasions (004).
         @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
         var originRaw: String
         public private(set) var capturedAt: Date
@@ -226,7 +226,7 @@ public struct NewOccasion: Sendable {
         self.words = words
     }
 
-    /// The occasions collection stores, each with its learnable words: one with none is never stored.
+    /// The occasions collection stores, each with its learnable words. An occasion with none is never stored.
     static func storable(_ occasions: [NewOccasion], in language: any LearningLanguage) -> [(NewOccasion, [WordToken])] {
         occasions.map { ($0, $0.words.filter(language.isLearnable)) }.filter { !$0.1.isEmpty }
     }
@@ -250,7 +250,7 @@ public struct CollectionSummary: Equatable, Sendable {
         self.newTexts = newTexts
     }
 
-    /// Both collections' words together; a word in both counts once, and is new if either created it.
+    /// Both collections' words together. A word in both counts once, and is new if either created it.
     public func merged(with other: CollectionSummary) -> CollectionSummary {
         CollectionSummary(wordTexts: wordTexts.union(other.wordTexts), newTexts: newTexts.union(other.newTexts))
     }
@@ -263,8 +263,8 @@ public enum EntrySort: Sendable {
     case mostSeen
 }
 
-/// The plan the live store was created through. Only the current schema is left, so it has no stages; it is kept so the
-/// store opens exactly as it did when earlier versions led to it. A new schema version adds its stage here.
+/// The plan for the live store. The current schema is the only one, so the plan has no stages.
+/// The store opens as it always did. A new schema version adds its stage here.
 enum VocabularyMigration: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV5.self] }
     static var stages: [MigrationStage] { [] }

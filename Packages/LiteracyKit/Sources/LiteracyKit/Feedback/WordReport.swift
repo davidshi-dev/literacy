@@ -1,7 +1,7 @@
 import Foundation
 
-/// A word the user says was read or split wrongly. Kept with the
-/// report so the backtest can replay it; `word`, `passageText` and `split` are as captured.
+/// A word the user says was read or split wrongly. Kept with the report so the backtest can replay it.
+/// `word`, `passageText` and `split` are as captured.
 public struct WordReport: Codable, Sendable, Hashable {
     public enum Mistake: String, Codable, CaseIterable, Sendable {
         /// A glyph in a picture was read as text.
@@ -18,14 +18,14 @@ public struct WordReport: Codable, Sendable, Hashable {
     public enum Source: String, Codable, Sendable { case capture, toLearn, practice }
 
     public var mistake: Mistake
-    /// The words the user picked, in passage order; never empty. Older reports hold one `word`.
+    /// The words the user picked, in passage order. Never empty.
     public let words: [String]
     public let passageText: String
     public let split: [String]
     public var correctedText: String?
     public var correctedSplit: [String]?
     public var note: String?
-    /// The passage's picture-filter numbers, known only from a capture.
+    /// The passage's picture-filter numbers. Known only from a capture.
     public let numbers: PassageRecord?
     public let languagePairID: String
     public let source: Source
@@ -81,8 +81,7 @@ extension WordReport {
 }
 
 extension WordReport {
-    /// What the server takes for the picked words (`server/src/reportLimits.ts`: `pickedItems`, `pickedUnits`, `word`),
-    /// counted in UTF-16 units.
+    /// What the server takes for the picked words (`server/src/reportLimits.ts`: `pickedItems`, `pickedUnits`, `word`), in UTF-16 units.
     public static let maxPickedWords = 100
     public static let maxPickedUnits = 1000
     public static let maxWordUnits = 100

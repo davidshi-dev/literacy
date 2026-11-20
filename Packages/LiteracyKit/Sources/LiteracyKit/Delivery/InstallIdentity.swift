@@ -1,7 +1,7 @@
 import Foundation
 
-/// Who is sending and where to (007-telemetry-logging): a random id created on first read, and the server the build
-/// was given. No account, name or device identifier.
+/// Who sends and where (007): a random id made on first read, and the server the build was given.
+/// No account, name or device identifier.
 public struct InstallIdentity: Sendable {
     public struct Server: Sendable, Equatable {
         public let url: URL
@@ -14,16 +14,15 @@ public struct InstallIdentity: Sendable {
     }
 
     public let id: UUID
-    /// Nil when the build has no server URL or install key (tests, a fresh clone): nothing is sent.
+    /// Nil if the build has no server URL or install key (tests, fresh clone). Nothing is sent.
     public let server: Server?
 
-    /// This process's identity: the App Group's id and the server the build was given. The app replaces it at launch
-    /// for the UI tests' stand-in server, before anything reads it.
+    /// This process's identity. The app replaces it at launch for the UI tests' stand-in server, before anything reads it.
     nonisolated(unsafe) public static var main = InstallIdentity(defaults: AppGroup.defaults,
                                                                  info: Bundle.main.infoDictionary ?? [:])
 
-    /// `defaults` holds the id (the app passes the App Group's, so the extensions see the same one); `info` is the
-    /// bundle's info dictionary, which carries `LiteracyAPIURL` and `LiteracyInstallKey` from the build settings.
+    /// `defaults` holds the id (the app passes the App Group's, so extensions share it).
+    /// `info` is the bundle's info dictionary with `LiteracyAPIURL` and `LiteracyInstallKey`.
     public init(defaults: UserDefaults, info: [String: Any]) {
         let key = "installID"
         if let stored = defaults.string(forKey: key).flatMap(UUID.init(uuidString:)) {

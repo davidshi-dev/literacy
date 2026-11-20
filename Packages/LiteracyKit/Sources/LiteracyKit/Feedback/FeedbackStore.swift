@@ -11,22 +11,21 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
     public var expected: String?
     public let screen: String
     public let appVersion: String
-    /// Recent telemetry at the moment the report was filed, replacing the
-    /// free-text timings line this field used to be.
+    /// Recent telemetry when the report was filed.
     public internal(set) var telemetry: [TelemetrySnapshotEntry]?
     public let createdAt: Date
-    /// Set for kind `word`; absent in older reports.
+    /// Set for kind `word`.
     public var word: WordReport?
-    /// The capture's passages when filed while one was showing. Cleared once the report is sent.
+    /// The capture's passages, if filed while one was showing. Cleared once the report is sent.
     public var passages: [CapturedPassage]?
     /// `<id>.png` holds the capture's original screenshot (or a sighting's crop for a word report).
     public internal(set) var hasAttachment = false
     /// `<id>-translated.png` holds the translated view.
     public internal(set) var hasTranslatedView = false
-    /// The server has the report; its images, passages and telemetry are gone from
-    /// the phone and its kind, description and date remain.
+    /// The server has the report. Its images, passages and telemetry are gone from the phone.
+    /// Its kind, description and date remain.
     public internal(set) var sent = false
-    /// The server's reason when it refused the report; cleared by a retry or an edit.
+    /// The server's reason for refusing the report. A retry or an edit clears it.
     public internal(set) var failed: String?
 
     /// The server takes at most this many Characters (as `String.count` counts them) in the description, the
@@ -64,8 +63,8 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
         failed = try c.decodeIfPresent(String.self, forKey: .failed)
     }
 
-    /// A copy with the typed fields cut to `textLimit` Characters and the telemetry to its newest `telemetryLimit`
-    /// lines (it is stored newest first). This is what is uploaded and what an edit saves.
+    /// A copy with the typed fields cut to `textLimit` Characters and the telemetry cut to its newest `telemetryLimit`
+    /// lines (stored newest first). The upload and an edit's save use this copy.
     public func limited() -> FeedbackReport {
         var r = self
         r.description = String(description.prefix(Self.textLimit))
@@ -82,7 +81,7 @@ public struct FeedbackReport: Codable, Identifiable, Hashable, Sendable {
 /// Reports as `<id>.json` (+ optional `<id>.png`) in one folder.
 public struct FeedbackStore: Sendable {
     public let folder: URL
-    /// Told of each report filed (`reportFiled`): every way of filing ends in `add`, so this is the one place.
+    /// Told of each report filed (`reportFiled`). Every way of filing ends in `add`, so this is the one place.
     private let events: EventRecorder?
 
     public init(folder: URL, events: EventRecorder? = nil) {
@@ -90,18 +89,18 @@ public struct FeedbackStore: Sendable {
         self.events = events
     }
 
-    /// `Feedback` in the App Group container, where the delivery reads: every target (app, share extension) files
-    /// here, with its `reportFiled` event in the group's telemetry. Falls back to the process's own Documents when
-    /// the group isn't entitled.
+    /// `Feedback` in the App Group container, where the delivery reads. Every target (app, share extension) files
+    /// here, with its `reportFiled` event in the group's telemetry. Falls back to the process's own Documents if
+    /// the group is not entitled.
     public static var group: FeedbackStore { group(container: AppGroup.container) }
 
     static func group(container: URL?) -> FeedbackStore {
         FeedbackStore(folder: (container ?? .documentsDirectory).appending(path: "Feedback"), events: .usage(writer: .group))
     }
 
-    /// Moves reports an earlier build kept in the app's own `Documents/Feedback` into this folder. Nothing is
-    /// overwritten and no event is recorded (they were filed then). The app and the share extension (its own
-    /// `AppServices`) each run it on launch, so each rescues the reports left in its own container.
+    /// Moves reports from the app's own `Documents/Feedback` into this folder. It overwrites nothing and records no event.
+    /// The app and the share extension (its own `AppServices`) each run it at launch, so each moves the reports
+    /// in its own container.
     public func adopt(from old: URL) {
         let fm = FileManager.default
         guard old.standardizedFileURL != folder.standardizedFileURL,
@@ -127,8 +126,7 @@ public struct FeedbackStore: Sendable {
         events?.record(UsageEvents.reportFiled.name, ["kind": .choice(report.kind.rawValue)])
     }
 
-    /// `add`, encoding the images as PNG first on a detached task, so a caller on the main actor
-    /// never waits for the encoding.
+    /// `add`, with the images encoded as PNG first on a detached task, so a caller on the main actor never waits for it.
     public func add(_ report: FeedbackReport, attachment: ReportImage?, translatedView: ReportImage?) async throws {
         try add(report, attachment: await attachment?.png(), translatedView: await translatedView?.png())
     }
@@ -140,7 +138,7 @@ public struct FeedbackStore: Sendable {
         try write(report.limited())
     }
 
-    /// Saves what the owner left a report as, only if it differs from what they opened: viewing an old waiting or
+    /// Saves what the owner left a report as, only if it differs from what they opened. Viewing an old waiting or
     /// failed report must not cut its text or clear its failed state. Returns whether it saved.
     @discardableResult
     public func saveEdit(_ edited: FeedbackReport, from opened: FeedbackReport) throws -> Bool {
@@ -161,7 +159,7 @@ public struct FeedbackStore: Sendable {
             return []
         }
         let decoder = JSONDecoder.iso8601
-        // An unreadable file is skipped so it never hides the readable reports.
+        // An unreadable file is skipped, so it never hides the readable reports.
         return files
             .filter { $0.pathExtension == "json" }
             .compactMap { try? decoder.decode(FeedbackReport.self, from: Data(contentsOf: $0)) }
@@ -176,8 +174,8 @@ public struct FeedbackStore: Sendable {
         try? Data(contentsOf: translatedURL(report.id))
     }
 
-    /// The server confirmed these reports: their images, passages and telemetry are
-    /// deleted from the phone and they are marked sent. A failure is cleared.
+    /// The server confirmed these reports. Their images, passages and telemetry are deleted from the phone
+    /// and they are marked sent. A failure is cleared.
     public func markSent(_ ids: [UUID]) throws {
         let wanted = Set(ids)
         for var report in try all() where wanted.contains(report.id) && !report.sent {
@@ -198,7 +196,7 @@ public struct FeedbackStore: Sendable {
         try all().filter { !$0.sent && $0.failed == nil }.sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// The server refused the report; it is not sent again until `retry` or an edit.
+    /// The server refused the report. It is not sent again until `retry` or an edit.
     public func markFailed(_ id: UUID, reason: String) throws {
         guard var report = try all().first(where: { $0.id == id }), !report.sent else { return }
         report.failed = reason
