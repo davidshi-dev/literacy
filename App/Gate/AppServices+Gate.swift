@@ -27,13 +27,13 @@ extension AppServices {
         let blocker = blocker ?? Self.gateBlocker
         let apps = blocker.apps
         guard !apps.isEmpty else { return }
+        let keys = apps.map(\.key)
         let gate = Gate(defaults: AppGroup.defaults)
         let store = store, errors = errorReporter
         await Task.detached {
-            for app in apps { gate.retryUnlock(for: app.key, errors: errors) { try blocker.lift(app.key, minutes: $0) } }
+            for key in keys { gate.retryUnlock(for: key, errors: errors) { try blocker.lift(key, minutes: $0) } }
         }.value
         await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
-        let keys = apps.map(\.key)
         guard gate.needsCards(for: keys) else { return }
         let language = languages.language, native = languages.native.minimalIdentifier
         let key = WordSchedule.key(language: language.id, native: native)
