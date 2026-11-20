@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Met (7 of 7 stories met).
+**Status**: Approved · Partly met (6 of 7 stories met).
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
 at the place it happens. Recorded events are kept on the phone until the server confirms them, then stored
@@ -58,7 +58,7 @@ patterns from the log without reproducing them.
 
 **Open:** the 50 ms read is unmeasured.
 
-### Story 4: Events arrive without pulling (P1) · Met
+### Story 4: Events arrive without pulling (P1) · Partly met
 
 The owner reads events from a computer with the phone untouched.
 
@@ -83,7 +83,11 @@ The owner reads events from a computer with the phone untouched.
 
 Checked live 2026-11-20: a test batch sent with an install key was queryable by install, outcome and time
 within 45 seconds, a resend stored 0 new, and `literacy-r2` has the rule `telemetry/` expire after 90 days.
-The 20-trial targets are not repeated.
+
+**Open:** unmeasured live: the 1-minute target over 20 trials, the offline and force-quit trials, duplicates
+when the confirmation is dropped, and 5 of 5 rejected keys. Also unexplained: two `DeliveryRejected 400`
+errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry records no route and no reason,
+so the refused request is not yet named.
 
 ### Story 5: See what is sent (P2) · Met
 
