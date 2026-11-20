@@ -31,11 +31,10 @@ PACKAGE = ROOT / "Packages" / "LiteracyKit"
 DICTIONARY = PACKAGE / "Sources" / "LiteracyDictionary" / "Resources" / "cedict.sqlite"
 SOURCE = ROOT / "tools" / ".cache" / "rime-src"
 STAGING = ROOT / "tools" / ".cache" / "rime-user"
-# librime reads prebuilt data from <shared data dir>/build.
 INSTALL = PACKAGE / "Sources" / "RimeEngine" / "Resources" / "rime" / "build"
 SCHEMA_ID = "literacy_pinyin"
 FIT = ROOT / "tools" / ".cache" / "rime-fit"
-# Candidate scales for the weight fit (research R26); the best one is taken, the smaller on a tie.
+# Candidate scales for the weight fit (research R26). The best scale wins. On a tie the smaller wins.
 SCALES = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000]
 FIT_SENTENCES = 600  # at most this many fit-split sentences are scored per scale
 FIT_LENGTH = range(4, 13)  # Han characters in a scored sentence
@@ -51,7 +50,7 @@ menu:
   page_size: 9
 """
 
-# Toneless full pinyin, v for ü, apostrophe splits syllables; fuzzy pairs and the grammar model are set below.
+# Toneless full pinyin, v for ü, apostrophe splits syllables. Fuzzy pairs and the grammar model follow below.
 SCHEMA_YAML = f"""\
 schema:
   schema_id: {SCHEMA_ID}
@@ -79,14 +78,14 @@ speller:
   delimiter: " '"
   algebra:
     - derive/^([nl])ve$/$1ue/
-    # Fuzzy pinyin, always on: these pairs can be mixed up, either way round.
+    # Fuzzy pinyin, always on: each pair can be confused in either direction.
     - derive/^([zcs])h/$1/
     - derive/^([zcs])([^h])/$1h$2/
     - derive/([aei])n$/$1ng/
     - derive/([aei])ng$/$1n/
 
-# librime's own penalties (-12/-24/-12/-18). Swept on the sentence and phrase test lists (research R22):
-# milder values lifted first-place phrases a little and lowered sentences, so the defaults stay.
+# librime's own penalties (-12/-24/-12/-18). A sweep on the sentence and phrase test lists (research R22) showed
+# milder values lift first-place phrases a little but lower sentences, so the defaults stay.
 grammar:
   language: zh-hans-literacy
   collocation_penalty: -12
@@ -99,8 +98,8 @@ translator:
   enable_completion: true
   enable_sentence: true
   enable_user_dict: true
-  # The sentence maker only sees this many words per span (default 1, which left the grammar nothing
-  # to choose between), and offers this many whole-sentence alternatives (default 1; more than 3 changed nothing).
+  # The sentence maker sees this many words per span (default 1, which gives the grammar nothing to choose between).
+  # It offers this many whole-sentence alternatives (default 1; more than 3 changed nothing).
   max_homophones: 12
   max_sentences: 3
   sentence_cutoff_threshold: 1.0
@@ -213,7 +212,7 @@ def entries(jieba=True):
     """
     best, singles, usage = lexicon(jieba)
 
-    # A real word weighs at least 1 (as on main), so alternatives have room below it.
+    # A real word weighs at least 1, so alternatives have room below it.
     real = {key: max(weight, 1) for key, weight in best.items()}
     smallest = {}
     for (text, code_), weight in real.items():
@@ -237,7 +236,7 @@ def entries(jieba=True):
                 alternatives[key] = max(alternatives.get(key, 0), max(weight, 1) * factor)
     rows = dict(real)
     for (text, code_), x in alternatives.items():
-        # x / (x + m) < 1 and grows with x, so the order among alternatives is kept below every real word.
+        # x / (x + m) is below 1 and grows with x, so alternatives keep their order below every real word.
         m = smallest.get(code_)
         rows[(text, code_)] = x if m is None else m * x / (x + m)
     return [(text, syl, w) for (text, syl), w in sorted(rows.items())]
@@ -332,7 +331,7 @@ def compile_to_staging(rows, scale):
     if STAGING.exists():
         shutil.rmtree(STAGING)
     STAGING.mkdir(parents=True)
-    # The package declares this folder as a resource, so it must exist for the tool to build.
+    # The package declares this folder as a resource. It must exist for the build.
     INSTALL.mkdir(parents=True, exist_ok=True)
     swift_tool(str(SOURCE), str(STAGING))
 
