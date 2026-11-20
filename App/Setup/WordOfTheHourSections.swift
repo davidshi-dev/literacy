@@ -1,11 +1,11 @@
 import LiteracyKit
 import SwiftUI
 
-/// The word of the hour's choices (017-daily-word): the waking hours and how many words a month brings, as form
-/// sections in setup's list.
+/// The word of the hour's choices (017-daily-word): the waking hours and the words per month, as form sections in
+/// setup's list.
 struct WordOfTheHourSections: View {
     let settings: WordOfTheHourSettings
-    /// The hours changed: the words planned for later are dropped.
+    /// On a change of hours, drop the words planned for later.
     let hoursChanged: () -> Void
     @State private var first: Int
     @State private var last: Int
@@ -30,7 +30,7 @@ struct WordOfTheHourSections: View {
                 ForEach(0...23, id: \.self) { Text(Self.label($0)).tag($0) }
             }
             .accessibilityLabel("First hour of the day for a new word")
-            // The last hour never precedes the first: the picker offers only the hours from the first on.
+            // The picker offers only hours from the first on, so the last hour never precedes the first.
             Picker("Last word", selection: Binding(get: { last }, set: {
                 settings.lastHour = $0
                 last = settings.lastHour
@@ -60,8 +60,8 @@ struct WordOfTheHourSections: View {
     }
 }
 
-/// A note under a section's rows. A section footer this long, at the largest text sizes, leaves setup's list drawn
-/// blank part of the time; as a row of the section it lays out reliably.
+/// A note under a section's rows. A section footer this long leaves setup's list blank part of the time at the
+/// largest text sizes. A row lays out reliably.
 struct SectionNote: View {
     let text: LocalizedStringKey
     init(_ text: LocalizedStringKey) { self.text = text }

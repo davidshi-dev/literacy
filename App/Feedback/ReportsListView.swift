@@ -90,7 +90,7 @@ private struct ReportDetailView: View {
     var body: some View {
         Form {
             if let word = report.word {
-                // A word report's fix is already applied to To Learn, so it is read-only (008-recognition-quality).
+                // A word report's fix is already in To Learn, so the report is read-only (008-recognition-quality).
                 Section("Word") {
                     Text(report.description)
                     if let note = word.note { Text(note).foregroundStyle(.secondary) }
@@ -144,7 +144,7 @@ private struct ReportDetailView: View {
         .navigationTitle(report.kind.title)
         .onAppear { if opened == nil { opened = report } }
         .onDisappear {
-            // A sent report is final; one waiting or failed is saved and goes again.
+            // A sent report is final. A waiting or failed report is saved and sent again.
             guard !report.sent, let opened,
                   (try? FeedbackStore.group.saveEdit(report, from: opened)) == true else { return }
             AppServices.shared.reportChanged(report.id)

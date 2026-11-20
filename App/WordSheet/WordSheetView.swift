@@ -1,9 +1,8 @@
 import LiteracyKit
 import SwiftUI
 
-/// The tapped passage broken into words, all already in To Learn. Fix bad splits with merge
-/// (join with next) and split (into characters); the passage's sightings move with them. Swipe a
-/// word to report it as wrongly read.
+/// The tapped passage as words, all already in To Learn. Merge (join with next) and split (into characters) fix bad
+/// splits, and the passage's sightings move with them. Swipe a word to report it as wrongly read.
 struct WordSheetView: View {
     @State private var model: WordSheetModel
     private let languages: LanguageSettings
@@ -35,8 +34,8 @@ struct WordSheetView: View {
                         Text(translation).foregroundStyle(.secondary)
                     }
                     NoVoiceNotice(services: services)
-                    // Visible but disabled, with the reason, until collection finishes. Beside the passage so it
-                    // shows without scrolling in the half-height sheet.
+                    // Visible but disabled, with the reason, until collection finishes. It sits beside the passage,
+                    // so it shows without scrolling in the half-height sheet.
                     Button(model.canCorrect ? "Delete passage" : "Delete passage (still collecting)", systemImage: "trash",
                            role: .destructive) { confirmDelete = true }
                         .disabled(!model.canCorrect)

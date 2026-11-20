@@ -1,7 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// The full licence texts of the bundled data and libraries (`LicenceTexts`), read off the main actor and built lazily.
+/// The full licence texts of the bundled data and libraries (`LicenceTexts`). Built lazily, off the main actor.
 struct LicencesView: View {
     @State private var paragraphs: [String] = []
 

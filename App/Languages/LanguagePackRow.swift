@@ -2,8 +2,8 @@ import LiteracyKit
 import SwiftUI
 import Translation
 
-/// Whether the translation pack for the current pair works, proved with a test translation, with
-/// the system download prompt and how-to when it doesn't. Used by Setup and Languages.
+/// Shows whether the translation pack for the current pair works, proved by a test translation. If it does not, shows
+/// the system download prompt and a how-to. Used by Setup and Languages.
 struct LanguagePackRow: View {
     let languages: LanguageSettings
     @Binding var installed: Bool
@@ -52,7 +52,7 @@ struct LanguagePackRow: View {
             }
         }
         .task(id: languages.pair) { await refresh() }
-        // Back from Settings, where the pack may have been downloaded or deleted.
+        // Back from Settings, where the pack may be downloaded or deleted.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refresh() } }
         }
@@ -72,9 +72,9 @@ struct LanguagePackRow: View {
         if downloadConfig == config { downloadConfig?.invalidate() } else { downloadConfig = config }
     }
 
-    /// Shows the system download prompt. `TranslationSession` isn't Sendable, but the
-    /// framework hands it to a main-actor closure and its methods are nonisolated; the box
-    /// moves it to a nonisolated task that is awaited inside the closure's lifetime.
+    /// Shows the system download prompt. `TranslationSession` is not Sendable. The framework gives it to a main-actor
+    /// closure, and its methods are nonisolated. The box moves it to a nonisolated task that is awaited inside the
+    /// closure's lifetime.
     static func prepare(_ session: TranslationSession) async {
         struct Box: @unchecked Sendable { let session: TranslationSession }
         let box = Box(session: session)

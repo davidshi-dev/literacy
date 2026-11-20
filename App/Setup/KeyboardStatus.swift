@@ -1,6 +1,7 @@
 import Foundation
 
-/// Whether the Chinese (Simplified) keyboard has been added in Settings. iOS doesn't say whether Full Access is on, so that step is only explained.
+/// Whether the Chinese (Simplified) keyboard is added in Settings. iOS does not say if Full Access is on, so the
+/// screen only explains that step.
 enum KeyboardStatus {
     static var isEnabled: Bool {
         let keyboards = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") ?? []

@@ -1,8 +1,8 @@
 import LiteracyKit
 import SwiftUI
 
-/// "I'm learning" and "My language". The phone's own language is never used, so the phone can
-/// be set to the learning language.
+/// Pickers for "I'm learning" and "My language". The phone's language is never used, so the phone can be set to the
+/// learning language.
 struct LanguagesView: View {
     let languages: LanguageSettings
     let onNativeChange: () -> Void
