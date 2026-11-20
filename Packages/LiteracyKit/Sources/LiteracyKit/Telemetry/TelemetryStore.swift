@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
-/// in one folder, which `tools/pull_telemetry.sh` copies off the device (007). Writes are
+/// in one folder (007). Writes are
 /// atomic. Recording an event again with the same id replaces it, so a capture can
 /// be saved after every step and a crash mid-capture still leaves its trail.
 /// Writing never evicts. `maintain` caps storage. It runs while the app is open but
@@ -35,7 +35,7 @@ public struct TelemetryStore: Sendable {
     }
 
     /// `Telemetry` in the App Group container: where the share extension writes (002), so the app
-    /// can trim it and `tools/pull_telemetry.sh` can pull it. Falls back to the process's own folder if the
+    /// can trim it. Falls back to the process's own folder if the
     /// group is not entitled.
     public static var group: TelemetryStore {
         TelemetryStore(folder: (AppGroup.container ?? .documentsDirectory).appending(path: "Telemetry"),

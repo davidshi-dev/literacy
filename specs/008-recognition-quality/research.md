@@ -178,5 +178,5 @@ word read at 0.3 or 0.5 (a lone button label) is now an outline the owner can ta
 
 - Alternatives: a bar of 0.5 (keeps more lone labels, but R1 saw a logo at 0.5); a size or position
   limit (owner dropped it).
-- Tuning: pull per-passage records from the phone (`tools/pull_telemetry.sh`) and count rejected
+- Tuning: read per-passage records from the server (`tools/telemetry.py`) and count rejected
   1-character passages by confidence and whether the owner tapped them (`accepted`); record the result here.

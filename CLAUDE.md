@@ -12,8 +12,8 @@ else are in `.specify/memory/constitution.md`. Read it before planning anything.
   vocabulary, telemetry). No UI code. Tested from the command line.
 - `App/`: SwiftUI app target and App Intents. Kept thin; it calls LiteracyKit (see below).
 - `project.yml`: XcodeGen source of truth. `literacy.xcodeproj` is generated and gitignored.
-- `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), device pulls
-  (`pull_telemetry.sh`), on-device UI test runs (`device_probe.sh`).
+- `tools/`: `test.sh` (every automated check), dictionary build (`build_dict.py`), telemetry
+  queries (`telemetry.py`), on-device UI test runs (`device_probe.sh`).
 - `.claude/agents/`: the `orchestrator` (run with `claude --agent orchestrator`, then `/loop tick`), which takes
   work from specs and GitHub issues; `spec-worker`; `spec-reviewer`; and `quality-reviewer` (weekly security and
   code-quality review, findings filed as `review` issues). Orchestrator state is `.orchestrator/board.md`
@@ -168,5 +168,3 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - Privacy follows the constitution (principle I): full screenshots are never persisted and capture
   processing stays on-device. Bug reports and telemetry are planned to go to the owner's own
   server and are filed as issues in the private repo (006-error-and-feature-reports, 007-telemetry-logging).
-- The `tools/pull_*.sh` scripts are stopgaps until that server exists. Keep them working, but don't
-  polish them.

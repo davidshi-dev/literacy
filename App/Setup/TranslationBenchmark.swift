@@ -5,7 +5,7 @@ import os
 
 /// Finds where translation latency comes from: model load, session setup or each call. Run from Setup in Debug mode.
 enum TranslationBenchmark {
-    /// Runs, logs and saves the result to telemetry for `tools/pull_telemetry.sh`.
+    /// Runs, logs and saves the result to telemetry, which delivers it with the rest.
     @MainActor static func runAndRecord(languages: LanguageSettings) async -> String {
         let result = await run(source: languages.language.locale, target: languages.native,
                                text: languages.language.sampleText)

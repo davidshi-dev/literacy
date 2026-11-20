@@ -59,5 +59,5 @@ No dependency is added.
   - `Setup/SetupView.swift`: camera and sharing steps (Story 1).
 - `Share/`: `ShareViewController`, `ShareView` (paging, notices), `PayloadLoader` (item providers to payloads), `Info.plist`, page-text preprocessing script.
 - `project.yml`: App Group entitlement on, `NSCameraUsageDescription`, the `Share` target sharing the app's screen sources.
-- `tools/`: `check_stored_images.py` and `simulator_checks.sh` scan the group container; `pull_telemetry.sh` also pulls the group's `Telemetry` folder.
+- `tools/`: `check_stored_images.py` and `simulator_checks.sh` scan the group container.
 - `docs/LICENSES.md`: unchanged (no new data or dependency).

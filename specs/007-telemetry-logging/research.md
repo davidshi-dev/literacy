@@ -28,8 +28,7 @@ nothing would stop a call site from putting text in it.
 
 ## R5. Pull mechanism
 
-`tools/pull_telemetry.sh` copies `Documents/Telemetry` with `devicectl device copy from` and
-summarizes it, matching the other pull script. Debug-mode benchmark results are recorded as
+The wired pull script (`devicectl device copy from`) is removed; the owner reads from the server. Debug-mode benchmark results are recorded as
 telemetry rather than a second log.
 
 ## R6. Sent state is a folder, not a field

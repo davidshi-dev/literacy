@@ -11,8 +11,7 @@ under `Documents/Telemetry/`, written in every build, capped by count with oldes
 `CapturePipeline` reports stage timings and, through an error hook, handled failures.
 `CaptureSession` assembles the event (steps, passage count, language pair) and writes it; the
 pipeline stays free of the language pair and the store. `TelemetryStore.recent(_:)` returns
-snapshot entries for anything that attaches them. `tools/pull_telemetry.sh` copies the folder to
-the Mac.
+snapshot entries for anything that attaches them.
 
 ### Delivery on the phone (Story 4)
 
@@ -176,5 +175,3 @@ server/
 tools/test.sh server           runs the server tests
 ```
 
-`tools/pull_telemetry.sh` reads `Sent/` and `Rejected/` as well, until it is removed once delivery is
-built.
