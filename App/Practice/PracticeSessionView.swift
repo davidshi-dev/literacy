@@ -247,6 +247,9 @@ struct CardScreen: View {
     @ViewBuilder private var fillGap: some View {
         if let sentence = card.sentence?.joined(blank: "＿＿＿") {
             Text("Which word fits the gap?").foregroundStyle(.secondary)
+            if case .gap(_, let translation) = card.sentence {
+                Text(translation).font(.subheadline).accessibilityIdentifier("practice-gap-translation")
+            }
             Text(sentence).font(.title3).fixedSize(horizontal: false, vertical: true).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
                 .accessibilityIdentifier("practice-gap-sentence")
             if session.result == nil {

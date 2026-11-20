@@ -223,6 +223,7 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         let sentence = element(app, "practice-gap-sentence")
         XCTAssertTrue(sentence.waitForExistence(timeout: 10), "the sentence is shown")
         XCTAssertFalse(sentence.label.contains("天气"), "with the word blanked out: \(sentence.label)")
+        XCTAssertTrue(element(app, "practice-gap-translation").exists, "above it, the sentence's translation")
         XCTAssertFalse(app.buttons["practice-hint"].exists, "no hint on a sentence card")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         let field = element(app, "practice-gap-field")

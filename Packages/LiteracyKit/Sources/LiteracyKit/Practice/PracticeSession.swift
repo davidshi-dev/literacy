@@ -532,12 +532,13 @@ public final class PracticeSession {
         }
     }
 
-    /// Translate cards need a translation that exists when the card is built, so while the session is open the first few
+    /// Translate and fill-gap cards need a translation that exists when the card is built, so while the session is open the first few
     /// pool sentences of each word it will ask are translated, one at a time, through the same translator as read cards.
     /// Nothing waits for it: a card built before a translation arrives is another kind. A missing pack ends it.
     private func translateAhead(_ words: [PracticeWord]) {
-        guard let translator, configuration.kinds.contains(.translate) else { return }
-        let askable = words.filter { CardKind.translate.canBeAsked(at: $0.familiarity, hasReadingAid: true) }
+        let kinds = configuration.kinds.filter { $0 == .translate || $0 == .fillGap }
+        guard let translator, !kinds.isEmpty else { return }
+        let askable = words.filter { word in kinds.contains { $0.canBeAsked(at: word.familiarity, hasReadingAid: true) } }
         translatingAhead = Task { [weak self] in
             for word in askable {
                 guard let pool = await self?.sentencePool(for: word) else { return }
@@ -632,13 +633,13 @@ public final class PracticeSession {
     }
 
     /// The prompts a fill-gap or translate card can have from the pool: fill gap needs the word in the sentence,
-    /// translate needs a translation that exists already (stored, or requested ahead for a read card).
+    /// and both need a translation that exists already (stored, or requested ahead for a read card).
     private func sentencePrompts(_ kind: CardKind, for word: PracticeWord, from pool: [HintSentence]) -> [SentencePrompt] {
-        if kind == .fillGap {
-            return pool.filter { $0.text.contains(word.text) }.map { .gap(pieces: $0.text.components(separatedBy: word.text)) }
-        }
-        return pool.compactMap { sentence in
-            (sentence.translation ?? translated[sentence.text]).map { .translate(translation: $0, original: sentence.text) }
+        pool.compactMap { sentence in
+            guard let translation = sentence.translation ?? translated[sentence.text] else { return nil }
+            if kind == .translate { return .translate(translation: translation, original: sentence.text) }
+            guard sentence.text.contains(word.text) else { return nil }
+            return .gap(pieces: sentence.text.components(separatedBy: word.text), translation: translation)
         }
     }
 
