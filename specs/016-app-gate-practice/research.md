@@ -22,13 +22,13 @@ Checked 2026-11-08 against the iOS SDK headers and Apple's documentation, and by
 ## R2 The shield extensions get no store; the card is prepared ahead
 
 - **Decision**: the configuration extension must return fast and cannot afford a SwiftData open. The app
-  prepares a **deck** of cards (`GatePreparer`, 30 cards) into the App Group defaults; the extensions only read
+  prepares a **deck** of cards (`GatePreparer`, as many as each gated app's count needs for the opens still ahead today: its open in progress and the next two) into the App Group defaults; the extensions only read
   the first one (`Gate.shield`) and, on a tap, grade it, count it and drop it (`Gate.answer`). Answers are
   queued (`gate.pending`) and the app records them as practice (`Gate.recordPractice`) when it next runs.
-- **Refill**: the app refills when it becomes active and when it records the queue, whenever fewer than 3
-  cards are left. The last card stays when no more come (spec edge case: the list is out of reach).
+- **Refill**: the app refills when it becomes active and when it records the queue, whenever fewer cards
+  are prepared than the gated apps need. When the prepared cards run out, the asked ones come again reshuffled, never the same card twice in a row.
 - **Open (phone)**: whether the action extension may run the refill itself (open the store off the main
-  thread inside its time limit); until measured, a deck of 30 covers three opens (5, 10, 15) before the app
+  thread inside its time limit); until measured, the deck covers three opens (5, 10, 15) per app before the app
   must run.
 
 ## R3 Re-blocking when the allowed time ends: a usage threshold

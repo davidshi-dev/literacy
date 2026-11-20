@@ -73,17 +73,19 @@ struct GateLock: Sendable {
 public struct Gate: @unchecked Sendable {
     public static let cardsKey = "gate.cards"
     public static let pendingKey = "gate.pending"
-    /// The deck is refilled when this few cards are left.
-    public static let lowWater = 3
+    public static let askedKey = "gate.asked"
     static let pendingLimit = 500
 
     private let defaults: UserDefaults
     private let clock: any WallClock
     private let lock: GateLock
+    private let shuffle: @Sendable ([GateCard]) -> [GateCard]
     public let ledger: GateLedger
 
     public init(defaults: UserDefaults, clock: any WallClock = SystemWallClock(),
-                lockFile: URL? = AppGroup.container?.appending(path: "gate.lock")) {
+                lockFile: URL? = AppGroup.container?.appending(path: "gate.lock"),
+                shuffle: @escaping @Sendable ([GateCard]) -> [GateCard] = { $0.shuffled() }) {
+        self.shuffle = shuffle
         self.defaults = defaults
         self.clock = clock
         lock = GateLock(file: lockFile)
@@ -97,32 +99,54 @@ public struct Gate: @unchecked Sendable {
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.cardsKey) }
     }
 
+    /// The cards already asked, to come again in a new order when the prepared ones run out.
+    private var asked: [GateCard] {
+        get { defaults.data(forKey: Self.askedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.askedKey) }
+    }
+
     private var pending: [PendingGateAnswer] {
         get { defaults.data(forKey: Self.pendingKey).flatMap { try? JSONDecoder().decode([PendingGateAnswer].self, from: $0) } ?? [] }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.pendingKey) }
     }
 
-    /// Few cards are left: the app should prepare more.
-    public var needsCards: Bool { cards.count < Self.lowWater }
+    /// The cards the apps still need today: for each, what its open in progress needs and the next two opens
+    /// (5, 10, 15 at the start of the day). Read from the counts only, no store query.
+    public func cardsWanted(for apps: [String]) -> Int {
+        apps.reduce(0) { total, app in
+            let state = ledger.state(for: app)
+            return total + state.remaining + (state.needed + GateAppState.stepCount) + (state.needed + 2 * GateAppState.stepCount)
+        }
+    }
 
-    /// Puts new cards behind the one on the screen, each word once. The last card is kept when no more come.
+    /// Fewer cards are prepared than the apps need: the app should prepare more.
+    public func needsCards(for apps: [String]) -> Bool { cards.count < cardsWanted(for: apps) }
+
+    /// Puts new cards behind the one on the screen, each word once (a word asked before counts). The last card is kept
+    /// when no more come.
     public func refill(with new: [GateCard]) {
         lock.run {
             let current = cards.first
-            var seen = Set([current?.word].compactMap { $0 })
+            var seen = Set(([current].compactMap { $0 } + asked).map(\.word))
             cards = (current.map { [$0] } ?? []) + new.filter { seen.insert($0.word).inserted }
         }
     }
 
     /// The word was asked elsewhere (the alarm): its prepared cards go, except the one on the screen.
     public func removeCards(for word: String) {
-        lock.run { cards = cards.enumerated().filter { $0.offset == 0 || $0.element.word != word }.map(\.element) }
+        lock.run {
+            cards = cards.enumerated().filter { $0.offset == 0 || $0.element.word != word }.map(\.element)
+            asked = asked.filter { $0.word != word }
+        }
     }
 
     /// What the blocking screen draws for the app: a card, or why there is none.
     public func content(for app: String) -> GateShieldContent {
         GateShieldContent(shield(for: app), unlockFailed: ledger.state(for: app).liftFailed)
     }
+
+    /// When the app's lock for guessing ends; nil when it is not locked (the blocking screen asks no card until then).
+    public func lockedUntil(for app: String) -> Date? { ledger.lockedUntil(for: app) }
 
     /// The card to draw and the count left; nil while no card was prepared.
     public func shield(for app: String) -> GateShield? {
@@ -135,20 +159,35 @@ public struct Gate: @unchecked Sendable {
     }
 
     /// Grades Yes (`yes`) or No on the current card, counts it for the app and moves to the next card
-    /// (the last one stays when no more are prepared). nil without a card, and while the app could not be opened.
+    /// (the asked ones come again in a new order when the prepared ones run out, never the same card twice in a row).
+    /// nil without a card, while the app could not be opened, and while it is locked for guessing.
     @discardableResult
     public func answer(yes: Bool, for app: String) -> GateOutcome? {
         lock.run {
-            guard !ledger.state(for: app).liftFailed, let card = cards.first else { return nil }
+            guard !ledger.state(for: app).liftFailed, ledger.lockedUntil(for: app) == nil, let card = cards.first else { return nil }
             let correct = yes == card.showsRightMeaning
-            let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, for: app)
+            let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning,
+                                       lockoutMinutes: GateSettings(defaults: defaults).lockoutMinutes, for: app)
             if let id = card.entryID {
                 pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])
                     .suffix(Self.pendingLimit))
             }
-            if cards.count > 1 { cards.removeFirst() }
+            advance(past: card)
             return outcome
         }
+    }
+
+    /// Moves the answered card to the asked ones; when none is left to ask they come again, shuffled, with another card first.
+    private func advance(past card: GateCard) {
+        var left = Array(cards.dropFirst())
+        var done = asked + [card]
+        if left.isEmpty {
+            left = shuffle(done)
+            if left.count > 1, left[0] == card { left.swapAt(0, left.count - 1) }
+            done = []
+        }
+        cards = left
+        asked = done
     }
 
     /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes of use to open it. When lifting
@@ -214,9 +253,6 @@ public struct Gate: @unchecked Sendable {
 /// set, then common words.
 @MainActor
 public struct GatePreparer {
-    /// Cards kept ahead: three opens' worth (5, 10, 15).
-    public static let deckSize = 30
-
     let store: VocabularyStore
     let language: any LearningLanguage
     let native: String
@@ -238,7 +274,7 @@ public struct GatePreparer {
     }
 
     /// Half the cards show the word's own meaning and half a wrong one, in an order the shuffle decides.
-    public func cards(count: Int = deckSize) async -> [GateCard] {
+    public func cards(count: Int) async -> [GateCard] {
         let fill = monthSet.map {
             PracticeWord(entryID: nil, text: $0.word, readings: [Reading(pinyin: $0.reading, pinyinPlain: "", definitions: [$0.meaning])])
         }
@@ -247,7 +283,9 @@ public struct GatePreparer {
         let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
                                       clock: clock, shuffle: shuffle)
         let prepared = await session.prepare()
-        let wrong = shuffle((0..<prepared.count).map { $0 % 2 == 0 ? "right" : "wrong" })
-        return zip(prepared, wrong).compactMap { GateCard($0, showingWrong: $1 == "wrong") }
+        // The shuffled order of the cards decides which show a wrong meaning: the odd places.
+        let order = shuffle(prepared.indices.map(String.init)).compactMap { Int($0) }
+        let showsWrong = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0 % 2 == 1) })
+        return prepared.enumerated().compactMap { GateCard($1, showingWrong: showsWrong[$0] ?? false) }
     }
 }

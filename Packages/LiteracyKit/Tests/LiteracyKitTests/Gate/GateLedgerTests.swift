@@ -110,4 +110,30 @@ struct GateLedgerTests {
         }
         #expect(GateStats(defaults: defaults, clock: clock).dayCount <= 14)
     }
+
+    @Test func fiveWrongAnswersInARowLockTheAppForTheLockoutTimeAndARightAnswerStartsTheRunAgain() {
+        let defaults = ScratchDefaults.defaults("GateLockout")
+        let ledger = GateLedger(defaults: defaults, clock: clock)
+        let settings = GateSettings(defaults: defaults)
+        #expect(settings.lockoutMinutes == 15)
+        settings.lockoutMinutes = 5
+        settings.lockoutMinutes = 7
+        #expect(settings.lockoutMinutes == 5, "a value outside Off, 5, 15 and 30 is ignored")
+        for _ in 0..<4 { ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 5, for: "a") }
+        ledger.record(correct: true, rightMeaning: "x", lockoutMinutes: 5, for: "a")
+        for _ in 0..<4 { ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 5, for: "a") }
+        #expect(ledger.lockedUntil(for: "a") == nil, "a right answer started the run again")
+        let outcome = ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 5, for: "a")
+        #expect(outcome == .locked(until: clock.now.addingTimeInterval(300)))
+        #expect(ledger.lockedUntil(for: "a") == clock.now.addingTimeInterval(300))
+        #expect(ledger.lockedUntil(for: "b") == nil, "other apps are not affected")
+        clock.now.addTimeInterval(301)
+        #expect(ledger.lockedUntil(for: "a") == nil)
+    }
+
+    @Test func offLocksNothing() {
+        let ledger = GateLedger(defaults: ScratchDefaults.defaults("GateLockoutOff"), clock: clock)
+        for _ in 0..<8 { ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 0, for: "a") }
+        #expect(ledger.lockedUntil(for: "a") == nil)
+    }
 }

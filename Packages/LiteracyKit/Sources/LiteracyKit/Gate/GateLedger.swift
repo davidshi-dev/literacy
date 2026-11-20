@@ -12,6 +12,20 @@ public struct GateSettings: @unchecked Sendable {
         self.defaults = defaults
     }
 
+    public static let lockoutKey = "gate.lockoutMinutes"
+    /// 0 is Off.
+    public static let lockoutChoices = [0, 5, 15, 30]
+    public static let defaultLockoutMinutes = 15
+
+    /// How long five wrong answers in a row lock an app: Off (0), 5, 15 or 30 minutes.
+    public var lockoutMinutes: Int {
+        get {
+            defaults.object(forKey: Self.lockoutKey) != nil && Self.lockoutChoices.contains(defaults.integer(forKey: Self.lockoutKey))
+                ? defaults.integer(forKey: Self.lockoutKey) : Self.defaultLockoutMinutes
+        }
+        nonmutating set { if Self.lockoutChoices.contains(newValue) { defaults.set(newValue, forKey: Self.lockoutKey) } }
+    }
+
     public var allowedMinutes: Int {
         get { Self.choices.contains(defaults.integer(forKey: Self.key)) ? defaults.integer(forKey: Self.key) : Self.defaultMinutes }
         nonmutating set { if Self.choices.contains(newValue) { defaults.set(newValue, forKey: Self.key) } }
@@ -22,6 +36,8 @@ public struct GateSettings: @unchecked Sendable {
 public struct GateAppState: Codable, Equatable, Sendable {
     public static let baseCount = 5
     public static let stepCount = 5
+    /// Wrong answers in a row that lock the app.
+    public static let wrongRunLimit = 5
 
     var day: String
     /// Gates passed today: each raises the next count by 5.
@@ -34,10 +50,26 @@ public struct GateAppState: Codable, Equatable, Sendable {
     public internal(set) var liftFailed = false
     /// The right meaning of the last wrong answer, shown with the next card; nil after a right answer.
     public internal(set) var missed: String?
+    /// Wrong answers in a row; a right answer or a lock starts it again.
+    public internal(set) var wrongRun = 0
+    /// Locked for guessing until then (kept across midnight); nil when never locked.
+    public internal(set) var lockedUntil: Date?
 
     /// Right answers this open needs: 5, then 10, 15 ... for each pass today.
     public var needed: Int { Self.baseCount + Self.stepCount * passes }
     public var remaining: Int { needed - right }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        day = try c.decode(String.self, forKey: .day)
+        passes = try c.decode(Int.self, forKey: .passes)
+        right = try c.decode(Int.self, forKey: .right)
+        open = try c.decode(Bool.self, forKey: .open)
+        liftFailed = try c.decode(Bool.self, forKey: .liftFailed)
+        missed = try c.decodeIfPresent(String.self, forKey: .missed)
+        wrongRun = try c.decodeIfPresent(Int.self, forKey: .wrongRun) ?? 0
+        lockedUntil = try c.decodeIfPresent(Date.self, forKey: .lockedUntil)
+    }
 }
 
 /// What one answer did.
@@ -45,6 +77,8 @@ public enum GateOutcome: Equatable, Sendable {
     case right(remaining: Int)
     case wrong(rightMeaning: String)
     case passed
+    /// The wrong answer was the fifth in a row: the app is locked until then.
+    case locked(until: Date)
     /// The last right answer could not open the app (the phone would not lift the block).
     case unlockFailed
 }
@@ -71,8 +105,13 @@ public struct GateLedger: @unchecked Sendable {
     /// The app's state for today.
     public func state(for app: String) -> GateAppState {
         guard var state = all[app] else { return GateAppState(day: today) }
-        if state.day != today { state = GateAppState(day: today, open: state.open, liftFailed: state.liftFailed) }
+        if state.day != today { state = GateAppState(day: today, open: state.open, liftFailed: state.liftFailed, lockedUntil: state.lockedUntil) }
         return state
+    }
+
+    /// When the app's lock for guessing ends; nil when it is not locked now.
+    public func lockedUntil(for app: String) -> Date? {
+        state(for: app).lockedUntil.flatMap { $0 > clock.now ? $0 : nil }
     }
 
     /// Whether the app is inside its allowed time of use.
@@ -95,14 +134,24 @@ public struct GateLedger: @unchecked Sendable {
         defaults.set(try? JSONEncoder().encode(everything), forKey: Self.key)
     }
 
-    /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time.
+    /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time. The
+    /// `GateAppState.wrongRunLimit`th wrong one in a row locks the app for `lockoutMinutes` (0 locks nothing).
     @discardableResult
-    public func record(correct: Bool, rightMeaning: String, for app: String) -> GateOutcome {
+    public func record(correct: Bool, rightMeaning: String, lockoutMinutes: Int = 0, for app: String) -> GateOutcome {
         var outcome = GateOutcome.wrong(rightMeaning: rightMeaning)
         var passed = false
         change(app) { state in
             state.missed = correct ? nil : rightMeaning
-            guard correct else { return }
+            state.wrongRun = correct ? 0 : state.wrongRun + 1
+            guard correct else {
+                if state.wrongRun >= GateAppState.wrongRunLimit, lockoutMinutes > 0 {
+                    let until = clock.now.addingTimeInterval(Double(lockoutMinutes) * 60)
+                    state.lockedUntil = until
+                    state.wrongRun = 0
+                    outcome = .locked(until: until)
+                }
+                return
+            }
             state.right += 1
             outcome = .right(remaining: state.remaining)
             if state.remaining <= 0 {
@@ -119,10 +168,11 @@ public struct GateLedger: @unchecked Sendable {
 }
 
 private extension GateAppState {
-    init(day: String, open: Bool = false, liftFailed: Bool = false) {
+    init(day: String, open: Bool = false, liftFailed: Bool = false, lockedUntil: Date? = nil) {
         self.day = day
         self.open = open
         self.liftFailed = liftFailed
+        self.lockedUntil = lockedUntil
     }
 }
 

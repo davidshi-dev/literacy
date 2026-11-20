@@ -92,14 +92,40 @@ struct GateCardTests {
         #expect(still.practisedToday == 2, "recorded once")
     }
 
-    @Test func theLastPreparedCardStaysWhenNoMoreCome() async throws {
-        try await seed(2)
-        let gate = Gate(defaults: defaults, clock: clock)
-        gate.refill(with: await preparer().cards(count: 2))
+    @Test func askedCardsComeAgainReshuffledNeverTheSameCardTwiceInARow() async throws {
+        try await seed(3)
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil, shuffle: { $0 })
+        gate.refill(with: await preparer().cards(count: 3))
+        var shown: [GateCard] = []
+        for _ in 0..<9 {
+            shown.append(try #require(gate.shield(for: "a")).card)
+            _ = gate.answer(yes: true, for: "a")
+        }
+        #expect(Set(shown.prefix(3).map(\.word)).count == 3)
+        #expect(Set(shown.suffix(6).map(\.word)).count == 3, "the asked ones come again")
+        #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 != $1 }, "an identity shuffle would repeat the last card")
+    }
+
+    @Test func aSingleCardCannotAvoidRepeating() async throws {
+        try await seed(1)
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+        gate.refill(with: await preparer().cards(count: 1))
+        let only = try #require(gate.shield(for: "a")).card
         _ = gate.answer(yes: true, for: "a")
-        let last = try #require(gate.shield(for: "a")?.card)
-        _ = gate.answer(yes: true, for: "a")
-        #expect(gate.shield(for: "a")?.card == last)
+        #expect(gate.shield(for: "a")?.card == only)
+    }
+
+    @Test func theCardsWantedFollowEachAppsCount() async throws {
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+        #expect(gate.cardsWanted(for: []) == 0)
+        #expect(gate.cardsWanted(for: ["a"]) == 30, "5, 10 and 15")
+        #expect(gate.cardsWanted(for: ["a", "b"]) == 60)
+        try await seed(8)
+        gate.refill(with: await preparer().cards(count: 8))
+        for _ in 0..<5 { _ = gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a") }
+        #expect(gate.cardsWanted(for: ["a"]) == 10 + 15 + 20, "a has passed once")
+        #expect(gate.needsCards(for: ["a"]))
+        #expect(!gate.needsCards(for: []))
     }
 
     @Test func fiveRightAnswersThroughTheGateOpenTheApp() async throws {
@@ -118,14 +144,14 @@ struct GateCardTests {
         #expect(gate.answer(yes: true, for: "a") == nil)
     }
 
-    @Test func theDeckAsksForCardsWhenFewAreLeft() async throws {
+    @Test func theDeckAsksForCardsWhenFewerThanTheAppsNeedAreLeft() async throws {
         try await seed(6)
         let gate = Gate(defaults: defaults, clock: clock)
-        #expect(gate.needsCards)
-        gate.refill(with: await preparer().cards(count: 6))
-        #expect(!gate.needsCards)
-        for _ in 0..<4 { _ = gate.answer(yes: true, for: "a") }
-        #expect(gate.needsCards)
+        #expect(!gate.needsCards(for: []))
+        #expect(gate.needsCards(for: ["a"]))
+        gate.refill(with: await preparer().cards(count: gate.cardsWanted(for: ["a"])))
+        #expect(gate.needsCards(for: ["a"]), "only 6 words exist, fewer than 30")
+        #expect(gate.cardsWanted(for: ["a"]) > 6)
     }
 
     @Test func setupPreviewsTheCardsAnAppNeedsForItsNextOpen() async throws {
@@ -211,6 +237,19 @@ struct GateCardTests {
         #expect(cards.count == 4)
         #expect(!spy.commonWordsThreads.isEmpty)
         #expect(!spy.commonWordsThreads.contains(true), "a common-words lookup ran on the main thread")
+    }
+
+    @Test func theGateAsksNoCardWhileAnAppIsLocked() async throws {
+        try await seed(3)
+        GateSettings(defaults: defaults).lockoutMinutes = 30
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+        gate.refill(with: await preparer().cards(count: 3))
+                func wrong() -> Bool { !gate.shield(for: "a")!.card.showsRightMeaning }
+        for _ in 0..<4 { #expect(gate.answer(yes: wrong(), for: "a") != nil) }
+        #expect(gate.answer(yes: wrong(), for: "a") == .locked(until: clock.now.addingTimeInterval(1800)))
+        #expect(gate.lockedUntil(for: "a") == clock.now.addingTimeInterval(1800))
+        #expect(gate.answer(yes: true, for: "a") == nil)
+        #expect(gate.answer(yes: true, for: "b") != nil, "another app still gets cards")
     }
 }
 

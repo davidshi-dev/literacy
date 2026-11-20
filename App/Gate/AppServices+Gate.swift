@@ -33,11 +33,12 @@ extension AppServices {
             for app in apps { gate.retryUnlock(for: app.key, errors: errors) { try blocker.lift(app.key, minutes: $0) } }
         }.value
         await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
-        guard gate.needsCards else { return }
+        let keys = apps.map(\.key)
+        guard gate.needsCards(for: keys) else { return }
         let language = languages.language, native = languages.native.minimalIdentifier
         let key = WordSchedule.key(language: language.id, native: native)
         let monthSet = await Task.detached { WordScheduleFile.shared.read().pairs[key]?.set ?? [] }.value
         let preparer = GatePreparer(store: store, language: language, native: native, monthSet: monthSet, errors: errors)
-        gate.refill(with: await preparer.cards())
+        gate.refill(with: await preparer.cards(count: gate.cardsWanted(for: keys)))
     }
 }

@@ -14,6 +14,6 @@ Phone notes are in `quickstart.md` (advisory).
 
 ## #121 (owner, 2026-11-20)
 
-- [ ] R1 Kit test, then code: Literacy prepares cards for the opens still ahead today from each gated app's count (no fixed deck size); when the prepared cards run out, the asked ones come again reshuffled, never the same card twice in a row (`Gate`, `GatePreparer`).
-- [ ] R2 Kit test, then code: five wrong answers in a row on one app lock that app for the set lockout time; a right answer resets the run; Off locks nothing; other apps unaffected.
+- [x] R1 Kit test, then code: Literacy prepares cards for the opens still ahead today from each gated app's count (no fixed deck size); when the prepared cards run out, the asked ones come again reshuffled, never the same card twice in a row (`Gate`, `GatePreparer`).
+- [x] R2 Kit test, then code: five wrong answers in a row on one app lock that app for the set lockout time; a right answer resets the run; Off locks nothing; other apps unaffected.
 - [ ] R3 App: the lockout setting in gate setup (Off, 5, 15, 30 min, default 15) and the locked blocking screen; a flow covers both.
