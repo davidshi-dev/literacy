@@ -160,6 +160,8 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
 - Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too.
 - A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
+- On a practice or alarm card, a hint's sentence can be hidden: it is never shown again on a card or as a hint on
+  this phone, and nothing is sent. The gate's blocking screen has no hide.
 - Targets:
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
@@ -173,7 +175,9 @@ same sessions, so some cards are checked by the app rather than self-graded.
     user writes it in the learning language.
   - Write in the reading aid: the card shows the word; the user types a sentence of their own using it in the
     reading aid alone (pinyin for Chinese), tones optional.
-  - Fill the gap: the card shows a good sentence with the word blanked out; the user types the word.
+  - Fill the gap: the card shows the sentence's translation in the user's language above it, and the sentence with
+    the word blanked out; the user types the word. A fill-the-gap card is built only for a sentence whose
+    translation exists when the card is built (as translate cards are).
 - Fill the gap is a checked kind: right when the typed text is the word, ignoring spacing. It offers no hint.
 - After a write, reading-aid or translate card is submitted, it shows the user's sentence, a comment from the phone's
   on-device language model (whether the sentence is right, and one line on its main problem) and, on a translate
