@@ -51,7 +51,7 @@ def syllable_to_marks(syl: str) -> str:
     if tone == 5:
         return body
     lower = body.lower()
-    # Standard placement: a or e takes the mark; in 'ou' the o; otherwise the last vowel.
+    # The mark goes on a or e; in 'ou' on the o; otherwise on the last vowel.
     if "a" in lower:
         idx = lower.index("a")
     elif "e" in lower:
@@ -97,7 +97,7 @@ def parse(lines):
         yield release, (simp, trad, marked, plain(marked), json.dumps(definitions, ensure_ascii=False))
 
 
-# Senses that only point at another entry say nothing about meaning.
+# A sense that only points to another entry gives no meaning.
 CROSS_REFERENCE = ("variant of", "old variant of", "see ", "see also", "used in", "cl:", "abbr. for",
                    "also written", "erhua variant", "japanese variant", "taiwan pr.", "also pr.")
 
@@ -292,7 +292,7 @@ def main():
     if args.sentence_line:
         import rime_corpus  # the corpus is Tatoeba, pinned by tools/corpus.lock
         return write_sentence_line(args.output, rime_corpus.sentences())
-    # No implicit cache: a leftover download from an older release once replaced the shipped dictionary silently.
+    # No implicit cache: a leftover download from an older release once replaced the shipped dictionary without notice.
     if not (args.download or args.input):
         sys.exit("no source: pass --download (latest CC-CEDICT) or --input FILE")
     src = download() if args.download else args.input

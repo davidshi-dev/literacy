@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Copy on-device telemetry (capture events, handled errors, Debug-mode benchmarks) off the
-# connected iPhone and print a summary: counts by outcome, the latest captures step by step, and
-# errors and benchmarks in full. The raw JSON is left in the printed folder for grepping.
-# Nothing is written back to the phone or deleted — pulling is read-only.
+# Copy on-device telemetry (capture events, handled errors, Debug-mode benchmarks) from the connected iPhone.
+# Print counts by outcome, the latest captures step by step, and errors and benchmarks in full.
+# The raw JSON stays in the printed folder. Pulling is read-only: nothing is written to the phone or deleted.
 #
 #   tools/pull_telemetry.sh [device-name-or-udid]
 set -euo pipefail
@@ -21,7 +20,7 @@ xcrun devicectl device copy from --quiet --device "$DEVICE" \
   --domain-type appDataContainer --domain-identifier "$BUNDLE" \
   --source Documents/Telemetry --destination "$OUT" 2>/dev/null || true
 
-# The share extension (002-viewing-capture) writes to the App Group's Telemetry folder; merge it in.
+# The share extension (002-viewing-capture) writes to the App Group's Telemetry folder. Merge it in.
 GROUP_OUT="$(mktemp -d)"
 if xcrun devicectl device copy from --quiet --device "$DEVICE" \
   --domain-type appGroupDataContainer --domain-identifier group.com.davidshi.literacy \
@@ -79,9 +78,9 @@ if events:
         print(f"{e['createdAt']} [{e.get('languagePairID', '?')}]{mode} {e.get('outcome', '?')}: " + startup
               + " · ".join(steps) + words)
 
-    # Overlay vs card (009-capture-card), times from the screenshot reaching the app.
-    # Overlay: the screenshot is on screen at startup, translations stream in until "translated".
-    # Card: nothing is on screen until the card appears at "shown" (after translation and crops).
+    # Overlay and card (009-capture-card), timed from when the screenshot reaches the app.
+    # Overlay: the screenshot shows at startup and translations stream in until "translated".
+    # Card: nothing shows until the card appears at "shown" (after translation and crops).
     def step_ms(e, name):
         return next((st.get("atMs") for st in reversed(e.get("steps", [])) if st["name"] == name), None)
     rows = []
