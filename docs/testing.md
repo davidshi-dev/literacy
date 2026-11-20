@@ -206,6 +206,7 @@ What fails on main today, so a worker or reviewer notes it instead of diagnosing
 
 - `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
+- `VisionTextRecognizerTests.recognizesAStandInLearningLanguage`, `VisionTextRecognizerTests.rejectsALogoGlyphAndKeepsTheText`, `VisionTextRecognizerTests.joinsAWrappedParagraphIntoOnePassage`, since the Xcode 27.2 update (unit; #122).
 
 ## Timing budgets
 
