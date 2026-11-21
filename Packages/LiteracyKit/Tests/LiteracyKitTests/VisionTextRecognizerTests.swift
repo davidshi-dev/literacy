@@ -28,9 +28,9 @@ struct VisionTextRecognizerTests {
         let passages = try await recognizer.passages(in: image)
         #expect(passages.map(\.text) == ["你好"])
     }
+
     /// The logo glyph is never kept, and the text around it is.
-    /// A logo glyph comes back rejected; the text around it is kept.
-    @Test func rejectsALogoGlyphAndKeepsTheText() async throws {
+    @Test func neverKeepsALogoGlyphAndKeepsTheTextAroundIt() async throws {
         let image = TextImage.render([
             ("今天天气很好，我们去公园散步吧", CGPoint(x: 40, y: 100)),
             ("限时抢购 全场五折", CGPoint(x: 40, y: 220)),
