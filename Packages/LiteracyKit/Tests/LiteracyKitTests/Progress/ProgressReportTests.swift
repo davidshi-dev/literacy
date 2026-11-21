@@ -189,14 +189,15 @@ struct ProgressReportTests {
         #expect(weeks[1].levelCounts == [0, 0, 1, 0, 0])
     }
 
-    @Test func aWordCreatedThisWeekIsNotMovedEvenAfterAnswers() async throws {
+    @Test func aWordCreatedThisWeekAndAnsweredUpCountsAsMovedFromItsStartLevel() async throws {
         let a = word("甲", created: 15)
         a.run = 2; a.familiarity = .recognize
         answer(a, 16, right: true); answer(a, 17, right: true)
         try store.context.save()
         let report = try await progress()
-        #expect(report.moved.isEmpty)
-        #expect(ProgressSummary.text(for: report) == "1 new word, 0 moved up, 100% right")
+        #expect(report.moved == [LevelMove(text: "甲", from: .unfamiliar, to: .recognize)])
+        #expect(report.thisWeek.levelCounts == [0, 1, 0, 0, 0])
+        #expect(ProgressSummary.text(for: report) == "1 new word, 1 moved up, 100% right")
     }
 
     @Test func aMovedWordEndsAtTheLevelThisWeeksCountsGiveIt() async throws {

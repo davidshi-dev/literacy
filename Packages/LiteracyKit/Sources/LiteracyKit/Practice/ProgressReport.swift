@@ -144,12 +144,13 @@ extension ProgressReport {
         }
         if weeks.last?.weekStart != thisStart { weeks.append(week(thisStart)) }
 
-        // The words answered this week that existed before it, from last week's level to the level stored now, the
-        // level this week's counts use.
+        // The words answered this week, from the level they had before it (a word created this week: the level it
+        // entered practice at) to the level stored now, the level this week's counts use.
         let answeredThisWeek = Set(counted.filter { $0.at >= thisStart }.map(\.word))
         let moved: [LevelMove] = answeredThisWeek.compactMap { word in
             let to = facts.words[word].level
-            guard let from = level(of: word, before: thisStart), from != to else { return nil }
+            let from = level(of: word, before: thisStart) ?? Scheduler.familiarity(forRun: startRun[word] ?? 0)
+            guard from != to else { return nil }
             return LevelMove(text: facts.words[word].text, from: from, to: to)
         }.sorted { $0.text < $1.text }
         return (ProgressReport(weeks: weeks, moved: moved), toClose)
