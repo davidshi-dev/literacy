@@ -9,9 +9,11 @@ so 河 "river" is water + 可 (kě, hinting at the sound hé). Knowing the parts
 and old ones memorable.
 
 **Decisions** (owner, 2026-11-21):
-- Parts and their layout come from cjk-decomp (Apache-2.0). Each part's role is derived from data already
-  bundled: a part whose reading matches the character's reading hints at the sound. Otherwise it gives the
-  meaning its dictionary entry lists, or is shape only when it has none. There is no hand list.
+- Parts and their layout come from cjk-decomp (offered under six licences; we take Apache-2.0). Each part's
+  role is derived from data already bundled, with no hand list. A part whose final matches the character's
+  final, whatever the tone, hints at the sound. Otherwise the part gives the meaning its dictionary entry lists.
+  A part with no meaning in the dictionary is shape only.
+- A character made only of strokes, or with a part that isn't a character, shows no breakdown.
 - Hooks are written by Apple's on-device model and checked against the parts.
 - A breakdown shows in word detail, and on a practice card only after a wrong answer.
 - Story 3 is built in the same round. Part cards are mixed into practice. The parts list opens from a
@@ -26,7 +28,8 @@ and old ones memorable.
 - Each part shows its meaning, or that it hints at the sound (with its reading), or that it is shape only.
 - Tapping a part lists other To Learn words containing it.
 - Targets:
-  - At least 95% of the characters in the 5,000-word test list have a breakdown.
+  - Every character whose parts are all characters has a breakdown (yes/no, over the first 5,000 words in
+    practice order).
   - A breakdown shows within 0.2 s.
 
 ### Story 2: Get a memory hook for it (P1) · Not met
@@ -36,7 +39,8 @@ and old ones memorable.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
   ask for a new one.
 - A hook never contradicts the parts' listed meanings: a hook that does is discarded and written once more.
-  If the second hook also fails, or the on-device model is unavailable, the hook field offers "Write your own".
+  If the second hook also fails, the model refuses, or the on-device model is unavailable, the hook field offers
+  "Write your own".
 - Targets:
   - A new hook appears within 3 s and is written off the main actor. The breakdown never waits for it.
   - No hook in a 50-character test set names a part meaning that differs from the listed one (yes/no).
@@ -50,7 +54,8 @@ and old ones memorable.
 
 ## Edge Cases
 
-- No breakdown data for a character → the character is shown alone, with a note that no breakdown is known.
+- No breakdown data, strokes only, or a part that isn't a character → the character is shown alone, with a
+  note that no breakdown is known.
 - A part that has drifted from its old meaning → labelled as shape only.
 
 ## Assumptions

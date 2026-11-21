@@ -56,4 +56,5 @@ so it can be stopped without reaching for the phone.
 
 - A watchOS app target. The phone and the watch talk through Watch Connectivity. A paired watch already shows
   AlarmKit's ringing alarm with its buttons, and those buttons run on the phone (012). How the watch app learns
-  that an alarm is ringing, taps and shows its cards is settled in research before tasks.
+  that an alarm is ringing, taps and shows its cards is settled in research before tasks. If the phone can't tell
+  the watch when an alarm rings, the watch keeps a copy of the alarm times and rings from it (owner, 2026-11-21).
