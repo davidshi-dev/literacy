@@ -13,7 +13,7 @@ public struct GateShieldContent: Equatable, Sendable {
     public init(_ shield: GateShield?, unlockFailed: Bool = false, lockedUntil: Date? = nil) {
         if !unlockFailed, let lockedUntil {   // five wrong answers in a row: no card is drawn until the lock ends
             title = "Locked for guessing"
-            subtitle = "Five wrong answers in a row. Try again at \(lockedUntil.formatted(date: .omitted, time: .shortened))."
+            subtitle = "\(GateAppState.wrongRunLimit) wrong answers in a row. Try again at \(lockedUntil.formatted(date: .omitted, time: .shortened))."
             primary = nil
             secondary = nil
             return

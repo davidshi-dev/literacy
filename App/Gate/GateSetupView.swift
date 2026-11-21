@@ -100,7 +100,7 @@ struct GateSetupView: View {
                 } footer: {
                     Text(lockout == 0
                          ? "Off: wrong answers never lock an app."
-                         : "Five wrong answers in a row on one app lock it for \(lockout) minutes, with no cards until then. A right answer starts the count again.")
+                         : "\(GateAppState.wrongRunLimit) wrong answers in a row on one app lock it for \(lockout) minutes, with no cards until then. A right answer starts the count again.")
                 }
             }
         }
