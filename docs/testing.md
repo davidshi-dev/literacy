@@ -50,10 +50,10 @@ Workers start only while the kernel says memory is fine: `sysctl kern.memorystat
 (warn) or 4 (critical). Free memory is no guide, because macOS holds it near 30% by compressing. The first worker always
 starts. Each further one starts only while the level is normal, and only once the last has its first test running (so the
 level shows that simulator's boot). When the level is not normal, the newest worker takes no more classes and its
-simulator shuts down when its class ends; once the level is normal again a later class may start a new worker. The run Under sustained warn, simulators retire newest first, down to the first one, and an unreadable level counts as normal.
+simulator shuts down when its class ends; once the level is normal again a later class may start a new worker. The run
 has no memory number of its own. It prints how many simulators ran and why, for example `simulators: 2 of 3: pressure
 reached warn at 13:06:21, simulator 3 not started, simulator 2 retired`. `tools/test_sim_tooling.py` proves it with a
-stubbed `sysctl` and `simctl`.
+stubbed `sysctl` and `simctl`. Under sustained warn, simulators retire newest first, down to the first one, and an unreadable level counts as normal.
 `sim` and `keyboard` refuse to start (exit 1, one line naming the holder's pid and command) while another `tools/test.sh`
 holds a lease, so only one such run uses the simulators at a time; `SIM_SHARE=1` overrides it. `unit`, and the no-argument and
 `all` runs, are not refused.
