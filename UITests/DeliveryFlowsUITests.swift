@@ -262,7 +262,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         search.typeText("screen")
         XCTAssertEqual(count("listSearched"), 1, "one search")
         // The three results are a short list: with the keyboard up the last row sits under the floating tab bar.
-        app.keyboards.buttons["Search"].tap()
+        search.typeText("\n")
         try openDetail(app, of: "幕")
         XCTAssertEqual(count("entryOpened"), 1, "one entry opened")
         app.swipeUp()
