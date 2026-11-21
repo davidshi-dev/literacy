@@ -1,53 +1,61 @@
 # Spec 022: Character Breakdown and Memory Hooks
 
-**Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
-**Depends on**: screenshot capture (word detail), word practice (card reveals), conversation practice
-(the on-device AI, for hooks).
+**Status**: Approved (owner, 2026-11-21) · Not met (0 of 3 stories met)
+**Depends on**: screenshot capture (word detail), word practice (card reveals and card kinds).
 
-Each character is split into the parts it is built from, with what each part means or how it hints
-at the sound, plus a short memory hook tying them together. For Chinese: 氵 (three dots on the left)
-means water, so 河 "river" is water + 可 (kě, hinting at the sound hé). Knowing the parts makes new
-characters guessable and old ones memorable.
+Each character is split into the parts it is built from, with what each part means or how it hints at the
+sound, plus a short memory hook tying them together. For Chinese: 氵 (three dots on the left) means water,
+so 河 "river" is water + 可 (kě, hinting at the sound hé). Knowing the parts makes new characters guessable
+and old ones memorable.
+
+**Decisions** (owner, 2026-11-21):
+- Parts and their layout come from cjk-decomp (Apache-2.0). Each part's role is derived from data already
+  bundled: a part whose reading matches the character's reading hints at the sound. Otherwise it gives the
+  meaning its dictionary entry lists, or is shape only when it has none. There is no hand list.
+- Hooks are written by Apple's on-device model and checked against the parts.
+- A breakdown shows in word detail, and on a practice card only after a wrong answer.
+- Story 3 is built in the same round. Part cards are mixed into practice. The parts list opens from a
+  breakdown.
 
 ## User Stories
 
 ### Story 1: See what a character is made of (P1) · Not met
 
-- A word's detail and every card reveal show each of its characters with its parts, in their
-  position: left, right, top, bottom or enclosing.
-- Each part shows its meaning, or that it hints at the sound (with its reading), or that it is shape
-  only.
+- A word's detail shows each of its characters with its parts, in their position: left, right, top, bottom or
+  enclosing. A practice card shows the same breakdown after a wrong answer.
+- Each part shows its meaning, or that it hints at the sound (with its reading), or that it is shape only.
 - Tapping a part lists other To Learn words containing it.
 - Targets:
-  - ≥ 95% of characters in a test list have a breakdown.
+  - At least 95% of the characters in the 5,000-word test list have a breakdown.
   - A breakdown shows within 0.2 s.
 
 ### Story 2: Get a memory hook for it (P1) · Not met
 
-- Each character has a one- or two-sentence memory hook in the native language linking its parts to
-  its meaning and sound.
-- Hooks are written on-device on first view and kept; the user can edit or rewrite one.
-- A hook never contradicts the parts' listed meanings.
+- Each character has a one- or two-sentence memory hook in the native language linking its parts to its
+  meaning and sound.
+- A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
+  ask for a new one.
+- A hook never contradicts the parts' listed meanings: a hook that does is discarded and written once more.
+  If the second hook also fails, or the on-device model is unavailable, the hook field offers "Write your own".
 - Targets:
-  - A new hook appears within 3 s, written off the main actor.
-  - No hook in a 50-character test set names a part meaning that differs from the listed one
-    (yes/no).
+  - A new hook appears within 3 s and is written off the main actor. The breakdown never waits for it.
+  - No hook in a 50-character test set names a part meaning that differs from the listed one (yes/no).
 
 ### Story 3: Learn the common parts themselves (P2) · Not met
 
-- A parts list shows the most common parts (about 100) with meanings and example characters, marking
-  those the user's words contain.
-- Parts are a practice card kind: a part, choose its meaning.
+- An "All parts" link under any breakdown opens a list of the most common parts (about 100), with their
+  meanings and example characters. Parts that the user's words contain are marked.
+- Part cards (see a part, choose its meaning) are a practice card kind, mixed into practice sessions and
+  scheduled like word cards. They are drawn from parts in the user's To Learn words that have a meaning.
 
 ## Edge Cases
 
-- No breakdown data for a character → the character is shown alone, with a note that no breakdown is
-  known.
+- No breakdown data for a character → the character is shown alone, with a note that no breakdown is known.
 - A part that has drifted from its old meaning → labelled as shape only.
 
 ## Assumptions
 
-- v1 is Chinese only; breakdowns sit behind the learning-language layer (another language could split
-  words into roots and affixes).
-- Breakdowns come from a bundled character-decomposition dataset, licensed in `docs/LICENSES.md`.
+- v1 is Chinese only. Breakdowns sit behind the learning-language layer (another language could split words
+  into roots and affixes).
+- cjk-decomp is bundled at dictionary build time, pinned by checksum, and listed in `docs/LICENSES.md`.
 - Nothing is sent.

@@ -95,7 +95,7 @@ the alarm itself does not (the diagnostics log has timed alarm lines for them).
 ## Platform Notes (iOS)
 
 - A paired watch shows the ringing alarm with its buttons; the watch has no alarm API, so its Answer
-  and Stop run on the phone and open the cards there (a phone check). Answering on the wrist is watch practice's.
+  and Stop run on the phone and open the cards there (a phone check). Answering on the wrist is the watch alarm's (019).
 - Alarms that sound through silent mode and focus use AlarmKit (iOS 26). Since iOS 26.1 its Stop
   button is drawn by the system and cannot be hidden or delayed, but the app's stop intent runs when
   it is pressed: that intent snoozes the alarm (9 minutes, 5 more cards) until the challenge is met. A

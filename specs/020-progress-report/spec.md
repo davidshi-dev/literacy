@@ -1,41 +1,47 @@
 # Spec 020: Progress Report (Familiarity Growth)
 
-**Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
-**Depends on**: word practice (answers and familiarity).
+**Status**: Approved (owner, 2026-11-21) · Not met (0 of 2 stories met)
+**Depends on**: word practice (answers and familiarity), screenshot capture (sightings).
 
-Shows how the user's words are growing: how many sit at each familiarity level over time, what moved
-this week, and how much of what they capture they can now read. A weekly notification sums it up, so
-progress is visible without opening a dashboard.
+Shows how the user's words are growing: how many words sit at each familiarity level over time, what
+changed this week, and how much of what they capture they can now read.
+
+**Decisions** (owner, 2026-11-21):
+- A one-line summary at the top of the Practice tab opens the progress screen. There is no new tab.
+- Past weeks are rebuilt from the dated answers and sightings, so the chart has history from the first day.
+- No notification.
+- A word counts as readable at familiarity 3 ("know") or higher.
 
 ## User Stories
 
 ### Story 1: See my familiarity grow over time (P1) · Not met
 
-- A progress screen shows a chart of words per familiarity level, one point per week.
+- The top of the Practice tab shows a one-line summary of this week: new words, words that moved up a level,
+  and percent right. Tapping it opens the progress screen.
+- The progress screen has a chart of words per familiarity level, one point per week (weeks start on Monday,
+  local time).
 - It shows this week's words met, new words, words practised, cards answered and percent right.
 - It lists the words that moved up or down a level this week.
-- Each week's counts are kept as they were, so later edits and deletions do not change past weeks.
+- When the screen first opens, earlier weeks are rebuilt once from the dated answers and sightings. A level set
+  by hand has no date, so it counts from the week it is first seen.
+- A week's counts are kept once the week ends, so later edits and deletions don't change past weeks.
 - Targets:
-  - The progress screen opens within 1 s with a year of history; weekly counts are computed off the
+  - The progress screen opens within 1 s with a year of history, and the weekly counts are computed off the
     main actor.
-  - Weekly counts match the answers and sightings recorded that week (yes/no).
+  - The summary line doesn't delay the Practice tab's first card.
+  - Each week's counts match the answers and sightings recorded that week (yes/no).
 
-### Story 2: Get a weekly summary (P1) · Not met
+### Story 2: See how much of my captures I can read (P2) · Not met
 
-- A weekly notification (Sunday 18:00 by default; can be moved or turned off) gives new words, words
-  that moved up, and percent right.
-- Tapping the notification opens the progress screen.
-
-### Story 3: See how much of my captures I can read (P2) · Not met
-
-- Reading coverage: the share of words in this week's captured passages at familiarity 3 or higher,
-  beside the same figure for earlier weeks.
+- The progress screen shows reading coverage: the share of words in this week's captured passages at
+  familiarity 3 or higher, beside the same figure for earlier weeks.
 
 ## Edge Cases
 
-- Less than a week of history → the chart shows what exists; the first summary waits for a full week.
+- Less than a week of history → the chart shows what exists.
+- No answers yet → the summary line reads "No practice this week" and still opens the screen.
 
 ## Assumptions
 
-- History stays on-device; the notification is local; nothing is sent.
+- History stays on-device, and nothing is sent.
 - Streaks, goals and rewards come with the battle pass (`docs/vision.md`), not here.

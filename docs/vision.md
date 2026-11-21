@@ -40,13 +40,13 @@ them, and subtitled watching comes last (owner); the order in between is a propo
   asks a couple of cards, like the one sec app.
 - **Word of the hour** (`specs/017-daily-word`): a new word you haven't met, on the lock screen and
   home screen every waking hour.
-- **Watch taps** (`specs/019-watch-practice`): a few one-tap cards on the wrist through the day.
+- **Watch alarm** (`specs/019-watch-practice`): a ringing alarm's cards on the wrist, as Yes/No cards.
 - **Re-reading** (`specs/021-rereading-practice`): old captured passages with no help; tap only
   what you can't read.
 - **Character breakdown** (`specs/022-character-breakdown`): the parts of each character
   (氵 = water) and an on-device memory hook.
-- **Progress report** (`specs/020-progress-report`): familiarity growth over time and a weekly
-  summary notification.
+- **Progress report** (`specs/020-progress-report`): familiarity growth over time, from a summary at
+  the top of Practice.
 - **Audio practice** (`specs/018-audio-practice`): audiobook-style listening to your due words,
   or a short story written from them.
 - **Conversation** (`specs/013-conversation-practice`): a 5-10 minute daily spoken conversation
