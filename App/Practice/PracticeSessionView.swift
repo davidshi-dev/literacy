@@ -102,8 +102,12 @@ struct CardScreen: View {
     /// Story 9: the sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
     @State private var hint: String?
     @State private var hintAvailable: Bool?
+    /// A write or choose card gives one hint, even when the sentence is hidden or deleted afterwards.
+    @State private var hintUsed = false
     /// 001 Story 12: which sentence the owner is asked about deleting (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
+    /// Story 9: which sentence the owner is asked about hiding (true: the hint's, false: the card's own).
+    @State private var askedAboutHide: Bool?
     /// 008 Story 2: the sentence being reported, and the card it was on.
     @State private var report: WordReportDraft?
 
@@ -122,12 +126,21 @@ struct CardScreen: View {
             .padding()
         }
         // A right answer moves on by itself; a wrong one waits, so its answer can be read.
-        .task(id: card.id) { hintAvailable = await session.hintAvailable(for: card) }
+        .task(id: card.id) { hintUsed = false; hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
                        item: $askedAboutDelete) {
             let hinted = askedAboutDelete == true
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
+                hint = nil
+                hintAvailable = await session.hintAvailable(for: card)
+            }
+        }
+        .confirmDelete("Hide this sentence?", message: "It won't be shown again on a card or as a hint on this phone. Nothing is sent.",
+                       confirm: "Hide", item: $askedAboutHide) {
+            let hinted = askedAboutHide == true
+            Task {
+                await session.hideSentence(of: card, hinted: hinted)
                 hint = nil
                 hintAvailable = await session.hintAvailable(for: card)
             }
@@ -303,6 +316,14 @@ struct CardScreen: View {
     /// Story 12: deletes the sentence showing, when it is from the owner's captures (never a library sentence).
     @ViewBuilder private var deleteSentenceControl: some View {
         let hinted = hint != nil && !session.isRevealed
+        if session.canHide(for: card, hinted: hinted) {
+            Button("Hide sentence", systemImage: "eye.slash") { askedAboutHide = hinted }
+                .font(.subheadline).buttonStyle(.borderless)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Hide this sentence")
+                .accessibilityHint("Never shows this sentence again on a card or as a hint")
+                .accessibilityIdentifier("practice-hide-sentence")
+        }
         if hinted ? session.hintIsDeletable(for: card) : card.passage?.sightingID != nil {
             HStack(spacing: 24) {
                 Button("Report", systemImage: "exclamationmark.bubble") { Task { await openReport(hinted: hinted) } }
@@ -342,9 +363,9 @@ struct CardScreen: View {
     /// card; disabled, with the reason beside it, when the word has no sentence to show.
     private var hintControl: some View {
         VStack(spacing: 4) {
-            Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card) } }
+            Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card); hintUsed = hint != nil } }
                 .buttonStyle(.bordered)
-                .disabled(hintAvailable != true || (card.kind != .read && hint != nil))
+                .disabled(hintAvailable != true || (card.kind != .read && hintUsed))
                 .accessibilityHint("Shows an example sentence that holds the word")
                 .accessibilityIdentifier("practice-hint")
             if hintAvailable == false {

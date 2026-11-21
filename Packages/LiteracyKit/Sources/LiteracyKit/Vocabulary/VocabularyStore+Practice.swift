@@ -44,12 +44,12 @@ extension VocabularyStore {
         try await offMain { try await $0.restore(snapshot) }
     }
 
-    /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted). Nil if it
+    /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted) or a sentence in `hidden`. Nil if it
     /// has no good sentence of its own.
     public func passage(for word: PracticeWord, language: any LearningLanguage,
-                        excluding removed: Set<UUID> = []) async -> PracticePassage? {
+                        excluding removed: Set<UUID> = [], hiding hidden: Set<String> = []) async -> PracticePassage? {
         guard let id = word.entryID else { return nil }
-        return try? await offMain { try await $0.passage(for: id, language: language, excluding: removed) }
+        return try? await offMain { try await $0.passage(for: id, language: language, excluding: removed, hiding: hidden) }
     }
 
     /// The sighting `id` for a word report, read in one fetch off the main actor. Nil if it is not stored.

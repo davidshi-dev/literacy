@@ -19,9 +19,10 @@ struct HintTests {
     }
 
     /// A session on its first card; `pick` chooses among the hint's sentences.
-    func session(_ kind: CardKind, language: any LearningLanguage, pick: @escaping @Sendable (Int) -> Int = { _ in 0 }) async -> PracticeSession {
+    func session(_ kind: CardKind, language: any LearningLanguage, pick: @escaping @Sendable (Int) -> Int = { _ in 0 },
+                 hidden: HiddenSentences? = nil) async -> PracticeSession {
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: [kind], order: .bestKnownFirst, newPerDay: 10),
-                                      store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, pick: pick)
+                                      store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, pick: pick, hidden: hidden)
         await session.start()
         return session
     }
