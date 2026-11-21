@@ -18,7 +18,9 @@
 # A pool simulator with another fingerprint is deleted and cloned again. None is prepared in place.
 # A run leases a pool simulator for its use (machine-wide, /tmp/literacy-sim-locks), so no more than three are in use.
 # A run waits for a free one. A simulator is shut down when its lease is released.
-# Workers (one per leased simulator) take the UI classes from a queue, longest first. The scale group runs alone after them.
+# Workers (one per leased simulator) take the UI classes from a queue, longest first. The first worker always starts; each
+# further one starts only if free memory is at least what one simulator took (measured on this run, "Memory" below).
+# The scale group runs alone after them.
 # Unit and server tests run beside the UI classes after the build. The latency-budget pass runs alone after them.
 # A UI test that passed does not run again on the same code ("Passed-test cache" below). TEST_FORCE=1 runs all.
 # A failed flow leaves a screenshot and the element tree in /tmp/literacy-keyboard-shots.
@@ -452,6 +454,40 @@ record_passed() {
   grep -E "Test Case .* passed" "$1" | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' passed.*/\1.\2/" | while read -r t; do : > "$CACHE_DIR/$t"; done
 }
 
+# Memory. A booted simulator takes GBs; three on a 16 GB Mac push it into swap and make timings fail. Free memory is
+# read before each worker starts (`memory_pressure -Q`, a percentage of hw.memsize, in MB here). The first worker always
+# starts. The cost of one simulator is measured on this run: free memory just before a group's xcodebuild starts, minus
+# free memory when its first test is running (build/mem/cost, written once). Workers start one at a time, each after
+# the previous one has its first test running, so the readings do not overlap. If free memory is below the cost, the run
+# goes on with the workers it has and looks again every 2 s while classes are unclaimed (at most 25 minutes).
+free_mb() {
+  fm_pct=$(memory_pressure -Q 2>/dev/null | sed -n 's/.*free percentage: *\([0-9][0-9]*\)%.*/\1/p' | head -1)
+  fm_total=$(sysctl -n hw.memsize 2>/dev/null || true)
+  [ -n "$fm_pct" ] && [ -n "$fm_total" ] && echo $(( fm_total / 1048576 * fm_pct / 100 ))
+  return 0
+}
+# mem_room: 0 if another simulator fits. An unreadable free memory does not block; a missing cost does (nothing measured).
+mem_room() {
+  mr_free=$(free_mb)
+  [ -n "$mr_free" ] || return 0
+  [ -s build/mem/cost ] || return 1
+  [ "$mr_free" -ge "$(cat build/mem/cost)" ]
+}
+# mem_probe BEFORE_MB LOG UPFILE: runs in the background; when LOG shows a test started (or after 240 s) it records the
+# cost, once, then marks UPFILE so the next worker may be considered.
+mem_probe() {
+  mp_n=0
+  while [ "$mp_n" -lt 240 ] && ! grep -qE "Test Case .* started" "$2" 2>/dev/null; do sleep 1; mp_n=$((mp_n + 1)); done
+  if [ "$mp_n" -lt 240 ] && [ -n "$1" ]; then
+    mp_after=$(free_mb)
+    if [ -n "$mp_after" ] && [ ! -s build/mem/cost ]; then
+      mp_cost=$(( $1 - mp_after )); [ "$mp_cost" -ge 0 ] || mp_cost=0
+      echo "$mp_cost" > build/mem/cost
+    fi
+  fi
+  [ -z "$3" ] || : > "$3"
+}
+
 # One job: group TAG "SIMULATOR NAME" "Class Class ..." (a Class may be Class/test) on the leased simulator. Writes
 # build/group-TAG.status (0 or 1); every line it prints starts with [TAG].
 group() {
@@ -485,11 +521,15 @@ group() {
     seen=$((seen + $(wc -l < "build/.new-$tag"))); cat "build/.new-$tag"
   }
   t0=$(date +%s); ok=0
+  mem_before=$(free_mb)   # read here: an argument expanded on the background line would be read after the fork
+  mem_probe "$mem_before" "$log" "${MEM_UP_FILE:-}" >/dev/null 2>&1 &
+  probe=$!
   # shellcheck disable=SC2086
   run_tests "$log" "$deadline" progress -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
     $only $skips -resultBundlePath "build/ui-$tag.xcresult" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240
   progress
+  kill "$probe" 2>/dev/null || true
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   run_passed "$log" && ok=1
   # A run that passed no test case passed nothing, whatever the suite line says.
@@ -531,7 +571,8 @@ scan_of() {
 # build/jobs.txt holds one job per line, "TAG|classes", longest first. worker W leases a simulator, clones it if need be,
 # then takes the next unclaimed job (a directory made in build/jobs is the claim) until none is left.
 worker() {
-  w_sim=$(lease_wait) || { echo "[worker $1] FAILED: no simulator"; return 0; }
+  MEM_UP_FILE="build/mem/up-$1"
+  w_sim=$(lease_wait) || { echo "[worker $1] FAILED: no simulator"; : > "$MEM_UP_FILE"; return 0; }
   if ensure_clone "$w_sim"; then
     w_n=1
     while [ "$w_n" -le "$JOBCOUNT" ]; do
@@ -547,17 +588,36 @@ worker() {
     echo "[worker $1] FAILED: $w_sim could not be made from the base simulator"
   fi
   release "$w_sim"
+  : > "$MEM_UP_FILE"
 }
 
-# run_jobs MAX: runs the jobs in build/jobs.txt on up to MAX simulators at once.
+# run_jobs MAX: runs the jobs in build/jobs.txt on up to MAX simulators at once, as far as free memory allows ("Memory").
 run_jobs() {
   JOBCOUNT=$(wc -l < build/jobs.txt | tr -d ' ')
-  rm -rf build/jobs; mkdir build/jobs
-  rj_w=1; rj_pids=""
-  while [ "$rj_w" -le "$1" ] && [ "$rj_w" -le "$JOBCOUNT" ]; do
-    worker "$rj_w" & rj_pids="$rj_pids $!"; rj_w=$((rj_w + 1))
+  rm -rf build/jobs build/mem; mkdir build/jobs build/mem
+  rj_want=$1; [ "$rj_want" -le "$JOBCOUNT" ] || rj_want=$JOBCOUNT
+  rj_w=0; rj_pids=""; rj_held=0; rj_t=$(date +%s)
+  while [ "$rj_w" -lt "$rj_want" ]; do
+    [ "$(ls build/jobs | wc -l | tr -d ' ')" -lt "$JOBCOUNT" ] || break   # every class is claimed
+    if [ "$rj_w" -gt 0 ]; then
+      rj_live=0; for p in $rj_pids; do kill -0 "$p" 2>/dev/null && rj_live=1; done
+      [ "$rj_live" = 1 ] || break
+      [ -e "build/mem/up-$rj_w" ] || { sleep 1; continue; }   # the last worker has no test running yet
+      if ! mem_room; then
+        rj_held=1; [ $(( $(date +%s) - rj_t )) -lt 1500 ] || break
+        sleep 2; continue
+      fi
+    fi
+    rj_w=$((rj_w + 1))
+    worker "$rj_w" & rj_pids="$rj_pids $!"
   done
   [ -n "$rj_pids" ] && wait $rj_pids || true
+  if [ "$1" -gt 1 ]; then
+    if [ "$rj_w" -ge "$1" ]; then echo "simulators: $rj_w of $1: enough free memory"
+    elif [ "$rj_w" -ge "$rj_want" ]; then echo "simulators: $rj_w of $1: only $JOBCOUNT classes to run"
+    elif [ "$rj_held" = 1 ]; then echo "simulators: $rj_w of $1: free memory held $rj_w"
+    else echo "simulators: $rj_w of $1: the other classes were claimed before more were needed"; fi
+  fi
 }
 
 # How long a class is expected to take: its last full run, else 25 s a test.
