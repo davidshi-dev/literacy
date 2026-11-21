@@ -104,6 +104,8 @@ struct CardScreen: View {
     @State private var hintAvailable: Bool?
     /// 001 Story 12: which sentence the owner is asked about deleting (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
+    /// Story 9: which sentence the owner is asked about hiding (true: the hint's, false: the card's own).
+    @State private var askedAboutHide: Bool?
     /// 008 Story 2: the sentence being reported, and the card it was on.
     @State private var report: WordReportDraft?
 
@@ -128,6 +130,15 @@ struct CardScreen: View {
             let hinted = askedAboutDelete == true
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
+                hint = nil
+                hintAvailable = await session.hintAvailable(for: card)
+            }
+        }
+        .confirmDelete("Hide this sentence?", message: "It won't be shown again on a card or as a hint on this phone. Nothing is sent.",
+                       confirm: "Hide", item: $askedAboutHide) {
+            let hinted = askedAboutHide == true
+            Task {
+                await session.hideSentence(of: card, hinted: hinted)
                 hint = nil
                 hintAvailable = await session.hintAvailable(for: card)
             }
@@ -303,6 +314,13 @@ struct CardScreen: View {
     /// Story 12: deletes the sentence showing, when it is from the owner's captures (never a library sentence).
     @ViewBuilder private var deleteSentenceControl: some View {
         let hinted = hint != nil && !session.isRevealed
+        if session.canHide(for: card, hinted: hinted) {
+            Button("Hide sentence", systemImage: "eye.slash") { askedAboutHide = hinted }
+                .font(.subheadline).buttonStyle(.borderless)
+                .accessibilityLabel("Hide this sentence")
+                .accessibilityHint("Never shows this sentence again on a card or as a hint")
+                .accessibilityIdentifier("practice-hide-sentence")
+        }
         if hinted ? session.hintIsDeletable(for: card) : card.passage?.sightingID != nil {
             HStack(spacing: 24) {
                 Button("Report", systemImage: "exclamationmark.bubble") { Task { await openReport(hinted: hinted) } }

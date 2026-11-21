@@ -186,11 +186,11 @@ extension StoreWorker {
     /// its turn in the rotation (research R9), else one from the bundled corpus. Nil if it has none. The sightings are found through the word's
     /// text, language and native language, because a predicate on the entry's id returns only some of them.
     func passage(for id: PersistentIdentifier, language: any LearningLanguage,
-                 excluding removed: Set<UUID> = []) throws -> PracticePassage? {
+                 excluding removed: Set<UUID> = [], hiding hidden: Set<String> = []) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(id, in: context) else { return nil }
-        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) }
+        let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) && !hidden.contains($0.text) }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
             guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }
@@ -202,7 +202,7 @@ extension StoreWorker {
                                    cropJPEG: try context.fetch(crop).first?.cropJPEG, sightingID: chosen.sightingID)
         }
         // No good sentence of its own: take the bundled corpus's, by the same rotation (research R10).
-        let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
+        let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated).filter { !hidden.contains($0) }
         guard !bank.isEmpty else { return nil }
         return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil, sightingID: nil)
     }

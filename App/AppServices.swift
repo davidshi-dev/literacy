@@ -35,7 +35,7 @@ final class AppServices {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),
                         store: store, language: languages.language, errors: errorReporter,
                         native: languages.native.minimalIdentifier, translator: Self.textTranslator(languages), commenter: Self.commenter,
-                        wordOfTheHour: wordOfTheHour)
+                        wordOfTheHour: wordOfTheHour, hidden: HiddenSentences(defaults: AppGroup.defaults))
     }
 
     /// Sends a failure to telemetry, tagged with the current pair.

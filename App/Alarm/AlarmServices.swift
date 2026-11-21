@@ -30,7 +30,7 @@ final class AlarmServices {
             AlarmChallenge(store: services.store, language: services.languages.language,
                            errors: services.errorReporter,
                            native: services.languages.native.minimalIdentifier,
-                           gate: Gate(defaults: AppGroup.defaults))
+                           gate: Gate(defaults: AppGroup.defaults), hidden: HiddenSentences(defaults: AppGroup.defaults))
         }
     }
 

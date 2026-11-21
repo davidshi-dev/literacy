@@ -87,6 +87,8 @@ public final class PracticeSession {
     private var hintPool: (card: UUID, sentences: [HintSentence])?
     /// Sightings deleted in this session, so a card built before the delete does not show them.
     private var deleted: Set<UUID> = []
+    /// Sentences the owner hid (nil in a session that offers no hide, such as the gate's).
+    private let hidden: HiddenSentences?
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
     private var commenting: Task<Void, Never>?
@@ -99,7 +101,9 @@ public final class PracticeSession {
                 translator: (any TextTranslating)? = nil,
                 commenter: any SentenceCommenting = SystemSentenceCommenter(), wordOfTheHour: WordOfTheHourService? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
-                pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) }) {
+                pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) },
+                hidden: HiddenSentences? = nil) {
+        self.hidden = hidden
         self.pick = pick
         self.translator = translator
         self.commenter = commenter
@@ -326,7 +330,8 @@ public final class PracticeSession {
 
     /// The word's good sentences: the one pool hints and the fill-gap and translate cards draw from.
     private func sentencePool(for word: PracticeWord) async -> [HintSentence] {
-        await store.hintSentences(for: word, language: language)
+        let hiddenTexts = hidden?.texts ?? []
+        return await store.hintSentences(for: word, language: language).filter { !hiddenTexts.contains($0.text) }
     }
 
     private func hintCandidates(for card: Card) async -> [HintSentence] {
@@ -343,6 +348,29 @@ public final class PracticeSession {
         return [pool.filter { $0.text != card.passage?.text && $0.text != previous },
                 previous == nil ? [] : pool.filter { $0.text != previous },
                 pool.filter { $0.text != card.passage?.text }].first { !$0.isEmpty } ?? []
+    }
+
+    // MARK: Hide a sentence (Story 9)
+
+    /// Whether the sentence showing for the card (the hint, else its own) can be hidden: any sentence, library included.
+    public func canHide(for card: Card, hinted: Bool) -> Bool {
+        hidden != nil && (hinted ? lastHint?.card == card.id : card.passage != nil)
+    }
+
+    /// Hides the sentence showing (the last hint, else the card's own) for good: no card or hint shows it again. A read
+    /// card gets the word's next sentence at once. Grading is untouched.
+    public func hideSentence(of card: Card, hinted: Bool) async {
+        guard let hidden, let text = hinted ? lastHint?.text : card.passage?.text else { return }
+        hidden.hide(text)
+        if hinted { lastHint = nil }
+        hintPool = nil
+        for index in repeats.indices where repeats[index].passage?.text == text {
+            repeats[index].passage = await store.passage(for: repeats[index].word, language: language,
+                                                         excluding: deleted, hiding: hidden.texts)
+        }
+        if let current = self.card, current.id == card.id, current.passage?.text == text {
+            self.card = await withPassage(of: current, excluding: deleted)
+        }
     }
 
     // MARK: Delete a sentence (001 Story 12)
@@ -409,7 +437,7 @@ public final class PracticeSession {
         hintPool = nil
         // A wrong answer's repeat keeps its sentence; it must not be a deleted one.
         for index in repeats.indices where repeats[index].passage?.sightingID.map(deleted.contains) == true {
-            repeats[index].passage = await store.passage(for: repeats[index].word, language: language, excluding: deleted)
+            repeats[index].passage = await store.passage(for: repeats[index].word, language: language, excluding: deleted, hiding: hidden?.texts ?? [])
         }
     }
 
@@ -440,7 +468,7 @@ public final class PracticeSession {
 
     /// `card` with the word's next sentence, other than the removed sightings.
     private func withPassage(of card: Card, excluding removed: Set<UUID>) async -> Card {
-        let passage = await store.passage(for: card.word, language: language, excluding: removed)
+        let passage = await store.passage(for: card.word, language: language, excluding: removed, hiding: hidden?.texts ?? [])
         translate(passage)
         return Card(id: card.id, kind: card.kind, word: card.word, passage: passage, choices: card.choices,
                     rightChoice: card.rightChoice, isRepeat: card.isRepeat, sentence: card.sentence)
@@ -603,7 +631,7 @@ public final class PracticeSession {
         if kind == nil { (kind, pool) = await nextKind(for: word) }
         switch kind ?? .read {
         case .read:
-            let passage = isRepeat ? repeated : await store.passage(for: word, language: language)
+            let passage = isRepeat ? repeated : await store.passage(for: word, language: language, hiding: hidden?.texts ?? [])
             return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .writeReading:
             return Card(kind: .writeReading, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat)
@@ -628,7 +656,7 @@ public final class PracticeSession {
     }
 
     private func readCard(for word: PracticeWord, isRepeat: Bool) async -> Card {
-        Card(kind: .read, word: word, passage: await store.passage(for: word, language: language), choices: [],
+        Card(kind: .read, word: word, passage: await store.passage(for: word, language: language, hiding: hidden?.texts ?? []), choices: [],
              rightChoice: nil, isRepeat: isRepeat)
     }
 

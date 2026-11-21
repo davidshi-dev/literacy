@@ -61,6 +61,29 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertFalse(hint.exists, "no hint after the reveal")
     }
 
+    /// Story 9: a hint's sentence is hidden after a confirmation (cancelling keeps it); the hint never shows it again.
+    func test18_aHintsSentenceCanBeHiddenAndNeverComesBack() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("read")
+        let sentence = app.staticTexts["practice-sentence"]
+        XCTAssertTrue(sentence.waitForExistence(timeout: 10))
+        let hint = app.buttons["practice-hint"]
+        hint.tap()
+        let hinted = sentence.label
+        let hide = app.buttons["practice-hide-sentence"]
+        tapWhenShown(hide, "a hinted sentence has a hide", timeout: 5)
+        XCTAssertEqual(hide.label, "Hide this sentence")
+        tapWhenShown(app.buttons["Cancel"], timeout: 5)
+        XCTAssertEqual(sentence.label, hinted, "cancelling keeps it")
+        hide.tap()
+        tapWhenShown(app.buttons["Hide"], timeout: 5)
+        for _ in 0..<6 {
+            guard hint.waitForExistence(timeout: 5), hint.isEnabled else { break }
+            hint.tap()
+            XCTAssertNotEqual(sentence.label, hinted, "a hidden sentence is not a hint again")
+        }
+    }
+
     /// 001 Story 12: a read card's own sentence is deleted after a confirmation (cancelling keeps it); the card then
     /// shows the library's sentence, which has no delete, and the card is graded as usual.
     func test17_aReadCardsSentenceIsDeletedAndTheNextOneShowsWithNoDelete() throws {
