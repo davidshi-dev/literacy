@@ -6,8 +6,8 @@
   `cjk-decomp.txt` sha256 `5accf5661dd509d4bc5966afaeb7f763231a39f23b00acda89d6c040740b8ab6`. Its README offers the
   data under six licences; we take Apache-2.0. The original CodePlex page is gone, so the README is the only record
   of that offer.
-- **Coverage**: every one of the 1,756 characters in the first 5,000 words in practice order has an entry. 46 are
-  strokes only and 207 have a part that isn't a character; those show no breakdown (owner).
+- **Coverage**: every one of the 1,756 characters in the first 5,000 words in practice order has an entry. 15 are
+  strokes only and 207 have a part that isn't a character: 222 show no breakdown (owner), 1,534 do.
 - **Roles from data** on those characters' 3,268 direct parts (exact-syllable and any-tone measured; the owner chose a
   matching final, which marks more): any-tone syllable match 14.1%, CC-CEDICT meaning 70.3%, shape only 15.6%.
   Following "variant of" and "Kangxi radical" entries recovers 59 of the shape-only parts.

@@ -15,6 +15,8 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+import build_dict
+
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "tools" / "cjkdecomp.lock"
 CACHE = ROOT / "tools" / ".cache" / "cjk-decomp.txt"
@@ -24,14 +26,10 @@ DOWNLOAD_SECONDS = 60
 
 LINE = re.compile(r"^(.+?):([a-z0-9/]+)\((.*)\)$")
 INITIALS = ("zh", "ch", "sh", *"bpmfdtnlgkhjqxrzcs")
-TONES = {m: base for base, marks in {"a": "āáǎà", "e": "ēéěè", "i": "īíǐì", "o": "ōóǒò", "u": "ūúǔù", "ü": "ǖǘǚǜ"}.items()
-         for m in marks}
-# A sense that only points at another entry gives no meaning (build_dict.CROSS_REFERENCE, minus the variants followed below).
-SKIP_SENSE = ("see ", "see also", "used in", "cl:", "abbr. for", "also written", "taiwan pr.", "also pr.")
 VARIANT = re.compile(r"(?:[A-Za-z]+ )?variant of (?:[^\s|\[,;]\|)?([^\s|\[,;])(?:\[|$|\s|,|;)")
 RADICAL = re.compile(r"Kangxi radical \d+ \(([^\s|\[)])(?:\[[^\]]*\])?\)")
 QUOTED_RADICAL = re.compile(r'"([^"]+)"(?: or "[^"]+")* radical')
-BOUND_FORM = "(bound form) "
+NOTE = re.compile(r"\s*\([^()]*\)")
 
 
 class DecompUnavailable(Exception):
@@ -92,7 +90,8 @@ def layout_name(code):
 
 def final(syllable):
     """'qīng' -> 'ing', 'jū' -> 'ü', 'yuè' -> 'üe', 'wǒ' -> 'uo': the pinyin final, tone and spelling rules undone."""
-    s = "".join(TONES.get(c, c) for c in syllable.lower())
+    toneless = {m: base for base, marks in build_dict.TONE_MARKS.items() for m in marks}  # not at import: a cycle
+    s = "".join(toneless.get(c, c) for c in syllable.lower())
     if s[:2] in INITIALS:
         rest = s[2:]
     elif s[0] in "bpmfdtnlgkhjqxrzcs":
@@ -112,6 +111,11 @@ def final(syllable):
     else:
         rest = s
     return rest
+
+
+def short_gloss(sense):
+    """'(bound form) to eat; to consume' -> 'to eat'; 'handle (CL:把[ba3])' -> 'handle'."""
+    return " ".join(NOTE.sub("", sense).split(";")[0].split())
 
 
 class Dictionary:
@@ -134,8 +138,8 @@ class Dictionary:
         return next((r for r in self.readings[part] if final(r) in finals), None)
 
     def gloss(self, character, depth=0):
-        """The first sense that means something; "variant of X" and "Kangxi radical N (X)" give X's, a quoted
-        radical ('"water" radical ...') its word."""
+        """The first sense that means something, short: its first meaning (up to ";") without parenthesised notes.
+        "variant of X" and "Kangxi radical N (X)" give X's, a quoted radical ('"water" radical ...') its word."""
         if depth > 3:
             return None
         for sense in self.senses[character]:
@@ -148,9 +152,17 @@ class Dictionary:
             quoted = QUOTED_RADICAL.match(sense)
             if quoted:
                 return quoted.group(1)
-            if not sense.lower().startswith(SKIP_SENSE):
-                return sense.removeprefix(BOUND_FORM)
+            if not sense.strip().lower().startswith(build_dict.CROSS_REFERENCE):
+                short = short_gloss(sense)
+                if short:
+                    return short
         return None
+
+
+def shows_no_breakdown(parts):
+    """The one rule for hiding a breakdown: no parts, a part that is not a character, or strokes only.
+    (Open owner question: also hide one with a bare stroke or radical form among its parts.)"""
+    return not parts or any(is_node(p) for p in parts) or all(is_stroke(p) for p in parts)
 
 
 def breakdown(character, table, dictionary):
@@ -159,7 +171,7 @@ def breakdown(character, table, dictionary):
     if character not in table:
         return None
     code, parts = table[character]
-    if not parts or any(is_node(p) for p in parts) or all(is_stroke(p) for p in parts):
+    if shows_no_breakdown(parts):
         return None
     out = []
     for part in parts:

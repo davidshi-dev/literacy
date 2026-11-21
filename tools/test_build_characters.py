@@ -55,7 +55,7 @@ ENTRIES = [
     ("好", "hǎo", ["good"]),
     ("好", "hào", ["to like"]),
     ("女", "nǚ", ["female"]),
-    ("子", "zǐ", ["son"]),
+    ("子", "zǐ", ["son; child; seed (CL:個|个[ge4])"]),
     ("字", "zì", ["character"]),
     ("忙", "máng", ["busy"]),
     ("忄", "xīn", ["Kangxi radical 61 (心[xin1]) as a vertical side element"]),
@@ -69,7 +69,7 @@ ENTRIES = [
     ("他", "tā", ["he"]),
     ("也", "yě", ["also"]),
     ("回", "huí", ["to return"]),
-    ("口", "kǒu", ["(bound form) mouth"]),
+    ("口", "kǒu", ["(bound form) mouth (CL:張|张[zhang1]) (side part of split; shape); opening"]),
     ("宀", "mián", ["see 宀字頭|宀字头[mian2 zi4 tou2]", "roof"]),
     ("怎", "zěn", ["how"]),
     ("一", "yī", ["one"]),
@@ -153,6 +153,10 @@ class RowTests(unittest.TestCase):
         parts = dict(self.db.execute("SELECT part, meaning FROM parts"))
         self.assertEqual(parts["宀"], "roof")
 
+    def test_a_gloss_is_the_first_meaning_without_parenthesised_notes(self):
+        self.assertEqual(row(self.db, "好")[1]["子"]["gloss"], "son")
+        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["口"], "mouth")
+
     def test_bound_form_marker_is_dropped(self):
         self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["口"], "mouth")
 
@@ -232,6 +236,22 @@ class LockTests(unittest.TestCase):
         lock = json.loads(bc.LOCK.read_text())
         self.assertIn(lock["commit"], lock["url"])
         self.assertEqual(len(lock["sha256"]), 64)
+
+
+class BundledCoverageTests(unittest.TestCase):
+    """Story 1: every Han character of the first 5,000 words has a breakdown unless the build's rule hides it."""
+
+    def test_the_shipped_table_covers_exactly_what_the_rule_shows(self):
+        if not (bc.CACHE.exists() and bc.build_dict.OUT.exists()):
+            self.skipTest("needs tools/.cache/cjk-decomp.txt and the built dictionary")
+        table = bc.parse(bc.load())
+        db = sqlite3.connect(bc.build_dict.OUT)
+        words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {bc.RANKED_WORDS}")]
+        characters = {c for w in words for c in w if bc.is_han(c)}
+        shown = {c for c in characters if c in table and not bc.shows_no_breakdown(table[c][1])}
+        have = {c for (c,) in db.execute("SELECT character FROM characters")} & characters
+        self.assertEqual(characters - set(table), set())
+        self.assertEqual(have, shown)
 
 
 if __name__ == "__main__":

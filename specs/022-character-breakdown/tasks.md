@@ -9,9 +9,9 @@
 
 ## Unit B: kit (Story 1)
 
-- [ ] T005 `LearningLanguage.breakdown(of:)`; Simplified Chinese reads `characters`; other languages nil.
-- [ ] T006 Coverage test: every character whose parts are all characters in the first 5,000 words has a breakdown; 0.2 s test.
-- [ ] T007 `PartIndex`: To Learn words containing a part, one store-worker query, off the main actor.
+- [x] T005 `LearningLanguage.breakdown(of:)`; Simplified Chinese reads `characters`; other languages nil.
+- [x] T006 Coverage test: every character the build's rule shows, in the first 5,000 words, has a breakdown (`tools/test_build_characters.py` against cjk-decomp; the kit test holds the 0.2 s lookup and each row's shape).
+- [x] T007 `PartIndex`: To Learn words containing a part, one store-worker query, off the main actor.
 
 ## Unit C: screens (Story 1)
 

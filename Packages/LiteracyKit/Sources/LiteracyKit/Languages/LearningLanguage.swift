@@ -102,6 +102,9 @@ public protocol LearningLanguage: Sendable {
     /// Up to `limit` good sentences of the language's bundled corpus that hold `word` as a word, best score first.
     /// Empty when it has none or the language has no corpus.
     func exampleSentences(containing word: String, limit: Int) -> [String]
+    /// Each character of `word` with how it is built from parts, nil for one with no breakdown known. Nil if the
+    /// language has no breakdowns, so screens show nothing.
+    func breakdown(of word: String) -> [(character: String, breakdown: CharacterBreakdown?)]?
 }
 
 extension LearningLanguage {
@@ -117,6 +120,7 @@ extension LearningLanguage {
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }
     public var goodSentenceLines: SentenceLines? { nil }
     public func exampleSentences(containing word: String, limit: Int) -> [String] { [] }
+    public func breakdown(of word: String) -> [(character: String, breakdown: CharacterBreakdown?)]? { nil }
 
     /// The score of `text` if it is as common as an ordinary sentence of its length: at or above the line for its
     /// word count. Nil if it has no score or no line is recorded, so never without lines.

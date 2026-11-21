@@ -1,0 +1,36 @@
+import Foundation
+
+/// A character split into the parts it is built from (022 Story 1; the build is tools/build_characters.py).
+public struct CharacterBreakdown: Sendable, Equatable, Decodable {
+    /// Where the parts sit: cjk-decomp's across, down, surround and within, or `other` (its repeats and locks).
+    public enum Layout: String, Sendable, Decodable { case leftRight = "left-right", topBottom = "top-bottom", enclosing, other }
+
+    public struct Part: Sendable, Equatable, Decodable {
+        /// What the part gives the character: a hint at its `sound` (the part's reading has the character's final),
+        /// its `meaning` (the part's first dictionary gloss), or only its `shape`.
+        public enum Role: String, Sendable, Decodable { case sound, meaning, shape }
+
+        public let part: String
+        public let role: Role
+        /// The part's reading, for `sound`.
+        public let reading: String?
+        /// The part's gloss, for `meaning`.
+        public let gloss: String?
+
+        public init(part: String, role: Role, reading: String? = nil, gloss: String? = nil) {
+            self.part = part
+            self.role = role
+            self.reading = reading
+            self.gloss = gloss
+        }
+    }
+
+    public let layout: Layout
+    /// In order: left to right, or top to bottom.
+    public let parts: [Part]
+
+    public init(layout: Layout, parts: [Part]) {
+        self.layout = layout
+        self.parts = parts
+    }
+}

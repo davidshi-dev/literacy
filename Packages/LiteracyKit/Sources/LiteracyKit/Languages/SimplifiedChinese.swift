@@ -133,6 +133,10 @@ public struct SimplifiedChinese: LearningLanguage {
         bank?.sentences(containing: word, limit: limit) ?? []
     }
 
+    public func breakdown(of word: String) -> [(character: String, breakdown: CharacterBreakdown?)]? {
+        word.map(String.init).filter(Han.contains).map { ($0, dictionary.breakdown(ofCharacter: $0)) }
+    }
+
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
         Pinyin.check(typed, against: readings)
     }

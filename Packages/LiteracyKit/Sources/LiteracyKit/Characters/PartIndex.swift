@@ -1,0 +1,32 @@
+import Foundation
+
+/// The To Learn words that contain a part (022 Story 1: tapping a part in a breakdown).
+public struct PartIndex: Sendable {
+    private let store: VocabularyStore
+    private let language: any LearningLanguage
+    private let native: String
+
+    public init(store: VocabularyStore, language: any LearningLanguage, native: String) {
+        self.store = store
+        self.language = language
+        self.native = native
+    }
+
+    /// The To Learn words, sorted, with a character built from `part`. One store-worker query, then dictionary
+    /// lookups, all off the main actor. Empty if the language has no breakdowns.
+    public func words(containing part: String) async throws -> [String] {
+        let toLearn = try await store.toLearnWords(language: language.id, native: native)
+        let language = language
+        return await Task.detached(priority: .userInitiated) {
+            var hasPart: [String: Bool] = [:]   // each distinct character is looked up once
+            return toLearn.filter { word in
+                (language.breakdown(of: word) ?? []).contains { found in
+                    if hasPart[found.character] == nil {
+                        hasPart[found.character] = found.breakdown?.parts.contains { $0.part == part } ?? false
+                    }
+                    return hasPart[found.character] == true
+                }
+            }.sorted()
+        }.value
+    }
+}
