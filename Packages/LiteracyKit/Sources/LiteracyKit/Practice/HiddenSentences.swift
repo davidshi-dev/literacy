@@ -1,7 +1,7 @@
 import Foundation
 
-/// Sentences the owner hid from practice (011 Story 9): never a card's sentence or a hint again on this phone. Kept in
-/// `UserDefaults` (the app group's), by text, so it holds for library sentences and survives a sighting's deletion.
+/// Sentences that the owner hid from practice. They never show again as a card's sentence or a hint on this phone. They are kept in
+/// `UserDefaults` (the app group's), by text, so this works for library sentences and stays after a sighting is deleted.
 /// Nothing is sent anywhere. `@unchecked Sendable`: `UserDefaults` is thread-safe.
 public struct HiddenSentences: @unchecked Sendable {
     public static let key = "practice.hiddenSentences"

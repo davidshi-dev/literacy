@@ -5,26 +5,26 @@ struct Sighting: Sendable {
     let text: String
     let translation: String?
     let capturedAt: Date
-    /// The stored sighting, so the crop of the one sentence shown can be fetched alone.
+    /// The stored sighting, so the crop of the one sentence on screen can be fetched alone.
     let id: UUID
 }
 
-/// A good sentence, and the sighting it is the whole of (its crop and translation belong to the sentence only then).
+/// A good sentence, and the sighting that it is all of (its crop and translation belong to the sentence only then).
 struct ChosenSentence: Sendable {
     let text: String
     let wholeSighting: Sighting?
-    /// The sighting the sentence was cut from, whole or not: what deleting the sentence removes (001 Story 12).
+    /// The sighting that the sentence was cut from, whole or not. Deleting the sentence removes this sighting.
     let sightingID: UUID
 }
 
-/// Chooses the sentences a read card can show for a word (011-word-practice, Story 2, research R8 and R9). Pure:
-/// the language cuts, scores and draws the line.
+/// Chooses the sentences that a read card can show for a word (research R8 and R9). It has no side effects.
+/// The language cuts, scores and draws the line.
 struct ReadSentenceChooser {
     let language: any LearningLanguage
 
-    /// The word's good sentences, best score first and the newest first among equals. Each sighting is cut to its
-    /// sentences; one holds the word only as a word the segmenter finds (not as part of another). The sighting is kept
-    /// only when the sentence is the whole of it. A sentence met twice counts once.
+    /// The word's good sentences, best score first, and the newest first for equal scores. Each sighting is cut into
+    /// sentences. A sentence has the word only as a word that the segmenter finds (not as part of another word). The sighting is kept
+    /// only if the sentence is all of it. A sentence that was met twice counts once.
     func goodSentences(holding word: String, in sightings: [Sighting]) -> [ChosenSentence] {
         var seen = Set<String>()
         var found: [(chosen: ChosenSentence, score: Double, at: Date)] = []

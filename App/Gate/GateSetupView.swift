@@ -2,8 +2,8 @@ import FamilyControls
 import LiteracyKit
 import SwiftUI
 
-/// Setup for the app gate (016-app-gate-practice, story 1): the phone's permission, the gated apps, the allowed time and
-/// each app's cards for its next open today. The rules are the kit's `Gate`; the system pieces sit behind two protocols.
+/// Setup for the app gate: the phone's permission, the gated apps, the allowed time and
+/// each app's cards for its next open today. The kit's `Gate` has the rules. Two protocols hide the system parts.
 struct GateSetupView: View {
     let services: AppServices
     private var authorization: any GateAuthorizing { services.gateAuthorization }
@@ -108,7 +108,7 @@ struct GateSetupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
         .onChange(of: selection) { _, new in keep(new) }
-        .task {   // an app whose last pass could not lift the block is tried again whenever setup is opened
+        .task {   // each time setup opens, try again an app whose last pass could not lift the block
             await services.refreshGate()
             refills += 1
         }
@@ -116,7 +116,7 @@ struct GateSetupView: View {
 
     private func choose() {
         #if DEBUG
-        // The simulator cannot drive the system's picker: the stand-in blocker keeps its fixed apps.
+        // The simulator cannot use the system's picker. The stand-in blocker keeps its fixed apps.
         if blocker is RecordingGateBlocker { return keep(selection) }
         #endif
         picking = true
@@ -136,10 +136,10 @@ struct GateSetupView: View {
         access = authorization.access
     }
 
-    /// The first words listed under an app; the count says how many cards the next open needs.
+    /// The first words under an app. The count is the number of cards the next open needs.
     private static let listedWords = 3
 
-    /// How many cards the app needs at its next open today, and the first few words among them that are ready.
+    /// The number of cards the app needs at its next open today, and the first few ready words among them.
     private func nextCards(for app: GatedApp) -> String {
         _ = refills
         let needed = gate.ledger.state(for: app.key).remaining

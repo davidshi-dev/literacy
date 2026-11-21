@@ -1,11 +1,11 @@
 import LiteracyKit
 import SwiftUI
 
-/// Practice: what is due, then a session of cards (011-word-practice). One tap from the main screen opens it and
-/// one more starts the first card.
+/// Practice: what is due, then a session of cards. One tap on the main screen opens it.
+/// One more tap starts the first card.
 struct PracticeView: View {
     let services: AppServices
-    /// False while another tab is showing: the screen stays alive, and its numbers are read again when it returns.
+    /// False while another tab shows. The screen stays active, and it reads its numbers again when it returns.
     let isActive: Bool
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
@@ -85,7 +85,7 @@ struct PracticeView: View {
         .accessibilityIdentifier("practice-counts")
     }
 
-    /// Story 3 (016-app-gate-practice): the blocking screen's gates passed and cards answered.
+    /// The gates passed and cards answered on the blocking screen.
     private func gateNumbers(_ gate: (today: GateTally, week: GateTally)) -> some View {
         VStack(spacing: 8) {
             Text("App gate").font(.headline)

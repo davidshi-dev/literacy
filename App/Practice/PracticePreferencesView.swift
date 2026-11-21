@@ -1,10 +1,10 @@
 import LiteracyKit
 import SwiftUI
 
-/// The practice choices, as form sections: in setup's list and in practice's settings (011-word-practice Story 6).
+/// The practice choices as form sections, in setup's list and in practice's settings.
 struct PracticePreferencesSections: View {
     let preferences: PracticePreferences
-    /// Whether the learning language has a reading aid; without one, the kinds that type it are not offered.
+    /// Whether the learning language has a reading aid. Without one, the kinds that type it are not offered.
     let hasReadingAid: Bool
     @State private var kinds: Set<CardKind>
     @State private var length: Int

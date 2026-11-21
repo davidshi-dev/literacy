@@ -1,24 +1,24 @@
 import FamilyControls
 
-/// Whether the phone has let the app block other apps, and if not, why (016-app-gate-practice, story 1).
+/// Whether the phone lets the app block other apps, and if not, why.
 enum GateAccess: Equatable {
     case on
-    /// The phone was never asked: the first ask happens when the owner turns the gate on.
+    /// The phone was not asked yet. The first ask is when the owner turns the gate on.
     case notAsked
-    /// `canAsk`: asking again can change it (not so on an iOS too old for blocking).
+    /// `canAsk`: asking again can change it (not on an iOS that is too old for blocking).
     case off(reason: String, canAsk: Bool)
 }
 
 @MainActor
 protocol GateAuthorizing {
     var access: GateAccess { get }
-    /// Asks the phone's permission; the answer is read from `access` afterwards.
+    /// Asks the phone for permission. Read the answer from `access` afterwards.
     func request() async
 }
 
 /// The system's Screen Time permission for this person's own apps.
 struct SystemGateAuthorization: GateAuthorizing {
-    /// Gating needs iOS 26.4; before it no app is blocked.
+    /// Gating needs iOS 26.4. Before that, no app is blocked.
     static let needsNewerSystem = "Gating needs iOS 26.4 or later, so no app is blocked on this phone."
 
     var access: GateAccess {

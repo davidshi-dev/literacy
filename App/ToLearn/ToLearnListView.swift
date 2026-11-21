@@ -2,13 +2,13 @@ import LiteracyKit
 import SwiftData
 import SwiftUI
 
-/// Every collected word, newest first or most seen first. Mark words you know as familiar so
+/// Each collected word, newest first or most seen first. Mark known words as familiar so
 /// the learning phase shows them less often.
 struct ToLearnListView: View {
     let services: AppServices
-    /// To Learn, or the Learned list (fully familiar words) opened from it: the same screen with another range of levels.
+    /// To Learn, or the Learned list (fully familiar words) opened from it. It is the same screen with another range of levels.
     let list: WordList
-    /// A capture's new words: the list shows only these, with "Mark all Know".
+    /// A capture's new words. The list shows only these, with "Mark all Know".
     let captureWords: [String]?
     @State private var scope: [String]?
     @State private var query = ""
@@ -44,7 +44,7 @@ struct ToLearnListView: View {
     private var learned: Bool { list == .learned }
     private var name: String { learned ? "Learned" : "To Learn" }
 
-    /// The level new words start from (024 Story 3); hidden when the language has no level list.
+    /// The level that new words start from. Hidden if the language has no level list.
     @ViewBuilder private var startLevelPicker: some View {
         let language = services.languages.language
         if scope == nil, !language.startLevels.isEmpty {
@@ -110,7 +110,7 @@ struct ToLearnListView: View {
             .aboveTheBar()
             .navigationTitle(filtering ? "\(name) (\(items.count) of \(total))" : "\(name) (\(total))")
             .navigationSubtitle(services.languages.listName)
-            // At the top, so the bottom belongs to the bar. The language's prompt is too long for the field at
+            // At the top, so the bar can use the bottom. The language's prompt is too long for the field at
             // accessibility sizes.
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: typeSize.isAccessibilitySize ? "Search" : services.languages.language.searchPrompt)
@@ -151,14 +151,14 @@ struct ToLearnListView: View {
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
             .sheet(isPresented: $showWhatIsSent) { WhatIsSentView(declarations: UsageEvents.all) }
-            // Coming back from a detail or from Learned applies the filter again; this also loads the list at first.
+            // When the user returns from a detail or from Learned, this applies the filter again. It also loads the list the first time.
             .onAppear(perform: reload)
     }
 
     var body: some View {
         Group { if learned { screen } else { NavigationStack { screen } } }
         .onDisappear { services.speaker.stop() }
-        // Typing waits for a pause; clearing the search does not.
+        // Typing waits for a pause. Clearing the search does not.
         .task(id: query) {
             guard query != loadedQuery else { return }
             if !query.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
@@ -173,7 +173,7 @@ struct ToLearnListView: View {
         .onChange(of: scope) { reload() }
         // The keyboard adds words while the app is in the background.
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
-        // Each pair has its own list; the Languages sheet's dismissal doesn't fire onAppear.
+        // Each pair has its own list. Dismissing the Languages sheet does not call onAppear.
         .onChange(of: services.languages.pair) { reload() }
     }
 
@@ -195,8 +195,8 @@ struct ToLearnListView: View {
         }
     }
 
-    /// Changes levels without refetching: a row that no longer matches the filter stays until the filter
-    /// or sort changes or the list is left.
+    /// Changes levels without a new fetch. A row that no longer matches the filter stays until the filter
+    /// or sort changes or the user leaves the list.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], action: String, offerUndo: Bool = false) {
         guard let entries = try? services.store.entries(withIDs: changed.map(\.id)),
               let previous = try? services.store.setFamiliarity(level, for: entries) else { return }
@@ -210,19 +210,19 @@ struct ToLearnListView: View {
         for index in items.indices { if let level = byID[items[index].id] { items[index].familiarity = level } }
     }
 
-    /// Fetches, matches and builds the rows off the main actor; a newer reload replaces one still running.
+    /// Fetches, matches and builds the rows off the main actor. A newer reload replaces a running one.
     private func reload() {
         let language = services.languages.language
         let native = services.languages.native.minimalIdentifier
         loadedQuery = query
         loading?.cancel()
         loading = Task {
-            await services.collectWordsDue()   // the words shown so far are in the list before it reads (017-daily-word)
+            await services.collectWordsDue()   // the words shown so far are in the list before it reads
             let found = try? await services.store.listItems(in: language, native: native, list: list, familiarity: familiarity,
                                                             matching: query, sort: sort, words: scope)
             guard !Task.isCancelled else { return }
             items = found ?? []
-            if !query.isEmpty, query != searchedQuery {   // one event per search, not per reload
+            if !query.isEmpty, query != searchedQuery {   // one event for each search, not for each reload
                 services.events.record(UsageEvents.listSearched.name, ["results": .number(Double(items.count))])
             }
             searchedQuery = query
@@ -238,8 +238,8 @@ private struct EntryRow: View {
     let setFamiliarity: (Familiarity) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// At accessibility sizes the word, its reading and its meaning each get a line, and the controls move
-    /// under them, so nothing is clipped (the audit checks this at the largest size).
+    /// At accessibility sizes the word, its reading and its meaning each have a line, and the controls move
+    /// below them, so nothing is clipped (the audit checks this at the largest size).
     private var large: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {

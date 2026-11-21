@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the challenge still needs and how hard its cards are (012-alarm-practice, research R3). Pure, so the
+/// What the challenge still needs and how hard its cards are (research R3). It has no side effects, so the
 /// random-answerer measurement can run it a thousand times.
 struct ChallengeProgress: Equatable {
     static let baseCount = 5
@@ -18,10 +18,10 @@ struct ChallengeProgress: Equatable {
 
     mutating func addSnoozeCards() { needed += Self.cardsPerSnooze }
 
-    /// Picks up a challenge that was interrupted with `needed` cards left.
+    /// Continues a challenge that stopped with `needed` cards left.
     mutating func resume(needed: Int) { self.needed = needed }
 
-    /// Counts one answer; true when it moved the difficulty one step easier.
+    /// Counts one answer. True if it made the difficulty one step easier.
     @discardableResult
     mutating func record(correct: Bool) -> Bool {
         guard !isMet else { return false }
@@ -39,24 +39,24 @@ struct ChallengeProgress: Equatable {
     }
 }
 
-/// The cards that stop a ringing alarm: 5 answered right, 5 more per snooze (the system Stop is one). It runs word-practice sessions
-/// of checked cards only (write the reading, choose the meaning) and, after 3 wrong answers in a row, asks
-/// easier ones. A right answer resets the count and keeps the step. Answers are recorded by the session.
+/// The cards that stop a ringing alarm: 5 answered right, and 5 more for each snooze (the system Stop is one snooze). It runs word-practice sessions
+/// of checked cards only (write the reading, choose the meaning). After 3 wrong answers in a row, it asks
+/// easier cards. A right answer resets the count and keeps the step. The session records the answers.
 @MainActor
 @Observable
 public final class AlarmChallenge {
-    /// Cards asked per session; a new one starts when it runs out before the challenge is met.
+    /// Cards asked in each session. A new session starts if the cards end before the challenge is met.
     static let sessionLength = 10
 
     public private(set) var session: PracticeSession
     public private(set) var answered = 0
     public private(set) var right = 0
     public private(set) var snoozes = 0
-    /// Cards snoozing and stopping added.
+    /// Cards that snoozes and stops added.
     public var added: Int { snoozes * ChallengeProgress.cardsPerSnooze }
-    /// Milliseconds from `start()` to the first card being ready; the debug timings line shows it (target: under 1000).
+    /// Milliseconds from `start()` to the first card ready. The debug timings line shows it (target: under 1000).
     public private(set) var firstCardMs: Int?
-    /// Told after every answer with whether it was right.
+    /// Called after each answer, with whether it was right.
     @ObservationIgnored public var onAnswer: (@MainActor (Bool) async -> Void)?
 
     private var progress = ChallengeProgress()
@@ -88,18 +88,18 @@ public final class AlarmChallenge {
     /// Right answers still needed.
     public var needed: Int { progress.needed }
     public var isMet: Bool { progress.isMet }
-    /// 0 is the full challenge; each step is easier (1 choose-meaning only, 2 best-known words first, 3 two meanings).
+    /// 0 is the full challenge. Each step is easier (1 choose-meaning only, 2 best-known words first, 3 two meanings).
     public var step: Int { progress.step }
 
-    /// The cards of one difficulty step: checked kinds only, filled from common words when the list is short.
+    /// The cards of one difficulty step: checked kinds only, filled with common words if the list is short.
     static func configuration(step: Int) -> SessionConfiguration {
         SessionConfiguration(length: sessionLength, kinds: step == 0 ? [.writeReading, .chooseMeaning, .fillGap] : [.chooseMeaning],
                              meanings: step >= 3 ? 2 : 4, order: step >= 2 ? .bestKnownFirst : .mostDue,
                              fillFromCommonWords: true, newPerDay: sessionLength, beyondDailyLimit: true)
     }
 
-    /// Starts the first session once: a ring, a launch and the scene becoming active can all ask for it, and a
-    /// second ask waits for the first instead of choosing the cards again (which would swap the first card).
+    /// Starts the first session once. A ring, a launch and the scene becoming active can all ask for it. A
+    /// second ask waits for the first and does not choose the cards again (that would change the first card).
     public func start() async {
         let starting = starting ?? Task { @MainActor in
             let began = ContinuousClock.now
@@ -112,15 +112,15 @@ public final class AlarmChallenge {
     }
 
     /// Answers given on the blocking screen count as practice before the cards are chosen, so the gate and the
-    /// alarm share one question queue (016 Story 2). Runs off the main actor.
+    /// alarm share one question queue. Runs off the main actor.
     private func savePendingGateAnswers() async {
         guard let gate else { return }
         let store = store, errors = errors, startLevel = startLevel
         await Task.detached { await gate.recordPractice(in: store, errors: errors, startLevel: startLevel) }.value
     }
 
-    /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them
-    /// were added by snoozing or stopping.
+    /// Continues a challenge that the process lost. `needed` cards are still due, snoozes included. `snoozes` of them
+    /// came from snoozing or stopping.
     public func resume(needed: Int, snoozes: Int) {
         progress.resume(needed: needed)
         self.snoozes = snoozes
@@ -142,8 +142,8 @@ public final class AlarmChallenge {
         snoozes += 1
     }
 
-    /// Moves on from an answered card: the next card, from a new session when the difficulty changed or the
-    /// last one ran out.
+    /// Moves on from an answered card to the next card. It uses a new session if the difficulty changed or the
+    /// last session ended.
     public func advance() async {
         guard !isMet else { return session.leave() }
         if progress.step == sessionStep, session.state == .asking { await session.advance() }
@@ -154,7 +154,7 @@ public final class AlarmChallenge {
         await session.start()
     }
 
-    /// Runs one answer on the session, then counts it if the session took it.
+    /// Runs one answer on the session. Counts it if the session accepted it.
     private func counting(_ answer: (PracticeSession) async -> Void) async {
         let before = session.answers.count
         await answer(session)
