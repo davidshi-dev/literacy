@@ -278,4 +278,24 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         tapWhenShown(speak, timeout: 5)
         XCTAssertEqual(speechRequests(app, waitingFor: 1).count, 1, "a control still speaks")
     }
+
+    /// 024 Story 3: the To Learn list's level picker sets where new words start, 1 tap after it opens, and the next card follows.
+    /// 天气 is HSK 1 and 公园 is HSK 2, so the default starts with 天气 and a start level above HSK 1 starts with 公园.
+    func test20_theStartLevelPickerSetsTheNextCardAndIsReadableAtLargeText() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "PAIR", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
+        let picker = app.buttons["start-level-picker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 15), "To Learn has the level picker")
+        XCTAssertTrue(picker.label.contains("HSK 1"), "the default is HSK 1: \(picker.label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        picker.tap()
+        tapWhenShown(app.buttons["HSK 2"], "the picker lists HSK 2", timeout: 5)   // the one tap that sets it
+        XCTAssertTrue(app.buttons["start-level-picker"].label.contains("HSK 2"), "the choice shows")
+        app.buttons["practice-button"].tap()
+        start(app)
+        tapWhenShown(app.buttons["practice-reveal"], "the first card is asked", timeout: 10)
+        XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["practice-word"].label, "公园", "the next card follows the level, not HSK 1's 天气")
+    }
 }
