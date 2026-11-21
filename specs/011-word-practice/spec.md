@@ -160,7 +160,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Using a hint doesn't change grading: the answer is recorded and scheduled as usual (Story 5).
 - Routines that run practice sessions (Story 7, the alarm) offer the hint on their cards too.
 - A hint's sentence from the user's own captures can be deleted from it (001 Story 12).
-- On a practice or alarm card, a hint's sentence can be hidden: it is never shown again on a card or as a hint on
+- On a practice or alarm card, a hint's or a reading card's sentence can be hidden: it is never shown again on a card or as a hint on
   this phone, and nothing is sent. The gate's blocking screen has no hide.
 - Targets:
   - Showing a hint takes 1 tap.
