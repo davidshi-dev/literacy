@@ -1,9 +1,9 @@
 import LiteracyKit
 import SwiftUI
 
-/// The write-a-sentence, write-in-the-reading-aid and translate cards (011 Story 10): the user types a sentence, the phone's
-/// language model comments on it, and the user grades it "Forgot" or "Knew" without waiting for the comment.
-/// The session holds all of it; this draws it and forwards taps. There is no Hint on these cards.
+/// The write-a-sentence, write-in-the-reading-aid and translate cards. The user types a sentence and the phone's
+/// language model comments on it. The user grades it "Forgot" or "Knew" and does not wait for the comment.
+/// The session holds all the state. This view draws it and forwards taps. These cards have no Hint.
 struct SentenceCard: View {
     let session: PracticeSession
     let card: Card
@@ -94,7 +94,7 @@ struct GradeButtons: View {
     }
 }
 
-/// What the phone's language model said about the sentence, or why it said nothing. Grading goes on beside it.
+/// What the phone's language model said about the sentence, or why it said nothing. The user can grade at the same time.
 struct CommentBlock: View {
     let state: PracticeSession.CommentState
 
@@ -140,7 +140,7 @@ struct CommentBlock: View {
 }
 
 #if DEBUG
-/// `comment-ms` (with `-uitest-probes`): milliseconds from submitting the sentence to its comment, as a one-point element.
+/// `comment-ms` (with `-uitest-probes`): the milliseconds from the sentence submit to its comment, as a one-point element.
 struct CommentTimeProbe: View {
     let latency: Duration?
 

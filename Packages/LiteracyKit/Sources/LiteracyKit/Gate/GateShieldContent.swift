@@ -1,17 +1,17 @@
 import Foundation
 
-/// The words on the blocking screen (016-app-gate-practice, Story 2), the one place they are decided. The shield
-/// extension only maps this onto the system's shield configuration.
+/// The words on the blocking screen. This is the one place that decides them. The shield
+/// extension only maps this to the system's shield configuration.
 public struct GateShieldContent: Equatable, Sendable {
     public let title: String
     public let subtitle: String
-    /// "Yes"; nil while no card was prepared.
+    /// "Yes". Nil if no card is prepared.
     public let primary: String?
-    /// "No"; nil while no card was prepared.
+    /// "No". Nil if no card is prepared.
     public let secondary: String?
 
     public init(_ shield: GateShield?, unlockFailed: Bool = false, lockedUntil: Date? = nil) {
-        if !unlockFailed, let lockedUntil {   // five wrong answers in a row: no card is drawn until the lock ends
+        if !unlockFailed, let lockedUntil {   // five wrong answers in a row: no card shows until the lock ends
             title = "Locked for guessing"
             subtitle = "\(GateAppState.wrongRunLimit) wrong answers in a row. Try again at \(lockedUntil.formatted(date: .omitted, time: .shortened))."
             primary = nil
@@ -37,7 +37,7 @@ public struct GateShieldContent: Equatable, Sendable {
     }
 }
 
-/// A tap on the blocking screen's buttons, as the shield action maps it from the system's callback.
+/// A tap on a button of the blocking screen, as the shield action maps it from the system's callback.
 public enum GateTap: Equatable, Sendable {
     case yes
     case no

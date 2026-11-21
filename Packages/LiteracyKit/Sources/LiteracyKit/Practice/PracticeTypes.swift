@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// A word practice can ask: a To Learn entry (`entryID` set) or, for a routine whose list is short, a
-/// dictionary word that is not in the list and is never recorded.
+/// A word that practice can ask: a To Learn entry (`entryID` set) or, for a routine whose list is short, a
+/// dictionary word that is not in the list. Its answer is never recorded.
 public struct PracticeWord: Equatable, Sendable {
     public let entryID: PersistentIdentifier?
     public let text: String
@@ -25,18 +25,18 @@ public struct PracticeWord: Equatable, Sendable {
     }
 }
 
-/// The sentence a read card shows: one that held the word where the user met it.
+/// The sentence that a read card shows: a sentence that had the word where the user met it.
 public struct PracticePassage: Equatable, Sendable {
     public let text: String
-    /// The stored translation, kept only when the sentence is the whole sighting.
+    /// The stored translation. It is kept only if the sentence is the whole sighting.
     public let translation: String?
-    /// The crop of the sighting, kept only when the sentence is the whole sighting.
+    /// The crop of the sighting. It is kept only if the sentence is the whole sighting.
     public let cropJPEG: Data?
-    /// The sighting of the owner's captures the sentence comes from; nil for a bundled library sentence (001 Story 12).
+    /// The sighting from the owner's captures that the sentence comes from. Nil for a bundled library sentence.
     public let sightingID: UUID?
 }
 
-/// A sighting as a word report needs it (008 Story 2): its text, its words in passage order, its crop and where it came from.
+/// A sighting as a word report needs it: its text, its words in passage order, its crop and its source.
 public struct ReportSighting: Equatable, Sendable {
     public let id: UUID
     public let text: String
@@ -53,26 +53,26 @@ public struct ReportSighting: Equatable, Sendable {
     }
 }
 
-/// A sentence a hint or a sentence card can use, and the sighting it comes from (nil for the bundled library's).
-/// `translation` is the sighting's stored one, kept only when the sentence is the whole sighting.
+/// A sentence that a hint or a sentence card can use, and the sighting that it comes from (nil for the bundled library's).
+/// `translation` is the sighting's stored translation. It is kept only if the sentence is the whole sighting.
 struct HintSentence: Equatable, Sendable {
     let text: String
     let sightingID: UUID?
     var translation: String?
 }
 
-/// What the practice screen shows (Story 8) and whether "Learn more" is offered (Story 1).
+/// What the practice screen shows and whether "Learn more" is offered.
 public struct PracticeCounts: Equatable, Sendable {
     public let dueNow: Int
-    /// New words that may still enter practice today under the daily limit.
+    /// New words that can still enter practice today under the daily limit.
     public let newLeftToday: Int
-    /// Words never answered and not fully familiar, whatever the daily limit.
+    /// Words that were never answered and are not fully familiar, with no daily limit.
     public let newAvailable: Int
     public let practisedToday: Int
-    /// The earliest due time after now; nil when nothing is scheduled.
+    /// The earliest due time after now. Nil if nothing is scheduled.
     public let nextDueAt: Date?
 
-    /// Nothing is due and today's new words are used up, but more could be learned.
+    /// Nothing is due and today's new words are used, but the user can learn more.
     public var canLearnMore: Bool { dueNow == 0 && newLeftToday == 0 && newAvailable > 0 }
     /// Nothing at all to practise.
     public var isEmpty: Bool { dueNow == 0 && newAvailable == 0 }
@@ -84,9 +84,9 @@ public struct PracticeAnswerInput: Sendable {
     public let kind: CardKind
     public let correct: Bool
     public let at: Date
-    /// False for the repeat of a word answered wrong: recorded, but its run and schedule stay as they were.
+    /// False for the repeat of a word that was answered wrong. It is recorded, but its run and schedule do not change.
     public let updatesMemory: Bool
-    /// Counts the word when this answer is its first, so it enters practice (024 Story 3). Nil counts nothing.
+    /// Counts the word if this answer is its first, so it enters practice. Nil counts nothing.
     public let startLevel: StartLevel?
 
     public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true,
@@ -106,7 +106,7 @@ public struct AnswerOutcome: Equatable, Sendable {
     public let memory: MemoryState
 }
 
-/// An entry's practice state before a change, so "I know this" can be undone.
+/// An entry's practice state before a change, so the user can undo "I know this".
 public struct MemorySnapshot: Equatable, Sendable {
     let entryID: PersistentIdentifier
     let memory: MemoryState

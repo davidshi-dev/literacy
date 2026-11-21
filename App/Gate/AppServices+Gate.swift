@@ -17,8 +17,8 @@ extension AppServices {
         #endif
     }
 
-    /// Story 3: gates passed and cards answered today and this week, read off the main actor. Nil while no app is gated
-    /// or nothing was answered yet this week, so practice shows nothing.
+    /// Gates passed and cards answered today and this week, read off the main actor. Nil if no app is gated
+    /// or nothing was answered this week.
     func gateTallies() async -> (today: GateTally, week: GateTally)? {
         let blocker = gateBlocker
         return await Task.detached {
@@ -29,10 +29,10 @@ extension AppServices {
         }.value
     }
 
-    /// Keeps the app gate's cards ready (016-app-gate-practice): the answers given on a blocking screen become practice,
-    /// then the deck is refilled when it runs low, and an app whose last pass could not lift the block is opened.
-    /// Store work runs off the main actor. Does nothing while no app is gated.
-    /// A call while one is running asks it for one more pass (the apps may have changed) and returns.
+    /// Keeps the app gate's cards ready. It records the answers from a blocking screen as practice,
+    /// refills the deck when it runs low, and opens an app whose last pass could not lift the block.
+    /// Store work runs off the main actor. Does nothing if no app is gated.
+    /// A call during a run asks that run for one more pass (the apps can change) and returns.
     func refreshGate() async {
         if gateRefreshing { gateRefreshAgain = true; return }
         gateRefreshing = true
@@ -56,7 +56,7 @@ extension AppServices {
         await Task.detached { await gate.recordPractice(in: store, errors: errors, startLevel: StartLevel(defaults: AppGroup.defaults)) }.value
         guard gate.needsCards(for: keys) else { return }
         #if DEBUG
-        if UITestProfile.gateHasFixedDeck { return }   // a gate flow's deck is the fixed one (UITestProfile.resetGate)
+        if UITestProfile.gateHasFixedDeck { return }   // a gate flow uses the fixed deck (UITestProfile.resetGate)
         #endif
         let language = languages.language, native = languages.native.minimalIdentifier
         let key = WordSchedule.key(language: language.id, native: native)

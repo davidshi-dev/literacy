@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// A yes/no card prepared ahead for the blocking screen: a word and one meaning, which is its own or a wrong one.
-/// Plain data, so the shield extensions read it from the App Group without the store.
+/// A yes/no card prepared for the blocking screen: a word and one meaning, which is its own or a wrong one.
+/// It is plain data, so the shield extensions read it from the App Group without the store.
 public struct GateCard: Codable, Equatable, Sendable {
     public let word: String
     /// How the word is said, for the answer feedback.
@@ -10,15 +10,15 @@ public struct GateCard: Codable, Equatable, Sendable {
     /// The meaning asked about: `rightMeaning` or a wrong one.
     public let shown: String
     public let rightMeaning: String
-    /// The wrong meanings prepared with the card, so a card asked again can show another one without a store query.
+    /// The wrong meanings prepared with the card. A card asked again can show another one without a store query.
     let wrongs: [String]
-    /// The To Learn entry the answer is recorded for; nil for a word of the set or a common word.
+    /// The To Learn entry that records the answer. Nil for a word of the set or a common word.
     let entryID: PersistentIdentifier?
 
     /// Whether the answer Yes is the right one.
     var showsRightMeaning: Bool { Card.isRight(shown, rightChoice: rightMeaning) }
 
-    /// Cards stored before `wrongs` existed still read (no wrong meaning to choose again from).
+    /// Cards stored without `wrongs` still decode (they have no wrong meaning to choose from again).
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         word = try values.decode(String.self, forKey: .word)
@@ -29,8 +29,8 @@ public struct GateCard: Codable, Equatable, Sendable {
         entryID = try values.decodeIfPresent(PersistentIdentifier.self, forKey: .entryID)
     }
 
-    /// A card showing the word's own meaning, or (`showingWrong`) the first wrong meaning of the choose-the-meaning
-    /// card, which practice drew and shuffled. nil when the card has no wrong meaning to show.
+    /// A card with the word's own meaning, or (`showingWrong`) the first wrong meaning of the choose-the-meaning
+    /// card, which practice drew and shuffled. Nil if the card has no wrong meaning to show.
     init?(_ card: Card, showingWrong: Bool) {
         guard card.kind == .chooseMeaning, let right = card.rightChoice else { return nil }
         let shown = showingWrong ? card.choices.first { !Card.isRight($0, rightChoice: right) } : right
@@ -52,8 +52,8 @@ public struct GateCard: Codable, Equatable, Sendable {
         entryID = card.entryID
     }
 
-    /// The card as it comes back: it chooses again between its right meaning and a wrong one (the shuffle decides),
-    /// and a wrong one is never the one it showed before.
+    /// The card as it comes back. It chooses again between its right meaning and a wrong one (the shuffle decides).
+    /// A wrong meaning is never the meaning it showed before.
     func askedAgain(shuffle: ([GateCard]) -> [GateCard]) -> GateCard {
         let others = wrongs.filter { $0 != shown }
         guard !others.isEmpty else { return GateCard(self, shown: rightMeaning) }
@@ -65,13 +65,13 @@ public struct GateCard: Codable, Equatable, Sendable {
 /// What the blocking screen draws for an app.
 public struct GateShield: Equatable, Sendable {
     public let card: GateCard
-    /// Right answers still needed to open the app.
+    /// The right answers that the app still needs to open.
     public let remaining: Int
-    /// The right meaning of the word just answered wrong.
+    /// The right meaning of the word that the user just answered wrong.
     public let missed: String?
 }
 
-/// A graded answer waiting to be recorded as practice by the app (the shield extension has no store).
+/// A graded answer that the app must record as practice (the shield extension has no store).
 struct PendingGateAnswer: Codable, Equatable {
     let entryID: PersistentIdentifier
     let word: String
@@ -79,8 +79,8 @@ struct PendingGateAnswer: Codable, Equatable {
     let at: Date
 }
 
-/// Serialises the changes to the deck, the counts and the waiting answers, which the app and the shield action both
-/// make: a lock file in the App Group across processes, and a lock inside this one (also used when no group is entitled).
+/// Serialises the changes to the deck, the counts and the waiting answers. The app and the shield action both
+/// make these changes. It uses a lock file in the App Group across processes, and a lock in this process (also used if no group is entitled).
 struct GateLock: Sendable {
     private static let inProcess = NSLock()
     let file: URL?
@@ -100,8 +100,8 @@ struct GateLock: Sendable {
     }
 }
 
-/// The app gate as the shield extensions and the app see it: the prepared cards, each app's count and the answers
-/// waiting to become practice, all in the shared defaults. No store query happens here.
+/// The app gate as the shield extensions and the app see it: the prepared cards, the count of each app and the answers
+/// that wait to become practice, all in the shared defaults. It makes no store query.
 public struct Gate: @unchecked Sendable {
     public static let cardsKey = "gate.cards"
     public static let pendingKey = "gate.pending"
@@ -132,13 +132,13 @@ public struct Gate: @unchecked Sendable {
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.cardsKey) }
     }
 
-    /// The cards answered right, to come again after the missed ones when the prepared ones run out.
+    /// The cards answered right. They come again after the missed cards when the prepared cards end.
     private var asked: [GateCard] {
         get { defaults.data(forKey: Self.askedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.askedKey) }
     }
 
-    /// The cards answered wrong, to come again first.
+    /// The cards answered wrong. They come again first.
     private var missed: [GateCard] {
         get { defaults.data(forKey: Self.missedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.missedKey) }
@@ -149,8 +149,8 @@ public struct Gate: @unchecked Sendable {
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.pendingKey) }
     }
 
-    /// The cards the apps still need today: for each, what its open in progress needs and the next two opens
-    /// (5, 10, 15 at the start of the day). Read from the counts only, no store query.
+    /// The cards that the apps still need today: for each app, the open in progress and the next two opens
+    /// (5, 10, 15 at the start of the day). It reads the counts only, with no store query.
     public func cardsWanted(for apps: [String]) -> Int {
         apps.reduce(0) { total, app in
             let state = ledger.state(for: app)
@@ -158,12 +158,12 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// Fewer cards are prepared than the apps need: the app should prepare more.
+    /// Fewer cards are prepared than the apps need. The app must prepare more.
     public func needsCards(for apps: [String]) -> Bool { cards.count < cardsWanted(for: apps) }
 
-    /// Puts new cards behind the one on the screen, each word once (a word asked before counts). The last card is kept
-    /// when no more come. A word outside `toLearn` (deleted or learned since) leaves the asked and missed cards, so they
-    /// never outgrow the list; nil keeps them all.
+    /// Puts new cards behind the card on the screen, each word once (a word asked before counts). It keeps the last card
+    /// if no more cards come. A word outside `toLearn` (deleted or learned since) leaves the asked and missed cards, so they
+    /// do not grow beyond the list. Nil keeps all of them.
     public func refill(with new: [GateCard], toLearn: Set<String>? = nil) {
         lock.run {
             let current = cards.first
@@ -176,7 +176,7 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// The word was asked elsewhere (the alarm): its prepared cards go, except the one on the screen.
+    /// The word was asked elsewhere (the alarm). Its prepared cards are removed, except the card on the screen.
     public func removeCards(for word: String) {
         lock.run {
             cards = cards.enumerated().filter { $0.offset == 0 || $0.element.word != word }.map(\.element)
@@ -185,27 +185,27 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// What the blocking screen draws for the app: a card, or why there is none.
+    /// What the blocking screen draws for the app: a card, or why there is no card.
     public func content(for app: String) -> GateShieldContent {
         GateShieldContent(shield(for: app), unlockFailed: ledger.state(for: app).liftFailed, lockedUntil: ledger.lockedUntil(for: app))
     }
 
-    /// When the app's lock for guessing ends; nil when it is not locked (the blocking screen asks no card until then).
+    /// When the app's lock for guessing ends. Nil if it is not locked (the blocking screen asks no card until then).
     public func lockedUntil(for app: String) -> Date? { ledger.lockedUntil(for: app) }
 
-    /// The card to draw and the count left; nil while no card was prepared.
+    /// The card to draw and the count left. Nil if no card is prepared.
     public func shield(for app: String) -> GateShield? {
         cards.first.map { GateShield(card: $0, remaining: ledger.state(for: app).remaining, missed: ledger.state(for: app).missed) }
     }
 
-    /// The cards the app needs at its next open, from the front of the deck (setup shows them); fewer when the deck is short.
+    /// The cards that the app needs at its next open, from the front of the deck (setup shows them). Fewer if the deck is short.
     public func upcoming(for app: String) -> [GateCard] {
         Array(cards.prefix(ledger.state(for: app).remaining))
     }
 
     /// Grades Yes (`yes`) or No on the current card, counts it for the app and moves to the next card
-    /// (the asked ones come again in a new order when the prepared ones run out, never the same card twice in a row).
-    /// nil without a card, while the app could not be opened, and while it is locked for guessing.
+    /// (the asked cards come again in a new order when the prepared cards end, never the same card twice in a row).
+    /// Nil if there is no card, if the app could not be opened, or if it is locked for guessing.
     @discardableResult
     public func answer(yes: Bool, for app: String) -> GateOutcome? {
         lock.run {
@@ -222,8 +222,8 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// Moves the answered card to the right or the missed ones. When none is left to ask they come again: the missed
-    /// ones in a new order, then the right ones in a new order, each choosing its meaning afresh, with another card first.
+    /// Moves the answered card to the right cards or the missed cards. When no card is left to ask, they come again: the missed
+    /// cards in a new order, then the right cards in a new order. Each card chooses its meaning again, and another card is first.
     private func advance(past card: GateCard, correct: Bool) {
         var left = Array(cards.dropFirst())
         var right = asked + (correct ? [card] : [])
@@ -241,8 +241,8 @@ public struct Gate: @unchecked Sendable {
         missed = wrong
     }
 
-    /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes of use to open it. When lifting
-    /// fails the answers given still count, the error is recorded and no more cards are asked until `retryUnlock` works.
+    /// Answers with a tap. If the answer passes the app, it calls `lift` with the allowed minutes of use to open it. If lifting
+    /// fails, the answers still count, the error is recorded, and no more cards are asked until `retryUnlock` works.
     @discardableResult
     public func tap(_ tap: GateTap, for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> GateOutcome? {
         let outcome = answer(yes: tap == .yes, for: app)
@@ -250,7 +250,7 @@ public struct Gate: @unchecked Sendable {
         return lifting(app, errors: errors, lift: lift) ? outcome : .unlockFailed
     }
 
-    /// Tries again to open an app whose last pass could not lift the block (the app calls it when it is opened).
+    /// Tries again to open an app whose last pass could not lift the block (the app calls it when it opens).
     public func retryUnlock(for app: String, errors: ErrorReporter, lift: (Int) throws -> Void) {
         guard ledger.state(for: app).liftFailed else { return }
         _ = lifting(app, errors: errors, lift: lift)
@@ -258,8 +258,8 @@ public struct Gate: @unchecked Sendable {
 
     public func unlockFailed(for app: String) -> Bool { ledger.state(for: app).liftFailed }
 
-    /// The allowed time of use ran out with the app in use, or its watch ended: the app is closed, and getting back
-    /// in is the next open (the count was raised at the pass).
+    /// The allowed time of use ended while the app was in use, or its watch ended. The app is closed. To enter again,
+    /// the user must open it again (the count increased at the pass).
     public func timeUp(for app: String) { lock.run { ledger.timeUp(for: app) } }
 
     private func lifting(_ app: String, errors: ErrorReporter, lift: (Int) throws -> Void) -> Bool {
@@ -274,9 +274,9 @@ public struct Gate: @unchecked Sendable {
         }
     }
 
-    /// Records the waiting answers as practice for their words. A word deleted since is dropped. An answer the store
-    /// cannot record stays waiting and the error is recorded; a run that finds the answers already taken by another
-    /// one records nothing.
+    /// Records the waiting answers as practice for their words. It drops an answer for a word deleted since. An answer that the store
+    /// cannot record stays waiting, and the error is recorded. A run that finds that another run took the answers
+    /// records nothing.
     public func recordPractice(in store: VocabularyStore, errors: ErrorReporter, startLevel: StartLevel?) async {
         let waiting = lock.run { () -> [PendingGateAnswer] in
             let taken = pending
@@ -301,7 +301,7 @@ public struct Gate: @unchecked Sendable {
     }
 }
 
-/// Prepares the cards ahead, with the store, off the main actor: To Learn words first, then the month's word-of-the-hour
+/// Prepares the cards in advance, with the store, off the main actor. The order is To Learn words, then the month's word-of-the-hour
 /// set, then common words.
 @MainActor
 public struct GatePreparer {
@@ -328,12 +328,12 @@ public struct GatePreparer {
         self.shuffle = shuffle
     }
 
-    /// The words still in To Learn (one query off the main actor); nil when the store fails, so nothing is dropped.
+    /// The words that are still in To Learn (one query off the main actor). Nil if the store fails, so nothing is dropped.
     public func toLearnWords() async -> Set<String>? {
         do { return try await store.toLearnWords(language: language.id, native: native) } catch { errors.record(error, stage: "gateToLearn"); return nil }
     }
 
-    /// Half the cards show the word's own meaning and half a wrong one, in an order the shuffle decides.
+    /// Half of the cards show the word's own meaning and half show a wrong meaning, in an order that the shuffle decides.
     public func cards(count: Int) async -> [GateCard] {
         let fill = monthSet.map {
             PracticeWord(entryID: nil, text: $0.word, readings: [Reading(pinyin: $0.reading, pinyinPlain: "", definitions: [$0.meaning])])
@@ -343,7 +343,7 @@ public struct GatePreparer {
         let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
                                       clock: clock, shuffle: shuffle, startLevel: startLevel)
         let prepared = await session.prepare()
-        // The shuffled order of the cards decides which show a wrong meaning: the odd places.
+        // The shuffled order of the cards decides which cards show a wrong meaning: the odd places.
         let order = shuffle(prepared.indices.map(String.init)).compactMap { Int($0) }
         let showsWrong = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0 % 2 == 1) })
         return prepared.enumerated().compactMap { GateCard($1, showingWrong: showsWrong[$0] ?? false) }

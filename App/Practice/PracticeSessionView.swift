@@ -3,8 +3,8 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// Renders one `PracticeSession`: the card, its feedback, "I know this" with undo, and the summary at the end.
-/// The session decides everything; this only draws it and forwards taps.
+/// Draws one `PracticeSession`: the card, its feedback, "I know this" with undo, and the summary at the end.
+/// The session decides everything. This view only draws it and forwards taps.
 struct PracticeSessionView: View {
     let session: PracticeSession
     let services: AppServices
@@ -65,7 +65,7 @@ struct PracticeSessionView: View {
     }
 }
 
-/// Where a card's answers go: straight to the session (word practice), or through an alarm challenge, which counts them.
+/// Where a card's answers go: directly to the session (word practice), or through an alarm challenge, which counts them.
 struct CardAnswers {
     let submit: (String) async -> Void
     let gap: (String) async -> Void
@@ -90,7 +90,7 @@ struct CardAnswers {
     }
 }
 
-/// One card and what follows answering it. Word practice and the alarm challenge both draw it.
+/// One card and what follows its answer. Word practice and the alarm challenge both draw it.
 struct CardScreen: View {
     let session: PracticeSession
     let answers: CardAnswers
@@ -99,16 +99,16 @@ struct CardScreen: View {
     @State private var typed = ""
     @State private var detail: VocabEntry?
     @State private var detailLevel: Int?
-    /// Story 9: the sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
+    /// The sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
     @State private var hint: String?
     @State private var hintAvailable: Bool?
-    /// A write or choose card gives one hint, even when the sentence is hidden or deleted afterwards.
+    /// A write or choose card gives one hint, also if the sentence is hidden or deleted afterwards.
     @State private var hintUsed = false
-    /// 001 Story 12: which sentence the owner is asked about deleting (the card's own or the hint's).
+    /// The sentence the owner is asked to delete (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
-    /// Story 9: which sentence the owner is asked about hiding (true: the hint's, false: the card's own).
+    /// The sentence the owner is asked to hide (true: the hint's, false: the card's own).
     @State private var askedAboutHide: Bool?
-    /// 008 Story 2: the sentence being reported, and the card it was on.
+    /// The sentence being reported, and the card it was on.
     @State private var report: WordReportDraft?
 
     var body: some View {
@@ -125,7 +125,7 @@ struct CardScreen: View {
             }
             .padding()
         }
-        // A right answer moves on by itself; a wrong one waits, so its answer can be read.
+        // A right answer moves on automatically. A wrong answer waits, so the owner can read the answer.
         .task(id: card.id) { hintUsed = false; hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
                        item: $askedAboutDelete) {
@@ -172,7 +172,7 @@ struct CardScreen: View {
                     .accessibilityHidden(true)
             }
         }
-        // A hint swaps the sentence until the answer is revealed, which shows the card's own with its translation.
+        // A hint replaces the sentence until the answer shows. Then the card's own sentence shows with its translation.
         if let sentence = session.isRevealed ? card.passage?.text : hint ?? card.passage?.text {
             Text(highlighted(sentence, word: card.word.text)).font(.title3)
                 .accessibilityIdentifier("practice-sentence")
@@ -256,7 +256,7 @@ struct CardScreen: View {
 
     // MARK: Fill the gap
 
-    /// A good sentence with the word blanked out; the user types the word. Right or wrong at once; no Hint.
+    /// A good sentence with the word blanked out. The user types the word. The answer is right or wrong at once. There is no Hint.
     @ViewBuilder private var fillGap: some View {
         if let sentence = card.sentence?.joined(blank: "＿＿＿") {
             Text("Which word fits the gap?").foregroundStyle(.secondary)
@@ -313,7 +313,7 @@ struct CardScreen: View {
         }
     }
 
-    /// Story 12: deletes the sentence showing, when it is from the owner's captures (never a library sentence).
+    /// Deletes the sentence on screen if it is from the owner's captures (never a library sentence).
     @ViewBuilder private var deleteSentenceControl: some View {
         let hinted = hint != nil && !session.isRevealed
         if session.canHide(for: card, hinted: hinted) {
@@ -339,7 +339,7 @@ struct CardScreen: View {
         }
     }
 
-    /// Opens the report sheet on the sentence showing, with the card's word picked.
+    /// Opens the report sheet for the sentence on screen, with the card's word picked.
     private func openReport(hinted: Bool) async {
         guard let sighting = hinted ? await session.reportSource(forHintOf: card) : await session.reportSource(for: card) else { return }
         report = WordReportDraft(sighting: sighting, opening: card.word.text, source: .practice,
@@ -351,7 +351,7 @@ struct CardScreen: View {
                      native: services.languages.native.minimalIdentifier)
     }
 
-    /// Files the report; one that removed or changed the sentence swaps the card's, as a delete does.
+    /// Files the report. A report that removed or changed the sentence replaces the card's sentence, as a delete does.
     private func fileReport(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?) async {
         guard await wordReporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
         if checked.mistake != .meaning, let id = draft.occasion {
@@ -361,8 +361,8 @@ struct CardScreen: View {
         }
     }
 
-    /// Hint on every kind of card (Story 9): once on a write or choose card, a different sentence each tap on a read
-    /// card; disabled, with the reason beside it, when the word has no sentence to show.
+    /// Hint on every kind of card. A write or choose card gives one hint. A read card gives a different sentence each tap.
+    /// It is disabled, with the reason beside it, if the word has no sentence to show.
     private var hintControl: some View {
         VStack(spacing: 4) {
             Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card); hintUsed = hint != nil } }
@@ -407,7 +407,7 @@ struct CardScreen: View {
         }
     }
 
-    /// The right reading with the syllables that were typed wrong in red.
+    /// The right reading. The syllables that were typed wrong are red.
     private func marked(_ reading: String, wrong: Set<Int>) -> AttributedString {
         var output = AttributedString()
         for (index, syllable) in reading.split(separator: " ").enumerated() {
@@ -419,8 +419,8 @@ struct CardScreen: View {
     }
 }
 
-/// The typed-answer field of a Write and a Fill-the-gap card. Multi-line so it grows at large text sizes (a single-line
-/// field clips); Return is caught in onChange, which submits.
+/// The typed-answer field of a Write and a Fill-the-gap card. It has many lines so it grows at large text sizes (a single-line
+/// field clips). `onChange` catches Return and submits.
 private struct AnswerField: View {
     let prompt: LocalizedStringKey
     let id: String

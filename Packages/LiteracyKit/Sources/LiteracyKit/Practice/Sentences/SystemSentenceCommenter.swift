@@ -10,9 +10,9 @@ private struct SentenceVerdict {
     var problem: String
 }
 
-/// The phone's on-device language model (FoundationModels, iOS 26). One new session per comment: one word and one
-/// sentence, no tools, no history. Not run by the unit tests (the Mac runner has no model); `UITestSentenceCommenter`
-/// stands in for it.
+/// The phone's on-device language model (FoundationModels, iOS 26). Each comment uses a new session: one word and one
+/// sentence, no tools, no history. The unit tests do not run it (the Mac runner has no model). `UITestSentenceCommenter`
+/// replaces it in tests.
 public struct SystemSentenceCommenter: SentenceCommenting {
     public init() {}
 
@@ -31,7 +31,7 @@ public struct SystemSentenceCommenter: SentenceCommenting {
         return Self.availability(of: model.availability, languageSupported: model.supportsLocale(Locale(identifier: language)))
     }
 
-    /// Off the main actor whoever calls it.
+    /// Runs off the main actor for any caller.
     @concurrent
     public func comment(on sentence: SentenceToComment) async throws -> SentenceComment {
         let session = LanguageModelSession(model: .default, instructions: CommentPrompt.instructions(for: sentence))

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The allowed time every gated app gets after its cards (016-app-gate-practice): 5, 15 or 30 minutes, default 15.
+/// The allowed time that each gated app gets after its cards: 5, 15 or 30 minutes. The default is 15.
 public struct GateSettings: @unchecked Sendable {
     public static let key = "gate.allowedMinutes"
     public static let choices = [5, 15, 30]
@@ -17,7 +17,7 @@ public struct GateSettings: @unchecked Sendable {
     public static let lockoutChoices = [0, 5, 15, 30]
     public static let defaultLockoutMinutes = 15
 
-    /// How long five wrong answers in a row lock an app: Off (0), 5, 15 or 30 minutes.
+    /// How long an app is locked after five wrong answers in a row: Off (0), 5, 15 or 30 minutes.
     public var lockoutMinutes: Int {
         get {
             defaults.object(forKey: Self.lockoutKey) != nil && Self.lockoutChoices.contains(defaults.integer(forKey: Self.lockoutKey))
@@ -32,30 +32,30 @@ public struct GateSettings: @unchecked Sendable {
     }
 }
 
-/// One gated app's day. `right` counts the right answers toward the open in progress.
+/// One gated app's day. `right` counts the right answers for the open in progress.
 public struct GateAppState: Codable, Equatable, Sendable {
     public static let baseCount = 5
     public static let stepCount = 5
-    /// Wrong answers in a row that lock the app.
+    /// The number of wrong answers in a row that lock the app.
     public static let wrongRunLimit = 5
 
     var day: String
-    /// Gates passed today: each raises the next count by 5.
+    /// Gates passed today. Each one increases the next count by 5.
     public internal(set) var passes = 0
     public internal(set) var right = 0
-    /// The app is open: the allowed time of use is not used up. Kept across midnight (an app in use keeps what is left);
-    /// the monitor closes it when the time of use runs out. Leaving the app does not close it.
+    /// The app is open: the allowed time of use is not used. It stays across midnight (an app in use keeps the time that is left).
+    /// The monitor closes it when the time of use ends. Leaving the app does not close it.
     public internal(set) var open = false
-    /// Every right answer was given but the phone would not lift the block: no cards are asked until it is fixed.
+    /// All right answers were given but the phone did not lift the block. No cards are asked until this is fixed.
     public internal(set) var liftFailed = false
-    /// The right meaning of the last wrong answer, shown with the next card; nil after a right answer.
+    /// The right meaning of the last wrong answer, shown with the next card. Nil after a right answer.
     public internal(set) var missed: String?
-    /// Wrong answers in a row; a right answer or a lock starts it again.
+    /// Wrong answers in a row. A right answer or a lock resets it.
     public internal(set) var wrongRun = 0
-    /// Locked for guessing until then (kept across midnight); nil when never locked.
+    /// Locked for guessing until this time (stays across midnight). Nil if never locked.
     public internal(set) var lockedUntil: Date?
 
-    /// Right answers this open needs: 5, then 10, 15 ... for each pass today.
+    /// Right answers that this open needs: 5, then 10, 15 ... for each pass today.
     public var needed: Int { Self.baseCount + Self.stepCount * passes }
     public var remaining: Int { needed - right }
 
@@ -77,14 +77,14 @@ public enum GateOutcome: Equatable, Sendable {
     case right(remaining: Int)
     case wrong(rightMeaning: String)
     case passed
-    /// The wrong answer was the fifth in a row: the app is locked until then.
+    /// The wrong answer was the fifth in a row. The app is locked until then.
     case locked(until: Date)
-    /// The last right answer could not open the app (the phone would not lift the block).
+    /// The last right answer could not open the app (the phone did not lift the block).
     case unlockFailed
 }
 
-/// Every gated app's state, in the shared defaults and keyed by an opaque string the app derives from the app's
-/// Screen Time token. Midnight (the clock's calendar) sets every count back to 5.
+/// The state of each gated app, in the shared defaults, with an opaque string key that the app derives from the app's
+/// Screen Time token. At midnight (the clock's calendar), each count returns to 5.
 public struct GateLedger: @unchecked Sendable {
     public static let key = "gate.apps"
 
@@ -109,7 +109,7 @@ public struct GateLedger: @unchecked Sendable {
         return state
     }
 
-    /// When the app's lock for guessing ends; nil when it is not locked now.
+    /// When the app's lock for guessing ends. Nil if it is not locked now.
     public func lockedUntil(for app: String) -> Date? {
         state(for: app).lockedUntil.flatMap { $0 > clock.now ? $0 : nil }
     }
@@ -117,10 +117,10 @@ public struct GateLedger: @unchecked Sendable {
     /// Whether the app is inside its allowed time of use.
     public func isOpen(_ app: String) -> Bool { state(for: app).open }
 
-    /// The allowed time of use ran out (or the day's watch ended): the app is closed and its next open needs the next count.
+    /// The allowed time of use ended (or the day's watch ended). The app is closed and its next open needs the next count.
     func timeUp(for app: String) { change(app) { $0.open = false } }
 
-    /// The pass was earned but the phone would not lift the block: the app stays closed.
+    /// The user earned the pass but the phone did not lift the block. The app stays closed.
     func failLift(for app: String) { change(app) { $0.open = false; $0.liftFailed = true } }
 
     /// The block was lifted after an earlier failure.
@@ -134,8 +134,8 @@ public struct GateLedger: @unchecked Sendable {
         defaults.set(try? JSONEncoder().encode(everything), forKey: Self.key)
     }
 
-    /// Counts one answer. The right one that reaches the needed count opens the app for the allowed time. The
-    /// `GateAppState.wrongRunLimit`th wrong one in a row locks the app for `lockoutMinutes` (0 locks nothing).
+    /// Counts one answer. The right answer that reaches the needed count opens the app for the allowed time. The
+    /// `GateAppState.wrongRunLimit`th wrong answer in a row locks the app for `lockoutMinutes` (0 locks nothing).
     @discardableResult
     public func record(correct: Bool, rightMeaning: String, lockoutMinutes: Int = 0, for app: String) -> GateOutcome {
         var outcome = GateOutcome.wrong(rightMeaning: rightMeaning)
@@ -187,7 +187,7 @@ public struct GateTally: Codable, Equatable, Sendable {
     }
 }
 
-/// Story 3: the day's tallies in the shared defaults, the last 14 days kept.
+/// The day's totals in the shared defaults. It keeps the last 14 days.
 public struct GateStats: @unchecked Sendable {
     public static let key = "gate.days"
     static let daysKept = 14
@@ -224,7 +224,7 @@ public struct GateStats: @unchecked Sendable {
 
     public var today: GateTally { days[Self.dayKey(clock.now, calendar: clock.calendar)] ?? GateTally() }
 
-    /// The calendar week that holds today.
+    /// The calendar week that has today.
     public var thisWeek: GateTally {
         guard let week = clock.calendar.dateInterval(of: .weekOfYear, for: clock.now) else { return today }
         let days = days

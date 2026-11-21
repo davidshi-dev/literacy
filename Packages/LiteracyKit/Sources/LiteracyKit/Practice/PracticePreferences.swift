@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the user practises (011-word-practice Story 6), kept in shared defaults like `KeyboardSettingsStore`.
+/// How the user practises, kept in shared defaults like `KeyboardSettingsStore`.
 public struct PracticePreferences: @unchecked Sendable {
     public static let offKindsKey = "practice.offKinds"
     private static let oldKindsKey = "practice.kinds"
@@ -16,9 +16,9 @@ public struct PracticePreferences: @unchecked Sendable {
         self.defaults = defaults
     }
 
-    /// The card kinds in use: every kind except those the user switched off, and never none. Stored as the kinds
-    /// switched off, so a kind added later is on. The old `practice.kinds` (the kinds on, among the first three) is
-    /// turned into that on the first read and removed.
+    /// The card kinds in use: all kinds except those that the user switched off, and never none. It stores the kinds
+    /// that are off, so a kind added later is on. The first read converts the old `practice.kinds` (the kinds on, among the first three)
+    /// to this form and removes it.
     public var kinds: Set<CardKind> {
         get {
             convertOldKinds()

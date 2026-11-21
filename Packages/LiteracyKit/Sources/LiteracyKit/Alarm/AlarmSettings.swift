@@ -1,11 +1,11 @@
 import Foundation
 
-/// One alarm (012-alarm-practice). `id` is also the system alarm's id.
+/// One alarm. `id` is also the system alarm's id.
 public struct Alarm: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var hour: Int
     public var minute: Int
-    /// Weekdays as `Calendar` numbers (1 Sunday ... 7 Saturday); empty rings once.
+    /// Weekdays as `Calendar` numbers (1 Sunday ... 7 Saturday). Empty rings once.
     public var repeatDays: Set<Int>
     public var label: String
     public var isOn: Bool
@@ -19,13 +19,13 @@ public struct Alarm: Codable, Equatable, Identifiable, Sendable {
         self.isOn = isOn
     }
 
-    /// The next time it rings after now; nil while it is off.
+    /// The next time it rings after now. Nil if it is off.
     public func nextRing(clock: any WallClock) -> Date? {
         guard isOn else { return nil }
         return occurrences(clock: clock, direction: .forward).min()
     }
 
-    /// The most recent time it was due before now, whether or not it is on.
+    /// The most recent time it was due before now, on or off.
     public func latestRing(clock: any WallClock) -> Date? {
         occurrences(clock: clock, direction: .backward).max()
     }
@@ -39,12 +39,12 @@ public struct Alarm: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// Why an alarm cannot be changed: it is ringing, or will ring again until its challenge is met.
+/// Why an alarm cannot change: it rings now, or it will ring again until its challenge is met.
 public struct AlarmLocked: Error, LocalizedError, Equatable {
     public var errorDescription: String? { AlarmSettings.lockedReason }
 }
 
-/// The alarms and which of them have a challenge pending, kept in the shared defaults as JSON.
+/// The alarms and the alarms with a pending challenge, kept in the shared defaults as JSON.
 public struct AlarmSettings: @unchecked Sendable {
     public static let alarmsKey = "alarm.alarms"
     public static let pendingKey = "alarm.pending"
@@ -73,7 +73,7 @@ public struct AlarmSettings: @unchecked Sendable {
         nonmutating set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Self.pendingKey) }
     }
 
-    /// Why the alarm cannot be turned off, edited or deleted; nil when it can.
+    /// Why the alarm cannot be turned off, edited or deleted. Nil if it can.
     public func lockReason(for id: UUID) -> String? { pendingAlarmIDs.contains(id) ? Self.lockedReason : nil }
 
     /// The alarms rang and their challenge is not met.
@@ -84,14 +84,14 @@ public struct AlarmSettings: @unchecked Sendable {
         if pendingAlarmIDs.isEmpty { cardsNeeded = nil }
     }
 
-    /// Cards the pending challenge still needs (snoozes included); nil until one was counted. Kept here so a
-    /// follow-up after the app was killed resumes it.
+    /// Cards that the pending challenge still needs (snoozes included). Nil until a card is counted. It is kept here so a
+    /// follow-up after the app stopped continues it.
     public var cardsNeeded: Int? {
         get { defaults.object(forKey: Self.neededKey) as? Int }
         nonmutating set { defaults.set(newValue, forKey: Self.neededKey) }
     }
 
-    /// The challenge was met: the alarms unlock, and a one-time alarm is spent.
+    /// The challenge was met. The alarms unlock, and a one-time alarm is finished.
     public func finishRing(_ ids: [UUID]) {
         clearPending(ids)
         for id in ids { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }

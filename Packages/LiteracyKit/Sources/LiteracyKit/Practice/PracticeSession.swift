@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import SwiftData
 
-/// One practice session (011-word-practice): chooses the cards, takes the answers, saves each at once and
-/// reports what the screen should show. Screens and routines render its state and call its actions.
+/// One practice session. It chooses the cards, takes the answers, saves each answer at once and
+/// reports what the screen must show. Screens and routines draw its state and call its actions.
 @MainActor
 @Observable
 public final class PracticeSession {
@@ -11,17 +11,17 @@ public final class PracticeSession {
         case loading
         case asking
         case finished
-        /// The list has nothing due, nothing new and nothing to fill with.
+        /// The list has nothing due, nothing new and nothing to fill the session.
         case nothingToPractise
     }
 
-    /// A sentence the user submitted: what they typed and, on a translate card, the original they translated.
+    /// A sentence that the user submitted: what they typed and, on a translate card, the original sentence that they translated.
     public struct SentenceResult: Equatable, Sendable {
         public let typed: String
         public let original: String?
     }
 
-    /// Where the comment on a submitted sentence stands. It is advice: grading never waits for it.
+    /// The state of the comment on a submitted sentence. It is advice. Grading does not wait for it.
     public enum CommentState: Equatable, Sendable {
         case checking
         case ready(SentenceComment)
@@ -29,31 +29,31 @@ public final class PracticeSession {
         case failed
     }
 
-    /// What answering a card showed: for write and choose cards, the feedback before moving on.
+    /// What the answer to a card showed: for write and choose cards, the feedback before the next card.
     public struct Result: Equatable, Sendable {
         public let correct: Bool
-        /// Write cards: syllables of the right reading that were not typed right.
+        /// Write cards: the syllables of the right reading that were typed wrong.
         public let wrongSyllables: [Int]
         public let right: String?
-        /// Choose-meaning cards: how the word is said (pinyin for Chinese), shown only after the tap.
+        /// Choose-meaning cards: how the word is said (pinyin for Chinese). It shows only after the tap.
         public let reading: String?
     }
 
     public private(set) var state = State.loading
     public private(set) var card: Card?
-    /// Read cards: the card has been revealed and awaits its grade.
+    /// Read cards: the card is revealed and waits for its grade.
     public private(set) var isRevealed = false
     public private(set) var result: Result?
     public private(set) var answers: [GivenAnswer] = []
-    /// A word set to fully familiar that `undoKnown()` can bring back.
+    /// A word that is set to fully familiar. `undoKnown()` can restore it.
     public private(set) var canUndoKnown = false
-    /// Write, reading-aid and translate cards: what the user submitted, awaiting the grade.
+    /// Write, reading-aid and translate cards: what the user submitted, which waits for the grade.
     public private(set) var submitted: SentenceResult?
-    /// The language model's comment on the submitted sentence; nil before a sentence is submitted.
+    /// The language model's comment on the submitted sentence. Nil before a sentence is submitted.
     public private(set) var comment: CommentState?
-    /// From submitting to the comment (or its failure), measured with the session's clock; nil until then.
+    /// The time from the submit to the comment (or its failure), measured with the session's clock. Nil until then.
     public private(set) var commentLatency: Duration?
-    /// Cards asked so far and the number planned (repeats of wrong words are added as they happen).
+    /// Cards asked so far and the number planned (repeats of wrong words are added when they happen).
     public private(set) var asked = 0
     public private(set) var planned = 0
 
@@ -63,38 +63,38 @@ public final class PracticeSession {
     private let native: String
     private let clock: any WallClock
     private let shuffle: @Sendable ([String]) -> [String]
-    /// An index below the count it is given; injected so tests choose the hint.
+    /// An index below the count it receives. Tests inject it to choose the hint.
     private let pick: @Sendable (Int) -> Int
     private let translator: (any TextTranslating)?
     private let commenter: any SentenceCommenting
     private let wordOfTheHour: WordOfTheHourService?
     private let errors: ErrorReporter
 
-    /// Sentences translated so far (by their text), so a repeat or a later card of the same sentence asks again for nothing.
+    /// Sentences translated so far (by their text), so a repeat or a later card with the same sentence does not ask again.
     private var translated: [String: String] = [:]
     private var translating: Task<Void, Never>?
     private var pending: [PracticeWord] = []
     private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
-    /// Words brought back by undo, asked before the rest.
+    /// Words that undo restored. They are asked before the other words.
     private var front: [PracticeWord] = []
     private var familiarities: [PersistentIdentifier: Familiarity] = [:]
     private var originals: [PersistentIdentifier: (text: String, familiarity: Familiarity)] = [:]
     private var lastKnown: (word: PracticeWord, snapshot: MemorySnapshot)?
-    /// The last hint given and the card it was for, so a second tap on that card gives another sentence.
+    /// The last hint given and the card it was for. A second tap on that card gives another sentence.
     private var lastHint: (card: UUID, text: String, sightingID: UUID?)?
-    /// The sentences a hint can show for the card on screen, chosen once: the availability check and the tap share it.
+    /// The sentences that a hint can show for the card on screen. It is chosen once. The availability check and the tap use the same choice.
     private var hintPool: (card: UUID, sentences: [HintSentence])?
     /// Sightings deleted in this session, so a card built before the delete does not show them.
     private var deleted: Set<UUID> = []
-    /// Sentences the owner hid (nil in a session that offers no hide, such as the gate's).
+    /// Sentences that the owner hid (nil in a session that has no hide, such as the gate's).
     private let hidden: HiddenSentences?
     private let startLevel: StartLevel?
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
     private var commenting: Task<Void, Never>?
     private var translatingAhead: Task<Void, Never>?
-    /// How many of a word's pool sentences are translated ahead for translate cards.
+    /// The number of a word's pool sentences that are translated in advance for translate cards.
     static let translatedAheadPerWord = 2
 
     public init(configuration: SessionConfiguration, store: VocabularyStore, language: any LearningLanguage,
@@ -119,14 +119,14 @@ public final class PracticeSession {
         self.shuffle = shuffle
     }
 
-    /// The translation of the card's sentence: the sighting's own when the sentence is the whole sighting, else the
-    /// on-device translation once it has arrived; nil before then, when no pack is installed and for a card with no sentence.
+    /// The translation of the card's sentence: the sighting's own translation if the sentence is the whole sighting, or else the
+    /// on-device translation after it arrives. Nil before then, if no pack is installed, and for a card with no sentence.
     public var sentenceTranslation: String? {
         guard let passage = card?.passage else { return nil }
         return passage.translation ?? translated[passage.text]
     }
 
-    /// The level of the word on the card, for its detail (nil when beyond the list or no card). The dictionary
+    /// The level of the word on the card, for its detail (nil if beyond the list or there is no card). The dictionary
     /// lookup runs off the main actor.
     public func currentLevel() async -> Int? {
         guard let text = card?.word.text else { return nil }
@@ -140,7 +140,7 @@ public final class PracticeSession {
     public func start() async {
         guard state == .loading else { return }
         // The shown words join the list before the choice. A failed collection is reported (the app sends it to
-        // telemetry) and retried by the next run; it never blocks practice.
+        // telemetry) and the next run tries again. It never blocks practice.
         do { try await wordOfTheHour?.collectDue() } catch { errors.record(error, stage: "word-of-the-hour") }
         let words = await begin()
         guard !words.isEmpty else {
@@ -151,7 +151,7 @@ public final class PracticeSession {
         await showNext()
     }
 
-    /// Chooses the words and notes where each one stands.
+    /// Chooses the words and records the state of each word.
     private func begin() async -> [PracticeWord] {
         let words = await attempt("chooseWords") { try await chooseWords() } ?? []
         for word in words {
@@ -165,7 +165,7 @@ public final class PracticeSession {
     }
 
     /// Builds the cards of the session without asking them, for a routine that shows them later (the app gate). The
-    /// session is spent afterwards. Store work runs off the main actor, as for `start()`.
+    /// session is finished afterwards. Store work runs off the main actor, as for `start()`.
     public func prepare() async -> [Card] {
         guard state == .loading else { return [] }
         _ = await begin()
@@ -221,8 +221,8 @@ public final class PracticeSession {
         isRevealed = true
     }
 
-    /// Read cards: the user's own grade after revealing.
-    /// Write, reading-aid and translate cards: the same, once a sentence is submitted. It does not wait for the comment.
+    /// Read cards: the user's own grade after the reveal.
+    /// Write, reading-aid and translate cards: the same, after a sentence is submitted. It does not wait for the comment.
     public func grade(knew: Bool) async {
         guard let card, result == nil else { return }
         if card.kind == .read, isRevealed {
@@ -233,7 +233,7 @@ public final class PracticeSession {
     }
 
     /// Write, reading-aid and translate cards: keeps what the user wrote and asks the phone's language model for a
-    /// comment, off the main actor. The card can be graded at once.
+    /// comment, off the main actor. The user can grade the card at once.
     public func submit(sentence typed: String) async {
         guard let card, card.kind.isSentence, !card.kind.isChecked, result == nil, submitted == nil else { return }
         let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -264,7 +264,7 @@ public final class PracticeSession {
         }
     }
 
-    /// Fill-gap cards: right or wrong at once.
+    /// Fill-gap cards: the answer is right or wrong at once.
     public func submit(gap typed: String) async {
         guard let card, card.kind == .fillGap, result == nil else { return }
         await finish(card, correct: GapCheck.isRight(typed: typed, word: card.word.text), wrongSyllables: [],
@@ -279,13 +279,13 @@ public final class PracticeSession {
                      right: check?.reading?.pinyin ?? card.word.readings.first?.pinyin)
     }
 
-    /// Write cards: the user can't type it; a wrong answer that shows the reading.
+    /// Write cards: the user cannot type the reading. It is a wrong answer that shows the reading.
     public func dontKnow() async {
         guard let card, card.kind == .writeReading, result == nil else { return }
         await finish(card, correct: false, wrongSyllables: [], right: card.word.readings.first?.pinyin)
     }
 
-    /// Choose-meaning cards: the meaning the user tapped.
+    /// Choose-meaning cards: the meaning that the user tapped.
     public func choose(_ meaning: String) async {
         guard let card, card.kind == .chooseMeaning, result == nil else { return }
         await finish(card, correct: Card.isRight(meaning, rightChoice: card.rightChoice), wrongSyllables: [], right: card.rightChoice)
@@ -305,7 +305,7 @@ public final class PracticeSession {
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }
     }
 
-    /// Moves on from an answered card to the next one, or ends the session after the last.
+    /// Moves on from an answered card to the next card, or ends the session after the last card.
     public func advance() async {
         guard result != nil else { return }
         await showNext()
@@ -313,10 +313,10 @@ public final class PracticeSession {
 
     // MARK: Hint
 
-    /// An example sentence for the card (Story 9): one picked at random from the word's own good sentences and the
-    /// bank's together, never the one on screen now (the card's own, or the last hint for this card) unless that is
-    /// the only one left (the card's own passage comes back when it is the only other); nil when there
-    /// is none. Nothing is recorded, so grading is unchanged. The lookup runs off the main actor.
+    /// An example sentence for the card. It is picked at random from the word's own good sentences and the
+    /// bank's good sentences together. It is never the sentence on screen now (the card's own, or the last hint for this card) unless that is
+    /// the only sentence left (the card's own passage comes back if it is the only other sentence). Nil if there
+    /// is no sentence. Nothing is recorded, so grading does not change. The lookup runs off the main actor.
     public func hint(for card: Card) async -> String? {
         guard !card.kind.isSentence else { return nil }
         let sentences = await hintCandidates(for: card)
@@ -326,13 +326,13 @@ public final class PracticeSession {
         return chosen.text
     }
 
-    /// Whether `hint(for:)` would give a sentence now; asking changes nothing, so a read card's first tap is kept.
+    /// Whether `hint(for:)` gives a sentence now. The check changes nothing, so a read card keeps its first tap.
     public func hintAvailable(for card: Card) async -> Bool {
         guard !card.kind.isSentence else { return false }
         return !(await hintCandidates(for: card)).isEmpty
     }
 
-    /// The word's good sentences: the one pool hints and the fill-gap and translate cards draw from.
+    /// The word's good sentences. Hints and the fill-gap and translate cards use this one pool.
     private func sentencePool(for word: PracticeWord) async -> [HintSentence] {
         let hiddenTexts = hidden?.texts ?? []
         return await store.hintSentences(for: word, language: language).filter { !hiddenTexts.contains($0.text) }
@@ -347,8 +347,8 @@ public final class PracticeSession {
             hintPool = (card.id, pool)
         }
         let previous = lastHint?.card == card.id ? lastHint?.text : nil
-        // Other than the card's own and the last hint; failing that, the card's own again (the one besides it was
-        // just shown); failing that, the last hint, when it is the only one.
+        // First choice: a sentence that is not the card's own and not the last hint. Second: the card's own again (the other
+        // sentence was just shown). Third: the last hint, if it is the only sentence.
         return [pool.filter { $0.text != card.passage?.text && $0.text != previous },
                 previous == nil ? [] : pool.filter { $0.text != previous },
                 pool.filter { $0.text != card.passage?.text }].first { !$0.isEmpty } ?? []
@@ -356,13 +356,13 @@ public final class PracticeSession {
 
     // MARK: Hide a sentence (Story 9)
 
-    /// Whether the sentence showing for the card (the hint, else its own) can be hidden: any sentence, library included.
+    /// Whether the sentence on screen for the card (the hint, or else its own) can be hidden. Any sentence can be hidden, library sentences too.
     public func canHide(for card: Card, hinted: Bool) -> Bool {
         hidden != nil && (hinted ? lastHint?.card == card.id : card.passage != nil)
     }
 
-    /// Hides the sentence showing (the last hint, else the card's own) for good: no card or hint shows it again. A read
-    /// card gets the word's next sentence at once. Grading is untouched.
+    /// Hides the sentence on screen (the last hint, or else the card's own) for good. No card or hint shows it again. A read
+    /// card gets the word's next sentence at once. Grading does not change.
     public func hideSentence(of card: Card, hinted: Bool) async {
         guard let hidden, let text = hinted ? lastHint?.text : card.passage?.text else { return }
         hidden.hide(text)
@@ -379,21 +379,21 @@ public final class PracticeSession {
 
     // MARK: Delete a sentence (001 Story 12)
 
-    /// Whether the last hint given for the card is a sentence of the owner's captures, which can be deleted.
+    /// Whether the last hint for the card is a sentence from the owner's captures. The owner can delete such a sentence.
     public func hintIsDeletable(for card: Card) -> Bool {
         lastHint?.card == card.id && lastHint?.sightingID != nil
     }
 
-    /// Deletes the sighting the card's sentence comes from (the whole sighting, even if the card showed one sentence of
-    /// it) and shows the word's next good sentence, or the library's. The card changes as soon as the next sentence is
-    /// found, not after the write, and keeps its identity. False for a library sentence. Grading is untouched.
+    /// Deletes the sighting that the card's sentence comes from (the whole sighting, also if the card showed one sentence of
+    /// it) and shows the word's next good sentence, or the library's. The card changes when the next sentence is
+    /// found, not after the write, and keeps its identity. False for a library sentence. Grading does not change.
     @discardableResult
     public func deleteSentence(of card: Card) async -> Bool {
         guard let id = card.passage?.sightingID else { return false }
         return await delete(id, shownOn: card)
     }
 
-    /// Deletes the sighting of the hint last shown for the card; the hint will not come back.
+    /// Deletes the sighting of the hint last shown for the card. The hint does not come back.
     @discardableResult
     public func deleteHint(for card: Card) async -> Bool {
         guard hintIsDeletable(for: card), let id = lastHint?.sightingID else { return false }
@@ -401,8 +401,8 @@ public final class PracticeSession {
         return await delete(id, shownOn: card.passage?.sightingID == id ? card : nil)
     }
 
-    /// Removes the sighting; when `card` shows it, swaps the card's sentence while the write runs. If the write fails
-    /// the card is put back.
+    /// Removes the sighting. If `card` shows it, replaces the card's sentence while the write runs. If the write fails,
+    /// the card is restored.
     private func delete(_ id: UUID, shownOn card: Card?) async -> Bool {
         let write = Task { await removeSighting(id) }
         if let card, self.card?.id == card.id, let current = self.card {
@@ -412,14 +412,14 @@ public final class PracticeSession {
             if let card, self.card?.id == card.id { self.card = card }
             return false
         }
-        // Same-text sightings went with it: the new sentence may be one of them.
+        // Sightings with the same text were deleted with it. The new sentence can be one of them.
         if let current = self.card, current.passage?.sightingID.map(deleted.contains) == true {
             self.card = await withPassage(of: current, excluding: deleted)
         }
         return true
     }
 
-    /// Runs a store call; a failure is recorded under `stage` and practice carries on without its result.
+    /// Runs a store call. A failure is recorded under `stage`, and practice continues without its result.
     private func attempt<T>(_ stage: String, _ work: () async throws -> T) async -> T? {
         do { return try await work() } catch {
             errors.record(error, stage: stage)
@@ -436,10 +436,10 @@ public final class PracticeSession {
         return true
     }
 
-    /// Sentences removed from the session's choices: no hint, repeat or card shows a deleted sighting again.
+    /// Sentences removed from the session's choices. No hint, repeat or card shows a deleted sighting again.
     private func forgetDeleted() async {
         hintPool = nil
-        // A wrong answer's repeat keeps its sentence; it must not be a deleted one.
+        // The repeat of a wrong answer keeps its sentence. That sentence must not be a deleted sentence.
         for index in repeats.indices where repeats[index].passage?.sightingID.map(deleted.contains) == true {
             repeats[index].passage = await store.passage(for: repeats[index].word, language: language, excluding: deleted, hiding: hidden?.texts ?? [])
         }
@@ -447,20 +447,20 @@ public final class PracticeSession {
 
     // MARK: Report a sentence (008 Story 2)
 
-    /// The card's sentence as a word report needs it; nil for a library sentence, which has no sighting.
+    /// The card's sentence as a word report needs it. Nil for a library sentence, which has no sighting.
     public func reportSource(for card: Card) async -> ReportSighting? {
         guard let id = card.passage?.sightingID else { return nil }
         return await store.reportSighting(id)
     }
 
-    /// The same for the hint last shown for the card; nil when it is a library sentence or none was shown.
+    /// The same for the hint last shown for the card. Nil if it is a library sentence or no hint showed.
     public func reportSource(forHintOf card: Card) async -> ReportSighting? {
         guard hintIsDeletable(for: card), let id = lastHint?.sightingID else { return nil }
         return await store.reportSighting(id)
     }
 
-    /// A report changed or removed sighting `id` (anything but reading/meaning): it is never offered again this
-    /// session, and the card shows the word's next sentence at once, as after a delete.
+    /// A report changed or removed sighting `id` (any report but reading or meaning). This session does not offer it again,
+    /// and the card shows the word's next sentence at once, as after a delete.
     public func sentenceReported(_ id: UUID, on card: Card) async {
         if lastHint?.sightingID == id { lastHint = nil }
         deleted.insert(id)
@@ -470,7 +470,7 @@ public final class PracticeSession {
         }
     }
 
-    /// `card` with the word's next sentence, other than the removed sightings.
+    /// `card` with the word's next sentence, not one of the removed sightings.
     private func withPassage(of card: Card, excluding removed: Set<UUID>) async -> Card {
         let passage = await store.passage(for: card.word, language: language, excluding: removed, hiding: hidden?.texts ?? [])
         translate(passage)
@@ -480,7 +480,7 @@ public final class PracticeSession {
 
     // MARK: Know this
 
-    /// "I know this": the word is set to fully familiar without grading, and the next card is shown.
+    /// "I know this": the word is set to fully familiar without grading, and the next card shows.
     public func knowThis() async {
         guard let card, let id = card.word.entryID, result == nil,
               let snapshot = await attempt("markKnown", { try await store.markKnown(card.word, at: clock.now) }) else { return }
@@ -491,14 +491,14 @@ public final class PracticeSession {
         await showNext()
     }
 
-    /// Brings back the word last set to known, and asks it again next.
+    /// Restores the word that was last set to known, and asks it next.
     public func undoKnown() async {
         guard let (word, snapshot) = lastKnown, canUndoKnown else { return }
         guard await attempt("restoreKnown", { try await store.restore(snapshot) }) != nil else { return }
         lastKnown = nil
         canUndoKnown = false
         familiarities[snapshot.entryID] = snapshot.familiarity
-        // The card on screen waits its turn again behind the word that came back.
+        // The card on screen waits again, after the restored word.
         if let card, result == nil { front.append(card.word) }
         front.append(word)
         await showNext()
@@ -506,7 +506,7 @@ public final class PracticeSession {
 
     // MARK: Ending
 
-    /// The user leaves. Every answer is already saved.
+    /// The user leaves. Each answer is already saved.
     public func leave() {
         prefetched?.cancel()
         prefetched = nil
@@ -553,8 +553,8 @@ public final class PracticeSession {
         if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
     }
 
-    /// Translates a sentence that has no stored translation, after the card is on screen. A missing pack or a failure
-    /// leaves the translation out.
+    /// Translates a sentence that has no stored translation, after the card is on screen. If a pack is missing or the translation fails,
+    /// the translation is not shown.
     private func translate(_ passage: PracticePassage?) {
         translating?.cancel()
         guard let passage, passage.translation == nil, translated[passage.text] == nil, let translator else { return }
@@ -564,9 +564,9 @@ public final class PracticeSession {
         }
     }
 
-    /// Translate and fill-gap cards need a translation that exists when the card is built, so while the session is open the first few
-    /// pool sentences of each word it will ask are translated, one at a time, through the same translator as read cards.
-    /// Nothing waits for it: a card built before a translation arrives is another kind. A missing pack ends it.
+    /// Translate and fill-gap cards need a translation that exists when the card is built. So while the session is open, the first few
+    /// pool sentences of each word that it will ask are translated, one at a time, with the same translator as read cards.
+    /// Nothing waits for it. A card that is built before a translation arrives is another kind. A missing pack ends it.
     private func translateAhead(_ words: [PracticeWord]) {
         let kinds = configuration.kinds.filter { $0 == .translate || $0 == .fillGap }
         guard let translator, !kinds.isEmpty else { return }
@@ -583,8 +583,8 @@ public final class PracticeSession {
         }
     }
 
-    /// A card built before a delete or a hide that shows the deleted or hidden sentence gets the word's next one; a
-    /// fill-gap or translate card built ahead on a hidden sentence is built again.
+    /// A card built before a delete or a hide that shows the deleted or hidden sentence gets the word's next sentence. A
+    /// fill-gap or translate card that was built in advance on a hidden sentence is built again.
     private func freshened(_ card: Card) async -> Card {
         let hiddenTexts = hidden?.texts ?? []
         if card.passage?.sightingID.map(deleted.contains) == true || card.passage.map({ hiddenTexts.contains($0.text) }) == true {
@@ -602,7 +602,7 @@ public final class PracticeSession {
     }
 
 #if DEBUG
-    /// Test seam: returns once the card built ahead has finished building (it stays for `advance`).
+    /// Test seam: returns when the card built in advance is complete (it stays for `advance`).
     func waitForPrefetch() async { _ = await prefetched?.value }
 #endif
 
@@ -614,8 +614,8 @@ public final class PracticeSession {
         return await buildNext()
     }
 
-    /// The next card: the main words in order, then the repeats of wrong ones; words that were deleted or set by
-    /// hand since the session began are skipped.
+    /// The next card: the main words in order, then the repeats of wrong words. It skips words that were deleted or set by
+    /// hand after the session began.
     private func buildNext() async -> Card? {
         while true {
             let word: PracticeWord
@@ -644,7 +644,7 @@ public final class PracticeSession {
         }
     }
 
-    /// `repeated` is the sentence a wrong word's repeat keeps.
+    /// `repeated` is the sentence that the repeat of a wrong word keeps.
     private func build(_ word: PracticeWord, kind requested: CardKind?, isRepeat: Bool,
                        repeated: PracticePassage? = nil) async -> Card? {
         var pool: [HintSentence]?
@@ -671,7 +671,7 @@ public final class PracticeSession {
                 return Card(kind: kind, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat,
                             sentence: prompts[pick(prompts.count)])
             }
-            // A repeat whose sentences have gone (deleted since) is asked as a read card.
+            // A repeat whose sentences were deleted is asked as a read card.
             return await readCard(for: word, isRepeat: isRepeat)
         }
     }
@@ -681,8 +681,8 @@ public final class PracticeSession {
              rightChoice: nil, isRepeat: isRepeat)
     }
 
-    /// The prompts a fill-gap or translate card can have from the pool: fill gap needs the word in the sentence,
-    /// and both need a translation that exists already (stored, or requested ahead for a read card).
+    /// The prompts that a fill-gap or translate card can have from the pool. Fill gap needs the word in the sentence.
+    /// Both need an existing translation (stored, or requested in advance for a read card).
     private func sentencePrompts(_ kind: CardKind, for word: PracticeWord, from pool: [HintSentence]) -> [SentencePrompt] {
         pool.compactMap { sentence in
             guard let translation = sentence.translation ?? translated[sentence.text] else { return nil }
@@ -692,8 +692,8 @@ public final class PracticeSession {
         }
     }
 
-    /// The next enabled kind in rotation that this word can be asked as, with the sentence pool when the lookup was
-    /// needed (fill gap needs a good sentence, translate one with a translation), so building the card reads it once.
+    /// The next enabled kind in rotation that this word can be asked as, with the sentence pool if the lookup was
+    /// needed (fill gap needs a good sentence, translate needs one with a translation). So building the card reads the pool once.
     private func nextKind(for word: PracticeWord) async -> (kind: CardKind, pool: [HintSentence]?) {
         let kinds = configuration.kinds.isEmpty ? [.read] : configuration.kinds
         let hasReadingAid = !word.readings.isEmpty && language.checkReading("", readings: word.readings) != nil
@@ -711,7 +711,7 @@ public final class PracticeSession {
         return (.read, pool)
     }
 
-    /// Other words' meanings from the list first, then the dictionary's common words; never the right one.
+    /// First the meanings of other words from the list, then the dictionary's common words. Never the right meaning.
     private func wrongMeanings(for word: PracticeWord, right: String) async -> [String] {
         let wanted = max(1, configuration.meanings - 1)
         var meanings: [String] = []

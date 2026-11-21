@@ -10,14 +10,14 @@ struct EntryDetailView: View {
     @State private var confirmDelete = false
     /// The sighting the owner is asked about, and all sightings of this word with the same text.
     @State private var askedAboutSighting: (id: UUID, gone: Set<PersistentIdentifier>)?
-    /// Sightings deleted here. They are hidden at once, and the store write finishes later. Never read their models
-    /// again, only `persistentModelID`, which is safe on a deleted model.
+    /// Sightings deleted here. They are hidden at once, and the store write finishes later. Do not read their models
+    /// again. Read only `persistentModelID`, which is safe on a deleted model.
     @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
     /// Runs after this screen has left, so no model is deleted or rewritten while it draws. It needs no delay and
     /// holds only its snapshot.
     @State private var afterLeaving: (@MainActor () -> Void)?
-    /// The word's level as its list row has it. Nil from the practice sheet (no row) or when beyond the list.
+    /// The word's level as its list row has it. Nil from the practice sheet (no row) or if beyond the list.
     var level: Int?
     @Environment(\.dismiss) private var dismiss
 
@@ -93,7 +93,7 @@ struct EntryDetailView: View {
                             Label(occasion.origin.title, systemImage: occasion.origin.symbol)
                             Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
                             if occasion.translation != nil {
-                                // A list's sentences are all translated into its native language.
+                                // All sentences of a list are translated into its native language.
                                 Text(LanguageNames.englishShort(Locale.Language(identifier: entry.native)))
                             }
                         }
@@ -134,7 +134,7 @@ struct EntryDetailView: View {
         .confirmationDialog("Delete \(entry.text) and everywhere it was seen?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                // Leave the screen first: reading a deleted model while this view renders traps in SwiftData.
+                // Leave the screen first. SwiftData traps if this view reads a deleted model while it renders.
                 let store = services.store, entry = entry, onChange = onChange, events = services.events
                 afterLeaving = {
                     if (try? store.delete(entry)) != nil { events.record(UsageEvents.entryDeleted.name) }
@@ -150,7 +150,7 @@ struct EntryDetailView: View {
         entry.occasions.filter { !removedSightings.contains($0.persistentModelID) }.sorted { $0.capturedAt > $1.capturedAt }
     }
 
-    /// Practice: when the word is next due and how the last answers went (011-word-practice Story 8).
+    /// Practice: when the word is next due and the result of the last answers.
     @ViewBuilder private var practiceSection: some View {
         let answers = (try? services.store.lastAnswers(for: entry, limit: 5)) ?? []
         if entry.dueAt != nil || !answers.isEmpty {

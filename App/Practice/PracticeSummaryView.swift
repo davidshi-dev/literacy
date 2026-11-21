@@ -1,7 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// What a session did: cards answered, how many were right, and the words whose familiarity changed.
+/// What a session did: the cards answered, how many were right, and the words whose familiarity changed.
 struct PracticeSummaryView: View {
     let summary: PracticeSummary
     let onDone: () -> Void

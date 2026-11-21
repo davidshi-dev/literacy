@@ -1,19 +1,19 @@
 import Foundation
 
-/// Whether the phone can comment on sentences in a language, and if not, why (011 Story 10).
+/// Whether the phone can comment on sentences in a language, and if not, why.
 public enum CommentAvailability: Equatable, Sendable {
     public enum Reason: Equatable, Sendable { case deviceNotEligible, notEnabled, notReady, languageUnsupported }
     case available
     case unavailable(Reason)
 }
 
-/// What the model is asked about: the user's sentence for a word. `original` is the sentence a translate card showed.
+/// What the model is asked about: the user's sentence for a word. `original` is the sentence that a translate card showed.
 public struct SentenceToComment: Equatable, Sendable {
     public let word: String
     public let sentence: String
     public let kind: CardKind
     public let original: String?
-    /// Language ids: the one being learned and the user's own.
+    /// Language ids: the language to learn and the user's own language.
     public let language: String
     public let native: String
     /// What the language calls its reading aid ("pinyin" for Chinese), for a sentence typed in it.
@@ -34,7 +34,7 @@ public struct SentenceToComment: Equatable, Sendable {
 /// Advice only: the user's own grade is what is recorded.
 public struct SentenceComment: Equatable, Sendable {
     public let isRight: Bool
-    /// One line on the main problem; nil when the sentence is right.
+    /// One line on the main problem. Nil if the sentence is right.
     public let problem: String?
 
     public init(isRight: Bool, problem: String?) {
@@ -43,12 +43,12 @@ public struct SentenceComment: Equatable, Sendable {
     }
 }
 
-/// The model gave no comment (a refusal, a guardrail, an overflow, a timeout); grading goes on without it.
+/// The model gave no comment (a refusal, a guardrail, an overflow, a timeout). Grading continues without it.
 public struct SentenceCommentError: Error, Equatable, Sendable {
     public init() {}
 }
 
-/// The on-device language model behind a protocol, so the session and the simulator never touch it directly.
+/// The on-device language model behind a protocol, so the session and the simulator do not use it directly.
 public protocol SentenceCommenting: Sendable {
     func availability(for language: String) async -> CommentAvailability
     func comment(on sentence: SentenceToComment) async throws -> SentenceComment

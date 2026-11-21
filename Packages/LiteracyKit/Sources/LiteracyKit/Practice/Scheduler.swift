@@ -1,6 +1,6 @@
 import Foundation
 
-/// What practice remembers about one word (a `WordEntry`'s practice fields).
+/// What practice remembers about one word (the practice fields of a `WordEntry`).
 public struct MemoryState: Equatable, Sendable {
     public var stability: Double?
     public var difficulty: Double?
@@ -19,8 +19,8 @@ public struct MemoryState: Equatable, Sendable {
 }
 
 /// The FSRS-6 memory model (research R1) with its published default parameters and 90% target recall, two
-/// grades ("again" for wrong, "good" for right), plus the run of right answers that sets familiarity (R2).
-/// Pure functions of a state and a time.
+/// grades ("again" for wrong, "good" for right), and the run of right answers that sets familiarity (R2).
+/// These are pure functions of a state and a time.
 public enum Scheduler {
     /// FSRS-6 default parameters (open-spaced-repetition, MIT; docs/LICENSES.md).
     private static let w: [Double] = [0.2172, 1.1771, 3.2602, 16.1507, 7.0114, 0.57, 2.0966, 0.0069, 1.5261, 0.112,
@@ -60,7 +60,7 @@ public enum Scheduler {
         }
     }
 
-    /// The run a word at `level` starts from: the first run that gives that level.
+    /// The run that a word at `level` starts from: the first run that gives that level.
     public static func startingRun(of level: Familiarity) -> Int {
         switch level {
         case .unfamiliar: 0
@@ -70,8 +70,8 @@ public enum Scheduler {
         }
     }
 
-    /// The state after the user sets `level` by hand: the run restarts at the level's band and the schedule
-    /// from that band's typical stability. Level 5 clears the schedule.
+    /// The state after the user sets `level` by hand. The run restarts at the level's band, and the schedule
+    /// restarts from the typical stability of that band. Level 5 clears the schedule.
     public static func settingFamiliarity(_ level: Familiarity, from state: MemoryState, at now: Date) -> MemoryState {
         var next = state
         next.run = startingRun(of: level)
@@ -91,7 +91,7 @@ public enum Scheduler {
         return next
     }
 
-    /// Whole days, at least one: a word is never due again the same day.
+    /// Whole days, at least one. A word is never due again on the same day.
     private static func interval(days stability: Double) -> Double { max(1, stability.rounded()) }
 
     private static func initialDifficulty(_ grade: Double) -> Double {
