@@ -317,9 +317,11 @@ struct CardScreen: View {
     @ViewBuilder private var deleteSentenceControl: some View {
         let hinted = hint != nil && !session.isRevealed
         if session.canHide(for: card, hinted: hinted) {
-            Button("Hide sentence", systemImage: "eye.slash") { askedAboutHide = hinted }
+            Button { askedAboutHide = hinted } label: {
+                Label("Hide sentence", systemImage: "eye.slash")
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
                 .font(.subheadline).buttonStyle(.borderless)
-                .frame(minHeight: 44)
                 .accessibilityLabel("Hide this sentence")
                 .accessibilityHint("Never shows this sentence again on a card or as a hint")
                 .accessibilityIdentifier("practice-hide-sentence")
