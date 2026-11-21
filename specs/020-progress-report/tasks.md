@@ -15,8 +15,8 @@
 
 ## Unit B: screens (after Unit A)
 
-- [ ] T008 Summary line at the top of Practice, loaded after the first card; tap opens the progress screen.
-- [ ] T009 `ProgressView`: chart of words per level per week, this week's numbers, moved words, coverage beside earlier
+- [x] T008 Summary line at the top of Practice, loaded after the first card; tap opens the progress screen.
+- [x] T009 `ProgressView`: chart of words per level per week, this week's numbers, moved words, coverage beside earlier
   weeks; VoiceOver labels; large Dynamic Type.
-- [ ] T010 Seed with a year of dated answers and sightings; `ProgressFlowsUITests`: the summary line, opening the
+- [x] T010 Seed with a year of dated answers and sightings; `ProgressFlowsUITests`: the summary line, opening the
   screen, the numbers matching the seed, the accessibility audit.
