@@ -24,10 +24,10 @@ struct PracticeLevelOrderTests {
     }
 
     func asked(_ language: any LearningLanguage, newPerDay: Int = 20, order: SessionConfiguration.WordOrder = .mostDue,
-               beyond: Bool = false) async -> [String] {
+               beyond: Bool = false, startLevel: StartLevel? = nil) async -> [String] {
         let session = PracticeSession(
             configuration: SessionConfiguration(length: 20, kinds: [.read], order: order, newPerDay: newPerDay, beyondDailyLimit: beyond),
-            store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
+            store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, startLevel: startLevel)
         await session.start()
         var texts: [String] = []
         while session.state == .asking, let card = session.card, texts.count < 30 {
@@ -49,6 +49,44 @@ struct PracticeLevelOrderTests {
         try await seed(["一", "二", "三", "四", "五", "六"], seen: [1, 1, 1, 2, 1, 1])
         let levels = ["三": 7, "四": 2, "五": 2, "六": 2]
         #expect(await asked(language(levels)) == ["四", "五", "六", "三", "一", "二"])
+    }
+
+    func startLevel(_ level: Int?) -> StartLevel {
+        let defaults = UserDefaults(suiteName: "startLevel-\(UUID())")!
+        let start = StartLevel(defaults: defaults)
+        if let level { start.level = level }
+        return start
+    }
+
+    @Test func noChosenLevelStartsAtLevelOne() async throws {
+        #expect(startLevel(nil).level == 1)
+        try await seed(["一", "二", "三"])
+        #expect(await asked(language(["一": 3, "二": 1, "三": 2]), startLevel: startLevel(nil)) == ["二", "三", "一"])
+    }
+
+    @Test func newWordsStartAtTheChosenLevelWithOneInFiveFromBelowLowestFirst() async throws {
+        let texts = ["一", "二", "三", "四", "五", "六", "七", "八"].map { "词" + $0 }
+        try await seed(texts + ["低一", "低二", "低三", "无"])
+        var levels = ["低一": 1, "低二": 2, "低三": 1]
+        for (i, t) in texts.enumerated() { levels[t] = 3 + i % 2 }
+        // From level 3: the 5th and 10th new words are the lowest below, and the word beyond the list is last.
+        let got = await asked(language(levels), startLevel: startLevel(3))
+        let above = texts.filter { levels[$0] == 3 } + texts.filter { levels[$0] == 4 }
+        #expect(got == Array(above[..<4]) + ["低一"] + Array(above[4...]) + ["低三", "无", "低二"], "\(got)")
+    }
+
+    @Test func belowWordsFillInWhenNoneIsLeftAtOrAboveTheChosenLevel() async throws {
+        try await seed(["一", "二", "三"])
+        #expect(await asked(language(["一": 3, "二": 1, "三": 2]), startLevel: startLevel(6)) == ["二", "三", "一"])
+    }
+
+    @Test func theGateChoosesItsNewWordsFromTheChosenLevel() async throws {
+        try await seed(["一", "二", "三"])
+        let preparer = GatePreparer(store: store, language: language(["一": 1, "二": 2, "三": 3]), clock: clock, monthSet: [],
+                                    errors: .test, shuffle: { $0.sorted() }, startLevel: startLevel(2))
+        let cards = await preparer.cards(count: 1)
+        #expect(cards.count == 1)
+        #expect(cards.first?.word == "二" || cards.first?.word == "三")
     }
 
     @Test func theDailyLimitStillCapsNewWordsAndTakesTheEasiestOnes() async throws {
@@ -81,9 +119,9 @@ struct PracticeLevelOrderTests {
         let lang = language(levels)
         let took = await bestTime(within: .milliseconds(500)) {
             let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                                          store: store, language: lang, errors: .test, clock: clock)
+                                          store: store, language: lang, errors: .test, clock: clock, startLevel: startLevel(4))
             await session.start()
-            #expect(levels[session.card?.word.text ?? ""] == 1, "the first card is not of the lowest level")
+            #expect(levels[session.card?.word.text ?? ""] == 4, "the first card is not of the chosen level")
         }
         #expect(took < .milliseconds(500), "first card took \(took)")
         #expect(await store.worker.mainThreadRuns == 0)

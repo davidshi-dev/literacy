@@ -71,13 +71,13 @@ public final class AlarmChallenge {
                 native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(), gate: Gate? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
-                hidden: HiddenSentences? = nil) {
+                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil) {
         self.store = store
         self.errors = errors
         self.gate = gate
         let make: @MainActor (SessionConfiguration) -> PracticeSession = {
             PracticeSession(configuration: $0, store: store, language: language, errors: errors, native: native, clock: clock, shuffle: shuffle,
-                            hidden: hidden)
+                            hidden: hidden, startLevel: startLevel)
         }
         makeSession = make
         session = make(Self.configuration(step: 0))

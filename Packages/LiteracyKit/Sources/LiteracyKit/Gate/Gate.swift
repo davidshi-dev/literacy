@@ -311,10 +311,13 @@ public struct GatePreparer {
     let monthSet: [SetWord]
     let errors: ErrorReporter
     let shuffle: @Sendable ([String]) -> [String]
+    let startLevel: StartLevel?
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(), monthSet: [SetWord], errors: ErrorReporter,
-                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
+                startLevel: StartLevel? = nil) {
+        self.startLevel = startLevel
         self.store = store
         self.language = language
         self.native = native
@@ -337,7 +340,7 @@ public struct GatePreparer {
         let configuration = SessionConfiguration(length: count, kinds: [.chooseMeaning], meanings: 4, fillFromCommonWords: true,
                                                  fillWords: fill, newPerDay: count, beyondDailyLimit: true)
         let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
-                                      clock: clock, shuffle: shuffle)
+                                      clock: clock, shuffle: shuffle, startLevel: startLevel)
         let prepared = await session.prepare()
         // The shuffled order of the cards decides which show a wrong meaning: the odd places.
         let order = shuffle(prepared.indices.map(String.init)).compactMap { Int($0) }

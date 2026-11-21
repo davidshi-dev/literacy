@@ -93,10 +93,11 @@ extension StoreWorker {
         return try context.fetch(descriptor).map(PracticeWord.init)
     }
 
-    /// The language's new words, lowest level first (a word beyond the list after the highest level), then most
-    /// seen, then oldest. `levels` is the language's batch lookup. The sort needs it, so it runs here in memory
+    /// The language's new words from `startLevel` up, lowest level first (a word beyond the list after the highest
+    /// level), then most seen, then oldest; every 5th word comes from below `startLevel` (lowest first) while any
+    /// waits, and below words fill in when none is left at or above it. `levels` is the language's batch lookup. The sort needs it, so it runs here in memory
     /// over a light fetch (text, sighting count, created date). Only the chosen entries are then loaded in full.
-    func newWords(language: String, native: String, limit: Int,
+    func newWords(language: String, native: String, limit: Int, startLevel: Int = 1,
                   levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
@@ -111,8 +112,14 @@ extension StoreWorker {
         let keys = candidates.indices.map { i in
             (rank: levelOf[texts[i]] ?? Int.max, seen: -candidates[i].sightingCount, created: candidates[i].createdAt, index: i)
         }
-        let chosen = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
-            .prefix(limit).map { candidates[$0.index] }
+        let ordered = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
+        let below = ordered.filter { $0.rank < startLevel }, from = ordered.filter { $0.rank >= startLevel }
+        var (nextBelow, nextFrom) = (0, 0)
+        var chosen: [VocabEntry] = []
+        while chosen.count < limit, nextBelow < below.count || nextFrom < from.count {
+            let takeBelow = nextFrom == from.count || (nextBelow < below.count && chosen.count % 5 == 4)
+            if takeBelow { chosen.append(candidates[below[nextBelow].index]); nextBelow += 1 } else { chosen.append(candidates[from[nextFrom].index]); nextFrom += 1 }
+        }
         var words: [PracticeWord] = []
         for candidate in chosen {
             if let full = entry(candidate.persistentModelID, in: context) { words.append(PracticeWord(full)) }
