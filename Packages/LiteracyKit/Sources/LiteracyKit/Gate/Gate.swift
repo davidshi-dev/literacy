@@ -10,6 +10,8 @@ public struct GateCard: Codable, Equatable, Sendable {
     /// The meaning asked about: `rightMeaning` or a wrong one.
     public let shown: String
     public let rightMeaning: String
+    /// The wrong meanings prepared with the card, so a card asked again can show another one without a store query.
+    let wrongs: [String]
     /// The To Learn entry the answer is recorded for; nil for a word of the set or a common word.
     let entryID: PersistentIdentifier?
 
@@ -24,9 +26,28 @@ public struct GateCard: Codable, Equatable, Sendable {
         guard let shown else { return nil }
         self.shown = shown
         rightMeaning = right
+        wrongs = card.choices.filter { !Card.isRight($0, rightChoice: right) }
         word = card.word.text
         reading = card.word.readings.first?.pronunciation
         entryID = card.word.entryID
+    }
+
+    private init(_ card: GateCard, shown: String) {
+        self.shown = shown
+        rightMeaning = card.rightMeaning
+        wrongs = card.wrongs
+        word = card.word
+        reading = card.reading
+        entryID = card.entryID
+    }
+
+    /// The card as it comes back: it chooses again between its right meaning and a wrong one (the shuffle decides),
+    /// and a wrong one is never the one it showed before.
+    func askedAgain(shuffle: ([GateCard]) -> [GateCard]) -> GateCard {
+        let others = wrongs.filter { $0 != shown }
+        guard !others.isEmpty else { return GateCard(self, shown: rightMeaning) }
+        let wrong = shuffle(others.map { GateCard(self, shown: $0) }).first ?? self
+        return shuffle([GateCard(self, shown: rightMeaning), wrong]).first ?? self
     }
 }
 
@@ -74,7 +95,10 @@ public struct Gate: @unchecked Sendable {
     public static let cardsKey = "gate.cards"
     public static let pendingKey = "gate.pending"
     public static let askedKey = "gate.asked"
+    public static let missedKey = "gate.missed"
     static let pendingLimit = 500
+    /// The most cards kept in each of the asked lists, the oldest dropped first.
+    static let askedLimit = 200
 
     private let defaults: UserDefaults
     private let clock: any WallClock
@@ -99,10 +123,16 @@ public struct Gate: @unchecked Sendable {
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.cardsKey) }
     }
 
-    /// The cards already asked, to come again in a new order when the prepared ones run out.
+    /// The cards answered right, to come again after the missed ones when the prepared ones run out.
     private var asked: [GateCard] {
         get { defaults.data(forKey: Self.askedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
-        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.askedKey) }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(Array(newValue.suffix(Self.askedLimit))), forKey: Self.askedKey) }
+    }
+
+    /// The cards answered wrong, to come again first.
+    private var missed: [GateCard] {
+        get { defaults.data(forKey: Self.missedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(Array(newValue.suffix(Self.askedLimit))), forKey: Self.missedKey) }
     }
 
     private var pending: [PendingGateAnswer] {
@@ -127,7 +157,7 @@ public struct Gate: @unchecked Sendable {
     public func refill(with new: [GateCard]) {
         lock.run {
             let current = cards.first
-            var seen = Set(([current].compactMap { $0 } + asked).map(\.word))
+            var seen = Set(([current].compactMap { $0 } + missed + asked).map(\.word))
             cards = (current.map { [$0] } ?? []) + new.filter { seen.insert($0.word).inserted }
         }
     }
@@ -137,6 +167,7 @@ public struct Gate: @unchecked Sendable {
         lock.run {
             cards = cards.enumerated().filter { $0.offset == 0 || $0.element.word != word }.map(\.element)
             asked = asked.filter { $0.word != word }
+            missed = missed.filter { $0.word != word }
         }
     }
 
@@ -172,22 +203,28 @@ public struct Gate: @unchecked Sendable {
                 pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])
                     .suffix(Self.pendingLimit))
             }
-            advance(past: card)
+            advance(past: card, correct: correct)
             return outcome
         }
     }
 
-    /// Moves the answered card to the asked ones; when none is left to ask they come again, shuffled, with another card first.
-    private func advance(past card: GateCard) {
+    /// Moves the answered card to the right or the missed ones. When none is left to ask they come again: the missed
+    /// ones in a new order, then the right ones in a new order, each choosing its meaning afresh, with another card first.
+    private func advance(past card: GateCard, correct: Bool) {
         var left = Array(cards.dropFirst())
-        var done = asked + [card]
+        var right = asked + (correct ? [card] : [])
+        var wrong = missed + (correct ? [] : [card])
         if left.isEmpty {
-            left = shuffle(done)
-            if left.count > 1, left[0] == card { left.swapAt(0, left.count - 1) }
-            done = []
+            left = (shuffle(wrong) + shuffle(right)).map { $0.askedAgain(shuffle: shuffle) }
+            if let first = left.first, first.word == card.word, let other = left.firstIndex(where: { $0.word != card.word }) {
+                left.swapAt(0, other)
+            }
+            right = []
+            wrong = []
         }
         cards = left
-        asked = done
+        asked = right
+        missed = wrong
     }
 
     /// Answers with a tap and, when it passes the app, calls `lift` with the allowed minutes of use to open it. When lifting

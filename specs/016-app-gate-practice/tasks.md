@@ -15,5 +15,5 @@ Phone notes are in `quickstart.md` (advisory).
 ## #121 (owner, 2026-11-20)
 
 - [x] R2 Kit test, then code: five wrong answers in a row on one app lock that app for the set lockout time; a right answer resets the run; Off locks nothing; other apps unaffected.
-- [ ] R1 Kit test, then code: Literacy prepares cards for the opens still ahead today from each gated app's count (no fixed deck size); when the prepared cards run out, the wrong-answered ones come again first reshuffled, then the right-answered ones, never the same card twice in a row; each re-ask picks afresh whether it shows the right or a wrong meaning, a wrong one differing from last time (`Gate`, `GatePreparer`).
+- [x] R1 Kit test, then code: Literacy prepares cards for the opens still ahead today from each gated app's count (no fixed deck size); when the prepared cards run out, the wrong-answered ones come again first reshuffled, then the right-answered ones, never the same card twice in a row; each re-ask picks afresh whether it shows the right or a wrong meaning, a wrong one differing from last time (`Gate`, `GatePreparer`).
 - [ ] R3 App: the lockout setting in gate setup (Off, 5, 15, 30 min, default 15) and the locked blocking screen; a flow covers both.

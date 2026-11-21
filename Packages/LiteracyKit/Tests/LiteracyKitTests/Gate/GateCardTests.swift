@@ -106,6 +106,54 @@ struct GateCardTests {
         #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 != $1 }, "an identity shuffle would repeat the last card")
     }
 
+    @Test func whenTheCardsRunOutTheWrongOnesComeBackFirstThenTheRightOnes() async throws {
+        try await seed(4)
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil, shuffle: { $0 })
+        gate.refill(with: await preparer().cards(count: 4))
+        var first: [GateCard] = []
+        for right in [false, true, false, true] {
+            let card = try #require(gate.shield(for: "a")).card
+            first.append(card)
+            _ = gate.answer(yes: right == card.showsRightMeaning, for: "a")
+        }
+        let again = (0..<4).compactMap { _ in
+            let word = gate.shield(for: "a")?.card.word
+            _ = gate.answer(yes: true, for: "a")
+            return word
+        }
+        #expect(again == [first[0], first[2], first[1], first[3]].map(\.word), "the two missed, then the two right")
+    }
+
+    @Test func aCardComingBackChoosesAgainAndAWrongMeaningDiffersFromLastTime() async throws {
+        try await seed(4)
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil, shuffle: { $0.reversed() })
+        gate.refill(with: await preparer().cards(count: 4))
+        var before: [String: String] = [:]
+        for _ in 0..<4 {
+            let card = try #require(gate.shield(for: "a")).card
+            before[card.word] = card.shown
+            _ = gate.answer(yes: true, for: "a")
+        }
+        for _ in 0..<4 {
+            let card = try #require(gate.shield(for: "a")).card
+            #expect(!card.showsRightMeaning, "the shuffle puts a wrong meaning first")
+            #expect(card.shown != before[card.word], "a wrong one differs from the one shown last time")
+            _ = gate.answer(yes: false, for: "a")
+        }
+    }
+
+    @Test func theAskedCardsAreCapped() async throws {
+        try await seed(3)
+        let cards = await preparer().cards(count: 3)
+        let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+        gate.refill(with: cards)
+        defaults.set(try JSONEncoder().encode(Array(repeating: cards[2], count: 300)), forKey: Gate.askedKey)
+        let card = try #require(gate.shield(for: "a")).card
+        _ = gate.answer(yes: card.showsRightMeaning, for: "a")
+        let kept = try JSONDecoder().decode([GateCard].self, from: try #require(defaults.data(forKey: Gate.askedKey)))
+        #expect(kept.count == Gate.askedLimit)
+    }
+
     @Test func aSingleCardCannotAvoidRepeating() async throws {
         try await seed(1)
         let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
@@ -203,7 +251,7 @@ struct GateCardTests {
     }
 
     static func card(_ word: String) throws -> GateCard {
-        let json = #"{"word":"\#(word)","shown":"a","rightMeaning":"a"}"#
+        let json = #"{"word":"\#(word)","shown":"a","rightMeaning":"a","wrongs":[]}"#
         return try JSONDecoder().decode(GateCard.self, from: Data(json.utf8))
     }
 

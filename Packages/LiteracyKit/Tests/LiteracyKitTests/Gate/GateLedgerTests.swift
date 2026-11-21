@@ -131,6 +131,17 @@ struct GateLedgerTests {
         #expect(ledger.lockedUntil(for: "a") == nil)
     }
 
+    @Test func aLockSurvivesMidnight() {
+        let ledger = GateLedger(defaults: ScratchDefaults.defaults("GateLockMidnight"), clock: clock)
+        let midnight = clock.calendar.startOfDay(for: clock.now).addingTimeInterval(86400)
+        clock.now = midnight.addingTimeInterval(-60)
+        for _ in 0..<5 { ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 30, for: "b") }
+        let lockedB = ledger.lockedUntil(for: "b")
+        clock.now = midnight.addingTimeInterval(60)
+        #expect(ledger.lockedUntil(for: "b") == lockedB, "a lock set before midnight holds after it")
+        #expect(lockedB != nil && lockedB! > clock.now)
+    }
+
     @Test func offLocksNothing() {
         let ledger = GateLedger(defaults: ScratchDefaults.defaults("GateLockoutOff"), clock: clock)
         for _ in 0..<8 { ledger.record(correct: false, rightMeaning: "x", lockoutMinutes: 0, for: "a") }
