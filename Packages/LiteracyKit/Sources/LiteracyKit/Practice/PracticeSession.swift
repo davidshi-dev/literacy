@@ -579,10 +579,22 @@ public final class PracticeSession {
         }
     }
 
-    /// A card built before a delete that shows the deleted sentence gets the word's next one.
+    /// A card built before a delete or a hide that shows the deleted or hidden sentence gets the word's next one; a
+    /// fill-gap or translate card built ahead on a hidden sentence is built again.
     private func freshened(_ card: Card) async -> Card {
-        guard card.passage?.sightingID.map(deleted.contains) == true else { return card }
-        return await withPassage(of: card, excluding: deleted)
+        let hiddenTexts = hidden?.texts ?? []
+        if card.passage?.sightingID.map(deleted.contains) == true || card.passage.map({ hiddenTexts.contains($0.text) }) == true {
+            return await withPassage(of: card, excluding: deleted)
+        }
+        let shown: String? = switch card.sentence {
+        case .gap(let pieces, _): pieces.joined(separator: card.word.text)
+        case .translate(_, let original): original
+        case nil: nil
+        }
+        if let shown, hiddenTexts.contains(shown) {
+            return await build(card.word, kind: card.kind, isRepeat: card.isRepeat) ?? card
+        }
+        return card
     }
 
     private func takePrefetched() async -> Card? {
