@@ -231,7 +231,8 @@ class CaptureFlowTestCase: XCTestCase {
         }
         func drag(_ from: CGFloat, _ to: CGFloat) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)),
+                       withVelocity: .default, thenHoldForDuration: 0.5)   // the hold stops the list coasting before a tap
         }
         for step in 0..<60 {
             if clear() { break }

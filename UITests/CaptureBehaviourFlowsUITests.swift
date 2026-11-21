@@ -113,6 +113,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
     /// Setup's language-pack step asks for the download, then shows it done.
     func test05_setupAsksForTheLanguagePackThenShowsItDone() throws {
         let missing = launch(capture: nil, translator: "missing", extra: ["-uitest-fresh-setup"])
+        XCTAssertTrue(missing.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "the setup screen is shown")
         scrollClearOfBars(missing, missing.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download'")).firstMatch, named: "the download button")
         missing.terminate()
         let installed = launch(capture: nil, translator: "installed", extra: ["-uitest-fresh-setup"])
