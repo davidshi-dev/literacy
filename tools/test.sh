@@ -465,11 +465,11 @@ pressure_level() { sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || 
 pressure_name() { case "$1" in 1) echo normal ;; 2) echo warn ;; *) echo critical ;; esac; }
 # mem_note TEXT: one event for the run's summary line
 mem_note() { echo "$1" >> build/mem/events; }
-# up_probe LOG UPFILE: runs in the background; marks UPFILE once LOG shows a test started (or after 240 s).
+# up_probe LOG UPFILE SIM: runs in the background; marks UPFILE once LOG shows a test started (or after 240 s).
 up_probe() {
   up_n=0
   while [ "$up_n" -lt 240 ] && ! grep -qE "Test Case .* started" "$1" 2>/dev/null; do sleep 1; up_n=$((up_n + 1)); done
-  [ -z "$2" ] || : > "$2"
+  [ -z "$2" ] || { echo "$3" > "$2.started"; : > "$2"; }
 }
 
 # One job: group TAG "SIMULATOR NAME" "Class Class ..." (a Class may be Class/test) on the leased simulator. Writes
@@ -505,7 +505,7 @@ group() {
     seen=$((seen + $(wc -l < "build/.new-$tag"))); cat "build/.new-$tag"
   }
   t0=$(date +%s); ok=0
-  up_probe "$log" "${MEM_UP_FILE:-}" >/dev/null 2>&1 &
+  up_probe "$log" "${MEM_UP_FILE:-}" "$sim" >/dev/null 2>&1 &
   probe=$!
   # shellcheck disable=SC2086
   run_tests "$log" "$deadline" progress -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
@@ -611,6 +611,7 @@ run_jobs() {
   done
   [ -n "$rj_pids" ] && wait $rj_pids || true
   if [ "$1" -gt 1 ]; then
+    rj_peak=$(cat build/mem/up-*.started 2>/dev/null | sort -u | wc -l | tr -d ' ')   # distinct simulators that ran a test
     rj_why=$(paste -sd'|' - < build/mem/events 2>/dev/null | sed 's/|/, /g')
     if [ -z "$rj_why" ]; then
       if [ "$rj_peak" -lt "$1" ]; then rj_why="only $JOBCOUNT classes to run"; else rj_why="memory pressure stayed normal"; fi

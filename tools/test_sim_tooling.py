@@ -90,7 +90,14 @@ sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
 
 FAKE_SYSCTL = """#!/bin/sh
-[ "$2" = kern.memorystatus_vm_pressure_level ] && cat "$FAKE/level"
+if [ "$2" = kern.memorystatus_vm_pressure_level ]; then
+  # FAKE_WARN_READS: warn is read this many times, then pressure is normal again
+  if [ -n "$FAKE_WARN_READS" ] && [ "$(cat "$FAKE/level")" = 2 ]; then
+    echo x >> "$FAKE/warn-reads"
+    [ "$(wc -l < "$FAKE/warn-reads")" -le "$FAKE_WARN_READS" ] || { echo 1; exit 0; }
+  fi
+  cat "$FAKE/level"
+fi
 """
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
@@ -313,10 +320,10 @@ class SimTooling(unittest.TestCase):
             self.assertIn(f"[{c}] PASSED", r.stdout, "each class reports its own group")
         self.assertNotIn("[one]", r.stdout)
 
-    def memory_run(self, level, warn_at=None):
+    def memory_run(self, level, warn_at=None, warn_reads=None):
         (self.fake / "level").write_text(f"{level}\n")
         r = self.run_script("sim", "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests LanguagesUITests",
-                            extra_env={"FAKE_WARN_AT": str(warn_at)} if warn_at else None)
+                            extra_env={"FAKE_WARN_AT": str(warn_at), **({"FAKE_WARN_READS": str(warn_reads)} if warn_reads else {})} if warn_at else None)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         starts = [l.split() for l in self.runs() if l.startswith("start") and "SimSetup" not in l]
         for c in CLASSES[:4]:
@@ -342,6 +349,12 @@ class SimTooling(unittest.TestCase):
         self.assertEqual(len(by_sim["literacy sim 2"]), 1, "the newest took no class after its first")
         self.assertRegex(r.stdout, r"simulators: 2 of 3: pressure reached warn at \d\d:\d\d:\d\d, simulator 3 not started, simulator 2 retired")
 
+    def test_the_count_is_simulators_that_ran_a_test_not_workers_spawned(self):
+        r, starts = self.memory_run(1, warn_at=2, warn_reads=1)
+        ran = {" ".join(l[2:5]) for l in starts}
+        self.assertEqual(len(ran), 2, r.stdout)
+        self.assertIn(f"simulators: {len(ran)} of 3:", r.stdout)
+
     def test_several_classes_with_one_simulator_free_run_one_after_another(self):
         for n in (2, 3):
             self.add_sim(f"literacy sim {n}")
@@ -356,6 +369,18 @@ class SimTooling(unittest.TestCase):
                                 "start DeliveryFlowsUITests", "end DeliveryFlowsUITests"])
         for c in ("CaptureBehaviourFlowsUITests", "DeliveryFlowsUITests"):
             self.assertIn(f"[{c}] PASSED", r.stdout, "each class ran as its own group")
+
+    def test_the_count_is_simulators_that_ran_a_test_not_workers_spawned(self):
+        self.add_sim("literacy sim 3")
+        held = subprocess.Popen(["sleep", "8"])      # simulator 3 is busy elsewhere while the three classes are claimed
+        self.addCleanup(lambda: (held.kill(), held.wait()))
+        (self.locks / "lease-literacy_sim_3").mkdir(parents=True)
+        (self.locks / "lease-literacy_sim_3" / "pid").write_text(str(held.pid))
+        r = self.run_script("sim", "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        ran = {" ".join(l.split()[2:5]) for l in self.runs() if l.startswith("start") and "SimSetup" not in l}
+        self.assertNotIn("literacy sim 3", ran, r.stdout)
+        self.assertIn(f"simulators: {len(ran)} of 3:", r.stdout)
 
     def test_names_that_match_nothing_fail_and_run_nothing(self):
         for item in ("LanguagesUITests/test01", "NoSuchUITests", "NoSuchUITests/testOne"):
