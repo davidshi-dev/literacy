@@ -48,7 +48,9 @@ iOS update reading as a new app.
   cards when the alarm answer is saved. A card already on the blocking screen stays. The prepared cards hold
   each word once. Filler words that are not in the user's list have no schedule and can repeat.
 - Each time Literacy opens it prepares enough cards for each gated app's open in progress and its next two.
-  When they run out before Literacy is opened again, the cards already asked are asked again in a new random order, never the same card twice in a row.
+  When they run out before Literacy is opened again, the cards answered wrong are asked again first, in a new random order,
+  then the cards answered right; never the same card twice in a row. Each time a card is asked again it chooses again
+  whether to show the right meaning or a wrong one, and a wrong one differs from the one it showed last time.
 - Five wrong answers in a row on one app's blocking screen lock that app for the lockout time set in setup: the
   blocking screen says it is locked for guessing and until when, and asks no cards until then. A right answer
   starts the run again. Other gated apps are not affected; with the lockout Off nothing is locked.
