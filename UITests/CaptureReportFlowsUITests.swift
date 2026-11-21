@@ -27,8 +27,9 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         return false
     }
 
-    /// Narrows the list to the seeded words, which earlier runs on this simulator may have left below others.
-    private func showSeededWords(_ app: XCUIApplication) {
+    /// Launches with `seed` words and narrows the list to them, which earlier runs on this simulator may have left below others.
+    private func openSeededWord(seed: String) -> (app: XCUIApplication, word: XCUIElement) {
+        let app = launch(capture: nil, extra: ["-uitest-seed", seed])
         let search = app.searchFields.firstMatch
         tapWhenShown(search, "the list has a search field", timeout: 15)
         search.typeText("测试")
@@ -38,14 +39,12 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
             search.typeText("测试")
         }
         XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed")
+        return (app, word)
     }
 
     /// A swipe to delete asks first, and a row whose level no longer matches the filter stays until the filter changes.
     func test12_swipeToDeleteAsksAndAFilteredRowStays() throws {
-        let app = launch(capture: nil, extra: ["-uitest-seed", "5"])
-        showSeededWords(app)
-        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let (app, word) = openSeededWord(seed: "5")
         let label = word.label
         word.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
@@ -77,10 +76,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
 
     /// A word report filed from a word's detail leaves its sheet and the detail at once, and a word can be deleted right after.
     func test13_aWordReportFromTheDetailThenDelete() throws {
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        showSeededWords(app)
-        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let (app, word) = openSeededWord(seed: "3")
         let reported = word.label
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let report = app.buttons["Report a mistake"]
@@ -201,10 +197,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// screen at once, the count drops, and the word stays in To Learn though it has no sighting left.
     func test16_aSentenceIsDeletedFromTheDetailAndTheWordStays() throws {
         executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        showSeededWords(app)
-        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 15))
+        let (app, word) = openSeededWord(seed: "3")
         let label = word.label
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let delete = app.buttons["Delete sentence"]

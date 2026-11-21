@@ -94,10 +94,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(offline.buttons["EN: 蓝牙键盘连接说明"].waitForExistence(timeout: 30), "translated")
         let before = wait(offline, timeout: 10) { $0.recorded >= 0 }
 
-        offline.buttons["Report"].firstMatch.tap()
-        let description = offline.textFields["Describe it"].firstMatch
-        tapWhenShown(description, "the form opened", timeout: 10)
-        description.typeText("Delivery flow report")
+        openReportForm(offline).typeText("Delivery flow report")
         offline.buttons["Save"].tap()
         let held = wait(offline, timeout: 15) { $0.feedbackImages >= 2 }
         XCTAssertGreaterThanOrEqual(held.feedbackImages, 2, "both images are on the phone while it waits")
@@ -118,10 +115,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
     func test04_theReportFormShowsACounterNearTheLimitAndStopsTypingAtIt() throws {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-server", "offline"])
-        let report = app.buttons["Report"].firstMatch
-        tapWhenShown(report, "the Report button is on the first screen", timeout: 30)
-        let description = app.textFields["Describe it"].firstMatch
-        tapWhenShown(description, "the form opened", timeout: 10)
+        openReportForm(app, timeout: 30)
         // Once it holds text the field is no longer found by its placeholder: the description is the form's first field.
         let field = app.textFields.firstMatch
         let counter = app.staticTexts["descriptionCounter"]
@@ -138,6 +132,15 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         waitForExpectations(timeout: 10)
         XCTAssertEqual((field.value as? String)?.count, 2_000, "typing stopped at the limit")
         XCTAssertTrue(app.staticTexts["descriptionCutNote"].waitForExistence(timeout: 5), "and a cue says the text was cut")
+    }
+
+    /// Taps Report and returns the form's description field once it is open.
+    @discardableResult
+    private func openReportForm(_ app: XCUIApplication, timeout: TimeInterval = 10) -> XCUIElement {
+        tapWhenShown(app.buttons["Report"].firstMatch, "the Report button is on the screen", timeout: timeout)
+        let description = app.textFields["Describe it"].firstMatch
+        tapWhenShown(description, "the form opened", timeout: 10)
+        return description
     }
 
     /// The usage events the stand-in server has been sent, by name (the delivery probe's `usage=` part).
@@ -236,11 +239,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         app.buttons["Split"].tap()
         XCTAssertEqual(count("passageSplit"), 1, "one split")
         app.buttons["Done"].tap()
-        let report = app.buttons["Report"].firstMatch
-        tapWhenShown(report, "the report button is on the screen", timeout: 10)
-        let description = app.textFields["Describe it"].firstMatch
-        tapWhenShown(description, "the form opened", timeout: 10)
-        description.typeText("usage flow")
+        openReportForm(app).typeText("usage flow")
         app.buttons["Save"].tap()
         XCTAssertEqual(waitForUsage("reportFiled", in: app, above: reportsBefore) - reportsBefore, 1, "one report filed")
         app.buttons["Close"].tap()

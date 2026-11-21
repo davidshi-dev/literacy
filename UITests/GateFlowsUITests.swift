@@ -24,9 +24,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
     }
 
     func openGateSetup(_ app: XCUIApplication) {
-        let tab = app.buttons["gate-button"]
-        tapWhenShown(tab, "the App gate tab is in the bottom bar", timeout: 10)
-        XCTAssertTrue(app.navigationBars["Block apps"].waitForExistence(timeout: 5), "the app blocking setup opened")
+        open(tab: "gate-button", title: "Block apps", in: app)
     }
 
     /// Turns blocking on (the stand-in allows it) and chooses the two fixed apps.
