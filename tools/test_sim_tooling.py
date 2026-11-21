@@ -411,6 +411,7 @@ class SimTooling(unittest.TestCase):
                  "case \"$*\" in *--filter*) echo 'Test run with 1 test in 1 suite passed after 0.1 seconds.'; exit 0;; esac\n"
                  "echo '✘ Test runsEveryPulledReport() recorded an issue at BacktestTests.swift:52:9: x'\n"
                  "echo '✘ Test runsEveryPulledReport() failed after 0.303 seconds with 1 issue.'\n"
+                 "echo '✘ Test secondOnBullet() failed after 0.1 seconds with 1 issue.'\n"
                  "echo '✘ Test brandNewBreakage() failed after 0.1 seconds with 1 issue.'\n"
                  "echo '✘ Test param(x:) recorded an issue with 1 argument x → 2 at T.swift:2:46: x'\n"
                  "echo '✘ Test paramBreakage(x:) with 3 test cases failed after 0.001 seconds with 1 issue.'\n"
@@ -422,12 +423,15 @@ class SimTooling(unittest.TestCase):
         p.chmod(0o755)
         (self.repo / "Packages" / "LiteracyKit").mkdir()
         (self.repo / "docs").mkdir()
-        shutil.copy(ROOT / "docs" / "testing.md", self.repo / "docs" / "testing.md")
+        (self.repo / "docs" / "testing.md").write_text(
+            "## Known failures on main\n\n- `BacktestTests.runsEveryPulledReport`, only here.\n"
+            "- `A.firstOnBullet`, `A.secondOnBullet`, since an update.\n\n## Next\n")
         (self.repo / "tools" / "test_bad.py").write_text(
             "import unittest\nclass T(unittest.TestCase):\n    def test_bad(self): self.fail('x')\n")
         r = self.run_script("unit")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("failed (known): runsEveryPulledReport\n", r.stdout)
+        self.assertIn("failed (known): secondOnBullet\n", r.stdout)
         self.assertIn("failed (new): brandNewBreakage\n", r.stdout)
         self.assertIn("failed (new): paramBreakage\n", r.stdout)
         self.assertNotIn("param(x:)", r.stdout)
