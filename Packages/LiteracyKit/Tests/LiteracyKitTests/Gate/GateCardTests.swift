@@ -142,16 +142,23 @@ struct GateCardTests {
         }
     }
 
-    @Test func theAskedCardsAreCapped() async throws {
-        try await seed(3)
-        let cards = await preparer().cards(count: 3)
+    @Test func aRefillDropsAskedAndMissedCardsOfWordsItWasNotGiven() async throws {
+        try await seed(4)
+        let cards = await preparer().cards(count: 4)
         let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
         gate.refill(with: cards)
-        defaults.set(try JSONEncoder().encode(Array(repeating: cards[2], count: 300)), forKey: Gate.askedKey)
-        let card = try #require(gate.shield(for: "a")).card
-        _ = gate.answer(yes: card.showsRightMeaning, for: "a")
-        let kept = try JSONDecoder().decode([GateCard].self, from: try #require(defaults.data(forKey: Gate.askedKey)))
-        #expect(kept.count == Gate.askedLimit)
+        var answered: [String] = []
+        for right in [true, false] {
+            let card = try #require(gate.shield(for: "a")).card
+            answered.append(card.word)
+            _ = gate.answer(yes: right == card.showsRightMeaning, for: "a")
+        }
+        gate.refill(with: cards.filter { $0.word != answered[0] })
+        func kept(_ key: String) throws -> [String] {
+            try JSONDecoder().decode([GateCard].self, from: try #require(defaults.data(forKey: key))).map(\.word)
+        }
+        #expect(try kept(Gate.askedKey) == [], "the deleted word left the right ones")
+        #expect(try kept(Gate.missedKey) == [answered[1]], "a word still given stays")
     }
 
     @Test func aSingleCardCannotAvoidRepeating() async throws {

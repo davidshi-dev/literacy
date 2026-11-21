@@ -97,8 +97,6 @@ public struct Gate: @unchecked Sendable {
     public static let askedKey = "gate.asked"
     public static let missedKey = "gate.missed"
     static let pendingLimit = 500
-    /// The most cards kept in each of the asked lists, the oldest dropped first.
-    static let askedLimit = 200
 
     private let defaults: UserDefaults
     private let clock: any WallClock
@@ -126,13 +124,13 @@ public struct Gate: @unchecked Sendable {
     /// The cards answered right, to come again after the missed ones when the prepared ones run out.
     private var asked: [GateCard] {
         get { defaults.data(forKey: Self.askedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
-        nonmutating set { defaults.set(try? JSONEncoder().encode(Array(newValue.suffix(Self.askedLimit))), forKey: Self.askedKey) }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.askedKey) }
     }
 
     /// The cards answered wrong, to come again first.
     private var missed: [GateCard] {
         get { defaults.data(forKey: Self.missedKey).flatMap { try? JSONDecoder().decode([GateCard].self, from: $0) } ?? [] }
-        nonmutating set { defaults.set(try? JSONEncoder().encode(Array(newValue.suffix(Self.askedLimit))), forKey: Self.missedKey) }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.missedKey) }
     }
 
     private var pending: [PendingGateAnswer] {
@@ -153,10 +151,14 @@ public struct Gate: @unchecked Sendable {
     public func needsCards(for apps: [String]) -> Bool { cards.count < cardsWanted(for: apps) }
 
     /// Puts new cards behind the one on the screen, each word once (a word asked before counts). The last card is kept
-    /// when no more come.
+    /// when no more come. A word the refill was not given (deleted since) leaves the asked and missed cards, so they
+    /// never outgrow the list.
     public func refill(with new: [GateCard]) {
         lock.run {
             let current = cards.first
+            let given = Set(new.map(\.word))
+            asked = asked.filter { given.contains($0.word) }
+            missed = missed.filter { given.contains($0.word) }
             var seen = Set(([current].compactMap { $0 } + missed + asked).map(\.word))
             cards = (current.map { [$0] } ?? []) + new.filter { seen.insert($0.word).inserted }
         }
