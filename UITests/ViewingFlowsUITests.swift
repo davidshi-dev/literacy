@@ -434,7 +434,8 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         let before = try Data(contentsOf: URL(fileURLWithPath: path))
         let app = share("image", path)
         chooseLiteracy(app)
-        XCTAssertTrue(readPassage(app).waitForExistence(timeout: 30), "the image's text is translated in the sheet")
+        // The stand-in translates to "EN: " plus whatever Vision read, so only the prefix is stable.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch.waitForExistence(timeout: 30), "the image's text is translated in the sheet")
         XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "its words are collected")
         XCTAssertFalse(app.buttons["Report"].exists, "the sheet has no Report")
         closeShare(app)
