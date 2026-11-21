@@ -23,6 +23,14 @@ final class AppServices {
     let speaker = Speaker(synthesizer: AppServices.synthesizer, hasVoice: AppServices.hasVoice)
     /// How the user practises (011-word-practice): shared with setup and settings.
     let practicePreferences = PracticePreferences(defaults: AppGroup.defaults)
+    #if !SHARE_EXTENSION   // the share extension builds without the gate's files
+    /// The app gate's system pieces (016-app-gate-practice), resolved once: the UI-test stand-ins in a gate test launch.
+    let gateAuthorization: any GateAuthorizing = AppServices.resolvedGateAuthorization
+    let gateBlocker: any GateBlocking = AppServices.resolvedGateBlocker
+    /// Set while `refreshGate` runs; `gateRefreshAgain` asks the running one for another pass instead of starting a second.
+    @ObservationIgnored var gateRefreshing = false
+    @ObservationIgnored var gateRefreshAgain = false
+    #endif
 
     /// What the practice screen and the bottom bar show; nil when the list can't be read.
     func practiceCounts() async -> PracticeCounts? {

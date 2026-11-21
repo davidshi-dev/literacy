@@ -6,8 +6,8 @@ import SwiftUI
 /// each app's cards for its next open today. The rules are the kit's `Gate`; the system pieces sit behind two protocols.
 struct GateSetupView: View {
     let services: AppServices
-    let authorization: any GateAuthorizing
-    let blocker: any GateBlocking
+    private var authorization: any GateAuthorizing { services.gateAuthorization }
+    private var blocker: any GateBlocking { services.gateBlocker }
     private let gate = Gate(defaults: AppGroup.defaults)
     private let settings = GateSettings(defaults: AppGroup.defaults)
 
@@ -16,24 +16,18 @@ struct GateSetupView: View {
     @State private var selection: FamilyActivitySelection
     @State private var picking = false
     @State private var minutes: Int
+    @State private var lockout: Int
     /// Counts the deck refills, so each app's cards are read again.
     @State private var refills = 0
 
-    init(services: AppServices, authorization: (any GateAuthorizing)? = nil, blocker: (any GateBlocking)? = nil) {
-        var authorization = authorization ?? SystemGateAuthorization()
-        var blocker = blocker ?? SystemGateBlocker()
-        #if DEBUG
-        if let fake = UITestProfile.gateAuthorization, let recording = UITestProfile.gateBlocker {
-            (authorization, blocker) = (fake, recording)
-        }
-        #endif
+    init(services: AppServices) {
         self.services = services
-        self.authorization = authorization
-        self.blocker = blocker
-        _access = State(initialValue: authorization.access)
-        _apps = State(initialValue: blocker.apps)
-        _selection = State(initialValue: blocker.selection)
-        _minutes = State(initialValue: GateSettings(defaults: AppGroup.defaults).allowedMinutes)
+        _access = State(initialValue: services.gateAuthorization.access)
+        _apps = State(initialValue: services.gateBlocker.apps)
+        _selection = State(initialValue: services.gateBlocker.selection)
+        let settings = GateSettings(defaults: AppGroup.defaults)
+        _minutes = State(initialValue: settings.allowedMinutes)
+        _lockout = State(initialValue: settings.lockoutMinutes)
     }
 
     var body: some View {
@@ -95,6 +89,19 @@ struct GateSetupView: View {
                 } footer: {
                     Text("How long every blocked app stays open after its cards.")
                 }
+                Section {
+                    Picker("Lock after wrong guesses", selection: Binding(get: { lockout }, set: {
+                        settings.lockoutMinutes = $0
+                        lockout = settings.lockoutMinutes
+                    })) {
+                        ForEach(GateSettings.lockoutChoices, id: \.self) { Text($0 == 0 ? "Off" : "\($0) minutes").tag($0) }
+                    }
+                    .accessibilityIdentifier("gate-lockout")
+                } footer: {
+                    Text(lockout == 0
+                         ? "Off: wrong answers never lock an app."
+                         : "Five wrong answers in a row on one app lock it for \(lockout) minutes, with no cards until then. A right answer starts the count again.")
+                }
             }
         }
         .navigationTitle("Block apps")
@@ -102,7 +109,7 @@ struct GateSetupView: View {
         .familyActivityPicker(isPresented: $picking, selection: $selection)
         .onChange(of: selection) { _, new in keep(new) }
         .task {   // an app whose last pass could not lift the block is tried again whenever setup is opened
-            await services.refreshGate(blocker: blocker)
+            await services.refreshGate()
             refills += 1
         }
     }
@@ -119,7 +126,7 @@ struct GateSetupView: View {
         blocker.apply(selection, isOpen: gate.isOpen)
         apps = blocker.apps
         Task {
-            await services.refreshGate(blocker: blocker)
+            await services.refreshGate()
             refills += 1
         }
     }

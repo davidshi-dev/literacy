@@ -45,6 +45,16 @@ struct GateShieldContentTests {
         #expect(content.secondary == "No")
     }
 
+    @Test func fiveWrongAnswersInARowDrawNoCardAndSayLockedAndUntilWhen() async throws {
+        let gate = try await gateWithCards()
+        for _ in 0..<5 { gate.answer(yes: !gate.shield(for: "a")!.card.showsRightMeaning, for: "a") }
+        let content = gate.content(for: "a")
+        #expect(content.title == "Locked for guessing")
+        #expect(content.subtitle.contains(clock.now.addingTimeInterval(15 * 60).formatted(date: .omitted, time: .shortened)))
+        #expect(content.primary == nil && content.secondary == nil)
+        #expect(gate.content(for: "b").primary == "Yes", "another app is not locked")
+    }
+
     @Test func theCountIsPerApp() async throws {
         let gate = try await gateWithCards()
         gate.answer(yes: gate.shield(for: "a")!.card.showsRightMeaning, for: "a")

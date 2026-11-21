@@ -187,7 +187,7 @@ public struct Gate: @unchecked Sendable {
 
     /// What the blocking screen draws for the app: a card, or why there is none.
     public func content(for app: String) -> GateShieldContent {
-        GateShieldContent(shield(for: app), unlockFailed: ledger.state(for: app).liftFailed)
+        GateShieldContent(shield(for: app), unlockFailed: ledger.state(for: app).liftFailed, lockedUntil: ledger.lockedUntil(for: app))
     }
 
     /// When the app's lock for guessing ends; nil when it is not locked (the blocking screen asks no card until then).

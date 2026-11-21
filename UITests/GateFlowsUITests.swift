@@ -73,7 +73,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
 
     /// Answers card `number` rightly in 1 tap: even cards show the word's own meaning (Yes), odd ones a wrong one (No).
     func answerRight(_ app: XCUIApplication, card number: Int) {
-        XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(number)"), "card \(number) is on the screen")
+        XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(number)"), "card \(number) is on the screen, not \(app.staticTexts["gate-shield-title"].label)")
         app.buttons[number % 2 == 0 ? "gate-shield-primary" : "gate-shield-secondary"].tap()
     }
 
@@ -225,5 +225,37 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         // No text-clipped check here: it flags the empty list's own explanation, which nothing on this screen cuts off
         // (the screenshot above shows every line whole), as the practice flows' audits leave it out too.
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    /// Story 2: the lockout is chosen (15 minutes by default) and kept; five wrong answers in a row lock that app's
+    /// blocking screen (it says so and until when, no card, no buttons) and the other app is not affected.
+    func test08_fiveWrongAnswersLockTheAppForTheLockoutSet() throws {
+        executionTimeAllowance = 150
+        let app = launchGate("on")
+        openGateSetup(app)
+        chooseApps(app)
+        let picker = app.buttons["gate-lockout"]
+        scrollTo(picker, in: app)
+        XCTAssertTrue(picker.label.contains("15"), "15 minutes by default, not \(picker.label)")
+        picker.tap()
+        tapWhenShown(app.buttons["Off"], "Off is a lockout choice", timeout: 5)
+        XCTAssertTrue(app.staticTexts["Off: wrong answers never lock an app."].waitForExistence(timeout: 5), "Off says nothing is locked")
+        let again = app.buttons["gate-lockout"]
+        scrollTo(again, in: app)
+        again.tap()
+        tapWhenShown(app.buttons["5 minutes"], "5 minutes is a lockout choice", timeout: 5)
+        openShield(app, "Test app one")
+        for card in 1...5 {   // odd cards show a wrong meaning: Yes is wrong; even cards: No is wrong
+            XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(card)"), "card \(card) is on the screen")
+            app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
+        XCTAssertTrue(subtitle(app).contains("Try again at"), "it says until when: \(subtitle(app))")
+        XCTAssertFalse(app.buttons["gate-shield-primary"].exists, "no card is asked while locked")
+        XCTAssertFalse(app.buttons["gate-shield-secondary"].exists)
+        try audit(app, "locked screen")
+        app.navigationBars.buttons.firstMatch.tap()
+        openShield(app, "Test app two")
+        XCTAssertTrue(app.buttons["gate-shield-primary"].exists, "the other app still asks cards")
     }
 }

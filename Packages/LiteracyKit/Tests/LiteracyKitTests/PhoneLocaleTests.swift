@@ -22,6 +22,7 @@ struct PhoneLocaleTests {
         "TranslatedScreenView.swift": [".formatted("],
         "ReportsListView.swift": [".formatted("],
         "AlarmListView.swift": [".formatted("],
+        "GateShieldContent.swift": [".formatted("],
         "WordOfTheHourSections.swift": [".formatted("],
     ]
 

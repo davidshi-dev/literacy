@@ -10,7 +10,14 @@ public struct GateShieldContent: Equatable, Sendable {
     /// "No"; nil while no card was prepared.
     public let secondary: String?
 
-    public init(_ shield: GateShield?, unlockFailed: Bool = false) {
+    public init(_ shield: GateShield?, unlockFailed: Bool = false, lockedUntil: Date? = nil) {
+        if !unlockFailed, let lockedUntil {   // five wrong answers in a row: no card is drawn until the lock ends
+            title = "Locked for guessing"
+            subtitle = "Five wrong answers in a row. Try again at \(lockedUntil.formatted(date: .omitted, time: .shortened))."
+            primary = nil
+            secondary = nil
+            return
+        }
         guard !unlockFailed, let shield else {
             title = unlockFailed ? "This app couldn't be opened" : "No cards ready"
             subtitle = unlockFailed ? "Open Literacy to fix app blocking." : "Open Literacy once to prepare cards, then come back."
