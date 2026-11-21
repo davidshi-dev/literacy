@@ -155,7 +155,7 @@ list_failed_tests() {
   { grep -hE '^✘ Test [^ ]+ (with [0-9]+ test cases )?failed after' build/unit-tests.log build/unit-latency-tests.log 2>/dev/null | sed -E 's/^✘ Test ([^( ]+)\([^ ]*\) .*/\1/'
     grep -hE '^(FAIL|ERROR): ' build/tools-tests.log 2>/dev/null | sed -E 's/^(FAIL|ERROR): ([^ ]+) .*/\2/'
   } | sort -u | while read -r t; do
-    if sed -n '/^## Known failures on main/,/^## /p' docs/testing.md | grep -E '^- `' | sed -E 's/^- `([^`]*)`.*/\1/' | sed -E 's/.*\.//; s/\(\)$//' | grep -qxF "$t"
+    if sed -n '/^## Known failures on main/,/^## /p' docs/testing.md | grep -E '^- ' | grep -oE '`[A-Za-z0-9_]+\.[A-Za-z0-9_]+(\(\))?`' | tr -d '`' | sed -E 's/.*\.//; s/\(\)$//' | grep -qxF "$t"
     then echo "failed (known): $t"; else echo "failed (new): $t"; fi
   done
 }
