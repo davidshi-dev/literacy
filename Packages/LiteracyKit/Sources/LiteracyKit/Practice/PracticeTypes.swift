@@ -91,12 +91,12 @@ public struct PracticeAnswerInput: Sendable {
 
     public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true,
                 startLevel: StartLevel?) {
-        self.startLevel = startLevel
         self.word = word
         self.kind = kind
         self.correct = correct
         self.at = at
         self.updatesMemory = updatesMemory
+        self.startLevel = startLevel
     }
 }
 

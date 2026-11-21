@@ -71,6 +71,20 @@ final class GateFlowsUITests: CaptureFlowTestCase {
 
     func subtitle(_ app: XCUIApplication) -> String { app.descendants(matching: .any)["gate-shield-subtitle"].label }
 
+    /// Answers cards 1 to 5 wrongly (odd cards show a wrong meaning: Yes is wrong; even cards: No is wrong), which locks the app.
+    func answerFiveWrong(_ app: XCUIApplication) {
+        for card in 1...5 {
+            let title = app.staticTexts["gate-shield-title"]
+            for _ in 0..<4 where !title.exists { app.swipeDown(velocity: .fast) }   // the last answer left the list scrolled down
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "词\(card)"), object: title)
+            XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "card \(card) is on the screen, not \(title.label)")
+            let button = app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "the answer for card \(card) is on the screen, title \(title.label)")
+            scrollTo(button, in: app)   // at the largest size the answers lie below the bottom bar
+            button.tap()
+        }
+    }
+
     /// Answers card `number` rightly in 1 tap: even cards show the word's own meaning (Yes), odd ones a wrong one (No).
     func answerRight(_ app: XCUIApplication, card number: Int) {
         XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(number)"), "card \(number) is on the screen, not \(app.staticTexts["gate-shield-title"].label)")
@@ -224,16 +238,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         openGateSetup(app)
         chooseApps(app)
         openShield(app, "Test app one")
-        for card in 1...5 {
-            let title = app.staticTexts["gate-shield-title"]
-            for _ in 0..<4 where !title.exists { app.swipeDown(velocity: .fast) }   // the last answer left the list scrolled down
-            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "词\(card)"), object: title)
-            XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "card \(card) is on the screen, not \(title.label)")
-            let button = app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"]
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "the answer for card \(card) is on the screen, title \(title.label)")
-            scrollTo(button, in: app)   // at the largest size the answers lie below the bottom bar
-            button.tap()
-        }
+        answerFiveWrong(app)
         XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
         shot("gate-locked-xxxl")
         try audit(app, "locked screen at the largest text size")
@@ -279,10 +284,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         again.tap()
         tapWhenShown(app.buttons["5 minutes"], "5 minutes is a lockout choice", timeout: 5)
         openShield(app, "Test app one")
-        for card in 1...5 {   // odd cards show a wrong meaning: Yes is wrong; even cards: No is wrong
-            XCTAssertTrue(app.staticTexts["gate-shield-title"].label.contains("词\(card)"), "card \(card) is on the screen")
-            app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"].tap()
-        }
+        answerFiveWrong(app)
         XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
         XCTAssertTrue(subtitle(app).contains("Try again at"), "it says until when: \(subtitle(app))")
         XCTAssertFalse(app.buttons["gate-shield-primary"].exists, "no card is asked while locked")
