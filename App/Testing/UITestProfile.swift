@@ -68,12 +68,12 @@ import os
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
 ///   (012-alarm-practice).
-/// - `-uitest-gate on | ask | refused | unlock-failing`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
+/// - `-uitest-gate on | ask | refused | unlock-failing | refill`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
 ///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time; `unlock-failing` is `on` and the first block the blocker is asked to lift stays, as when
 ///   the phone would not lift it, 016 Story 2); the picker's
 ///   apps are two fixed ones and the blocker is `RecordingGateBlocker`; the gate's counts, tallies and allowed time start
 ///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
-///   knows each answer. In setup, each gated app has a "Test shield" screen (`GateTestShield`).
+///   knows each answer. `refill` starts with no deck and lets the app's real refill fill it from the To Learn list (with `-uitest-seed`). In setup, each gated app has a "Test shield" screen (`GateTestShield`).
 /// - `-uitest-keep`: skips the launch reset (`resetAll`); a later launch of a flow that must find what an earlier one left passes it.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
@@ -556,9 +556,12 @@ extension UITestProfile {
     @MainActor static let gateAuthorization: FakeGateAuthorization? = gateMode.map { FakeGateAuthorization(mode: $0) }
     static let gateBlocker: RecordingGateBlocker? = gateMode.map { RecordingGateBlocker(failsFirstLift: $0 == "unlock-failing") }
 
+    /// Whether the gate's deck is the fixed one: every `-uitest-gate` mode but `refill`.
+    static var gateHasFixedDeck: Bool { gateMode != nil && gateMode != "refill" }
+
     /// With `-uitest-gate` (and no `-uitest-keep`), the gate's deck is the fixed one; the launch reset left it nothing else.
     static func resetGate(defaults: UserDefaults) {
-        guard gateMode != nil, !ProcessInfo.processInfo.arguments.contains(keepArgument) else { return }
+        guard gateHasFixedDeck, !ProcessInfo.processInfo.arguments.contains(keepArgument) else { return }
         let deck = (1...30).map { number in
             ["word": "词\(number)", "reading": "cí", "rightMeaning": "meaning \(number)",
              "shown": number % 2 == 0 ? "meaning \(number)" : "other \(number)"]

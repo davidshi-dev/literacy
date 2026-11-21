@@ -56,7 +56,7 @@ extension AppServices {
         await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
         guard gate.needsCards(for: keys) else { return }
         #if DEBUG
-        if UITestProfile.gateBlocker != nil { return }   // a gate flow's deck is the fixed one (UITestProfile.resetGate)
+        if UITestProfile.gateHasFixedDeck { return }   // a gate flow's deck is the fixed one (UITestProfile.resetGate)
         #endif
         let language = languages.language, native = languages.native.minimalIdentifier
         let key = WordSchedule.key(language: language.id, native: native)
