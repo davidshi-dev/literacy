@@ -184,7 +184,8 @@ struct GateCardTests {
     @Test func aSingleCardCannotAvoidRepeating() async throws {
         try await seed(1)
         for _ in 0..<40 {
-            let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+            let fresh = UserDefaults(suiteName: ScratchDefaults.suite("GateCardTests"))!
+            let gate = Gate(defaults: fresh, clock: clock, lockFile: nil)
             gate.refill(with: await preparer().cards(count: 1))
             let only = try #require(gate.shield(for: "a")).card
             _ = gate.answer(yes: true, for: "a")
