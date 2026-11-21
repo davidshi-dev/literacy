@@ -65,16 +65,18 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
 touched; run a test only if you changed kit logic (then only that suite). No new tests, no flows, no refactor, no
 widening: anything else you notice is one line in SURPRISES. Say what you did not check.
 
-**Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. In the unit's
-worktree, `git merge main` into the branch; resolve conflicts keeping both sides' intent, never by dropping a
-side's behaviour. Run `tools/test.sh unit` and, once each in the foreground, only the UI classes affected by the
-branch's changes (`git diff main...HEAD` before merging) and by what main brought in since the branch point
+**Gate mode** (the prompt says "gate", after an APPROVE and the owner's yes to merge): no new work. The prompt names
+one or more approved branches (a batch). First commit any fix the prompt names on its unit's branch. Then create
+branch `batch-gate` in `.worktrees/batch-gate` from main and `git merge` each branch in the order given; resolve
+conflicts keeping both sides' intent, never by dropping a side's behaviour. Run `tools/test.sh unit` once and,
+once each in the foreground, only the UI classes affected by the branches' changes (`git diff main...<branch>` for
+each) and by what main brought in since each branch point
 (`docs/testing.md` maps classes to what they cover; `Server/` changed: `tools/test.sh server`). The scale group
 (`CaptureScaleFlowsUITests`) runs only when those changes touch the capture path, the store or the list (its load
 included). A change to `App/Testing/`, the UI-test seed, the app's launch or scene-active path reaches every class
 that launches through it. Several classes go in one quoted argument: `tools/test.sh sim "A B C"` (extra arguments
 are ignored). A known flake (`docs/testing.md`, #34) that fails once is re-run alone once; never a whole class twice. A
-docs- or spec-only merge runs nothing; unit runs only when the merged changes touch `Packages/` or `tools/`. List which classes you ran and why. Report DONE with the merge commit, every
+docs- or spec-only merge runs nothing; unit runs only when the merged changes touch `Packages/` or `tools/`. List which classes you ran and why. Report DONE with the batch gate SHA, the tip merged for each branch, every
 conflict resolved (file and what you kept), and each failure as known (listed) or new. Fix nothing else; a new
 failure is BLOCKED with its log path.
 

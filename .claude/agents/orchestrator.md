@@ -139,18 +139,24 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      tests or classes to run: that is the reviewer file's.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
-     yes**. When given, dispatch a `spec-worker` in **gate mode** on the branch (one gate at a time; it counts
-     as the worker and holds simulators): it merges main in, resolves conflicts and runs the unit tests and the classes the change affects.
-   - **Gate DONE:** the gate commit is the reviewed SHA or a merge whose first parent is it (else stop and find out why). Check
+     yes**. When given, the branch waits for the next **batch gate**: one `spec-worker` in **gate mode** for every
+     approved branch with a yes (owner, 2026-11-21). Start it when the simulator is free and no other unit is in
+     review; a unit in review joins the batch if it is approved. One gate at a time; it counts as the worker and holds
+     simulators. It builds one `batch-gate` branch from main, merges each branch in, and runs the unit tests once and
+     the union of the classes the branches affect once.
+   - **Gate DONE:** each branch merged into the batch is at its reviewed SHA, or that plus the fix commits you named in
+     the gate prompt (else stop and find out why). Check
      its list of classes against the diff (seed, launch path, store, list load reach more classes) before merging; never
      skip the gate because main hasn't moved. A
      conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
-     known goes back as `CHANGES`. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile,
-     gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove the worktree and branch (`git branch --merged main` first), close its issue, and
+     known goes back as `CHANGES` to the branch it comes from; that branch leaves the batch and the rest are gated again
+     without it. Then `git merge --ff-only <batch gate SHA>` on main (if main moved meanwhile,
+     gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove each branch's worktree and branch and the batch's (`git branch --merged main` first), close each issue, and
      **push main** (`git push origin main`; first check the new commits for private files and secrets).
      Deploys still need their own yes.
-   - Units on one branch: review each, gate and merge the batch once. Findings that are only renames, doc numbers or
-     one line go to the gate worker to make before gating, not a separate round.
+   - Units on one branch: review each; the branch goes into the batch gate once. Findings that are only renames, doc
+     numbers or one line go to the gate worker, which commits them on that unit's branch before merging it into the
+     batch, not a separate round.
    - `CHANGES`: send only the `blocking` findings back to a worker: with `SendMessage` to the worker that built the
      unit when it reported within the last hour (it still has the code in context), else a new `spec-worker`. A `minor` one becomes a follow-up issue only
      if fixing it changes something real (a broken check, a UX or privacy rule, a main-actor or dead-code rule);
