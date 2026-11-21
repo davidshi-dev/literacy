@@ -30,6 +30,7 @@ struct ToLearnListView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
     @State private var showLanguages = false
+    @State private var startLevel = StartLevel(defaults: AppGroup.defaults).level
 
     init(services: AppServices, captureWords: [String]? = nil, list: WordList = .toLearn) {
         self.services = services
@@ -43,8 +44,22 @@ struct ToLearnListView: View {
     private var learned: Bool { list == .learned }
     private var name: String { learned ? "Learned" : "To Learn" }
 
+    /// The level new words start from (024 Story 3); hidden when the language has no level list.
+    @ViewBuilder private var startLevelPicker: some View {
+        let language = services.languages.language
+        if scope == nil, !language.startLevels.isEmpty {
+            Picker("Start new words from", selection: $startLevel) {
+                ForEach(language.startLevels, id: \.self) { Text(language.levelLabel($0) ?? "").tag($0) }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("start-level-picker")
+            .onChange(of: startLevel) { StartLevel(defaults: AppGroup.defaults).level = startLevel }
+        }
+    }
+
     @ViewBuilder private var filterRows: some View {
         if !learned {
+            startLevelPicker
             Picker("Familiarity", selection: $familiarity) {
                 Text("All").tag(Familiarity?.none)
                 ForEach(Familiarity.allCases.filter { list.levels.contains($0.rawValue) }, id: \.self) {

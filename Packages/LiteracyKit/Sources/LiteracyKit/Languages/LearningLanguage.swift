@@ -91,6 +91,8 @@ public protocol LearningLanguage: Sendable {
     func levels(of words: [String]) -> [String: Int]
     /// What to show for a level (`nil` is beyond the list). Nil if the language has no list.
     func levelLabel(_ level: Int?) -> String?
+    /// The levels the owner can start from, lowest first (their labels are `levelLabel`). Empty if the language has no list.
+    var startLevels: [Int] { get }
     /// How common a sentence's words are (higher is more common) and how many it has. Nil if it has no words
     /// or the language has no frequencies.
     func sentenceScore(_ text: String) -> SentenceScore?
@@ -111,6 +113,7 @@ extension LearningLanguage {
     public var readingAidName: String? { nil }
     public func levels(of words: [String]) -> [String: Int] { [:] }
     public func levelLabel(_ level: Int?) -> String? { nil }
+    public var startLevels: [Int] { [] }
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }
     public var goodSentenceLines: SentenceLines? { nil }
     public func exampleSentences(containing word: String, limit: Int) -> [String] { [] }
