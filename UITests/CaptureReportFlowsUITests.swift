@@ -160,7 +160,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(second.isSelected)
         second.tap()
         let meaning = app.descendants(matching: .any)["Wrong reading or meaning"].firstMatch
-        for _ in 0..<3 where !meaning.exists { app.swipeUp() }   // the kinds are below the picture and the chips
+        scrollClearOfBars(app, meaning, named: "the kinds of mistake")   // below the picture and the chips
         tapWhenShown(meaning, "the kinds of mistake are listed", timeout: 5)
         let field = app.textFields["Optional"]
         tapWhenShown(field, timeout: 5)
