@@ -2,4 +2,4 @@
 
 Advisory; only what needs a person with the phone.
 
-- The Sunday notification arrives at its time with numbers that match the progress screen. Open.
+- With the owner's real list, the progress screen opens within 1 s and its past weeks look plausible. Open.

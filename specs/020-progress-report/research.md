@@ -1,17 +1,11 @@
 # Research 020: Progress Report
 
-## R1 Keeping past weeks
+## R1 Rebuilding and keeping past weeks
 
-- **Decision**: a `WeekSummary` row per language pair and week (Monday start, local time) holds the
-  counts per familiarity level and the week's numbers. It is written when the app first runs after the
-  week ends, from the answers and sightings with that week's dates and the familiarity counts at that
-  moment.
-- **Rationale**: later edits and deletions must not change past weeks; answers and sightings carry
-  their dates, but familiarity history does not, so the level counts are taken when the week closes.
-
-## R2 The weekly notification's numbers
-
-- **Decision**: a local notification for the chosen day and time, rescheduled with fresh numbers each
-  time the app comes to the foreground and by a background refresh task in the hours before it.
-- **Cost**: if the app has not run since mid-week and the refresh does not run, the numbers can be a
-  few days stale; the screen it opens is always current.
+- **Decision**: answers (`PracticeAnswer.answeredAt`) and sightings (`Occasion.capturedAt`) are dated; familiarity
+  history is not. A week's level counts are rebuilt by replaying each word's answers up to the week's end through
+  practice's run → level rule. A word whose level has no answer behind it (set by hand) counts at its current level
+  from the week it was created. Each ended week is then written as a `WeekSummary` row and never recomputed.
+- **Rationale**: the owner wants history from the first day (2026-11-21), and later edits and deletions must not
+  change past weeks.
+- **Cost**: weeks before this feature are an estimate where levels were set by hand.
