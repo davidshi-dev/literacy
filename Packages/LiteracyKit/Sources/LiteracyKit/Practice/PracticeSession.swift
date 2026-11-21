@@ -192,10 +192,8 @@ public final class PracticeSession {
             let newLimit = configuration.beyondDailyLimit ? room : min(counts.newLeftToday, room)
             if newLimit > 0 {
                 let language = language
-                let entered = startLevel?.entered ?? 0
                 let new = try await store.newWords(language: id, native: native, limit: newLimit, startLevel: startLevel?.level ?? 1,
-                                                   entered: entered, levels: { language.levels(of: $0) })
-                startLevel?.entered = entered + new.count
+                                                   entered: startLevel?.entered ?? 0, levels: { language.levels(of: $0) })
                 words += new
             }
         case .bestKnownFirst:
@@ -301,7 +299,7 @@ public final class PracticeSession {
                         reading: card.kind == .chooseMeaning ? card.word.readings.first?.pronunciation : nil)
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
-                                            updatesMemory: !card.isRepeat)
+                                            updatesMemory: !card.isRepeat, startLevel: startLevel)
             if let outcome = await attempt("recordAnswer", { try await store.record(input) }) { familiarities[id] = outcome.after }
         }
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }

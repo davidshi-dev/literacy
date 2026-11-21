@@ -1,9 +1,9 @@
 import Foundation
 
-/// The level new words start from (024-word-levels, Story 3): the owner's choice, kept in `UserDefaults` (the app
-/// group's) on this phone, with the count of new words chosen so far, which sets which one comes from below the
-/// level (every 5th, across practice, the alarm and the gate). No choice is level 1, the easiest. Practice, the alarm and the gate read it when they
-/// choose their cards. `@unchecked Sendable`: `UserDefaults` is thread-safe.
+/// The level new words start from (024-word-levels, Story 3): the owner's choice, kept in the app group's
+/// `UserDefaults` on this phone, with the count of words that have entered practice, which sets which new word comes
+/// from below the level (every 5th, across practice, the alarm and the gate). No choice is level 1, the easiest.
+/// `@unchecked Sendable`: `UserDefaults` is thread-safe.
 public struct StartLevel: @unchecked Sendable {
     public static let key = "practice.startLevel"
     public static let enteredKey = "practice.newWordsEntered"
@@ -18,9 +18,13 @@ public struct StartLevel: @unchecked Sendable {
         nonmutating set { defaults.set(max(1, newValue), forKey: Self.key) }
     }
 
-    /// How many new words have been chosen to enter practice, from every caller.
-    public var entered: Int {
-        get { defaults.integer(forKey: Self.enteredKey) }
-        nonmutating set { defaults.set(newValue, forKey: Self.enteredKey) }
+    /// How many words have entered practice, from every caller.
+    public var entered: Int { defaults.integer(forKey: Self.enteredKey) }
+
+    private static let lock = NSLock()
+
+    /// Adds one entered word. The read and write happen under one lock, so callers in this process lose no count.
+    func countEntered() {
+        Self.lock.withLock { defaults.set(defaults.integer(forKey: Self.enteredKey) + 1, forKey: Self.enteredKey) }
     }
 }

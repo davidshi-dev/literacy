@@ -53,7 +53,7 @@ extension AppServices {
         await Task.detached {
             for key in keys { gate.retryUnlock(for: key, errors: errors) { try blocker.lift(key, minutes: $0) } }
         }.value
-        await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
+        await Task.detached { await gate.recordPractice(in: store, errors: errors, startLevel: StartLevel(defaults: AppGroup.defaults)) }.value
         guard gate.needsCards(for: keys) else { return }
         #if DEBUG
         if UITestProfile.gateBlocker != nil { return }   // a gate flow's deck is the fixed one (UITestProfile.resetGate)

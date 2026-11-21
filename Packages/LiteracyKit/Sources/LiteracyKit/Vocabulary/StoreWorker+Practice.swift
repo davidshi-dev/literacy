@@ -159,6 +159,7 @@ extension StoreWorker {
             throw PracticeError.wordGone
         }
         let before = entry.familiarity
+        var pendingEntered: StartLevel?
         context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind,
                                       correct: input.correct, isRepeat: !input.updatesMemory))
         if input.updatesMemory {
@@ -169,11 +170,15 @@ extension StoreWorker {
             entry.memory = state
             entry.familiarity = Scheduler.familiarity(forRun: state.run)
             entry.learningStatus = .learning
-            if entry.introducedAt == nil { entry.introducedAt = input.at }
+            if entry.introducedAt == nil {
+                entry.introducedAt = input.at
+                pendingEntered = input.startLevel
+            }
         } else {
             entry.lastAnsweredAt = input.at
         }
         try context.save()
+        pendingEntered?.countEntered()   // after the save: a word that failed to save did not enter
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
     }
 
