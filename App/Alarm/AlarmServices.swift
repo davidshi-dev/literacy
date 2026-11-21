@@ -31,7 +31,7 @@ final class AlarmServices {
                            errors: services.errorReporter,
                            native: services.languages.native.minimalIdentifier,
                            gate: Gate(defaults: AppGroup.defaults), hidden: HiddenSentences(defaults: AppGroup.defaults),
-                        startLevel: StartLevel(defaults: AppGroup.defaults))
+                           startLevel: StartLevel(defaults: AppGroup.defaults))
         }
     }
 

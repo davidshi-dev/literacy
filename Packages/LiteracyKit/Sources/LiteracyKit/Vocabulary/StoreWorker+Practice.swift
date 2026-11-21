@@ -94,10 +94,12 @@ extension StoreWorker {
     }
 
     /// The language's new words from `startLevel` up, lowest level first (a word beyond the list after the highest
-    /// level), then most seen, then oldest; every 5th word comes from below `startLevel` (lowest first) while any
-    /// waits, and below words fill in when none is left at or above it. `levels` is the language's batch lookup. The sort needs it, so it runs here in memory
-    /// over a light fetch (text, sighting count, created date). Only the chosen entries are then loaded in full.
-    func newWords(language: String, native: String, limit: Int, startLevel: Int = 1,
+    /// level), then most seen, then oldest. `entered` new words have entered before this call: whenever the count
+    /// of new words entered reaches a 5th, that word comes from below `startLevel` (lowest first) while any waits.
+    /// Below words fill in when none is left at or above. `levels` is the language's batch lookup. The sort needs
+    /// it, so it runs here in memory over a light fetch (text, sighting count, created date). Only the chosen
+    /// entries are then loaded in full.
+    func newWords(language: String, native: String, limit: Int, startLevel: Int = 1, entered: Int = 0,
                   levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
@@ -117,8 +119,14 @@ extension StoreWorker {
         var (nextBelow, nextFrom) = (0, 0)
         var chosen: [VocabEntry] = []
         while chosen.count < limit, nextBelow < below.count || nextFrom < from.count {
-            let takeBelow = nextFrom == from.count || (nextBelow < below.count && chosen.count % 5 == 4)
-            if takeBelow { chosen.append(candidates[below[nextBelow].index]); nextBelow += 1 } else { chosen.append(candidates[from[nextFrom].index]); nextFrom += 1 }
+            let takeBelow = nextFrom == from.count || (nextBelow < below.count && (entered + chosen.count) % 5 == 4)
+            if takeBelow {
+                chosen.append(candidates[below[nextBelow].index])
+                nextBelow += 1
+            } else {
+                chosen.append(candidates[from[nextFrom].index])
+                nextFrom += 1
+            }
         }
         var words: [PracticeWord] = []
         for candidate in chosen {
