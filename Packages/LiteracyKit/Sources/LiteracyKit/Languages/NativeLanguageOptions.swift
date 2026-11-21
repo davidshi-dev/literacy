@@ -1,7 +1,7 @@
 import Foundation
 import Translation
 
-/// What on-device translation can do; abstracted so the options filter is testable.
+/// What on-device translation can do. Abstracted so tests can filter the options.
 public protocol TranslationCatalog: Sendable {
     func supportedLanguages() async -> [Locale.Language]
     func availability(from source: Locale.Language, to target: Locale.Language) async -> TranslationAvailability
@@ -22,7 +22,7 @@ public struct SystemTranslationCatalog: TranslationCatalog {
 /// The native languages the owner can choose for a learning language.
 public enum NativeLanguageOptions {
     /// Languages translatable from `learning`, without `learning` itself (same language and
-    /// script, so `zh` is dropped for Simplified Chinese but `zh-Hant` stays), by English name.
+    /// script: `zh` is dropped for Simplified Chinese, `zh-Hant` stays), by English name.
     public static func load(learning: Locale.Language, catalog: some TranslationCatalog) async -> [Locale.Language] {
         var options: [Locale.Language] = []
         for language in await catalog.supportedLanguages() where !sameLanguage(language, learning) {

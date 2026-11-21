@@ -1,8 +1,8 @@
 import LiteracyKit
 import SwiftUI
 
-/// The alarms with their next ring times (012-alarm-practice, story 1). While an alarm rings, or will ring again
-/// because its challenge is not met, it cannot be turned off, edited or deleted, and its row says why.
+/// The alarms with their next ring times (012-alarm-practice, story 1). While an alarm rings, or rings again because
+/// its challenge is not met, the owner cannot turn it off, edit or delete it. Its row says why.
 struct AlarmListView: View {
     let alarms: AlarmServices
 
@@ -99,7 +99,8 @@ struct AlarmListView: View {
             }
         }
         .swipeActions {
-            // A pending alarm offers no Delete; its row says why. The swipe is the confirmation, so it deletes at once.
+            // A pending alarm offers no Delete, and its row says why. The swipe is the confirmation, so it deletes
+            // at once.
             if reason == nil { Button("Delete", role: .destructive) { delete(alarm) } }
         }
     }

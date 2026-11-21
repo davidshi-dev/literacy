@@ -2,20 +2,20 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Decodes image data the way the phone shows it: turned upright by its orientation tag, and reduced
-/// so its long side is at most `maxLongSide` pixels (the share extension has ~120 MB, 002-viewing-capture research R4).
-/// Every way an image enters the app goes through this, so a photo held sideways is read upright.
+/// Decodes image data as the phone shows it: upright by its orientation tag, with the long side at most
+/// `maxLongSide` pixels (the share extension has about 120 MB, 002 research R4).
+/// Every image that enters the app goes through this, so a sideways photo is read upright.
 public enum UprightImage {
     public static let defaultLongSide = 3072
 
-    /// With `fillingAspect` (width ÷ height) the image is also cropped around its centre to that shape: a photo
-    /// shows what the camera preview showed, which filled a screen of that shape.
+    /// With `fillingAspect` (width ÷ height) the image is also cropped around its centre to that shape.
+    /// A photo then shows what the camera preview showed, which filled a screen of that shape.
     public static func make(from data: Data, maxLongSide: Int = defaultLongSide, fillingAspect: CGFloat? = nil) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            // Decoded here, not at first draw: the caller decodes off the main actor.
+            // Decoded here, not at first draw, because the caller decodes off the main actor.
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxLongSide,
         ]

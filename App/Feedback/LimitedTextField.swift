@@ -1,23 +1,23 @@
 import LiteracyKit
 import SwiftUI
 
-/// A multi-line field that stops taking text at `FeedbackReport.textLimit` Characters (the server's limit) and shows
-/// how many are used once it comes near. `idPrefix` names the counter for the flows.
+/// A multi-line field that stops at `FeedbackReport.textLimit` Characters (the server's limit). Near the limit it
+/// shows how many are used. `idPrefix` names the counter for the flows.
 struct LimitedTextField: View {
-    /// The counter shows from here, so the limit is no surprise.
+    /// The counter shows from this count.
     static let counterFrom = 1_800
 
     let title: String
     @Binding var text: String
     var lines: ClosedRange<Int> = 1...6
     var idPrefix = "report"
-    /// Set when a paste or an edit was cut to the limit; cleared once the text is shorter than the limit again.
+    /// True when a paste or edit was cut to the limit. False again when the text is shorter than the limit.
     @State private var wasCut = false
-    /// Bumped on every cut: a field whose stored text did not change would otherwise keep showing what was typed.
+    /// Bumped on each cut. Otherwise a field whose stored text did not change keeps the typed text.
     @State private var cuts = 0
     @FocusState private var focused: Bool
 
-    /// The binding the field writes through: it never stores more than the limit, so no frame shows more.
+    /// The binding the field writes through. It never stores more than the limit, so no frame shows more.
     private var limited: Binding<String> {
         Binding(get: { text }, set: { new in
             if new.count > FeedbackReport.textLimit {

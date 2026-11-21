@@ -11,8 +11,7 @@ extension VocabularyStore {
         }))
     }
 
-    /// Sets several entries' familiarity in one save, and
-    /// returns what each was before so the change can be undone.
+    /// Sets several entries' familiarity in one save. Returns what each was before, so the change can be undone.
     @discardableResult
     public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {
         let previous = entries.map { ($0, $0.familiarity) }

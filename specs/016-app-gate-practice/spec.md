@@ -1,6 +1,6 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
-**Status**: Implemented · Met (3 of 3 stories met)
+**Status**: Approved · Partly met (2 of 3 stories met)
 **Depends on**: word practice (choose-the-meaning cards, grading), word of the hour (when the list is empty).
 
 The user picks apps they open too often. Opening one of them first asks word cards, right on the
@@ -18,7 +18,8 @@ dearer the more it is fed.
   Removing an app from the gate in setup still works.
 - The card is answered on the blocking screen itself: a yes/no card asking whether the word has the
   meaning shown, answered with a Yes or a No button, one tap each.
-- A wrong answer does not count.
+- A wrong answer does not count. Five wrong answers in a row on one app signal guessing and lock that app out
+  for a while (owner, 2026-11-20).
 
 ## User Stories
 
@@ -28,13 +29,14 @@ dearer the more it is fed.
 - Setup asks the phone's permission to block apps, then the user picks gated apps from the system's
   app picker; the picker can be reopened to add or remove apps.
 - The user sets the allowed time once for every gated app: 5, 15 or 30 minutes, default 15.
+- The user sets the guessing lockout once for every gated app: Off, 5, 15 or 30 minutes, default 15.
 - Setup shows each gated app's cards for the next open today.
 - Permission refused or withdrawn → setup says gating is off and why, with a way to ask again.
 
 **Open**: phone-only: the system's app picker listing the real apps, and a chosen app that stops matching after an
 iOS update reading as a new app.
 
-### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Met
+### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Partly met
 
 - Opening a gated app outside its allowed time shows the blocking screen with a word card: the word,
   one meaning asking whether it is the word's ("Does it mean …?"), the cards still needed, and Yes and No.
@@ -45,6 +47,11 @@ iOS update reading as a new app.
 - A word answered at the alarm (012) is not asked here until it is next due: its card leaves the prepared
   cards when the alarm answer is saved. A card already on the blocking screen stays. The prepared cards hold
   each word once. Filler words that are not in the user's list have no schedule and can repeat.
+- Each time Literacy opens it prepares enough cards for each gated app's open in progress and its next two.
+  When they run out before Literacy is opened again, the cards already asked are asked again in a new random order, never the same card twice in a row.
+- Five wrong answers in a row on one app's blocking screen lock that app for the lockout time set in setup: the
+  blocking screen says it is locked for guessing and until when, and asks no cards until then. A right answer
+  starts the run again. Other gated apps are not affected; with the lockout Off nothing is locked.
 - The card shows the word without its reading aid.
 - When no card is ready, the blocking screen says so and that opening Literacy once prepares cards.
 - When the last right answer cannot lift the block, the blocking screen says the app couldn't be opened and to

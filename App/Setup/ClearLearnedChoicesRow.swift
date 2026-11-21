@@ -1,8 +1,8 @@
 import LiteracyKit
 import SwiftUI
 
-/// The keyboard's learned candidate choices (004, story 4): a button that forgets them, after a confirmation.
-/// Disabled, and says why, while nothing has been learned. The folder is looked at off the main actor.
+/// Forgets the keyboard's learned candidate choices (004, story 4), after a confirmation. Disabled, with the reason,
+/// while nothing is learned. Reads the folder off the main actor.
 struct ClearLearnedChoicesRow: View {
     @State private var hasLearned = false
     @State private var confirming = false
@@ -25,7 +25,7 @@ struct ClearLearnedChoicesRow: View {
             Button("Clear learned choices", role: .destructive) {
                 hasLearned = false
                 Task {
-                    // Read back from disk, so the row shows what is true once the folder is empty.
+                    // Read from disk, so the row is correct when the folder is empty.
                     hasLearned = await Task.detached { () -> Bool in
                         LearnedChoices.shared.clear()
                         return LearnedChoices.shared.hasLearned

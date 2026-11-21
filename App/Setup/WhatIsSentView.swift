@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 
 /// Says in plain words what telemetry and a filed report send (007-telemetry-logging Story 5). The text is
-/// `TelemetryDisclosure`, which a unit test keeps in step with the fields the app sends.
+/// `TelemetryDisclosure`. A unit test keeps it in step with the fields the app sends.
 struct WhatIsSentView: View {
     @Environment(\.dismiss) private var dismiss
     /// The declared events (`EventDeclaration`); each is listed with its fields.

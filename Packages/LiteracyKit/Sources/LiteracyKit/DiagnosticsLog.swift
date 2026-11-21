@@ -1,8 +1,8 @@
 import Foundation
 
-/// A small timestamped text log in the app group (`Library/Diagnostics.log`), for `tools/device_probe.sh` to pull after a
-/// phone-only bug. Lines are stamped in UTC (the probe compares them with the clock it started at). The file is bounded:
-/// past `maxBytes` the oldest half goes. Writes run on a serial queue, so no caller waits for the disk.
+/// A small timestamped text log in the app group (`Library/Diagnostics.log`). `tools/device_probe.sh` pulls it after a phone-only bug.
+/// Lines use UTC, because the probe compares them with its start time. Past `maxBytes` the oldest half goes.
+/// Writes run on a serial queue, so no caller waits for the disk.
 public final class DiagnosticsLog: Sendable {
     /// The app group's log, where `tools/device_probe.sh` looks by default.
     public static let app = DiagnosticsLog(url: (AppGroup.container ?? FileManager.default.temporaryDirectory)
@@ -19,7 +19,7 @@ public final class DiagnosticsLog: Sendable {
         self.now = now
     }
 
-    /// `HH:mm:ss.SSS` in UTC (fixed, whatever the phone's language).
+    /// `HH:mm:ss.SSS` in UTC, whatever the phone's language.
     static func stamp(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withTime, .withColonSeparatorInTime, .withFractionalSeconds]
@@ -42,7 +42,7 @@ public final class DiagnosticsLog: Sendable {
         }
     }
 
-    /// What is in the file now, after every earlier write finished.
+    /// The file content after every earlier write finished.
     var contents: String {
         queue.sync { (try? String(contentsOf: url, encoding: .utf8)) ?? "" }
     }

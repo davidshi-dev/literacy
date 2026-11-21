@@ -6,8 +6,8 @@ public struct WordTimelineEntry: Sendable, Equatable {
     public let word: ScheduledWord
 }
 
-/// The word of the hour (017-daily-word): the schedule file, the To Learn list and one language pair, behind one
-/// small API. The widget's timeline and its next control plan words; the app only collects them (research R4).
+/// The word of the hour (017): the schedule file, the To Learn list and one language pair, behind one
+/// small API. The widget's timeline and its next control plan words. The app only collects them (research R4).
 /// Nothing here runs on the main actor.
 public struct WordOfTheHourService: Sendable {
     public let file: WordScheduleFile
@@ -38,10 +38,10 @@ public struct WordOfTheHourService: Sendable {
     private var key: String { WordSchedule.key(language: language.id, native: native) }
 
     /// Makes every shown word (dated at or before now, not yet collected) a To Learn entry with one word-of-the-hour
-    /// sighting, then marks it collected. Safe to run again after a crash between the two steps: the sighting's id is
+    /// sighting, then marks it collected. It is safe to run again after a crash between the two steps: the sighting's id is
     /// the schedule entry's, so the store adds nothing twice. A word the user deletes later stays deleted, because
     /// it is marked collected. Only what the store could keep is marked: a word the language no longer teaches is
-    /// not saved and stays unmarked. Nothing due reads one small file and writes none. Throws when a write failed,
+    /// not saved and stays unmarked. If nothing is due, it reads one small file and writes none. It throws if a write failed,
     /// and then marks nothing collected, so the next run tries again. Runs off the main actor.
     public func collectDue() async throws {
         let (key, now) = (key, clock.now)
@@ -64,17 +64,17 @@ public struct WordOfTheHourService: Sendable {
         }
     }
 
-    /// The word shown now: the last entry dated at or before now; nil before any was planned.
+    /// The word shown now: the last entry dated at or before now. Nil before any was planned.
     public func current() async -> ScheduledWord? {
         let now = clock.now
         return await readPair()?.current(at: now)
     }
 
-    /// What the widget draws from now on: the current word at now, then every word planned later. Makes sure each
+    /// What the widget draws from now on: the current word at now, then every word planned later. It makes sure each
     /// remaining waking hour of today has a word (the first hour of tomorrow once today's are over) and that a
-    /// pair with no word shown yet gets one for now, even outside the hours; outside the hours the last word stays.
+    /// pair with no word shown yet gets one for now, even outside the hours. Outside the hours the last word stays.
     /// Hours already planned keep their words, so running it again, or beside another timeline, adds nothing twice.
-    /// Plans only; collecting is `collectDue`. Empty when the language has no word to offer.
+    /// It plans only. Collecting is `collectDue`. Empty if the language has no word to offer.
     public func timeline() async throws -> [WordTimelineEntry] {
         let now = clock.now
         let before = await readPair()
@@ -90,7 +90,7 @@ public struct WordOfTheHourService: Sendable {
     }
 
     /// The next control: collects what is due, shows the deck's next word at once (dated now, never the word just
-    /// shown) and collects it. The hours planned later keep their words. nil when no word is left.
+    /// shown) and collects it. The hours planned later keep their words. Nil if no word is left.
     @discardableResult
     public func next() async throws -> ScheduledWord? {
         try await collectDue()
@@ -99,8 +99,8 @@ public struct WordOfTheHourService: Sendable {
         return word
     }
 
-    /// Drops every entry dated after now, for every pair, and returns their words to the deck: the waking hours or
-    /// the language pair changed, so the next timeline plans afresh (research R5).
+    /// Drops every entry dated after now, for every pair, and returns their words to the deck. The waking hours or
+    /// the language pair changed, so the next timeline plans again (research R5).
     public func resetFuture() async throws {
         let now = clock.now
         try await update { schedule in
@@ -120,11 +120,11 @@ public struct WordOfTheHourService: Sendable {
         return Array(wholeHours(on: tomorrow).prefix(1))
     }
 
-    /// Plans the deck's next word for each of `dates`, in order, in one write, each provided `isOpen` still holds
+    /// Plans the deck's next word for each of `dates`, in order, in one write, each if `isOpen` still holds
     /// under the file's lock: another timeline may have planned the same hour since, and the file is the one place
-    /// that is checked. A date taken meanwhile is dropped. Before drawing it makes this month's set when the pair
+    /// that is checked. A date taken meanwhile is dropped. Before it draws, it makes this month's set if the pair
     /// has none for it, and takes out the words the user deleted after they were collected. Returns what was
-    /// planned (nothing when the language has no word to offer).
+    /// planned (nothing if the language has no word to offer).
     @discardableResult
     private func plan(at dates: [Date], when isOpen: @escaping @Sendable (PairSchedule, Date) -> Bool) async throws -> [ScheduledWord] {
         let (key, sentences, shuffle, month, now) = (key, sentences, shuffle, monthKey(clock.now), clock.now)
@@ -162,8 +162,8 @@ public struct WordOfTheHourService: Sendable {
         return try await Task.detached { try file.update(change) }.value
     }
 
-    /// The first `count` words of the learning order that are learnable and not in the list, in order, fewer when the
-    /// order runs out, from one walk. Words in the list are passed over by a count per batch of the order, so a long
+    /// The first `count` words of the learning order that are learnable and not in the list, in order (fewer if the
+    /// order runs out), from one walk. Words in the list are passed over by a count per batch of the order, so a long
     /// list costs a few light queries, not a dictionary read or a loaded row per word skipped (`StoreWorker.unlisted`).
     /// `excluding` are passed over too (words the user deleted after they were collected).
     func unlisted(count: Int, excluding: Set<String> = []) async throws -> [RankedWord] {

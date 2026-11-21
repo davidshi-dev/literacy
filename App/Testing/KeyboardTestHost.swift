@@ -3,14 +3,13 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// A screen with one text field that always asks for the Chinese (Simplified) keyboard, so the keyboard's
-/// simulator tests (`UITests/KeyboardFlowsUITests`) have a host they control instead of Safari: nothing else on
-/// screen, no keyboard switching, and the field's text shown below it for the tests to read. Opened by
-/// launching the app with `-keyboard-test-host`; not part of a release build.
+/// One text field that always asks for the Chinese (Simplified) keyboard. The keyboard simulator tests
+/// (`UITests/KeyboardFlowsUITests`) use it instead of Safari: nothing else on screen, no keyboard switching, and the
+/// field text shown below for the tests to read. Launch with `-keyboard-test-host`. Not in a release build.
 struct KeyboardTestHost: View {
     static let launchArgument = "-keyboard-test-host"
     @State private var text = ""
-    /// Bumped by Reset: the field is replaced by a new one, which the keyboard sees as another document.
+    /// Bumped by Reset. A new field replaces the old one, which the keyboard sees as another document.
     @State private var generation = 0
     @State private var showLearned = false
     /// `keyboardSession` events the keyboard wrote to the group's telemetry, read when the button is tapped.
@@ -31,13 +30,13 @@ struct KeyboardTestHost: View {
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             }
             .accessibilityIdentifier("host-dismiss")
-            // Lets the flows share one launch: an empty, focused field in place of the old one.
+            // Lets the flows share one launch: an empty, focused field replaces the old one.
             Button("Reset") {
                 text = ""
                 generation += 1
             }
             .accessibilityIdentifier("host-reset")
-            // The button of the setup screen that forgets learned choices, in a sheet so it reads the folder when it opens.
+            // The setup button that forgets learned choices, in a sheet so it reads the folder when it opens.
             Button("Learned choices") { showLearned = true }
                 .accessibilityIdentifier("host-learned")
             // 007 Story 7: how many keyboard sessions the keyboard has recorded.
@@ -51,7 +50,7 @@ struct KeyboardTestHost: View {
                 latest = "shown \(number("shown")) used \(number("used"))"   // `usage()` is newest first
             }
             .accessibilityIdentifier("host-sessions")
-            // What the system offers, so a test that gets another keyboard says which ones there were.
+            // What the system offers, so a test that gets another keyboard reports which ones exist.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)
                 .accessibilityIdentifier("host-modes")
@@ -68,9 +67,8 @@ struct KeyboardTestHost: View {
 }
 
 extension KeyboardTestHost {
-    /// The input mode of this app's keyboard. Apple's own Chinese keyboards share its language, but a keyboard
-    /// from an extension is the one whose mode is a `UIKeyboardExtensionInputMode`; the simulator for these tests
-    /// has only this extension installed.
+    /// The input mode of this app's keyboard. Apple's Chinese keyboards share its language. A keyboard from an
+    /// extension has a `UIKeyboardExtensionInputMode`. The simulator for these tests has only this extension.
     static var ourMode: UITextInputMode? {
         UITextInputMode.activeInputModes.first { String(describing: type(of: $0)).contains("ExtensionInputMode") }
     }
@@ -109,7 +107,7 @@ private struct ForcedKeyboardField: UIViewRepresentable {
     }
 
     private final class ForcedField: UITextField {
-        /// Focused as soon as it is on screen, so the keyboard is up without a tap.
+        /// Focused when on screen, so the keyboard is up without a tap.
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window != nil { DispatchQueue.main.async { [weak self] in self?.becomeFirstResponder() } }

@@ -1,12 +1,12 @@
 import Foundation
 
 /// What the second read changed a passage's text to, by the text the first read gave. A repeat of a screen reads
-/// the passage the same wrong way first, and the sighting stored the corrected text, so without this the repeat
-/// would find no stored translation and ask the engine again. Bounded to the most recent `capacity` corrections
-/// and to `maxAge`, and forgotten when none of the sightings they lead to is stored any more (the file holds
-/// passage text, so it must not outlive the owner's deletion). A correction is tied to the sentence texts the
-/// corrected passage is stored as, since a longer passage is stored one sighting per sentence. Kept in a small file beside the store, not in it: the store's
-/// schema is untouched.
+/// the passage the same wrong way first, and the sighting stored the corrected text. Without this map the repeat
+/// finds no stored translation and asks the engine again. It is bounded to the most recent `capacity` corrections
+/// and to `maxAge`. It forgets a correction when none of the sightings it leads to is stored any more
+/// (the file holds passage text, so it must not outlive the owner's deletion). A correction is tied to the sentence texts the
+/// corrected passage is stored as, because a longer passage is stored as one sighting per sentence.
+/// It lives in a small file beside the store, so the store's schema is untouched.
 final class ReadCorrections: @unchecked Sendable {
     static let capacity = 1000
     /// A correction older than this is dropped.
@@ -27,7 +27,7 @@ final class ReadCorrections: @unchecked Sendable {
         self.url = url
         self.now = now
         guard let url, let data = try? Data(contentsOf: url) else { return }
-        // A file in an older format is rewritten (to what could be read) rather than left holding passage text.
+        // A file in an older format is rewritten (to what could be read), so it does not keep holding passage text.
         var outdated = false
         let stored = (try? JSONDecoder().decode([[String]].self, from: data)) ?? { outdated = true; return [] }()
         for pair in stored {
@@ -45,8 +45,7 @@ final class ReadCorrections: @unchecked Sendable {
     }
 
     /// Notes that a first read of `first` was corrected to `text`, which is stored as the sightings `sentences`.
-    /// Earlier corrections that ended at `first` now end at `text`, so a passage corrected twice still maps from
-    /// its first read.
+    /// Earlier corrections that ended at `first` now end at `text`, so a passage corrected twice still maps from its first read.
     func record(first: String, corrected text: String, sentences: [String]) {
         guard first != text else { return }
         lock.withLock {
@@ -62,7 +61,7 @@ final class ReadCorrections: @unchecked Sendable {
         save()
     }
 
-    /// `texts` are no longer stored as sightings: a correction left with none is dropped.
+    /// `texts` are no longer stored as sightings. A correction left with none is dropped.
     func forget(sentences texts: [String]) {
         let changed = lock.withLock {
             var changed = false
@@ -76,7 +75,7 @@ final class ReadCorrections: @unchecked Sendable {
         if changed { save() }
     }
 
-    /// Waits for queued writes; tests read the file after it.
+    /// Waits for queued writes. Tests read the file after it.
     func flush() { writer.sync {} }
 
     @discardableResult

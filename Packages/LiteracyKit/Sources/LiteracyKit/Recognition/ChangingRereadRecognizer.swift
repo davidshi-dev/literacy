@@ -2,10 +2,10 @@
 import CoreGraphics
 import Foundation
 
-/// The simulator's stand-in for the second read (`-uitest-reread changes`, docs/testing.md): recognizes
+/// The simulator's stand-in for the second read (`-uitest-reread changes`, docs/testing.md). It recognizes
 /// like `base`, then "re-reads" the first kept passage that has learnable text as its text reversed, so a flow
 /// can watch a passage change in place. The choice goes through the same `PassageReread` rules as the real
-/// re-read (its read is just more confident than the first, since a tie keeps the first); the other passages are reported as not read.
+/// re-read (this read is more confident than the first, because a tie keeps the first). It reports the other passages as not read.
 public struct ChangingRereadRecognizer: TextRecognizing {
     private let base: any TextRecognizing
     private let language: any LearningLanguage

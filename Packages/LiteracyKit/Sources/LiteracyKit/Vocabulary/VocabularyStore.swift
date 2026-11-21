@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// The "To Learn" dictionaries, one per (learning, native) language pair,
-/// shared by the app and (later) its extensions via an App Group.
+/// shared by the app and its extensions via an App Group.
 @MainActor
 public final class VocabularyStore {
     /// Defaults for calls that only need ids: the first pair.
@@ -18,8 +18,8 @@ public final class VocabularyStore {
         try VocabularyStore(groupConfiguration(appGroupID))
     }
 
-    /// The shared store, only if the app has already made it; nil otherwise.
-    /// Extensions use this: opening first would create an empty store the app then finds already there.
+    /// The shared store, only if the app has already made it. Nil otherwise.
+    /// Extensions use this: opening first would create an empty store, which the app then finds already there.
     public static func sharedIfExists(appGroupID: String) throws -> VocabularyStore? {
         try existing(at: groupStoreURL(appGroupID: appGroupID))
     }
@@ -53,7 +53,7 @@ public final class VocabularyStore {
     let corrections: ReadCorrections
 
     /// Runs `work` on the store worker from a detached task. The worker's executor runs a job on the thread that
-    /// enqueues it, so awaiting the worker straight from the main actor would run the fetches on the main thread.
+    /// enqueues it, so awaiting the worker from the main actor would run the fetches on the main thread.
     func offMain<T: Sendable>(_ work: @escaping @Sendable (StoreWorker) async throws -> T) async throws -> T {
         let worker = worker
         return try await Task.detached(priority: .userInitiated) { try await work(worker) }.value
@@ -68,8 +68,8 @@ public final class VocabularyStore {
     }
 
     /// Links every learnable word (per `language`) to its occasion, creating entries at
-    /// Familiarity 1 for new words. A word repeated in one occasion is one
-    /// sighting; a passage whose id or text is already stored in this list is skipped. One save, so collection is all-or-nothing.
+    /// familiarity 1 for new words. A word repeated in one occasion is one
+    /// sighting. A passage whose id or text is already stored in this list is skipped. One save, so collection is all-or-nothing.
     /// Runs on the store worker, off the main actor.
     @discardableResult
     public func collect(_ occasions: [NewOccasion], language: any LearningLanguage,
@@ -78,8 +78,8 @@ public final class VocabularyStore {
     }
 
     /// Merge/split in the word sheet: this occasion's sightings move from `removing` to `adding`
-    /// (created even without readings — the user says they are words). Entries left
-    /// with no sightings are deleted. One save; an unknown occasion is a no-op.
+    /// (created even without readings, because the user says they are words). Entries left
+    /// with no sightings are deleted. One save. An unknown occasion does nothing.
     public func correct(occasion id: UUID, removing: [String], adding: [WordToken],
                         reading: String? = nil, language: String = defaultLanguage,
                         native: String = defaultNative) throws {
@@ -87,17 +87,17 @@ public final class VocabularyStore {
                             native: native)
     }
 
-    /// A word report says this sighting was a picture, not text: it leaves every
+    /// A word report says this sighting was a picture, not text. It leaves every
     /// word it produced, words left with no sightings are removed, and the occasion
-    /// and its crop are deleted. One save; an unknown occasion is a no-op.
+    /// and its crop are deleted. One save. An unknown occasion does nothing.
     public func removeOccasion(_ id: UUID) throws {
         forgetCorrections(for: try context.removeOccasion(id))
     }
 
-    /// The owner deletes a sentence or picture (001 Story 12): the sighting, with its reading, translation and crop,
-    /// leaves every word it gave, and so does every other sighting with the same passage text that one of those words
-    /// has. The words stay in To Learn, even with no sighting left, and their counts drop. Off the main actor;
-    /// one save; an unknown id is a no-op.
+    /// The owner deletes a sentence or picture (001 Story 12). The sighting, with its reading, translation and crop,
+    /// leaves every word it gave. So does every other sighting with the same passage text that one of those words
+    /// has. The words stay in To Learn, even with no sighting left, and their counts drop. Off the main actor.
+    /// One save. An unknown id does nothing.
     /// Returns the ids of every sighting removed.
     @discardableResult
     public func removeSighting(_ id: UUID) async throws -> [UUID] {
@@ -106,8 +106,8 @@ public final class VocabularyStore {
         return result.removed
     }
 
-    /// `removeSighting` for every stored sighting of these passage texts in the list. For a capture whose passage was
-    /// already stored by an earlier capture, the sighting kept is that one, whatever id the capture gave its own.
+    /// `removeSighting` for every stored sighting of these passage texts in the list. If an earlier capture already
+    /// stored the passage, the sighting kept is that one, whatever id this capture gave its own.
     public func removeSightings(ofTexts texts: [String], language: String, native: String) async throws {
         let result = try await offMain {
             try await $0.removeSightings(ofTexts: texts, language: language, native: native)
@@ -139,7 +139,7 @@ public final class VocabularyStore {
         forgetCorrections(for: removed)
     }
 
-    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains, and the remembered
+    /// Deletes the entry, and every occasion no other entry uses, so no orphaned crop remains. It also deletes the remembered
     /// re-read corrections that led to those passages.
     public func delete(_ entry: VocabEntry) throws {
         let orphans = entry.occasions.filter { occasion in occasion.entries.allSatisfy { $0 === entry } }
@@ -150,14 +150,14 @@ public final class VocabularyStore {
         forgetCorrections(for: try context.unstored(texts))
     }
 
-    /// The passages with these texts are gone from the store: no remembered correction may lead to them.
+    /// The passages with these texts are gone from the store. No remembered correction may lead to them.
     private func forgetCorrections(for texts: [String]) {
         guard !texts.isEmpty else { return }
         corrections.forget(sentences: texts)
     }
 
-    /// The rows of the To Learn list, built off the main actor: the fetch, the search match and each row's
-    /// decoded reading all happen on the store's own context, and only values come back.
+    /// The rows of the To Learn list, built off the main actor. The fetch, the search match and each row's
+    /// decoded reading all happen on the store's own context. Only values come back.
     public func listItems(in language: any LearningLanguage, native: String, list: WordList? = .toLearn,
                           familiarity: Familiarity? = nil, matching query: String? = nil, sort: EntrySort = .newest,
                           words: [String]? = nil) async throws -> [EntryListItem] {
@@ -167,19 +167,19 @@ public final class VocabularyStore {
         }
     }
 
-    /// The stored words the list rows with these ids stand for, in one query; a word deleted since is absent.
+    /// The stored words the list rows with these ids stand for, in one query. A word deleted since is absent.
     public func entries(withIDs ids: [PersistentIdentifier]) throws -> [VocabEntry] {
         try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
     }
 
-    /// Records translations of stored occasions, in the native language of the list they were collected into;
-    /// unknown ids are ignored. One fetch and one save for the whole batch, on the store worker off the main actor;
-    /// sightings the main context has loaded are updated to match, so an open detail shows them.
+    /// Records translations of stored occasions, in the native language of the list they were collected into.
+    /// Unknown ids are ignored. One fetch and one save for the whole batch, on the store worker off the main actor.
+    /// Sightings the main context has loaded are updated to match, so an open detail shows them.
     public func setTranslationsInBackground(_ translations: [UUID: String]) async throws {
         guard !translations.isEmpty else { return }
         let saved = try await offMain { try await $0.setTranslations(translations) }
-        // The main context does not see the worker's save: set the value on the sightings it has loaded (a detail
-        // that is open), by identifier, with no fetch.
+        // The main context does not see the worker's save. Set the value on the sightings it has loaded (an open detail),
+        // by identifier, with no fetch.
         for id in saved {
             if let occasion: Occasion = context.registeredModel(for: id), let text = translations[occasion.id] {
                 occasion.translation = text
@@ -188,11 +188,11 @@ public final class VocabularyStore {
     }
 
     /// Stored translations by passage text, for passages already collected into the list for
-    /// `language` → `native`. One query off the main actor;
-    /// texts with no stored translation are absent.
+    /// `language` → `native`. One query off the main actor.
+    /// Texts with no stored translation are absent.
     public func translations(forPassages texts: [String], language: String = defaultLanguage,
                              native: String = defaultNative) async throws -> [String: String] {
-        // A passage the second read corrected is stored under the corrected text; its first read maps to it.
+        // A passage the second read corrected is stored under the corrected text. Its first read maps to it.
         let corrected = Dictionary(texts.compactMap { text in corrections.corrected(text).map { (text, $0) } },
                                    uniquingKeysWith: { first, _ in first })
         let wanted = Array(Set(texts).union(corrected.values))
@@ -205,8 +205,8 @@ public final class VocabularyStore {
     }
 
     /// The second read changed a passage's text from `first` to `corrected`, stored as the sightings of `occasions`
-    /// (only those collection stores; a sentence with no learnable word is never stored, so never deleted): a
-    /// later first read of `first` finds the stored translation of `corrected`. Done off the main actor, before the
+    /// (only those collection stores: a sentence with no learnable word is never stored, so never deleted).
+    /// A later first read of `first` then finds the stored translation of `corrected`. This runs off the main actor, before the
     /// store edit that removes the old sentences, so a chain of corrections is re-pointed before it is forgotten.
     public func recordReadCorrection(first: String, corrected: String, occasions: [NewOccasion],
                                      language: any LearningLanguage) async {
@@ -218,20 +218,20 @@ public final class VocabularyStore {
         }.value
     }
 
-    /// Sets familiarity by hand; the word's practice run and schedule restart from that level.
+    /// Sets familiarity by hand. The word's practice run and schedule restart from that level.
     public func setFamiliarity(_ level: Familiarity, for entry: VocabEntry, at now: Date = .now) throws {
         entry.apply(level, at: now)
         try context.save()
     }
 
-    /// Familiarity per stored word, for the words in the list for `language` → `native`; words not
+    /// Familiarity per stored word, for the words in the list for `language` → `native`. Words not
     /// in the list are absent.
     public func familiarities(for texts: [String], language: String = defaultLanguage,
                               native: String = defaultNative) throws -> [String: Familiarity] {
         try storedWords(texts, language: language, native: native).mapValues(\.familiarity)
     }
 
-    /// Sighting count per stored word; words not in the list are absent.
+    /// Sighting count per stored word. Words not in the list are absent.
     public func sightingCounts(for texts: [String], language: String = defaultLanguage,
                                native: String = defaultNative) throws -> [String: Int] {
         try storedWords(texts, language: language, native: native).mapValues(\.sightingCount)
@@ -259,7 +259,7 @@ public final class VocabularyStore {
 }
 
 extension VocabEntry {
-    /// One predicate for every filter; 0 and nil mean "any" (a nil list is every word).
+    /// One predicate for every filter. 0 and nil mean "any" (a nil list is every word).
     static func listDescriptor(language id: String, native: String, list: WordList?, familiarity: Familiarity?,
                                sort: EntrySort, words: [String]?) -> FetchDescriptor<VocabEntry> {
         let levels = list?.levels ?? Familiarity.unfamiliar.rawValue...Familiarity.fullyFamiliar.rawValue

@@ -1,13 +1,13 @@
 import Foundation
 
-/// One recognized passage as a report carries it: its text and translation, whether the
-/// picture filter kept it, and for a kept passage its words with reading aid and definitions.
+/// One recognized passage as a report carries it: text, translation, whether the picture filter kept it,
+/// and (for a kept passage) its words with reading aid and definitions.
 public struct CapturedPassage: Codable, Hashable, Sendable {
     public let text: String
     public let translation: String?
     /// `PassageRejection` raw value, nil when kept.
     public let rejection: String?
-    /// Nil for a rejected passage or one whose words weren't ready when Report was tapped.
+    /// Nil for a rejected passage, or if the words were not ready when Report was tapped.
     public let words: [CapturedWord]?
 
     public init(text: String, translation: String?, rejection: String?, words: [CapturedWord]?) {

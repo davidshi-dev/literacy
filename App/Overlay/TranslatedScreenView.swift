@@ -2,13 +2,12 @@ import LiteracyKit
 import SwiftUI
 import Translation
 
-/// The screenshot with the native-language translation drawn over each passage. Every learnable
-/// word on it is added to To Learn automatically; tap a passage for its words. The eye button
-/// shows the original.
+/// The screenshot with the native-language translation over each passage. Each learnable word on it goes to To Learn
+/// automatically. Tap a passage for its words. The eye button shows the original.
 struct TranslatedScreenView: View {
     let services: AppServices
     let onClose: () -> Void
-    /// False for the overlay opened from the card: no close button, but VoiceOver's escape still does what Close does.
+    /// False for the overlay opened from the card: no close button, but the VoiceOver escape still closes.
     private let showsClose: Bool
     /// Closes the capture and shows To Learn with only these new words.
     let onShowNew: ([String]) -> Void
@@ -16,23 +15,23 @@ struct TranslatedScreenView: View {
     private let receivedAt: ContinuousClock.Instant
     private let mode: String
     @State private var showOriginal = false
-    /// The summary chip is up for `summaryVisibleFor` after collection finishes.
+    /// The summary chip shows for `summaryVisibleFor` after collection ends.
     @State private var showSummary = false
     private static let summaryVisibleFor = Duration.seconds(8)
-    /// The chip's height, which depends only on the text size. Boxes stop above it from the first layout, so none
-    /// changes size when the chip appears or hides.
+    /// The chip's height depends only on the text size. Boxes stop above it from the first layout, so no box changes
+    /// size when the chip shows or hides.
     @ScaledMetric(relativeTo: .footnote) private var chipHeight: CGFloat = 44
     @State private var selected: Passage?
     /// The translated view as it was when the tapped passage's sheet opened, for a word report.
     @State private var translatedView: ReportImage?
-    /// The passages' boxes are drawn from the second frame (see `screenshot(of:)`).
+    /// The boxes of the passages are drawn from the second frame (see `screenshot(of:)`).
     @State private var overlaysShown = false
-    /// The scroll view's height, which already excludes the bars: boxes grow no lower than this.
+    /// The scroll view's height, which already excludes the bars. Boxes grow no lower than this.
     @State private var visibleHeight: CGFloat = 0
     @State private var downloadConfig: TranslationSession.Configuration?
     @AppStorage(DebugMode.key) private var debugMode = false
 
-    /// Reports go to the owner from the app; the share extension has no way to deliver them.
+    /// Reports go to the owner from the app. The share extension cannot deliver them.
     private let reports: Bool
 
     init(session: CaptureSession, receivedAt: ContinuousClock.Instant, mode: String, services: AppServices,
@@ -112,8 +111,8 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// "12 words · 3 new" for 8 s once collection finishes. A tap in that time opens To Learn with the
-    /// new words. Taps elsewhere pass through its margin.
+    /// "12 words · 3 new" for 8 s after collection ends. A tap in that time opens To Learn with the new words. Taps
+    /// outside it pass through its margin.
     @ViewBuilder private var summaryChip: some View {
         if let error = model.collectError {
             chip(error, systemImage: "exclamationmark.triangle").allowsHitTesting(false)
@@ -130,8 +129,8 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// The one chip, for the summary and for a collection error: one line at every text size, truncated if needed, and
-    /// a fixed height that scales with the text size, so the room kept for it (`chipRoom`) needs no measuring.
+    /// The one chip, for the summary and for a collection error. One line at every text size, truncated if needed.
+    /// Its fixed height scales with the text size, so the room for it (`chipRoom`) needs no measuring.
     private func chip(_ text: String, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
             .font(.footnote).lineLimit(1).padding(.horizontal, 14)
@@ -182,11 +181,11 @@ struct TranslatedScreenView: View {
                 .resizable()
                 .aspectRatio(aspect, contentMode: .fit)
                 .overlay {
-                    // Each passage is its own model, so a translation or a correction redraws that
-                    // passage only, and its box is worked out once per layout. The boxes follow the picture by
-                    // one frame, so a long screen's first frame is not the picture and its boxes together.
+                    // Each passage is its own model, so a translation or correction redraws that passage only. Its
+                    // box is worked out once per layout. The boxes follow the picture by one frame: the first frame
+                    // of a long screen shows the picture alone.
                     GeometryReader { geo in
-                        // How far each box may grow depends on the boxes only: worked out once per layout.
+                        // Box room depends on the boxes only. Worked out once per layout.
                         let items = overlaysShown ? PassageOverlayLayout.readingOrder(model.passageModels, box: \.boundingBox) : []
                         let rects = items.map { Geometry.rect($0.boundingBox, in: geo.size) }
                         let bounds = PassageOverlayLayout.growthBounds(
@@ -212,8 +211,7 @@ struct TranslatedScreenView: View {
         }
     }
 
-    /// What went wrong after passages were shown: they stay, the
-    /// banner says what is missing and offers a retry.
+    /// What went wrong after passages showed. The passages stay. The banner says what is missing and offers a retry.
     @ViewBuilder private var problem: some View {
         let (done, total) = model.translationProgress
         if let error = model.error {
@@ -289,7 +287,7 @@ private struct PassageOverlay: View {
     let showOriginal: Bool
     /// Translated text starts at the system text size.
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 17
-    /// Measuring is the costly part of a re-render, so the last fit is kept while nothing it depends on changes.
+    /// Measuring is the costly part of a re-render, so keep the last fit while its inputs do not change.
     @State private var fitCache = FitCache()
     /// The height the translation takes unlimited, as SwiftUI lays it out in the box.
     @State private var fullHeight: CGFloat = 0
@@ -315,8 +313,8 @@ private struct PassageOverlay: View {
                         forHeight: fit.height, lineHeight: UIFont.systemFont(ofSize: fit.fontSize).lineHeight))
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    // SwiftUI may wrap one line more than was measured. Lay the full text out at the box's width and
-                    // say "Shortened" when it is taller than the box, not only when the floor size truncated.
+                    // SwiftUI can wrap one line more than was measured. Lay the full text out at the box width. Say
+                    // "Shortened" when it is taller than the box, not only when the floor size truncated.
                     .background(alignment: .topLeading) {
                         Text(translation).font(.system(size: fit.fontSize))
                             .padding(.horizontal, 2)
@@ -338,7 +336,7 @@ private struct PassageOverlay: View {
         .accessibilityValue(isShortened(fit) ? "Shortened" : "")
         .accessibilityHint(passage.isKept ? "Opens its words" : "")
         .accessibilityAddTraits(.isButton)
-        // The box grows downward from its top, so the picture still lines up with the text it was read from.
+        // The box grows down from its top, so the picture stays aligned with the text it was read from.
         .frame(width: rect.width, height: fit?.height ?? rect.height)
         .position(x: rect.midX, y: rect.minY + (fit?.height ?? rect.height) / 2)
     }
@@ -367,8 +365,8 @@ private struct PassageOverlay: View {
     }
 }
 
-/// Grows into the free space, then shrinks to the floor, then truncates (`PassageOverlayLayout.fit`), and remembers the
-/// answer for the same translation, size, box and room. Not observed: it is read and filled while the body runs.
+/// Grows into the free space, then shrinks to the floor, then truncates (`PassageOverlayLayout.fit`). Remembers the
+/// answer for the same translation, size, box and room. Not observed: read and filled while the body runs.
 @MainActor private final class FitCache {
     private struct Key: Equatable { let translation: String; let fontSize: CGFloat; let rect: CGRect; let room: CGFloat }
     private var last: (key: Key, fit: PassageOverlayLayout.Fit)?

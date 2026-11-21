@@ -1,7 +1,7 @@
 import Foundation
 
-/// Sends one request and reports the reply later through `DeliveryQueue.complete`; the real one is a background
-/// session, so the reply may arrive in a later launch.
+/// Sends one request. The reply reaches `DeliveryQueue.complete` later. The real transport is a background session,
+/// so the reply can arrive in a later launch.
 public protocol DeliveryTransport: Sendable {
     func send(_ item: DeliveryItem, to server: InstallIdentity.Server, installID: UUID, appVersion: String)
     /// The ids of the telemetry entries and reports whose requests are still in flight.

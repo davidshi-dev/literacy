@@ -8,15 +8,16 @@ struct EntryDetailView: View {
     let services: AppServices
     let onChange: () -> Void
     @State private var confirmDelete = false
-    /// The sighting the owner is asked about, and every sighting of this word with the same text, which goes with it.
+    /// The sighting the owner is asked about, and all sightings of this word with the same text.
     @State private var askedAboutSighting: (id: UUID, gone: Set<PersistentIdentifier>)?
-    /// Sightings deleted from here: hidden at once, whenever the store write finishes. Their models are never read
-    /// again (only `persistentModelID`, which is safe on a deleted model).
+    /// Sightings deleted here. They are hidden at once, and the store write finishes later. Never read their models
+    /// again, only `persistentModelID`, which is safe on a deleted model.
     @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
-    /// Runs once this screen has left, so no model is deleted or rewritten while it is still drawing. It needs no delay and holds only what it snapshotted.
+    /// Runs after this screen has left, so no model is deleted or rewritten while it draws. It needs no delay and
+    /// holds only its snapshot.
     @State private var afterLeaving: (@MainActor () -> Void)?
-    /// The word's level as its list row has it (nil from the practice sheet, which has no row, or when beyond the list).
+    /// The word's level as its list row has it. Nil from the practice sheet (no row) or when beyond the list.
     var level: Int?
     @Environment(\.dismiss) private var dismiss
 
@@ -30,7 +31,7 @@ struct EntryDetailView: View {
                     FamiliarityBadge(level: entry.familiarity)
                 }
                 Picker("Familiarity", selection: Binding(get: { entry.familiarity }, set: { level in
-                    // The list shows the change when it is next applied.
+                    // The list shows the change at its next update.
                     try? services.store.setFamiliarity(level, for: entry)
                 })) {
                     ForEach(Familiarity.allCases, id: \.self) { Text("\($0.rawValue)").tag($0) }
@@ -133,8 +134,7 @@ struct EntryDetailView: View {
         .confirmationDialog("Delete \(entry.text) and everywhere it was seen?", isPresented: $confirmDelete,
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                // Leave the screen first: reading a deleted model while this view is still
-                // rendering traps in SwiftData.
+                // Leave the screen first: reading a deleted model while this view renders traps in SwiftData.
                 let store = services.store, entry = entry, onChange = onChange, events = services.events
                 afterLeaving = {
                     if (try? store.delete(entry)) != nil { events.record(UsageEvents.entryDeleted.name) }
@@ -186,8 +186,8 @@ struct EntryDetailView: View {
                                languagePairID: pair.telemetryID)
     }
 
-    /// Reading/meaning changes nothing, so it files in place. Any other fix may delete this word, so
-    /// leave the screen first, as Delete does.
+    /// A reading or meaning report changes nothing, so it files in place. Other fixes can delete this word, so leave
+    /// the screen first, as Delete does.
     private func file(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?, with reporter: WordReporter) {
         let file: @MainActor () async -> Void = {
             _ = await reporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID)

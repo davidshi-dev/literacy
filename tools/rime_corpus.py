@@ -32,7 +32,7 @@ OPENCC = "opencc==1.4.2"  # Apache-2.0; build-time only, never shipped
 OPENCC_FOLDER = ROOT / "tools" / ".cache" / "py"
 FIXTURES = PACKAGE / "Tests" / "RimeEngineTests" / "Fixtures"
 
-# Exit codes of `python3 tools/rime_corpus.py`: 1 a corpus that is not the pinned export, these two for what is absent.
+# Exit codes of `python3 tools/rime_corpus.py`: 1 is a corpus that is not the pinned export. These two are for what is missing.
 MISSING_CORPUS, MISSING_OPENCC = 3, 4
 
 HAN_RUN = re.compile(r"[一-鿿]+")

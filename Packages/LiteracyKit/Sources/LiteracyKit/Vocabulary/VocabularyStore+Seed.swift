@@ -16,9 +16,9 @@ extension VocabularyStore {
     /// The stored translation of `seedSentence`'s sighting when it is seeded above the first level.
     public static let seededTranslation = "The weather is nice today."
 
-    /// A list of one word, 天气 ("tiān qì", meaning "test weather"), met in one sighting of two sentences, the first a
-    /// good example of it: what a read card's sentence and its translation need (the seeded "passage N" are not
-    /// sentences). Replaces the whole list. The sighting has no translation, so the card's translator makes it.
+    /// A list of one word, 天气 ("tiān qì", meaning "test weather"), met in one sighting of two sentences. The first is a
+    /// good example of it. A read card's sentence and its translation need this (the seeded "passage N" are not
+    /// sentences). It replaces the whole list. The sighting has no translation, so the card's translator makes it.
     /// With `familiarity` above the first level (011 Story 10: sentence cards start at 2) the sighting is the one
     /// sentence alone, with its translation stored, so a translate card can be built before any translation is asked for.
     public func seedSentence(language: String, native: String, alsoWord: String? = nil,
@@ -44,10 +44,10 @@ extension VocabularyStore {
     }
 
     /// A list of `count` words, each with one reading ("cè shì", meaning "test meaning N") and one sighting whose
-    /// text ("passage N") and translation ("tN") are its own: what the simulator's `-uitest-seed` and the scale
-    /// tests use to make the list large, and what practice's flows ask.
-    /// Does nothing when the list already holds the first of them, so a relaunch does not seed twice; with
-    /// `replacing`, the whole list (and its practice answers) is cleared first so a flow starts from the same words.
+    /// text ("passage N") and translation ("tN") are its own. The simulator's `-uitest-seed`, the scale
+    /// tests and practice's flows use it to make the list large.
+    /// It does nothing if the list already holds the first of them, so a relaunch does not seed twice. With
+    /// `replacing`, the whole list (and its practice answers) is cleared first, so a flow starts from the same words.
     public func seed(_ count: Int, language: String, native: String, replacing: Bool = false) throws {
         if replacing { try clear() }
         guard try entry(for: "测试0", language: language, native: native) == nil else { return }

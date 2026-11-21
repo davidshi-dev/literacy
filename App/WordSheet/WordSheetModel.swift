@@ -6,7 +6,7 @@ import Observation
 final class WordSheetModel {
     let passage: Passage
     private(set) var tokens: [WordToken]
-    /// Sighting count per collected word; absent = not collected (no dictionary entry).
+    /// Sighting count per collected word. Absent means not collected (no dictionary entry).
     private(set) var counts: [String: Int] = [:]
     private(set) var error: String?
 
@@ -25,7 +25,7 @@ final class WordSheetModel {
         refresh()
     }
 
-    /// Corrections and deleting the passage move stored sightings, so they wait until the screen has been collected.
+    /// Corrections and passage deletion move stored sightings, so they wait until collection of the screen ends.
     var canCorrect: Bool { capture.summary != nil }
 
     func remove() { capture.removePassage(passage.id) }
@@ -57,10 +57,9 @@ final class WordSheetModel {
         WordReporter(store: services.store, feedback: .group, language: capture.language, native: capture.native)
     }
 
-    /// A word report on `token`, with the capture's original screen: what the
-    /// recognizer saw, not the translated overlay (008-recognition-quality research R6). The report is about the
-    /// word's sentence. Before collection finishes there is no stored sighting yet, so only
-    /// reading/meaning can be reported.
+    /// A word report on `token`, with the capture's original screen: what the recognizer saw, not the translated
+    /// overlay (008-recognition-quality research R6). It is about the word's sentence. Before collection ends there
+    /// is no stored sighting, so only reading or meaning can be reported.
     func reportDraft(for token: WordToken) -> WordReportDraft {
         let sentence = capture.sentence(containing: token.text, in: passage.id)
         let text = sentence?.text ?? passage.text
@@ -71,7 +70,7 @@ final class WordSheetModel {
                         languagePairID: capture.telemetry.languagePairID)
     }
 
-    /// Files the report, then shows the passage's words as they now are in To Learn.
+    /// Files the report, then shows the passage's words as they are in To Learn.
     func file(_ report: WordReport, occasion: UUID?, image: ReportImage?) async {
         do {
             try await reporter.file(report, occasion: occasion, image: image, appVersion: AppVersion.current,
@@ -87,7 +86,7 @@ final class WordSheetModel {
         }
     }
 
-    /// Re-reads tokens and counts, e.g. when collection finishes while the sheet is open.
+    /// Reads tokens and counts again, for example when collection ends while the sheet is open.
     func refresh() {
         if let collected = capture.tokens[passage.id] { tokens = collected }
         counts = (try? services.store.sightingCounts(for: tokens.map(\.text), language: capture.language.id,

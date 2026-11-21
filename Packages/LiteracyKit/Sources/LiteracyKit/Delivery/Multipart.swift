@@ -1,6 +1,6 @@
 import Foundation
 
-/// A `multipart/form-data` body, built in memory (a report is two PNGs and some JSON, a few MB at most).
+/// A `multipart/form-data` body built in memory (two PNGs and some JSON, a few MB at most).
 struct Multipart {
     let boundary = "literacy-" + UUID().uuidString
     private(set) var body = Data()

@@ -2,8 +2,8 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// What a word report starts from: the sentence's words, the one it was opened from, the sentence as captured,
-/// and what goes with it.
+/// What a word report starts from: the sentence's words, the word it opened from, the sentence as captured, and what
+/// goes with it.
 struct WordReportDraft: Identifiable {
     let id = UUID()
     /// The word the report was opened from; it starts picked.
@@ -31,9 +31,9 @@ extension WordReportDraft {
     }
 }
 
-/// Report a wrongly read or split word. Not text is the default, so a picture read
-/// as text takes one tap more than opening the form. `onSave` receives the checked report
-/// and the image to attach; the caller files it with `WordReporter`.
+/// Reports a wrongly read or split word. "Not text" is the default, so a picture read as text takes one more tap than
+/// opening the form. `onSave` gets the checked report and the image to attach. The caller files it with
+/// `WordReporter`.
 struct WordReportView: View {
     let draft: WordReportDraft
     let reporter: WordReporter
@@ -169,8 +169,8 @@ struct WordReportView: View {
 }
 
 extension WordReporter {
-    /// Files a word report from To Learn or practice, with the recent telemetry; a failure is recorded, not shown.
-    /// True when it was filed.
+    /// Files a word report from To Learn or practice with the recent telemetry. A failure is recorded, not shown.
+    /// Returns true when filed.
     @MainActor func fileInApp(_ report: WordReport, occasion: UUID?, image: ReportImage?, languagePairID: String) async -> Bool {
         do {
             try await file(report, occasion: occasion, image: image, appVersion: AppVersion.current,

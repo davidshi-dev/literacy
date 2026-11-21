@@ -1,8 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A PDF read page by page as images. Pages render on demand, on white, so a
-/// long document never sits in memory whole.
+/// A PDF read page by page as images. Pages render on demand, on white, so a long document is never whole in memory.
 public struct PDFPages: @unchecked Sendable {
     private let document: CGPDFDocument
     public let count: Int

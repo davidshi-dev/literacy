@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// The small image kept with a saved word — the only part of a screenshot that is persisted.
+/// The small image kept with a saved word. It is the only part of a screenshot that is stored.
 public enum Crop {
     public enum Error: Swift.Error { case emptyRegion, encodingFailed }
 
@@ -13,13 +13,12 @@ public enum Crop {
     static let quality = 0.7
 
     /// Crops normalized top-left `box` from `image` with padding (clamped to the image),
-    /// scales down to ≤ 600 px on the long side, and encodes JPEG.
+    /// scales it to at most 600 px on the long side, and encodes JPEG.
     public static func jpeg(from image: CGImage, box: CGRect) throws -> Data {
         try encode(scaled(padded(image, box: box), maxLongSide: maxLongSide))
     }
 
-    /// Normalized top-left `box` from `image` with padding (clamped to the image), at full
-    /// resolution and not encoded.
+    /// Normalized top-left `box` from `image` with padding (clamped to the image), at full resolution, not encoded.
     static func padded(_ image: CGImage, box: CGRect) throws -> CGImage {
         let region = paddedRegion(of: box, in: CGSize(width: image.width, height: image.height))
         guard !region.isNull, region.width >= 1, region.height >= 1,
@@ -34,16 +33,14 @@ public enum Crop {
             .intersection(CGRect(origin: .zero, size: size))
     }
 
-    /// `jpeg`, made smaller for a view that shows many at once (≤ `maxLongSide` px), or nil if
-    /// it can't be decoded.
+    /// `jpeg`, made smaller for a view that shows many at once (at most `maxLongSide` px). Nil if it cannot be decoded.
     public static func thumbnail(_ jpeg: Data, maxLongSide: Int) -> Data? {
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         return try? encode(scaled(image, maxLongSide: maxLongSide))
     }
 
-    /// Lossless PNG of `image`, for a word report's image (008-recognition-quality research R6): the backtest
-    /// replays exactly what the recognizer saw.
+    /// Lossless PNG of `image`, for a word report's image (008 research R6). The backtest replays exactly what the recognizer saw.
     public static func png(_ image: CGImage) -> Data? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
@@ -53,7 +50,7 @@ public enum Crop {
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 
-    /// Re-encodes any image data (e.g. a sighting's JPEG crop) as PNG, or nil if it can't be read.
+    /// Re-encodes any image data (for example a sighting's JPEG crop) as PNG. Nil if it cannot be read.
     public static func png(_ data: Data) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }

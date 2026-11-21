@@ -17,9 +17,8 @@ public enum SharedPayload: Sendable {
     case skipped(Int)
 }
 
-/// What a share becomes: up to 10 pages to read, how many
-/// were skipped, and a message for each kind of item declined. Holds raw sources only; a page is
-/// decoded when it is shown, so ten photos are never in memory at once.
+/// What a share becomes: up to 10 pages to read, how many were skipped, and a message for each kind of item declined.
+/// It holds raw sources only. A page is decoded when it shows, so ten photos are never in memory at once.
 public struct ShareBatch: Sendable {
     enum Page: Sendable {
         case image(Data)
@@ -36,13 +35,13 @@ public struct ShareBatch: Sendable {
 
     public var count: Int { pages.count }
 
-    /// What the owner is told about the pictures skipped and the items declined; nil when there is nothing to say.
+    /// What the owner is told about skipped pictures and declined items. Nil if there is nothing to say.
     public var notice: String? {
         let lines = (skipped > 0 ? ["Read the first \(ShareIntake.pictureLimit); skipped \(skipped)."] : []) + declined
         return lines.isEmpty ? nil : lines.joined(separator: " ")
     }
 
-    /// What to read on page `index`; nil if an image cannot be decoded.
+    /// What to read on page `index`. Nil if an image cannot be decoded.
     public func source(at index: Int) -> CaptureSource? {
         guard pages.indices.contains(index) else { return nil }
         switch pages[index] {
@@ -53,7 +52,7 @@ public struct ShareBatch: Sendable {
     }
 }
 
-/// How a page's source becomes a picture. The one place pages are decoded, so a test can count decodes.
+/// How a page's source becomes a picture. This is the one place pages are decoded, so a test can count decodes.
 struct PageDecoder: Sendable {
     var image: @Sendable (Data) -> CGImage?
     var pdfPage: @Sendable (PDFPages, Int) -> CGImage?
@@ -73,13 +72,13 @@ public enum ShareIntake {
     public enum Kind: Sendable {
         case picture, text
 
-        /// A PDF or an image is a picture; anything else, or a type not known, is text. The one place that decides.
+        /// A PDF or an image is a picture. Anything else, or an unknown type, is text. This is the one place that decides.
         public init(_ type: UTType?) {
             self = type.map { $0.conforms(to: .pdf) || $0.conforms(to: .image) } == true ? .picture : .text
         }
 
-        /// The kind of an item before it is loaded, from what its provider registers and its suggested file name.
-        /// A file link registers only a URL type, so its name is what tells a PDF or image (that is still
+        /// The kind of an item before it loads, from what its provider registers and its suggested file name.
+        /// A file link registers only a URL type, so its name tells a PDF or image (still
         /// downloading) from text. A provider that says nothing useful is text.
         public init(typeIdentifiers: [String], suggestedName: String?) {
             let named = suggestedName.flatMap { UTType(filenameExtension: URL(fileURLWithPath: $0).pathExtension) }
@@ -88,7 +87,7 @@ public enum ShareIntake {
         }
     }
 
-    /// One shared item once it is known what it is: its kind (so its wait) and how to load it, given how many
+    /// One shared item once its kind is known: the kind (so its wait) and how to load it, given how many
     /// pictures are still wanted. The kind is decided once, where the item is recognised, and the wait follows it.
     public struct Item: Sendable {
         public var kind: Kind
@@ -96,8 +95,8 @@ public enum ShareIntake {
         public init(kind: Kind, load: @escaping @Sendable (_ picturesLeft: Int) async -> SharedPayload) { self.kind = kind; self.load = load }
     }
 
-    /// How long one shared item may take to load. A local file or text answers at once; one that has not answered
-    /// is stuck or still downloading from iCloud (an original picture or PDF takes longer than text), and the share
+    /// How long one shared item may take to load. A local file or text answers at once. An item that has not answered
+    /// is stuck or still downloading from iCloud (an original picture or PDF takes longer than text). The share
     /// must not hang on it.
     public struct Timeouts: Sendable {
         public var picture: Duration = .seconds(30)
@@ -106,11 +105,11 @@ public enum ShareIntake {
         func of(_ kind: Kind) -> Duration { kind == .picture ? picture : text }
     }
 
-    /// Loads `count` shared items one at a time. `prepare` recognises item `index` (under the text wait) and says
-    /// what kind it is; its `load` is told how many pictures are still wanted and returns `.skipped(n)` for a picture
+    /// Loads `count` shared items one at a time. `prepare` recognises item `index` (under the text wait) and gives
+    /// its kind. Its `load` is told how many pictures are still wanted. It returns `.skipped(n)` for a picture
     /// it did not read once that is 0. Only what is shown is read.
     /// An item that takes longer than its kind's timeout is `.timedOut` (its late answer is dropped).
-    /// `progress` gets everything loaded so far after each item, so the first page can be shown while the rest load.
+    /// `progress` gets everything loaded so far after each item, so the first page can show while the rest load.
     public static func load(count: Int, timeouts: Timeouts = Timeouts(),
                             progress: @MainActor @Sendable ([SharedPayload]) -> Void = { _ in },
                             prepare: @escaping @Sendable (_ index: Int) async -> Item) async -> [SharedPayload] {

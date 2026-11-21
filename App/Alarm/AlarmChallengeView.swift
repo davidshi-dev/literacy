@@ -2,9 +2,9 @@ import LiteracyKit
 import SwiftUI
 
 /// A ringing alarm's cards (012-alarm-practice, stories 2 and 3), drawn with word practice's card views. The kit's
-/// `AlarmChallenge` decides every card and count; this shows them and the cards snoozes added, forwards snooze, and
-/// closes when the alarm stops. The alarm is silent while the cards are answered. There is no way to give up: Close
-/// only leaves the screen and the alarm rings again a minute later.
+/// `AlarmChallenge` decides every card and count. This view shows them and the cards that snoozes added, forwards
+/// snooze, and closes when the alarm stops. The alarm is silent while the cards are answered. There is no way to give
+/// up: Close only leaves the screen, and the alarm rings again a minute later.
 struct AlarmChallengeView: View {
     let alarms: AlarmServices
     let services: AppServices

@@ -2,8 +2,8 @@ import Foundation
 import os
 import Translation
 
-/// What one translator knows about its engine for the rest of the session: warmed once, and the availability check's "installed" answer reused, until a translation
-/// finds the pack missing.
+/// What one translator knows about its engine for the rest of the session: warmed once, and the availability check's
+/// "installed" answer reused until a translation finds the pack missing.
 final class TranslatorReadiness: Sendable {
     private let lock = OSAllocatedUnfairLock(initialState: (warm: false, installed: false))
     var isWarm: Bool { lock.withLock { $0.warm } }
@@ -15,9 +15,9 @@ final class TranslatorReadiness: Sendable {
 
 /// One direction between two languages with Apple's on-device Translation framework: learning →
 /// native for captures, native → learning for the keyboard.
-/// Holds one session, made on first use and shared by `warmUp`, `translations` and `checkPack`,
+/// It holds one session, made on first use and shared by `warmUp`, `translations` and `checkPack`,
 /// so the model `warmUp` loads is the one a capture translates with.
-/// `@unchecked Sendable`: `TranslationSession` isn't Sendable; the lock guards the only mutable state.
+/// `@unchecked Sendable`: `TranslationSession` is not Sendable. The lock guards the only mutable state.
 public final class AppleTranslator: PassageTranslating, TextTranslating, @unchecked Sendable {
     let source: Locale.Language
     let target: Locale.Language
@@ -34,7 +34,7 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
         }
     }
 
-    /// A pack downloaded after the session was made isn't seen by it: start a new one next time.
+    /// A session does not see a pack downloaded after the session was made. Start a new session next time.
     private func dropSession() {
         lock.withLock { cached = nil }
         readiness.reset()
@@ -46,7 +46,7 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
         self.sampleText = sampleText
     }
 
-    /// The availability check (~200 ms), not repeated once it has said "installed".
+    /// The availability check (about 200 ms). It is not repeated once it says "installed".
     public func availability() async -> TranslationAvailability {
         if readiness.knownInstalled { return .installed }
         let reported = await reportedAvailability()
@@ -58,9 +58,8 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
         Self.availability(from: await LanguageAvailability().status(from: source, to: target))
     }
 
-    /// Whether the language pack actually works, proved by translating the sample text rather
-    /// than trusting the availability check, which on device sometimes reports an installed pack
-    /// as downloadable.
+    /// Whether the language pack works. It translates the sample text, because the availability check
+    /// sometimes reports an installed pack as downloadable on device.
     public func checkPack() async -> PackCheck {
         let reported = await reportedAvailability()
         guard reported != .unsupported else { return .unsupported }
@@ -72,7 +71,7 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
             dropSession()
             return .missing
         } catch {
-            // A pack that isn't there can fail in other ways; one that is there shouldn't.
+            // A pack that is not there can fail in other ways. A pack that is there should not fail.
             return reported == .installed ? .broken(error.localizedDescription) : .missing
         }
     }
@@ -111,8 +110,8 @@ public final class AppleTranslator: PassageTranslating, TextTranslating, @unchec
         }
     }
 
-    /// Tried unless the pair is unsupported: the availability check can wrongly report an
-    /// installed pack as downloadable, and a missing pack just fails quietly here. Once per pair
+    /// Tried unless the pair is unsupported. The availability check can wrongly report an
+    /// installed pack as downloadable, and a missing pack fails quietly here. Once per pair
     /// per session: later calls return at once.
     public func warmUp() async {
         guard !readiness.isWarm, await availability() != .unsupported else { return }

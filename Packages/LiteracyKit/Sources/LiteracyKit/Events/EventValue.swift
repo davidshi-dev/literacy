@@ -25,7 +25,7 @@ public enum EventValue: Codable, Sendable, Equatable {
         }
     }
 
-    /// A stored string is read back as `.choice`: the declaration, not the file, says whether it was a choice or an id.
+    /// A stored string is read back as `.choice`. The declaration, not the file, says if it is a choice or an id.
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let value = try? container.decode(Bool.self) { self = .flag(value) }

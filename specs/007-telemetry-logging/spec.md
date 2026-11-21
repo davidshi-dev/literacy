@@ -1,6 +1,6 @@
 # Spec 007: Telemetry
 
-**Status**: Approved · Partly met (6 of 7 stories met). Story 4's live delivery trials are open.
+**Status**: Approved · Partly met (6 of 7 stories met).
 
 Telemetry is a small library. Code declares an event once, as a name and a few named values, and records it
 at the place it happens. Recorded events are kept on the phone until the server confirms them, then stored
@@ -30,10 +30,10 @@ patterns from the log without reproducing them.
 - A capture is saved as in progress at start and after each step; one left in progress is marked
   `interrupted` on next launch and an event in progress is never sent. Closing the screen mid-capture is
   `cancelled`, not an error.
-- Until automatic delivery is verified, a tool copies all telemetry off the phone over a wired connection
-  without foregrounding the app and prints a summary, filterable by stage, outcome and time.
-- Targets: every capture and handled error in a week appears with no gaps; a reported problem can be
-  diagnosed from the log alone in under 5 minutes; no measurable latency is added to a capture.
+- The owner reads the telemetry from the server (`tools/telemetry.py`), filterable by stage, outcome, install
+  and time, with the phone untouched.
+- Targets: every capture and handled error in a week appears in the server query with no gaps; a reported
+  problem can be diagnosed from that query alone in under 5 minutes; no measurable latency is added to a capture.
 
 **Open:** the no-latency, week and 5-minute targets are unmeasured.
 
@@ -81,9 +81,13 @@ The owner reads events from a computer with the phone untouched.
   force-quit; no duplicates across 20 sends whose confirmation was dropped; 5 of 5 requests without a valid
   key are rejected and store nothing; the phone sends no more than 1,000 events in a UTC day.
 
-**Open:** the phone side, the Worker and the first backend are built; their unit, Worker and simulator checks
-pass. Not done: the live 1-minute and 20-trial targets, the 90-day retention checked live, and
-removing the wired pull.
+Checked live 2026-11-20: a test batch sent with an install key was queryable by install, outcome and time
+within 45 seconds, a resend stored 0 new, and `literacy-r2` has the rule `telemetry/` expire after 90 days.
+
+**Open:** unmeasured live: the 1-minute target over 20 trials, the offline and force-quit trials, duplicates
+when the confirmation is dropped, and 5 of 5 rejected keys. Also unexplained: two `DeliveryRejected 400`
+errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry records no route and no reason,
+so the refused request is not yet named.
 
 ### Story 5: See what is sent (P2) · Met
 
@@ -148,11 +152,9 @@ The owner sees how often each action happens, per install and over time, with no
 
 - Every install sends telemetry, the owner's and everyone else's. There is no account and no consent
   step; Story 5 says what is sent.
-- Until delivery is verified, the wired pull is the only route; the pull tools are removed once it is.
 
 ## Platform Notes (iOS)
 
-- Pull tool: `tools/pull_telemetry.sh` over USB via `xcrun devicectl`.
 - The server is a Cloudflare Worker with R2 storage; the first backend is Analytics Engine, whose 20 text and
   20 number columns are filled from declared fields in declaration order. The
   install key is a build setting. Upload uses a background-capable session so events send when the app is

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The current time and calendar, handed to whatever needs "now" or "today" so a test can set them.
+/// The current time and calendar. Callers get them from here, so a test can set "now" or "today".
 public protocol WallClock: Sendable {
     var now: Date { get }
     var calendar: Calendar { get }

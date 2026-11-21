@@ -12,21 +12,20 @@
 #   server    the Worker's tests (vitest in Miniflare), no simulator and no network
 #   all       unit, server and every simulator class (unit and server beside the classes, once the build is done), the default
 #
-# Everything runs on iOS 27, on three pool simulators "literacy sim 1" … "literacy sim 3" (SIM_NAME changes the base name).
-# They are clones of one base simulator, "literacy sim base", which is prepared once per fingerprint (the app's and the
-# keyboard's plists and entitlements, the iOS runtime, the setup steps below): the keyboard is added and given Full Access
-# by driving the real Settings app (UITests/SimSetupUITests). A pool simulator whose stamp differs from the fingerprint is
-# deleted and cloned again; none is ever prepared in place. Several worktrees can run this at once: a pool simulator is
-# leased while a run uses it (machine-wide, /tmp/literacy-sim-locks), so there are never more than three in use, and a
-# run waits for a free one. A simulator is shut down when its lease is released.
-# The UI classes are a queue, longest first, taken by one worker per leased simulator; the scale group runs alone after
-# them. Unit and server tests run beside the UI classes, once the build is done (the latency-budget pass alone, after them).
-# A UI test that passed is not run again on the same code: see "Passed-test cache" below (TEST_FORCE=1 runs everything).
-# Failed flows leave a screenshot and the element tree in /tmp/literacy-keyboard-shots.
+# All checks run on iOS 27 on three pool simulators "literacy sim 1" to "literacy sim 3" (SIM_NAME sets the base name).
+# Each is a clone of "literacy sim base". The base is prepared once per fingerprint (plists, entitlements, iOS runtime,
+# setup steps below). The keyboard and its Full Access are set through the real Settings app (UITests/SimSetupUITests).
+# A pool simulator with another fingerprint is deleted and cloned again. None is prepared in place.
+# A run leases a pool simulator for its use (machine-wide, /tmp/literacy-sim-locks), so no more than three are in use.
+# A run waits for a free one. A simulator is shut down when its lease is released.
+# Workers (one per leased simulator) take the UI classes from a queue, longest first. The scale group runs alone after them.
+# Unit and server tests run beside the UI classes after the build. The latency-budget pass runs alone after them.
+# A UI test that passed does not run again on the same code ("Passed-test cache" below). TEST_FORCE=1 runs all.
+# A failed flow leaves a screenshot and the element tree in /tmp/literacy-keyboard-shots.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-# A mode takes one selector; the shell would silently drop the rest of `sim A B C`.
+# A mode takes one selector. The shell would drop the rest of `sim A B C`.
 [ "$#" -le 2 ] || { echo "tools/test.sh takes one selector after the mode: pass several tests or classes as one quoted argument, e.g. tools/test.sh sim \"A B C\"" >&2; exit 2; }
 WHAT="${1:-all}"
 ONLY="${2:-}"
@@ -39,11 +38,11 @@ elapsed() { echo $(( $(date +%s) - START )); }
 # Nothing here waits forever or runs past 30 minutes (CLAUDE.md "Bounded runs").
 ( sleep 1750; echo "tools/test.sh passed 30 minutes; stopping" >&2; pkill -TERM -P $$ 2>/dev/null; kill -TERM $$ 2>/dev/null ) &
 WATCHDOG=$!
-LOCKS=${SIM_LOCKS:-/tmp/literacy-sim-locks}   # shared by every worktree: one directory per leased simulator, holding the owner's pid
-SIMSTATE=${SIM_STATE:-/tmp/literacy-sim-state}   # the fingerprint each simulator was made for; how long each class took
+LOCKS=${SIM_LOCKS:-/tmp/literacy-sim-locks}   # shared by all worktrees: one directory per leased simulator, holding the owner's pid
+SIMSTATE=${SIM_STATE:-/tmp/literacy-sim-state}   # the fingerprint of each simulator; the time each class took
 POOL=3
 mkdir -p "$LOCKS" "$SIMSTATE"
-# A lease is released by shutting its simulator down first, so a booted simulator is never left behind or taken over booted.
+# Shut the simulator down before the lease is released, so no booted simulator is left behind or taken over.
 release() {
   xcrun simctl shutdown "$(simulator_id "$1")" 2>/dev/null || true
   rm -rf "$LOCKS/lease-$(echo "$1" | tr ' ' '_')"
@@ -54,9 +53,9 @@ release_all() {
   done
   return 0
 }
-# The watchdog's `sleep` is its child. Stop the subshell first, then its sleep (killing the sleep first lets the subshell
-# go on to "passed 30 minutes" and kill this script), and keep the script's own exit status: a failing command in this
-# trap (set -e) would replace it, which once turned ALL PASSED into exit 1.
+# The watchdog's `sleep` is its child. Stop the subshell first, then its sleep. (If the sleep dies first, the
+# subshell goes on to "passed 30 minutes" and kills this script.) Keep the script's exit status: a failing
+# command in this trap (set -e) once replaced ALL PASSED with exit 1.
 stop_watchdog() {
   sw_sleep=$(pgrep -P "$WATCHDOG" 2>/dev/null || true)
   kill "$WATCHDOG" 2>/dev/null || true
@@ -65,8 +64,8 @@ stop_watchdog() {
 }
 trap 'ex_rc=$?; set +e; stop_watchdog; release_all; exit $ex_rc' EXIT
 
-# sim and keyboard runs do not start beside another run (another tools/test.sh holding a lease): two at once exhaust memory
-# and starve each other's flows. SIM_SHARE=1 overrides it. The no-argument and `all` runs use several simulators themselves.
+# A sim or keyboard run does not start beside another run that holds a lease: two runs exhaust memory and
+# starve each other. SIM_SHARE=1 overrides this. The no-argument and `all` runs use several simulators themselves.
 if [ -z "${SIM_SHARE:-}" ] && { [ "$WHAT" = sim ] || [ "$WHAT" = keyboard ]; }; then
   for d in "$LOCKS"/lease-*; do
     g_pid=$(cat "$d/pid" 2>/dev/null || true)
@@ -76,8 +75,8 @@ if [ -z "${SIM_SHARE:-}" ] && { [ "$WHAT" = sim ] || [ "$WHAT" = keyboard ]; }; 
   done
 fi
 
-# Taking a lease reads and rewrites the owner's pid, so two workers (or runs) must not do it at once: a short mutex.
-# (These functions run in several workers' shells and in the caller's loops: each keeps to its own variable names.)
+# Taking a lease rewrites the owner's pid, so two workers must not do it at once: a short mutex.
+# These functions run in several shells: each uses its own variable names.
 lease_mutex() {
   lm=0
   while [ "$lm" -lt 100 ]; do
@@ -129,17 +128,16 @@ server() {
   fi
 }
 
-# Tests named `latency…` assert a wall-clock budget, so they run alone in a second pass (unit_latency, after everything
-# else): under the parallel run the same check takes several times longer and fails for load, not for a slowdown
-# (docs/testing.md).
+# Tests named `latency…` assert a wall-clock budget. They run alone in a second pass (unit_latency), because
+# under the parallel run they take several times longer and fail for load (docs/testing.md).
 unit_main() {
   echo "== unit"
   ok=0
   (cd Packages/LiteracyKit && bounded 600 swift test --skip '/latency' > ../../build/unit-tests.log 2>&1) || ok=1
-  # The Tatoeba corpus in tools/.cache must be the export tools/corpus.lock names (rime_corpus.py; changing it is deliberate,
-  # docs/testing.md). A stale corpus fails in every mode. A corpus that is missing (every worktree: tools/.cache is never
-  # linked) or an OpenCC that cannot be installed fails the full run, which is the guard of the corpus build, but only skips the
-  # tests that need them in `unit`, and the unit summary line says so (build/unit-corpus-skip.txt, printed by unit_latency).
+  # The Tatoeba corpus in tools/.cache must be the export that tools/corpus.lock names (rime_corpus.py, docs/testing.md).
+  # A stale corpus fails in every mode. A missing corpus (tools/.cache is never linked) or an OpenCC that cannot be
+  # installed fails the full run. In `unit` it skips only the tests that need them, and the unit summary says so
+  # (build/unit-corpus-skip.txt, printed by unit_latency).
   rm -f build/unit-corpus-skip.txt; optional=""
   corpus_rc=0; bounded 150 python3 tools/rime_corpus.py > build/corpus.log 2>&1 || corpus_rc=$?
   if { [ "$corpus_rc" = 3 ] || [ "$corpus_rc" = 4 ]; } && [ "$WHAT" = unit ]; then
@@ -150,9 +148,9 @@ unit_main() {
   return $ok
 }
 
-# The failing unit tests, one per line, each marked known (a bullet of docs/testing.md "Known failures on main" names it as
-# `Suite.test`) or new. Read from the logs unit_main and unit_latency wrote: swift-testing "✘ Test name() failed after" / "✘ Test name(x:) with 3 test cases failed after" and
-# unittest "FAIL: name (module.Class.name)" / "ERROR: ...".
+# The failing unit tests, one per line. A test is "known" if a bullet of docs/testing.md "Known failures on main" names it
+# as `Suite.test`, else "new". Read from the logs of unit_main and unit_latency: swift-testing "✘ Test name() failed after"
+# (also "✘ Test name(x:) with 3 test cases failed after") and unittest "FAIL: name (module.Class.name)" / "ERROR: ..."
 list_failed_tests() {
   { grep -hE '^✘ Test [^ ]+ (with [0-9]+ test cases )?failed after' build/unit-tests.log build/unit-latency-tests.log 2>/dev/null | sed -E 's/^✘ Test ([^( ]+)\([^ ]*\) .*/\1/'
     grep -hE '^(FAIL|ERROR): ' build/tools-tests.log 2>/dev/null | sed -E 's/^(FAIL|ERROR): ([^ ]+) .*/\2/'
@@ -166,7 +164,7 @@ list_failed_tests() {
 unit_latency() {
   ok=$1
   (cd Packages/LiteracyKit && bounded 300 swift test --no-parallel --filter '/latency' > ../../build/unit-latency-tests.log 2>&1) || ok=1
-  # A filter that matches nothing passes silently, so the serialized pass must have run something.
+  # A filter that matches nothing passes silently, so the serialized pass must run something.
   grep -qE "Test run with [1-9][0-9]* tests? .*passed" build/unit-latency-tests.log || ok=1
   if [ "$ok" = 0 ]; then
     cat build/unit-tests.log build/unit-latency-tests.log | grep -E "Test run with" | sed -E 's/.*with ([0-9]+) tests.*/\1/' | paste -sd+ - | bc | sed 's/$/ tests/'
@@ -195,30 +193,33 @@ fingerprint() {
   } | shasum | cut -d' ' -f1
 }
 
-# Seconds to wait for xcodebuild to exit after its summary, and for the summary after the suite line (the tooling tests shorten them).
+# Seconds to wait for xcodebuild to exit after its summary, and for the summary after the suite line (the tooling tests shorten both).
 SUMMARY_GRACE=${SUMMARY_GRACE:-2}
 SUMMARY_WAIT=${SUMMARY_WAIT:-30}
 
-# rt_stop PID: end a run and its children: TERM, then KILL if still alive 3 s later, so the `wait` after it cannot hang.
+# rt_stop PID: end a run and its children. TERM, then KILL 3 s later if still alive, so the `wait` after it cannot hang.
 rt_stop() {
   pkill -TERM -P "$1" 2>/dev/null || true; kill -TERM "$1" 2>/dev/null || true
   for _ in 1 2 3 4 5 6; do kill -0 "$1" 2>/dev/null || return 0; sleep 0.5; done
   pkill -KILL -P "$1" 2>/dev/null || true; kill -KILL "$1" 2>/dev/null || true
-} 2>/dev/null   # the shell prints "Terminated: 15" for the job it reaps while this runs; that is no failure
+} 2>/dev/null   # the shell prints "Terminated: 15" for the reaped job; it is not a failure
 
 SUMMARY_LINE="^\\*\\* TEST EXECUTE (SUCCEEDED|FAILED)"
 
-# run_tests LOG DEADLINE TICK ARGS...: xcodebuild test-without-building ARGS in the background, logging to LOG. Every second
-# it runs TICK (a function name, may be empty). It ends when xcodebuild exits, 2 s after xcodebuild prints its own end-of-run
-# summary ("** TEST EXECUTE SUCCEEDED|FAILED **", which comes after the result bundle is written: stopping earlier cuts the
-# bundle and its failure screenshots), 30 s after the run's suite line if that summary never comes (a stuck xcodebuild; the
-# real summary follows the suite line by 10 to 16 s), or at DEADLINE seconds. The last two kill it (timed_out=1 for the deadline).
+# run_tests LOG DEADLINE TICK ARGS...: runs xcodebuild test-without-building ARGS in the background, logging to LOG.
+# Every second it runs TICK (a function name, may be empty). The run ends at the first of these:
+#  - xcodebuild exits;
+#  - 2 s after xcodebuild prints "** TEST EXECUTE SUCCEEDED|FAILED **" (printed after the result bundle is written;
+#    an earlier stop cuts the bundle and its failure screenshots);
+#  - 30 s after the suite line, if the summary never comes (a stuck xcodebuild; the real summary follows in 10 to 16 s);
+#  - DEADLINE seconds.
+# The last two kill xcodebuild (timed_out=1 for the deadline).
 run_tests() {
   rt_log=$1; rt_deadline=$2; rt_tick=$3; shift 3
   timed_out=0; : > "$rt_log"
-  # -collect-test-diagnostics never: on a failure xcodebuild otherwise stages a sysdiagnose-like simctl_diagnostics (the
-  # simulator's crash reports, 178 MB after a day) and is silent for 30 s or more while doing it; the summary-wait below then
-  # killed it with the result bundle half written. Test attachments and screenshots are not part of those diagnostics.
+  # -collect-test-diagnostics never: after a failure xcodebuild otherwise stages simctl_diagnostics (crash reports,
+  # 178 MB after a day) and is silent for 30 s or more. The summary wait below then killed it with the result bundle
+  # half written. Test attachments and screenshots are not part of those diagnostics.
   xcodebuild test-without-building -collect-test-diagnostics never "$@" > "$rt_log" 2>&1 &
   rt_pid=$!; rt_t0=$(date +%s); rt_suite=0; rt_summary=0; rt_stuck=0
   while kill -0 "$rt_pid" 2>/dev/null; do
@@ -234,17 +235,17 @@ run_tests() {
     if [ $((rt_now - rt_t0)) -ge "$rt_deadline" ]; then timed_out=1; rt_stop "$rt_pid"; break; fi
   done
   { wait "$rt_pid"; } 2>/dev/null || true
-  # Written after xcodebuild is gone: while it held the log open its own writes would overwrite the note.
+  # Written after xcodebuild is gone: while it held the log open, its own writes would overwrite the note.
   [ "$rt_stuck" -eq 0 ] || echo "xcodebuild printed no summary $SUMMARY_WAIT s after the tests finished; stopped it" >> "$rt_log"
 }
 
-# run_passed LOG: whether the run in LOG passed, from xcodebuild's own end-of-run summary. The suite line cannot say: after a
-# test times out or crashes XCTest relaunches and the suite line then reports only the relaunch's totals as "passed".
+# run_passed LOG: whether the run in LOG passed, from xcodebuild's end-of-run summary. The suite line cannot say:
+# after a test times out or crashes, XCTest relaunches and the suite line reports only the relaunch's totals.
 run_passed() {
   grep -qE "^\*\* TEST EXECUTE SUCCEEDED" "$1" && ! grep -qE "^Failing tests:|Test Case .* failed" "$1"
 }
 
-# Base simulator. Made once per fingerprint under the preparation lock; every pool simulator is a clone of it.
+# Base simulator. Made once per fingerprint under the preparation lock. Every pool simulator is a clone of it.
 PREP="$SIMSTATE/prep.lock"
 prep_lock() {
   pl_t=$(date +%s)
@@ -258,10 +259,10 @@ prep_lock() {
 }
 prep_unlock() { rm -rf "$PREP"; }
 
-# make_base ID: ID is a new, shut-down simulator. English only: with a Chinese language set iOS adds Apple's own zh-Hans
+# make_base ID: ID is a new, shut-down simulator. English only: with a Chinese language, iOS adds Apple's zh-Hans
 # keyboard and ours is not offered. iOS 27 offers a keyboard extension to the host only with AppleKeyboardsExpanded set.
-# The keyboard and its Full Access go in through the real Settings app: the app has to be installed first, and Settings
-# keeps them in state no simctl command writes.
+# The keyboard and its Full Access go in through the real Settings app. The app must be installed first, and Settings
+# keeps them in state that no simctl command writes.
 # BASE-SETUP-BEGIN
 make_base() {
   xcrun simctl boot "$1"
@@ -303,8 +304,8 @@ ensure_base() {
   fi
 }
 
-# prune_extras: deletes every simulator called "$NAME" or "$NAME N" beyond the pool of POOL (older runs made seven, and a
-# plain-named one for the keyboard), unless a live run holds its lease. Needs the preparation lock.
+# prune_extras: deletes every simulator called "$NAME" or "$NAME N" beyond the pool of POOL (older runs made seven, and
+# one plain-named for the keyboard), unless a live run holds its lease. Needs the preparation lock.
 prune_extras() {
   xcrun simctl list devices available | sed -nE 's/^ +(.*) \(([0-9A-F-]{36})\) \(.*$/\2|\1/p' | while IFS='|' read -r pe_id pe_name; do
     pe_n=${pe_name#"$NAME"}
@@ -318,8 +319,7 @@ prune_extras() {
   done
 }
 
-# ensure_clone "NAME": the leased pool simulator NAME is a clone of the current base; one made for another fingerprint, or
-# missing, is deleted and cloned again.
+# ensure_clone "NAME": makes the leased pool simulator NAME a clone of the current base. A clone of another fingerprint, or none, is deleted and cloned again.
 ensure_clone() {
   ec_stamp="$SIMSTATE/stamp-$(echo "$1" | tr ' ' '_')"
   prep_lock || return 1
@@ -338,14 +338,14 @@ ensure_clone() {
   return $ec_rc
 }
 
-# xcodebuild shuts a simulator down after a run; looking inside an install needs it booted.
+# xcodebuild shuts a simulator down after a run. Looking inside an install needs it booted.
 boot() {
   bounded 60 xcrun simctl boot "$1" 2>/dev/null || true
   bounded 180 xcrun simctl bootstatus "$1" -b >/dev/null
 }
 
-# Every UI-test launch resets the app and moves what the scans read (the store, telemetry, reports) into
-# Documents/UITestArchive/<launch number> (UITestProfile.resetAll); every class run and the stall run start with that archive empty.
+# Every UI-test launch resets the app and moves the data the scans read (store, telemetry, reports) into
+# Documents/UITestArchive/<launch number> (UITestProfile.resetAll). Every class run and the stall run start with that archive empty.
 clear_archive() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data 2>/dev/null || true)
@@ -353,20 +353,20 @@ clear_archive() {
   return 0
 }
 
-# The keyboard ranks what the user chose before first, and keeps that between runs; every run starts without it.
+# The keyboard ranks the user's earlier choices first and keeps them between runs. Every run starts without them.
 forget_learned_choices() {
   boot "$1"
-  pkill -f "Devices/$1/.*Literacy[K]eyboard" 2>/dev/null || true   # the engine is opened once per process; other simulators' keyboards keep running
+  pkill -f "Devices/$1/.*Literacy[K]eyboard" 2>/dev/null || true   # the engine opens once per process; keyboards on other simulators keep running
   for dir in $(xcrun simctl get_app_container "$1" "$BUNDLE" groups 2>/dev/null | cut -f2 || true); do
     rm -rf "$dir/rime/user"
   done
 }
 
-# No full screenshot or photo is stored: scans the app's data container, the app group's (which holds the store the
-# share extension writes to) and every share extension data container, when it has run. It fails when it finds no
-# stored image at all, so a scan of an empty store cannot pass. scan_images SIMULATOR [extension-required]: with
-# the second argument it also fails when no extension container exists, since the class shared through the
-# extension and the images in that container would otherwise go unscanned.
+# No full screenshot or photo is stored. This scans the app's data container, the app group's (it holds the store the
+# share extension writes to) and every share extension data container that exists. It fails when it finds no stored
+# image at all, so a scan of an empty store cannot pass. scan_images SIMULATOR [extension-required]: with the second
+# argument it also fails when no extension container exists. Without it, the images of a class that shared
+# through the extension would go unscanned.
 scan_images() {
   boot "$1"
   data=$(xcrun simctl get_app_container "$1" "$BUNDLE" data) || { echo "the app's container was not found"; return 1; }
@@ -385,7 +385,7 @@ scan_images() {
   tools/check_stored_images.py "$data" $groups $extension
 }
 
-# Prints how many telemetry files under $1 hold Han text; fails if the matcher itself errors (never reads as "none").
+# Prints how many telemetry files under $1 hold Han text. Fails if the matcher errors (an error never reads as "none").
 # The Mac's grep has no -P: match the UTF-8 bytes of U+4E00..U+9FFF (E4..E9, then two continuation bytes) in the C locale.
 han_files() {
   han_re=$(printf '[\344-\351][\200-\277][\200-\277]')
@@ -414,10 +414,11 @@ scan_container() {
   return $bad
 }
 
-# Passed-test cache. A UI test that passed is recorded under a hash of everything it is built from (App, Keyboard, Share,
-# Packages, UITests, project.yml, Config except the install key Config/Server.xcconfig, which only some checkouts have; this script), taken from the working tree so uncommitted edits count. Any
-# worktree with the same files shares the record. A later sim/keyboard run skips those tests; a failed test is never
-# recorded, so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
+# Passed-test cache. A UI test that passed is recorded under a hash of everything it is built from: App, Keyboard,
+# Share, Packages, UITests, project.yml, Config (except Config/Server.xcconfig, the install key, which only some
+# checkouts have) and this script. The hash comes from the working tree, so uncommitted edits count. Any worktree
+# with the same files shares the record. A later sim/keyboard run skips those tests. A failed test is never recorded,
+# so it runs again. TEST_FORCE=1 ignores the record. Records older than a week are deleted.
 CACHE_ROOT=${TEST_CACHE:-/tmp/literacy-test-cache}
 build_hash() {
   find App Keyboard Share AlarmWidget GateShield GateAction GateMonitor Packages UITests Config project.yml tools/test.sh -type f \
@@ -456,23 +457,23 @@ record_passed() {
 group() {
   tag=$1; simname=$2; classes=$3; scan_ok=""
   names=$(echo "$classes" | sed 's#/[^ ]*##g')   # "Class/test" -> "Class"
-  # A group with whole-run scans (stored images, telemetry) records its tests only when it ran in full and the scans
-  # passed, so it skips nothing unless the whole group is recorded; any other group records and skips per test.
+  # A group with whole-run scans (stored images, telemetry) records its tests only if it ran in full and the scans
+  # passed. It skips nothing unless the whole group is recorded. Any other group records and skips per test.
   scan=$(scan_of "$names")
   skips=""
   if [ -z "$scan" ]; then
     for t in $(expand_tests "$classes"); do is_cached "$t" && skips="$skips -skip-testing:LiteracyUITests/$t"; done
   fi
   sim=$(simulator_id "$simname")
-  # The keyboard's learned choices are forgotten so a run starts as the first one did.
+  # Forget the keyboard's learned choices, so a run starts as the first one did.
   case " $names " in *" KeyboardFlowsUITests "*|*" KeyboardTouchUITests "*) forget_learned_choices "$sim" ;; esac
   clear_archive "$sim"
   only=""
   for t in $classes; do only="$only -only-testing:LiteracyUITests/$t"; done
   for t in $skips; do echo "[$tag] skipped (passed on this code already): ${t#-skip-testing:LiteracyUITests/}"; done
   log=build/ui-$tag.log
-  # A run never hangs: XCTest cuts a test off after 90 s, run_tests the whole job after the deadline (a job never runs past
-  # 10 minutes; the script as a whole never past 30), and xcodebuild is stopped 2 s after its end-of-run summary.
+  # A run never hangs. XCTest cuts a test off after 90 s. run_tests ends the whole job at the deadline (a job never
+  # runs past 10 minutes, the script never past 30). xcodebuild stops 2 s after its end-of-run summary.
   deadline=600
   case "$classes" in */*) deadline=300 ;; esac
   rm -rf "build/ui-$tag.xcresult"
@@ -510,11 +511,11 @@ group() {
          [ "$rc" -eq 0 ] && scan_ok=1 ;;
     esac
   fi
-  # The last word: a failed run fails the group, whatever else ran or reset rc above.
+  # Last word: a failed run fails the group, whatever else ran or reset rc above.
   run_passed "$log" || rc=1
-  # Record last: a scan or a test that failed leaves nothing, so a re-run runs it all again.
+  # Record last: a failed scan or test leaves no record, so a re-run runs all again.
   if [ -z "$scan" ] || [ -n "${scan_ok:-}" ]; then record_passed "$log"; fi
-  # How long a whole class took orders the next run's queue (longest first).
+  # The time a whole class took orders the next run's queue (longest first).
   if [ "$rc" -eq 0 ] && [ -z "$skips" ]; then
     case "$classes" in */*|*" "*) ;; *) echo $(( $(date +%s) - t0 )) > "$SIMSTATE/seconds-$classes" ;; esac
   fi
@@ -564,19 +565,19 @@ class_weight() {
   if [ -f "$SIMSTATE/seconds-$1" ]; then cat "$SIMSTATE/seconds-$1"; else echo $(( $(expand_tests "$1" | wc -l) * 25 )); fi
 }
 
-# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall, so the 70-passage capture's stall
-# (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the fixture of
-# CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms and its restart; the
-# restart is when the capture opens and its figures line with collect= ends the run. This reads that log. A log without the
-# restart or the capture's collection did not measure it and fails.
+# Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall. So the stall of the 70-passage
+# capture (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the fixture
+# of CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms and its restart.
+# The capture opens at the restart. Its figures line with collect= ends the run. This reads that log. It fails if the
+# log has no restart or no capture collection, because then nothing was measured.
 STALL_LIMIT=100
 STALL_WAIT=${STALL_WAIT:-60}   # seconds to wait for the capture's figures line
-STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before the launch, and for the rows drawn after the figures line
+STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before launch, and for rows drawn after the figures line
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }
 stall_pending() { stall_wanted && ! is_cached stall-check; }
 
-# stall_read: prints "<capture's longest stall ms> <1 when its collection finished>" from the log streamed so far
-# (build/stall-log.txt), or nothing before the capture's restart.
+# stall_read: prints "<longest stall of the capture in ms> <1 when its collection finished>" from the log streamed so far
+# (build/stall-log.txt). Prints nothing before the capture's restart.
 stall_read() {
   awk 'index($0, "stall meter reset") { phase++; next }
        phase >= 1 && match($0, /stall [0-9]+ ms/) { n = substr($0, RSTART + 6, RLENGTH - 9) + 0; if (n > cmax) cmax = n }
@@ -597,7 +598,7 @@ stall_check_on() {
   run_passed build/stall-fixture.log && [ -s "$sc_png" ] || { echo "stall check FAILED: the 70-passage fixture was not drawn (log: build/stall-fixture.log)"; return 1; }
   clear_archive "$sc_id"
   bounded 120 xcrun simctl install "$sc_id" build/Build/Products/Debug-iphonesimulator/Literacy.app   # the fixture run installed no app
-  # Streamed from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.
+  # Stream from before the launch (`log show` after the fact lagged the app's lines), for at most 100 s.
   : > build/stall-log.txt
   bounded 100 xcrun simctl spawn "$sc_id" log stream --level info --style compact \
     --predicate 'subsystem == "com.davidshi.literacy" AND category == "stall"' > build/stall-log.txt 2>&1 &
@@ -608,7 +609,7 @@ stall_check_on() {
       -uitest-translator installed -uitest-voice present -setupComplete YES \
       -debugMode YES -uitest-probes ) > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
-  # The capture opens 4 s after launch; wait for its figures line, STALL_WAIT s at most.
+  # The capture opens 4 s after launch. Wait for its figures line, STALL_WAIT s at most.
   sc_t=$(date +%s); sc_result=""
   while :; do
     sc_result=$(stall_read)
@@ -616,7 +617,7 @@ stall_check_on() {
     [ $(( $(date +%s) - sc_t )) -ge "$STALL_WAIT" ] && break
     sleep 2
   done
-  sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # the rows drawn after the figures line count too
+  sleep "$STALL_PAUSE"; sc_result=$(stall_read)   # rows drawn after the figures line count too
   bounded 30 xcrun simctl terminate "$sc_id" "$BUNDLE" 2>/dev/null || true
   pkill -TERM -P "$sc_stream" 2>/dev/null || true; kill -TERM "$sc_stream" 2>/dev/null || true; { wait "$sc_stream"; } 2>/dev/null || true
   echo "$sc_result" > build/stall-result.txt
@@ -650,8 +651,8 @@ lease_all() {
 }
 
 # stall_check: holds the whole pool, since the stall it measures is the main thread's and other simulators load the Mac.
-# The unit and server tests of a full run (WHAT=all) start beside the simulator work; the check starts only after both have
-# finished, so it measures a quiet Mac. Only runs of other worktrees matter then (the leases).
+# The unit and server tests of a full run (WHAT=all) start beside the simulator work. The check starts after both
+# finish, so it measures a quiet Mac. Only runs of other worktrees matter then (the leases).
 stall_check() {
   echo "== stall check"
   [ -z "$ALONGSIDE" ] || wait $UNIT $SERVER || true
@@ -683,8 +684,8 @@ check_no_server_identity() {
   done
 }
 
-# `all` runs unit and server beside the simulator work, from the moment the build is done (the build itself would starve
-# their timing-sensitive tests); each leaves its verdict in a file, since a subshell can't set status.
+# `all` runs unit and server beside the simulator work from the moment the build is done (the build itself would
+# starve their timing-sensitive tests). Each leaves its verdict in a file, because a subshell cannot set status.
 ALONGSIDE=""
 start_alongside() {
   [ "$WHAT" = all ] && [ -z "$ALONGSIDE" ] || return 0
@@ -694,7 +695,7 @@ start_alongside() {
   ( rc=0; server || rc=1; echo $rc > build/server.rc ) & SERVER=$!
 }
 
-# Builds once, then runs the classes as a queue on the pool simulators, longest first; the scale group runs alone after them.
+# Builds once, then runs the classes as a queue on the pool simulators, longest first. The scale group runs alone after them.
 ui() {
   echo "== simulator"
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
@@ -728,14 +729,14 @@ ui() {
   FP=$(fingerprint)
   rm -f build/group-*.status
   rm -rf /tmp/literacy-keyboard-shots
-  # The queue: one job per class (an explicit list of several classes is one job per class; one class or one test is one job), the classes with nothing left to run reported
-  # at once, the rest longest first. The scale group's timings are read with nothing else running, and it seeds
-  # 10,000 words, so it runs alone after the queue.
+  # The queue has one job per class. An explicit list of classes is one job per class. One class or one test is one job.
+  # Classes with nothing left to run are reported at once. The rest run longest first. The scale group seeds
+  # 10,000 words and its timings are read with nothing else running, so it runs alone after the queue.
   : > build/jobs.txt; TAGS=""; scale=""
   if [ -n "$STALL_ONLY" ]; then
     :
   elif [ -n "$ONLY" ]; then
-    # Several classes in one argument: one job per class (its own group and 600 s), the class's named tests together,
+    # Several classes in one argument: one job per class (its own group and 600 s), with the class's named tests together,
     # as the no-argument run queues them. One class (or one test) stays one job.
     only_classes=$(for o in $ONLY; do echo "${o%%/*}"; done | awk '!seen[$0]++')
     if [ "$(echo "$only_classes" | wc -l | tr -d ' ')" -le 1 ]; then

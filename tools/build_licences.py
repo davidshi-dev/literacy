@@ -52,7 +52,7 @@ def assemble(files: dict) -> str:
     parts = [section("Input engine: librime and what it contains (librime-xcframework THIRD_PARTY_NOTICES.md)",
                      files["THIRD_PARTY_NOTICES.md"]),
              section("Input engine packaging licence (librime-xcframework LICENSE.txt)", files["LICENSE.txt"])]
-    # The zip repeats one text under many names (every Boost library): a text is shown once under all its names.
+    # The zip repeats one text under many names (every Boost library). Show the text once, under all its names.
     names_by_text = {}
     with zipfile.ZipFile(io.BytesIO(files["third-party-notices.zip"])) as bundle:
         for name in sorted(n for n in bundle.namelist() if n.endswith(".txt")):

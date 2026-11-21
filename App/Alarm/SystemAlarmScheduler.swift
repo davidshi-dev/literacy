@@ -3,10 +3,10 @@ import LiteracyKit
 import SwiftUI
 
 /// The system alarm service (AlarmKit, iOS 26) behind the kit's `AlarmScheduling` (012-alarm-practice, research R1,
-/// R2). Alarms sound through silent mode and focus with the default alarm sound. The system's Stop can't be held
-/// back, so its intent asks the coordinator to ring again a minute later; "Answer" opens the challenge.
-/// Each alarm's follow-up (the re-ring after Stop, or a snooze) is a second system alarm whose id is derived from
-/// the alarm's, so scheduling one replaces the earlier.
+/// R2). Alarms sound through silent mode and focus with the default alarm sound. The system's Stop cannot be held
+/// back, so its intent asks the coordinator to ring again a minute later. "Answer" opens the challenge. The follow-up
+/// of each alarm (the re-ring after Stop, or a snooze) is a second system alarm. Its id comes from the alarm's id, so
+/// scheduling one replaces the earlier one.
 struct SystemAlarmScheduler: AlarmScheduling {
     private var manager: AlarmManager { .shared }
 
@@ -31,7 +31,7 @@ struct SystemAlarmScheduler: AlarmScheduling {
             ? .fixed(next)
             : .relative(.init(time: .init(hour: alarm.hour, minute: alarm.minute),
                               repeats: .weekly(alarm.repeatDays.compactMap(Self.weekday).sorted { $0.rawValue < $1.rawValue })))
-        // Opening the app while this alarm sounds must not silence it: its ring is handled by the follow-up.
+        // Opening the app while this alarm sounds must not silence it. The follow-up handles its ring.
         if (try? manager.alarms)?.contains(where: { $0.id == alarm.id && $0.state == .alerting }) == true { return }
         try? manager.cancel(id: alarm.id)
         _ = try await manager.schedule(id: alarm.id, configuration: configuration(alarm.id, label: alarm.label, schedule: schedule))
@@ -52,16 +52,16 @@ struct SystemAlarmScheduler: AlarmScheduling {
         try? manager.cancel(id: Self.followUpID(alarmID))
     }
 
-    /// Stops the alarm and its follow-up only while they alert: `stop` on a one-shot alarm deletes it, and the
+    /// Stops the alarm and its follow-up only while they alert. `stop` on a one-shot alarm deletes it, and the
     /// coordinator has just scheduled the follow-up that brings the alarm back.
     func stopRinging(alarmID: UUID) async {
         let alerting = Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id))
         for id in [alarmID, Self.followUpID(alarmID)] where alerting.contains(id) { try? manager.stop(id: id) }
     }
 
-    /// The system alarms that started ringing, as the ids of the alarms they may belong to (itself, or the alarm it
-    /// follows up); the caller keeps the ones that are alarms. A system alarm already ringing is not reported again,
-    /// so scheduling a follow-up, which changes the list, doesn't loop.
+    /// The system alarms that started to ring, as the ids of the alarms they can belong to (itself, or the alarm it
+    /// follows up). The caller keeps the ones that are alarms. A system alarm that already rings is not reported
+    /// again, so scheduling a follow-up (which changes the list) does not loop.
     var started: AsyncStream<[UUID]> {
         AsyncStream { continuation in
             let task = Task {

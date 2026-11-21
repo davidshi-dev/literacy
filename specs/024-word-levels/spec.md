@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Implemented · Met (2 of 2 stories met)
+**Status**: Approved · Partly met (2 of 3 stories met)
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -29,7 +29,7 @@ the user happens to read; levels turn it into a path from common words to rarer 
 
 ### Story 2: Practise easier words first (P1) · Met
 
-- New words enter practice lowest level first, in word practice's order within a level; words beyond
+- New words enter practice lowest level first (from the chosen start level, Story 3), in word practice's order within a level; words beyond
   the list come after the highest level.
 - Due words, the daily new-word limit and routines that ask best-known words first are unchanged.
 - Targets:
@@ -39,11 +39,28 @@ the user happens to read; levels turn it into a path from common words to rarer 
 
 **Open**: the first-card time is unmeasured on the phone.
 
+### Story 3: Choose the level to start from (P1)
+
+The owner found HSK 1 too easy (owner, 2026-11-20).
+
+- The top of the To Learn list has a level picker: HSK 1 to 6 and 7-9, default HSK 1. The choice is kept on
+  the phone.
+- New words enter practice from the chosen level up, as Story 2 orders them; one new word in every 5 comes from
+  below the chosen level, lowest first, while any is waiting. Words beyond the list come after the highest level.
+- The same order picks new words for every card that brings in new words: practice, the alarm and the app gate.
+- Lower-level words stay in To Learn with their level; words already in practice keep their schedule.
+- Targets:
+  - Changing the level takes 1 tap after the picker opens, and the next card chosen follows it (yes/no).
+  - Choosing cards still shows the first card within word practice's 0.5 s on a 5,000-word list.
+
+**Open**: none.
+
 ## Edge Cases
 
 - A word listed at two levels (in more than one reading) → the lower level.
-- A learning language with no level list → no levels are shown and new words enter as word practice
-  orders them without levels.
+- A learning language with no level list → no levels are shown, there is no level picker, and new words enter
+  as word practice orders them without levels.
+- No new word waits at or above the chosen level → new words come from below it, lowest first.
 - Words already collected before levels existed get their levels without a new capture.
 
 ## Key Entities

@@ -1,9 +1,9 @@
 import Foundation
 
-/// Records declared events (007-telemetry-logging, Story 6). One call names the event and gives its values; the
-/// time, install id and app version are added. Checking is a dictionary lookup on the caller's thread and the write
-/// goes through `TelemetryWriter`'s queue, so the caller never waits and a failure is swallowed. An event that does
-/// not match its declaration is dropped whole and one error event names `declaration.field`.
+/// Records declared events (007 Story 6). One call names the event and gives its values.
+/// The recorder adds time, install id and app version. The check is a dictionary lookup on the caller's thread.
+/// The write goes through `TelemetryWriter`'s queue, so the caller never waits and a failure is swallowed.
+/// An event that does not match its declaration is dropped whole, and one error event names `declaration.field`.
 public struct EventRecorder: Sendable {
     private let writer: TelemetryWriter
     private let declarations: [String: EventDeclaration]

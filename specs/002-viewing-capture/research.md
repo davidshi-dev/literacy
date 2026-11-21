@@ -25,9 +25,9 @@ Decisions in force. Numbers marked *to measure* are set here and checked on the 
   display names follow the spec: `screenshot` shows as Reading, `keyboard` as Writing, `viewing`
   as Viewing. Shared text and links use `screenshot`.
 - **R7 Telemetry and reports from the extension.** The extension writes telemetry to the group
-  container's `Telemetry` folder (the store already takes a folder), and `pull_telemetry.sh` pulls
-  it too, so `007-telemetry-logging` Story 1 holds. It offers no Report button: reports live in the
-  app container, and a report filed from the sheet would never be pulled. Capture modes recorded
+  container's `Telemetry` folder (the store already takes a folder), and it is sent with the rest,
+  so `007-telemetry-logging` Story 1 holds. It offers no Report button: reports live in the
+  app container, and a report filed from the sheet would never be sent. Capture modes recorded
   are `camera` and `share`.
 - **R8 Text passages.** Shared text is split on line breaks; a passage over 200 characters is
   split after sentence-ending punctuation; passages with no learning-language text are dropped

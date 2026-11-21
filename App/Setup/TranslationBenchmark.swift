@@ -3,10 +3,9 @@ import LiteracyKit
 import Translation
 import os
 
-/// Diagnoses where translation latency comes from (model load, session setup, or per call).
-/// Run from Setup in Debug mode.
+/// Finds where translation latency comes from: model load, session setup or each call. Run from Setup in Debug mode.
 enum TranslationBenchmark {
-    /// Runs, logs, and saves the result to telemetry so `tools/pull_telemetry.sh` gets it.
+    /// Runs, logs and saves the result to telemetry, which delivers it with the rest.
     @MainActor static func runAndRecord(languages: LanguageSettings) async -> String {
         let result = await run(source: languages.language.locale, target: languages.native,
                                text: languages.language.sampleText)
@@ -40,7 +39,7 @@ enum TranslationBenchmark {
             lines.append("low-latency: needs iOS 26.4")
         }
 
-        // Per-call overhead vs per-length cost: 10 lines as a batch vs as one joined request.
+        // Per-call cost against per-length cost: 10 lines as a batch against one joined request.
         let many = Array(repeating: text, count: 10)
         let session = TranslationSession(installedSource: source, target: target)
         var start = clock.now

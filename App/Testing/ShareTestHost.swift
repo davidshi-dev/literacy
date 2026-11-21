@@ -3,9 +3,9 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// A screen that opens the system share sheet on something the UI tests chose, so the real share extension runs in
-/// its own process on the simulator, as it does from Photos or Files (`UITests/ViewingFlowsUITests`). Opened by
-/// launching the app with `-uitest-share-host`; not part of a release build.
+/// Opens the system share sheet on content the UI tests choose, so the real share extension runs in its own process
+/// on the simulator, as from Photos or Files (`UITests/ViewingFlowsUITests`). Launch with `-uitest-share-host`. Not
+/// in a release build.
 ///
 /// - `-uitest-share-kind image | pdf | text`: what is shared; `-uitest-share-path <path or text>`: the file to share,
 ///   or the text itself (`|` is a line break).
@@ -27,7 +27,7 @@ struct ShareTestHost: View {
         let path = defaults.string(forKey: "uitest-share-path") ?? ""
         switch defaults.string(forKey: "uitest-share-kind") {
         case "text": return [path.replacingOccurrences(of: "|", with: "\n")]   // a launch argument holds no line break
-        // Files, as Photos and Files hand them over (a UIImage would be archived by UIKit, which no app sends).
+        // Files, as Photos and Files hand them over. UIKit archives a UIImage, which no app sends.
         default: return [URL(fileURLWithPath: path)]
         }
     }

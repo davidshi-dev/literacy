@@ -1,11 +1,11 @@
 import Foundation
 import SwiftData
 
-/// The practice reads and writes (011-word-practice), run on the worker's own context off the main actor. Every
-/// query is limited and, for due and new words, uses an index.
+/// The practice reads and writes (011), run on the worker's own context off the main actor. Every
+/// query is limited. Queries for due and new words use an index.
 extension StoreWorker {
-    /// The entry with this id, read from the store now; nil when it was deleted. Each practice call uses its own
-    /// context so it never sees another context's stale copy.
+    /// The entry with this id, read from the store now. Nil if it was deleted. Each practice call uses its own
+    /// context, so it never sees another context's stale copy.
     private func entry(_ id: PersistentIdentifier, in context: ModelContext) -> VocabEntry? {
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate { $0.persistentModelID == id })
         descriptor.fetchLimit = 1
@@ -38,7 +38,7 @@ extension StoreWorker {
 
     /// The first `count` words of the language's learning order that are learnable and not in the list, from one
     /// walk of the order. Each batch of the order is checked against the list before any reading is looked up: by a
-    /// count while all or none of it is listed (no row is loaded), and by loading only the matching texts otherwise.
+    /// count if all or none of it is listed (no row is loaded), and otherwise by loading only the matching texts.
     func unlisted(in language: any LearningLanguage, native: String, count: Int, excluding: Set<String> = []) throws -> [RankedWord] {
         noteThread()
         let context = ModelContext(modelContainer)
@@ -82,8 +82,8 @@ extension StoreWorker {
     }
 
     /// The language's new words, lowest level first (a word beyond the list after the highest level), then most
-    /// seen, then oldest. `levels` is the language's batch lookup; the sort needs it, so it runs here in memory,
-    /// over a light fetch (text, sighting count, created date); only the chosen entries are then loaded in full.
+    /// seen, then oldest. `levels` is the language's batch lookup. The sort needs it, so it runs here in memory
+    /// over a light fetch (text, sighting count, created date). Only the chosen entries are then loaded in full.
     func newWords(language: String, native: String, limit: Int,
                   levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
@@ -136,7 +136,7 @@ extension StoreWorker {
                                       correct: input.correct, isRepeat: !input.updatesMemory))
         if input.updatesMemory {
             var state = entry.memory
-            // A word from before practice has no schedule yet: its run starts from the level it was given.
+            // A word with no schedule yet starts its run from the level it was given.
             if state.stability == nil { state.run = Scheduler.startingRun(of: entry.familiarity) }
             state = Scheduler.answer(state, correct: input.correct, at: input.at)
             entry.memory = state
@@ -150,7 +150,7 @@ extension StoreWorker {
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)
     }
 
-    /// How many read cards of this word were answered, not counting a wrong answer's repeat: the word's turn in its
+    /// How many read cards of this word were answered, not counting a wrong answer's repeat. It is the word's turn in its
     /// rotation through good sentences (research R9).
     func readAnswerCount(for id: PersistentIdentifier) throws -> Int {
         noteThread()
@@ -183,8 +183,8 @@ extension StoreWorker {
     }
 
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
-    /// its turn in the rotation (research R9), else one from the bundled corpus. nil when it has none. The sightings are found through the word's
-    /// text, language and native language: a predicate on the entry's id returns only some of them.
+    /// its turn in the rotation (research R9), else one from the bundled corpus. Nil if it has none. The sightings are found through the word's
+    /// text, language and native language, because a predicate on the entry's id returns only some of them.
     func passage(for id: PersistentIdentifier, language: any LearningLanguage,
                  excluding removed: Set<UUID> = []) throws -> PracticePassage? {
         noteThread()
@@ -194,14 +194,14 @@ extension StoreWorker {
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
             guard let sighting = chosen.wholeSighting else { return PracticePassage(text: chosen.text, translation: nil, cropJPEG: nil, sightingID: chosen.sightingID) }
-            // Only the shown sentence's crop is fetched, not the examined sightings'.
+            // Fetch only the shown sentence's crop, not the examined sightings' crops.
             let sightingID = sighting.id
             var crop = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == sightingID })
             crop.fetchLimit = 1
             return PracticePassage(text: chosen.text, translation: sighting.translation,
                                    cropJPEG: try context.fetch(crop).first?.cropJPEG, sightingID: chosen.sightingID)
         }
-        // No good sentence of its own: the bundled corpus's, by the same rotation (research R10).
+        // No good sentence of its own: take the bundled corpus's, by the same rotation (research R10).
         let bank = language.exampleSentences(containing: entry.text, limit: Self.bankSentencesRotated)
         guard !bank.isEmpty else { return nil }
         return PracticePassage(text: bank[try readAnswerCount(for: id) % bank.count], translation: nil, cropJPEG: nil, sightingID: nil)
@@ -217,8 +217,8 @@ extension StoreWorker {
         return ReportSighting(occasion)
     }
 
-    /// The word's good sentences from its newest sightings (a latency cap), best first. The sightings' crop images are never fetched here: a read card fetches the one
-    /// it shows (`passage`), a hint shows the sentence alone.
+    /// The word's good sentences from its newest sightings (a latency cap), best first. This never fetches the sightings' crop images.
+    /// A read card fetches the one it shows (`passage`). A hint shows the sentence alone.
     private func goodSentences(of entry: VocabEntry, in context: ModelContext,
                                language: any LearningLanguage) throws -> [ChosenSentence] {
         let (word, languageID, native) = (entry.text, entry.languageRaw, entry.nativeRaw)
@@ -252,10 +252,10 @@ extension StoreWorker {
         return found
     }
 
-    /// How many of the bank's best sentences for a word the rotation turns through.
+    /// How many of the bank's best sentences for a word the rotation uses.
     static let bankSentencesRotated = 10
 
-    /// How many of a word's newest sightings a read card looks at.
+    /// How many of a word's newest sightings a read card examines.
     static let sightingsExamined = 50
 
     /// First definitions of the list's most seen words other than `excluding`, for wrong choices.
@@ -275,12 +275,12 @@ extension StoreWorker {
 }
 
 public enum PracticeError: Error, Equatable {
-    /// The word was deleted while the session was running.
+    /// The word was deleted while the session ran.
     case wordGone
 }
 
 extension VocabEntry {
-    /// Sets familiarity by hand or by "I know this": the run and the schedule restart from the level (research R2).
+    /// Sets familiarity by hand or by "I know this". The run and the schedule restart from the level (research R2).
     func apply(_ level: Familiarity, at now: Date) {
         memory = Scheduler.settingFamiliarity(level, from: memory, at: now)
         familiarity = level

@@ -1,23 +1,23 @@
 import CoreGraphics
 import Foundation
 
-/// Decides which recognized passages are glyphs in pictures rather than text. Vision's confidence is coarse (008-recognition-quality research R1), so isolation does most of the work
-/// (R2, R13): a single-character passage with no similar-sized line near it, whatever its size or position, is
-/// picture-like (a misread clock or battery) unless the reading is fully confident. A two-character passage must
-/// also be much larger than the screen's median line (a logo), so small isolated labels are kept.
+/// Decides which recognized passages are glyphs in pictures, not text. Vision's confidence is coarse (008 research R1),
+/// so isolation does most of the work (R2, R13). A single-character passage with no similar-sized line near it,
+/// whatever its size or position, is picture-like (a misread clock or battery) unless the reading is fully confident.
+/// A two-character passage must also be much larger than the screen's median line (a logo), so small isolated labels stay.
 public struct PictureFilter: Sendable {
     let minimumConfidence: Float
     let maxCharacters = 2
     /// Relative height at which an isolated two-character passage counts as a logo.
     let logoRelativeHeight = 2.5
-    /// Confidence at which a passage is kept whatever its size.
+    /// Confidence at which a passage is kept, whatever its size.
     let trustedConfidence: Float = 1
 
     public init(minimumConfidence: Float) {
         self.minimumConfidence = minimumConfidence
     }
 
-    /// `lines`: the box of every recognized line on the screen, any language, normalized with a
+    /// `lines`: the box of every recognized line on the screen, in any language, normalized with a
     /// top-left origin like `Passage.boundingBox`. Returns the passages in the same order, each
     /// with its relative height and, if rejected, why.
     public func apply(to passages: [Passage], lines: [CGRect]) -> [Passage] {

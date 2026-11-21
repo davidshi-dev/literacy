@@ -1,12 +1,12 @@
 import LiteracyKit
 import SwiftUI
 
-/// Speaks `text` in the learning language, or stops it when it is already speaking. `id` tells the speaker which control is playing.
+/// Speaks `text` in the learning language, or stops if it is speaking. `id` tells the speaker which control plays.
 struct SpeakButton: View {
     let services: AppServices
     let text: String
     let id: String
-    /// A passage or a sighting's sentence, not a word: what the usage event counts.
+    /// A passage or a sighting's sentence, not a word. The usage event counts this.
     var isPassage = false
 
     var body: some View {

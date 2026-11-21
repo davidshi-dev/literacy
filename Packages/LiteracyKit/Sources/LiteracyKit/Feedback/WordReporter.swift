@@ -1,8 +1,7 @@
 import Foundation
 
-/// Files a word report: applies its fix to To Learn at once, then
-/// saves it as a report of kind `word` with its image. The word sheet and To Learn
-/// both use this; neither changes the store itself.
+/// Files a word report. It applies the fix to To Learn at once, then saves a report of kind `word` with its image.
+/// The word sheet and To Learn both use it. Neither changes the store itself.
 @MainActor
 public struct WordReporter {
     public enum Error: Swift.Error, Equatable {
@@ -10,7 +9,7 @@ public struct WordReporter {
         case missingCorrection
         /// A corrected split must use exactly the characters that were split.
         case splitChangesCharacters
-        /// Only reading/meaning can be reported without a screen sighting (e.g. a keyboard one).
+        /// Only reading or meaning can be reported without a screen sighting (for example, from the keyboard).
         case needsScreenSighting
         /// A report names at least one picked word.
         case noWordPicked
@@ -28,10 +27,10 @@ public struct WordReporter {
         self.native = native
     }
 
-    /// `occasion`: the sighting being reported, nil for one without a screen image. `image`: the
-    /// capture's original screen or the sighting's crop, saved as PNG (encoded here, off the main actor). Throws before changing
-    /// anything if the report is incomplete. From a capture, `passages` and `translatedView` are the
-    /// rest of what every report carries then.
+    /// `occasion`: the sighting being reported. Nil for one without a screen image. `image`: the
+    /// capture's original screen or the sighting's crop, saved as PNG (encoded here, off the main actor).
+    /// Throws before it changes anything if the report is incomplete. From a capture, `passages` and `translatedView` are the
+    /// rest of what every report carries.
     public func file(_ report: WordReport, occasion: UUID?, image: ReportImage?, appVersion: String,
                      telemetry: [TelemetrySnapshotEntry]?, passages: [CapturedPassage]? = nil,
                      translatedView: ReportImage? = nil) async throws {
@@ -67,8 +66,8 @@ public struct WordReporter {
         try await feedback.add(saved, attachment: image, translatedView: translatedView)
     }
 
-    /// The report as it will be filed, or why it can't be: lets a screen catch a mistake before it
-    /// closes, since filing may delete the word it shows. A misread correction with nothing
+    /// The report as it will be filed, or why it cannot be. A screen uses it to catch a mistake before it
+    /// closes, because filing can delete the word the screen shows. A misread correction with nothing
     /// learnable in it becomes not text.
     public func check(_ report: WordReport, occasion: UUID?) throws -> WordReport {
         var report = report
@@ -105,7 +104,7 @@ public struct WordReporter {
         }
     }
 
-    /// e.g. "Misread: 今天大气 → 今天天气"; the report's one-line description.
+    /// For example "Misread: 今天大气 → 今天天气". The report's one-line description.
     static func describe(_ report: WordReport) -> String {
         switch report.mistake {
         case .notText: "Not text: \(report.words.joined(separator: ", "))"

@@ -24,7 +24,7 @@ public struct WordLink: Equatable, Sendable {
         return parts.url ?? URL(fileURLWithPath: "/")
     }
 
-    /// nil for a link of another scheme or host, or one missing a part.
+    /// Nil for a link of another scheme or host, or one with a missing part.
     public init?(url: URL) {
         guard url.scheme == Self.scheme, url.host == Self.host,
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }

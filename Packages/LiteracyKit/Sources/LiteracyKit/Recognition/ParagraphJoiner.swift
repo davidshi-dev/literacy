@@ -2,23 +2,23 @@ import CoreGraphics
 import Foundation
 
 /// Joins the kept lines of one paragraph into one passage (research R11).
-/// Pure: runs after the picture filter, on the recognizer's lines, so everything downstream sees paragraphs.
+/// Pure. It runs after the picture filter, on the recognizer's lines, so everything downstream sees paragraphs.
 struct ParagraphJoiner: Sendable {
-    /// Between two lines' text: empty for a language written without spaces.
+    /// Between two lines' text. Empty for a language written without spaces.
     let separator: String
 
-    /// Starting values, in units of the smaller line height; tuned on the reference set (R11).
+    /// Starting values, in units of the smaller line height. Tuned on the reference set (R11).
     static let heightRatio = 0.8...1.25
     static let edgeTolerance = 1.0
     static let gap = -0.2...0.6
     /// A line that ends a sentence and stops more than this many line heights short of its column's right edge is a
-    /// paragraph's last line (the report E02DB4BF: paragraphs with no gap or indent between them).
+    /// paragraph's last line (report E02DB4BF: paragraphs with no gap or indent between them).
     static let shortLine = 1.0
 
     /// `passages` with each paragraph's lines replaced by one passage, in screen order. A rejected passage is never joined.
     func join(_ passages: [Passage]) -> [Passage] {
         let kept = passages.filter(\.isKept)
-        // Each line's nearest follower; a follower with several predecessors keeps the nearest one.
+        // Each line's nearest follower. A follower with several predecessors keeps the nearest one.
         var next: [Int: Int] = [:]
         var previous: [Int: (index: Int, gap: Double)] = [:]
         for (a, upper) in kept.enumerated() {
@@ -52,8 +52,8 @@ struct ParagraphJoiner: Sendable {
         return right - box.maxX > Self.shortLine * box.height
     }
 
-    /// Whether `text` ends with a sentence's last mark (full stop, question or exclamation mark, or a colon), ignoring
-    /// closing quotes and brackets after it.
+    /// Whether `text` ends with a sentence's last mark (full stop, question or exclamation mark, or colon),
+    /// ignoring closing quotes and brackets after it.
     static func endsASentence(_ text: String) -> Bool {
         guard let last = text.unicodeScalars.last(where: {
             ![.closePunctuation, .finalPunctuation].contains($0.properties.generalCategory) && !$0.properties.isWhitespace

@@ -1,7 +1,7 @@
 import AppIntents
 
-/// Run by the system when the alarm's Stop is pressed (or its alert tapped), in the app's process: a snooze, and the
-/// app opens on the cards (012-alarm-practice, research R2).
+/// Run by the system when the alarm's Stop is pressed (or its alert tapped), in the app's process. Starts a snooze
+/// and opens the app on the cards (012-alarm-practice, research R2).
 struct StopAlarmIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop alarm"
     static let openAppWhenRun = true

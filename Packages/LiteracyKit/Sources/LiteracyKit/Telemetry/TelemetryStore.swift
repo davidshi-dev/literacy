@@ -2,15 +2,13 @@ import Foundation
 import os
 
 /// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
-/// in one folder, which `tools/pull_telemetry.sh` copies off the device (007-telemetry-logging). Writes are
-/// atomic file writes; recording an event again with the same id replaces it, so a capture can
+/// in one folder (007). Writes are
+/// atomic. Recording an event again with the same id replaces it, so a capture can
 /// be saved after every step and a crash mid-capture still leaves its trail.
-///
-/// Writing never evicts: `maintain` caps storage and is run while the app is open but
+/// Writing never evicts. `maintain` caps storage. It runs while the app is open but
 /// not capturing, so a capture never pays for cleanup.
-///
-/// Delivery to the server (007-telemetry-logging): a file's folder is its sent state. Unsent files stay in
-/// `folder`; once the server confirms one it moves to `Sent/`, and one the server will never accept moves to
+/// Delivery to the server (007): a file's folder is its sent state. Unsent files stay in
+/// `folder`. When the server confirms a file, it moves to `Sent/`. A file the server will never accept moves to
 /// `Rejected/`. Nothing is rewritten, so a crash mid-send leaves the file unsent and it is sent again.
 public struct TelemetryStore: Sendable {
     public static let eventCap = 500
@@ -19,8 +17,8 @@ public struct TelemetryStore: Sendable {
     public static let usageCap = 500
 
     public let folder: URL
-    /// True in a build with a server to send to: unsent files are then never evicted. Without one (tests, a
-    /// fresh clone) every file is capped as before, so telemetry never grows without bound.
+    /// True in a build with a server to send to. Unsent files are then never evicted. Without a server (tests, a
+    /// fresh clone) every file is capped, so telemetry never grows without bound.
     public let delivering: Bool
 
     public init(folder: URL, delivering: Bool = false) {
@@ -36,9 +34,9 @@ public struct TelemetryStore: Sendable {
         TelemetryStore(folder: URL.documentsDirectory.appending(path: "Telemetry"), delivering: InstallIdentity.main.server != nil)
     }
 
-    /// `Telemetry` in the App Group container: where the share extension writes (002-viewing-capture), so the app
-    /// can trim it and `tools/pull_telemetry.sh` can pull it. Falls back to the process's own folder when the
-    /// group isn't entitled.
+    /// `Telemetry` in the App Group container: where the share extension writes (002), so the app
+    /// can trim it. Falls back to the process's own folder if the
+    /// group is not entitled.
     public static var group: TelemetryStore {
         TelemetryStore(folder: (AppGroup.container ?? .documentsDirectory).appending(path: "Telemetry"),
                        delivering: InstallIdentity.main.server != nil)
@@ -53,9 +51,8 @@ public struct TelemetryStore: Sendable {
         decodeAll(T.kind, as: T.self).sorted { $0.createdAt > $1.createdAt }
     }
 
-    /// The newest `limit` events and errors combined, newest first — for attaching to a
-    /// Feedback report. Picks the files by modification date and decodes only
-    /// those, so it costs the same with 700 files stored as with 10.
+    /// The newest `limit` events and errors combined, newest first, for a Feedback report.
+    /// It picks the files by modification date and decodes only those, so it costs the same with 700 files as with 10.
     public func recent(_ limit: Int) throws -> [TelemetrySnapshotEntry] {
         let newest = [folder, sentFolder, rejectedFolder].flatMap { dir in
             dated(.event, in: dir).map { ($0.url, $0.date, Kind.event) } + dated(.error, in: dir).map { ($0.url, $0.date, Kind.error) }
@@ -72,8 +69,8 @@ public struct TelemetryStore: Sendable {
         return snapshots.sorted { $0.createdAt > $1.createdAt }
     }
 
-    /// Marks captures left `inProgress` by an earlier launch as `interrupted`, then deletes the
-    /// oldest files of each kind beyond its cap. Oldest is by file date, so no file is decoded
+    /// Marks captures that an earlier launch left `inProgress` as `interrupted`, then deletes the
+    /// oldest files of each kind beyond its cap. Oldest means by file date, so no file is decoded
     /// except the few in-progress ones.
     public func maintain(currentSession: UUID) {
         for var event in decodeAll(.event, as: TelemetryEvent.self)
@@ -91,7 +88,7 @@ public struct TelemetryStore: Sendable {
 
     public enum Kind: String, CaseIterable, Sendable { case event, error, benchmark, usage }
 
-    /// One file as it is stored; `body` is the file's JSON, sent as it is, and `date` its file date. A reference
+    /// One file as stored. `body` is the file's JSON, sent as is. `date` is its file date. A reference
     /// to a file already read (to move it) needs only `id` and `kind`.
     public struct Item: Sendable, Equatable {
         public let id: UUID
@@ -107,8 +104,8 @@ public struct TelemetryStore: Sendable {
         }
     }
 
-    /// The oldest unsent files by file date, at most `limit`. A capture still in progress is held back until it
-    /// finishes, or until `maintain` marks it interrupted, so the server never keeps an unfinished copy. Reads and
+    /// The oldest unsent files by file date, at most `limit`. A capture in progress is held back until it
+    /// finishes, or until `maintain` marks it interrupted, so the server never keeps an unfinished copy. It reads and
     /// decodes no more files than it returns.
     public func unsent(limit: Int) -> [Item] {
         let candidates = Kind.allCases.flatMap { kind in dated(kind, in: folder).map { ($0.url, $0.date, kind) } }
@@ -126,10 +123,10 @@ public struct TelemetryStore: Sendable {
         return items
     }
 
-    /// The server has them: out of the unsent folder, kept briefly for reports and the debug view.
+    /// The server has them. They leave the unsent folder and are kept briefly for reports and the debug view.
     public func markSent(_ items: [Item]) { move(items, to: sentFolder) }
 
-    /// The server will never accept them: set aside so nothing loops.
+    /// The server will never accept them. They are set aside so nothing loops.
     public func reject(_ items: [Item]) { move(items, to: rejectedFolder) }
 
     private func move(_ items: [Item], to destination: URL) {
@@ -158,7 +155,7 @@ public struct TelemetryStore: Sendable {
 
     private func decodeAll<T: Decodable>(_ kind: Kind, as type: T.Type) -> [T] {
         let decoder = JSONDecoder.iso8601
-        // Files from an older format fail to decode and are skipped; `maintain` ages them out.
+        // Files in an older format fail to decode and are skipped. `maintain` ages them out.
         return files(kind).compactMap { try? decoder.decode(T.self, from: Data(contentsOf: $0)) }
     }
 
@@ -178,8 +175,8 @@ public struct TelemetryStore: Sendable {
     }
 }
 
-/// Writes telemetry off the caller's thread, in the order it was handed over, and swallows
-/// failures: telemetry must never slow or break a capture.
+/// Writes telemetry off the caller's thread, in the order handed over, and swallows
+/// failures. Telemetry must never slow or break a capture.
 public final class TelemetryWriter: Sendable {
     public static let app = TelemetryWriter(store: .app)
     public static let group = TelemetryWriter(store: .group)
@@ -194,8 +191,8 @@ public final class TelemetryWriter: Sendable {
         self.store = store
     }
 
-    /// Called after a finished event or an error entry is on disk, from the writer's queue: the app uses it to
-    /// start a delivery. An event still in progress doesn't call it.
+    /// Called from the writer's queue after a finished event or an error entry is on disk. The app uses it to
+    /// start a delivery. An event still in progress does not call it.
     public func onFinished(_ handler: @escaping @Sendable () -> Void) {
         finished.withLock { $0 = handler }
     }
@@ -217,7 +214,7 @@ public final class TelemetryWriter: Sendable {
     }
 
     /// `TelemetryStore.recent`, read after every write handed over so far is on disk, without blocking the
-    /// caller: a report includes the capture that just finished and the UI thread never waits.
+    /// caller. A report includes the capture that just finished, and the UI thread never waits.
     public func recent(_ limit: Int) async -> [TelemetrySnapshotEntry] {
         await withCheckedContinuation { continuation in
             queue.async { [store] in continuation.resume(returning: (try? store.recent(limit)) ?? []) }
@@ -225,11 +222,11 @@ public final class TelemetryWriter: Sendable {
     }
 }
 
-/// A kind of telemetry file: it names its file kind, its id and its time, so one `record` and one `list` serve all four.
+/// A kind of telemetry file. It names its file kind, id and time, so one `record` and one `list` serve all four.
 public protocol TelemetryFile: Codable, Identifiable, Sendable where ID == UUID {
     static var kind: TelemetryStore.Kind { get }
     var createdAt: Date { get }
-    /// Whether the writer starts a delivery once this is on disk. An event still in progress and a benchmark don't.
+    /// Whether the writer starts a delivery once this is on disk. An event in progress and a benchmark do not.
     var finishesDelivery: Bool { get }
 }
 

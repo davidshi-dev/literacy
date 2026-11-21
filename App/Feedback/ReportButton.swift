@@ -2,9 +2,8 @@ import LiteracyKit
 import SwiftUI
 import UIKit
 
-/// Ladybug toolbar button: opens the report form. With a capture showing it also snapshots the
-/// translated view and gathers the capture's original and passages, which the report always
-/// carries.
+/// Ladybug toolbar button: opens the report form. With a capture on show, it also snapshots the translated view and
+/// gathers the original and passages. The report always carries them.
 struct ReportButton: View {
     let screen: String
     var capture: CaptureSession?
@@ -12,8 +11,8 @@ struct ReportButton: View {
 
     var body: some View {
         Button("Report", systemImage: "ladybug") {
-            // The form opens at once: the view and original are kept as they are now and encoded when
-            // the report is saved; telemetry is read off the main thread.
+            // The form opens at once. The view and original are kept as they are and encoded when the report is
+            // saved. Telemetry is read off the main thread.
             draft = ReportDraft(screen: screen, translatedView: capture == nil ? nil : Self.snapshot(),
                                 content: capture?.reportContent())
         }
@@ -22,7 +21,7 @@ struct ReportButton: View {
         }
     }
 
-    /// The key window's pixels, taken before the sheet covers it. Not encoded: `ReportImage` does that later.
+    /// The key window's pixels, taken before the sheet covers it. `ReportImage` encodes them later.
     @MainActor static func snapshot() -> ReportImage? {
         #if SHARE_EXTENSION
         return nil   // the share extension has no reports and no access to the app's windows
@@ -57,7 +56,7 @@ struct ReportView: View {
     @State private var expected = ""
     @State private var error: String?
     @State private var saving = false
-    /// Read off the main thread once the form is open, so opening never waits for it.
+    /// Read off the main thread after the form opens, so opening never waits.
     @State private var telemetry: [TelemetrySnapshotEntry]?
 
     init(draft: ReportDraft) {

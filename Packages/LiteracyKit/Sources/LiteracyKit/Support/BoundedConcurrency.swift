@@ -1,9 +1,9 @@
 import Foundation
 
-/// Runs async work over a list with at most `limit` items in flight: the one place crops and re-reads are bounded.
+/// Runs async work over a list with at most `limit` items in flight. Crops and re-reads use it as their one bound.
 enum BoundedConcurrency {
-    /// Runs `work` for every item, at most `limit` at a time, and hands each result to `each` (in the
-    /// caller's task, one at a time) as it finishes. A cancelled caller stops starting new work.
+    /// Runs `work` for every item, at most `limit` at a time. It hands each result to `each` (in the
+    /// caller's task, one at a time) as it finishes. A cancelled caller starts no new work.
     static func run<Item: Sendable, Output: Sendable>(
         _ items: [Item], limit: Int,
         _ work: @escaping @Sendable (Item) async -> Output,

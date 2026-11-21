@@ -2,12 +2,10 @@ import Foundation
 import SQLite3
 
 /// Read-only lookup over the bundled sentence bank (`sentences.sqlite`, tools/build_sentences.py): Tatoeba sentences
-/// that pass the dictionary's pass line, each with its score (011-word-practice research R10). The build indexes
-/// each sentence under the words the kit's segmenter cuts out of it (`sentence_words`), so a lookup is one indexed
-/// query, best score first, and never segments or scans: a character inside many longer words (什) costs no more.
-///
-/// `@unchecked Sendable`: the connection is opened serialized (SQLITE_OPEN_FULLMUTEX) and each lookup prepares its
-/// own statement.
+/// that pass the dictionary's pass line, each with its score (011 research R10). The build indexes
+/// each sentence under the words the kit's segmenter cuts from it (`sentence_words`). A lookup is one indexed
+/// query, best score first. It never segments or scans, so a character inside many longer words (什) costs no more.
+/// `@unchecked Sendable`: the connection is serialized (SQLITE_OPEN_FULLMUTEX) and each lookup prepares its own statement.
 public final class SentenceBank: @unchecked Sendable {
     public enum Error: Swift.Error { case open(String) }
 
@@ -25,7 +23,7 @@ public final class SentenceBank: @unchecked Sendable {
 
     deinit { sqlite3_close(db) }
 
-    /// Whether SQLite holds the connection read-only (the open flag, checked by tests).
+    /// True if SQLite holds the connection read-only (the open flag, checked by tests).
     var isReadOnly: Bool { sqlite3_db_readonly(db, "main") == 1 }
 
     /// Up to `limit` sentences that hold `word` as a word (as the build's segmenter cut them), best score first.

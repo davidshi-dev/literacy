@@ -1,9 +1,9 @@
 import Foundation
 
-/// Hands unsent telemetry to a transport and files each reply (007-telemetry-logging Story 4). It keeps no list of
-/// its own: what is unsent is what sits in the stores' top-level folders. It sends no more than `dailyCap` entries
-/// per UTC day, and a 429 holds telemetry until the next UTC day so a triggered flush doesn't ask again.
-/// `UserDefaults` is thread-safe but not `Sendable`; the counter's read-modify-write is under `lock`.
+/// Hands unsent telemetry to a transport and files each reply (007 Story 4). It keeps no list:
+/// unsent entries are the files in the stores' top-level folders. It sends at most `dailyCap` entries per UTC day.
+/// A 429 holds telemetry until the next UTC day. `UserDefaults` is thread-safe but not `Sendable`,
+/// so `lock` guards the counter's read-modify-write.
 public final class DeliveryQueue: @unchecked Sendable {
     public static let dailyCap = 1_000
 
@@ -39,8 +39,7 @@ public final class DeliveryQueue: @unchecked Sendable {
         return await telemetryRequests(flying: flying) + reportRequests(flying: flying)
     }
 
-    /// Unsent, finished entries not already in flight, oldest first, in requests of at most 100, within what is left
-    /// of today's cap.
+    /// Unsent, finished entries not in flight, oldest first, in requests of at most 100, within today's remaining cap.
     private func telemetryRequests(flying: Set<UUID>) async -> [DeliveryItem] {
         let day = currentDay()
         let (sentToday, heldDay) = lock.withLock { (count(on: day), defaults.object(forKey: Keys.holdDay) as? Int) }
@@ -65,7 +64,7 @@ public final class DeliveryQueue: @unchecked Sendable {
             items = []
         }
         for (item, store) in chosen {
-            // A file that isn't JSON can never be accepted: set it aside rather than keep it forever.
+            // A file that is not JSON is never accepted. Set it aside.
             guard let object = try? JSONSerialization.jsonObject(with: item.body) as? [String: Any] else {
                 store.reject([item])
                 continue
@@ -109,10 +108,10 @@ public final class DeliveryQueue: @unchecked Sendable {
         await transport.cancel(report: report)
     }
 
-    /// Files a reply. Telemetry: 200 moves the entries to `Sent/` and counts them against today; 400 or 413 sets them
-    /// aside and records one error entry; 429 holds telemetry until tomorrow. A report: 200 marks it sent; 400 or
-    /// 413 marks it failed with the server's reason (and records one error entry); 429 holds reports until
-    /// tomorrow. Anything else leaves it to be sent again.
+    /// Files a reply. Telemetry: 200 moves entries to `Sent/` and counts them against today.
+    /// 400 or 413 sets them aside and records one error entry. 429 holds telemetry until tomorrow.
+    /// Report: 200 marks it sent. 400 or 413 marks it failed with the server's reason and records one error entry.
+    /// 429 holds reports until tomorrow. Any other status leaves it to send again.
     public func complete(_ payload: DeliveryItem.Payload, reply: DeliveryReply) {
         switch payload {
         case .telemetry(let entries): completeTelemetry(entries, reply: reply)
@@ -143,8 +142,8 @@ public final class DeliveryQueue: @unchecked Sendable {
         }
     }
 
-    /// A reply that is not 200: 400 and 413 run `refuse` and record one error entry; 429 holds that kind until
-    /// tomorrow; anything else changes nothing, so it is sent again.
+    /// A reply that is not 200. 400 and 413 run `refuse` and record one error entry.
+    /// 429 holds that kind until tomorrow. Any other status changes nothing, so the item is sent again.
     private func fail(_ reply: DeliveryReply, holdKey: String, refuse: () -> Void) {
         switch reply.status {
         case 400, 413:
