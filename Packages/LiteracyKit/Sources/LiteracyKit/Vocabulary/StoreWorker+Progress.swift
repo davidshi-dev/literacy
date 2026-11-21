@@ -14,13 +14,14 @@ extension StoreWorker {
         var facts = ProgressFacts()
         for (position, entry) in entries.enumerated() {
             index[entry.persistentModelID] = position
-            facts.words.append(.init(text: entry.text, createdAt: entry.createdAt, level: entry.familiarity))
+            facts.words.append(.init(text: entry.text, createdAt: entry.createdAt, level: entry.familiarity, run: entry.run))
         }
         for answer in try context.fetch(FetchDescriptor<PracticeAnswer>(predicate: #Predicate {
             $0.entry?.languageRaw == language && $0.entry?.nativeRaw == native
         })) {
             guard let word = answer.entry.flatMap({ index[$0.persistentModelID] }) else { continue }
-            facts.answers.append(.init(word: word, at: answer.answeredAt, correct: answer.correct, isRepeat: answer.isRepeat))
+            facts.answers.append(.init(word: word, at: answer.answeredAt, correct: answer.correct, isRepeat: answer.isRepeat,
+                                      levelAfter: answer.familiarityAfter))
         }
         // Every list's occasions: a filter on the linked entries costs more than reading the rest and dropping their
         // words, which are not in `index`.

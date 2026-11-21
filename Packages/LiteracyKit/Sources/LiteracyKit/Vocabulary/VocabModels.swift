@@ -76,9 +76,9 @@ public enum CaptureOrigin: String, Codable, Sendable {
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
-public typealias VocabEntry = SchemaV5.WordEntry
-public typealias Occasion = SchemaV5.Occasion
-public typealias PracticeAnswer = SchemaV5.PracticeAnswer
+public typealias VocabEntry = SchemaV6.WordEntry
+public typealias Occasion = SchemaV6.Occasion
+public typealias PracticeAnswer = SchemaV6.PracticeAnswer
 public typealias WeekSummary = SchemaV6.WeekSummary
 
 public enum SchemaV5: VersionedSchema {
@@ -264,10 +264,134 @@ public enum EntrySort: Sendable {
     case mostSeen
 }
 
-/// SchemaV6 adds `WeekSummary` (020-progress-report). The three earlier models are unchanged, so V6 reuses them.
+/// SchemaV6 (020-progress-report) adds `WeekSummary` and `PracticeAnswer.familiarityAfterRaw`. SchemaV5 stays as it
+/// was shipped so a V5 store opens; the three V5 models are copied here with that one field added.
 public enum SchemaV6: VersionedSchema {
     public static let versionIdentifier = Schema.Version(6, 0, 0)
-    public static var models: [any PersistentModel.Type] { SchemaV5.models + [WeekSummary.self] }
+    public static var models: [any PersistentModel.Type] { [WordEntry.self, Occasion.self, PracticeAnswer.self, WeekSummary.self] }
+
+    /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
+    @Model
+    public final class WordEntry {
+        #Unique<WordEntry>([\.languageRaw, \.nativeRaw, \.text])
+        #Index<WordEntry>([\.dueAt], [\.introducedAt])
+
+        /// BCP-47 learning-language id (`LearningLanguage.id`).
+        public private(set) var languageRaw: String
+        /// BCP-47 native-language id: each (learning, native) pair is its own list.
+        public private(set) var nativeRaw: String
+        public private(set) var text: String
+        public private(set) var readings: [Reading]
+        /// First sighting.
+        public private(set) var createdAt: Date
+        private(set) var familiarityRaw: Int
+        private var learningStatusRaw: String
+        /// Always `occasions.count`; stored so the list can sort by it.
+        public internal(set) var sightingCount: Int
+        @Relationship(inverse: \Occasion.entries)
+        public internal(set) var occasions: [Occasion] = []
+
+        /// Days the word is expected to stay at 90% recall. Nil until its first answer (research R1).
+        public internal(set) var stability: Double?
+        /// FSRS difficulty, 1-10. Nil until its first answer.
+        public internal(set) var difficulty: Double?
+        /// Consecutive right answers; sets familiarity 1-4 (research R2).
+        public internal(set) var run: Int = 0
+        /// Next due time. Nil means new or fully familiar.
+        public internal(set) var dueAt: Date?
+        public internal(set) var lastAnsweredAt: Date?
+        /// Time of the first answer. It counts new words per day.
+        public internal(set) var introducedAt: Date?
+        @Relationship(deleteRule: .cascade, inverse: \PracticeAnswer.entry)
+        public internal(set) var answers: [PracticeAnswer] = []
+
+        public var language: String { languageRaw }
+        public var native: String { nativeRaw }
+
+        public var familiarity: Familiarity {
+            get { Familiarity(rawValue: familiarityRaw) ?? .unfamiliar }
+            set { familiarityRaw = newValue.rawValue }
+        }
+
+        public internal(set) var learningStatus: LearningStatus {
+            get { LearningStatus(rawValue: learningStatusRaw) ?? .new }
+            set { learningStatusRaw = newValue.rawValue }
+        }
+
+        init(language: String, native: String, text: String, readings: [Reading], createdAt: Date,
+             familiarity: Familiarity = .unfamiliar) {
+            self.languageRaw = language
+            self.nativeRaw = native
+            self.text = text
+            self.readings = readings
+            self.createdAt = createdAt
+            self.familiarityRaw = familiarity.rawValue
+            self.learningStatusRaw = LearningStatus.new.rawValue
+            self.sightingCount = 0
+        }
+    }
+
+    /// One time something was seen (a passage) or typed; shared by every word in it.
+    @Model
+    public final class Occasion {
+        #Index<Occasion>([\.text])
+
+        @Attribute(.unique) public private(set) var id: UUID
+        public internal(set) var text: String
+        /// How the passage is read (pinyin for Chinese), one group per segmented word. Nil for older sightings
+        /// and for languages without a separate reading.
+        public internal(set) var reading: String?
+        /// The passage in the list's native language, recorded when translation finishes. For a keyboard
+        /// sighting, the native-language text the user typed.
+        public internal(set) var translation: String?
+        /// Small crop of the passage area. Nil for keyboard occasions (004).
+        @Attribute(.externalStorage) public private(set) var cropJPEG: Data?
+        var originRaw: String
+        public private(set) var capturedAt: Date
+        public internal(set) var entries: [WordEntry] = []
+
+        public var origin: CaptureOrigin { CaptureOrigin(rawValue: originRaw) ?? .screenshot }
+
+        init(id: UUID, text: String, reading: String? = nil, translation: String? = nil, cropJPEG: Data?,
+             origin: CaptureOrigin, capturedAt: Date) {
+            self.id = id
+            self.text = text
+            self.reading = reading
+            self.translation = translation
+            self.cropJPEG = cropJPEG
+            self.originRaw = origin.rawValue
+            self.capturedAt = capturedAt
+        }
+    }
+
+    /// One practice card answered (011-word-practice).
+    @Model
+    public final class PracticeAnswer {
+        @Attribute(.unique) public private(set) var id: UUID
+        public internal(set) var entry: WordEntry?
+        public private(set) var answeredAt: Date
+        private(set) var kindRaw: String
+        public private(set) var correct: Bool
+        /// The answer was a wrong word's repeat (`PracticeAnswerInput.updatesMemory == false`). Rows from before
+        /// SchemaV5 are false.
+        public private(set) var isRepeat: Bool = false
+        /// The word's familiarity (1-5) right after this answer. Nil for answers from before SchemaV6.
+        private(set) var familiarityAfterRaw: Int?
+
+        public var kind: CardKind { CardKind(rawValue: kindRaw) ?? .read }
+        public var familiarityAfter: Familiarity? { familiarityAfterRaw.flatMap(Familiarity.init(rawValue:)) }
+
+        init(id: UUID = UUID(), entry: WordEntry, answeredAt: Date, kind: CardKind, correct: Bool, isRepeat: Bool = false,
+             familiarityAfter: Familiarity? = nil) {
+            self.id = id
+            self.entry = entry
+            self.answeredAt = answeredAt
+            self.kindRaw = kind.rawValue
+            self.correct = correct
+            self.isRepeat = isRepeat
+            self.familiarityAfterRaw = familiarityAfter?.rawValue
+        }
+    }
 
     /// One finished week of one list, written once when the week has ended and never changed (data-model 020).
     @Model
@@ -308,7 +432,7 @@ public enum SchemaV6: VersionedSchema {
     }
 }
 
-/// The plan for the live store. V5 to V6 only adds a model, so it is a lightweight stage.
+/// The plan for the live store. V5 to V6 adds a model and an optional field, so it is a lightweight stage.
 enum VocabularyMigration: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self] }
     static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)] }

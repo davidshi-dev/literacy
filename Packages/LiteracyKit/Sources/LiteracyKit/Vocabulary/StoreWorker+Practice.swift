@@ -160,8 +160,6 @@ extension StoreWorker {
         }
         let before = entry.familiarity
         var pendingEntered: StartLevel?
-        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind,
-                                      correct: input.correct, isRepeat: !input.updatesMemory))
         if input.updatesMemory {
             var state = entry.memory
             // A word with no schedule yet starts its run from the level it was given.
@@ -177,6 +175,8 @@ extension StoreWorker {
         } else {
             entry.lastAnsweredAt = input.at
         }
+        context.insert(PracticeAnswer(entry: entry, answeredAt: input.at, kind: input.kind, correct: input.correct,
+                                      isRepeat: !input.updatesMemory, familiarityAfter: entry.familiarity))
         try context.save()
         pendingEntered?.countEntered()   // after the save: a word that failed to save did not enter
         return AnswerOutcome(before: before, after: entry.familiarity, memory: entry.memory)

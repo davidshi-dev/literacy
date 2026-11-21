@@ -50,8 +50,8 @@ public struct ProgressReport: Equatable, Sendable {
 
 /// What the report needs of a list, as plain values read in one fetch per model (the words are numbered by position).
 struct ProgressFacts: Sendable {
-    struct Word: Sendable { let text: String, createdAt: Date, level: Familiarity }
-    struct Answer: Sendable { let word: Int, at: Date, correct: Bool, isRepeat: Bool }
+    struct Word: Sendable { let text: String, createdAt: Date, level: Familiarity, run: Int }
+    struct Answer: Sendable { let word: Int, at: Date, correct: Bool, isRepeat: Bool, levelAfter: Familiarity? }
     struct Sighting: Sendable { let at: Date, words: [Int] }
     var words: [Word] = []
     var answers: [Answer] = []
@@ -62,9 +62,10 @@ extension ProgressReport {
     /// A list's report at `now`. `closed` are the weeks already written: they are used as they are and never
     /// recomputed. `toClose` are the ended weeks that were not written yet.
     ///
-    /// A word's past levels are replayed from its dated answers through `Scheduler`'s rule (research R1). Before its
-    /// first answer a word counts as unfamiliar. A word with no answer has a level set by hand, which has no date, so
-    /// it counts at that level from the week it was created. This week's counts use each word's level as stored now.
+    /// A word's past levels are replayed from its dated answers through `Scheduler`'s rule (research R1), the way the
+    /// live answer starts a word: from the run of the level it had before its first answer, and each answer's level is
+    /// the one recorded with it where there is one. A word with no answer has a level set by hand, which has no date,
+    /// so it counts at that level from the week it was created. This week's counts use each word's level as stored now.
     static func build(_ facts: ProgressFacts, closed: [Date: WeekReport], now: Date, calendar: Calendar)
         -> (report: ProgressReport, toClose: [WeekReport]) {
         var calendar = calendar
@@ -81,18 +82,34 @@ extension ProgressReport {
             next = following
         }
 
+        let counted = facts.answers.filter { !$0.isRepeat }.sorted { $0.at < $1.at }
+        /// The run a word started from: the stored run less its answers when they were all right and that is a run a
+        /// level starts from (0, 2, 3 or 5), else 0.
+        var startRun = [Int: Int]()
+        for (word, answers) in Dictionary(grouping: counted, by: \.word) {
+            let start = facts.words[word].run - answers.count
+            let isStart = [0, 2, 3, 5].contains(start)
+            startRun[word] = answers.allSatisfy(\.correct) && isStart ? start : 0
+        }
         var timelines = [Int: [(at: Date, level: Familiarity)]]()
         var state = [Int: MemoryState]()
-        for answer in facts.answers.filter({ !$0.isRepeat }).sorted(by: { $0.at < $1.at }) {
-            let after = Scheduler.answer(state[answer.word] ?? MemoryState(), correct: answer.correct, at: answer.at)
+        for answer in counted {
+            var before = state[answer.word] ?? MemoryState(run: startRun[answer.word] ?? 0)
+            before.stability = 1   // the word has a schedule: the replay only follows the run
+            var after = Scheduler.answer(before, correct: answer.correct, at: answer.at)
+            var level = Scheduler.familiarity(forRun: after.run)
+            if let recorded = answer.levelAfter {
+                if recorded != level { after.run = Scheduler.startingRun(of: recorded) }   // set by hand in between
+                level = recorded
+            }
             state[answer.word] = after
-            timelines[answer.word, default: []].append((answer.at, Scheduler.familiarity(forRun: after.run)))
+            timelines[answer.word, default: []].append((answer.at, level))
         }
         /// The word's level just before `time`. Nil if the word did not exist yet.
         func level(of word: Int, before time: Date) -> Familiarity? {
             guard facts.words[word].createdAt < time else { return nil }
             guard let timeline = timelines[word] else { return facts.words[word].level }
-            return timeline.last { $0.at < time }?.level ?? .unfamiliar
+            return timeline.last { $0.at < time }?.level ?? Scheduler.familiarity(forRun: startRun[word] ?? 0)
         }
 
         func week(_ weekStart: Date) -> WeekReport {
@@ -127,8 +144,12 @@ extension ProgressReport {
         }
         if weeks.last?.weekStart != thisStart { weeks.append(week(thisStart)) }
 
-        let moved: [LevelMove] = timelines.keys.compactMap { word in
-            guard let from = level(of: word, before: thisStart), let to = timelines[word]?.last?.level, from != to else { return nil }
+        // The words answered this week that existed before it, from last week's level to the level stored now, the
+        // level this week's counts use.
+        let answeredThisWeek = Set(counted.filter { $0.at >= thisStart }.map(\.word))
+        let moved: [LevelMove] = answeredThisWeek.compactMap { word in
+            let to = facts.words[word].level
+            guard let from = level(of: word, before: thisStart), from != to else { return nil }
             return LevelMove(text: facts.words[word].text, from: from, to: to)
         }.sorted { $0.text < $1.text }
         return (ProgressReport(weeks: weeks, moved: moved), toClose)

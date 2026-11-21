@@ -153,6 +153,61 @@ struct ProgressReportTests {
         #expect(ProgressSummary.text(for: try await progress()) == "No practice this week")
     }
 
+    // MARK: Round 2: the live start level, recorded levels, moves agree with counts
+
+    @Test func aWordPlacedAtKnowAndAnsweredRightOnceReplaysAtKnow() async throws {
+        let a = word("甲", created: 0, level: .know)
+        a.run = 4                                        // stored by the live rule: started at run 3, one right answer
+        answer(a, 8, right: true)
+        try store.context.save()
+        let weeks = try await progress().weeks
+        #expect(weeks[0].levelCounts == [0, 0, 1, 0, 0])
+        #expect(weeks[1].levelCounts == [0, 0, 1, 0, 0])
+    }
+
+    @Test func theLiveAnswerRecordsTheLevelItLeftTheWordAt() async throws {
+        try await store.collect([Words.occasion([Words.weather])])
+        let id = try #require(try store.entry(for: "天气")).persistentModelID
+        let word = try #require(try await store.word(id: id))
+        try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now,
+                                                    updatesMemory: true, startLevel: nil))
+        try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: false, at: clock.now.addingTimeInterval(60),
+                                                    updatesMemory: false, startLevel: nil))
+        let answers = try store.context.fetch(FetchDescriptor<PracticeAnswer>()).sorted { $0.answeredAt < $1.answeredAt }
+        #expect(answers.map(\.familiarityAfter) == [.unfamiliar, .unfamiliar])
+    }
+
+    @Test func anAnswersRecordedLevelIsUsedAndALevelSetByHandRestartsTheRun() async throws {
+        let a = word("甲", created: 0, level: .know)
+        a.run = 4
+        store.context.insert(PracticeAnswer(entry: a, answeredAt: Self.day(1), kind: .read, correct: false, familiarityAfter: .unfamiliar))
+        // set by hand to know (no answer), then answered right at the new level
+        store.context.insert(PracticeAnswer(entry: a, answeredAt: Self.day(8), kind: .read, correct: true, familiarityAfter: .know))
+        try store.context.save()
+        let weeks = try await progress().weeks
+        #expect(weeks[0].levelCounts == [1, 0, 0, 0, 0])
+        #expect(weeks[1].levelCounts == [0, 0, 1, 0, 0])
+    }
+
+    @Test func aWordCreatedThisWeekIsNotMovedEvenAfterAnswers() async throws {
+        let a = word("甲", created: 15)
+        a.run = 2; a.familiarity = .recognize
+        answer(a, 16, right: true); answer(a, 17, right: true)
+        try store.context.save()
+        let report = try await progress()
+        #expect(report.moved.isEmpty)
+        #expect(ProgressSummary.text(for: report) == "1 new word, 0 moved up, 100% right")
+    }
+
+    @Test func aMovedWordEndsAtTheLevelThisWeeksCountsGiveIt() async throws {
+        let a = word("甲", created: 0, level: .recognize)   // stored level differs from what the answers replay to
+        answer(a, 16, right: true)
+        try store.context.save()
+        let report = try await progress()
+        #expect(report.moved == [LevelMove(text: "甲", from: .unfamiliar, to: .recognize)])
+        #expect(report.thisWeek.levelCounts == [0, 1, 0, 0, 0])
+    }
+
     // MARK: Budget
 
     @Test func latencyAYearOfHistoryIsComputedOffTheMainActorWithinASecond() async throws {
