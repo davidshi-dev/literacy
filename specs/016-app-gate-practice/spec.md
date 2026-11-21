@@ -1,6 +1,6 @@
 # Spec 016: App Gate Practice (Cards Before Distracting Apps)
 
-**Status**: Approved · Partly met (2 of 3 stories met)
+**Status**: Approved · Met (3 of 3 stories met)
 **Depends on**: word practice (choose-the-meaning cards, grading), word of the hour (when the list is empty).
 
 The user picks apps they open too often. Opening one of them first asks word cards, right on the
@@ -36,7 +36,7 @@ dearer the more it is fed.
 **Open**: phone-only: the system's app picker listing the real apps, and a chosen app that stops matching after an
 iOS update reading as a new app.
 
-### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Partly met
+### Story 2: Answer cards on the blocking screen to open a gated app (P1) · Met
 
 - Opening a gated app outside its allowed time shows the blocking screen with a word card: the word,
   one meaning asking whether it is the word's ("Does it mean …?"), the cards still needed, and Yes and No.
