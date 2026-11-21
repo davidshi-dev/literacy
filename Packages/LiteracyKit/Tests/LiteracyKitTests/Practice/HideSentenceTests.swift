@@ -62,7 +62,7 @@ extension HintTests {
         let card = try #require(session.card)
         let shared = "今天天气很好。"
         #expect(card.passage?.text == shared)          // best sentence of the first word, and of the second
-        try await Task.sleep(for: .milliseconds(300))   // the next card is built ahead, still showing it
+        await session.waitForPrefetch()                 // the next card is built ahead, still showing it
         await session.hideSentence(of: card, hinted: false)
         session.reveal()
         await session.grade(knew: true)

@@ -597,6 +597,11 @@ public final class PracticeSession {
         return card
     }
 
+#if DEBUG
+    /// Test seam: returns once the card built ahead has finished building (it stays for `advance`).
+    func waitForPrefetch() async { _ = await prefetched?.value }
+#endif
+
     private func takePrefetched() async -> Card? {
         if let task = prefetched {
             prefetched = nil
