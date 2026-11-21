@@ -79,6 +79,7 @@ public enum CaptureOrigin: String, Codable, Sendable {
 public typealias VocabEntry = SchemaV5.WordEntry
 public typealias Occasion = SchemaV5.Occasion
 public typealias PracticeAnswer = SchemaV5.PracticeAnswer
+public typealias WeekSummary = SchemaV6.WeekSummary
 
 public enum SchemaV5: VersionedSchema {
     public static let versionIdentifier = Schema.Version(5, 0, 0)
@@ -263,9 +264,52 @@ public enum EntrySort: Sendable {
     case mostSeen
 }
 
-/// The plan for the live store. The current schema is the only one, so the plan has no stages.
-/// The store opens as it always did. A new schema version adds its stage here.
+/// SchemaV6 adds `WeekSummary` (020-progress-report). The three earlier models are unchanged, so V6 reuses them.
+public enum SchemaV6: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(6, 0, 0)
+    public static var models: [any PersistentModel.Type] { SchemaV5.models + [WeekSummary.self] }
+
+    /// One finished week of one list, written once when the week has ended and never changed (data-model 020).
+    @Model
+    public final class WeekSummary {
+        #Unique<WeekSummary>([\.languageRaw, \.nativeRaw, \.weekStart])
+
+        public private(set) var languageRaw: String
+        public private(set) var nativeRaw: String
+        /// Monday 00:00 local.
+        public private(set) var weekStart: Date
+        /// Words at familiarity 1 to 5 at the end of the week.
+        public private(set) var levelCounts: [Int]
+        public private(set) var wordsMet: Int
+        public private(set) var newWords: Int
+        public private(set) var wordsPractised: Int
+        public private(set) var answers: Int
+        public private(set) var answersRight: Int
+        /// Share of the words in the week's passages at familiarity 3 or higher. Nil with no passages.
+        public private(set) var coverage: Double?
+
+        init(language: String, native: String, week: WeekReport) {
+            languageRaw = language
+            nativeRaw = native
+            weekStart = week.weekStart
+            levelCounts = week.levelCounts
+            wordsMet = week.wordsMet
+            newWords = week.newWords
+            wordsPractised = week.wordsPractised
+            answers = week.answers
+            answersRight = week.answersRight
+            coverage = week.coverage
+        }
+
+        var report: WeekReport {
+            WeekReport(weekStart: weekStart, levelCounts: levelCounts, wordsMet: wordsMet, newWords: newWords,
+                       wordsPractised: wordsPractised, answers: answers, answersRight: answersRight, coverage: coverage)
+        }
+    }
+}
+
+/// The plan for the live store. V5 to V6 only adds a model, so it is a lightweight stage.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)] }
 }

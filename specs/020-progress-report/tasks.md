@@ -2,16 +2,16 @@
 
 ## Unit A: kit (Story 1 and Story 2 numbers)
 
-- [ ] T001 `WeekSummary` in `SchemaV6` with a lightweight migration; test: a V5 store file opens and keeps every row.
-- [ ] T002 `ProgressReport.thisWeek`: words met, new words, words practised, cards answered, percent right, moved
+- [x] T001 `WeekSummary` in `SchemaV6` with a lightweight migration; test: a V5 store file opens and keeps every row.
+- [x] T002 `ProgressReport.thisWeek`: words met, new words, words practised, cards answered, percent right, moved
   words, from seeded answers and sightings; one fetch per model.
-- [ ] T003 Rebuilt weeks: level counts per past week by replaying answers through `Scheduler`'s rule; hand-set levels
+- [x] T003 Rebuilt weeks: level counts per past week by replaying answers through `Scheduler`'s rule; hand-set levels
   count from the word's creation week; test against a seeded history.
-- [ ] T004 Closing: ended weeks written once; a deleted word or a changed level leaves closed weeks unchanged.
-- [ ] T005 Reading coverage per week (familiarity 3 or higher over the week's passages' words).
-- [ ] T006 Budget: a year of seeded history computes off the main actor (test that no job ran on main) within the
+- [x] T004 Closing: ended weeks written once; a deleted word or a changed level leaves closed weeks unchanged.
+- [x] T005 Reading coverage per week (familiarity 3 or higher over the week's passages' words).
+- [x] T006 Budget: a year of seeded history computes off the main actor (test that no job ran on main) within the
   spec's 1 s.
-- [ ] T007 `ProgressSummary` text, including "No practice this week".
+- [x] T007 `ProgressSummary` text, including "No practice this week".
 
 ## Unit B: screens (after Unit A)
 
