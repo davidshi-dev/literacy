@@ -10,16 +10,16 @@ struct SentenceCardTests {
 
     /// Two sentences of its own and two of the bank's.
     func seed() async throws -> any LearningLanguage {
-        try await fixture.sight("今天天气很好。", at: 10)
-        try await fixture.sight("天气很好。", at: 20)
+        try await fixture.sight("今天天气很好。", translation: "The weather is nice today.", at: 10)
+        try await fixture.sight("天气很好。", translation: "The weather is nice.", at: 20)
         return try fixture.language(bank: [("天气好。", 9.9, ["天气", "好"]), ("今天天气好。", 9.5, ["今天", "天气", "好"])])
     }
 
     @Test func fillGapBlanksEveryOccurrenceOfTheWordInAGoodSentence() async throws {
-        try await fixture.sight("天气好，天气很好。")
+        try await fixture.sight("天气好，天气很好。", translation: "Nice weather, very nice weather.")
         let card = try #require(await fixture.session([.fillGap], language: try fixture.language()).card)
         #expect(card.kind == .fillGap)
-        #expect(card.sentence == .gap(pieces: ["", "好，", "很好。"]))
+        #expect(card.sentence == .gap(pieces: ["", "好，", "很好。"], translation: "Nice weather, very nice weather."))
         #expect(card.sentence?.joined(blank: "＿") == "＿好，＿很好。")
         #expect(card.passage == nil && card.choices.isEmpty)
     }
@@ -29,6 +29,12 @@ struct SentenceCardTests {
         let card = try #require(await fixture.session([.translate], language: try fixture.language()).card)
         #expect(card.kind == .translate)
         #expect(card.sentence == .translate(translation: "The weather is nice.", original: "天气很好。"))
+    }
+
+    @Test func fillGapIsNotBuiltBeforeATranslationExists() async throws {
+        try await fixture.sight("天气很好。")
+        let card = try #require(await fixture.session([.fillGap, .writeSentence], language: try fixture.language()).card)
+        #expect(card.kind == .writeSentence)
     }
 
     @Test func translateIsNotBuiltBeforeATranslationExists() async throws {
@@ -58,11 +64,11 @@ struct SentenceCardTests {
             let reading = await fixture.session([.writeReading], language: language, pick: { _ in index })
             let readingCard = try #require(reading.card)
             hinted.insert(try #require(await reading.hint(for: readingCard)))
-            let gap = try #require(await fixture.session([.fillGap], language: language, pick: { _ in index }).card)
+            let gap = try #require(await fixture.session([.fillGap], language: language, pick: { min(index, $0 - 1) }).card)
             gapped.insert(try #require(gap.sentence?.joined(blank: "天气")))
         }
         #expect(hinted.count == 4)
-        #expect(gapped == hinted)
+        #expect(!gapped.isEmpty && gapped.isSubset(of: hinted), "only sentences that have a translation, from the same pool")
     }
 
     @Test func sentenceKindsOfferNoHint() async throws {

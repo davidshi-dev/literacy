@@ -56,8 +56,10 @@ final class SimSetupUITests: XCTestCase {
         let fullAccess = settings.switches["Allow Full Access"]
         XCTAssertTrue(fullAccess.waitForExistence(timeout: 10), "the keyboard's page has Allow Full Access")
         if fullAccess.value as? String != "1" {
-            fullAccess.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()   // the knob is at the right end of the row
-            let allow = settings.alerts.buttons["Allow"]
+            // iOS 27 nests the real toggle (the unlabelled switch at the right end) inside the labelled row switch.
+            fullAccess.switches.element(boundBy: fullAccess.switches.count - 1).tap()
+            // The confirmation is an alert on older iOS and a sheet or dialog on iOS 27: match its button by role.
+            let allow = settings.buttons.matching(identifier: "Allow").firstMatch
             tapWhenShown(allow, "iOS asks to confirm Full Access", timeout: 10)
         }
         let on = NSPredicate(format: "value == '1'")

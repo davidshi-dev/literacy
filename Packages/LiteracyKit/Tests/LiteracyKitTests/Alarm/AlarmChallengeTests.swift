@@ -63,7 +63,7 @@ struct AlarmChallengeTests {
         let tokens = [Words.today, Words.weather, Words.token("好", "hǎo", "hao", ["good"])]
         let text = "今天天气好。"
         let sighting = Words.occasion(tokens, text: text, at: 10)
-        try await fixture.store.collect([NewOccasion(id: sighting.id, text: text, translation: nil, cropJPEG: nil, origin: .screenshot,
+        try await fixture.store.collect([NewOccasion(id: sighting.id, text: text, translation: "Today the weather is good.", cropJPEG: nil, origin: .screenshot,
                                                      capturedAt: sighting.capturedAt, words: tokens)])
         for token in tokens { try fixture.store.setFamiliarity(.recognize, for: try #require(try fixture.store.entry(for: token.text))) }
         let challenge = AlarmChallenge(store: fixture.store, language: try fixture.language(), errors: .test, clock: fixture.clock,

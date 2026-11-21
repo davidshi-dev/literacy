@@ -116,12 +116,12 @@ struct SentenceSessionTests {
     }
 
     @Test func fillGapIsRightOrWrongAtOnceAndAWrongOneIsRepeated() async throws {
-        try await fixture.sight("天气很好。")
+        try await fixture.sight("天气很好。", translation: "The weather is nice.")
         let session = await fixture.session([.fillGap], language: try fixture.language())
         await session.submit(gap: "天 气")
         #expect(session.result?.correct == true && session.result?.right == "天气")
         let wrong = try SentenceFixture()
-        try await wrong.sight("天气很好。")
+        try await wrong.sight("天气很好。", translation: "The weather is nice.")
         let other = await wrong.session([.fillGap], language: try wrong.language())
         await other.submit(gap: "tianqi")
         #expect(other.result?.correct == false)

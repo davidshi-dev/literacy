@@ -26,13 +26,13 @@ public struct Card: Identifiable, Equatable, Sendable {
 /// The sentence a fill-gap or translate card shows (011 Story 10).
 public enum SentencePrompt: Equatable, Sendable {
     /// A good sentence cut at every occurrence of the word: a blank goes between neighbouring pieces.
-    case gap(pieces: [String])
+    case gap(pieces: [String], translation: String)
     /// The native-language translation of a good sentence, and the sentence itself, shown after the answer.
     case translate(translation: String, original: String)
 
     /// The gap sentence with `blank` in place of each occurrence of the word.
     public func joined(blank: String) -> String? {
-        if case .gap(let pieces) = self { pieces.joined(separator: blank) } else { nil }
+        if case .gap(let pieces, _) = self { pieces.joined(separator: blank) } else { nil }
     }
 }
 
