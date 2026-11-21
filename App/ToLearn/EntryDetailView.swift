@@ -75,7 +75,7 @@ struct EntryDetailView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let translation = occasion.translation {
-                            Text(translation).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                            Text(translation).font(.subheadline).accessibilityIdentifier("sighting-translation").fixedSize(horizontal: false, vertical: true)
                         }
                         if reporter != nil {
                             Button("Report a mistake", systemImage: "exclamationmark.bubble") {

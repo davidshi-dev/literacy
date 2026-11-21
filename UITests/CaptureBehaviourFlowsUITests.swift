@@ -90,13 +90,17 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let screen = CaptureFixture(name: "slowSentences", lines: [sentences.joined()], firstY: 500, fontSize: 40)
         let app = launch(capture: try fixture(screen), extra: ["-uitest-translation-delay", "3000"])
         // The paragraph is translated first; closing before that would stop the sentences' translation too.
-        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 蓝牙'")).firstMatch
+        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: '")).firstMatch
         XCTAssertTrue(passage.waitForExistence(timeout: 30), "the paragraph is translated")
         XCTAssertTrue(summary(app).waitForExistence(timeout: 30), "collected")
         app.buttons["Close"].tap()
-        try openDetail(app, of: "蓝牙")
+        // A word seen in all three sentences, whatever Vision read: its row says 3×.
+        let shared = app.buttons.matching(NSPredicate(format: "label CONTAINS '3×'")).firstMatch
+        XCTAssertTrue(shared.waitForExistence(timeout: 10), "a word is seen in all three sentences")
+        shared.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Seen 3×"].waitForExistence(timeout: 5), "the detail is showing")
         // Each of the three sentences is translated 3 s after the one before: they appear in the open detail.
-        let translated = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'EN: 蓝牙'"))
+        let translated = app.staticTexts.matching(identifier: "sighting-translation")
         let deadline = Date().addingTimeInterval(30)
         while translated.count < 3, Date() < deadline {
             app.swipeUp()
