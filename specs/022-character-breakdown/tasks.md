@@ -2,10 +2,10 @@
 
 ## Unit A: data build (Story 1 data, Story 3 ranking)
 
-- [ ] T001 `tools/cjkdecomp.lock` pin (commit, sha256) and download with checksum check; licence entry in `docs/LICENSES.md`.
-- [ ] T002 `characters` table: top-level layout and direct parts; no row for strokes-only or non-character parts; tests on fixture lines.
-- [ ] T003 Roles: sound by matching final (any reading, any tone), else CC-CEDICT gloss following variant/radical entries, else shape; tests.
-- [ ] T004 `parts` table: meaning, rank over the first 5,000 words in practice order, examples.
+- [x] T001 `tools/cjkdecomp.lock` pin (commit, sha256) and download with checksum check; licence entry in `docs/LICENSES.md`.
+- [x] T002 `characters` table: top-level layout and direct parts; no row for strokes-only or non-character parts; tests on fixture lines.
+- [x] T003 Roles: sound by matching final (any reading, any tone), else CC-CEDICT gloss following variant/radical entries, else shape; tests.
+- [x] T004 `parts` table: meaning, rank over the first 5,000 words in practice order, examples.
 
 ## Unit B: kit (Story 1)
 

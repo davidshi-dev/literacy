@@ -2,20 +2,24 @@
 
 ## characters (bundled dictionary table, read-only)
 
+One row per character that appears in a dictionary word and has a breakdown (`WITHOUT ROWID`, key `character`).
+
 | Column | Meaning |
 |---|---|
-| `character` | One character; absent when it has no breakdown (strokes only, or a part that isn't a character). |
-| `layout` | left-right, top-bottom, enclosing (cjk-decomp's top-level layout). |
-| `parts` | Ordered parts, each with its role (meaning, sound, shape) and its gloss or reading. |
+| `character` | One character; absent when it has no breakdown (strokes only, a part that isn't a character, or not in cjk-decomp). |
+| `layout` | `left-right`, `top-bottom`, `enclosing` (cjk-decomp's across, down, surround and within), or `other` (its repeats and locks). |
+| `parts` | JSON array in order: `{"part", "role"}` plus `"reading"` (the part's reading with the character's final) for `sound`, `"gloss"` for `meaning`; `shape` has neither. |
 
 ## parts (bundled dictionary table, read-only)
+
+One row per non-stroke part of a `characters` row that occurs in the first 5,000 words in practice order.
 
 | Column | Meaning |
 |---|---|
 | `part` | One part. |
-| `meaning` | Its gloss, or none (shape only). |
-| `rank` | By how many of the first 5,000 words in practice order contain it. |
-| `examples` | A few characters containing it, most common first. |
+| `meaning` | Its gloss, or NULL (shape only). |
+| `rank` | 1, 2, ...: by how many of the first 5,000 words in practice order contain a character with it (a word counts once; ties by code point). |
+| `examples` | Up to 5 characters containing it, as one string, in practice order of the first word containing each. |
 
 ## CharacterHook (new, in the To Learn store; additive migration)
 

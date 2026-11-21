@@ -40,6 +40,20 @@ literacy ships no third-party code. Bundled data:
   Accepted risk: the owner accepted this residual risk on 2026-10-31.
 - **Obligations**: keep this notice and the licence text with the app's licences (About: "Word levels" credit with a link to the licence, and the MIT text, including the Pleco Inc. copyright, on the Licences screen).
 
+## cjk-decomp (character parts)
+
+- **What**: each character's top-level layout and direct parts in `cjk-decomp.txt`, turned by `tools/build_characters.py`
+  (run by `tools/build_dict.py`) into the `characters` and `parts` tables of `cedict.sqlite`
+  (022-character-breakdown). The file itself is not shipped; the roles (sound, meaning, shape) are derived at build time
+  from CC-CEDICT readings and glosses.
+- **Source**: https://github.com/amake/cjk-decomp, pinned to commit `c29b391fd6267e7a3541387e03a3dd60b1cd34d1` and the
+  file's sha256 in `tools/cjkdecomp.lock` (checked on every read).
+- **Licence**: the README offers the data under six licences; we take **Apache-2.0**. The original CodePlex page is gone,
+  so the README is the only record of that offer.
+- **Obligations**: keep the notice and the Apache-2.0 text with the app's licences (About credit and the text on the
+  Licences screen), and say the data was changed (converted to SQLite, parts given roles). Not yet shown in the app:
+  the screen work belongs to 022's app unit.
+
 ## librime (pinyin input engine)
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt
