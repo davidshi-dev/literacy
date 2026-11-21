@@ -139,24 +139,26 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      tests or classes to run: that is the reviewer file's.
 8. **Handle verdicts.**
    - `APPROVE`: list it under "ready to merge" in the digest. **Never merge to main without the owner's
-     yes**. When given, the branch waits for the next **batch gate**: one `spec-worker` in **gate mode** for every
-     approved branch with a yes (owner, 2026-11-21). Start it when the simulator is free and no other unit is in
-     review; a unit in review joins the batch if it is approved. One gate at a time; it counts as the worker and holds
-     simulators. It builds one `batch-gate` branch from main, merges each branch in, and runs the unit tests once and
-     the union of the classes the branches affect once.
-   - **Gate DONE:** each branch merged into the batch is at its reviewed SHA, or that plus the fix commits you named in
-     the gate prompt (else stop and find out why). Check
-     its list of classes against the diff (seed, launch path, store, list load reach more classes) before merging; never
-     skip the gate because main hasn't moved. A
-     conflict resolved in code goes to the reviewer as a re-review of those hunks only. A failure that is not
-     known goes back as `CHANGES` to the branch it comes from; that branch leaves the batch and the rest are gated again
-     without it. Then `git merge --ff-only <batch gate SHA>` on main (if main moved meanwhile,
-     gate again; so while a gate runs, hold your own spec or doc commits to main until it merges), remove each branch's worktree and branch and the batch's (`git branch --merged main` first), close each issue, and
-     **push main** (`git push origin main`; first check the new commits for private files and secrets).
-     Deploys still need their own yes.
-   - Units on one branch: review each; the branch goes into the batch gate once. Findings that are only renames, doc
-     numbers or one line go to the gate worker, which commits them on that unit's branch before merging it into the
-     batch, not a separate round.
+     yes**. When given, merge the branch into **`staging`** (owner, 2026-11-21): a long-lived branch in
+     `.worktrees/staging`, made from main when missing and fast-forwarded to main after each merge to main. A merge
+     without conflicts is yours (`git merge --no-ff <branch>` in that worktree); a conflict goes to a `spec-worker` to
+     resolve on staging, and its code hunks to the reviewer as a re-review of those hunks only. Staging holds only
+     reviewed branches with the owner's yes, plus the final changes below.
+   - **Final changes** before main: findings that are only renames, doc numbers or one line, and the small fixes a
+     gate prompt names, are committed on staging by the gate worker, not sent back as a separate round.
+   - **Gate** from staging, one `spec-worker` in **gate mode**, when the simulator is free and no unit is in review
+     (a unit in review waits to join if it is approved). One gate at a time; it counts as the worker and holds
+     simulators. It makes the final changes, merges main into staging if main moved, and runs the unit tests once and
+     the union of the classes that staging's changes since main affect once.
+   - **Gate DONE:** the gate SHA is on staging, and every branch merged into it is at its reviewed SHA (else stop and
+     find out why). Check its list of classes against `git diff main...staging` (seed, launch path, store, list load
+     reach more classes) before merging; never skip the gate because main hasn't moved. A failure that is not known
+     goes back as `CHANGES` to the branch it comes from: rebuild staging from main with the other branches and gate
+     again. Then `git merge --ff-only <gate SHA>` on main (if main moved meanwhile, gate again; so while a gate runs,
+     hold your own spec or doc commits to main until it merges), remove each merged branch's worktree and branch
+     (`git branch --merged main` first; staging stays), close each issue, and **push main** (`git push origin main`;
+     first check the new commits for private files and secrets). Deploys still need their own yes.
+   - Units on one branch: review each; the branch merges into staging once.
    - `CHANGES`: send only the `blocking` findings back to a worker: with `SendMessage` to the worker that built the
      unit when it reported within the last hour (it still has the code in context), else a new `spec-worker`. A `minor` one becomes a follow-up issue only
      if fixing it changes something real (a broken check, a UX or privacy rule, a main-actor or dead-code rule);
