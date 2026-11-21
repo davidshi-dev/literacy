@@ -8,9 +8,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     static let audited: XCUIAccessibilityAuditType = [.sufficientElementDescription, .hitRegion, .textClipped]
 
     func openAlarms(_ app: XCUIApplication) {
-        let button = app.buttons["alarm-button"]
-        tapWhenShown(button, "the alarm button is in the bottom bar", timeout: 15)
-        XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5), "the alarm list opened")
+        open(tab: "alarm-button", title: "Alarms", in: app, timeout: 15)
     }
 
     func addAlarm(_ app: XCUIApplication, label: String) {
@@ -178,10 +176,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5", "a plain launch with a challenge pending shows the cards")
         app.buttons["Close"].tap()
         XCTAssertTrue(app.staticTexts["alarm-left"].waitForNonExistence(timeout: 5), "Close leaves the cards")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app went to the background")
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "the app is back in front")
+        backgroundAndReturn(app)
         XCTAssertEqual(left(app), "Right answers to go: 5", "opening the app again shows the cards again")
     }
 
