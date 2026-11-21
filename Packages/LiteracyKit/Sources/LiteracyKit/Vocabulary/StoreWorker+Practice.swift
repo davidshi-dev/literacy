@@ -36,6 +36,18 @@ extension StoreWorker {
                               practisedToday: practisedToday, nextDueAt: try context.fetch(next).first?.dueAt)
     }
 
+    /// The texts of the To Learn list for `language` → `native`: one query reading only each text.
+    func toLearnTexts(language: String, native: String) throws -> Set<String> {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let lowest = WordList.toLearn.levels.lowerBound, highest = WordList.toLearn.levels.upperBound
+        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw >= lowest && $0.familiarityRaw <= highest
+        })
+        descriptor.propertiesToFetch = [\.text]
+        return Set(try context.fetch(descriptor).map(\.text))
+    }
+
     /// The first `count` words of the language's learning order that are learnable and not in the list, from one
     /// walk of the order. Each batch of the order is checked against the list before any reading is looked up: by a
     /// count if all or none of it is listed (no row is loaded), and otherwise by loading only the matching texts.

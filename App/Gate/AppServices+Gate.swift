@@ -39,6 +39,7 @@ extension AppServices {
         let key = WordSchedule.key(language: language.id, native: native)
         let monthSet = await Task.detached { WordScheduleFile.shared.read().pairs[key]?.set ?? [] }.value
         let preparer = GatePreparer(store: store, language: language, native: native, monthSet: monthSet, errors: errors)
-        gate.refill(with: await preparer.cards(count: gate.cardsWanted(for: keys)))
+        let toLearn = await preparer.toLearnWords()
+        gate.refill(with: await preparer.cards(count: gate.cardsWanted(for: keys)), toLearn: toLearn)
     }
 }

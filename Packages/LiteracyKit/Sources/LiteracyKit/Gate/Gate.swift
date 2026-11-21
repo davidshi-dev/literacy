@@ -151,14 +151,15 @@ public struct Gate: @unchecked Sendable {
     public func needsCards(for apps: [String]) -> Bool { cards.count < cardsWanted(for: apps) }
 
     /// Puts new cards behind the one on the screen, each word once (a word asked before counts). The last card is kept
-    /// when no more come. A word the refill was not given (deleted since) leaves the asked and missed cards, so they
-    /// never outgrow the list.
-    public func refill(with new: [GateCard]) {
+    /// when no more come. A word outside `toLearn` (deleted or learned since) leaves the asked and missed cards, so they
+    /// never outgrow the list; nil keeps them all.
+    public func refill(with new: [GateCard], toLearn: Set<String>? = nil) {
         lock.run {
             let current = cards.first
-            let given = Set(new.map(\.word))
-            asked = asked.filter { given.contains($0.word) }
-            missed = missed.filter { given.contains($0.word) }
+            if let toLearn {
+                asked = asked.filter { toLearn.contains($0.word) }
+                missed = missed.filter { toLearn.contains($0.word) }
+            }
             var seen = Set(([current].compactMap { $0 } + missed + asked).map(\.word))
             cards = (current.map { [$0] } ?? []) + new.filter { seen.insert($0.word).inserted }
         }
@@ -310,6 +311,11 @@ public struct GatePreparer {
         self.monthSet = monthSet
         self.errors = errors
         self.shuffle = shuffle
+    }
+
+    /// The words still in To Learn (one query off the main actor); nil when the store fails, so nothing is dropped.
+    public func toLearnWords() async -> Set<String>? {
+        do { return try await store.toLearnWords(language: language.id, native: native) } catch { errors.record(error, stage: "gateToLearn"); return nil }
     }
 
     /// Half the cards show the word's own meaning and half a wrong one, in an order the shuffle decides.

@@ -11,6 +11,11 @@ extension VocabularyStore {
         }))
     }
 
+    /// The words of the To Learn list, in one query off the main actor.
+    public func toLearnWords(language: String, native: String) async throws -> Set<String> {
+        try await offMain { try await $0.toLearnTexts(language: language, native: native) }
+    }
+
     /// Sets several entries' familiarity in one save. Returns what each was before, so the change can be undone.
     @discardableResult
     public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {

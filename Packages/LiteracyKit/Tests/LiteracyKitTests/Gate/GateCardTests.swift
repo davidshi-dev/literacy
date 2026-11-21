@@ -142,7 +142,7 @@ struct GateCardTests {
         }
     }
 
-    @Test func aRefillDropsAskedAndMissedCardsOfWordsItWasNotGiven() async throws {
+    private func answeredGate() async throws -> (gate: Gate, cards: [GateCard], answered: [String]) {
         try await seed(4)
         let cards = await preparer().cards(count: 4)
         let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
@@ -153,12 +153,32 @@ struct GateCardTests {
             answered.append(card.word)
             _ = gate.answer(yes: right == card.showsRightMeaning, for: "a")
         }
-        gate.refill(with: cards.filter { $0.word != answered[0] })
-        func kept(_ key: String) throws -> [String] {
-            try JSONDecoder().decode([GateCard].self, from: try #require(defaults.data(forKey: key))).map(\.word)
-        }
+        return (gate, cards, answered)
+    }
+
+    private func kept(_ key: String) throws -> [String] {
+        try JSONDecoder().decode([GateCard].self, from: try #require(defaults.data(forKey: key))).map(\.word)
+    }
+
+    @Test func aWordStillInToLearnStaysAskedAndMissedWhenTheNewBatchLeavesItOut() async throws {
+        let (gate, cards, answered) = try await answeredGate()
+        let batch = cards.filter { !answered.contains($0.word) }
+        gate.refill(with: batch, toLearn: Set(cards.map(\.word)))
+        #expect(try kept(Gate.askedKey) == [answered[0]])
+        #expect(try kept(Gate.missedKey) == [answered[1]])
+    }
+
+    @Test func aWordGoneFromToLearnLeavesAskedAndMissed() async throws {
+        let (gate, cards, answered) = try await answeredGate()
+        gate.refill(with: cards, toLearn: Set(cards.map(\.word)).subtracting([answered[0]]))
         #expect(try kept(Gate.askedKey) == [], "the deleted word left the right ones")
-        #expect(try kept(Gate.missedKey) == [answered[1]], "a word still given stays")
+        #expect(try kept(Gate.missedKey) == [answered[1]])
+    }
+
+    @Test func thePreparerReadsTheToLearnWordsAndNoOthers() async throws {
+        try await seed(3)
+        let words = try #require(await preparer().toLearnWords())
+        #expect(words == Set(PracticeSessionTests.numbers.prefix(3).map(\.0)))
     }
 
     @Test func aSingleCardCannotAvoidRepeating() async throws {
