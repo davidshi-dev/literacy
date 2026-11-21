@@ -23,24 +23,6 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         launch(capture: nil, extra: ["-uitest-gate", mode] + extra)
     }
 
-    /// Scrolls until the element lies wholly between the navigation bar and the bottom bar (its raised photo button
-    /// included): an element only partly on screen can report itself hittable while its centre is under the bar.
-    /// Fast swipes find the element's row; short drags then bring it into view.
-    func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        let photoTop = app.buttons["photoButton"].frame.minY
-        let top = app.windows.firstMatch.frame.minY + 140
-        func drag(_ from: CGFloat, _ to: CGFloat) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
-        }
-        for step in 0..<60 {
-            if element.exists, element.isHittable, element.frame.minY >= top, element.frame.maxY <= photoTop { return }
-            if element.exists { element.frame.maxY > photoTop ? drag(0.7, 0.4) : drag(0.4, 0.7) }
-            else if step < 25 { app.swipeUp(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
-        }
-        XCTFail("\(element) is not reachable above the bottom bar")
-    }
-
     func openGateSetup(_ app: XCUIApplication) {
         let tab = app.buttons["gate-button"]
         tapWhenShown(tab, "the App gate tab is in the bottom bar", timeout: 10)
@@ -51,20 +33,20 @@ final class GateFlowsUITests: CaptureFlowTestCase {
     func chooseApps(_ app: XCUIApplication) {
         let on = app.buttons["gate-turn-on"]
         if on.waitForExistence(timeout: 3) {
-            scrollTo(on, in: app)   // below the fold at the largest text size
+            scrollClearOfBars(app, on, named: "on")   // below the fold at the largest text size
             on.tap()
         }
         let choose = app.buttons["gate-choose-apps"]
-        scrollTo(choose, in: app)   // the apps can be chosen once blocking is on; the list builds rows as they scroll in
+        scrollClearOfBars(app, choose, named: "choose")   // the apps can be chosen once blocking is on; the list builds rows as they scroll in
         choose.tap()
         for name in Self.apps {
-            scrollTo(app.buttons["gate-test-shield-\(name)"], in: app)   // \(name) is gated: its row is listed
+            scrollClearOfBars(app, app.buttons["gate-test-shield-\(name)"], named: "the \(name) shield row")   // \(name) is gated: its row is listed
         }
     }
 
     func openShield(_ app: XCUIApplication, _ name: String) {
         let link = app.buttons["gate-test-shield-\(name)"]
-        scrollTo(link, in: app)
+        scrollClearOfBars(app, link, named: "link")
         link.tap()
         XCTAssertTrue(app.descendants(matching: .any)["gate-shield-subtitle"].waitForExistence(timeout: 5), "the blocking screen for \(name) is drawn")
     }
@@ -80,7 +62,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
             XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "card \(card) is on the screen, not \(title.label)")
             let button = app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"]
             XCTAssertTrue(button.waitForExistence(timeout: 5), "the answer for card \(card) is on the screen, title \(title.label)")
-            scrollTo(button, in: app)   // at the largest size the answers lie below the bottom bar
+            scrollClearOfBars(app, button, named: "button")   // at the largest size the answers lie below the bottom bar
             button.tap()
         }
     }
@@ -200,7 +182,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         try audit(app)
         app.navigationBars.buttons.firstMatch.tap()   // setup is opened again: the retry runs
         let again = app.buttons["gate-test-shield-Test app one"]
-        scrollTo(again, in: app)
+        scrollClearOfBars(app, again, named: "again")
         again.tap()
         XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 10), "the retry opened the app")
         XCTAssertEqual(app.staticTexts["gate-lifts"].label, "Test app one:15", "the block was lifted once, by the retry")
@@ -274,13 +256,13 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         openGateSetup(app)
         chooseApps(app)
         let picker = app.buttons["gate-lockout"]
-        scrollTo(picker, in: app)
+        scrollClearOfBars(app, picker, named: "picker")
         XCTAssertTrue(picker.label.contains("15"), "15 minutes by default, not \(picker.label)")
         picker.tap()
         tapWhenShown(app.buttons["Off"], "Off is a lockout choice", timeout: 5)
         XCTAssertTrue(app.staticTexts["Off: wrong answers never lock an app."].waitForExistence(timeout: 5), "Off says nothing is locked")
         let again = app.buttons["gate-lockout"]
-        scrollTo(again, in: app)
+        scrollClearOfBars(app, again, named: "again")
         again.tap()
         tapWhenShown(app.buttons["5 minutes"], "5 minutes is a lockout choice", timeout: 5)
         openShield(app, "Test app one")

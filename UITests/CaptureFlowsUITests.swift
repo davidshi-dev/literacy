@@ -18,7 +18,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
         XCTAssertTrue(app.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown on a fresh install")
         shot("setup")
-        scrollToClearLearnedChoices(app)
+        scrollClearOfBars(app, app.buttons["clear-learned-choices"], named: "the clear learned choices row")
         shot("setup-keyboard-step")
         app.buttons["Done"].tap()
         openMore(app, "About")
@@ -44,7 +44,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         let large = launch(capture: nil, extra: ["-uitest-fresh-setup", "-UIPreferredContentSizeCategoryName",
                                                  "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(large.navigationBars["Set up Literacy"].waitForExistence(timeout: 10), "setup is shown at the largest size")
-        scrollToClearLearnedChoices(large)
+        scrollClearOfBars(large, large.buttons["clear-learned-choices"], named: "the clear learned choices row")
         try large.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
         for _ in 0..<12 { large.swipeUp(velocity: .fast) }
@@ -86,27 +86,11 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         // The List builds rows lazily: scroll (at most 12 swipes) until the Licences row is on screen.
         let open = app.descendants(matching: .any)["about-licences"]
-        var swipes = 0
-        while !(open.exists && open.isHittable) && swipes < 12 { app.swipeUp(); swipes += 1 }
-        XCTAssertTrue(open.exists && open.isHittable, "About links the full licence texts (after \(swipes) swipes)")
+        scrollClearOfBars(app, open, named: "the About link to the full licence texts")
         shot("about-licences-row")
         open.tap()
         XCTAssertTrue(app.staticTexts["licences-start"].waitForExistence(timeout: 10), "the licence texts open at their first paragraph")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-    }
-
-    /// Setup's keyboard step holds the clear button (the row under test is the real one, not the test host's copy).
-    /// At most 15 drags of three quarters of the screen (a fast swipe flings past the row once setup is long); fails
-    /// saying so when it never shows. `isHittable` on a row that is not on screen yet retries for seconds, so it is
-    /// asked only once the row exists.
-    private func scrollToClearLearnedChoices(_ app: XCUIApplication) {
-        let clear = app.buttons["clear-learned-choices"]
-        for _ in 0..<15 {
-            if clear.exists && clear.isHittable { break }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
-        }
-        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the keyboard step of setup has the clear learned choices row")
     }
 
     /// A capture opens its view, collects with no taps, the toggle switches between translation and original,

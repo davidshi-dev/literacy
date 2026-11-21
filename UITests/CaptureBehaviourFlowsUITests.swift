@@ -113,12 +113,11 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
     /// Setup's language-pack step asks for the download, then shows it done.
     func test05_setupAsksForTheLanguagePackThenShowsItDone() throws {
         let missing = launch(capture: nil, translator: "missing", extra: ["-uitest-fresh-setup"])
-        XCTAssertTrue(scrollTo(missing, missing.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download'")).firstMatch),
-                      "the step asks for the download")
+        scrollClearOfBars(missing, missing.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Download'")).firstMatch, named: "the download button")
         missing.terminate()
         let installed = launch(capture: nil, translator: "installed", extra: ["-uitest-fresh-setup"])
-        XCTAssertTrue(scrollTo(installed, installed.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS 'downloaded and working'")).firstMatch), "the step shows completion")
+        scrollClearOfBars(installed, installed.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS 'downloaded and working'")).firstMatch, named: "the completed step")
         for _ in 0..<6 where !installed.buttons["Done"].isHittable { installed.swipeDown() }
         installed.buttons["Done"].tap()   // finish setup
     }
@@ -159,16 +158,6 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         app.buttons["Retry"].tap()
         if app.buttons["Done"].waitForExistence(timeout: 3) { app.buttons["Done"].tap() }   // first-run setup
         XCTAssertGreaterThanOrEqual(listCount(app), 0, "the list opens after Retry")
-    }
-
-    /// Scrolls the sheet up until `element` exists.
-    private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
-        if element.waitForExistence(timeout: 3) { return true }
-        for _ in 0..<8 {
-            app.swipeUp()
-            if element.exists { return true }
-        }
-        return element.exists
     }
 
     /// Each passage is one element, in reading order, with its translation as the label.

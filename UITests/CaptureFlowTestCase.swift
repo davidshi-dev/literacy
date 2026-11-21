@@ -213,21 +213,30 @@ class CaptureFlowTestCase: XCTestCase {
         return app
     }
 
-    /// Scrolls `element` (any static text or button of a row) clear of the navigation bar and the bottom bar, which
-    /// would take a tap, swiping either way; bounded at 8 swipes, and asserts by `name` that it got there.
+    /// Scrolls `element` (any static text or button of a row, or of a sheet) wholly between the navigation bar and the
+    /// bottom bar, which would take a tap: an element only partly on screen can report itself hittable while its centre
+    /// is under a bar. Fast swipes find a row a lazy list has not built yet (25 up, then down); short drags then bring
+    /// it clear. Bounded at 60 steps; asserts by `name` that it got there.
     func scrollClearOfBars(_ app: XCUIApplication, _ element: XCUIElement, named name: String) {
         // Read again each time: a large title collapses as the list scrolls, which moves the navigation bar's bottom.
+        // Under a sheet the photo button is not hittable and the screen's bottom is the limit.
         func bars() -> (navBottom: CGFloat, barTop: CGFloat) {
-            (app.navigationBars.firstMatch.frame.maxY, app.buttons["photoButton"].frame.minY)
+            let photo = app.buttons["photoButton"]
+            return (app.navigationBars.firstMatch.frame.maxY,
+                    photo.exists && photo.isHittable ? photo.frame.minY : app.windows.firstMatch.frame.maxY)
         }
         func clear() -> Bool {
             let (navBottom, barTop) = bars()
             return element.exists && element.isHittable && element.frame.minY > navBottom && element.frame.maxY < barTop
         }
-        for _ in 0..<8 {
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        for step in 0..<60 {
             if clear() { break }
-            // Scrolling one row clear can carry another past the top: bring it back down.
-            if element.exists && element.frame.maxY < bars().barTop { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            if element.exists { element.frame.maxY > bars().barTop ? drag(0.7, 0.4) : drag(0.4, 0.7) }
+            else if step < 25 { app.swipeUp(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
         }
         XCTAssertTrue(clear(), "\(name) is on screen between the bars (\(bars().navBottom) to \(bars().barTop))")
     }
