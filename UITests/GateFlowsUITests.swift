@@ -205,6 +205,40 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         try audit(app, "test shield")
     }
 
+    /// Story 2 (#121): with no fixed deck the app's own refill fills it from the To Learn list: the first card asked is a seeded word.
+    func test09_theRefillFromTheStoreAsksTheSeededToLearnWords() throws {
+        executionTimeAllowance = 150
+        let app = launchGate("refill", extra: ["-uitest-seed", "8"])
+        openGateSetup(app)
+        chooseApps(app)
+        openShield(app, "Test app one")
+        let title = app.staticTexts["gate-shield-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "a card is asked")
+        XCTAssertTrue(title.label.contains("测试"), "the card is a seeded To Learn word, not \(title.label)")
+    }
+
+    /// Story 2: the locked blocking screen passes the audit at the largest text size.
+    func test10_theLockedScreenPassesTheAuditAtTheLargestTextSize() throws {
+        executionTimeAllowance = 150
+        let app = launchGate("on", extra: Self.xxxl)
+        openGateSetup(app)
+        chooseApps(app)
+        openShield(app, "Test app one")
+        for card in 1...5 {
+            let title = app.staticTexts["gate-shield-title"]
+            for _ in 0..<4 where !title.exists { app.swipeDown(velocity: .fast) }   // the last answer left the list scrolled down
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "词\(card)"), object: title)
+            XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "card \(card) is on the screen, not \(title.label)")
+            let button = app.buttons[card % 2 == 0 ? "gate-shield-secondary" : "gate-shield-primary"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "the answer for card \(card) is on the screen, title \(title.label)")
+            scrollTo(button, in: app)   // at the largest size the answers lie below the bottom bar
+            button.tap()
+        }
+        XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
+        shot("gate-locked-xxxl")
+        try audit(app, "locked screen at the largest text size")
+    }
+
     /// Story 3: practice shows the gates passed and the cards answered (right or wrong) today and this week, and they
     /// move with the answers: one wrong and five right answers on the blocking screen are 6 answered and 1 gate.
     func test07_practiceShowsTheGatesPassedAndCardsAnswered() throws {
