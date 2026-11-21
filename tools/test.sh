@@ -612,7 +612,7 @@ run_jobs() {
   [ -n "$rj_pids" ] && wait $rj_pids || true
   if [ "$1" -gt 1 ]; then
     rj_peak=$(cat build/mem/up-*.started 2>/dev/null | sort -u | wc -l | tr -d ' ')   # distinct simulators that ran a test
-    rj_why=$(paste -sd'|' - < build/mem/events 2>/dev/null | sed 's/|/, /g')
+    rj_why=$(paste -sd'|' - 2>/dev/null < build/mem/events | sed 's/|/, /g')
     if [ -z "$rj_why" ]; then
       if [ "$rj_peak" -lt "$1" ]; then rj_why="only $JOBCOUNT classes to run"; else rj_why="memory pressure stayed normal"; fi
     fi
