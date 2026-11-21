@@ -18,7 +18,10 @@
 # A pool simulator with another fingerprint is deleted and cloned again. None is prepared in place.
 # A run leases a pool simulator for its use (machine-wide, /tmp/literacy-sim-locks), so no more than three are in use.
 # A run waits for a free one. A simulator is shut down when its lease is released.
-# Workers (one per leased simulator) take the UI classes from a queue, longest first. The scale group runs alone after them.
+# Workers (one per leased simulator) take the UI classes from a queue, longest first. The first worker always starts; each
+# further one starts only while the kernel's memory pressure is normal, and the newest stops taking classes when it is
+# not ("Memory pressure" below).
+# The scale group runs alone after them.
 # Unit and server tests run beside the UI classes after the build. The latency-budget pass runs alone after them.
 # A UI test that passed does not run again on the same code ("Passed-test cache" below). TEST_FORCE=1 runs all.
 # A failed flow leaves a screenshot and the element tree in /tmp/literacy-keyboard-shots.
@@ -452,6 +455,23 @@ record_passed() {
   grep -E "Test Case .* passed" "$1" | sed -E "s/.*Test Case '-\[LiteracyUITests\.(.*) (.*)\]' passed.*/\1.\2/" | while read -r t; do : > "$CACHE_DIR/$t"; done
 }
 
+# Memory pressure. A booted simulator takes GBs; three on a 16 GB Mac can push it into swap and make timings fail. The
+# kernel says when: `sysctl kern.memorystatus_vm_pressure_level` is 1 (normal), 2 (warn) or 4 (critical). (Free memory
+# is no guide: macOS holds it near 30% by compressing.) The first worker always starts. A further one starts only while
+# the level is normal, and only once the last one has its first test running, so the level shows that simulator's boot.
+# When the level is not normal, the newest worker takes no more classes and its simulator shuts down when its class
+# ends; a later class may start a new worker once the level is normal again. Waits are bounded (run_jobs).
+pressure_level() { sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1; }
+pressure_name() { case "$1" in 1) echo normal ;; 2) echo warn ;; *) echo critical ;; esac; }
+# mem_note TEXT: one event for the run's summary line
+mem_note() { echo "$1" >> build/mem/events; }
+# up_probe LOG UPFILE: runs in the background; marks UPFILE once LOG shows a test started (or after 240 s).
+up_probe() {
+  up_n=0
+  while [ "$up_n" -lt 240 ] && ! grep -qE "Test Case .* started" "$1" 2>/dev/null; do sleep 1; up_n=$((up_n + 1)); done
+  [ -z "$2" ] || : > "$2"
+}
+
 # One job: group TAG "SIMULATOR NAME" "Class Class ..." (a Class may be Class/test) on the leased simulator. Writes
 # build/group-TAG.status (0 or 1); every line it prints starts with [TAG].
 group() {
@@ -485,11 +505,14 @@ group() {
     seen=$((seen + $(wc -l < "build/.new-$tag"))); cat "build/.new-$tag"
   }
   t0=$(date +%s); ok=0
+  up_probe "$log" "${MEM_UP_FILE:-}" >/dev/null 2>&1 &
+  probe=$!
   # shellcheck disable=SC2086
   run_tests "$log" "$deadline" progress -scheme Literacy -destination "platform=iOS Simulator,id=$sim" -derivedDataPath build \
     $only $skips -resultBundlePath "build/ui-$tag.xcresult" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 240
   progress
+  kill "$probe" 2>/dev/null || true
   [ "$timed_out" = 1 ] && echo "[$tag] TIMED OUT after ${deadline}s; stopped xcodebuild" >&2
   run_passed "$log" && ok=1
   # A run that passed no test case passed nothing, whatever the suite line says.
@@ -530,11 +553,21 @@ scan_of() {
 
 # build/jobs.txt holds one job per line, "TAG|classes", longest first. worker W leases a simulator, clones it if need be,
 # then takes the next unclaimed job (a directory made in build/jobs is the claim) until none is left.
+# retire_now W: whether worker W stops taking classes: it is not the first, pressure is not normal and no newer worker runs.
+retire_now() {
+  [ "$1" -gt 1 ] && [ "$(pressure_level)" != 1 ] || return 1
+  for rn in build/mem/active-*; do [ -e "$rn" ] && [ "${rn##*-}" -gt "$1" ] && return 1; done
+  mem_note "simulator $1 retired"
+  return 0
+}
 worker() {
-  w_sim=$(lease_wait) || { echo "[worker $1] FAILED: no simulator"; return 0; }
+  MEM_UP_FILE="build/mem/up-$1"
+  : > "build/mem/active-$1"
+  w_sim=$(lease_wait) || { echo "[worker $1] FAILED: no simulator"; : > "$MEM_UP_FILE"; return 0; }
   if ensure_clone "$w_sim"; then
     w_n=1
     while [ "$w_n" -le "$JOBCOUNT" ]; do
+      if [ ! -d "build/jobs/$w_n" ] && retire_now "$1"; then break; fi
       if mkdir "build/jobs/$w_n" 2>/dev/null; then
         w_line=$(sed -n "${w_n}p" build/jobs.txt)
         w_tag=${w_line%%|*}
@@ -547,17 +580,43 @@ worker() {
     echo "[worker $1] FAILED: $w_sim could not be made from the base simulator"
   fi
   release "$w_sim"
+  rm -f "build/mem/active-$1"
+  : > "$MEM_UP_FILE"
 }
 
-# run_jobs MAX: runs the jobs in build/jobs.txt on up to MAX simulators at once.
+# run_jobs MAX: runs the jobs in build/jobs.txt on up to MAX simulators at once, while memory pressure is normal.
 run_jobs() {
   JOBCOUNT=$(wc -l < build/jobs.txt | tr -d ' ')
-  rm -rf build/jobs; mkdir build/jobs
-  rj_w=1; rj_pids=""
-  while [ "$rj_w" -le "$1" ] && [ "$rj_w" -le "$JOBCOUNT" ]; do
-    worker "$rj_w" & rj_pids="$rj_pids $!"; rj_w=$((rj_w + 1))
+  rm -rf build/jobs build/mem; mkdir build/jobs build/mem
+  rj_want=$1; [ "$rj_want" -le "$JOBCOUNT" ] || rj_want=$JOBCOUNT
+  rj_w=0; rj_pids=""; rj_peak=0; rj_refused=0; rj_t=$(date +%s)
+  while :; do
+    [ "$(ls build/jobs | wc -l | tr -d ' ')" -lt "$JOBCOUNT" ] || break   # every class is claimed
+    rj_live=0; for p in $rj_pids; do kill -0 "$p" 2>/dev/null && rj_live=$((rj_live + 1)); done
+    [ "$rj_w" -eq 0 ] || [ "$rj_live" -gt 0 ] || break
+    [ "$(( $(date +%s) - rj_t ))" -lt 1500 ] || break
+    if [ "$rj_live" -lt "$rj_want" ]; then
+      if [ "$rj_w" -gt 0 ]; then
+        [ -e "build/mem/up-$rj_w" ] || { sleep 1; continue; }   # the last worker has no test running yet
+        rj_lvl=$(pressure_level)
+        if [ "$rj_lvl" != 1 ]; then
+          if [ "$rj_refused" = 0 ]; then rj_refused=1; mem_note "pressure reached $(pressure_name "$rj_lvl") at $(date +%H:%M:%S), simulator $((rj_live + 1)) not started"; fi
+          sleep 2; continue
+        fi
+        rj_refused=0
+      fi
+      rj_w=$((rj_w + 1)); worker "$rj_w" & rj_pids="$rj_pids $!"
+      rj_live=$((rj_live + 1)); [ "$rj_live" -le "$rj_peak" ] || rj_peak=$rj_live
+    else sleep 1; fi
   done
   [ -n "$rj_pids" ] && wait $rj_pids || true
+  if [ "$1" -gt 1 ]; then
+    rj_why=$(paste -sd'|' - < build/mem/events 2>/dev/null | sed 's/|/, /g')
+    if [ -z "$rj_why" ]; then
+      if [ "$rj_peak" -lt "$1" ]; then rj_why="only $JOBCOUNT classes to run"; else rj_why="memory pressure stayed normal"; fi
+    fi
+    echo "simulators: $rj_peak of $1: $rj_why"
+  fi
 }
 
 # How long a class is expected to take: its last full run, else 25 s a test.

@@ -59,6 +59,12 @@ name=$(cat "$FAKE/sims/$id/name")
 case "$classes" in *StallFixtureUITests*) echo "start StallFixtureUITests $name" >> "$FAKE/runs.log"; echo png > "$TEST_RUNNER_STALL_FIXTURE_PATH"; classes="" ;; esac
 lease=ok; case "$name" in *base) ;; *) [ -d "$LOCKS/lease-$(echo "$name" | tr ' ' '_')" ] || lease=MISSING ;; esac
 [ "$(cat "$FAKE/sims/$id/state")" = Booted ] || echo Booted > "$FAKE/sims/$id/state"
+# memory pressure: when FAKE_WARN_AT simulators have started a test, the kernel's level (stub of sysctl) becomes warn
+case "$name" in *base) ;; *) if [ -n "$classes" ] && [ ! -e "$FAKE/sims/$id/counted" ]; then
+  : > "$FAKE/sims/$id/counted"
+  [ "$(ls "$FAKE"/sims/*/counted | wc -l)" -ge "${FAKE_WARN_AT:-99}" ] && echo 2 > "$FAKE/level"
+fi ;; esac
+for c in $classes; do echo "Test Case '-[LiteracyUITests.$c testOne]' started."; break; done
 bundle=""; prev=""
 for a in "$@"; do [ "$prev" = -resultBundlePath ] && bundle=$a; prev=$a; done
 mode=pass; [ -n "$FAKE_FAIL" ] && echo "$classes" | grep -q "$FAKE_FAIL" && mode=${FAKE_MODE:-fail}
@@ -82,6 +88,10 @@ case "$mode" in
 esac
 sleep 60   # xcodebuild stays up after the summary; the script must stop it
 '''
+
+FAKE_SYSCTL = """#!/bin/sh
+[ "$2" = kern.memorystatus_vm_pressure_level ] && cat "$FAKE/level"
+"""
 
 CLASSES = ["LanguagesUITests", "CaptureBehaviourFlowsUITests", "CaptureCardFlowsUITests", "DeliveryFlowsUITests",
            "CaptureScaleFlowsUITests"]
@@ -125,10 +135,12 @@ class SimTooling(unittest.TestCase):
             "final class SimSetupUITests: XCTestCase {\n func testAddKeyboardWithFullAccess() {}\n}\n")
         for c in CLASSES:
             (self.repo / "UITests" / f"{c}.swift").write_text(f"final class {c}: XCTestCase {{\n func testOne() {{}}\n}}\n")
-        for name, body in (("xcrun", FAKE_XCRUN), ("xcodebuild", FAKE_XCODEBUILD), ("xcodegen", "#!/bin/sh\nexit 0\n")):
+        for name, body in (("xcrun", FAKE_XCRUN), ("xcodebuild", FAKE_XCODEBUILD), ("xcodegen", "#!/bin/sh\nexit 0\n"),
+                           ("sysctl", FAKE_SYSCTL)):
             p = self.fake / "bin" / name
             p.write_text(body)
             p.chmod(0o755)
+        (self.fake / "level").write_text("1\n")
         self.locks = self.tmp / "locks"
         self.state = self.tmp / "state"
         self.state.mkdir()
@@ -300,6 +312,35 @@ class SimTooling(unittest.TestCase):
         for c in starts:
             self.assertIn(f"[{c}] PASSED", r.stdout, "each class reports its own group")
         self.assertNotIn("[one]", r.stdout)
+
+    def memory_run(self, level, warn_at=None):
+        (self.fake / "level").write_text(f"{level}\n")
+        r = self.run_script("sim", "CaptureBehaviourFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests LanguagesUITests",
+                            extra_env={"FAKE_WARN_AT": str(warn_at)} if warn_at else None)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        starts = [l.split() for l in self.runs() if l.startswith("start") and "SimSetup" not in l]
+        for c in CLASSES[:4]:
+            self.assertIn(f"[{c}] PASSED", r.stdout, "every class still runs")
+        return r, starts
+
+    def test_all_simulators_start_while_memory_pressure_stays_normal(self):
+        r, starts = self.memory_run(1)
+        self.assertEqual(len({" ".join(l[2:5]) for l in starts}), 3, r.stdout)
+        self.assertIn("simulators: 3 of 3: memory pressure stayed normal", r.stdout)
+
+    def test_no_second_simulator_starts_when_pressure_is_already_warn(self):
+        r, starts = self.memory_run(2)
+        self.assertEqual({" ".join(l[2:5]) for l in starts}, {"literacy sim 1"}, r.stdout)
+        self.assertRegex(r.stdout, r"simulators: 1 of 3: pressure reached warn at \d\d:\d\d:\d\d, simulator 2 not started")
+
+    def test_warn_while_two_run_retires_the_newest_after_its_class(self):
+        r, starts = self.memory_run(1, warn_at=2)
+        by_sim = {}
+        for l in starts:
+            by_sim.setdefault(" ".join(l[2:5]), []).append(l[1])
+        self.assertEqual(sorted(by_sim), ["literacy sim 1", "literacy sim 2"], r.stdout)
+        self.assertEqual(len(by_sim["literacy sim 2"]), 1, "the newest took no class after its first")
+        self.assertRegex(r.stdout, r"simulators: 2 of 3: pressure reached warn at \d\d:\d\d:\d\d, simulator 3 not started, simulator 2 retired")
 
     def test_several_classes_with_one_simulator_free_run_one_after_another(self):
         for n in (2, 3):
