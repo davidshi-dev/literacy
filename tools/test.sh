@@ -600,7 +600,7 @@ run_jobs() {
         [ -e "build/mem/up-$rj_w" ] || { sleep 1; continue; }   # the last worker has no test running yet
         rj_lvl=$(pressure_level)
         if [ "$rj_lvl" != 1 ]; then
-          if [ "$rj_refused" = 0 ]; then rj_refused=1; mem_note "pressure reached $(pressure_name "$rj_lvl") at $(date +%H:%M:%S), simulator $((rj_live + 1)) not started"; fi
+          if [ "$rj_refused" = 0 ]; then rj_refused=1; mem_note "pressure reached $(pressure_name "$rj_lvl") at $(date +%H:%M:%S), simulator $((rj_w + 1)) not started"; fi
           sleep 2; continue
         fi
         rj_refused=0
