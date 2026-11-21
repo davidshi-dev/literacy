@@ -46,5 +46,6 @@ struct ListLevelsTests {
         let chinese = SimplifiedChinese(dictionary: CountingLevels([:]))
         #expect(chinese.startLevels == Array(1...7))
         #expect(chinese.startLevels.allSatisfy { chinese.levelLabel($0) != nil })
+        #expect(StandInLanguage().startLevels.isEmpty)
     }
 }
