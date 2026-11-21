@@ -277,7 +277,7 @@ public struct Gate: @unchecked Sendable {
     /// Records the waiting answers as practice for their words. A word deleted since is dropped. An answer the store
     /// cannot record stays waiting and the error is recorded; a run that finds the answers already taken by another
     /// one records nothing.
-    public func recordPractice(in store: VocabularyStore, errors: ErrorReporter, startLevel: StartLevel? = nil) async {
+    public func recordPractice(in store: VocabularyStore, errors: ErrorReporter, startLevel: StartLevel?) async {
         let waiting = lock.run { () -> [PendingGateAnswer] in
             let taken = pending
             pending = []

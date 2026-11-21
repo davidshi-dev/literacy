@@ -90,7 +90,7 @@ public struct PracticeAnswerInput: Sendable {
     public let startLevel: StartLevel?
 
     public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true,
-                startLevel: StartLevel? = nil) {
+                startLevel: StartLevel?) {
         self.startLevel = startLevel
         self.word = word
         self.kind = kind

@@ -157,12 +157,12 @@ struct PracticeLevelOrderTests {
         #expect(start.entered == 2)
         for _ in 0..<2 {
             let card = try #require(gate.shield(for: "a")?.card)
-            entered.append(card.word)
+            if !entered.contains(card.word) { entered.append(card.word) }   // one word asked twice enters once
             _ = gate.answer(yes: card.showsRightMeaning, for: "a")
         }
         await gate.recordPractice(in: store, errors: .test, startLevel: start)
-        #expect(start.entered == 4)
-        entered += await practise(1)
+        #expect(start.entered == 3)   // 甲乙 and 丙, asked twice
+        entered += await practise(2)
         #expect(entered.count == 5 && entered[4] == "庚", "\(entered)")
         #expect(start.entered == 5)
     }

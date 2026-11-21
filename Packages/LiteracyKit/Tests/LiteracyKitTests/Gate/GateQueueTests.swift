@@ -51,6 +51,18 @@ struct GateQueueTests {
         #expect(await store.worker.mainThreadRuns == 0)
     }
 
+    @Test func aFirstGateAnswerSavedByTheAlarmRaisesTheEnteredCount() async throws {
+        let gate = try await gateWithCards(6)
+        let start = StartLevel(defaults: defaults)
+        let card = try #require(gate.shield(for: "a")?.card)
+        gate.answer(yes: card.showsRightMeaning, for: "a")
+        let alarm = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, gate: gate,
+                                   shuffle: { $0.sorted() }, startLevel: start)
+        #expect(start.entered == 0)
+        await alarm.start()
+        #expect(start.entered == 1)
+    }
+
     @Test func aRefillHoldsEachWordOnce() async throws {
         let gate = try await gateWithCards(4)
         let again = gate.upcoming(for: "a")

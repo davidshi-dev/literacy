@@ -109,7 +109,7 @@ struct PracticeStoreTests {
     @Test func aRightAnswerSchedulesTheWordMarksItLearningAndRecordsTheAnswer() async throws {
         let entry = try await seed(counts: [1])[0]
         let words = try await store.newWords(language: language, native: native, limit: 1)
-        let outcome = try await store.record(PracticeAnswerInput(word: words[0], kind: .read, correct: true, at: clock.now))
+        let outcome = try await store.record(PracticeAnswerInput(word: words[0], kind: .read, correct: true, at: clock.now, startLevel: nil))
         #expect(outcome.after == .unfamiliar && outcome.memory.run == 1)
         let stored = fresh(entry)
         #expect(stored.learningStatus == .learning)
@@ -124,11 +124,11 @@ struct PracticeStoreTests {
         let entry = try await seed(counts: [1])[0]
         var words = try await store.newWords(language: language, native: native, limit: 1)
         for _ in 0..<5 {
-            _ = try await store.record(PracticeAnswerInput(word: words[0], kind: .chooseMeaning, correct: true, at: clock.now))
+            _ = try await store.record(PracticeAnswerInput(word: words[0], kind: .chooseMeaning, correct: true, at: clock.now, startLevel: nil))
             words = [try #require(try await store.word(id: entry.persistentModelID))]
         }
         #expect(fresh(entry).familiarity == .confident)
-        _ = try await store.record(PracticeAnswerInput(word: words[0], kind: .read, correct: false, at: clock.now))
+        _ = try await store.record(PracticeAnswerInput(word: words[0], kind: .read, correct: false, at: clock.now, startLevel: nil))
         let stored = fresh(entry)
         #expect(stored.familiarity == .unfamiliar)
         #expect(stored.run == 0)
@@ -138,11 +138,11 @@ struct PracticeStoreTests {
     @Test func aRepeatIsRecordedButLeavesTheMemoryAlone() async throws {
         let entry = try await seed(counts: [1])[0]
         let word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: false, at: clock.now))
+        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: false, at: clock.now, startLevel: nil))
         let after = try #require(try await store.word(id: entry.persistentModelID))
         let before = fresh(entry)
         let state = (before.run, before.stability, before.dueAt, before.familiarity)
-        _ = try await store.record(PracticeAnswerInput(word: after, kind: .read, correct: true, at: clock.now, updatesMemory: false))
+        _ = try await store.record(PracticeAnswerInput(word: after, kind: .read, correct: true, at: clock.now, updatesMemory: false, startLevel: nil))
         let stored = fresh(entry)
         #expect(stored.run == state.0 && stored.stability == state.1 && stored.dueAt == state.2 && stored.familiarity == state.3)
         #expect(stored.answers.count == 2)
@@ -153,7 +153,7 @@ struct PracticeStoreTests {
         entry.familiarity = .confident
         try store.context.save()
         let word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        let outcome = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now))
+        let outcome = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now, startLevel: nil))
         #expect(outcome.before == .confident && outcome.after == .confident)
         #expect(fresh(entry).run == 6)
     }
@@ -161,7 +161,7 @@ struct PracticeStoreTests {
     @Test func settingFamiliarityByHandRestartsTheRunAndSchedule() async throws {
         let entry = try await seed(counts: [1])[0]
         let word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now))
+        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now, startLevel: nil))
         let live = try #require(try store.entry(for: entry.text))
         try store.setFamiliarity(.know, for: live, at: clock.now)
         #expect(live.familiarity == .know && live.run == 3)
@@ -174,7 +174,7 @@ struct PracticeStoreTests {
     @Test func markingKnownCanBeUndoneToThePreviousState() async throws {
         let entry = try await seed(counts: [1])[0]
         var word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now))
+        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now, startLevel: nil))
         word = try #require(try await store.word(id: entry.persistentModelID))
         let before = MemorySnapshot(fresh(entry))
         let snapshot = try await store.markKnown(word, at: clock.now)
@@ -189,7 +189,7 @@ struct PracticeStoreTests {
     @Test func deletingAWordDeletesItsAnswers() async throws {
         let entry = try await seed(counts: [1])[0]
         let word = try await store.newWords(language: language, native: native, limit: 1)[0]
-        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now))
+        _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: true, at: clock.now, startLevel: nil))
         try store.delete(entry)
         #expect(try store.context.fetchCount(FetchDescriptor<PracticeAnswer>()) == 0)
     }
@@ -199,7 +199,7 @@ struct PracticeStoreTests {
         var word = try await store.newWords(language: language, native: native, limit: 1)[0]
         for i in 0..<7 {
             clock.advance(days: 1)
-            _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: i % 2 == 0, at: clock.now))
+            _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: i % 2 == 0, at: clock.now, startLevel: nil))
             word = try #require(try await store.word(id: entry.persistentModelID))
         }
         let last = try store.lastAnswers(for: entry, limit: 5)
