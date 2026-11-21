@@ -31,7 +31,7 @@ final class CaptureCardFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "the overlay shows the card's capture")
         XCTAssertTrue(app.buttons["Show Original"].waitForExistence(timeout: 20), "and has finished collecting")
 
-        leaveAndReturn(app)
+        backgroundAndReturn(app)
         XCTAssertTrue(toLearn(app).waitForExistence(timeout: 10), "literacy opens on To Learn")
         XCTAssertFalse(app.buttons["Show Original"].exists, "not on the card's capture")
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "中心,")).firstMatch
@@ -41,20 +41,12 @@ final class CaptureCardFlowsUITests: CaptureFlowTestCase {
         // An overlay opened another way is still there after the same round trip.
         app.buttons["present-capture"].tap()
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "the screenshot overlay is up")
-        leaveAndReturn(app)
+        backgroundAndReturn(app)
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10), "it survives the round trip")
         XCTAssertFalse(toLearn(app).exists)
     }
 
     private func toLearn(_ app: XCUIApplication) -> XCUIElement {
         app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
-    }
-
-    /// The source app in front: the home screen stands in for it. Each wait is bounded.
-    private func leaveAndReturn(_ app: XCUIApplication) {
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "literacy went to the background")
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "literacy is back in front")
     }
 }
