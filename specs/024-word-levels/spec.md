@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Approved · Partly met (2 of 3 stories met)
+**Status**: Approved · Met (3 of 3 stories met)
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -39,7 +39,7 @@ the user happens to read; levels turn it into a path from common words to rarer 
 
 **Open**: the first-card time is unmeasured on the phone.
 
-### Story 3: Choose the level to start from (P1)
+### Story 3: Choose the level to start from (P1) · Met
 
 The owner found HSK 1 too easy (owner, 2026-11-20).
 
