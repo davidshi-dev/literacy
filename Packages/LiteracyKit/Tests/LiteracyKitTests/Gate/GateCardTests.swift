@@ -183,11 +183,24 @@ struct GateCardTests {
 
     @Test func aSingleCardCannotAvoidRepeating() async throws {
         try await seed(1)
+        for _ in 0..<40 {
+            let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
+            gate.refill(with: await preparer().cards(count: 1))
+            let only = try #require(gate.shield(for: "a")).card
+            _ = gate.answer(yes: true, for: "a")
+            let again = try #require(gate.shield(for: "a")).card
+            #expect(again.word == only.word, "the one word comes again")
+            #expect(again.shown == again.rightMeaning || again.shown != only.shown, "a wrong meaning is never the one shown before")
+        }
+    }
+
+    @Test func aCardStoredWithoutWrongMeaningsStillReads() throws {
+        let json = #"{"word":"词","reading":"cí","shown":"x","rightMeaning":"y"}"#
+        let card = try JSONDecoder().decode(GateCard.self, from: Data(json.utf8))
+        #expect(card.word == "词" && card.shown == "x" && card.rightMeaning == "y")
         let gate = Gate(defaults: defaults, clock: clock, lockFile: nil)
-        gate.refill(with: await preparer().cards(count: 1))
-        let only = try #require(gate.shield(for: "a")).card
-        _ = gate.answer(yes: true, for: "a")
-        #expect(gate.shield(for: "a")?.card == only)
+        defaults.set(Data("[\(json)]".utf8), forKey: Gate.cardsKey)
+        #expect(gate.shield(for: "a")?.card.word == "词", "the blocking screen has a card")
     }
 
     @Test func theCardsWantedFollowEachAppsCount() async throws {

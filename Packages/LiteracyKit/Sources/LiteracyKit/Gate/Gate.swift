@@ -18,6 +18,17 @@ public struct GateCard: Codable, Equatable, Sendable {
     /// Whether the answer Yes is the right one.
     var showsRightMeaning: Bool { Card.isRight(shown, rightChoice: rightMeaning) }
 
+    /// Cards stored before `wrongs` existed still read (no wrong meaning to choose again from).
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        word = try values.decode(String.self, forKey: .word)
+        reading = try values.decodeIfPresent(String.self, forKey: .reading)
+        shown = try values.decode(String.self, forKey: .shown)
+        rightMeaning = try values.decode(String.self, forKey: .rightMeaning)
+        wrongs = try values.decodeIfPresent([String].self, forKey: .wrongs) ?? []
+        entryID = try values.decodeIfPresent(PersistentIdentifier.self, forKey: .entryID)
+    }
+
     /// A card showing the word's own meaning, or (`showingWrong`) the first wrong meaning of the choose-the-meaning
     /// card, which practice drew and shuffled. nil when the card has no wrong meaning to show.
     init?(_ card: Card, showingWrong: Bool) {
