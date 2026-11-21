@@ -238,9 +238,7 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
     }
 
     func testTheTopRowIsShownAfterTheAppWasInTheBackground() {
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5), "the app went to the background")
-        app.activate()
+        backgroundAndReturn(app)
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         if !text(hint).exists { field.tap() }
         XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard is back")

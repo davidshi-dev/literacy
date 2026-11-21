@@ -29,6 +29,20 @@ extension XCTestCase {
         element.tap()
     }
 
+    /// The source app in front: the home screen stands in for it. Each wait is bounded.
+    func backgroundAndReturn(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app went to the background", file: file, line: line)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "the app is back in front", file: file, line: line)
+    }
+
+    /// Taps a bottom-bar button and waits for the navigation bar it opens.
+    func open(tab: String, title: String, in app: XCUIApplication, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        tapWhenShown(app.buttons[tab], "the \(tab) button is in the bottom bar", timeout: timeout, file: file, line: line)
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "\(title) opened", file: file, line: line)
+    }
+
     /// The screen as `<TestClass>-<name>.png`.
     func shot(_ name: String) {
         try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
