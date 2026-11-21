@@ -16,9 +16,9 @@ extension VocabularyStore {
     }
 
     /// New words, easiest level first as `levels` reports them (none: a language without a list, so most seen first).
-    public func newWords(language: String, native: String, limit: Int,
+    public func newWords(language: String, native: String, limit: Int, startLevel: Int = 1, entered: Int = 0,
                          levels: @escaping @Sendable ([String]) -> [String: Int] = { _ in [:] }) async throws -> [PracticeWord] {
-        try await offMain { try await $0.newWords(language: language, native: native, limit: limit, levels: levels) }
+        try await offMain { try await $0.newWords(language: language, native: native, limit: limit, startLevel: startLevel, entered: entered, levels: levels) }
     }
 
     public func bestKnownWords(language: String, native: String, limit: Int) async throws -> [PracticeWord] {

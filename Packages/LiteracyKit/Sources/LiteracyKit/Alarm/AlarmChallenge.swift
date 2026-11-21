@@ -65,19 +65,21 @@ public final class AlarmChallenge {
     private let store: VocabularyStore
     private let errors: ErrorReporter
     private let gate: Gate?
+    private let startLevel: StartLevel?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
     public init(store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
                 native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(), gate: Gate? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
-                hidden: HiddenSentences? = nil) {
+                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil) {
         self.store = store
         self.errors = errors
         self.gate = gate
+        self.startLevel = startLevel
         let make: @MainActor (SessionConfiguration) -> PracticeSession = {
             PracticeSession(configuration: $0, store: store, language: language, errors: errors, native: native, clock: clock, shuffle: shuffle,
-                            hidden: hidden)
+                            hidden: hidden, startLevel: startLevel)
         }
         makeSession = make
         session = make(Self.configuration(step: 0))
@@ -113,8 +115,8 @@ public final class AlarmChallenge {
     /// alarm share one question queue (016 Story 2). Runs off the main actor.
     private func savePendingGateAnswers() async {
         guard let gate else { return }
-        let store = store, errors = errors
-        await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
+        let store = store, errors = errors, startLevel = startLevel
+        await Task.detached { await gate.recordPractice(in: store, errors: errors, startLevel: startLevel) }.value
     }
 
     /// Continues a challenge the process lost: `needed` cards are still due, snoozes included; `snoozes` of them

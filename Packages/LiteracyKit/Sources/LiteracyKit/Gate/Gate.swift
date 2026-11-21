@@ -277,7 +277,7 @@ public struct Gate: @unchecked Sendable {
     /// Records the waiting answers as practice for their words. A word deleted since is dropped. An answer the store
     /// cannot record stays waiting and the error is recorded; a run that finds the answers already taken by another
     /// one records nothing.
-    public func recordPractice(in store: VocabularyStore, errors: ErrorReporter) async {
+    public func recordPractice(in store: VocabularyStore, errors: ErrorReporter, startLevel: StartLevel?) async {
         let waiting = lock.run { () -> [PendingGateAnswer] in
             let taken = pending
             pending = []
@@ -289,7 +289,8 @@ public struct Gate: @unchecked Sendable {
             if !failed.isEmpty { failed.append(answer); continue }
             let word = PracticeWord(entryID: answer.entryID, text: answer.word, readings: [])
             do {
-                _ = try await store.record(PracticeAnswerInput(word: word, kind: .chooseMeaning, correct: answer.correct, at: answer.at))
+                _ = try await store.record(PracticeAnswerInput(word: word, kind: .chooseMeaning, correct: answer.correct, at: answer.at,
+                                                         startLevel: startLevel))
             } catch {
                 errors.record(error, stage: "gatePractice")
                 failed.append(answer)
@@ -311,10 +312,13 @@ public struct GatePreparer {
     let monthSet: [SetWord]
     let errors: ErrorReporter
     let shuffle: @Sendable ([String]) -> [String]
+    let startLevel: StartLevel?
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(), monthSet: [SetWord], errors: ErrorReporter,
-                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() }) {
+                shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
+                startLevel: StartLevel? = nil) {
+        self.startLevel = startLevel
         self.store = store
         self.language = language
         self.native = native
@@ -337,7 +341,7 @@ public struct GatePreparer {
         let configuration = SessionConfiguration(length: count, kinds: [.chooseMeaning], meanings: 4, fillFromCommonWords: true,
                                                  fillWords: fill, newPerDay: count, beyondDailyLimit: true)
         let session = PracticeSession(configuration: configuration, store: store, language: language, errors: errors, native: native,
-                                      clock: clock, shuffle: shuffle)
+                                      clock: clock, shuffle: shuffle, startLevel: startLevel)
         let prepared = await session.prepare()
         // The shuffled order of the cards decides which show a wrong meaning: the odd places.
         let order = shuffle(prepared.indices.map(String.init)).compactMap { Int($0) }

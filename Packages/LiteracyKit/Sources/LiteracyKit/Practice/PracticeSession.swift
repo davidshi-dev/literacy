@@ -89,6 +89,7 @@ public final class PracticeSession {
     private var deleted: Set<UUID> = []
     /// Sentences the owner hid (nil in a session that offers no hide, such as the gate's).
     private let hidden: HiddenSentences?
+    private let startLevel: StartLevel?
     private var prefetched: Task<Card?, Never>?
     private var nextKindIndex = 0
     private var commenting: Task<Void, Never>?
@@ -102,8 +103,9 @@ public final class PracticeSession {
                 commenter: any SentenceCommenting = SystemSentenceCommenter(), wordOfTheHour: WordOfTheHourService? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
                 pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) },
-                hidden: HiddenSentences? = nil) {
+                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil) {
         self.hidden = hidden
+        self.startLevel = startLevel
         self.pick = pick
         self.translator = translator
         self.commenter = commenter
@@ -190,7 +192,9 @@ public final class PracticeSession {
             let newLimit = configuration.beyondDailyLimit ? room : min(counts.newLeftToday, room)
             if newLimit > 0 {
                 let language = language
-                words += try await store.newWords(language: id, native: native, limit: newLimit, levels: { language.levels(of: $0) })
+                let new = try await store.newWords(language: id, native: native, limit: newLimit, startLevel: startLevel?.level ?? 1,
+                                                   entered: startLevel?.entered ?? 0, levels: { language.levels(of: $0) })
+                words += new
             }
         case .bestKnownFirst:
             words = try await store.bestKnownWords(language: id, native: native, limit: configuration.length)
@@ -295,7 +299,7 @@ public final class PracticeSession {
                         reading: card.kind == .chooseMeaning ? card.word.readings.first?.pronunciation : nil)
         if let id = card.word.entryID {
             let input = PracticeAnswerInput(word: card.word, kind: card.kind, correct: correct, at: at,
-                                            updatesMemory: !card.isRepeat)
+                                            updatesMemory: !card.isRepeat, startLevel: startLevel)
             if let outcome = await attempt("recordAnswer", { try await store.record(input) }) { familiarities[id] = outcome.after }
         }
         if !correct, !card.isRepeat { repeats.append((card.word, card.kind, card.passage)) }

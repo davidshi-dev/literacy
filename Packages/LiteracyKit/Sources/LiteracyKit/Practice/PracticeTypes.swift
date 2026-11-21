@@ -86,8 +86,12 @@ public struct PracticeAnswerInput: Sendable {
     public let at: Date
     /// False for the repeat of a word answered wrong: recorded, but its run and schedule stay as they were.
     public let updatesMemory: Bool
+    /// Counts the word when this answer is its first, so it enters practice (024 Story 3). Nil counts nothing.
+    public let startLevel: StartLevel?
 
-    public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true) {
+    public init(word: PracticeWord, kind: CardKind, correct: Bool, at: Date, updatesMemory: Bool = true,
+                startLevel: StartLevel?) {
+        self.startLevel = startLevel
         self.word = word
         self.kind = kind
         self.correct = correct

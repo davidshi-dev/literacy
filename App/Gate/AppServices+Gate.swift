@@ -53,7 +53,7 @@ extension AppServices {
         await Task.detached {
             for key in keys { gate.retryUnlock(for: key, errors: errors) { try blocker.lift(key, minutes: $0) } }
         }.value
-        await Task.detached { await gate.recordPractice(in: store, errors: errors) }.value
+        await Task.detached { await gate.recordPractice(in: store, errors: errors, startLevel: StartLevel(defaults: AppGroup.defaults)) }.value
         guard gate.needsCards(for: keys) else { return }
         #if DEBUG
         if UITestProfile.gateHasFixedDeck { return }   // a gate flow's deck is the fixed one (UITestProfile.resetGate)
@@ -61,7 +61,8 @@ extension AppServices {
         let language = languages.language, native = languages.native.minimalIdentifier
         let key = WordSchedule.key(language: language.id, native: native)
         let monthSet = await Task.detached { WordScheduleFile.shared.read().pairs[key]?.set ?? [] }.value
-        let preparer = GatePreparer(store: store, language: language, native: native, monthSet: monthSet, errors: errors)
+        let preparer = GatePreparer(store: store, language: language, native: native, monthSet: monthSet, errors: errors,
+                                    startLevel: StartLevel(defaults: AppGroup.defaults))
         let toLearn = await preparer.toLearnWords()
         gate.refill(with: await preparer.cards(count: gate.cardsWanted(for: keys)), toLearn: toLearn)
     }

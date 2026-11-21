@@ -22,7 +22,7 @@ struct ReadAnswerCountTests {
                                                  (.writeReading, true, true), (.chooseMeaning, true, true)]
         for (kind, correct, updatesMemory) in answers {
             try await store.record(PracticeAnswerInput(word: word, kind: kind, correct: correct, at: clock.now,
-                                                        updatesMemory: updatesMemory))
+                                                        updatesMemory: updatesMemory, startLevel: nil))
         }
         #expect(try await store.worker.readAnswerCount(for: id) == 2)
 

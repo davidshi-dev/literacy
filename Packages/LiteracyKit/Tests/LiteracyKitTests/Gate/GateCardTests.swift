@@ -83,11 +83,11 @@ struct GateCardTests {
         #expect(gate.shield(for: "a")?.missed == two.rightMeaning)
         #expect(gate.shield(for: "a")?.remaining == 4)
 
-        await gate.recordPractice(in: store, errors: .test)
+        await gate.recordPractice(in: store, errors: .test, startLevel: nil)
         let answered = try await store.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
         #expect(answered.practisedToday == 2)
         let again = Gate(defaults: defaults, clock: clock)
-        await again.recordPractice(in: store, errors: .test)
+        await again.recordPractice(in: store, errors: .test, startLevel: nil)
         let still = try await store.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
         #expect(still.practisedToday == 2, "recorded once")
     }
@@ -271,9 +271,9 @@ struct GateCardTests {
         _ = gate.answer(yes: true, for: "a")
         _ = gate.answer(yes: true, for: "a")
         let log = ErrorLog()
-        await gate.recordPractice(in: try .readOnly(at: url), errors: log.reporter)
+        await gate.recordPractice(in: try .readOnly(at: url), errors: log.reporter, startLevel: nil)
         #expect(try await log.recorded().map(\.stage).first == "gatePractice")
-        await gate.recordPractice(in: real, errors: .test)
+        await gate.recordPractice(in: real, errors: .test, startLevel: nil)
         let counts = try await real.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
         #expect(counts.practisedToday == 2, "both kept and recorded by the next run")
     }
@@ -284,8 +284,8 @@ struct GateCardTests {
         gate.refill(with: await preparer().cards(count: 3))
         for _ in 0..<2 { _ = gate.answer(yes: true, for: "a") }
         let store = store
-        async let first: Void = Task.detached { await gate.recordPractice(in: store, errors: .test) }.value
-        async let second: Void = Task.detached { await gate.recordPractice(in: store, errors: .test) }.value
+        async let first: Void = Task.detached { await gate.recordPractice(in: store, errors: .test, startLevel: nil) }.value
+        async let second: Void = Task.detached { await gate.recordPractice(in: store, errors: .test, startLevel: nil) }.value
         _ = await (first, second)
         let counts = try await store.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
         #expect(counts.practisedToday == 2)

@@ -44,9 +44,10 @@ the user happens to read; levels turn it into a path from common words to rarer 
 The owner found HSK 1 too easy (owner, 2026-11-20).
 
 - The top of the To Learn list has a level picker: HSK 1 to 6 and 7-9, default HSK 1. The choice is kept on
-  the phone.
-- New words enter practice from the chosen level up, as Story 2 orders them; one new word in every 5 comes from
-  below the chosen level, lowest first, while any is waiting. Words beyond the list come after the highest level.
+  the phone (the app group's defaults, `practice.startLevel`; none kept is HSK 1).
+- New words enter practice from the chosen level up, as Story 2 orders them; one in every 5 new words entering practice (practice, the alarm and the
+  gate together) comes from below the chosen level, lowest first, while any is waiting. Words beyond the list come after the highest level and before
+  the lower-level words still waiting.
 - The same order picks new words for every card that brings in new words: practice, the alarm and the app gate.
 - Lower-level words stay in To Learn with their level; words already in practice keep their schedule.
 - Targets:

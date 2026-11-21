@@ -24,10 +24,10 @@ struct PracticeLevelOrderTests {
     }
 
     func asked(_ language: any LearningLanguage, newPerDay: Int = 20, order: SessionConfiguration.WordOrder = .mostDue,
-               beyond: Bool = false) async -> [String] {
+               beyond: Bool = false, startLevel: StartLevel? = nil) async -> [String] {
         let session = PracticeSession(
             configuration: SessionConfiguration(length: 20, kinds: [.read], order: order, newPerDay: newPerDay, beyondDailyLimit: beyond),
-            store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() })
+            store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, startLevel: startLevel)
         await session.start()
         var texts: [String] = []
         while session.state == .asking, let card = session.card, texts.count < 30 {
@@ -49,6 +49,140 @@ struct PracticeLevelOrderTests {
         try await seed(["一", "二", "三", "四", "五", "六"], seen: [1, 1, 1, 2, 1, 1])
         let levels = ["三": 7, "四": 2, "五": 2, "六": 2]
         #expect(await asked(language(levels)) == ["四", "五", "六", "三", "一", "二"])
+    }
+
+    func startLevel(_ level: Int?) -> StartLevel {
+        let defaults = UserDefaults(suiteName: "startLevel-\(UUID())")!
+        let start = StartLevel(defaults: defaults)
+        if let level { start.level = level }
+        return start
+    }
+
+    @Test func noChosenLevelStartsAtLevelOne() async throws {
+        #expect(startLevel(nil).level == 1)
+        try await seed(["一", "二", "三"])
+        #expect(await asked(language(["一": 3, "二": 1, "三": 2]), startLevel: startLevel(nil)) == ["二", "三", "一"])
+    }
+
+    @Test func newWordsStartAtTheChosenLevelWithOneInFiveFromBelowLowestFirst() async throws {
+        let texts = ["一", "二", "三", "四", "五", "六", "七", "八"].map { "词" + $0 }
+        try await seed(texts + ["低一", "低二", "低三", "无"])
+        var levels = ["低一": 1, "低二": 2, "低三": 1]
+        for (i, t) in texts.enumerated() { levels[t] = 3 + i % 2 }
+        // From level 3: the 5th and 10th new words are the lowest below, and the word beyond the list comes before the last below word.
+        let got = await asked(language(levels), startLevel: startLevel(3))
+        let above = texts.filter { levels[$0] == 3 } + texts.filter { levels[$0] == 4 }
+        #expect(got == Array(above[..<4]) + ["低一"] + Array(above[4...]) + ["低三", "无", "低二"], "\(got)")
+    }
+
+    @Test func belowWordsFillInWhenNoneIsLeftAtOrAboveTheChosenLevel() async throws {
+        try await seed(["一", "二", "三"])
+        #expect(await asked(language(["一": 3, "二": 1, "三": 2]), startLevel: startLevel(6)) == ["二", "三", "一"])
+    }
+
+    /// Six words at level 3 and two below it (庚 lowest), all new.
+    func seedWithTwoBelow() async throws -> [String: Int] {
+        let above = ["甲", "乙", "丙", "丁", "戊", "己"]
+        try await seed(above + ["庚", "辛"])
+        var levels = ["庚": 1, "辛": 2]
+        for t in above { levels[t] = 3 }
+        return levels
+    }
+
+    @Test func theFifthNewWordOverallComesFromBelowWhateverEachCallsLimit() async throws {
+        let lang = language(try await seedWithTwoBelow())
+        let start = startLevel(3)
+        var entered: [String] = []
+        for length in [1, 2, 1, 1, 2, 1] {   // calls of limit 1 and 2: 8 words in all
+            let session = PracticeSession(
+                configuration: SessionConfiguration(length: length, kinds: [.read], newPerDay: length, beyondDailyLimit: true),
+                store: store, language: lang, errors: .test, clock: clock, shuffle: { $0.sorted() }, startLevel: start)
+            await session.start()
+            while session.state == .asking, let card = session.card {
+                entered.append(card.word.text)
+                session.reveal()
+                await session.grade(knew: true)
+                await session.advance()
+            }
+        }
+        #expect(entered == ["甲", "乙", "丙", "丁", "庚", "戊", "己", "辛"], "\(entered)")
+        #expect(start.entered == 8)
+    }
+
+    @Test func choosingWithoutAnsweringLeavesTheCountAndAFirstAnswerRaisesItByOne() async throws {
+        let lang = language(try await seedWithTwoBelow())
+        let start = startLevel(3)
+        let session = PracticeSession(
+            configuration: SessionConfiguration(length: 3, kinds: [.read], newPerDay: 3, beyondDailyLimit: true),
+            store: store, language: lang, errors: .test, clock: clock, shuffle: { $0.sorted() }, startLevel: start)
+        await session.start()
+        await session.start()
+        let preparer = GatePreparer(store: store, language: lang, clock: clock, monthSet: [],
+                                    errors: .test, shuffle: { $0.sorted() }, startLevel: start)
+        _ = await preparer.cards(count: 3)
+        _ = await preparer.cards(count: 3)
+        #expect(start.entered == 0)
+        session.reveal()
+        await session.grade(knew: true)
+        #expect(start.entered == 1)
+        await session.advance()
+        session.reveal()
+        await session.grade(knew: true)
+        #expect(start.entered == 2)
+    }
+
+    @Test func aBelowWordIsThe5thEnteredAcrossPracticeAndGateAnswers() async throws {
+        let lang = language(try await seedWithTwoBelow())
+        let start = startLevel(3)
+        func practise(_ length: Int) async -> [String] {
+            let session = PracticeSession(
+                configuration: SessionConfiguration(length: length, kinds: [.read], newPerDay: length, beyondDailyLimit: true),
+                store: store, language: lang, errors: .test, clock: clock, shuffle: { $0.sorted() }, startLevel: start)
+            await session.start()
+            var texts: [String] = []
+            while session.state == .asking, let card = session.card {
+                texts.append(card.word.text)
+                session.reveal()
+                await session.grade(knew: true)
+                await session.advance()
+            }
+            return texts
+        }
+        var entered = await practise(2)
+        let gate = Gate(defaults: UserDefaults(suiteName: "gate-\(UUID())")!, clock: clock, lockFile: nil)
+        let preparer = GatePreparer(store: store, language: lang, clock: clock, monthSet: [],
+                                    errors: .test, shuffle: { $0.sorted() }, startLevel: start)
+        gate.refill(with: await preparer.cards(count: 2))
+        gate.refill(with: await preparer.cards(count: 2))   // a refill counts nothing
+        #expect(start.entered == 2)
+        for _ in 0..<2 {
+            let card = try #require(gate.shield(for: "a")?.card)
+            if !entered.contains(card.word) { entered.append(card.word) }   // one word asked twice enters once
+            _ = gate.answer(yes: card.showsRightMeaning, for: "a")
+        }
+        await gate.recordPractice(in: store, errors: .test, startLevel: start)
+        #expect(start.entered == 3)   // 甲乙 and 丙, asked twice
+        entered += await practise(2)
+        #expect(entered.count == 5 && entered[4] == "庚", "\(entered)")
+        #expect(start.entered == 5)
+    }
+
+    @Test func theGateChoosesItsNewWordsFromTheChosenLevelWithOneInFiveFromBelow() async throws {
+        let lang = language(try await seedWithTwoBelow())
+        let preparer = GatePreparer(store: store, language: lang, clock: clock, monthSet: [],
+                                    errors: .test, shuffle: { $0.sorted() }, startLevel: startLevel(3))
+        let cards = await preparer.cards(count: 5)
+        // Cards need a meaning to ask about, so some words give none; the rest are from the chosen level and 庚 only.
+        let words = Set(cards.map(\.word))
+        #expect(words.contains("庚") && !words.contains("辛") && words.isSubset(of: ["甲", "乙", "丙", "丁", "庚"]), "\(words)")
+    }
+
+    @Test func theAlarmsSessionTakesNewWordsFromTheChosenLevel() async throws {
+        let lang = language(try await seedWithTwoBelow())
+        let challenge = AlarmChallenge(store: store, language: lang, errors: .test, clock: clock, shuffle: { $0.sorted() },
+                                       startLevel: startLevel(3))
+        await challenge.start()
+        #expect(challenge.session.card?.word.text == "甲")
     }
 
     @Test func theDailyLimitStillCapsNewWordsAndTakesTheEasiestOnes() async throws {
@@ -81,9 +215,9 @@ struct PracticeLevelOrderTests {
         let lang = language(levels)
         let took = await bestTime(within: .milliseconds(500)) {
             let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
-                                          store: store, language: lang, errors: .test, clock: clock)
+                                          store: store, language: lang, errors: .test, clock: clock, startLevel: startLevel(4))
             await session.start()
-            #expect(levels[session.card?.word.text ?? ""] == 1, "the first card is not of the lowest level")
+            #expect(levels[session.card?.word.text ?? ""] == 4, "the first card is not of the chosen level")
         }
         #expect(took < .milliseconds(500), "first card took \(took)")
         #expect(await store.worker.mainThreadRuns == 0)
