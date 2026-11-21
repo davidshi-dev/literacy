@@ -116,8 +116,9 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      Everything else is a full unit. When unsure, it is a patch until a worker reports otherwise.
    - **Scope is frozen at dispatch.** Never add "while there" work to a unit; what a worker or reviewer finds
      beyond the ask is a new unit or dropped. A unit on its third worker run stops: tell the owner what blocks it.
-   - At most **2 workers** at once, and **one simulator user at a time** across workers, reviewers and gates
-     (two flow runs at once fail timing tests and cost re-runs). A unit that changes a screen is dispatched only
+   - At most **2 workers** at once, and **one simulator user at a time** across workers and gates; reviewers use
+     no simulator (owner, 2026-11-21: the simulator runs for a worker's own tests and for staging only). Two flow
+     runs at once fail timing tests and cost re-runs. A unit that changes a screen is dispatched only
      when its worker can run its own flow; never "build now, flows later". No new unit starts while one is in
      `changes`: finish what is in flight before taking more.
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
@@ -128,7 +129,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      turn, so after that start a fresh one with the exact state (branch, tip, what failed, where).
    - Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
-   - At most **1 reviewer** at once (16 GB machine). Queue the rest.
+   - At most **1 reviewer** at once (16 GB machine). Queue the rest. A reviewer reads the worker's flow log and
+     runs no simulator; the staging gate runs those flows again with their classes.
    - **Simulators:** at most **3** in use at once across every agent and session, through `tools/test.sh`'s
      leases; nobody creates new ones.
    - Before a reviewer, read the worker's TESTS and SURPRISES. A test it says passes on the old code, a spec
@@ -149,7 +151,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - **Gate** from staging, one `spec-worker` in **gate mode**, when the simulator is free and no unit is in review
      (a unit in review waits to join if it is approved). One gate at a time; it counts as the worker and holds
      simulators. It makes the final changes, merges main into staging if main moved, and runs the unit tests once and
-     the union of the classes that staging's changes since main affect once.
+     the union of the classes that staging's changes since main affect once. This is the first simulator run since
+     each branch's worker, so it is the proof that each branch's new and changed flows pass.
    - **Gate DONE:** the gate SHA is on staging, and every branch merged into it is at its reviewed SHA (else stop and
      find out why). Check its list of classes against `git diff main...staging` (seed, launch path, store, list load
      reach more classes) before merging; never skip the gate because main hasn't moved. A failure that is not known
@@ -166,8 +169,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      always kept as issues.
      One re-review per unit; a second `CHANGES` becomes an escalation in the digest.
    - `ESCALATE`: put the surprise and your recommendation in the digest.
-   - A flow failure the reviewer can't tie to the diff (timeout, hang, load): before another round, run the
-     same class on main on the same simulator (or erase that simulator). Never spend a review round on the environment.
+   - A gate flow failure that no branch's diff explains (timeout, hang, load): before sending anything back, run the
+     same class on main on the same simulator (or erase that simulator). Never spend a worker or review round on the environment.
 9. **Weekly review.** When the board shows no quality review in the last 7 days, dispatch one
    `quality-reviewer` with the range from the last reviewed commit to `main` (first run: the last 7 days).
    It counts as a reviewer for the cap but uses no simulator. Record its date, commit and the issues it

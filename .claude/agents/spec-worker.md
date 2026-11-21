@@ -28,10 +28,10 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    test your diff doesn't reach, goes in SURPRISES: don't diagnose it. A test your change broke because it
    relied on the old behaviour: fix the test, then run only it. Read logs before re-running anything.
    Never wait for a simulator: if every lease in `/tmp/literacy-sim-locks` is held by another run, start no
-   simulator run and report DONE with those tests listed as not run; the reviewer runs them.
+   simulator run and report DONE with those tests listed as not run; the staging gate runs them.
    Never run the full suite or whole groups (`tools/test.sh` with no argument, `all`, or bare `sim`/`keyboard`)
    outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, no simulator;
-   the reviewer makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
+   the staging gate makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
    This machine: zsh (quote globs: `--include='*.swift'`), BSD `sed -i ''`, no Monitor tool. Run tests in the
    foreground; never background and sleep-poll them. Failures: `grep -hE '✘|error:' build/unit-*.log`.
    `tools/.cache` is never linked: `build_dict.py` takes `--input`/`--download`.
