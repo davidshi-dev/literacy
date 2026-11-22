@@ -274,9 +274,11 @@ def write_characters(dictionary: Path, fetch: bool):
     try:
         if fetch:
             build_characters.download()
-        build_characters.write(dictionary, build_characters.load(),
-                               build_characters.parse_equivalents(build_characters.load(
-                                   build_characters.EQUIVALENT_CACHE, build_characters.EQUIVALENT_LOCK)))
+        equivalents = build_characters.parse_equivalents(build_characters.load(
+            build_characters.EQUIVALENT_CACHE, build_characters.EQUIVALENT_LOCK))
+        names = build_characters.parse_names(build_characters.load(build_characters.NAMES_CACHE, build_characters.NAMES_LOCK))
+        build_characters.write(dictionary, build_characters.load(), equivalents,
+                               build_characters.stand_ins(equivalents, names))
     except build_characters.DecompUnavailable as e:
         sys.exit(str(e))
 

@@ -6,6 +6,7 @@
 Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read; and
 Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
 links a radical form (⺮) to the character it stands for (竹): the form is shown, the character gives role and index.
+When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical to use instead.
 Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
 """
 import hashlib
@@ -24,6 +25,10 @@ LOCK = ROOT / "tools" / "cjkdecomp.lock"
 CACHE = ROOT / "tools" / ".cache" / "cjk-decomp.txt"
 EQUIVALENT_LOCK = ROOT / "tools" / "ucd-equivalent.lock"
 EQUIVALENT_CACHE = ROOT / "tools" / ".cache" / "EquivalentUnifiedIdeograph.txt"
+NAMES_LOCK = ROOT / "tools" / "ucd-names.lock"
+NAMES_CACHE = ROOT / "tools" / ".cache" / "UnicodeData.txt"
+RADICAL_FORM = "CJK RADICAL "
+KANGXI = "KANGXI RADICAL "
 RANKED_WORDS = 5000
 EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
@@ -52,8 +57,8 @@ def checked(data: bytes, lock) -> bytes:
 
 
 def download() -> None:
-    """Fetches both pinned inputs into the cache."""
-    for lock, cache in ((LOCK, CACHE), (EQUIVALENT_LOCK, EQUIVALENT_CACHE)):
+    """Fetches the pinned inputs into the cache."""
+    for lock, cache in ((LOCK, CACHE), (EQUIVALENT_LOCK, EQUIVALENT_CACHE), (NAMES_LOCK, NAMES_CACHE)):
         cache.parent.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(locked(lock)["url"], timeout=DOWNLOAD_SECONDS) as r:
             cache.write_bytes(checked(r.read(), lock))
@@ -77,6 +82,25 @@ def parse_equivalents(lines):
                 if not is_stroke(chr(code)):  # a stroke is never a stand-in; a part with one shows no breakdown
                     table[chr(code)] = character
     return table
+
+
+def parse_names(lines):
+    """{radical form or Kangxi radical: its Unicode name} from UnicodeData.txt lines ("2EAE;CJK RADICAL BAMBOO;So;...")."""
+    names = {}
+    for line in lines:
+        code, _, rest = line.partition(";")
+        name = rest.partition(";")[0]
+        if name.startswith((RADICAL_FORM, KANGXI)):
+            names[chr(int(code, 16))] = name
+    return names
+
+
+def stand_ins(equivalents, names):
+    """{radical form: the character of the Kangxi radical with the same name}: "CJK RADICAL BAMBOO" -> "KANGXI RADICAL
+    BAMBOO" -> 竹. For a form whose own equivalent has no meaning."""
+    kangxi = {n[len(KANGXI):]: c for c, n in names.items() if n.startswith(KANGXI) and c in equivalents}
+    return {c: equivalents[kangxi[n[len(RADICAL_FORM):]]] for c, n in names.items()
+            if n.startswith(RADICAL_FORM) and n[len(RADICAL_FORM):] in kangxi}
 
 
 def parse(lines):
@@ -184,9 +208,10 @@ def shows_no_breakdown(parts):
     return not parts or any(is_node(p) or is_stroke(p) for p in parts)
 
 
-def breakdown(character, table, dictionary, equivalents):
+def breakdown(character, table, dictionary, equivalents, stand_in={}):
     """(layout, parts) or None for a character with no breakdown: not in the file, or `shows_no_breakdown`. A radical
-    form stands for its equivalent character, whose reading and meaning give its role. Each part is {"part", "role", and its "reading" (sound) or "gloss" (meaning)}."""
+    form stands for its equivalent character, whose reading and meaning give its role; with no meaning there, for the
+    Kangxi radical of the same name (`stand_ins`). Each part is {"part", "role", and its "reading" (sound) or "gloss" (meaning)}."""
     if character not in table:
         return None
     code, parts = table[character]
@@ -195,8 +220,11 @@ def breakdown(character, table, dictionary, equivalents):
     out = []
     for shown in parts:
         part = equivalents.get(shown, shown)
-        stands_for = {"equivalent": part} if part != shown else {}  # the shown form, and who it stands for
         reading = dictionary.matching_reading(part, character) if part != character else None
+        if not (reading or dictionary.gloss(part)) and shown in stand_in:
+            part = stand_in[shown]
+            reading = dictionary.matching_reading(part, character) if part != character else None
+        stands_for = {"equivalent": part} if part != shown else {}  # the shown form, and who it stands for
         gloss = None if reading else dictionary.gloss(part)
         if reading:
             out.append({"part": shown, **stands_for, "role": "sound", "reading": reading})
@@ -207,7 +235,7 @@ def breakdown(character, table, dictionary, equivalents):
     return layout_name(code), out
 
 
-def write(dictionary_path: Path, lines, equivalents):
+def write(dictionary_path: Path, lines, equivalents, stand_in={}):
     """(Re)writes `characters` and `parts` for every character in a dictionary word."""
     table = parse(lines)
     db = sqlite3.connect(dictionary_path)
@@ -218,7 +246,7 @@ def write(dictionary_path: Path, lines, equivalents):
     used = {c for (w,) in db.execute("SELECT DISTINCT simplified FROM entries") for c in w if is_han(c)}
     rows = {}
     for c in sorted(used):
-        found = breakdown(c, table, dictionary, equivalents)
+        found = breakdown(c, table, dictionary, equivalents, stand_in)
         if found:
             rows[c] = found
     # Parts: the words (of the first 5,000) containing a character with the part, most words first.

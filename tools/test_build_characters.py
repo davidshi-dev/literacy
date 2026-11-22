@@ -44,8 +44,11 @@ DECOMP = [
     "口:d(㇑,㇕)",
     "丁:d/t(一,㇚)",
     "笔:d(⺮,毛)",
+    "跟:a(⻊,艮)",
+    "劲:a(⺈,力)",
 ]
-EQUIVALENTS = {"⺮": "竹"}
+EQUIVALENTS = {"⺮": "竹", "⻊": "\U00027fb7", "⺈": "刀"}  # 𧾷 and 刀 have no entry
+STAND_INS = {"⻊": "足", "⺮": "足"}  # the second must not win: 竹 has a meaning
 # id order is what the build reads: a character's first listed sense wins.
 ENTRIES = [
     ("清", "qīng", ["clear"]),
@@ -81,9 +84,12 @@ ENTRIES = [
     ("竹", "zhú", ["bamboo"]),
     ("毛", "máo", ["hair"]),
     ("笔", "bǐ", ["pen"]),
+    ("足", "zú", ["foot"]),
+    ("跟", "gēn", ["heel"]),
+    ("劲", "jìn", ["strength"]),
     ("你好", "nǐ hǎo", ["hello"]),
 ]
-WORDS = ["好", "清", "河", "字", "他", "你好", "回", "笔"]
+WORDS = ["好", "清", "河", "字", "他", "你好", "回", "笔", "跟", "劲"]
 
 
 def dictionary():
@@ -102,7 +108,7 @@ def dictionary():
 def written():
     path = dictionary()
     with contextlib.redirect_stdout(io.StringIO()):
-        bc.write(path, DECOMP, EQUIVALENTS)
+        bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
     return sqlite3.connect(path)
 
 
@@ -138,6 +144,22 @@ class RowTests(unittest.TestCase):
         self.assertNotIn("equivalent", by["毛"])
         self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '⺮'").fetchone())  # one part with 竹
         self.assertEqual(self.db.execute("SELECT meaning, examples FROM parts WHERE part = '竹'").fetchone(), ("bamboo", "笔"))
+
+    def test_a_radical_form_whose_equivalent_has_no_meaning_takes_the_same_named_kangxi_radical(self):
+        _, by, _ = row(self.db, "跟")
+        self.assertEqual(by["⻊"], {"part": "⻊", "equivalent": "足", "role": "meaning", "gloss": "foot"})
+
+    def test_a_form_whose_equivalent_has_a_meaning_keeps_it(self):
+        self.assertEqual(row(self.db, "笔")[1]["⺮"]["equivalent"], "竹")
+
+    def test_a_form_with_no_name_match_stays_shape_only(self):
+        self.assertEqual(row(self.db, "劲")[1]["⺈"], {"part": "⺈", "equivalent": "刀", "role": "shape"})
+
+    def test_stand_ins_pair_a_form_with_the_kangxi_radical_of_the_same_name(self):
+        names = bc.parse_names(["2EAE;CJK RADICAL BAMBOO;So;0;ON;;;;;N;;;;;", "2F75;KANGXI RADICAL BAMBOO;So;0;ON;<compat> 7AF9;;;;N;;;;;",
+                                "2E8C;CJK RADICAL SMALL ONE;So;0;ON;;;;;N;;;;;", "4E00;<CJK Ideograph, First>;Lo;0;L;;;;;N;;;;;"])
+        equivalents = {"⺮": "\U000256d7", "\u2f75": "竹", "\u2e8c": "小"}
+        self.assertEqual(bc.stand_ins(equivalents, names), {"⺮": "竹"})  # no Kangxi radical named SMALL ONE
 
     def test_equivalents_are_read_from_the_unicode_file_without_strokes(self):
         self.assertEqual(bc.parse_equivalents(["2EAE       ; 7AF9  #     CJK RADICAL BAMBOO", "31D0 ; 4E00 # CJK STROKE H", "2E8C..2E8D ; 5C0F # c"]),
@@ -215,7 +237,7 @@ class PartsTests(unittest.TestCase):
     def test_only_the_first_5000_words_count(self):
         path = dictionary()
         with mock.patch.object(bc, "RANKED_WORDS", 1), contextlib.redirect_stdout(io.StringIO()):
-            bc.write(path, DECOMP, EQUIVALENTS)
+            bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
         db = sqlite3.connect(path)
         self.assertEqual({p for (p,) in db.execute("SELECT part FROM parts")}, {"女", "子"})  # 好 alone
 
@@ -228,7 +250,7 @@ class ExistingTablesTests(unittest.TestCase):
         db.close()
         for _ in range(2):
             with contextlib.redirect_stdout(io.StringIO()):
-                bc.write(path, DECOMP, EQUIVALENTS)
+                bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
         db = sqlite3.connect(path)
         after = db.execute("SELECT * FROM entries ORDER BY id").fetchall(), db.execute("SELECT * FROM word_order").fetchall()
         self.assertEqual(before, after)
@@ -254,6 +276,11 @@ class LockTests(unittest.TestCase):
         lock = json.loads(bc.EQUIVALENT_LOCK.read_text())
         self.assertIn(lock["version"], lock["url"])
         self.assertEqual(len(lock["sha256"]), 64)
+
+    def test_the_names_lock_pins_a_versioned_url(self):
+        lock = json.loads(bc.NAMES_LOCK.read_text())
+        self.assertIn(lock["version"], lock["url"])
+        self.assertEqual(lock["version"], json.loads(bc.EQUIVALENT_LOCK.read_text())["version"])
 
     def test_the_lock_names_the_commit_in_its_url(self):
         lock = json.loads(bc.LOCK.read_text())
