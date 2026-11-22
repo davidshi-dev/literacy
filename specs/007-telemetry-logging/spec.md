@@ -40,9 +40,9 @@ patterns from the log without reproducing them.
 ### Story 2: Errors are never lost (P2) · Met
 
 - An error event is recorded for every handled error or unexpected condition in a capture, a practice session or
-  an alarm challenge: the operation or stage and the error's kind and code, never its description. Failing to save words or translations is an error event.
+  an alarm challenge: the operation or stage and the error's kind and code, never its description. A refused delivery's entry also names the route refused (telemetry or report) and the server's reason, which never echoes what was sent. Failing to save words or translations is an error event.
 - Events are durable: a crash right after one keeps it.
-- Events hold only counts, timings, ids, choices and the error's kind and code, never images or captured text.
+- Events hold only counts, timings, ids, choices and the error's kind and code (a refused delivery adds its route and the server's reason), never images or captured text.
 
 ### Story 3: Judge whether a slow step earns its time (P2) · Met
 
@@ -86,8 +86,8 @@ within 45 seconds, a resend stored 0 new, and `literacy-r2` has the rule `teleme
 
 **Open:** unmeasured live: the 1-minute target over 20 trials, the offline and force-quit trials, duplicates
 when the confirmation is dropped, and 5 of 5 rejected keys. Also unexplained: two `DeliveryRejected 400`
-errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry records no route and no reason,
-so the refused request is not yet named.
+errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry did not name the route or reason; it now does
+(`DeliveryRejected 400 telemetry: <server reason>`), so the next refusal explains itself.
 
 ### Story 5: See what is sent (P2) · Met
 
@@ -109,7 +109,7 @@ The developer defines what to measure in one place and records it where it happe
 
 - An event is declared once: a name and a list of named fields, each a number, a flag, a choice (one of a
   declared list) or an id (at most 64 characters, a language or entry id). There is no free-text type;
-  an error's message, the error's kind and code, is the one text value.
+  an error's message, the error's kind and code (for a refused delivery also its route and the server's reason), is the one text value.
 - Recording is one call that names the event and gives its values; the time, install id and app version
   are added automatically.
 - An event with a field its declaration lacks, a value of the wrong type or a choice not in its list is

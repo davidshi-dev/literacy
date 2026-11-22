@@ -96,7 +96,7 @@ struct DeliveryQueueTests {
         let errors = try appStore.list(TelemetryErrorEntry.self)
         #expect(errors.count == 1)
         #expect(errors[0].stage == "delivery")
-        #expect(errors[0].message == "LiteracyKit.DeliveryRejected \(status)")
+        #expect(errors[0].message == "DeliveryRejected \(status) telemetry: an id that is not a UUID")
         // The two rejected entries are never offered again; the error entry is the only thing left to send.
         #expect(await q.pending().flatMap(\.entries).map(\.id) == [errors[0].id])
     }
