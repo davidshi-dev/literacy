@@ -158,6 +158,9 @@ public struct SimplifiedChinese: LearningLanguage {
         return String(definition[..<open.lowerBound])
     }
 
+    public var writingSystemName: String { "Chinese characters" }
+    public func isWritten(_ scalar: Unicode.Scalar) -> Bool { Han.isHan(scalar) }
+
     public func breakdownLine(of character: String) -> String? {
         guard let breakdown = dictionary.breakdown(ofCharacter: character) else { return nil }
         let reading = dictionary.readings(for: character).first

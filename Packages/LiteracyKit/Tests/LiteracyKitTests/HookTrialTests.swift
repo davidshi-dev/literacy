@@ -48,7 +48,7 @@ struct HookTrialTests {
         let set = Self.testSet(language: language, dictionary: dictionary)
         #expect(set.count == 50)
         let tally = Tally()
-        let writer = HookWriter(generator: tally)
+        let writer = HookWriter(generator: tally, language: language)
         let english = Locale.Language(identifier: "en")
         var written = 0, own = 0
         for (character, breakdown) in set {

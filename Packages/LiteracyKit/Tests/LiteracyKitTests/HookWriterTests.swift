@@ -26,10 +26,11 @@ struct HookWriterTests {
         .init(part: "忄", role: .meaning, gloss: "heart"), .init(part: "亡", role: .meaning, gloss: "to die")])
     static let mother = CharacterBreakdown(layout: .leftRight, parts: [
         .init(part: "女", role: .meaning, gloss: "female"), .init(part: "马", role: .sound, reading: "mǎ")])
+    static let chinese = SimplifiedChinese(dictionary: EmptyDictionary())
     static let english = Locale.Language(identifier: "en")
 
     func write(_ fake: Fake, _ breakdown: CharacterBreakdown = busy, _ character: String = "忙") async throws -> HookOutcome {
-        try await HookWriter(generator: fake).write(character: character, breakdown: breakdown, meaning: "busy", reading: "máng",
+        try await HookWriter(generator: fake, language: Self.chinese).write(character: character, breakdown: breakdown, meaning: "busy", reading: "máng",
                                                     native: Self.english)
     }
 
@@ -64,11 +65,11 @@ struct HookWriterTests {
     }
 
     @Test func aHookNamingAMeaningPartOnlyByPositionIsRejected() {
-        #expect(HookWriter.problem(with: "The left part is the heart and the right part is to die.", character: "忙", breakdown: Self.busy,
+        #expect(HookWriter.problem(with: "The left part is the heart and the right part is to die.", character: "忙", breakdown: Self.busy, language: Self.chinese,
                                    native: Self.english) != nil)
-        #expect(HookWriter.problem(with: "忄 is the heart; 亡 is to die.", character: "忙", breakdown: Self.busy, native: Self.english) == nil)
+        #expect(HookWriter.problem(with: "忄 is the heart; 亡 is to die.", character: "忙", breakdown: Self.busy, language: Self.chinese, native: Self.english) == nil)
         // naming the character without its meaning fails too
-        #expect(HookWriter.problem(with: "忄 and 亡 make a busy sound.", character: "忙", breakdown: Self.busy, native: Self.english) != nil)
+        #expect(HookWriter.problem(with: "忄 and 亡 make a busy sound.", character: "忙", breakdown: Self.busy, language: Self.chinese, native: Self.english) != nil)
     }
 
     @Test func aPartWithNoListedMeaningMayAppearAsTheSound() async throws {
@@ -85,11 +86,11 @@ struct HookWriterTests {
     @Test func longOrMixedLanguageHooksFailTheCheck() {
         let b = Self.busy
         let english = Self.english
-        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die. Three.", character: "忙", breakdown: b, native: english) != nil)
-        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, native: english) != nil)
-        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, native: .init(identifier: "zh-Hans")) == nil)
-        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die.", character: "忙", breakdown: b, native: english) == nil)
-        #expect(HookWriter.problem(with: "", character: "忙", breakdown: b, native: english) != nil)
+        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die. Three.", character: "忙", breakdown: b, language: Self.chinese, native: english) != nil)
+        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, language: Self.chinese, native: english) != nil)
+        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, language: Self.chinese, native: .init(identifier: "zh-Hans")) == nil)
+        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die.", character: "忙", breakdown: b, language: Self.chinese, native: english) == nil)
+        #expect(HookWriter.problem(with: "", character: "忙", breakdown: b, language: Self.chinese, native: english) != nil)
     }
 
     @Test func theModelIsCalledOffTheMainThread() async throws {
@@ -106,5 +107,39 @@ struct HookWriterTests {
     @Test @available(iOS 27, macOS 27, *) func aLanguageModelErrorFromTheNewerSystemIsMappedTheSameWay() {
         #expect(SystemTextGenerator.outcome(of: LanguageModelError.guardrailViolation(.init(debugDescription: "x"))) == .refused)
         #expect(SystemTextGenerator.outcome(of: LanguageModelError.timeout(.init(debugDescription: "x"))) == .unavailable)
+    }
+}
+
+/// A language with its own script name and script check: the writer uses them, not Chinese ones.
+struct HookWriterLanguageTests {
+    struct Latin: LearningLanguage {
+        let inner = SimplifiedChinese(dictionary: EmptyDictionary())
+        var id: String { inner.id }
+        var locale: Locale.Language { .init(identifier: "ko") }
+        var speechLanguage: String { inner.speechLanguage }
+        var displayName: String { "Test" }
+        var recognitionLanguages: [Locale.Language] { [] }
+        var definitionLanguage: Locale.Language { inner.definitionLanguage }
+        var credits: [LicenceCredit] { [] }
+        var searchPrompt: String { "" }
+        var sampleText: String { "" }
+        var segmenter: any WordSegmenting { inner.segmenter }
+        var minimumRecognitionConfidence: Float { 0 }
+        func containsLearnableText(_ text: String) -> Bool { false }
+        func isLearnable(_ word: WordToken) -> Bool { false }
+        func matches(query: String, text: String, readings: [Reading]) -> Bool { false }
+        func gloss(for text: String, native: Locale.Language) -> String? { nil }
+        func words(meaning: String, limit: Int) -> [WordToken] { [] }
+        func sentenceReading(of text: String, words: [WordToken]) -> String? { nil }
+        var writingSystemName: String { "Test glyphs" }
+        func isWritten(_ scalar: Unicode.Scalar) -> Bool { scalar == "Z" }
+    }
+
+    @Test func theLanguagesOwnSubjectAndScriptCheckAreUsed() {
+        let en = Locale.Language(identifier: "en")
+        #expect(HookWriter.instructions(language: Latin(), native: en).contains("learners of Test glyphs"))
+        let b = HookWriterTests.busy
+        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, language: Latin(), native: en) == nil)
+        #expect(HookWriter.problem(with: "忄 heart Z and 亡 dying.", character: "忙", breakdown: b, language: Latin(), native: en) != nil)
     }
 }

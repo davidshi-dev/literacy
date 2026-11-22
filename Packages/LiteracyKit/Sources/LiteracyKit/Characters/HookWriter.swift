@@ -14,16 +14,18 @@ public enum HookOutcome: Sendable, Equatable {
 /// is the store's job, not this type's.
 public struct HookWriter: Sendable {
     private let generator: any TextGenerating
+    private let language: any LearningLanguage
 
-    public init(generator: any TextGenerating) {
+    public init(generator: any TextGenerating, language: any LearningLanguage) {
         self.generator = generator
+        self.language = language
     }
 
     /// Runs off the main actor for any caller. `meaning` and `reading` are the character's own, if known.
     @concurrent
     public func write(character: String, breakdown: CharacterBreakdown, meaning: String?, reading: String?,
                       native: Locale.Language) async throws -> HookOutcome {
-        let instructions = Self.instructions(native: native)
+        let instructions = Self.instructions(language: language, native: native)
         var prompt = Self.prompt(character: character, breakdown: breakdown, meaning: meaning, reading: reading)
         for attempt in 1...2 {
             switch try await generator.generate(instructions: instructions, prompt: prompt) {
@@ -31,7 +33,7 @@ public struct HookWriter: Sendable {
                 return .writeYourOwn
             case .text(let raw):
                 let hook = Self.clean(raw)
-                guard let problem = Self.problem(with: hook, character: character, breakdown: breakdown, native: native) else {
+                guard let problem = Self.problem(with: hook, character: character, breakdown: breakdown, language: language, native: native) else {
                     return .hook(hook)
                 }
                 if attempt == 1 { prompt += "\nYour last hook was rejected: \(problem). Write another." }
@@ -42,10 +44,10 @@ public struct HookWriter: Sendable {
 
     // MARK: Prompt
 
-    static func instructions(native: Locale.Language) -> String {
+    static func instructions(language: any LearningLanguage, native: Locale.Language) -> String {
         let name = Locale(identifier: "en").localizedString(forLanguageCode: native.minimalIdentifier) ?? "English"
         return """
-        You write memory hooks for learners of Chinese characters. Write one or two short sentences in \(name), \
+        You write memory hooks for learners of \(language.writingSystemName). Write one or two short sentences in \(name), \
         plain text, no lists or markup, linking the character's parts to its meaning and sound. Name every part that \
         has a meaning by its character, with one of the meanings you are given, never another meaning, and never \
         refer to a part only by its position.
@@ -82,10 +84,10 @@ public struct HookWriter: Sendable {
     ///   (a part named only by position, "the left part", can't be checked, so it fails); a part with no listed
     ///   meaning (sound or shape) may be named or not;
     /// - at most two sentences;
-    /// - in the native language: a Han character that is neither the character nor one of its parts is a mix
-    ///   (unless the native language is Chinese).
+    /// - in the native language: a letter of the learning language's script that is neither the character nor one of
+    ///   its parts is a mix (unless the native language uses that script too).
     static func problem(with hook: String, character: String, breakdown: CharacterBreakdown,
-                        native: Locale.Language) -> String? {
+                        language: any LearningLanguage, native: Locale.Language) -> String? {
         if hook.isEmpty { return "it was empty" }
         let hookWords = Self.lemmas(of: hook)
         for part in breakdown.parts {
@@ -98,10 +100,10 @@ public struct HookWriter: Sendable {
         }
         let sentences = hook.split(omittingEmptySubsequences: true, whereSeparator: { ".!?。！？".contains($0) })
         if sentences.count > 2 { return "it has more than two sentences" }
-        if native.languageCode?.identifier != "zh" {
+        if native.languageCode != language.locale.languageCode {
             let allowed = Set(([character] + breakdown.parts.map(\.part)).flatMap { $0 })
-            if hook.contains(where: { $0.unicodeScalars.contains { isHan($0) } && !allowed.contains($0) }) {
-                return "it mixes in Chinese characters other than the character and its parts"
+            if hook.contains(where: { $0.unicodeScalars.contains(where: language.isWritten) && !allowed.contains($0) }) {
+                return "it mixes in \(language.writingSystemName) other than the character and its parts"
             }
         }
         return nil
@@ -119,9 +121,5 @@ public struct HookWriter: Sendable {
             return true
         }
         return found
-    }
-
-    private static func isHan(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.properties.isIdeographic && !(0x3000...0x303F).contains(scalar.value)
     }
 }
