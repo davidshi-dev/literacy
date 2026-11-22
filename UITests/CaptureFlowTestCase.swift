@@ -65,7 +65,7 @@ class CaptureFlowTestCase: XCTestCase {
     func openDetail(_ app: XCUIApplication, of word: String) throws {
         let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["detail-title"].firstMatch.waitForExistence(timeout: 5), "the detail is showing")
+        XCTAssertTrue(app.staticTexts["detail-title"].waitForExistence(timeout: 5), "the detail is showing")
     }
 
     /// A short drag from the row's right edge, which reveals its trailing swipe actions without
