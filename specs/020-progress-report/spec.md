@@ -1,6 +1,6 @@
 # Spec 020: Progress Report (Familiarity Growth)
 
-**Status**: Approved (owner, 2026-11-21) · Not met (0 of 2 stories met)
+**Status**: Approved (owner, 2026-11-21) · Met (2 of 2 stories met)
 **Depends on**: word practice (answers and familiarity), screenshot capture (sightings).
 
 Shows how the user's words are growing: how many words sit at each familiarity level over time, what
@@ -14,7 +14,7 @@ changed this week, and how much of what they capture they can now read.
 
 ## User Stories
 
-### Story 1: See my familiarity grow over time (P1) · Not met
+### Story 1: See my familiarity grow over time (P1) · Met
 
 - The top of the Practice tab shows a one-line summary of this week: new words, words that moved up a level,
   and percent right. Tapping it opens the progress screen.
@@ -34,7 +34,7 @@ changed this week, and how much of what they capture they can now read.
   - The summary line doesn't delay the Practice tab's first card.
   - Each week's counts match the answers and sightings recorded that week (yes/no).
 
-### Story 2: See how much of my captures I can read (P2) · Not met
+### Story 2: See how much of my captures I can read (P2) · Met
 
 - The progress screen shows reading coverage: the share of words in this week's captured passages at
   familiarity 3 or higher, beside the same figure for earlier weeks.
