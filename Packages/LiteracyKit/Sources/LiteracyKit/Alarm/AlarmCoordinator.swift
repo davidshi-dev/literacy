@@ -164,7 +164,9 @@ public final class AlarmCoordinator {
         guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
         if let rang = alarm.latestRing(clock: clock),
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
+        let started = generation
         _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop")
+        guard generation == started else { return } // met() ran meanwhile: nothing stays pending
         open([alarmID])
         addSnooze([alarmID])
     }
