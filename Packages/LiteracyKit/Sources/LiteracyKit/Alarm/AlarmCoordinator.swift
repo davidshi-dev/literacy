@@ -197,7 +197,8 @@ public final class AlarmCoordinator {
     private func silence(for delay: TimeInterval, stage: String) async -> [UUID] {
         var silenced: [UUID] = []
         for id in rings.keys {
-            guard await followUp(id, after: delay, stage: stage) else { continue }
+            // met() clears the challenge before its first await: no follow-up may be queued after that
+            guard challenge != nil, await followUp(id, after: delay, stage: stage) else { continue }
             await scheduler.stopRinging(alarmID: id)
             log("silenced \(Self.short(id)) stage=\(stage)")
             silenced.append(id)
@@ -257,6 +258,7 @@ public final class AlarmCoordinator {
     /// The challenge is met. Each ringing alarm stops and unlocks, and the follow-ups are cancelled last.
     private func met() async {
         log("met")
+        challenge = nil // first, so no entry point queues a follow-up from here on
         let ids = Array(rings.keys)
         for id in ids {
             rings[id]?.stoppedAt = clock.now
@@ -274,6 +276,5 @@ public final class AlarmCoordinator {
         }
         rings = [:]
         snoozed = false
-        challenge = nil
     }
 }
