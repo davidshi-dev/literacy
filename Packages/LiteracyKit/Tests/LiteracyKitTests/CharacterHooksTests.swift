@@ -45,4 +45,21 @@ struct CharacterHooksTests {
         #expect(try await hooks.hook(for: "一") == nil)
         #expect(try await store.hook(for: "河", language: language.id, native: "en") == nil)
     }
+
+    /// A model that does not answer in time gives "Write your own" instead of a spinner that never ends.
+    @Test func aHookThatTakesTooLongGivesWriteYourOwn() async throws {
+        struct Slow: TextGenerating {
+            func generate(instructions: String, prompt: String) async throws -> TextGeneration {
+                try await Task.sleep(for: .seconds(30))
+                return .text("late")
+            }
+        }
+        let store = try VocabularyStore.inMemory()
+        let hooks = CharacterHooks(store: store, language: language, native: Locale.Language(identifier: "en"),
+                                   generator: Slow(), timeout: .milliseconds(100))
+        let start = ContinuousClock.now
+        #expect(try await hooks.hook(for: "河") == .writeYourOwn)
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(try await store.hook(for: "河", language: language.id, native: "en") == nil)
+    }
 }

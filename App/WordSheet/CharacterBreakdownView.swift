@@ -152,6 +152,8 @@ private struct HookView: View {
     @State private var phase = Phase.writing
     @State private var draft = ""
     @State private var failed = false
+    @State private var newHookFailed = false
+    @State private var confirmingNew = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -167,8 +169,14 @@ private struct HookView: View {
                 Text(hook.text).font(.callout)
                     .accessibilityLabel("Hook for \(character): \(hook.text)")
                     .accessibilityIdentifier("hook-text-\(character)")
+                if newHookFailed {
+                    Text("A new hook couldn't be written. Your hook is kept.").font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("hook-new-failed-\(character)")
+                }
                 HStack {
-                    action("New hook", "hook-new-\(character)", hint: "Asks the model for a new hook. This replaces the current one.") { Task { await newHook() } }
+                    action("New hook", "hook-new-\(character)", hint: "Asks the model for a new hook. This replaces the current one.") {
+                        if hook.isEdited { confirmingNew = true } else { Task { await newHook(keeping: hook) } }
+                    }
                     action("Edit", "hook-edit-\(character)", hint: "Change the hook's words") { start(editing: hook) }
                 }
             case .writeYourOwn:
@@ -176,7 +184,7 @@ private struct HookView: View {
                     .accessibilityIdentifier("hook-none-\(character)")
                 HStack {
                     action("Write your own", "hook-own-\(character)", hint: "Type a hook for this character") { start(editing: nil) }
-                    action("New hook", "hook-new-\(character)", hint: "Asks the model again") { Task { await newHook() } }
+                    action("New hook", "hook-new-\(character)", hint: "Asks the model again") { Task { await newHook(keeping: nil) } }
                 }
             case .editing(let original):
                 TextField("Your hook for \(character)", text: $draft, axis: .vertical)
@@ -200,6 +208,14 @@ private struct HookView: View {
             }
         }
         .task(id: character) { await load() }
+        .alert("Replace your hook?", isPresented: $confirmingNew) {
+            Button("Replace", role: .destructive) {
+                if case .shown(let hook) = phase { Task { await newHook(keeping: hook) } }
+            }
+            Button("Keep mine", role: .cancel) {}
+        } message: {
+            Text("A new hook replaces the one you wrote.")
+        }
     }
 
     private var isBlank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -228,11 +244,15 @@ private struct HookView: View {
         show(state ?? .writeYourOwn)
     }
 
-    private func newHook() async {
+    /// Asks for a new hook. If none comes (a refusal, a timeout, an error), the hook that was shown stays, with a note.
+    private func newHook(keeping kept: StoredHook?) async {
         phase = .writing
+        newHookFailed = false
         let hooks = services.characterHooks, character = character
         let state = try? await Task.detached { try await hooks.newHook(for: character) }.value
-        show(state ?? .writeYourOwn)
+        if case .hook(let hook)? = state { phase = .shown(hook) }
+        else if let kept { phase = .shown(kept); newHookFailed = true }
+        else { phase = .writeYourOwn }
     }
 
     private func save() async {

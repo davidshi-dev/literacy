@@ -14,12 +14,18 @@ public struct CharacterHooks: Sendable {
     private let language: any LearningLanguage
     private let native: Locale.Language
     private let writer: HookWriter
+    private let timeout: Duration
 
-    public init(store: VocabularyStore, language: any LearningLanguage, native: Locale.Language, generator: any TextGenerating) {
+    /// The longest a hook may take before the field offers "Write your own": twice the spec's 3 s target.
+    public static let writingBound = Duration.seconds(6)
+
+    public init(store: VocabularyStore, language: any LearningLanguage, native: Locale.Language, generator: any TextGenerating,
+                timeout: Duration = CharacterHooks.writingBound) {
         self.store = store
         self.language = language
         self.native = native
         writer = HookWriter(generator: generator, language: language)
+        self.timeout = timeout
     }
 
     /// The kept hook, or one written now and kept. A language with no breakdown for the character gives nil.
@@ -47,8 +53,20 @@ public struct CharacterHooks: Sendable {
     private func write(_ character: String, replacingEdit: Bool) async throws -> HookState? {
         guard let breakdown = language.breakdown(of: character)?.first?.breakdown else { return nil }
         let reading = language.segmenter.tokens([character]).first?.readings.first
-        switch try await writer.write(character: character, breakdown: breakdown, meaning: reading?.definitions.first,
-                                      reading: reading?.pinyin, native: native) {
+        let writer = writer, native = native, timeout = timeout
+        let outcome = try await withThrowingTaskGroup(of: HookOutcome.self) { group in
+            group.addTask {
+                try await writer.write(character: character, breakdown: breakdown, meaning: reading?.definitions.first,
+                                       reading: reading?.pinyin, native: native)
+            }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                return .writeYourOwn   // out of time
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? .writeYourOwn
+        }
+        switch outcome {
         case .hook(let text):
             return .hook(try await store.saveModelHook(text, for: character, language: language.id,
                                                        native: native.minimalIdentifier, replacingEdit: replacingEdit))

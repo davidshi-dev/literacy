@@ -121,6 +121,11 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(hook.waitForExistence(timeout: 5))
         XCTAssertEqual(hook.label, "Hook for 测: Water on the left, a rule on the right.", "the edit is shown")
         any(app, "hook-new-测").tap()
+        XCTAssertTrue(app.alerts.buttons["Keep mine"].waitForExistence(timeout: 5), "replacing the user's own hook asks first")
+        app.alerts.buttons["Keep mine"].tap()
+        XCTAssertEqual(hook.label, "Hook for 测: Water on the left, a rule on the right.", "Keep mine keeps it")
+        any(app, "hook-new-测").tap()
+        app.alerts.buttons["Replace"].firstMatch.tap()
         let renewed = any(app, "hook-text-测")
         XCTAssertTrue(renewed.waitForExistence(timeout: 10))
         XCTAssertTrue(renewed.label.hasPrefix("Hook for 测: 氵 is water"), "a new hook replaced the edit: \(renewed.label)")
@@ -152,5 +157,15 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook shows")
         XCTAssertTrue(any(app, "hook-new-测").exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
+    /// A model that doesn't answer in time: the breakdown and line show, then "Write your own", not a spinner for ever.
+    func test09_aHookThatTakesTooLongOffersWriteYourOwn() throws {
+        executionTimeAllowance = 120
+        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-delay", "20000"])
+        XCTAssertTrue(any(app, "breakdown-line-测").waitForExistence(timeout: 5), "the line shows")
+        XCTAssertTrue(any(app, "hook-writing-测").exists, "the hook is being written")
+        XCTAssertTrue(app.buttons["hook-own-测"].waitForExistence(timeout: 15), "after the bound, Write your own is offered")
+        XCTAssertFalse(any(app, "hook-writing-测").exists)
     }
 }
