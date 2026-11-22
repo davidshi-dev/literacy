@@ -85,19 +85,26 @@ public struct CharacterHooks: Sendable {
         private var continuation: CheckedContinuation<HookOutcome, Error>?
         private var tasks: [Task<Void, Never>] = []
         private var done = false
-        func set(_ c: CheckedContinuation<HookOutcome, Error>) { lock.lock(); continuation = c; lock.unlock() }
+        private var result: Result<HookOutcome, Error>?
+        /// Finished already (cancelled before the continuation existed): resume at once.
+        func set(_ c: CheckedContinuation<HookOutcome, Error>) {
+            lock.lock()
+            if let result { lock.unlock(); c.resume(with: result); return }
+            continuation = c; lock.unlock()
+        }
         func track(_ t: Task<Void, Never>) {
             lock.lock(); tasks.append(t); let cancel = done; lock.unlock()
             if cancel { t.cancel() }
         }
-        func finish(_ result: Result<HookOutcome, Error>) {
+        func finish(_ outcome: Result<HookOutcome, Error>) {
             lock.lock()
             if done { lock.unlock(); return }
             done = true
+            result = outcome
             let c = continuation, all = tasks
             lock.unlock()
             all.forEach { $0.cancel() }
-            c?.resume(with: result)
+            c?.resume(with: outcome)
         }
     }
 }

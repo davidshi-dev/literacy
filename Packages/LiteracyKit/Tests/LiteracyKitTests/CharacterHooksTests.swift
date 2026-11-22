@@ -79,4 +79,26 @@ struct CharacterHooksTests {
         #expect(try await hooks.hook(for: "河") == .writeYourOwn)
         #expect(ContinuousClock.now - start < .seconds(2))
     }
+
+    @Test func aHookAskedByAnAlreadyCancelledTaskReturnsAtOnce() async throws {
+        let store = try VocabularyStore.inMemory()
+        let (hooks, _) = hooks([.text(Self.good)], store: store)
+        let task = Task { @MainActor in
+            while !Task.isCancelled { await Task.yield() }
+            return try await hooks.hook(for: "河")
+        }
+        task.cancel()
+        let flag = CancelDoneFlag()
+        Task { _ = try? await task.value; flag.set() }
+        for _ in 0..<100 where !flag.value { try await Task.sleep(for: .milliseconds(50)) }
+        let finished = flag.value
+        #expect(finished, "a cancelled caller is not left waiting")
+    }
+}
+
+private final class CancelDoneFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var set_ = false
+    var value: Bool { lock.lock(); defer { lock.unlock() }; return set_ }
+    func set() { lock.lock(); set_ = true; lock.unlock() }
 }

@@ -8,7 +8,7 @@ DerivedData/
 Packages/LiteracyKit/Tests/LiteracyKitTests/Fixtures/reference/
 # Python
 __pycache__/
-tools/.cache/
+tools/.cache
 .DS_Store
 # Pulled feedback (may contain private screen images)
 backlog/inbox/
