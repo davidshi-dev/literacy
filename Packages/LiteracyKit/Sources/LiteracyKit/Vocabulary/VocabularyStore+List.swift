@@ -16,20 +16,21 @@ extension VocabularyStore {
         try await offMain { try await $0.toLearnTexts(language: language, native: native) }
     }
 
-    /// Sets several entries' familiarity in one save. Returns each entry's whole state before (level, run, schedule), so the change can be undone.
+    /// Sets several entries' familiarity in one save, on the store worker off the main actor. Returns each entry's whole
+    /// state before (level, run, schedule), so the change can be undone. An id deleted since is skipped.
     @discardableResult
-    public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [MemorySnapshot] {
-        let previous = entries.map(MemorySnapshot.init)
+    public func setFamiliarity(_ level: Familiarity, forIDs ids: [PersistentIdentifier]) async throws -> [MemorySnapshot] {
         let now = Date()
-        entries.forEach { $0.apply(level, at: now) }
-        try context.save()
+        let previous = try await offMain { try await $0.setFamiliarity(level, forIDs: ids, at: now) }
+        // The main context does not see the worker's save. Update the entries it has loaded, by identifier, with no fetch.
+        for snapshot in previous { (context.registeredModel(for: snapshot.entryID) as VocabEntry?)?.apply(level, at: now) }
         return previous
     }
 
-    /// Restores levels returned by `setFamiliarity(_:for:)`.
-    public func restore(_ previous: [MemorySnapshot]) throws {
-        for snapshot in previous { (context.model(for: snapshot.entryID) as? VocabEntry).map(snapshot.restore(to:)) }
-        try context.save()
+    /// Restores the level, run and schedule returned by `setFamiliarity(_:forIDs:)`, on the store worker off the main actor.
+    public func restore(_ previous: [MemorySnapshot]) async throws {
+        try await offMain { try await $0.restore(previous) }
+        for snapshot in previous { (context.registeredModel(for: snapshot.entryID) as VocabEntry?).map(snapshot.restore(to:)) }
     }
 
     /// Stores the reading of the entry's sightings that have none, so no screen derives it again. Sightings the language gives no reading for stay empty.

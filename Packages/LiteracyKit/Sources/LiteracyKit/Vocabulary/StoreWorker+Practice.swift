@@ -211,6 +211,29 @@ extension StoreWorker {
         try context.save()
     }
 
+    /// See `VocabularyStore.setFamiliarity(_:forIDs:)`: one fetch and one save.
+    func setFamiliarity(_ level: Familiarity, forIDs ids: [PersistentIdentifier], at now: Date) throws -> [MemorySnapshot] {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let entries = try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
+        let previous = entries.map(MemorySnapshot.init)
+        entries.forEach { $0.apply(level, at: now) }
+        try context.save()
+        return previous
+    }
+
+    /// See `VocabularyStore.restore(_:)`. A deleted entry is skipped.
+    func restore(_ snapshots: [MemorySnapshot]) throws {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let byID = Dictionary(uniqueKeysWithValues: snapshots.map { ($0.entryID, $0) })
+        let ids = Array(byID.keys)
+        for entry in try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) })) {
+            byID[entry.persistentModelID]?.restore(to: entry)
+        }
+        try context.save()
+    }
+
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
     /// its turn in the rotation (research R9), else one from the bundled corpus. Nil if it has none. The sightings are found through the word's
     /// text, language and native language, because a predicate on the entry's id returns only some of them.

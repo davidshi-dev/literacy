@@ -183,10 +183,12 @@ struct ToLearnListView: View {
             Text("New words from this capture").font(.subheadline.weight(.medium))
             if let undo {
                 Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
-                    try? services.store.restore(undo)
-                    services.events.record(UsageEvents.triageTaken.name, ["action": .choice("undo")])
-                    patch(undo.map { ($0.entryID, $0.familiarity) })
                     self.undo = nil
+                    Task {
+                        try? await services.store.restore(undo)
+                        services.events.record(UsageEvents.triageTaken.name, ["action": .choice("undo")])
+                        patch(undo.map { ($0.entryID, $0.familiarity) })
+                    }
                 }
             } else {
                 Button("Mark all Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: items, action: "markAllKnow", offerUndo: true) }
@@ -198,11 +200,12 @@ struct ToLearnListView: View {
     /// Changes levels without a new fetch. A row that no longer matches the filter stays until the filter
     /// or sort changes or the user leaves the list.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], action: String, offerUndo: Bool = false) {
-        guard let entries = try? services.store.entries(withIDs: changed.map(\.id)),
-              let previous = try? services.store.setFamiliarity(level, for: entries) else { return }
-        patch(changed.map { ($0.id, level) })
-        services.events.record(UsageEvents.triageTaken.name, ["action": .choice(action)])
-        if offerUndo { undo = previous }
+        Task {
+            guard let previous = try? await services.store.setFamiliarity(level, forIDs: changed.map(\.id)) else { return }
+            patch(changed.map { ($0.id, level) })
+            services.events.record(UsageEvents.triageTaken.name, ["action": .choice(action)])
+            if offerUndo { undo = previous }
+        }
     }
 
     private func patch(_ levels: [(PersistentIdentifier, Familiarity)]) {
