@@ -20,8 +20,8 @@
 
 ## Unit D: hooks (Story 2; after 020's schema merges)
 
-- [ ] T010 `TextGenerating`, a FoundationModels adapter, a stand-in in `UITestProfile`.
-- [ ] T011 `HookWriter`: clean, check, one retry, refusal/unavailable → "Write your own"; off the main actor; tests with a fake.
+- [ ] T010 `TextGenerating`, a FoundationModels adapter, a stand-in in `UITestProfile`. (Kit side done: `Characters/TextGenerating.swift`; the stand-in comes with T013.)
+- [x] T011 `HookWriter`: clean, check, one retry, refusal/unavailable → "Write your own"; off the main actor; tests with a fake.
 - [ ] T012 `CharacterHook` in the next schema version, migration test; edits kept.
 - [ ] T013 `HookView` (edit, new hook), shown under the breakdown without delaying it; a flow with the stand-in.
 

@@ -15,7 +15,7 @@
 - **Kit.** `LearningLanguage.breakdown(of:)` returns a word's characters with layout and parts. Simplified Chinese reads
   the `characters` table; other languages return nil and the screens show nothing. `PartIndex` lists the To Learn words
   containing a part with one store-worker query.
-- **Hooks (R2).** A `TextGenerating` protocol with a FoundationModels adapter in the app and a stand-in in
+- **Hooks (R2).** A `TextGenerating` protocol with a FoundationModels adapter (`SystemTextGenerator`, in the kit like the sentence commenter's) and a stand-in in
   `App/Testing/UITestProfile.swift`. `HookWriter` returns a stored hook, or writes one off the main actor, cleans it
   (markdown removed), checks it, and writes once more if the check fails. A second failure, a refusal or an unavailable
   model gives "Write your own". An edited hook is never rewritten unless the user asks for a new one.
