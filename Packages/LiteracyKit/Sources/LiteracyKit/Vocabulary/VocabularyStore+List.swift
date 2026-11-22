@@ -20,7 +20,8 @@ extension VocabularyStore {
     @discardableResult
     public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {
         let previous = entries.map { ($0, $0.familiarity) }
-        entries.forEach { $0.familiarity = level }
+        let now = Date()
+        entries.forEach { $0.apply(level, at: now) }
         try context.save()
         return previous
     }
