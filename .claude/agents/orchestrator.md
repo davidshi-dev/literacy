@@ -129,7 +129,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
      turn, so after that start a fresh one with the exact state (branch, tip, what failed, where).
    - Ask the owner "merge on APPROVE?" when the unit is dispatched, not after.
 7. **Review.** When a worker reports DONE and its unit tests are green, dispatch a `spec-reviewer`.
-   - At most **1 reviewer** at once (16 GB machine). Queue the rest. A reviewer reads the worker's flow log and
+   - At most **1 reviewer** at once (16 GB machine), or 2 when neither diff touches `App/`, `Keyboard/`, `Share/` or
+     `UITests/` (owner, 2026-11-22). Queue the rest. A reviewer reads the worker's flow log and
      runs no simulator; the staging gate runs those flows again with their classes.
    - **Simulators:** at most **3** in use at once across every agent and session, through `tools/test.sh`'s
      leases; nobody creates new ones.
