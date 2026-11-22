@@ -46,8 +46,9 @@ public struct HookWriter: Sendable {
         let name = Locale(identifier: "en").localizedString(forLanguageCode: native.minimalIdentifier) ?? "English"
         return """
         You write memory hooks for learners of Chinese characters. Write one or two short sentences in \(name), \
-        plain text, no lists or markup, linking the character's parts to its meaning and sound. Use only the part \
-        meanings you are given; never give a part another meaning.
+        plain text, no lists or markup, linking the character's parts to its meaning and sound. Name every part that \
+        has a meaning by its character, with one of the meanings you are given, never another meaning, and never \
+        refer to a part only by its position.
         """
     }
 
@@ -77,8 +78,9 @@ public struct HookWriter: Sendable {
     }
 
     /// Why the hook is rejected, or nil. Everything is derived from the breakdown:
-    /// - a part named by its character must come with one of its listed meanings (a part with no listed meaning
-    ///   can't be given one: its character may appear only as the sound or shape);
+    /// - every part with a listed meaning must be named by its character together with one of its listed meanings
+    ///   (a part named only by position, "the left part", can't be checked, so it fails); a part with no listed
+    ///   meaning (sound or shape) may be named or not;
     /// - at most two sentences;
     /// - in the native language: a Han character that is neither the character nor one of its parts is a mix
     ///   (unless the native language is Chinese).
@@ -86,8 +88,9 @@ public struct HookWriter: Sendable {
                         native: Locale.Language) -> String? {
         if hook.isEmpty { return "it was empty" }
         let hookWords = Self.lemmas(of: hook)
-        for part in breakdown.parts where hook.contains(part.part) {
+        for part in breakdown.parts {
             guard let gloss = part.gloss else { continue }
+            if !hook.contains(part.part) { return "it doesn't name \(part.part) by its character" }
             let meanings = gloss.split(whereSeparator: { ",;".contains($0) }).map { Self.lemmas(of: String($0)).subtracting(["to", "a", "an", "the"]) }
             if !meanings.contains(where: { !$0.isEmpty && $0.isSubset(of: hookWords) }) {
                 return "\(part.part) means \"\(gloss)\", and the hook names no such meaning for it"

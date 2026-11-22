@@ -63,6 +63,14 @@ struct HookWriterTests {
         }
     }
 
+    @Test func aHookNamingAMeaningPartOnlyByPositionIsRejected() {
+        #expect(HookWriter.problem(with: "The left part is the heart and the right part is to die.", character: "忙", breakdown: Self.busy,
+                                   native: Self.english) != nil)
+        #expect(HookWriter.problem(with: "忄 is the heart; 亡 is to die.", character: "忙", breakdown: Self.busy, native: Self.english) == nil)
+        // naming the character without its meaning fails too
+        #expect(HookWriter.problem(with: "忄 and 亡 make a busy sound.", character: "忙", breakdown: Self.busy, native: Self.english) != nil)
+    }
+
     @Test func aPartWithNoListedMeaningMayAppearAsTheSound() async throws {
         let fake = Fake([.text("The female (女) says mǎ (马) to her child.")])
         #expect(try await write(fake, Self.mother, "妈") == .hook("The female (女) says mǎ (马) to her child."))
@@ -77,10 +85,10 @@ struct HookWriterTests {
     @Test func longOrMixedLanguageHooksFailTheCheck() {
         let b = Self.busy
         let english = Self.english
-        #expect(HookWriter.problem(with: "One. Two. Three.", character: "忙", breakdown: b, native: english) != nil)
-        #expect(HookWriter.problem(with: "A heart 心 dying.", character: "忙", breakdown: b, native: english) != nil)
-        #expect(HookWriter.problem(with: "A heart 心 dying.", character: "忙", breakdown: b, native: .init(identifier: "zh-Hans")) == nil)
-        #expect(HookWriter.problem(with: "One. Two.", character: "忙", breakdown: b, native: english) == nil)
+        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die. Three.", character: "忙", breakdown: b, native: english) != nil)
+        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, native: english) != nil)
+        #expect(HookWriter.problem(with: "忄 heart 心 and 亡 dying.", character: "忙", breakdown: b, native: .init(identifier: "zh-Hans")) == nil)
+        #expect(HookWriter.problem(with: "忄 is the heart. 亡 is to die.", character: "忙", breakdown: b, native: english) == nil)
         #expect(HookWriter.problem(with: "", character: "忙", breakdown: b, native: english) != nil)
     }
 

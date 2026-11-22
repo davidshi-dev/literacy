@@ -19,6 +19,8 @@
   `App/Testing/UITestProfile.swift`. `HookWriter` returns a stored hook, or writes one off the main actor, cleans it
   (markdown removed), checks it, and writes once more if the check fails. A second failure, a refusal or an unavailable
   model gives "Write your own". An edited hook is never rewritten unless the user asks for a new one.
+  The check needs every part with a listed meaning named by its character with one of its meanings (a hook naming a part
+  only by position fails). Glosses are English only, so the check holds for an English native language; other languages wait for translated glosses.
 - **Part cards (Story 3).** A new card kind, `choosePartMeaning`, scheduled with its own memory state per part
   (`PartProgress`), mixed into practice sessions by the existing session builder; distractors are other parts' meanings.
 - **App.** `App/Characters/CharacterBreakdownView` in `WordSheetView` and on practice cards after a wrong answer;
