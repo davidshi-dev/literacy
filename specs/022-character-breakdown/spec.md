@@ -1,6 +1,6 @@
 # Spec 022: Character Breakdown and Memory Hooks
 
-**Status**: Approved (owner, 2026-11-21) · Not met (0 of 3 stories met)
+**Status**: Approved (owner, 2026-11-21) · Not met (2 of 3 stories met)
 **Depends on**: screenshot capture (word detail), word practice (card reveals and card kinds).
 
 Each character is split into the parts it is built from, with what each part means or how it hints at the
@@ -25,7 +25,7 @@ and old ones memorable.
 
 ## User Stories
 
-### Story 1: See what a character is made of (P1) · Not met
+### Story 1: See what a character is made of (P1) · Met
 
 - A word's detail shows each of its characters with its parts, in their position: left, right, top, bottom or
   enclosing. A practice card shows the same breakdown after a wrong answer.
@@ -36,7 +36,7 @@ and old ones memorable.
     practice order).
   - A breakdown shows within 0.2 s.
 
-### Story 2: Get a memory hook for it (P1) · Not met
+### Story 2: Get a memory hook for it (P1) · Met
 
 - Each character with a breakdown shows a line built from its parts, linking them to its meaning and sound:
   "氵 water + 可 (kě, sound) → 河 hé, river".
