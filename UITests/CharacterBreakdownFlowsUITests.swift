@@ -43,7 +43,7 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "breakdown-河").waitForExistence(timeout: 5), "河 shows its breakdown")
         XCTAssertTrue(any(app, "breakdown-part-可").exists, "with its part 可")
         XCTAssertTrue(any(app, "breakdown-none-水").exists, "水 is shown alone")
-        XCTAssertTrue(app.staticTexts["No breakdown known"].exists, "with a note that no breakdown is known")
+        XCTAssertEqual(any(app, "breakdown-none-水").label, "水, No breakdown known", "with a note that no breakdown is known")
         any(app, "breakdown-part-氵").tap()
         XCTAssertTrue(app.staticTexts["part-word-测试1"].waitForExistence(timeout: 5), "words with 氵 are listed")
     }
