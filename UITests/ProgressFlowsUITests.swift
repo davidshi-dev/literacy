@@ -32,6 +32,7 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
         openPractice(app)
         let line = app.buttons["practice-summary"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the summary line is on Practice")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])   // the summary line
         line.tap()
         XCTAssertTrue(app.descendants(matching: .any)["progress-this-week"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])

@@ -59,6 +59,13 @@ struct ProgressFacts: Sendable {
 }
 
 extension ProgressReport {
+    /// The calendar weeks are counted in: they start on Monday. The report and its seed share it.
+    static func weekCalendar(_ calendar: Calendar) -> Calendar {
+        var calendar = calendar
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
     /// A list's report at `now`. `closed` are the weeks already written: they are used as they are and never
     /// recomputed. `toClose` are the ended weeks that were not written yet.
     ///
@@ -68,8 +75,7 @@ extension ProgressReport {
     /// so it counts at that level from the week it was created. This week's counts use each word's level as stored now.
     static func build(_ facts: ProgressFacts, closed: [Date: WeekReport], now: Date, calendar: Calendar)
         -> (report: ProgressReport, toClose: [WeekReport]) {
-        var calendar = calendar
-        calendar.firstWeekday = 2
+        let calendar = weekCalendar(calendar)
         func start(of date: Date) -> Date { calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date }
         let thisStart = start(of: now)
 
@@ -85,17 +91,17 @@ extension ProgressReport {
         let counted = facts.answers.filter { !$0.isRepeat }.sorted { $0.at < $1.at }
         /// The run a word started from: the stored run less its answers when they were all right and that is a run a
         /// level starts from (0, 2, 3 or 5), else 0.
+        let startRuns = Set(Familiarity.allCases.map(Scheduler.startingRun))
         var startRun = [Int: Int]()
         for (word, answers) in Dictionary(grouping: counted, by: \.word) {
             let start = facts.words[word].run - answers.count
-            let isStart = [0, 2, 3, 5].contains(start)
+            let isStart = startRuns.contains(start)
             startRun[word] = answers.allSatisfy(\.correct) && isStart ? start : 0
         }
         var timelines = [Int: [(at: Date, level: Familiarity)]]()
         var state = [Int: MemoryState]()
         for answer in counted {
             var before = state[answer.word] ?? MemoryState(run: startRun[answer.word] ?? 0)
-            before.stability = 1   // the word has a schedule: the replay only follows the run
             var after = Scheduler.answer(before, correct: answer.correct, at: answer.at)
             var level = Scheduler.familiarity(forRun: after.run)
             if let recorded = answer.levelAfter {

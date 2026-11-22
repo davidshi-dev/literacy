@@ -51,8 +51,7 @@ extension VocabularyStore {
     /// The week's events sit seconds after Monday 00:00, so a run in the first seconds of a Monday would be wrong.
     public func seedProgress(language: String, native: String, now: Date = .now, calendar: Calendar = .current) throws {
         try clear()
-        var calendar = calendar
-        calendar.firstWeekday = 2
+        let calendar = ProgressReport.weekCalendar(calendar)
         let thisStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         func weeks(ago: Int, seconds: TimeInterval) -> Date {
             (calendar.date(byAdding: .weekOfYear, value: -ago, to: thisStart) ?? thisStart).addingTimeInterval(seconds)
