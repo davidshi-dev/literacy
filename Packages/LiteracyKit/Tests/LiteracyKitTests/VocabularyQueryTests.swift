@@ -169,7 +169,7 @@ struct ToLearnListStoreTests {
 
     @Test func fullyFamiliarWordsAreInLearnedNotToLearn() async throws {
         let coffee = try #require(try store.entry(for: "咖啡"))
-        try store.setFamiliarity(.fullyFamiliar, for: [coffee])
+        try store.setFamiliarity(.fullyFamiliar, for: coffee)
         #expect(try await entries().map(\.text).contains("咖啡") == false)
         #expect(try store.count(language: Words.chinese.id, native: "en") == 2)
         let learned = try await store.listItems(in: Words.chinese, native: "en", list: .learned)
@@ -177,14 +177,14 @@ struct ToLearnListStoreTests {
         #expect(try store.count(language: Words.chinese.id, native: "en", list: .learned) == 1)
         #expect(try await store.listItems(in: Words.chinese, native: "en", list: .learned, matching: "tian").isEmpty)
         #expect(try await store.listItems(in: Words.chinese, native: "en", list: .learned, matching: "kafei").map(\.text) == ["咖啡"])
-        try store.setFamiliarity(.confident, for: [coffee])
+        try store.setFamiliarity(.confident, for: coffee)
         #expect(try await entries().count == 3)
         #expect(try store.count(language: Words.chinese.id, native: "en", list: .learned) == 0)
     }
 
     @Test func aCaptureSeeingAFullyFamiliarWordKeepsItLearned() async throws {
         let coffee = try #require(try store.entry(for: "咖啡"))
-        try store.setFamiliarity(.fullyFamiliar, for: [coffee])
+        try store.setFamiliarity(.fullyFamiliar, for: coffee)
         try await store.collect([Words.occasion([Words.coffee], at: 5)])
         let learned = try await store.listItems(in: Words.chinese, native: "en", list: .learned)
         #expect(learned.map(\.text) == ["咖啡"])
@@ -193,12 +193,16 @@ struct ToLearnListStoreTests {
 
     @Test func marksManyKnownAndUndoes() async throws {
         let all = try await entries()
-        try store.setFamiliarity(.recognize, for: [all[0]])
-        let previous = try store.setFamiliarity(.know, for: all)
+        try store.setFamiliarity(.recognize, for: all[0])
+        let before = all.map(\.memory)
+        let previous = try await store.setFamiliarity(.know, forIDs: all.map(\.persistentModelID))
         #expect(try await entries(familiarity: .know).count == 3)
-        try store.restore(previous)
+        #expect(all.allSatisfy { $0.memory.dueAt != nil && $0.memory.stability == 14 && $0.run == 3 })
+        try await store.restore(previous)
+        #expect(all.map(\.memory) == before)
         #expect(try await entries(familiarity: .know).isEmpty)
         #expect(try await entries(familiarity: .recognize).map(\.text) == [all[0].text])
+        #expect(await store.worker.mainThreadRuns == 0, "marking all Know ran store work on the main thread")
     }
 
     @Test func rowsBuiltOffTheMainActorMatchTheMainActorList() async throws {

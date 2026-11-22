@@ -494,7 +494,7 @@ public final class PracticeSession {
     /// Restores the word that was last set to known, and asks it next.
     public func undoKnown() async {
         guard let (word, snapshot) = lastKnown, canUndoKnown else { return }
-        guard await attempt("restoreKnown", { try await store.restore(snapshot) }) != nil else { return }
+        guard await attempt("restoreKnown", { try await store.restore([snapshot], skippingDeleted: false) }) != nil else { return }
         lastKnown = nil
         canUndoKnown = false
         familiarities[snapshot.entryID] = snapshot.familiarity

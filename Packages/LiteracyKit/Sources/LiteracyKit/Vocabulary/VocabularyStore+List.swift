@@ -16,19 +16,22 @@ extension VocabularyStore {
         try await offMain { try await $0.toLearnTexts(language: language, native: native) }
     }
 
-    /// Sets several entries' familiarity in one save. Returns what each was before, so the change can be undone.
+    /// Sets several entries' familiarity in one save, on the store worker off the main actor. Returns each entry's whole
+    /// state before (level, run, schedule), so the change can be undone. An id deleted since is skipped.
     @discardableResult
-    public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {
-        let previous = entries.map { ($0, $0.familiarity) }
-        entries.forEach { $0.familiarity = level }
-        try context.save()
+    public func setFamiliarity(_ level: Familiarity, forIDs ids: [PersistentIdentifier]) async throws -> [MemorySnapshot] {
+        let now = Date()
+        let previous = try await offMain { try await $0.setFamiliarity(level, forIDs: ids, at: now) }
+        // The main context does not see the worker's save. Update the entries it has loaded, by identifier, with no fetch.
+        for snapshot in previous { (context.registeredModel(for: snapshot.entryID) as VocabEntry?)?.apply(level, at: now) }
         return previous
     }
 
-    /// Restores levels returned by `setFamiliarity(_:for:)`.
-    public func restore(_ previous: [(entry: VocabEntry, was: Familiarity)]) throws {
-        previous.forEach { $0.entry.familiarity = $0.was }
-        try context.save()
+    /// Restores the level, run and schedule returned by `setFamiliarity(_:forIDs:)` or `markKnown`, in one save on the store
+    /// worker off the main actor. A deleted entry is skipped, or throws `PracticeError.wordGone` when `skippingDeleted` is false.
+    public func restore(_ previous: [MemorySnapshot], skippingDeleted: Bool = true) async throws {
+        try await offMain { try await $0.restore(previous, skippingDeleted: skippingDeleted) }
+        for snapshot in previous { (context.registeredModel(for: snapshot.entryID) as VocabEntry?).map(snapshot.restore(to:)) }
     }
 
     /// Stores the reading of the entry's sightings that have none, so no screen derives it again. Sightings the language gives no reading for stay empty.

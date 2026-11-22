@@ -180,7 +180,7 @@ struct PracticeStoreTests {
         let snapshot = try await store.markKnown(word, at: clock.now)
         let known = fresh(entry)
         #expect(known.familiarity == .fullyFamiliar && known.dueAt == nil)
-        try await store.restore(snapshot)
+        try await store.restore([snapshot], skippingDeleted: false)
         let restored = fresh(entry)
         #expect(MemorySnapshot(restored) == before)
         #expect(restored.answers.count == 1)

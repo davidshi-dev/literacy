@@ -194,24 +194,39 @@ extension StoreWorker {
     }
 
     func markKnown(_ word: PracticeWord, at now: Date) throws -> MemorySnapshot {
-        noteThread()
-        let context = ModelContext(modelContainer)
-        guard let id = word.entryID, let entry = entry(id, in: context) else { throw PracticeError.wordGone }
-        let snapshot = MemorySnapshot(entry)
-        entry.apply(.fullyFamiliar, at: now)
-        try context.save()
-        return snapshot
+        guard let id = word.entryID else { throw PracticeError.wordGone }
+        return try setFamiliarity(.fullyFamiliar, forIDs: [id], at: now, skippingDeleted: false)[0]
     }
 
-    func restore(_ snapshot: MemorySnapshot) throws {
+    /// Sets the level of each entry in one fetch and one save and returns what each was, for `restore`. A deleted entry is
+    /// skipped, or throws `wordGone` when `skippingDeleted` is false.
+    func setFamiliarity(_ level: Familiarity, forIDs ids: [PersistentIdentifier], at now: Date,
+                        skippingDeleted: Bool = true) throws -> [MemorySnapshot] {
         noteThread()
         let context = ModelContext(modelContainer)
-        guard let entry = entry(snapshot.entryID, in: context) else { throw PracticeError.wordGone }
-        entry.memory = snapshot.memory
-        entry.familiarity = snapshot.familiarity
-        entry.learningStatus = snapshot.status
-        entry.introducedAt = snapshot.introducedAt
+        let entries = try fetchEntries(ids, in: context, skippingDeleted: skippingDeleted)
+        let previous = entries.map(MemorySnapshot.init)
+        entries.forEach { $0.apply(level, at: now) }
         try context.save()
+        return previous
+    }
+
+    /// Puts each snapshot back in one fetch and one save. A deleted entry is skipped, or throws `wordGone` when
+    /// `skippingDeleted` is false.
+    func restore(_ snapshots: [MemorySnapshot], skippingDeleted: Bool = true) throws {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let byID = Dictionary(snapshots.map { ($0.entryID, $0) }, uniquingKeysWith: { $1 })
+        for entry in try fetchEntries(Array(byID.keys), in: context, skippingDeleted: skippingDeleted) {
+            byID[entry.persistentModelID]?.restore(to: entry)
+        }
+        try context.save()
+    }
+
+    private func fetchEntries(_ ids: [PersistentIdentifier], in context: ModelContext, skippingDeleted: Bool) throws -> [VocabEntry] {
+        let found = try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
+        if !skippingDeleted && found.count < Set(ids).count { throw PracticeError.wordGone }
+        return found
     }
 
     /// The sentence for a read card: the word's good sentences from its newest sightings (a latency cap), the one at
