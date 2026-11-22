@@ -97,12 +97,15 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     /// an edit is kept and a blank one can't be saved.
     func test06_theLineShowsFirstThenTheHookAndItCanBeEditedAndRenewed() throws {
         executionTimeAllowance = 150
-        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-delay", "2500"])
+        let release = "/tmp/literacy-hook-release-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: release) }
+        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-hold", release])
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the breakdown shows")
         let line = any(app, "breakdown-line-测")
         XCTAssertTrue(line.exists, "with its line")
         XCTAssertTrue(line.label.hasPrefix("In short: 氵 water"), "the line is from the parts: \(line.label)")
         XCTAssertTrue(any(app, "hook-writing-测").exists, "the hook is still being written, and nothing waited for it")
+        XCTAssertTrue(FileManager.default.createFile(atPath: release, contents: Data()), "the model is let go")
         let hook = any(app, "hook-text-测")
         XCTAssertTrue(hook.waitForExistence(timeout: 10), "the hook arrives")
         XCTAssertTrue(hook.label.hasPrefix("Hook for 测: 氵 is water"), hook.label)

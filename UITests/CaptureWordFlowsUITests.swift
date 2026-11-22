@@ -168,8 +168,9 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let learned = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word + ",")).firstMatch
         XCTAssertTrue(learned.waitForExistence(timeout: 5))
         learned.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
-            .waitForExistence(timeout: 5), "a word opens from Learned")
+        let seen = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+        scrollClearOfBars(app, seen, named: "the Seen header, below the characters")
+        XCTAssertTrue(seen.waitForExistence(timeout: 5), "a word opens from Learned")
         app.navigationBars.buttons.firstMatch.tap()
         learned.buttons["Fully familiar"].firstMatch.tap()
         app.buttons["2 · Recognize"].tap()

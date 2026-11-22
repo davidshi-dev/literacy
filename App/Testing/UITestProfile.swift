@@ -35,7 +35,8 @@ import os
 /// - `-uitest-hook passing | failcheck | refused | unavailable`: the character hook's text generator is `UITestTextGenerator`
 ///   instead of the phone's language model (022). `passing` names every part with a listed meaning, so the check passes;
 ///   `failcheck` writes a hook that names no part (both tries fail); `refused` and `unavailable` are the two outcomes
-///   of a model that will not or cannot write. With `-uitest-hook-delay <ms>` the model answers after that time.
+///   of a model that will not or cannot write. With `-uitest-hook-delay <ms>` the model answers after that time; with `-uitest-hook-hold <path>` it answers once
+///   a file exists at that path (the flow creates it; the wait is bounded at 60 s).
 /// - `-uitest-word-seed YES`: the list is emptied and the word schedule holds three words shown in the last three hours,
 ///   not yet collected (天气 with an example sentence, 朋友, 学习); every `-uitest-` launch starts from no schedule
 ///   (017-daily-word).
@@ -157,7 +158,8 @@ enum UITestProfile {
     /// `-uitest-hook`: see the list above.
     static var textGenerator: UITestTextGenerator? {
         guard mayReplaceRealData, let mode = UserDefaults.standard.string(forKey: "uitest-hook") else { return nil }
-        return UITestTextGenerator(mode: mode, delay: .milliseconds(UserDefaults.standard.integer(forKey: "uitest-hook-delay")))
+        return UITestTextGenerator(mode: mode, delay: .milliseconds(UserDefaults.standard.integer(forKey: "uitest-hook-delay")),
+                                    holdUntilFile: UserDefaults.standard.string(forKey: "uitest-hook-hold"))
     }
 
     /// `-uitest-commenter`: see the list above.
@@ -391,9 +393,13 @@ struct FakeTextTranslator: TextTranslating {
 struct UITestTextGenerator: TextGenerating {
     let mode: String
     let delay: Duration
+    var holdUntilFile: String?
 
     func generate(instructions: String, prompt: String) async throws -> TextGeneration {
         if delay > .zero { try await Task.sleep(for: delay) }
+        if let path = holdUntilFile {
+            for _ in 0..<1200 where !FileManager.default.fileExists(atPath: path) { try await Task.sleep(for: .milliseconds(50)) }
+        }
         switch mode {
         case "refused": return .refused
         case "unavailable": return .unavailable
