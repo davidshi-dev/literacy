@@ -15,8 +15,8 @@
 
 ## Unit C: screens (Story 1)
 
-- [ ] T008 `CharacterBreakdownView` in `WordSheetView` and on practice cards after a wrong answer; "no breakdown known".
-- [ ] T009 Tapping a part lists the To Learn words containing it; VoiceOver labels; large Dynamic Type; a flow.
+- [x] T008 `CharacterBreakdownView` in `WordSheetView` and on practice cards after a wrong answer; "no breakdown known".
+- [x] T009 Tapping a part lists the To Learn words containing it; VoiceOver labels; large Dynamic Type; a flow.
 
 ## Unit D: hooks (Story 2; after 020's schema merges)
 

@@ -33,6 +33,14 @@ public struct SimplifiedChinese: LearningLanguage {
                 """,
             links: [.init("HSK 3.0 list licence", "https://github.com/ivankra/hsk30/blob/master/LICENSE")]),
         LicenceCredit(
+            title: "Character parts",
+            notice: """
+                Character parts come from cjk-decomp (https://github.com/amake/cjk-decomp), compiled by Gavin Grover and \
+                used under the Apache License 2.0. The data was changed: converted to SQLite and each part given a role.
+                """,
+            links: [.init("Apache-2.0 licence", "https://www.apache.org/licenses/LICENSE-2.0"),
+                    .init("cjk-decomp", "https://github.com/amake/cjk-decomp")]),
+        LicenceCredit(
             title: "Example sentences",
             notice: "Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.",
             links: [.init("Tatoeba", "https://tatoeba.org"),

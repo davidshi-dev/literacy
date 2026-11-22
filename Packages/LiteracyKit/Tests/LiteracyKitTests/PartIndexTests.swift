@@ -23,6 +23,8 @@ struct PartIndexTests {
         try store.setFamiliarity(.fullyFamiliar, for: learned)   // Learned, not To Learn
         let found = try await index().words(containing: "氵")
         #expect(found == ["汉语", "河"])
+        #expect(try await index().words(containing: "氵", except: "河") == ["汉语"], "the word being viewed is dropped")
+        #expect(try await index().words(containing: "可") == ["可以", "河"], "a word whose own character is the part counts")
         #expect(try await index().words(containing: "𠃌x").isEmpty)
         #expect(await store.worker.mainThreadRuns == 0)
     }

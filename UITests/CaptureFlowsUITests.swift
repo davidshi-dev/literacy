@@ -23,16 +23,17 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         app.buttons["Done"].tap()
         openMore(app, "About")
         // The List builds rows lazily: each credit and its licence links are looked for after scrolling to them, at most
-        // 12 swipes in all. A link is labelled with what it opens (the licence), not the project's home page.
+        // 16 swipes in all. A link is labelled with what it opens (the licence), not the project's home page.
         var swipes = 0
         for (credit, text, links) in [("dictionary attribution", "CC-CEDICT", ["CC BY-SA 4.0 licence"]),
                                       ("librime notices for the typing data", "librime", ["librime licence", "OpenCC licence", "jieba licence"]),
                                       ("jieba notice", "Sun Junyi", []), ("HSK word-level notice", "ivankra/hsk30", ["HSK 3.0 list licence"]),
+                                      ("cjk-decomp notice", "cjk-decomp", ["Apache-2.0 licence"]),
                                       ("Tatoeba credit for the shown sentences", "Example sentences come from Tatoeba",
                                        ["CC BY 2.0 FR licence"])] {
             let notice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
             let linked = links.map { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch }
-            while !(notice.exists && linked.allSatisfy(\.exists)) && swipes < 12 { app.swipeUp(); swipes += 1 }
+            while !(notice.exists && linked.allSatisfy(\.exists)) && swipes < 16 { app.swipeUp(); swipes += 1 }
             XCTAssertTrue(notice.exists, "\(credit) shown")
             for (name, link) in zip(links, linked) { XCTAssertTrue(link.exists, "the \(name) link is shown") }
         }

@@ -51,8 +51,8 @@ literacy ships no third-party code. Bundled data:
 - **Licence**: the README offers the data under six licences; we take **Apache-2.0**. The original CodePlex page is gone,
   so the README is the only record of that offer.
 - **Obligations**: keep the notice and the Apache-2.0 text with the app's licences (About credit and the text on the
-  Licences screen), and say the data was changed (converted to SQLite, parts given roles). Not yet shown in the app:
-  the screen work belongs to 022's app unit.
+  Licences screen: the README's offer and the Apache-2.0 text, built by `tools/build_licences.py`), and say the data
+  was changed (converted to SQLite, parts given roles). Done: About's "Character parts" credit and the Licences text.
 
 ## librime (pinyin input engine)
 
