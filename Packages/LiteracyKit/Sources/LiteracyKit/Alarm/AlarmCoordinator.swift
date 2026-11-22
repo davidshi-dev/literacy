@@ -27,6 +27,8 @@ public final class AlarmCoordinator {
     private let errors: ErrorReporter
     private let log: @Sendable (String) -> Void
     private var followUpTail: [UUID: Task<Void, Never>] = [:]
+    /// Bumped by met() before its first await. A follow-up or snooze started under an earlier value does nothing.
+    private var generation = 0
     private var rings: [UUID: AlarmHistory.Ring] = [:]
     /// Snoozed since the last ring or answer. If the user closes the cards, the snooze stays.
     private var snoozed = false
@@ -87,7 +89,12 @@ public final class AlarmCoordinator {
     /// One request per alarm at a time: AlarmKit refuses an overlapping one. A later request waits, then sets its own date.
     private func followUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
         let earlier = followUpTail[id]
-        let task = Task { await earlier?.value; return await self.requestFollowUp(id, after: delay, stage: stage) }
+        let started = generation
+        let task = Task {
+            await earlier?.value
+            guard await self.generation == started else { return false }
+            return await self.requestFollowUp(id, after: delay, stage: stage)
+        }
         followUpTail[id] = Task { _ = await task.value }
         return await task.value
     }
@@ -197,8 +204,7 @@ public final class AlarmCoordinator {
     private func silence(for delay: TimeInterval, stage: String) async -> [UUID] {
         var silenced: [UUID] = []
         for id in rings.keys {
-            // met() clears the challenge before its first await: no follow-up may be queued after that
-            guard challenge != nil, await followUp(id, after: delay, stage: stage) else { continue }
+            guard await followUp(id, after: delay, stage: stage) else { continue }
             await scheduler.stopRinging(alarmID: id)
             log("silenced \(Self.short(id)) stage=\(stage)")
             silenced.append(id)
@@ -209,8 +215,9 @@ public final class AlarmCoordinator {
     /// Snooze: each ringing alarm is silenced for 9 minutes and the challenge gains 5 cards.
     public func snooze() async {
         guard challenge != nil else { return }
+        let started = generation
         let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")
-        guard !silenced.isEmpty else { return }
+        guard !silenced.isEmpty, generation == started else { return }
         addSnooze(silenced)
     }
 
@@ -258,7 +265,8 @@ public final class AlarmCoordinator {
     /// The challenge is met. Each ringing alarm stops and unlocks, and the follow-ups are cancelled last.
     private func met() async {
         log("met")
-        challenge = nil // first, so no entry point queues a follow-up from here on
+        challenge = nil
+        generation += 1 // first: no follow-up or snooze started before this does anything after it
         let ids = Array(rings.keys)
         for id in ids {
             rings[id]?.stoppedAt = clock.now

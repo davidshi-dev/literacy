@@ -337,6 +337,39 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count - before <= 1, "the second alarm's follow-up was requested after the challenge was met")
     }
 
+    @Test func aLeaveMidwayThroughTwoAlarmsLeavesNoFollowUpAfterTheChallengeIsMet() async throws {
+        let first = Alarm(hour: 7, minute: 0, repeatDays: [2]), second = Alarm(hour: 7, minute: 0, repeatDays: [3])
+        settings.add(first)
+        settings.add(second)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [first.id, second.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        let before = await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count
+        await scheduler.setSlowFollowUp(true)
+        await scheduler.setSlowStop(true)
+        async let earlier: Void = coordinator.leave()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(await scheduler.followUps.isEmpty, "a follow-up was queued after the challenge was met")
+        #expect(await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count - before <= 1, "the second alarm's follow-up was requested after the challenge was met")
+    }
+
+    @Test func aSnoozeMidwayWhileTheChallengeIsMetAddsNoSnoozeToTheNextRing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.snooze()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(settings.cardsNeeded == nil, "a snooze started before the challenge was met raised the next ring's cards")
+        #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
+    }
+
     @Test func anAttendOrLeaveArrivingWhileTheChallengeIsBeingMetSchedulesNothing() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
