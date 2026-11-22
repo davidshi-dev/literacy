@@ -432,8 +432,45 @@ public enum SchemaV6: VersionedSchema {
     }
 }
 
-/// The plan for the live store. V5 to V6 adds a model and an optional field, so it is a lightweight stage.
+/// SchemaV7 (022-character-breakdown) adds `CharacterHook`. The four V6 models are unchanged, so V7 lists them as
+/// they are and SchemaV6 stays as shipped.
+public enum SchemaV7: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(7, 0, 0)
+    public static var models: [any PersistentModel.Type] {
+        SchemaV6.models + [CharacterHook.self]
+    }
+
+    /// The one memory hook kept for a character in a native language (022 data-model). The line from the parts is not
+    /// stored. A hook the user wrote or edited is never replaced by a model hook.
+    @Model
+    public final class CharacterHook {
+        #Unique<CharacterHook>([\.character, \.nativeRaw])
+
+        public private(set) var character: String
+        /// BCP-47 native-language id: the hook is written in it.
+        public private(set) var nativeRaw: String
+        public internal(set) var text: String
+        /// True once the user wrote or edited the text.
+        public internal(set) var isEdited: Bool
+        public internal(set) var updatedAt: Date
+
+        init(character: String, native: String, text: String, isEdited: Bool, updatedAt: Date) {
+            self.character = character
+            nativeRaw = native
+            self.text = text
+            self.isEdited = isEdited
+            self.updatedAt = updatedAt
+        }
+    }
+}
+
+public typealias CharacterHook = SchemaV7.CharacterHook
+
+/// The plan for the live store. V5 to V6 adds a model and an optional field, V6 to V7 adds a model: both lightweight.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self] }
-    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self, SchemaV7.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
+         .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self)]
+    }
 }
