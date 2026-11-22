@@ -207,10 +207,7 @@ extension StoreWorker {
         noteThread()
         let context = ModelContext(modelContainer)
         guard let entry = entry(snapshot.entryID, in: context) else { throw PracticeError.wordGone }
-        entry.memory = snapshot.memory
-        entry.familiarity = snapshot.familiarity
-        entry.learningStatus = snapshot.status
-        entry.introducedAt = snapshot.introducedAt
+        snapshot.restore(to: entry)
         try context.save()
     }
 

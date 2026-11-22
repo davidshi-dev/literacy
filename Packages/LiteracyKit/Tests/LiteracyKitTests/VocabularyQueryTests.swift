@@ -194,9 +194,12 @@ struct ToLearnListStoreTests {
     @Test func marksManyKnownAndUndoes() async throws {
         let all = try await entries()
         try store.setFamiliarity(.recognize, for: [all[0]])
+        let before = all.map(\.memory)
         let previous = try store.setFamiliarity(.know, for: all)
         #expect(try await entries(familiarity: .know).count == 3)
+        #expect(all.allSatisfy { $0.memory.dueAt != nil && $0.memory.stability == 14 })
         try store.restore(previous)
+        #expect(all.map(\.memory) == before)
         #expect(try await entries(familiarity: .know).isEmpty)
         #expect(try await entries(familiarity: .recognize).map(\.text) == [all[0].text])
     }

@@ -20,7 +20,7 @@ struct ToLearnListView: View {
     @State private var total = 0
     @State private var learnedTotal = 0
     @State private var loading: Task<Void, Never>?
-    @State private var undo: [(entry: VocabEntry, was: Familiarity)]?
+    @State private var undo: [MemorySnapshot]?
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
     @State private var showAbout = false
@@ -185,7 +185,7 @@ struct ToLearnListView: View {
                 Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
                     try? services.store.restore(undo)
                     services.events.record(UsageEvents.triageTaken.name, ["action": .choice("undo")])
-                    patch(undo.map { ($0.entry.persistentModelID, $0.was) })
+                    patch(undo.map { ($0.entryID, $0.familiarity) })
                     self.undo = nil
                 }
             } else {

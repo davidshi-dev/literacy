@@ -16,10 +16,10 @@ extension VocabularyStore {
         try await offMain { try await $0.toLearnTexts(language: language, native: native) }
     }
 
-    /// Sets several entries' familiarity in one save. Returns what each was before, so the change can be undone.
+    /// Sets several entries' familiarity in one save. Returns each entry's whole state before (level, run, schedule), so the change can be undone.
     @discardableResult
-    public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [(entry: VocabEntry, was: Familiarity)] {
-        let previous = entries.map { ($0, $0.familiarity) }
+    public func setFamiliarity(_ level: Familiarity, for entries: [VocabEntry]) throws -> [MemorySnapshot] {
+        let previous = entries.map(MemorySnapshot.init)
         let now = Date()
         entries.forEach { $0.apply(level, at: now) }
         try context.save()
@@ -27,8 +27,8 @@ extension VocabularyStore {
     }
 
     /// Restores levels returned by `setFamiliarity(_:for:)`.
-    public func restore(_ previous: [(entry: VocabEntry, was: Familiarity)]) throws {
-        previous.forEach { $0.entry.familiarity = $0.was }
+    public func restore(_ previous: [MemorySnapshot]) throws {
+        for snapshot in previous { (context.model(for: snapshot.entryID) as? VocabEntry).map(snapshot.restore(to:)) }
         try context.save()
     }
 

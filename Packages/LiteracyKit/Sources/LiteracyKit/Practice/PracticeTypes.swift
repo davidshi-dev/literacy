@@ -108,9 +108,9 @@ public struct AnswerOutcome: Equatable, Sendable {
 
 /// An entry's practice state before a change, so the user can undo "I know this".
 public struct MemorySnapshot: Equatable, Sendable {
-    let entryID: PersistentIdentifier
+    public let entryID: PersistentIdentifier
     let memory: MemoryState
-    let familiarity: Familiarity
+    public let familiarity: Familiarity
     let status: LearningStatus
     let introducedAt: Date?
 
@@ -120,6 +120,14 @@ public struct MemorySnapshot: Equatable, Sendable {
         familiarity = entry.familiarity
         status = entry.learningStatus
         introducedAt = entry.introducedAt
+    }
+
+    /// Puts the whole saved state back on `entry`.
+    func restore(to entry: VocabEntry) {
+        entry.memory = memory
+        entry.familiarity = familiarity
+        entry.learningStatus = status
+        entry.introducedAt = introducedAt
     }
 }
 
