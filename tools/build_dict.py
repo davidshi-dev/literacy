@@ -9,7 +9,7 @@
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
 CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT);
 HSK 3.0 levels come from ivankra/hsk30 (MIT); the example-sentence line is drawn from Tatoeba (CC BY 2.0 FR,
-tools/rime_corpus.py). See docs/LICENSES.md.
+tools/rime_corpus.py); character parts come from cjk-decomp (Apache-2.0) and Unicode's equivalent-ideograph data (tools/build_characters.py). See docs/LICENSES.md.
 """
 import argparse
 import csv
@@ -24,6 +24,8 @@ import tempfile
 import unicodedata
 import urllib.request
 from pathlib import Path
+
+import build_characters
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "Packages/LiteracyKit"
@@ -268,6 +270,17 @@ def download_levels() -> Path:
     return LEVEL_CACHE
 
 
+def write_characters(dictionary: Path, fetch: bool):
+    try:
+        if fetch:
+            build_characters.download()
+        build_characters.write(dictionary, build_characters.load(),
+                               build_characters.parse_equivalents(build_characters.load(
+                                   build_characters.EQUIVALENT_CACHE, build_characters.EQUIVALENT_LOCK)))
+    except build_characters.DecompUnavailable as e:
+        sys.exit(str(e))
+
+
 def query(word: str):
     db = sqlite3.connect(OUT)
     for py, defs in db.execute("SELECT pinyin, definitions FROM entries WHERE simplified = ?", (word,)):
@@ -284,11 +297,16 @@ def main():
                     help="only recompute meta.sentence_lines of the existing --output file")
     ap.add_argument("--word-order", action="store_true",
                     help="only rewrite word_order of the existing --output file")
+    ap.add_argument("--characters", action="store_true",
+                    help="only rewrite the characters and parts tables of the existing --output file (tools/build_characters.py)")
+    ap.add_argument("--download-decomp", action="store_true", help="with --characters: fetch the pinned cjk-decomp first")
     args = ap.parse_args()
     if args.query:
         return query(args.query)
     if args.word_order:
         return write_word_order(args.output)
+    if args.characters:
+        return write_characters(args.output, args.download_decomp)
     if args.sentence_line:
         import rime_corpus  # the corpus is Tatoeba, pinned by tools/corpus.lock
         return write_sentence_line(args.output, rime_corpus.sentences())
@@ -306,6 +324,7 @@ def main():
         n, release = build(f, args.output, load_frequencies(FREQ_CACHE), load_levels(LEVEL_CACHE))
     import rime_corpus
     write_sentence_line(args.output, rime_corpus.sentences())
+    write_characters(args.output, args.download or not build_characters.CACHE.exists())
     size = args.output.stat().st_size / 1024 / 1024
     print(f"wrote {args.output} — {n} entries, release {release}, {size:.1f} MiB")
 

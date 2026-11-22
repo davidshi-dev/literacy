@@ -12,6 +12,8 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
     private let readingsStatement: OpaquePointer
     private let containsStatement: OpaquePointer
     private let orderStatement: OpaquePointer
+    /// Nil when the file has no `characters` table.
+    private let breakdownStatement: OpaquePointer?
     private let lock = NSLock()
     public let sentenceLines: SentenceLines?
 
@@ -25,12 +27,14 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         }
         db = handle
         sentenceLines = Self.metaValue("sentence_lines", on: handle).flatMap(SentenceLines.init(json:))
+        breakdownStatement = try? Self.prepare("SELECT layout, parts FROM characters WHERE character = ?", on: handle)
         do {
             readingsStatement = try Self.prepare(
                 "SELECT pinyin, pinyin_plain, definitions FROM entries WHERE simplified = ? ORDER BY id", on: handle)
             containsStatement = try Self.prepare("SELECT 1 FROM entries WHERE simplified = ? LIMIT 1", on: handle)
             orderStatement = try Self.prepare("SELECT rank, word FROM word_order WHERE rank > ?1 ORDER BY rank LIMIT ?2", on: handle)
         } catch {
+            sqlite3_finalize(breakdownStatement)
             sqlite3_close(handle)   // init failed, so deinit will not run
             throw error
         }
@@ -40,6 +44,7 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         sqlite3_finalize(readingsStatement)
         sqlite3_finalize(containsStatement)
         sqlite3_finalize(orderStatement)
+        sqlite3_finalize(breakdownStatement)
         sqlite3_close(db)
     }
 
@@ -82,6 +87,20 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         sqlite3_reset(containsStatement)
         sqlite3_bind_text(containsStatement, 1, simplified, -1, SQLITE_TRANSIENT)
         return sqlite3_step(containsStatement) == SQLITE_ROW
+    }
+
+    public func breakdown(ofCharacter character: String) -> CharacterBreakdown? {
+        guard let statement = breakdownStatement else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        sqlite3_reset(statement)
+        sqlite3_bind_text(statement, 1, character, -1, SQLITE_TRANSIENT)
+        guard sqlite3_step(statement) == SQLITE_ROW, let layout = sqlite3_column_text(statement, 0),
+              let parts = sqlite3_column_text(statement, 1),
+              let layout = CharacterBreakdown.Layout(rawValue: String(cString: layout)),
+              let parts = try? JSONDecoder().decode([CharacterBreakdown.Part].self, from: Data(String(cString: parts).utf8))
+        else { return nil }
+        return CharacterBreakdown(layout: layout, parts: parts)
     }
 
     /// Words per query: under SQLite's variable limit.

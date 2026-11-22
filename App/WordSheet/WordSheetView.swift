@@ -113,6 +113,7 @@ private struct WordRow: View {
                     .font(.subheadline)
                     .foregroundStyle(token.readings.isEmpty ? .tertiary : .secondary)
                     .lineLimit(2)
+                CharacterBreakdownView(word: token.text, services: services).padding(.top, 4)
             }
             Spacer()
             SpeakButton(services: services, text: token.text, id: "word:\(token.text)")

@@ -37,6 +37,9 @@ public protocol DictionaryLookup: Sendable {
     /// The pass line per sentence length: the build's 5th percentile of the corpus's sentence scores
     /// (tools/build_dict.py, `SentenceLines`). Nil if the build recorded none.
     var sentenceLines: SentenceLines? { get }
+    /// How a single character is built from parts. Nil if it has none known (strokes only, a part that is not a
+    /// character) or the dictionary has no breakdowns.
+    func breakdown(ofCharacter character: String) -> CharacterBreakdown?
 }
 
 extension DictionaryLookup {
@@ -45,4 +48,5 @@ extension DictionaryLookup {
     public func levels(for words: [String]) -> [String: Int] { [:] }
     public func frequencies(for words: [String]) -> [String: Int] { [:] }
     public var sentenceLines: SentenceLines? { nil }
+    public func breakdown(ofCharacter character: String) -> CharacterBreakdown? { nil }
 }
