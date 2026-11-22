@@ -401,10 +401,11 @@ struct CardScreen: View {
             Text(right).foregroundStyle(.secondary)
         }
         if !result.correct {
-            CharacterBreakdownView(word: card.word.text, services: services)
+            // Continue first: the breakdown and its hook fill in below it and never move it.
             Button("Continue") { Task { await answers.advance() } }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("practice-continue")
+            CharacterBreakdownView(word: card.word.text, services: services)
         }
     }
 

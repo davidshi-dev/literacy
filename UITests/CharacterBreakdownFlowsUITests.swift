@@ -173,4 +173,30 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.buttons["hook-own-测"].waitForExistence(timeout: 15), "after the bound, Write your own is offered")
         XCTAssertFalse(any(app, "hook-writing-测").exists)
     }
+
+    /// Continue sits where it first showed while the breakdown loads and while the hook arrives (#130): the user taps it
+    /// without it moving.
+    func test10_continueDoesNotMoveWhenTheBreakdownAndHookArrive() throws {
+        executionTimeAllowance = 120
+        let release = "/tmp/literacy-hook-release-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: release) }
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-hook", "passing", "-uitest-hook-hold", release])
+        openPractice(app)
+        start(app)
+        tapWhenShown(app.buttons["practice-reveal"], "the first card is a read card", timeout: 10)
+        app.buttons["practice-knew"].tap()
+        let field = app.textFields["practice-reading-field"]
+        tapWhenShown(field, "a write card follows", timeout: 5)
+        field.typeText("zzz")
+        app.buttons["practice-check"].tap()
+        let next = app.buttons["practice-continue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "the wrong answer shows Continue")
+        let first = next.frame
+        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 3), "the breakdown loaded")
+        XCTAssertTrue(any(app, "hook-writing-测").exists, "the hook is still pending")
+        XCTAssertEqual(next.frame, first, "Continue did not move when the breakdown loaded")
+        XCTAssertTrue(FileManager.default.createFile(atPath: release, contents: Data()), "the model is let go")
+        XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook arrives")
+        XCTAssertEqual(next.frame, first, "Continue did not move when the hook arrived")
+    }
 }
