@@ -41,3 +41,20 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
         self.parts = parts
     }
 }
+
+extension CharacterBreakdown {
+    /// The line that links the parts to the character: "氵 water + 可 (kě, sound) → 河 hé, river". A meaning part
+    /// gives its listed gloss, a sound part its reading, a shape-only part just itself. Built from the listed
+    /// data only (no model), so it names no meaning the table does not list.
+    public func line(for character: String, reading: String?, meaning: String?) -> String {
+        let built = parts.map { part -> String in
+            switch part.role {
+            case .meaning: return [part.part, part.gloss].compactMap { $0 }.joined(separator: " ")
+            case .sound: return "\(part.part) (\([part.reading, "sound"].compactMap { $0 }.joined(separator: ", ")))"
+            case .shape: return part.part
+            }
+        }.joined(separator: " + ")
+        let result = [character, reading].compactMap { $0 }.joined(separator: " ")
+        return "\(built) → " + [result, meaning].compactMap { $0 }.joined(separator: ", ")
+    }
+}

@@ -152,6 +152,18 @@ public struct SimplifiedChinese: LearningLanguage {
         word.map(String.init).filter(Han.contains).map { ($0, dictionary.breakdown(ofCharacter: $0)) }
     }
 
+    /// A definition without its trailing parenthetical note, such as "(CL:條|条[tiao2],道[dao4])".
+    private static func withoutNote(_ definition: String) -> String {
+        guard definition.hasSuffix(")"), let open = definition.range(of: " (", options: .backwards) else { return definition }
+        return String(definition[..<open.lowerBound])
+    }
+
+    public func breakdownLine(of character: String) -> String? {
+        guard let breakdown = dictionary.breakdown(ofCharacter: character) else { return nil }
+        let reading = dictionary.readings(for: character).first
+        return breakdown.line(for: character, reading: reading?.pinyin, meaning: reading?.definitions.first.map(Self.withoutNote))
+    }
+
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {
         Pinyin.check(typed, against: readings)
     }

@@ -21,10 +21,12 @@
 
 ## Unit D: hooks (Story 2; after 020's schema merges)
 
-- [ ] T010 `TextGenerating`, a FoundationModels adapter, a stand-in in `UITestProfile`. (Kit side done: `Characters/TextGenerating.swift`; the stand-in comes with T013.)
+- [ ] T010 `TextGenerating` (writes the hook, the extra under the line), a FoundationModels adapter, a stand-in in `UITestProfile`. (Kit side done: `Characters/TextGenerating.swift`; the stand-in comes with T013.)
 - [x] T011 `HookWriter`: clean, check, one retry, refusal/unavailable → "Write your own"; off the main actor; tests with a fake.
-- [ ] T012 `CharacterHook` in the next schema version, migration test; edits kept.
-- [ ] T013 `HookView` (edit, new hook), shown under the breakdown without delaying it; a flow with the stand-in.
+- [ ] T012 `CharacterHook` (the extra hook; the line is not stored) in the next schema version, migration test; edits kept.
+- [ ] T013 `HookView` (edit, new hook), shown as the extra under the line, without delaying the breakdown or the line; a flow with the stand-in.
+
+- [x] T017 The line from the parts, `LearningLanguage.breakdownLine(of:)` (kit, no model call, within the breakdown's 0.2 s); a shape-only part is named without a meaning; test over the 50-character trial set: no line names a part meaning other than the listed one (`BreakdownLineTests`). The line view comes with T013.
 
 ## Unit E: parts (Story 3; after Unit D's schema)
 
