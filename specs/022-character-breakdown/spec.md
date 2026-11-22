@@ -14,7 +14,9 @@ and old ones memorable.
   final, whatever the tone, hints at the sound. Otherwise the part gives the meaning its dictionary entry lists.
   A part with no meaning in the dictionary is shape only.
 - A character made only of strokes, or with a bare stroke as a part, shows no breakdown. A radical form (⺮)
-  stands for the character Unicode links it to (竹 "bamboo") and takes that character's meaning (owner, 2026-11-22).
+  stands for the character Unicode links it to and takes that character's meaning (owner, 2026-11-22). When
+  that character has no meaning, the Kangxi radical with the same Unicode name stands in: ⺮ "CJK RADICAL
+  BAMBOO" → 竹 "bamboo" (owner, 2026-11-22).
 - Every character gets a line built from its parts. Apple's on-device model writes a hook as an extra, checked
   against the parts (owner, 2026-11-22).
 - A breakdown shows in word detail, and on a practice card only after a wrong answer.
