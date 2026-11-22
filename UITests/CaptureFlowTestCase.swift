@@ -218,11 +218,13 @@ class CaptureFlowTestCase: XCTestCase {
     /// it clear. Bounded at 60 steps; asserts by `name` that it got there.
     func scrollClearOfBars(_ app: XCUIApplication, _ element: XCUIElement, named name: String) {
         // Read again each time: a large title collapses as the list scrolls, which moves the navigation bar's bottom.
-        // Under a sheet the photo button is not hittable and the screen's bottom is the limit.
+        // The photo button tops the bottom bar. It is not hittable under a sheet (the screen's bottom is the limit then),
+        // nor when the element lies over it: that is the bar the element has to clear, so it counts as showing.
         func bars() -> (navBottom: CGFloat, barTop: CGFloat) {
             let photo = app.buttons["photoButton"]
+            let barShows = photo.exists && (photo.isHittable || (element.exists && element.frame.intersects(photo.frame)))
             return (app.navigationBars.firstMatch.frame.maxY,
-                    photo.exists && photo.isHittable ? photo.frame.minY : app.windows.firstMatch.frame.maxY)
+                    barShows ? photo.frame.minY : app.windows.firstMatch.frame.maxY)
         }
         func clear() -> Bool {
             let (navBottom, barTop) = bars()
