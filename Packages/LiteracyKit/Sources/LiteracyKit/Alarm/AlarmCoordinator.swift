@@ -268,7 +268,10 @@ public final class AlarmCoordinator {
         for id in ids {
             if settings.alarms.first(where: { $0.id == id })?.isOn == false { await scheduler.cancel(alarmID: id) }
         }
-        for id in ids { await scheduler.cancelFollowUp(alarmID: id) }
+        for id in ids {
+            await followUpTail[id]?.value // a request still in flight must land before it is cancelled
+            await scheduler.cancelFollowUp(alarmID: id)
+        }
         rings = [:]
         snoozed = false
         challenge = nil

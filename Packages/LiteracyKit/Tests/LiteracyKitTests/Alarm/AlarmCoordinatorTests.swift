@@ -16,9 +16,12 @@ actor FakeAlarmScheduler: AlarmScheduling {
     /// Like AlarmKit: a follow-up request that starts while another for the same alarm is in flight is refused.
     var refusesOverlap = false
     private var inFlight: Set<UUID> = []
+    /// A follow-up request stays in flight until a cancel arrives (or a bounded wait) before it lands.
+    var slowFollowUp = false
 
     func setAllowed(_ value: Bool) { allowed = value }
     func setRefusesOverlap(_ value: Bool) { refusesOverlap = value }
+    func setSlowFollowUp(_ value: Bool) { slowFollowUp = value }
     func setRefuses(_ value: Bool) { refuses = value }
     func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
@@ -35,6 +38,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
             await Task.yield()
             await Task.yield()
         }
+        if slowFollowUp { let seen = calls.count; for _ in 0..<2000 where !calls.dropFirst(seen).contains(where: { $0.hasPrefix("cancelFollowUp") }) { await Task.yield() } }
         calls.append("followUp \(alarmID)")
         if let observe { atFollowUp.append(observe()) }
         followUps[alarmID] = date
@@ -291,6 +295,21 @@ struct AlarmCoordinatorTests {
         #expect(settings.lockReason(for: alarm.id) == nil && coordinator.challenge == nil)
         let ring = try #require(history.rings.first)
         #expect(ring.stoppedAt == clock.now && ring.cardsAnswered == 5 && ring.cardsRight == 5)
+    }
+
+    @Test func aFollowUpStillInFlightWhenTheChallengeIsMetDoesNotSurviveIt() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.attend()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(coordinator.challenge == nil)
+        #expect(await scheduler.followUps[alarm.id] == nil, "no follow-up scheduled before the challenge was met may ring again")
     }
 
     @Test func wrongAnswersAreRecordedAndDoNotCancelTheFollowUp() async throws {
