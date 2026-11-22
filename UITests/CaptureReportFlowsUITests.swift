@@ -80,6 +80,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let reported = word.label
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let report = app.buttons["Report a mistake"]
+        scrollClearOfBars(app, report, named: "the report button, below the characters")
         tapWhenShown(report, "the detail has a report button", timeout: 10)
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5), "the report sheet opens")
         // "Not text" is the default: the word's only sighting goes, so the word does, and the detail leaves with it.
@@ -89,6 +90,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         let deleted = next.label
         next.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        scrollClearOfBars(app, app.buttons["Delete word"], named: "Delete word")
         app.buttons["Delete word"].tap()
         app.buttons["Delete"].tap()
         XCTAssertTrue(disappears(app.buttons[deleted]), "a word can be deleted right after a report")
@@ -187,6 +189,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         scrollClearOfBars(app, title, named: "the 天气 title")
         title.tap()
         let report = app.buttons["Report a mistake"]
+        scrollClearOfBars(app, report, named: "the report button, below the characters")
         tapWhenShown(report, timeout: 10)
         XCTAssertTrue(app.buttons["公园"].waitForExistence(timeout: 5), "the sheet is open")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
@@ -201,6 +204,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let label = word.label
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let delete = app.buttons["Delete sentence"]
+        scrollClearOfBars(app, delete, named: "Delete sentence")
         XCTAssertTrue(delete.waitForExistence(timeout: 10), "a sighting of the user's own has a delete")
         let passage = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'passage '")).firstMatch
         XCTAssertTrue(passage.exists)
@@ -242,30 +246,42 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["EN: 系统输入法"].exists, "the other box stays")
         app.buttons["Close"].tap()
         try openDetail(app, of: "系统")
+        scrollClearOfBars(app, app.staticTexts["Seen 1×"], named: "the Seen header")
         XCTAssertTrue(app.staticTexts["Seen 1×"].exists, "the word stays with one sighting fewer")
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is
-    /// checked every ten deletes, not after each: a query between steps only slows the run.
-    /// `waitForExistence` idles about a second before its first check even when the element is there; 50 rounds of
-    /// two such waits ran past the allowance, so each wait is only paid when the element is not yet showing.
-    func test10_fiftyDeletesInARow() throws {
+    /// 50 words deleted one after another from their detail, as two flows of 25 so each stays well under the cap:
+    /// nothing crashes and each leaves at once. The count is checked every ten deletes and at the end, not after each:
+    /// a query between steps only slows the run. Each round scrolls only when "Delete word" is off screen, and waits
+    /// only when an element is not yet showing (`waitForExistence` idles about a second even when it is there).
+    func test10a_deletesInARow_first25() throws { try deleteInARow(25) }
+    func test10b_deletesInARow_second25() throws { try deleteInARow(25) }
+
+    private func deleteInARow(_ count: Int) throws {
         executionTimeAllowance = 220
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)
         app.buttons["Sort"].tap()
         app.buttons["Newest"].tap()   // the seeded words are the newest; the default order lists older words first
-        for deleted in 1...50 {
+        for deleted in 1...count {
             let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
             XCTAssertTrue(word.exists || word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")
             word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
             let delete = app.buttons["Delete word"]
-            XCTAssertTrue(delete.exists || delete.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
+            let back = app.buttons["BackButton"]   // the detail is open; its lazy rows below the characters may not exist yet
+            XCTAssertTrue(back.exists || back.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
+            // The last character's hook settles the layout: "Writing a hook" turns into a longer text and moves Delete word.
+            let settled = app.buttons["hook-new-试"]
+            XCTAssertTrue(settled.exists || settled.waitForExistence(timeout: 10), "the characters' hooks are written (\(deleted))")
+            // Always: a row under the tab bar reports itself hittable, so existence says nothing about a tap landing.
+            scrollClearOfBars(app, delete, named: "Delete word (\(deleted))")
             delete.tap()
-            app.buttons["Delete"].tap()
-            if deleted % 10 == 0 {
+            let confirm = app.buttons["Delete"]
+            XCTAssertTrue(confirm.exists || confirm.waitForExistence(timeout: 10), "the delete asks (\(deleted))")
+            confirm.tap()
+            if deleted % 10 == 0 || deleted == count {
                 XCTAssertTrue(waitForCount(app, start - deleted), "delete \(deleted) left the detail and the count fell")
             }
         }

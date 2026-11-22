@@ -33,6 +33,21 @@ public struct SimplifiedChinese: LearningLanguage {
                 """,
             links: [.init("HSK 3.0 list licence", "https://github.com/ivankra/hsk30/blob/master/LICENSE")]),
         LicenceCredit(
+            title: "Character parts",
+            notice: """
+                Character parts come from cjk-decomp (https://github.com/amake/cjk-decomp), compiled by Gavin Grover and \
+                used under the Apache License 2.0. The data was changed: converted to SQLite and each part given a role.
+                """,
+            links: [.init("Apache-2.0 licence", "https://www.apache.org/licenses/LICENSE-2.0"),
+                    .init("cjk-decomp", "https://github.com/amake/cjk-decomp")]),
+        LicenceCredit(
+            title: "Radical forms",
+            notice: """
+                Which character a radical form stands for comes from the Unicode Character Database \
+                (EquivalentUnifiedIdeograph.txt), Copyright (c) 1991-2026 Unicode, Inc., under the Unicode License v3.
+                """,
+            links: [.init("Unicode licence", "https://www.unicode.org/license.txt")]),
+        LicenceCredit(
             title: "Example sentences",
             notice: "Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.",
             links: [.init("Tatoeba", "https://tatoeba.org"),
@@ -131,6 +146,25 @@ public struct SimplifiedChinese: LearningLanguage {
     /// so a substring such as 大 in 大家 does not count.
     public func exampleSentences(containing word: String, limit: Int) -> [String] {
         bank?.sentences(containing: word, limit: limit) ?? []
+    }
+
+    public func breakdown(of word: String) -> [(character: String, breakdown: CharacterBreakdown?)]? {
+        word.map(String.init).filter(Han.contains).map { ($0, dictionary.breakdown(ofCharacter: $0)) }
+    }
+
+    /// A definition without its trailing parenthetical note, such as "(CL:條|条[tiao2],道[dao4])".
+    private static func withoutNote(_ definition: String) -> String {
+        guard definition.hasSuffix(")"), let open = definition.range(of: " (", options: .backwards) else { return definition }
+        return String(definition[..<open.lowerBound])
+    }
+
+    public var writingSystemName: String { "Chinese characters" }
+    public func isWritten(_ scalar: Unicode.Scalar) -> Bool { Han.isHan(scalar) }
+
+    public func breakdownLine(of character: String) -> String? {
+        guard let breakdown = dictionary.breakdown(ofCharacter: character) else { return nil }
+        let reading = dictionary.readings(for: character).first
+        return breakdown.line(for: character, reading: reading?.pinyin, meaning: reading?.definitions.first.map(Self.withoutNote))
     }
 
     public func checkReading(_ typed: String, readings: [Reading]) -> ReadingCheck? {

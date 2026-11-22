@@ -94,7 +94,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
             flip(toggle)
             XCTAssertEqual(toggle.value as? String, "0", "\(toggle.label) is off")
         }
-        scrollTo(read)
+        scrollClearOfBars(app, read, named: "the read control")
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
@@ -120,17 +120,9 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertEqual(app.switches[titles[3]].value as? String, "1", "and on again")
     }
 
-    /// Scrolls the settings form until `element` can be tapped (down first, then back up); at most four swipes.
-    private func scrollTo(_ element: XCUIElement) {
-        let app = XCUIApplication()
-        for up in [true, true, false, false, false] where !element.isHittable {
-            if up { app.swipeUp() } else { app.swipeDown() }
-        }
-    }
-
     /// A form switch is turned by its control at the row's trailing edge; the middle of the row is its label.
     private func flip(_ toggle: XCUIElement) {
-        scrollTo(toggle)
+        scrollClearOfBars(XCUIApplication(), toggle, named: toggle.label)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     }
 

@@ -761,8 +761,8 @@ ui() {
   KB="KeyboardFlowsUITests KeyboardTouchUITests"
   case "$WHAT" in
     keyboard) requested="$KB" ;;
-    sim)      requested="CaptureFlowsUITests CaptureWordFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureReportFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests PracticeSentenceFlowsUITests ProgressFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
-    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureWordFlowsUITests CaptureBehaviourFlowsUITests CaptureReportFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests PracticeSentenceFlowsUITests ProgressFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    sim)      requested="CaptureFlowsUITests CaptureWordFlowsUITests LanguagesUITests CaptureBehaviourFlowsUITests CaptureReportFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests PracticeSentenceFlowsUITests ProgressFlowsUITests CharacterBreakdownFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
+    *)        requested="$KB LanguagesUITests CaptureFlowsUITests CaptureWordFlowsUITests CaptureBehaviourFlowsUITests CaptureReportFlowsUITests CaptureCardFlowsUITests DeliveryFlowsUITests PracticeFlowsUITests PracticeSentenceFlowsUITests ProgressFlowsUITests CharacterBreakdownFlowsUITests AlarmFlowsUITests ViewingFlowsUITests WordOfTheHourFlowsUITests CaptureScaleFlowsUITests" ;;
   esac
   # `sim stall` is the stall check alone (no flow, so nothing but it is built for).
   STALL_ONLY=""

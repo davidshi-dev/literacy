@@ -40,6 +40,33 @@ literacy ships no third-party code. Bundled data:
   Accepted risk: the owner accepted this residual risk on 2026-10-31.
 - **Obligations**: keep this notice and the licence text with the app's licences (About: "Word levels" credit with a link to the licence, and the MIT text, including the Pleco Inc. copyright, on the Licences screen).
 
+## cjk-decomp (character parts)
+
+- **What**: each character's top-level layout and direct parts in `cjk-decomp.txt`, turned by `tools/build_characters.py`
+  (run by `tools/build_dict.py`) into the `characters` and `parts` tables of `cedict.sqlite`
+  (022-character-breakdown). The file itself is not shipped; the roles (sound, meaning, shape) are derived at build time
+  from CC-CEDICT readings and glosses.
+- **Source**: https://github.com/amake/cjk-decomp, pinned to commit `c29b391fd6267e7a3541387e03a3dd60b1cd34d1` and the
+  file's sha256 in `tools/cjkdecomp.lock` (checked on every read).
+- **Licence**: the README offers the data under six licences; we take **Apache-2.0**. The original CodePlex page is gone,
+  so the README is the only record of that offer.
+- **Obligations**: keep the notice and the Apache-2.0 text with the app's licences (About credit and the text on the
+  Licences screen: the README's offer and the Apache-2.0 text, built by `tools/build_licences.py`), and say the data
+  was changed (converted to SQLite, parts given roles). Done: About's "Character parts" credit and the Licences text.
+
+## Unicode Character Database (radical forms)
+
+- **What**: `EquivalentUnifiedIdeograph.txt` links a radical form (⺮) to the character it stands for (竹).
+  `tools/build_characters.py` uses it so a part written as a radical form takes that character's meaning and reading
+  (022-character-breakdown). When that character has no meaning, `UnicodeData.txt` (same version) names the radical form
+  ("CJK RADICAL BAMBOO") and the Kangxi radical with the same name (U+2F75), whose character stands in. Neither file is shipped.
+- **Source**: https://www.unicode.org/Public/18.0.0/ucd/EquivalentUnifiedIdeograph.txt, its sha256 pinned in
+  `tools/ucd-equivalent.lock`; https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt, pinned in
+  `tools/ucd-names.lock` (both checked on every read).
+- **Licence**: Unicode License v3 (Copyright (c) 1991-2026 Unicode, Inc.).
+- **Obligations**: keep the copyright notice and licence text with the app's licences (About: "Radical forms" credit and
+  the licence text on the Licences screen, built by `tools/build_licences.py`).
+
 ## librime (pinyin input engine)
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt

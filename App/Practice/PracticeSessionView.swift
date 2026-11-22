@@ -401,6 +401,7 @@ struct CardScreen: View {
             Text(right).foregroundStyle(.secondary)
         }
         if !result.correct {
+            CharacterBreakdownView(word: card.word.text, services: services)
             Button("Continue") { Task { await answers.advance() } }
                 .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
                 .accessibilityIdentifier("practice-continue")

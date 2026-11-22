@@ -25,7 +25,7 @@ struct EntryDetailView: View {
         List {
             Section {
                 HStack {
-                    Text(entry.text).font(.largeTitle)
+                    Text(entry.text).font(.largeTitle).accessibilityIdentifier("detail-title")
                     Spacer()
                     SpeakButton(services: services, text: entry.text, id: "detail:\(entry.text)")
                     FamiliarityBadge(level: entry.familiarity)
@@ -57,6 +57,9 @@ struct EntryDetailView: View {
                 Text("Meanings")
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
+            }
+            Section("Characters") {
+                CharacterBreakdownView(word: entry.text, services: services)
             }
             Section("Seen \(sightings.count)×") {
                 ForEach(sightings) { occasion in
