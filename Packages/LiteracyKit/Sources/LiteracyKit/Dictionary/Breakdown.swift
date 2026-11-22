@@ -10,15 +10,22 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
         /// its `meaning` (the part's first dictionary gloss), or only its `shape`.
         public enum Role: String, Sendable, Decodable { case sound, meaning, shape }
 
+        /// The part as drawn in the character (a radical form such as ⺮).
         public let part: String
+        /// The character a radical form stands for (竹); nil when `part` is itself that character.
+        public let equivalent: String?
         public let role: Role
         /// The part's reading, for `sound`.
         public let reading: String?
         /// The part's gloss, for `meaning`.
         public let gloss: String?
 
-        public init(part: String, role: Role, reading: String? = nil, gloss: String? = nil) {
+        /// What the part is, for the role and for finding words: the character a radical form stands for, else the part.
+        public var identity: String { equivalent ?? part }
+
+        public init(part: String, equivalent: String? = nil, role: Role, reading: String? = nil, gloss: String? = nil) {
             self.part = part
+            self.equivalent = equivalent
             self.role = role
             self.reading = reading
             self.gloss = gloss

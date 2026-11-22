@@ -133,10 +133,11 @@ class RowTests(unittest.TestCase):
 
     def test_a_radical_form_stands_for_the_character_unicode_links_it_to(self):
         layout, by, parts = row(self.db, "笔")
-        self.assertEqual([p["part"] for p in parts], ["竹", "毛"])
-        self.assertEqual(by["竹"], {"part": "竹", "role": "meaning", "gloss": "bamboo"})
-        self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '⺮'").fetchone())
-        self.assertIsNotNone(self.db.execute("SELECT 1 FROM parts WHERE part = '竹'").fetchone())
+        self.assertEqual([p["part"] for p in parts], ["⺮", "毛"])  # the shape you see in 笔
+        self.assertEqual(by["⺮"], {"part": "⺮", "equivalent": "竹", "role": "meaning", "gloss": "bamboo"})
+        self.assertNotIn("equivalent", by["毛"])
+        self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '⺮'").fetchone())  # one part with 竹
+        self.assertEqual(self.db.execute("SELECT meaning, examples FROM parts WHERE part = '竹'").fetchone(), ("bamboo", "笔"))
 
     def test_equivalents_are_read_from_the_unicode_file_without_strokes(self):
         self.assertEqual(bc.parse_equivalents(["2EAE       ; 7AF9  #     CJK RADICAL BAMBOO", "31D0 ; 4E00 # CJK STROKE H", "2E8C..2E8D ; 5C0F # c"]),

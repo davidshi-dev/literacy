@@ -33,20 +33,20 @@ struct CharacterBreakdownView: View {
             characters = await Task.detached { language.breakdown(of: word) ?? [] }.value
         }
         .sheet(item: $partToList) { item in
-            PartWordsView(part: item.part, shown: word, services: services)
+            PartWordsView(partToList: item.part, shown: word, services: services)
         }
     }
 
     private struct PartToList: Identifiable {
-        let part: String
-        var id: String { part }
+        let part: CharacterBreakdown.Part
+        var id: String { part.part }
     }
 }
 
 private struct BreakdownRow: View {
     let character: String
     let breakdown: CharacterBreakdown
-    let onPart: (String) -> Void
+    let onPart: (CharacterBreakdown.Part) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -54,7 +54,7 @@ private struct BreakdownRow: View {
                 .accessibilityLabel("\(character), made of \(breakdown.parts.count) parts")
                 .accessibilityIdentifier("breakdown-\(character)")
             ForEach(Array(breakdown.parts.enumerated()), id: \.offset) { index, part in
-                Button { onPart(part.part) } label: {
+                Button { onPart(part) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(part.part).font(.title3)
                         Text(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)).font(.caption)
@@ -94,7 +94,8 @@ private struct BreakdownRow: View {
 
 /// The other To Learn words that contain a part, from the kit's `PartIndex`.
 private struct PartWordsView: View {
-    let part: String
+    let partToList: CharacterBreakdown.Part
+    private var part: String { partToList.part }
     let shown: String
     let services: AppServices
     @Environment(\.dismiss) private var dismiss
@@ -127,7 +128,7 @@ private struct PartWordsView: View {
         .task {
             let index = PartIndex(store: services.store, language: services.languages.language,
                                   native: services.languages.native.minimalIdentifier)
-            do { words = try await index.words(containing: part, except: shown) } catch { failed = true }
+            do { words = try await index.words(containing: partToList, except: shown) } catch { failed = true }
         }
     }
 }

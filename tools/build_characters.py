@@ -5,7 +5,7 @@
 
 Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read; and
 Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
-links a radical form (⺮) to the character it stands for (竹).
+links a radical form (⺮) to the character it stands for (竹): the form is shown, the character gives role and index.
 Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
 """
 import hashlib
@@ -193,15 +193,17 @@ def breakdown(character, table, dictionary, equivalents):
     if shows_no_breakdown(parts):
         return None
     out = []
-    for part in (equivalents.get(p, p) for p in parts):
+    for shown in parts:
+        part = equivalents.get(shown, shown)
+        stands_for = {"equivalent": part} if part != shown else {}  # the shown form, and who it stands for
         reading = dictionary.matching_reading(part, character) if part != character else None
         gloss = None if reading else dictionary.gloss(part)
         if reading:
-            out.append({"part": part, "role": "sound", "reading": reading})
+            out.append({"part": shown, **stands_for, "role": "sound", "reading": reading})
         elif gloss:
-            out.append({"part": part, "role": "meaning", "gloss": gloss})
+            out.append({"part": shown, **stands_for, "role": "meaning", "gloss": gloss})
         else:
-            out.append({"part": part, "role": "shape"})
+            out.append({"part": shown, **stands_for, "role": "shape"})
     return layout_name(code), out
 
 
@@ -224,8 +226,9 @@ def write(dictionary_path: Path, lines, equivalents):
     for i, word in enumerate(words):
         for c in dict.fromkeys(word):
             for p in rows.get(c, (None, []))[1]:
-                containing[p["part"]].add(i)
-                order.append((p["part"], i, c))
+                identity = p.get("equivalent", p["part"])  # a radical form and its character are one part
+                containing[identity].add(i)
+                order.append((identity, i, c))
     examples = defaultdict(list)
     for part, _, c in sorted(order, key=lambda t: t[1]):
         if c not in examples[part] and len(examples[part]) < EXAMPLES:

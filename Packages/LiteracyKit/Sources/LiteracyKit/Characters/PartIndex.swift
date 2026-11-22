@@ -14,6 +14,11 @@ public struct PartIndex: Sendable {
 
     /// The To Learn words other than `shown`, sorted, with a character that is `part` or built from it. One store-worker query, then dictionary
     /// lookups, all off the main actor. Empty if the language has no breakdowns.
+    public func words(containing part: CharacterBreakdown.Part, except shown: String? = nil) async throws -> [String] {
+        try await words(containing: part.identity, except: shown)
+    }
+
+    /// As above for a part's identity (`CharacterBreakdown.Part.identity`): ⺮ and 竹 are one part.
     public func words(containing part: String, except shown: String? = nil) async throws -> [String] {
         let toLearn = try await store.toLearnWords(language: language.id, native: native)
         let language = language
@@ -24,7 +29,7 @@ public struct PartIndex: Sendable {
                 (language.breakdown(of: word) ?? []).contains { found in
                     if hasPart[found.character] == nil {
                         hasPart[found.character] = found.character == part
-                            || (found.breakdown?.parts.contains { $0.part == part } ?? false)
+                            || (found.breakdown?.parts.contains { $0.identity == part } ?? false)
                     }
                     return hasPart[found.character] == true
                 }

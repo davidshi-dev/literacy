@@ -29,6 +29,19 @@ struct PartIndexTests {
         #expect(await store.worker.mainThreadRuns == 0)
     }
 
+    @Test func aRadicalFormAndItsEquivalentCharacterAreOnePart() async throws {
+        let words = ["笔", "等", "水"].map { Words.token($0) }
+        try await store.collect([Words.occasion(words)], language: language, native: VocabularyStore.defaultNative)
+        // 笔 and 等 are both drawn with ⺮, which Unicode links to 𥫗: the breakdown keeps the shape and says who it stands for.
+        let drawn = try #require(language.breakdown(of: "笔")?.first?.breakdown?.parts.first)
+        #expect(drawn.part == "⺮")
+        #expect(drawn.equivalent == "𥫗")
+        #expect(try await index().words(containing: drawn, except: "笔") == ["等"])
+        #expect(try await index().words(containing: CharacterBreakdown.Part(part: "𥫗", role: .shape)) == ["笔", "等"],
+                "tapping the equivalent lists the words drawn with the radical form too")
+        #expect(try await index().words(containing: "⺮").isEmpty, "the index is keyed by the equivalent, not the drawn form")
+    }
+
     @Test func aLanguageWithoutBreakdownsFindsNothing() async throws {
         let other = PartIndex(store: store, language: StandInLanguage(), native: VocabularyStore.defaultNative)
         #expect(try await other.words(containing: "氵").isEmpty)
