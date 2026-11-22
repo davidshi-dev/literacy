@@ -154,6 +154,9 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     func test08_theHookAtTheLargestTextSize() throws {
         executionTimeAllowance = 150
         let app = try openDetailWithHook("passing", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        // The Characters section is the detail's last; at this size it is below the fold (the List builds rows lazily).
+        var swipes = 0
+        while !any(app, "hook-new-测").exists && swipes < 8 { app.swipeUp(); swipes += 1 }
         XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook shows")
         XCTAssertTrue(any(app, "hook-new-测").exists)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])

@@ -18,11 +18,9 @@ struct CharacterBreakdownView: View {
                         partToList = PartToList(part: part)
                     }
                 } else {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(found.character).font(.title2)
-                        Text("No breakdown known").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
+                    // One Text, so no element carries the character alone (the word's own row does).
+                    (Text(found.character).font(.title2) + Text("  No breakdown known").font(.subheadline).foregroundColor(.secondary))
+                    .accessibilityLabel("\(found.character), No breakdown known")
                     .accessibilityIdentifier("breakdown-none-\(found.character)")
                 }
             }

@@ -45,6 +45,7 @@ struct WordSheetView: View {
                         Text("No \(languages.learningName) words in this text").foregroundStyle(.secondary)
                     }
                     ForEach(Array(model.tokens.enumerated()), id: \.offset) { index, token in
+                        Group {
                         WordRow(token: token, count: model.counts[token.text], services: services)
                             .swipeActions(edge: .trailing) {
                                 if reports {
@@ -63,6 +64,9 @@ struct WordSheetView: View {
                                         .tint(.indigo).disabled(!model.canCorrect)
                                 }
                             }
+                        // Its own row, so the word's row stays one line tall: its swipe actions and speaker sit on that line.
+                        CharacterBreakdownView(word: token.text, services: services)
+                        }
                     }
                 } header: {
                     Text("Words")
@@ -113,7 +117,6 @@ private struct WordRow: View {
                     .font(.subheadline)
                     .foregroundStyle(token.readings.isEmpty ? .tertiary : .secondary)
                     .lineLimit(2)
-                CharacterBreakdownView(word: token.text, services: services).padding(.top, 4)
             }
             Spacer()
             SpeakButton(services: services, text: token.text, id: "word:\(token.text)")
