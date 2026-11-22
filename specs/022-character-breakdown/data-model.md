@@ -6,13 +6,13 @@ One row per character that appears in a dictionary word and has a breakdown (`WI
 
 | Column | Meaning |
 |---|---|
-| `character` | One character; absent when it has no breakdown (strokes only, a part that isn't a character, or not in cjk-decomp). |
+| `character` | One character; absent when it has no breakdown (a bare stroke or a part that isn't a character among its parts, or not in cjk-decomp). A radical form part is stored as the character Unicode links it to (⺮ → 竹). |
 | `layout` | `left-right`, `top-bottom`, `enclosing` (cjk-decomp's across, down, surround and within), or `other` (its repeats and locks). |
 | `parts` | JSON array in order: `{"part", "role"}` plus `"reading"` (the part's reading with the character's final) for `sound`, `"gloss"` for `meaning`; `shape` has neither. |
 
 ## parts (bundled dictionary table, read-only)
 
-One row per non-stroke part of a `characters` row that occurs in the first 5,000 words in practice order.
+One row per part of a `characters` row that occurs in the first 5,000 words in practice order.
 
 | Column | Meaning |
 |---|---|

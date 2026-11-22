@@ -5,7 +5,7 @@
 - **Data (research R1).** `tools/build_dict.py` adds a `characters` table to the bundled dictionary from cjk-decomp,
   pinned by commit and sha256 in a lock file beside the other pins. For each character the build:
   - keeps the top-level layout and its direct parts;
-  - stores no breakdown for a character made only of strokes or with a part that isn't a character (a five-digit
+  - stores no breakdown for a character with a bare stroke or a part that isn't a character (a five-digit
     cjk-decomp node);
   - gives each part a role, with no hand list: **sound** when the part's final matches the character's final (any
     reading, any tone); else **meaning**, the part's first CC-CEDICT gloss, following "variant of X" and "Kangxi

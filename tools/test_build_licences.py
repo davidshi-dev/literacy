@@ -24,8 +24,8 @@ class LicenceTests(unittest.TestCase):
         text = build_licences.assemble({"THIRD_PARTY_NOTICES.md": b"Notices", "LICENSE.txt": b"Wrapper",
                                         "third-party-notices.zip": archive(), "jieba-LICENSE": b"Jieba MIT",
                                         "hsk30-LICENSE": b"Hsk MIT", "cjk-decomp-README.md": b"Cjk notice",
-                                        "apache-2.0-LICENSE.txt": b"Apache text"})
-        for part in ["Notices", "Wrapper", "Alpha licence", "Zeta licence \xa9 2020", "Jieba MIT", "Hsk MIT", "Cjk notice", "Apache text"]:
+                                        "apache-2.0-LICENSE.txt": b"Apache text", "unicode-LICENSE.txt": b"Unicode text"})
+        for part in ["Notices", "Wrapper", "Alpha licence", "Zeta licence \xa9 2020", "Jieba MIT", "Hsk MIT", "Cjk notice", "Apache text", "Unicode text"]:
             self.assertIn(part, text)
         self.assertLess(text.index("Alpha licence"), text.index("Zeta licence"))
         self.assertNotIn("not a licence text", text)

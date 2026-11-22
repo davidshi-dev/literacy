@@ -37,6 +37,7 @@ struct SimplifiedChineseTests {
                                    "RapidJSON", "Lua", "TCLAP", "Boost", "jieba", "MIT", "Sun Junyi"],
                         "Word levels": ["HSK 3.0", "MIT", "Ivan Krasilnikov", "Shawky", "Pleco"],
                         "Character parts": ["cjk-decomp", "Gavin Grover", "Apache License 2.0", "changed"],
+                        "Radical forms": ["Unicode Character Database", "EquivalentUnifiedIdeograph", "Unicode License v3"],
                         "Example sentences": ["Example sentences come from Tatoeba", "CC BY 2.0 FR"]]
         for (title, words) in required {
             for word in words { #expect(notices[title]?.contains(word) == true, "\(title) credit names \(word)") }
@@ -45,7 +46,7 @@ struct SimplifiedChineseTests {
         for required in ["Copyright (c) 2014, RIME Developers", "Copyright (c) 2026, librime-xcframework contributors",
                          "librime-lua Developers", "Copyright (c) 2023, RIME Developers", "Apache License", "Boost Software License",
                          "marisa", "LevelDB", "yaml-cpp", "RapidJSON", "TCLAP", "darts-clone", "THE POSSIBILITY OF SUCH DAMAGE",
-                         "Sun Junyi", "Ivan Krasilnikov", "Pleco", "cjk-decomp", "Apache License\nVersion 2.0"] {
+                         "Sun Junyi", "Ivan Krasilnikov", "Pleco", "cjk-decomp", "Apache License\nVersion 2.0", "UNICODE LICENSE V3"] {
             #expect(licences.localizedCaseInsensitiveContains(required), "the shipped licence texts hold \(required)")
         }
         let linked = chinese.credits.flatMap(\.links).map(\.url.absoluteString)

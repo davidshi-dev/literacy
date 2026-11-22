@@ -4,7 +4,7 @@
     python3 tools/build_licences.py
 
 The librime packager's own third-party notices and licence texts (its release asset third-party-notices.zip), the
-packager's licence, the MIT licences of jieba and the HSK 3.0 list, and cjk-decomp's notice with the Apache-2.0 text, each downloaded from the URL pinned in
+packager's licence, the MIT licences of jieba and the HSK 3.0 list, cjk-decomp's notice with the Apache-2.0 text and the Unicode licence, each downloaded from the URL pinned in
 `tools/licences.lock` and refused unless its sha256 matches. The About screen's "Licences" screen shows the file in full
 (docs/LICENSES.md). Moving to a newer librime-xcframework release means updating the lock with the new hashes.
 """
@@ -63,6 +63,7 @@ def assemble(files: dict) -> str:
     parts.append(section("Word levels: HSK 3.0 list (MIT)", files["hsk30-LICENSE"]))
     parts.append(section("Character parts: cjk-decomp (taken under Apache-2.0; converted to SQLite, parts given roles)",
                          files["cjk-decomp-README.md"] + b"\n\n" + files["apache-2.0-LICENSE.txt"]))
+    parts.append(section("Radical forms: Unicode Character Database (Unicode License v3)", files["unicode-LICENSE.txt"]))
     return "".join(parts)
 
 

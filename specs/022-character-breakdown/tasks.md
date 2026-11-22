@@ -6,6 +6,7 @@
 - [x] T002 `characters` table: top-level layout and direct parts; no row for strokes-only or non-character parts; tests on fixture lines.
 - [x] T003 Roles: sound by matching final (any reading, any tone), else CC-CEDICT gloss following variant/radical entries, else shape; tests.
 - [x] T004 `parts` table: meaning, rank over the first 5,000 words in practice order, examples.
+- [x] T016 Owner answer 2026-11-22: a bare stroke among a character's parts hides its breakdown; a radical form stands for the character Unicode's `EquivalentUnifiedIdeograph.txt` links it to (new pinned input `tools/ucd-equivalent.lock`, Unicode licence in `docs/LICENSES.md`, the app's credits and `tools/licences.lock`); one rule, `shows_no_breakdown`; tests; tables regenerated (1,447 of 1,756 characters of the first 5,000 words have a breakdown).
 
 ## Unit B: kit (Story 1)
 

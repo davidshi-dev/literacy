@@ -54,6 +54,17 @@ literacy ships no third-party code. Bundled data:
   Licences screen: the README's offer and the Apache-2.0 text, built by `tools/build_licences.py`), and say the data
   was changed (converted to SQLite, parts given roles). Done: About's "Character parts" credit and the Licences text.
 
+## Unicode Character Database (radical forms)
+
+- **What**: `EquivalentUnifiedIdeograph.txt` links a radical form (⺮) to the character it stands for (竹).
+  `tools/build_characters.py` uses it so a part written as a radical form takes that character's meaning and reading
+  (022-character-breakdown). The file itself is not shipped.
+- **Source**: https://www.unicode.org/Public/18.0.0/ucd/EquivalentUnifiedIdeograph.txt, its sha256 pinned in
+  `tools/ucd-equivalent.lock` (checked on every read).
+- **Licence**: Unicode License v3 (Copyright (c) 1991-2026 Unicode, Inc.).
+- **Obligations**: keep the copyright notice and licence text with the app's licences (About: "Radical forms" credit and
+  the licence text on the Licences screen, built by `tools/build_licences.py`).
+
 ## librime (pinyin input engine)
 
 - **What**: the Rime input engine, linked statically into the keyboard extension as the prebuilt

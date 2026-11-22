@@ -43,7 +43,9 @@ DECOMP = [
     "可:d(口,丁)",
     "口:d(㇑,㇕)",
     "丁:d/t(一,㇚)",
+    "笔:d(⺮,毛)",
 ]
+EQUIVALENTS = {"⺮": "竹"}
 # id order is what the build reads: a character's first listed sense wins.
 ENTRIES = [
     ("清", "qīng", ["clear"]),
@@ -76,9 +78,12 @@ ENTRIES = [
     ("二", "èr", ["two"]),
     ("鸟", "niǎo", ["bird"]),
     ("月", "yuè", ["moon"]),
+    ("竹", "zhú", ["bamboo"]),
+    ("毛", "máo", ["hair"]),
+    ("笔", "bǐ", ["pen"]),
     ("你好", "nǐ hǎo", ["hello"]),
 ]
-WORDS = ["好", "清", "河", "字", "他", "你好", "回"]
+WORDS = ["好", "清", "河", "字", "他", "你好", "回", "笔"]
 
 
 def dictionary():
@@ -97,7 +102,7 @@ def dictionary():
 def written():
     path = dictionary()
     with contextlib.redirect_stdout(io.StringIO()):
-        bc.write(path, DECOMP)
+        bc.write(path, DECOMP, EQUIVALENTS)
     return sqlite3.connect(path)
 
 
@@ -121,6 +126,21 @@ class RowTests(unittest.TestCase):
     def test_no_row_for_strokes_only(self):
         for c in "一二鸟":
             self.assertIsNone(row(self.db, c), c)
+
+    def test_no_row_for_a_character_with_a_bare_stroke_among_its_parts(self):
+        for c in "忄宀":  # 忄 (㇑,八) and 宀 (㇑,㇖)
+            self.assertIsNone(row(self.db, c), c)
+
+    def test_a_radical_form_stands_for_the_character_unicode_links_it_to(self):
+        layout, by, parts = row(self.db, "笔")
+        self.assertEqual([p["part"] for p in parts], ["竹", "毛"])
+        self.assertEqual(by["竹"], {"part": "竹", "role": "meaning", "gloss": "bamboo"})
+        self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '⺮'").fetchone())
+        self.assertIsNotNone(self.db.execute("SELECT 1 FROM parts WHERE part = '竹'").fetchone())
+
+    def test_equivalents_are_read_from_the_unicode_file_without_strokes(self):
+        self.assertEqual(bc.parse_equivalents(["2EAE       ; 7AF9  #     CJK RADICAL BAMBOO", "31D0 ; 4E00 # CJK STROKE H", "2E8C..2E8D ; 5C0F # c"]),
+                         {"⺮": "竹", "\u2e8c": "小", "\u2e8d": "小"})
 
     def test_no_row_for_a_five_digit_part(self):
         self.assertIsNone(row(self.db, "怎"))
@@ -166,7 +186,7 @@ class RowTests(unittest.TestCase):
         self.assertEqual(row(self.db, "也")[1]["丨"], {"part": "丨", "role": "shape"})
 
     def test_a_part_with_no_dictionary_entry_is_shape(self):
-        self.assertEqual(row(self.db, "忄")[1]["㇑"]["role"], "shape")
+        self.assertEqual(row(self.db, "也")[1]["乜"]["role"], "shape")
 
 
 class FinalTests(unittest.TestCase):
@@ -197,7 +217,7 @@ class PartsTests(unittest.TestCase):
     def test_only_the_first_5000_words_count(self):
         path = dictionary()
         with mock.patch.object(bc, "RANKED_WORDS", 1), contextlib.redirect_stdout(io.StringIO()):
-            bc.write(path, DECOMP)
+            bc.write(path, DECOMP, EQUIVALENTS)
         db = sqlite3.connect(path)
         self.assertEqual({p for (p,) in db.execute("SELECT part FROM parts")}, {"女", "子"})  # 好 alone
 
@@ -210,7 +230,7 @@ class ExistingTablesTests(unittest.TestCase):
         db.close()
         for _ in range(2):
             with contextlib.redirect_stdout(io.StringIO()):
-                bc.write(path, DECOMP)
+                bc.write(path, DECOMP, EQUIVALENTS)
         db = sqlite3.connect(path)
         after = db.execute("SELECT * FROM entries ORDER BY id").fetchall(), db.execute("SELECT * FROM word_order").fetchall()
         self.assertEqual(before, after)
@@ -225,12 +245,17 @@ class LockTests(unittest.TestCase):
             file = Path(folder) / "c.txt"
             with mock.patch.object(bc, "LOCK", lock):
                 file.write_bytes(b"a:a(b)\n")
-                self.assertEqual(bc.load(file), ["a:a(b)"])
+                self.assertEqual(bc.load(file, lock), ["a:a(b)"])
                 file.write_bytes(b"a:a(c)\n")
                 with self.assertRaisesRegex(bc.DecompUnavailable, "pins"):
-                    bc.load(file)
+                    bc.load(file, lock)
                 with self.assertRaisesRegex(bc.DecompUnavailable, "missing"):
-                    bc.load(Path(folder) / "absent.txt")
+                    bc.load(Path(folder) / "absent.txt", lock)
+
+    def test_the_equivalents_lock_pins_a_versioned_url(self):
+        lock = json.loads(bc.EQUIVALENT_LOCK.read_text())
+        self.assertIn(lock["version"], lock["url"])
+        self.assertEqual(len(lock["sha256"]), 64)
 
     def test_the_lock_names_the_commit_in_its_url(self):
         lock = json.loads(bc.LOCK.read_text())
@@ -244,7 +269,7 @@ class BundledCoverageTests(unittest.TestCase):
     def test_the_shipped_table_covers_exactly_what_the_rule_shows(self):
         if not (bc.CACHE.exists() and bc.build_dict.OUT.exists()):
             self.skipTest("needs tools/.cache/cjk-decomp.txt and the built dictionary")
-        table = bc.parse(bc.load())
+        table = bc.parse(bc.load())  # a radical form is a character: only a bare stroke or a five-digit node hides
         db = sqlite3.connect(bc.build_dict.OUT)
         words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {bc.RANKED_WORDS}")]
         characters = {c for w in words for c in w if bc.is_han(c)}

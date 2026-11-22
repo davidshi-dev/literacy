@@ -9,7 +9,7 @@
 Output schema is specs/001-screenshot-translate-and-capture/data-model.md.
 CC-CEDICT is CC BY-SA 4.0; word frequencies come from jieba's dict.txt (MIT);
 HSK 3.0 levels come from ivankra/hsk30 (MIT); the example-sentence line is drawn from Tatoeba (CC BY 2.0 FR,
-tools/rime_corpus.py); character parts come from cjk-decomp (Apache-2.0, tools/build_characters.py). See docs/LICENSES.md.
+tools/rime_corpus.py); character parts come from cjk-decomp (Apache-2.0) and Unicode's equivalent-ideograph data (tools/build_characters.py). See docs/LICENSES.md.
 """
 import argparse
 import csv
@@ -272,7 +272,11 @@ def download_levels() -> Path:
 
 def write_characters(dictionary: Path, fetch: bool):
     try:
-        build_characters.write(dictionary, build_characters.load(build_characters.download() if fetch else build_characters.CACHE))
+        if fetch:
+            build_characters.download()
+        build_characters.write(dictionary, build_characters.load(),
+                               build_characters.parse_equivalents(build_characters.load(
+                                   build_characters.EQUIVALENT_CACHE, build_characters.EQUIVALENT_LOCK)))
     except build_characters.DecompUnavailable as e:
         sys.exit(str(e))
 

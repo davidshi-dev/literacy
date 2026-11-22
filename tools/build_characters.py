@@ -3,7 +3,9 @@
     python3 tools/build_dict.py --characters     # only (re)write them in the built database
     (the full build runs it last)
 
-Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read.
+Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read; and
+Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
+links a radical form (⺮) to the character it stands for (竹).
 Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
 """
 import hashlib
@@ -20,6 +22,8 @@ import build_dict
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "tools" / "cjkdecomp.lock"
 CACHE = ROOT / "tools" / ".cache" / "cjk-decomp.txt"
+EQUIVALENT_LOCK = ROOT / "tools" / "ucd-equivalent.lock"
+EQUIVALENT_CACHE = ROOT / "tools" / ".cache" / "EquivalentUnifiedIdeograph.txt"
 RANKED_WORDS = 5000
 EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
@@ -36,28 +40,43 @@ class DecompUnavailable(Exception):
     pass
 
 
-def locked():
-    return json.loads(LOCK.read_text())
+def locked(lock):
+    return json.loads(lock.read_text())
 
 
-def checked(data: bytes) -> bytes:
-    got = hashlib.sha256(data).hexdigest()
-    if got != locked()["sha256"]:
-        raise DecompUnavailable(f"cjk-decomp.txt is sha256 {got}, tools/cjkdecomp.lock pins {locked()['sha256']}")
+def checked(data: bytes, lock) -> bytes:
+    got, pinned = hashlib.sha256(data).hexdigest(), locked(lock)["sha256"]
+    if got != pinned:
+        raise DecompUnavailable(f"the input is sha256 {got}, {lock.name} pins {pinned}")
     return data
 
 
-def download() -> Path:
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(locked()["url"], timeout=DOWNLOAD_SECONDS) as r:
-        CACHE.write_bytes(checked(r.read()))
-    return CACHE
+def download() -> None:
+    """Fetches both pinned inputs into the cache."""
+    for lock, cache in ((LOCK, CACHE), (EQUIVALENT_LOCK, EQUIVALENT_CACHE)):
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(locked(lock)["url"], timeout=DOWNLOAD_SECONDS) as r:
+            cache.write_bytes(checked(r.read(), lock))
 
 
-def load(path: Path = CACHE):
+def load(path: Path = CACHE, lock=None):
     if not path.exists():
         raise DecompUnavailable(f"{path} is missing: python3 tools/build_dict.py --characters --download-decomp")
-    return checked(path.read_bytes()).decode("utf-8").splitlines()
+    return checked(path.read_bytes(), lock or LOCK).decode("utf-8").splitlines()
+
+
+def parse_equivalents(lines):
+    """{radical form: the character it stands for} from EquivalentUnifiedIdeograph.txt lines ("2E85 ; 4EBB # ...")."""
+    table = {}
+    for line in lines:
+        fields = line.split("#")[0].split(";")
+        if len(fields) == 2:
+            first, _, last = fields[0].strip().partition("..")  # a line may cover a range of forms
+            character = chr(int(fields[1].strip(), 16))
+            for code in range(int(first, 16), int(last or first, 16) + 1):
+                if not is_stroke(chr(code)):  # a stroke is never a stand-in; a part with one shows no breakdown
+                    table[chr(code)] = character
+    return table
 
 
 def parse(lines):
@@ -160,21 +179,21 @@ class Dictionary:
 
 
 def shows_no_breakdown(parts):
-    """The one rule for hiding a breakdown: no parts, a part that is not a character, or strokes only.
-    (Open owner question: also hide one with a bare stroke or radical form among its parts.)"""
-    return not parts or any(is_node(p) for p in parts) or all(is_stroke(p) for p in parts)
+    """The one rule for hiding a breakdown: no parts, a part that is not a character, or a bare stroke among them
+    (owner, 2026-11-22). A radical form is a character: breakdown() maps it to the one Unicode links it to."""
+    return not parts or any(is_node(p) or is_stroke(p) for p in parts)
 
 
-def breakdown(character, table, dictionary):
-    """(layout, parts) or None for a character with no breakdown: not in the file, made only of strokes, or with a
-    part that is not a character. Each part is {"part", "role", and its "reading" (sound) or "gloss" (meaning)}."""
+def breakdown(character, table, dictionary, equivalents):
+    """(layout, parts) or None for a character with no breakdown: not in the file, or `shows_no_breakdown`. A radical
+    form stands for its equivalent character, whose reading and meaning give its role. Each part is {"part", "role", and its "reading" (sound) or "gloss" (meaning)}."""
     if character not in table:
         return None
     code, parts = table[character]
     if shows_no_breakdown(parts):
         return None
     out = []
-    for part in parts:
+    for part in (equivalents.get(p, p) for p in parts):
         reading = dictionary.matching_reading(part, character) if part != character else None
         gloss = None if reading else dictionary.gloss(part)
         if reading:
@@ -186,7 +205,7 @@ def breakdown(character, table, dictionary):
     return layout_name(code), out
 
 
-def write(dictionary_path: Path, lines):
+def write(dictionary_path: Path, lines, equivalents):
     """(Re)writes `characters` and `parts` for every character in a dictionary word."""
     table = parse(lines)
     db = sqlite3.connect(dictionary_path)
@@ -197,7 +216,7 @@ def write(dictionary_path: Path, lines):
     used = {c for (w,) in db.execute("SELECT DISTINCT simplified FROM entries") for c in w if is_han(c)}
     rows = {}
     for c in sorted(used):
-        found = breakdown(c, table, dictionary)
+        found = breakdown(c, table, dictionary, equivalents)
         if found:
             rows[c] = found
     # Parts: the words (of the first 5,000) containing a character with the part, most words first.
@@ -205,8 +224,6 @@ def write(dictionary_path: Path, lines):
     for i, word in enumerate(words):
         for c in dict.fromkeys(word):
             for p in rows.get(c, (None, []))[1]:
-                if is_stroke(p["part"]):  # a stroke is not a part to learn
-                    continue
                 containing[p["part"]].add(i)
                 order.append((p["part"], i, c))
     examples = defaultdict(list)

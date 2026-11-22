@@ -41,6 +41,13 @@ public struct SimplifiedChinese: LearningLanguage {
             links: [.init("Apache-2.0 licence", "https://www.apache.org/licenses/LICENSE-2.0"),
                     .init("cjk-decomp", "https://github.com/amake/cjk-decomp")]),
         LicenceCredit(
+            title: "Radical forms",
+            notice: """
+                Which character a radical form stands for comes from the Unicode Character Database \
+                (EquivalentUnifiedIdeograph.txt), Copyright (c) 1991-2026 Unicode, Inc., under the Unicode License v3.
+                """,
+            links: [.init("Unicode licence", "https://www.unicode.org/license.txt")]),
+        LicenceCredit(
             title: "Example sentences",
             notice: "Example sentences come from Tatoeba (https://tatoeba.org), CC BY 2.0 FR, shared by its contributors.",
             links: [.init("Tatoeba", "https://tatoeba.org"),
