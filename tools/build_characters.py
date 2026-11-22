@@ -161,9 +161,14 @@ def short_gloss(sense):
     return " ".join(NOTE.sub("", sense).split(";")[0].split())
 
 
+def is_toned(syllable):
+    """A pinyin syllable with a tone mark (tones 1 to 4); the neutral tone has none."""
+    return any(c in marks[:4] for marks in build_dict.TONE_MARKS.values() for c in syllable)
+
+
 class Dictionary:
     """Single-character CC-CEDICT entries: readings and glosses. A character's readings are ordered usual first: the one
-    most dictionary words containing it use at its position (a tie keeps the entry order), so 足 is zú, not jù."""
+    most dictionary words containing it use at its position, neutral tone not counted (a tie keeps the entry order), so 足 is zú, not jù."""
 
     def __init__(self, db):
         used = defaultdict(Counter)  # character -> reading -> words using it
@@ -171,7 +176,8 @@ class Dictionary:
             syllables = pinyin.split()
             if len(syllables) == len(simplified) and not pinyin[:1].isupper():
                 for c, syllable in zip(simplified, syllables):
-                    used[c][syllable] += 1
+                    if is_toned(syllable):  # a neutral tone is a grammatical use (儿 r, 子 zi), never the usual reading
+                        used[c][syllable] += 1
         entries = defaultdict(list)
         for simplified, pinyin, definitions in db.execute(
                 "SELECT simplified, pinyin, definitions FROM entries WHERE length(simplified) = 1 ORDER BY id"):

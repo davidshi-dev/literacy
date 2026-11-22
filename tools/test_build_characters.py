@@ -88,6 +88,11 @@ ENTRIES = [
     ("足", "zú", ["foot"]),
     ("满足", "mǎn zú", ["to be satisfied"]),
     ("足球", "zú qiú", ["soccer"]),
+    ("儿", "ér", ["child"]),
+    ("儿", "r", ["non-syllabic diminutive suffix"]),
+    ("花儿", "huā r", ["flower"]),
+    ("鸟儿", "niǎo r", ["bird"]),
+    ("儿子", "ér zi", ["son"]),
     ("爱好", "ài hào", ["hobby"]),
     ("跟", "gēn", ["heel"]),
     ("劲", "jìn", ["strength"]),
@@ -206,6 +211,12 @@ class RowTests(unittest.TestCase):
         self.assertEqual(d.readings["好"], ["hǎo", "hào"])
         self.assertEqual(d.gloss("好"), "good")
         self.assertEqual(d.readings["足"], ["zú", "jù"])
+
+    def test_a_neutral_tone_use_does_not_make_the_usual_reading(self):
+        d = bc.Dictionary(self.db)
+        self.assertEqual(d.gloss("儿"), "child")  # r is in two words, ér in one
+        self.assertEqual(d.readings["儿"], ["ér", "r"])
+        self.assertTrue(bc.is_toned("zǐ") and not bc.is_toned("zi") and not bc.is_toned("r"))
 
     def test_a_quoted_radical_gives_its_word_and_a_pure_cross_reference_is_skipped(self):
         self.assertEqual(row(self.db, "清")[1]["氵"]["gloss"], "water")
