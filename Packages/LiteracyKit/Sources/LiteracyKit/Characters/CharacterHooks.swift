@@ -16,8 +16,8 @@ public struct CharacterHooks: Sendable {
     private let writer: HookWriter
     private let timeout: Duration
 
-    /// The longest a hook may take before the field offers "Write your own": twice the spec's 3 s target.
-    public static let writingBound = Duration.seconds(6)
+    /// The longest a hook may take before the field offers "Write your own": the spec's 3 s target (Story 2).
+    public static let writingBound = Duration.seconds(3)
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: Locale.Language, generator: any TextGenerating,
                 timeout: Duration = CharacterHooks.writingBound) {
@@ -54,17 +54,9 @@ public struct CharacterHooks: Sendable {
         guard let breakdown = language.breakdown(of: character)?.first?.breakdown else { return nil }
         let reading = language.segmenter.tokens([character]).first?.readings.first
         let writer = writer, native = native, timeout = timeout
-        let outcome = try await withThrowingTaskGroup(of: HookOutcome.self) { group in
-            group.addTask {
-                try await writer.write(character: character, breakdown: breakdown, meaning: reading?.definitions.first,
-                                       reading: reading?.pinyin, native: native)
-            }
-            group.addTask {
-                try await Task.sleep(for: timeout)
-                return .writeYourOwn   // out of time
-            }
-            defer { group.cancelAll() }
-            return try await group.next() ?? .writeYourOwn
+        let outcome = try await Self.firstOf(timeout: timeout) {
+            try await writer.write(character: character, breakdown: breakdown, meaning: reading?.definitions.first,
+                                   reading: reading?.pinyin, native: native)
         }
         switch outcome {
         case .hook(let text):
@@ -72,6 +64,40 @@ public struct CharacterHooks: Sendable {
                                                        native: native.minimalIdentifier, replacingEdit: replacingEdit))
         case .writeYourOwn:
             return .writeYourOwn
+        }
+    }
+
+    /// The work's outcome, or `.writeYourOwn` at the bound. Returns at the bound without waiting for the work, which may
+    /// ignore cancellation (a task group would wait for it).
+    private static func firstOf(timeout: Duration, _ work: @escaping @Sendable () async throws -> HookOutcome) async throws -> HookOutcome {
+        let gate = Gate()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<HookOutcome, Error>) in
+                gate.set(c)
+                gate.track(Task { do { gate.finish(.success(try await work())) } catch { gate.finish(.failure(error)) } })
+                gate.track(Task { try? await Task.sleep(for: timeout); gate.finish(.success(.writeYourOwn)) })
+            }
+        } onCancel: { gate.finish(.failure(CancellationError())) }
+    }
+
+    private final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<HookOutcome, Error>?
+        private var tasks: [Task<Void, Never>] = []
+        private var done = false
+        func set(_ c: CheckedContinuation<HookOutcome, Error>) { lock.lock(); continuation = c; lock.unlock() }
+        func track(_ t: Task<Void, Never>) {
+            lock.lock(); tasks.append(t); let cancel = done; lock.unlock()
+            if cancel { t.cancel() }
+        }
+        func finish(_ result: Result<HookOutcome, Error>) {
+            lock.lock()
+            if done { lock.unlock(); return }
+            done = true
+            let c = continuation, all = tasks
+            lock.unlock()
+            all.forEach { $0.cancel() }
+            c?.resume(with: result)
         }
     }
 }

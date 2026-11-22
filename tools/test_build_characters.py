@@ -178,9 +178,6 @@ class RowTests(unittest.TestCase):
         self.assertEqual(row(self.db, "好")[1]["子"]["gloss"], "son")
         self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["口"], "mouth")
 
-    def test_bound_form_marker_is_dropped(self):
-        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["口"], "mouth")
-
     def test_shape_when_no_sound_and_no_gloss(self):
         _, by, _ = row(self.db, "忙")
         self.assertEqual(by["亡"]["role"], "meaning")  # máng (ang) and wáng (uang) do not share a final

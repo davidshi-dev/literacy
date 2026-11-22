@@ -259,7 +259,7 @@ private struct HookView: View {
         let hooks = services.characterHooks, character = character, text = draft
         do {
             let saved = try await Task.detached { try await hooks.saveEdit(text, for: character) }.value
-            if saved { phase = .shown(StoredHook(text: text.trimmingCharacters(in: .whitespacesAndNewlines), isEdited: true)) }
+            if saved { newHookFailed = false; phase = .shown(StoredHook(text: text.trimmingCharacters(in: .whitespacesAndNewlines), isEdited: true)) }
         } catch { failed = true }
     }
 }
