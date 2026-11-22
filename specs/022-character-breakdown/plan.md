@@ -8,7 +8,7 @@
   - stores no breakdown for a character with a bare stroke or a part that isn't a character (a five-digit
     cjk-decomp node);
   - gives each part a role, with no hand list: **sound** when the part's final matches the character's final (any
-    reading, any tone); else **meaning**, the part's first CC-CEDICT gloss, following "variant of X" and "Kangxi
+    reading, any tone); else **meaning**, the part's CC-CEDICT gloss (of the reading most dictionary words use at its position, a tie keeping the first entry; #129), following "variant of X" and "Kangxi
     radical N (X)" entries to X; else **shape**;
   - adds a `parts` table: each part's meaning and the characters containing it, ranked by how many of the first
     5,000 words in practice order contain it (Story 3's "most common").

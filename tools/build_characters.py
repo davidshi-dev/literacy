@@ -15,7 +15,7 @@ import re
 import sqlite3
 import sys
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import build_dict
@@ -162,21 +162,31 @@ def short_gloss(sense):
 
 
 class Dictionary:
-    """Single-character CC-CEDICT entries: readings (any reading counts) and glosses."""
+    """Single-character CC-CEDICT entries: readings and glosses. A character's readings are ordered usual first: the one
+    most dictionary words containing it use at its position (a tie keeps the entry order), so 足 is zú, not jù."""
 
     def __init__(self, db):
-        self.readings = defaultdict(list)
-        self.senses = defaultdict(list)
+        used = defaultdict(Counter)  # character -> reading -> words using it
+        for simplified, pinyin in db.execute("SELECT simplified, pinyin FROM entries WHERE length(simplified) > 1"):
+            syllables = pinyin.split()
+            if len(syllables) == len(simplified) and not pinyin[:1].isupper():
+                for c, syllable in zip(simplified, syllables):
+                    used[c][syllable] += 1
+        entries = defaultdict(list)
         for simplified, pinyin, definitions in db.execute(
                 "SELECT simplified, pinyin, definitions FROM entries WHERE length(simplified) = 1 ORDER BY id"):
-            if pinyin[:1].isupper():  # a proper name
-                continue
-            self.senses[simplified] += json.loads(definitions)
-            if " " not in pinyin:
-                self.readings[simplified].append(pinyin)
+            if not pinyin[:1].isupper():  # not a proper name
+                entries[simplified].append((pinyin, json.loads(definitions)))
+        self.readings, self.senses = {}, {}
+        for c, found in entries.items():
+            found.sort(key=lambda e: -used[c][e[0]])  # stable: a tie keeps the entry order
+            self.senses[c] = [s for _, senses in found for s in senses]
+            self.readings[c] = [r for r, _ in found if " " not in r]
+        self.readings = defaultdict(list, self.readings)
+        self.senses = defaultdict(list, self.senses)
 
     def matching_reading(self, part, character):
-        """The part's reading with the character's final, or None."""
+        """The part's (usual first) reading with the character's final, or None."""
         finals = {final(r) for r in self.readings[character]}
         return next((r for r in self.readings[part] if final(r) in finals), None)
 

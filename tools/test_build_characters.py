@@ -84,7 +84,11 @@ ENTRIES = [
     ("竹", "zhú", ["bamboo"]),
     ("毛", "máo", ["hair"]),
     ("笔", "bǐ", ["pen"]),
+    ("足", "jù", ["excessive"]),
     ("足", "zú", ["foot"]),
+    ("满足", "mǎn zú", ["to be satisfied"]),
+    ("足球", "zú qiú", ["soccer"]),
+    ("爱好", "ài hào", ["hobby"]),
     ("跟", "gēn", ["heel"]),
     ("劲", "jìn", ["strength"]),
     ("你好", "nǐ hǎo", ["hello"]),
@@ -190,6 +194,18 @@ class RowTests(unittest.TestCase):
     def test_meaning_follows_variant_and_kangxi_radical_entries(self):
         self.assertEqual(row(self.db, "他")[1]["亻"], {"part": "亻", "role": "meaning", "gloss": "person"})
         self.assertEqual(row(self.db, "忙")[1]["忄"], {"part": "忄", "role": "meaning", "gloss": "heart"})
+
+    def test_a_part_takes_the_meaning_of_the_reading_most_words_use(self):
+        self.assertEqual(row(self.db, "跟")[1]["⻊"], {"part": "⻊", "equivalent": "足", "role": "meaning", "gloss": "foot"})
+        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["足"], "foot")
+
+    def test_a_single_reading_part_and_a_tie_keep_the_first_entry(self):
+        self.assertEqual(row(self.db, "好")[1]["子"]["gloss"], "son")  # one reading
+        # 好: hǎo in 你好, hào in 爱好: a tie
+        d = bc.Dictionary(self.db)
+        self.assertEqual(d.readings["好"], ["hǎo", "hào"])
+        self.assertEqual(d.gloss("好"), "good")
+        self.assertEqual(d.readings["足"], ["zú", "jù"])
 
     def test_a_quoted_radical_gives_its_word_and_a_pure_cross_reference_is_skipped(self):
         self.assertEqual(row(self.db, "清")[1]["氵"]["gloss"], "water")
