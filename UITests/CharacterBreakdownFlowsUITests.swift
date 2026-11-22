@@ -48,6 +48,26 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["part-word-测试1"].waitForExistence(timeout: 5), "words with 氵 are listed")
     }
 
+    /// A repeated character (谢谢) shows its breakdown twice.
+    func test04_aRepeatedCharacterShowsTwice() throws {
+        executionTimeAllowance = 150
+        let passage = "谢谢你的朋友"
+        let app = launch(capture: try fixture(.custom("breakdownrepeat", [passage])), extra: ["-uitest-seed", "3"])
+        tapWhenShown(app.buttons["EN: " + passage], "the passage is recognized and translated", timeout: 20)
+        XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
+        XCTAssertTrue(any(app, "breakdown-谢").waitForExistence(timeout: 5), "谢 shows its breakdown")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "breakdown-谢").count, 2, "both 谢 of 谢谢 show")
+    }
+
+    /// Word detail in To Learn shows the breakdown too.
+    func test05_theToLearnDetailShowsTheBreakdown() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        try openDetail(app, of: "测试1")
+        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the detail shows the breakdown of 测")
+        XCTAssertTrue(any(app, "breakdown-part-氵").exists, "with its parts")
+    }
+
     /// Looks: the breakdown on a card at the largest text size.
     func test03_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 150

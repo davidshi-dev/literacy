@@ -23,7 +23,7 @@
   only by position fails). Glosses are English only, so the check holds for an English native language; other languages wait for translated glosses.
 - **Part cards (Story 3).** A new card kind, `choosePartMeaning`, scheduled with its own memory state per part
   (`PartProgress`), mixed into practice sessions by the existing session builder; distractors are other parts' meanings.
-- **App.** `App/Characters/CharacterBreakdownView` in `WordSheetView` and on practice cards after a wrong answer;
+- **App.** `App/WordSheet/CharacterBreakdownView` in To Learn's `EntryDetailView` (word detail), the capture `WordSheetView` and on practice cards after a wrong answer;
   `HookView` (edit, new hook); `PartsListView` from "All parts".
 
 ## Constitution Check

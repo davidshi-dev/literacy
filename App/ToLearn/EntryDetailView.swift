@@ -58,6 +58,9 @@ struct EntryDetailView: View {
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
             }
+            Section("Characters") {
+                CharacterBreakdownView(word: entry.text, services: services)
+            }
             Section("Seen \(sightings.count)×") {
                 ForEach(sightings) { occasion in
                     VStack(alignment: .leading, spacing: 6) {

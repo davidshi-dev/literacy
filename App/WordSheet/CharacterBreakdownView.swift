@@ -12,7 +12,7 @@ struct CharacterBreakdownView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(characters, id: \.character) { found in
+            ForEach(Array(characters.enumerated()), id: \.offset) { _, found in
                 if let breakdown = found.breakdown {
                     BreakdownRow(character: found.character, breakdown: breakdown) { part in
                         partToList = PartToList(part: part)
@@ -99,11 +99,15 @@ private struct PartWordsView: View {
     let services: AppServices
     @Environment(\.dismiss) private var dismiss
     @State private var words: [String]?
+    @State private var failed = false
 
     var body: some View {
         NavigationStack {
             List {
-                if let words {
+                if failed {
+                    Text("Couldn't load the words that contain \(part)").foregroundStyle(.secondary)
+                        .accessibilityIdentifier("part-words-failed")
+                } else if let words {
                     if words.isEmpty {
                         Text("No other To Learn words contain \(part)").foregroundStyle(.secondary)
                             .accessibilityIdentifier("part-words-empty")
@@ -123,7 +127,7 @@ private struct PartWordsView: View {
         .task {
             let index = PartIndex(store: services.store, language: services.languages.language,
                                   native: services.languages.native.minimalIdentifier)
-            words = (try? await index.words(containing: part, except: shown)) ?? []
+            do { words = try await index.words(containing: part, except: shown) } catch { failed = true }
         }
     }
 }
