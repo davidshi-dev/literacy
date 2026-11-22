@@ -7,14 +7,14 @@ import SwiftUI
 struct CharacterBreakdownView: View {
     let word: String
     let services: AppServices
-    @State private var characters: [(character: String, breakdown: CharacterBreakdown?)] = []
+    @State private var characters: [(character: String, breakdown: CharacterBreakdown?, line: String?)] = []
     @State private var partToList: PartToList?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(characters.enumerated()), id: \.offset) { _, found in
                 if let breakdown = found.breakdown {
-                    BreakdownRow(character: found.character, breakdown: breakdown) { part in
+                    BreakdownRow(character: found.character, breakdown: breakdown, line: found.line, services: services) { part in
                         partToList = PartToList(part: part)
                     }
                 } else {
@@ -30,7 +30,9 @@ struct CharacterBreakdownView: View {
         .task(id: word) {
             let language = services.languages.language
             let word = word
-            characters = await Task.detached { language.breakdown(of: word) ?? [] }.value
+            characters = await Task.detached {
+                (language.breakdown(of: word) ?? []).map { ($0.character, $0.breakdown, language.breakdownLine(of: $0.character)) }
+            }.value
         }
         .sheet(item: $partToList) { item in
             PartWordsView(partToList: item.part, shown: word, services: services)
@@ -46,6 +48,8 @@ struct CharacterBreakdownView: View {
 private struct BreakdownRow: View {
     let character: String
     let breakdown: CharacterBreakdown
+    let line: String?
+    let services: AppServices
     let onPart: (CharacterBreakdown.Part) -> Void
 
     var body: some View {
@@ -70,6 +74,12 @@ private struct BreakdownRow: View {
                 .accessibilityHint("Lists your To Learn words that contain this part")
                 .accessibilityIdentifier("breakdown-part-\(part.part)")
             }
+            if let line {
+                Text(line).font(.subheadline)
+                    .accessibilityLabel("In short: \(line)")
+                    .accessibilityIdentifier("breakdown-line-\(character)")
+            }
+            HookView(character: character, services: services)
         }
     }
 
@@ -130,5 +140,106 @@ private struct PartWordsView: View {
                                   native: services.languages.native.minimalIdentifier)
             do { words = try await index.words(containing: partToList, except: shown) } catch { failed = true }
         }
+    }
+}
+
+/// The memory hook under a character's line (022 Story 2). Written off the main actor the first time the character is
+/// viewed, then kept; the breakdown and the line above it never wait for it.
+private struct HookView: View {
+    let character: String
+    let services: AppServices
+    private enum Phase: Equatable { case writing, shown(StoredHook), writeYourOwn, editing(from: StoredHook?) }
+    @State private var phase = Phase.writing
+    @State private var draft = ""
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switch phase {
+            case .writing:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Writing a hook").font(.footnote).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("hook-writing-\(character)")
+            case .shown(let hook):
+                Text(hook.text).font(.callout)
+                    .accessibilityLabel("Hook for \(character): \(hook.text)")
+                    .accessibilityIdentifier("hook-text-\(character)")
+                HStack {
+                    action("New hook", "hook-new-\(character)", hint: "Asks the model for a new hook. This replaces the current one.") { Task { await newHook() } }
+                    action("Edit", "hook-edit-\(character)", hint: "Change the hook's words") { start(editing: hook) }
+                }
+            case .writeYourOwn:
+                Text("No hook could be written for \(character)").font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("hook-none-\(character)")
+                HStack {
+                    action("Write your own", "hook-own-\(character)", hint: "Type a hook for this character") { start(editing: nil) }
+                    action("New hook", "hook-new-\(character)", hint: "Asks the model again") { Task { await newHook() } }
+                }
+            case .editing(let original):
+                TextField("Your hook for \(character)", text: $draft, axis: .vertical)
+                    .textFieldStyle(.roundedBorder).lineLimit(1...4)
+                    .accessibilityIdentifier("hook-field-\(character)")
+                if isBlank {
+                    Text("Write something to save").font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("hook-save-why-\(character)")
+                }
+                if failed {
+                    Text("Couldn't save the hook").font(.footnote).foregroundStyle(.red)
+                        .accessibilityIdentifier("hook-save-failed-\(character)")
+                }
+                HStack {
+                    Button("Save") { Task { await save() } }
+                        .buttonStyle(.borderedProminent).frame(minHeight: 44).disabled(isBlank)
+                        .accessibilityHint(isBlank ? "Disabled: write something first" : "Keeps your hook")
+                        .accessibilityIdentifier("hook-save-\(character)")
+                    action("Cancel", "hook-cancel-\(character)", hint: "Discards your changes") { phase = original.map(Phase.shown) ?? .writeYourOwn }
+                }
+            }
+        }
+        .task(id: character) { await load() }
+    }
+
+    private var isBlank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func action(_ title: String, _ id: String, hint: String, _ run: @escaping () -> Void) -> some View {
+        Button(title, action: run).buttonStyle(.bordered).frame(minHeight: 44)
+            .accessibilityHint(hint).accessibilityIdentifier(id)
+    }
+
+    private func start(editing hook: StoredHook?) {
+        draft = hook?.text ?? ""
+        failed = false
+        phase = .editing(from: hook)
+    }
+
+    private func show(_ state: HookState?) {
+        switch state {
+        case .hook(let hook): phase = .shown(hook)
+        case .writeYourOwn, nil: phase = .writeYourOwn
+        }
+    }
+
+    private func load() async {
+        let hooks = services.characterHooks, character = character
+        let state = try? await Task.detached { try await hooks.hook(for: character) }.value
+        show(state ?? .writeYourOwn)
+    }
+
+    private func newHook() async {
+        phase = .writing
+        let hooks = services.characterHooks, character = character
+        let state = try? await Task.detached { try await hooks.newHook(for: character) }.value
+        show(state ?? .writeYourOwn)
+    }
+
+    private func save() async {
+        let hooks = services.characterHooks, character = character, text = draft
+        do {
+            let saved = try await Task.detached { try await hooks.saveEdit(text, for: character) }.value
+            if saved { phase = .shown(StoredHook(text: text.trimmingCharacters(in: .whitespacesAndNewlines), isEdited: true)) }
+        } catch { failed = true }
     }
 }

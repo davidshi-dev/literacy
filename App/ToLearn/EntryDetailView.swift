@@ -25,7 +25,7 @@ struct EntryDetailView: View {
         List {
             Section {
                 HStack {
-                    Text(entry.text).font(.largeTitle)
+                    Text(entry.text).font(.largeTitle).accessibilityIdentifier("detail-title")
                     Spacer()
                     SpeakButton(services: services, text: entry.text, id: "detail:\(entry.text)")
                     FamiliarityBadge(level: entry.familiarity)

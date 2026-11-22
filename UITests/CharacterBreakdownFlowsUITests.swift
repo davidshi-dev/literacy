@@ -84,4 +84,73 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the breakdown shows after the wrong answer")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
+
+    // MARK: Story 2: the line and the hook
+
+    private func openDetailWithHook(_ mode: String, extra: [String] = []) throws -> XCUIApplication {
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-hook", mode] + extra)
+        try openDetail(app, of: "测试1")
+        return app
+    }
+
+    /// The line shows with the breakdown while the model is still writing; then the hook, kept; a new hook asks again;
+    /// an edit is kept and a blank one can't be saved.
+    func test06_theLineShowsFirstThenTheHookAndItCanBeEditedAndRenewed() throws {
+        executionTimeAllowance = 150
+        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-delay", "3000"])
+        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the breakdown shows")
+        let line = any(app, "breakdown-line-测")
+        XCTAssertTrue(line.exists, "with its line")
+        XCTAssertTrue(line.label.hasPrefix("In short: 氵 water"), "the line is from the parts: \(line.label)")
+        XCTAssertTrue(any(app, "hook-writing-测").exists, "the hook is still being written, and nothing waited for it")
+        let hook = any(app, "hook-text-测")
+        XCTAssertTrue(hook.waitForExistence(timeout: 10), "the hook arrives")
+        XCTAssertTrue(hook.label.hasPrefix("Hook for 测: 氵 is water"), hook.label)
+        any(app, "hook-edit-测").tap()
+        let field = app.textFields["hook-field-测"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "editing shows a field")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()   // the cursor at the end
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: ((field.value as? String) ?? "").count + 2))
+        let save = app.buttons["hook-save-测"]
+        XCTAssertTrue(any(app, "hook-save-why-测").waitForExistence(timeout: 3), "the field is empty, so it says why: \(field.value ?? "nil")")
+        XCTAssertFalse(save.isEnabled, "an empty hook can't be saved")
+        XCTAssertTrue(any(app, "hook-save-why-测").exists, "and it says why")
+        field.typeText("Water on the left, a rule on the right.")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(hook.waitForExistence(timeout: 5))
+        XCTAssertEqual(hook.label, "Hook for 测: Water on the left, a rule on the right.", "the edit is shown")
+        any(app, "hook-new-测").tap()
+        let renewed = any(app, "hook-text-测")
+        XCTAssertTrue(renewed.waitForExistence(timeout: 10))
+        XCTAssertTrue(renewed.label.hasPrefix("Hook for 测: 氵 is water"), "a new hook replaced the edit: \(renewed.label)")
+    }
+
+    /// A hook that fails its check twice, a refusal and a missing model each offer "Write your own"; the line stays.
+    func test07_aHookThatCannotBeTrustedOffersWriteYourOwn() throws {
+        executionTimeAllowance = 200
+        for mode in ["failcheck", "refused", "unavailable"] {
+            let app = try openDetailWithHook(mode)
+            XCTAssertTrue(any(app, "breakdown-line-测").waitForExistence(timeout: 5), "\(mode): the line shows")
+            let own = app.buttons["hook-own-测"]
+            XCTAssertTrue(own.waitForExistence(timeout: 10), "\(mode): Write your own is offered")
+            XCTAssertFalse(any(app, "hook-text-测").exists, "\(mode): no hook is shown")
+            own.tap()
+            let field = app.textFields["hook-field-测"]
+            field.tap()
+            field.typeText("my hook")
+            app.buttons["hook-save-测"].tap()
+            XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 5), "\(mode): the user's hook is shown")
+            app.terminate()
+        }
+    }
+
+    /// The line and the hook at the largest text size, audited.
+    func test08_theHookAtTheLargestTextSize() throws {
+        executionTimeAllowance = 150
+        let app = try openDetailWithHook("passing", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook shows")
+        XCTAssertTrue(any(app, "hook-new-测").exists)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
 }

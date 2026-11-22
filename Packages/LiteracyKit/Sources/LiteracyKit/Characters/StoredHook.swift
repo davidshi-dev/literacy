@@ -6,6 +6,11 @@ public struct StoredHook: Sendable, Equatable {
     public let text: String
     /// True if the user wrote or edited it: a new model hook does not replace it.
     public let isEdited: Bool
+
+    public init(text: String, isEdited: Bool) {
+        self.text = text
+        self.isEdited = isEdited
+    }
 }
 
 extension StoreWorker {

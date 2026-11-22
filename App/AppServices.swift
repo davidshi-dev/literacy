@@ -53,6 +53,12 @@ final class AppServices {
                         startLevel: StartLevel(defaults: AppGroup.defaults))
     }
 
+    /// The hook under each character's breakdown (022): the phone's language model, or the UI tests' stand-in.
+    var characterHooks: CharacterHooks {
+        CharacterHooks(store: store, language: languages.language, native: languages.native,
+                       generator: Fake.textGenerator ?? SystemTextGenerator())
+    }
+
     /// Sends a failure to telemetry, tagged with the current pair.
     var errorReporter: ErrorReporter {
         ErrorReporter(writer: telemetry, languagePairID: languages.pairID, appVersion: AppVersion.current)
@@ -280,6 +286,7 @@ private typealias Fake = UITestProfile
 private enum Fake {
     static var textTranslator: (any TextTranslating)? { nil }
     static var commenter: (any SentenceCommenting)? { nil }
+    static var textGenerator: (any TextGenerating)? { nil }
     static var translator: PassageTranslating? { nil }
     static var synthesizer: (any SpeechSynthesizing)? { nil }
     static var hasVoice: (@Sendable (String) -> Bool)? { nil }
