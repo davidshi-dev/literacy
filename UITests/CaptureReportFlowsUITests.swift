@@ -251,29 +251,35 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// 50 words deleted one after another from their detail: nothing crashes and each leaves at once. The count is
-    /// checked every ten deletes, not after each: a query between steps only slows the run.
-    /// `waitForExistence` idles about a second before its first check even when the element is there; 50 rounds of
-    /// two such waits ran past the allowance, so each wait is only paid when the element is not yet showing.
-    func test10_fiftyDeletesInARow() throws {
+    /// 50 words deleted one after another from their detail, as two flows of 25 so each stays well under the cap:
+    /// nothing crashes and each leaves at once. The count is checked every ten deletes and at the end, not after each:
+    /// a query between steps only slows the run. Each round scrolls only when "Delete word" is off screen, and waits
+    /// only when an element is not yet showing (`waitForExistence` idles about a second even when it is there).
+    func test10a_deletesInARow_first25() throws { try deleteInARow(25) }
+    func test10b_deletesInARow_second25() throws { try deleteInARow(25) }
+
+    private func deleteInARow(_ count: Int) throws {
         executionTimeAllowance = 220
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)
         app.buttons["Sort"].tap()
         app.buttons["Newest"].tap()   // the seeded words are the newest; the default order lists older words first
-        for deleted in 1...50 {
+        for deleted in 1...count {
             let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
             XCTAssertTrue(word.exists || word.waitForExistence(timeout: 10), "a seeded word is listed (\(deleted))")
             word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
             let delete = app.buttons["Delete word"]
-            if !delete.waitForExistence(timeout: 10) || !delete.isHittable {   // a long detail has it below the characters
+            let back = app.buttons["BackButton"]   // the detail is open; its lazy rows below the characters may not exist yet
+            XCTAssertTrue(back.exists || back.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
+            if !(delete.exists && delete.isHittable) {   // a long detail has it below the characters
                 scrollClearOfBars(app, delete, named: "Delete word (\(deleted))")
             }
-            XCTAssertTrue(delete.exists || delete.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
             delete.tap()
-            app.buttons["Delete"].tap()
-            if deleted % 10 == 0 {
+            let confirm = app.buttons["Delete"]
+            XCTAssertTrue(confirm.exists || confirm.waitForExistence(timeout: 10), "the delete asks (\(deleted))")
+            confirm.tap()
+            if deleted % 10 == 0 || deleted == count {
                 XCTAssertTrue(waitForCount(app, start - deleted), "delete \(deleted) left the detail and the count fell")
             }
         }
