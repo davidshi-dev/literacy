@@ -1,6 +1,9 @@
 # Spec 019: Watch Alarm (Stop a Ringing Alarm on My Wrist)
 
-**Status**: Approved (owner, 2026-11-21) · Not met (0 of 2 stories met)
+**Status**: Shelved (owner, 2026-11-22) until watchOS offers AlarmKit · Not met (0 of 2 stories met)
+
+watchOS has no AlarmKit and the phone can't wake the watch app, so the watch could ring only from its own
+copy of the alarm times, scheduled while its app is open and at most 36 h ahead (`research.md`).
 **Depends on**: alarm practice (012: the challenge, ringing and snoozes), app gate practice (016: the Yes/No card).
 
 When an alarm rings, the watch on the user's wrist taps along with the phone and shows the alarm's cards,

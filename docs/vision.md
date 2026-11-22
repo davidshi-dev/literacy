@@ -40,7 +40,7 @@ them, and subtitled watching comes last (owner); the order in between is a propo
   asks a couple of cards, like the one sec app.
 - **Word of the hour** (`specs/017-daily-word`): a new word you haven't met, on the lock screen and
   home screen every waking hour.
-- **Watch alarm** (`specs/019-watch-practice`): a ringing alarm's cards on the wrist, as Yes/No cards.
+- **Watch alarm** (`specs/019-watch-practice`): a ringing alarm's cards on the wrist, as Yes/No cards. Shelved until watchOS offers AlarmKit.
 - **Re-reading** (`specs/021-rereading-practice`): old captured passages with no help; tap only
   what you can't read.
 - **Character breakdown** (`specs/022-character-breakdown`): the parts of each character

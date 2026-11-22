@@ -9,7 +9,7 @@ per language pair), speak words (hearing a word).
 The user practises the words in their To Learn list as short flashcard sessions. The app picks
 which words are due using spaced repetition, asks each word as a card, and moves the word's
 familiarity from the answers, so the list turns into learning with no setup. Cards use the sentences
-where the user actually met the word, when they are good examples. Other routines (the alarm, the app gate, the watch) run the
+where the user actually met the word, when they are good examples. Other routines (the alarm, the app gate) run the
 same sessions, so some cards are checked by the app rather than self-graded.
 
 **Decisions** (owner):

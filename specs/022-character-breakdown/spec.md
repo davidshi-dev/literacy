@@ -13,8 +13,10 @@ and old ones memorable.
   role is derived from data already bundled, with no hand list. A part whose final matches the character's
   final, whatever the tone, hints at the sound. Otherwise the part gives the meaning its dictionary entry lists.
   A part with no meaning in the dictionary is shape only.
-- A character made only of strokes, or with a part that isn't a character, shows no breakdown.
-- Hooks are written by Apple's on-device model and checked against the parts.
+- A character made only of strokes, or with a bare stroke as a part, shows no breakdown. A radical form (⺮)
+  stands for the character Unicode links it to (竹 "bamboo") and takes that character's meaning (owner, 2026-11-22).
+- Every character gets a line built from its parts. Apple's on-device model writes a hook as an extra, checked
+  against the parts (owner, 2026-11-22).
 - A breakdown shows in word detail, and on a practice card only after a wrong answer.
 - Story 3 is built in the same round. Part cards are mixed into practice. The parts list opens from a
   breakdown.
@@ -28,22 +30,25 @@ and old ones memorable.
 - Each part shows its meaning, or that it hints at the sound (with its reading), or that it is shape only.
 - Tapping a part lists other To Learn words containing it.
 - Targets:
-  - Every character whose parts are all characters has a breakdown (yes/no, over the first 5,000 words in
+  - Every character whose parts are all characters or radical forms has a breakdown (yes/no, over the first 5,000 words in
     practice order).
   - A breakdown shows within 0.2 s.
 
 ### Story 2: Get a memory hook for it (P1) · Not met
 
-- Each character has a one- or two-sentence memory hook in the native language linking its parts to its
-  meaning and sound.
+- Each character with a breakdown shows a line built from its parts, linking them to its meaning and sound:
+  "氵 water + 可 (kě, sound) → 河 hé, river".
+- Under the line, a one- or two-sentence memory hook in the native language, when one is kept.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
   ask for a new one.
-- A hook never contradicts the parts' listed meanings: a hook that does is discarded and written once more.
+- A hook is checked against the parts' listed meanings: one that fails is discarded and written once more.
   If the second hook also fails, the model refuses, or the on-device model is unavailable, the hook field offers
   "Write your own".
 - Targets:
   - A new hook appears within 3 s and is written off the main actor. The breakdown never waits for it.
-  - No hook in a 50-character test set names a part meaning that differs from the listed one (yes/no).
+  - The line shows with the breakdown, and in a 50-character test set no line names a part meaning that differs
+    from the listed one (yes/no). A model hook that passes the check can still miss a sound part; the check's
+    pass rate is measured, not a target.
 
 ### Story 3: Learn the common parts themselves (P2) · Not met
 
@@ -54,7 +59,7 @@ and old ones memorable.
 
 ## Edge Cases
 
-- No breakdown data, strokes only, or a part that isn't a character → the character is shown alone, with a
+- No breakdown data, strokes only, or a bare stroke as a part → the character is shown alone, with a
   note that no breakdown is known.
 - A part that has drifted from its old meaning → labelled as shape only.
 
