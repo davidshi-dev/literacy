@@ -325,13 +325,16 @@ struct AlarmCoordinatorTests {
         let coordinator = coordinator()
         let challenge = await startRing(coordinator, [first.id, second.id])
         for _ in 0..<4 { await answer(challenge, right: true) }
+        let before = await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count
         await scheduler.setSlowFollowUp(true)
         await scheduler.setSlowStop(true)
         async let earlier: Void = coordinator.attend()
         await Task.yield()
         await answer(challenge, right: true)
         _ = await earlier
-        #expect(await scheduler.followUps.isEmpty, "the second alarm's follow-up was queued after the challenge was met")
+        #expect(await scheduler.followUps.isEmpty, "a follow-up was queued after the challenge was met")
+        // whichever alarm silence() visited first was in flight; the other must never be requested (rings order varies)
+        #expect(await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count - before <= 1, "the second alarm's follow-up was requested after the challenge was met")
     }
 
     @Test func anAttendOrLeaveArrivingWhileTheChallengeIsBeingMetSchedulesNothing() async throws {
