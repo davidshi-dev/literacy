@@ -1,5 +1,10 @@
 # Data Model 020: Progress Report
 
+## PracticeAnswer.familiarityAfterRaw (new optional field, `SchemaV6`)
+
+The word's familiarity (1-5) right after the answer. Nil on answers from before V6. V6 holds copies of the three V5
+models with this field added; V5 stays as shipped.
+
 ## WeekSummary (new, in the To Learn store; `SchemaV6`, lightweight migration from V5)
 
 | Field | Meaning |

@@ -19,6 +19,8 @@ import os
 /// - `-uitest-no-collect`: collection is skipped, so a flow can time the view on its own.
 /// - `-uitest-collect-delay <ms>`: collection starts that long after the passages are shown.
 /// - `-uitest-seed <n>`: an empty To Learn list is filled with n words, each with a sighting, before the first screen.
+/// - `-uitest-seed-progress YES`: the list is replaced by a year of dated sightings plus this week's answers, so the
+///   progress screen's numbers are known: 1 new word, 1 moved up, 50% right, 2 cards answered, 3 words met, coverage 33% (020).
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
 ///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2). `PAIR` also adds
 ///   公园 to the same sighting (008 Story 2: picking several words in a word report).
@@ -186,6 +188,9 @@ enum UITestProfile {
         let (language, native) = (languages.language, languages.native.minimalIdentifier)
         if seedCount > 0 { try? store.seed(seedCount, language: language.id, native: native, replacing: false) }
         seedWordSchedule(store: store, language: language, native: native)
+        if mayReplaceRealData, UserDefaults.standard.bool(forKey: "uitest-seed-progress") {
+            try? store.seedProgress(language: language.id, native: native)
+        }
         if seedSentence {
             try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
         }

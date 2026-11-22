@@ -19,6 +19,7 @@ struct PhoneLocaleTests {
     /// Files where a reader only shows a number or date in the phone's own format, which changes no capture result.
     static let harmlessDisplayFormatting: [String: Set<String>] = [
         "CameraView.swift": [".formatted("],
+        "ProgressReportView.swift": [".formatted("],
         "TranslatedScreenView.swift": [".formatted("],
         "ReportsListView.swift": [".formatted("],
         "AlarmListView.swift": [".formatted("],

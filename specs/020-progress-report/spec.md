@@ -23,7 +23,10 @@ changed this week, and how much of what they capture they can now read.
 - It shows this week's words met, new words, words practised, cards answered and percent right.
 - It lists the words that moved up or down a level this week.
 - When the screen first opens, earlier weeks are rebuilt once from the dated answers and sightings. A level set
-  by hand has no date, so it counts from the week it is first seen.
+  by hand has no date, so it counts from the week it is first seen. A word's earlier levels are replayed from its
+  dated answers, starting from the level it had before its first answer (the level recorded with each answer where
+  there is one). This week's levels are the levels stored now. Cards answered counts every answer, repeats
+  included.
 - A week's counts are kept once the week ends, so later edits and deletions don't change past weeks.
 - Targets:
   - The progress screen opens within 1 s with a year of history, and the weekly counts are computed off the
