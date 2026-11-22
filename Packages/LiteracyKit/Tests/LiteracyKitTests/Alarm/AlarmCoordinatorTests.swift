@@ -370,6 +370,23 @@ struct AlarmCoordinatorTests {
         #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
     }
 
+    @Test func aStopMidwayWhileTheChallengeIsMetLeavesNothingPendingAndTheNextRingAtTheBaseCount() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.stopped(alarmID: alarm.id)
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(settings.pendingAlarmIDs.isEmpty && settings.lockReason(for: alarm.id) == nil, "a Stop begun before the challenge was met locked the alarm again")
+        #expect(await scheduler.followUps.isEmpty)
+        #expect(settings.cardsNeeded == nil)
+        #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
+    }
+
     @Test func anAttendOrLeaveArrivingWhileTheChallengeIsBeingMetSchedulesNothing() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
