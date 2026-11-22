@@ -440,12 +440,14 @@ public enum SchemaV7: VersionedSchema {
         SchemaV6.models + [CharacterHook.self]
     }
 
-    /// The one memory hook kept for a character in a native language (022 data-model). The line from the parts is not
+    /// The one memory hook kept for a character in a learning and native language pair (022 data-model). The line from the parts is not
     /// stored. A hook the user wrote or edited is never replaced by a model hook.
     @Model
     public final class CharacterHook {
-        #Unique<CharacterHook>([\.character, \.nativeRaw])
+        #Unique<CharacterHook>([\.languageRaw, \.character, \.nativeRaw])
 
+        /// BCP-47 learning-language id (`LearningLanguage.id`).
+        public private(set) var languageRaw: String
         public private(set) var character: String
         /// BCP-47 native-language id: the hook is written in it.
         public private(set) var nativeRaw: String
@@ -454,7 +456,8 @@ public enum SchemaV7: VersionedSchema {
         public internal(set) var isEdited: Bool
         public internal(set) var updatedAt: Date
 
-        init(character: String, native: String, text: String, isEdited: Bool, updatedAt: Date) {
+        init(language: String, character: String, native: String, text: String, isEdited: Bool, updatedAt: Date) {
+            languageRaw = language
             self.character = character
             nativeRaw = native
             self.text = text

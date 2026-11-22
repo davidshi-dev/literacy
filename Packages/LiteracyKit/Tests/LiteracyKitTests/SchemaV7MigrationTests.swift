@@ -27,22 +27,25 @@ struct SchemaV7MigrationTests {
         #expect(entry.familiarity == .know)
         #expect(entry.occasions.count == 1)
         #expect(try store.context.fetchCount(FetchDescriptor<CharacterHook>()) == 0)
-        #expect(try await store.hook(for: "天", native: "en") == nil)
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "en") == nil)
     }
 
     @Test func aModelHookNeverOverwritesAnEditUnlessAsked() async throws {
         let store = try VocabularyStore.inMemory()
-        try await store.saveModelHook("model one", for: "天", native: "en")
-        #expect(try await store.hook(for: "天", native: "en") == StoredHook(text: "model one", isEdited: false))
-        try await store.saveModelHook("model two", for: "天", native: "en")   // no edit yet: replaced
-        try await store.saveEditedHook("mine", for: "天", native: "en")
-        let kept = try await store.saveModelHook("model three", for: "天", native: "en")
+        try await store.saveModelHook("model one", for: "天", language: "zh-Hans", native: "en")
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "en") == StoredHook(text: "model one", isEdited: false))
+        try await store.saveModelHook("model two", for: "天", language: "zh-Hans", native: "en")   // no edit yet: replaced
+        try await store.saveEditedHook("mine", for: "天", language: "zh-Hans", native: "en")
+        let kept = try await store.saveModelHook("model three", for: "天", language: "zh-Hans", native: "en")
         #expect(kept == StoredHook(text: "mine", isEdited: true))
-        #expect(try await store.hook(for: "天", native: "en") == StoredHook(text: "mine", isEdited: true))
-        try await store.saveModelHook("model four", for: "天", native: "en", replacingEdit: true)
-        #expect(try await store.hook(for: "天", native: "en") == StoredHook(text: "model four", isEdited: false))
-        #expect(try await store.hook(for: "天", native: "fr") == nil)   // one hook per character and native language
-        #expect(try store.context.fetchCount(FetchDescriptor<CharacterHook>()) == 1)
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "en") == StoredHook(text: "mine", isEdited: true))
+        try await store.saveModelHook("model four", for: "天", language: "zh-Hans", native: "en", replacingEdit: true)
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "en") == StoredHook(text: "model four", isEdited: false))
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "fr") == nil)
+        #expect(try await store.hook(for: "天", language: "ja", native: "en") == nil)
+        try await store.saveModelHook("ja hook", for: "天", language: "ja", native: "en")
+        #expect(try await store.hook(for: "天", language: "zh-Hans", native: "en") == StoredHook(text: "model four", isEdited: false))   // one hook per character and native language
+        #expect(try store.context.fetchCount(FetchDescriptor<CharacterHook>()) == 2)
         #expect(await store.worker.mainThreadRuns == 0)
     }
 }
