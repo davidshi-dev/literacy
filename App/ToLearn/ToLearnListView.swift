@@ -21,6 +21,8 @@ struct ToLearnListView: View {
     @State private var learnedTotal = 0
     @State private var loading: Task<Void, Never>?
     @State private var undo: [MemorySnapshot]?
+    /// A bulk store job is running. The next tap waits for it, so Undo always holds the levels from before the first.
+    @State private var changing = false
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
     @State private var showAbout = false
@@ -183,9 +185,12 @@ struct ToLearnListView: View {
             Text("New words from this capture").font(.subheadline.weight(.medium))
             if let undo {
                 Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
-                    self.undo = nil
+                    guard !changing else { return }
+                    changing = true
                     Task {
-                        try? await services.store.restore(undo)
+                        defer { changing = false }
+                        guard (try? await services.store.restore(undo)) != nil else { return }
+                        self.undo = nil
                         services.events.record(UsageEvents.triageTaken.name, ["action": .choice("undo")])
                         patch(undo.map { ($0.entryID, $0.familiarity) })
                     }
@@ -200,7 +205,10 @@ struct ToLearnListView: View {
     /// Changes levels without a new fetch. A row that no longer matches the filter stays until the filter
     /// or sort changes or the user leaves the list.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], action: String, offerUndo: Bool = false) {
+        guard !changing else { return }
+        changing = true
         Task {
+            defer { changing = false }
             guard let previous = try? await services.store.setFamiliarity(level, forIDs: changed.map(\.id)) else { return }
             patch(changed.map { ($0.id, level) })
             services.events.record(UsageEvents.triageTaken.name, ["action": .choice(action)])

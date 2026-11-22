@@ -40,10 +40,6 @@ extension VocabularyStore {
         try await offMain { try await $0.markKnown(word, at: now) }
     }
 
-    public func restore(_ snapshot: MemorySnapshot) async throws {
-        try await offMain { try await $0.restore(snapshot) }
-    }
-
     /// The sentence a read card shows for `word`, never one of the sightings in `removed` (being deleted) or a sentence in `hidden`. Nil if it
     /// has no good sentence of its own.
     public func passage(for word: PracticeWord, language: any LearningLanguage,

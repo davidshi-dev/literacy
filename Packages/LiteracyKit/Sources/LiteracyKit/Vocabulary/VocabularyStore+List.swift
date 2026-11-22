@@ -27,9 +27,10 @@ extension VocabularyStore {
         return previous
     }
 
-    /// Restores the level, run and schedule returned by `setFamiliarity(_:forIDs:)`, on the store worker off the main actor.
-    public func restore(_ previous: [MemorySnapshot]) async throws {
-        try await offMain { try await $0.restore(previous) }
+    /// Restores the level, run and schedule returned by `setFamiliarity(_:forIDs:)` or `markKnown`, in one save on the store
+    /// worker off the main actor. A deleted entry is skipped, or throws `PracticeError.wordGone` when `skippingDeleted` is false.
+    public func restore(_ previous: [MemorySnapshot], skippingDeleted: Bool = true) async throws {
+        try await offMain { try await $0.restore(previous, skippingDeleted: skippingDeleted) }
         for snapshot in previous { (context.registeredModel(for: snapshot.entryID) as VocabEntry?).map(snapshot.restore(to:)) }
     }
 
