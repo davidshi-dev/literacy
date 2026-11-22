@@ -38,6 +38,12 @@ final class AppServices {
                                         newPerDay: practicePreferences.newPerDay, clock: SystemWallClock())
     }
 
+    /// This list's weekly progress (020); nil when the list can't be read.
+    func progressReport() async -> ProgressReport? {
+        try? await store.progress(language: languages.language.id, native: languages.native.minimalIdentifier,
+                                  clock: SystemWallClock())
+    }
+
     /// A practice session as the user set it up, in the current languages.
     func practiceSession(learnMore: Bool = false) -> PracticeSession {
         PracticeSession(configuration: SessionConfiguration(practicePreferences, beyondDailyLimit: learnMore),

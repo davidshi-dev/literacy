@@ -43,6 +43,49 @@ extension VocabularyStore {
         try context.save()
     }
 
+    /// A year of history for the progress report (020), built from `now` so this week's numbers are the same on any day:
+    /// a word met and created in each of the 51 weeks before this one (odd weeks at "know", even weeks unfamiliar), and
+    /// this week: 升级 (created 3 weeks ago, answered right, moved from recognize to know), 难词 (answered wrong, stays
+    /// unfamiliar) and 新词 (created now), the three met in one sighting. So this week reads 1 new word, 1 moved up, 50%
+    /// right, 2 cards answered, 2 words practised, 3 words met and coverage 33%. It replaces the whole list.
+    /// The week's events sit seconds after Monday 00:00, so a run in the first seconds of a Monday would be wrong.
+    public func seedProgress(language: String, native: String, now: Date = .now, calendar: Calendar = .current) throws {
+        try clear()
+        let calendar = ProgressReport.weekCalendar(calendar)
+        let thisStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+        func weeks(ago: Int, seconds: TimeInterval) -> Date {
+            (calendar.date(byAdding: .weekOfYear, value: -ago, to: thisStart) ?? thisStart).addingTimeInterval(seconds)
+        }
+        func word(_ text: String, at date: Date, level: Familiarity = .unfamiliar, run: Int = 0) -> VocabEntry {
+            let entry = VocabEntry(language: language, native: native, text: text,
+                                   readings: [Reading(pinyin: "", pinyinPlain: "", definitions: ["test"])], createdAt: date,
+                                   familiarity: level)
+            entry.run = run
+            context.insert(entry)
+            return entry
+        }
+        func sighting(_ entries: [VocabEntry], at date: Date) {
+            let occasion = Occasion(id: UUID(), text: "passage", cropJPEG: nil, origin: .screenshot, capturedAt: date)
+            context.insert(occasion)
+            entries.forEach { context.link($0, occasion) }
+        }
+        for ago in 1...51 {
+            let date = weeks(ago: ago, seconds: 3600)
+            let level: Familiarity = ago.isMultiple(of: 2) ? .unfamiliar : .know
+            sighting([word("旧词\(ago)", at: date, level: level, run: Scheduler.startingRun(of: level))], at: date)
+        }
+        let up = word("升级", at: weeks(ago: 3, seconds: 3600), level: .know, run: 3)
+        let hard = word("难词", at: weeks(ago: 3, seconds: 3600))
+        let new = word("新词", at: thisStart.addingTimeInterval(1))
+        sighting([up, hard], at: weeks(ago: 3, seconds: 3600))
+        sighting([up, hard, new], at: thisStart.addingTimeInterval(2))
+        context.insert(PracticeAnswer(entry: up, answeredAt: thisStart.addingTimeInterval(3), kind: .read, correct: true,
+                                      familiarityAfter: .know))
+        context.insert(PracticeAnswer(entry: hard, answeredAt: thisStart.addingTimeInterval(4), kind: .read, correct: false,
+                                      familiarityAfter: .unfamiliar))
+        try context.save()
+    }
+
     /// A list of `count` words, each with one reading ("cè shì", meaning "test meaning N") and one sighting whose
     /// text ("passage N") and translation ("tN") are its own. The simulator's `-uitest-seed`, the scale
     /// tests and practice's flows use it to make the list large.

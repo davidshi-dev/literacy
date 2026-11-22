@@ -10,6 +10,8 @@ struct PracticeView: View {
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
     @State private var gate: (today: GateTally, week: GateTally)?
+    @State private var report: ProgressReport?
+    @State private var showProgress = false
     @State private var session: PracticeSession?
     @State private var showPreferences = false
 
@@ -32,6 +34,7 @@ struct PracticeView: View {
                     }
                 }
             }
+            .navigationDestination(isPresented: $showProgress) { ProgressReportView(services: services, report: report) }
             .sheet(isPresented: $showPreferences) {
                 NavigationStack {
                     Form { PracticePreferencesSections(preferences: services.practicePreferences,
@@ -47,12 +50,14 @@ struct PracticeView: View {
             guard isActive else { return }
             counts = await services.practiceCounts()
             gate = await services.gateTallies()
+            report = await services.progressReport()   // after the counts, so the first card is never waiting on it
         }
     }
 
     @ViewBuilder private var overview: some View {
         if let counts {
             VStack(spacing: 24) {
+                summaryLine
                 Spacer()
                 if counts.isEmpty {
                     ContentUnavailableView("Nothing to practise", systemImage: "checkmark.circle",
@@ -72,6 +77,23 @@ struct PracticeView: View {
             .padding()
         } else {
             ProgressView()
+        }
+    }
+
+    /// This week in one line; tapping it opens the progress screen. Absent until the report is read.
+    @ViewBuilder private var summaryLine: some View {
+        if let report {
+            Button { showProgress = true } label: {
+                HStack {
+                    Text(ProgressSummary.text(for: report)).multilineTextAlignment(.leading)
+                    Spacer()
+                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                }
+                .padding().background(.thinMaterial, in: .rect(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens your progress")
+            .accessibilityIdentifier("practice-summary")
         }
     }
 
