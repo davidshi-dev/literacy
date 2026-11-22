@@ -73,6 +73,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["蓝牙键盘连接说明"].exists, "the passage")
         XCTAssertTrue(app.staticTexts["EN: 蓝牙键盘连接说明"].exists, "its translation")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'jiàn'")).firstMatch.exists, "its reading")
+        scrollClearOfBars(app, app.staticTexts["Reading"], named: "the sighting origin")
         XCTAssertTrue(app.staticTexts["Reading"].exists, "its origin")
         let year = String(Calendar.current.component(.year, from: .now))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", year)).firstMatch.exists, "its date")
