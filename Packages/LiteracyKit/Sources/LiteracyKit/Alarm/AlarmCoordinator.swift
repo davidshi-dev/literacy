@@ -26,6 +26,7 @@ public final class AlarmCoordinator {
     private let makeChallenge: @MainActor () -> AlarmChallenge
     private let errors: ErrorReporter
     private let log: @Sendable (String) -> Void
+    private var followUpTail: [UUID: Task<Void, Never>] = [:]
     private var rings: [UUID: AlarmHistory.Ring] = [:]
     /// Snoozed since the last ring or answer. If the user closes the cards, the snooze stays.
     private var snoozed = false
@@ -83,7 +84,15 @@ public final class AlarmCoordinator {
 
     /// Schedules the follow-up, and tries once more if the system refuses. False (and the alarm is marked failed) if it
     /// refuses twice.
+    /// One request per alarm at a time: AlarmKit refuses an overlapping one. A later request waits, then sets its own date.
     private func followUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
+        let earlier = followUpTail[id]
+        let task = Task { await earlier?.value; return await self.requestFollowUp(id, after: delay, stage: stage) }
+        followUpTail[id] = Task { _ = await task.value }
+        return await task.value
+    }
+
+    private func requestFollowUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
         for attempt in 1...2 {
             let date = clock.now.addingTimeInterval(delay)
             do {

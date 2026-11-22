@@ -13,8 +13,12 @@ actor FakeAlarmScheduler: AlarmScheduling {
     /// Called as a follow-up is scheduled; what it returns is kept in `atFollowUp`.
     var observe: (@Sendable () -> String)?
     private(set) var atFollowUp: [String] = []
+    /// Like AlarmKit: a follow-up request that starts while another for the same alarm is in flight is refused.
+    var refusesOverlap = false
+    private var inFlight: Set<UUID> = []
 
     func setAllowed(_ value: Bool) { allowed = value }
+    func setRefusesOverlap(_ value: Bool) { refusesOverlap = value }
     func setRefuses(_ value: Bool) { refuses = value }
     func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
@@ -25,6 +29,12 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
         if refuses { throw Refused() }
+        if refusesOverlap {
+            if !inFlight.insert(alarmID).inserted { throw Refused() }
+            defer { inFlight.remove(alarmID) }
+            await Task.yield()
+            await Task.yield()
+        }
         calls.append("followUp \(alarmID)")
         if let observe { atFollowUp.append(observe()) }
         followUps[alarmID] = date
@@ -63,6 +73,20 @@ struct AlarmCoordinatorTests {
         let challenge = coordinator.challenge!
         await challenge.start()
         return challenge
+    }
+
+    @Test func overlappingFollowUpsForOneAlarmAreNotRefusedAndTheLaterDateStands() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        _ = await startRing(coordinator, [alarm.id])
+        await scheduler.setRefusesOverlap(true)
+        async let first: Void = coordinator.attend()
+        async let second: Void = coordinator.attend()
+        _ = await (first, second)
+        #expect(try await errorLog.recorded().isEmpty)
+        #expect(coordinator.failedIDs.isEmpty)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
     }
 
     @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
