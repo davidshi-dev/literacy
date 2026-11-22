@@ -29,7 +29,7 @@ public enum TelemetryDisclosure {
              text: "For each passage, numbers only: how sure the reading was, its relative size, how many characters it "
                  + "had, whether it was kept and why not, and what the second reading changed. Never its text."),
         Item(keys: ["stage", "message"],
-             text: "When something goes wrong: the step it happened in and the kind and code of the error, never its description."),
+             text: "When something goes wrong: the step it happened in and the kind and code of the error, never its description. If the server refuses something we sent, also which one and the reason it gives, which never repeats what was sent."),
         Item(keys: ["lines"],
              text: "Only in Debug mode: the timings of the translation benchmark."),
     ]
