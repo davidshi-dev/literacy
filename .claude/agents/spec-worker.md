@@ -36,7 +36,9 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    foreground; never background and sleep-poll them. Failures: `grep -hE '✘|error:' build/unit-*.log`.
    `tools/.cache` is never linked: `build_dict.py` takes `--input`/`--download`.
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
-   at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. A unit that can't fit
+   at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. Never end a run with
+   uncommitted changes: before any report (DONE or BLOCKED), commit what you have, a `WIP:` commit if it doesn't
+   pass yet, and name it in the report, so the next run starts from it. A unit that can't fit
    is BLOCKED with a proposed split, not a longer run.
    Tooling that is broken on main too (simulator setup, the build, `tools/test.sh`): one look for the cause, then
    report it in SURPRISES (or BLOCKED if nothing can be checked without it). Don't spend the run working around it.
