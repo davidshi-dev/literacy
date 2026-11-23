@@ -41,6 +41,8 @@ public final class PracticeSession {
 
     public private(set) var state = State.loading
     public private(set) var card: Card?
+    /// A part card (see a part, choose its meaning) is on screen: `card` is nil then. Answer it with `choose(part:)`.
+    public private(set) var partCard: PartCard?
     /// Read cards: the card is revealed and waits for its grade.
     public private(set) var isRevealed = false
     public private(set) var result: Result?
@@ -76,6 +78,11 @@ public final class PracticeSession {
     private var pending: [PracticeWord] = []
     private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
+    /// Part cards still to ask, and the word cards asked since the last one (see `wordsPerPartCard`).
+    private var partQueue: [PartCard] = []
+    private var wordsSincePart = 0
+    /// One part card follows every 4th word card, so a session of `n` words has at most `n / 4` part cards.
+    static let wordsPerPartCard = 4
     /// Words that undo restored. They are asked before the other words.
     private var front: [PracticeWord] = []
     private var familiarities: [PersistentIdentifier: Familiarity] = [:]
@@ -160,7 +167,8 @@ public final class PracticeSession {
             originals[id] = (word.text, word.familiarity)
         }
         pending = words
-        planned = words.count
+        partQueue = await attempt("partCards") { try await buildPartCards(limit: words.count / Self.wordsPerPartCard) } ?? []
+        planned = words.count + partQueue.count
         return words
     }
 
@@ -290,6 +298,29 @@ public final class PracticeSession {
     public func choose(_ meaning: String) async {
         guard let card, card.kind == .chooseMeaning, result == nil else { return }
         await finish(card, correct: Card.isRight(meaning, rightChoice: card.rightChoice), wrongSyllables: [], right: card.rightChoice)
+    }
+
+    /// Part cards: the meaning that the user tapped. The answer schedules the part like a word card.
+    public func choose(part meaning: String) async {
+        guard let partCard, result == nil else { return }
+        let correct = Card.isRight(meaning, rightChoice: partCard.rightChoice)
+        result = Result(correct: correct, wrongSyllables: [], right: partCard.rightChoice, reading: nil)
+        _ = await attempt("recordPart") {
+            try await store.recordPart(language: language.id, native: native, part: partCard.part, correct: correct, at: clock.now)
+        }
+    }
+
+    /// Part cards for parts in the To Learn words that have a meaning: due first, then new. A wrong choice is any other meaning.
+    private func buildPartCards(limit: Int) async throws -> [PartCard] {
+        guard limit > 0 else { return [] }
+        let meanings = try await PartIndex(store: store, language: language, native: native).partMeanings()
+        let due = try await store.dueParts(language: language.id, native: native, among: meanings.keys.sorted(), limit: limit, now: clock.now)
+        let pool = Set(meanings.values)
+        return due.compactMap { part in
+            guard let right = meanings[part] else { return nil }
+            let wrong = shuffle(pool.subtracting([right]).sorted()).prefix(configuration.meanings - 1)
+            return wrong.isEmpty ? nil : PartCard(part: part, choices: shuffle(wrong + [right]), rightChoice: right)
+        }
     }
 
     private func finish(_ card: Card, correct: Bool, wrongSyllables: [Int], right: String?) async {
@@ -534,6 +565,15 @@ public final class PracticeSession {
         commenting = nil
         (result, submitted, comment, commentLatency) = (nil, nil, nil, nil)
         isRevealed = false
+        partCard = nil
+        if wordsSincePart >= Self.wordsPerPartCard, !partQueue.isEmpty {
+            wordsSincePart = 0
+            partCard = partQueue.removeFirst()
+            card = nil
+            state = .asking
+            asked += 1
+            return
+        }
         if let word = front.popLast(), let ready = await build(word, kind: nil, isRepeat: false) {
             present(ready)
             return
@@ -550,6 +590,7 @@ public final class PracticeSession {
         card = next
         state = .asking
         asked += 1
+        wordsSincePart += 1
         translate(next.passage)
         if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
     }

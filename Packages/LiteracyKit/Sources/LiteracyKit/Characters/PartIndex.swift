@@ -55,3 +55,22 @@ public struct PartIndex: Sendable {
         }.value
     }
 }
+
+extension PartIndex {
+    /// The meaning (first gloss) of each part that the To Learn words' characters are built from. Parts with no gloss are left out.
+    public func partMeanings() async throws -> [String: String] {
+        let toLearn = try await store.toLearnWords(language: language.id, native: native)
+        let language = language
+        return await Task.detached(priority: .userInitiated) {
+            var meanings: [String: String] = [:]
+            for word in toLearn {
+                for found in language.breakdown(of: word) ?? [] {
+                    for part in found.breakdown?.parts ?? [] where meanings[part.identity] == nil {
+                        if let gloss = part.gloss { meanings[part.identity] = gloss }
+                    }
+                }
+            }
+            return meanings
+        }.value
+    }
+}

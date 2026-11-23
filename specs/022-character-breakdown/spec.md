@@ -58,6 +58,8 @@ and old ones memorable.
   meanings and example characters. Parts that the user's words contain are marked.
 - Part cards (see a part, choose its meaning) are a practice card kind, mixed into practice sessions and
   scheduled like word cards. They are drawn from parts in the user's To Learn words that have a meaning.
+  One part card follows every 4th word card, so a session of `n` words has at most `n / 4` part cards. Due parts
+  come first (most overdue), then parts never asked. A card offers up to the session's meanings count of choices.
 
 ## Edge Cases
 

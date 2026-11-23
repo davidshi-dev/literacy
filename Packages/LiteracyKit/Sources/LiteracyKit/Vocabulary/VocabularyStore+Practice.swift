@@ -73,3 +73,15 @@ extension VocabularyStore {
         return try context.fetch(descriptor)
     }
 }
+
+extension VocabularyStore {
+    /// Parts of `candidates` due for a part card: overdue first, then never asked. One query off the main actor.
+    public func dueParts(language: String, native: String, among candidates: [String], limit: Int, now: Date) async throws -> [String] {
+        try await offMain { try await $0.dueParts(language: language, native: native, among: candidates, limit: limit, now: now) }
+    }
+
+    /// Schedules the part like a word card after an answer.
+    public func recordPart(language: String, native: String, part: String, correct: Bool, at now: Date) async throws {
+        try await offMain { try await $0.recordPart(language: language, native: native, part: part, correct: correct, at: now) }
+    }
+}

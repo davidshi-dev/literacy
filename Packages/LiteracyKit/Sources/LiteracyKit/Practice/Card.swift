@@ -94,3 +94,11 @@ public struct PracticeSummary: Equatable, Sendable {
     /// Words whose familiarity is different from when the session began.
     public let changes: [Change]
 }
+
+/// A part card (022 Story 3): see a part, choose its meaning. It is scheduled by `PartProgress`.
+public struct PartCard: Equatable, Sendable {
+    /// `CharacterBreakdown.Part.identity`.
+    public let part: String
+    public let choices: [String]
+    public let rightChoice: String
+}
