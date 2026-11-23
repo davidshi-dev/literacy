@@ -22,8 +22,8 @@ protocol GateBlocking: Sendable {
     var ungatedCount: Int { get }
     /// Keeps the picked apps. It shields those that are not open and lifts the shield from those removed.
     func apply(_ selection: FamilyActivitySelection, isOpen: (String) -> Bool)
-    /// Lifts the shield from an app and watches its usage. When `minutes` of use are used, the monitor shields it again. Throws
-    /// if the watch cannot start. The app then stays shielded.
+    /// Lifts the shield from an app and watches its usage. After `minutes` of use, the monitor shields the app again.
+    /// Throws if the watch cannot start. The app then stays shielded.
     func lift(_ key: String, minutes: Int) throws
     /// Shields the app again.
     func shield(_ key: String)
@@ -89,15 +89,15 @@ struct SystemGateBlocker: GateBlocking, @unchecked Sendable {
 
     func lift(_ key: String, minutes: Int) throws {
         guard let token = token(key) else { throw GateTokenMissing() }
-        // The watch starts now and runs one day, once. Its usage count continues across midnight, so no minute of the
-        // day is outside it. Starting it again at the next pass restarts the count.
+        // The watch starts now and runs for one day, one time. Its usage count continues after midnight,
+        // so it counts every minute of the day. The next pass starts the watch again and resets the count.
         let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
         let now = Date()
         let day = DeviceActivitySchedule(intervalStart: Calendar.current.dateComponents(parts, from: now),
                                          intervalEnd: Calendar.current.dateComponents(parts, from: now.addingTimeInterval(86_400)),
                                          repeats: false)
         let event = DeviceActivityEvent(applications: [token], threshold: DateComponents(minute: minutes))
-        // Watch first, lift second. If an extension stops between the two, the app stays blocked, not open and unwatched.
+        // Watch first, then lift. If an extension stops between the two steps, the app stays blocked. It is never open and unwatched.
         try center.startMonitoring(DeviceActivityName(key), during: day, events: [Self.eventName: event])
         store.shield.applications?.remove(token)
     }
