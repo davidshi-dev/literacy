@@ -134,4 +134,21 @@ struct CharacterHooksQueueTests {
         #expect(probe.prompts == characters.count)
         #expect(results.allSatisfy { if case .hook = $0.1 { true } else { false } })
     }
+
+    /// #146: writes queued for a closed sheet are dropped, so a new request is not behind them.
+    @Test func latencyQueuedWritesWhoseCallersCancelledAreDroppedAndANewRequestIsNotBehindThem() async throws {
+        let store = try VocabularyStore.inMemory()
+        let probe = Probe()
+        let hooks = CharacterHooks(store: store, language: try SimplifiedChinese.bundled(), native: Locale.Language(identifier: "en"),
+                                   generator: probe, timeout: .seconds(2))
+        let old = ["好", "妈", "忙", "想"].map { c in Task { try await hooks.hook(for: c) } }
+        try await Task.sleep(for: .milliseconds(50))  // the first is writing, the rest wait
+        old.forEach { $0.cancel() }
+        let start = ContinuousClock.now
+        let state = try await hooks.hook(for: "朋")
+        let took = ContinuousClock.now - start
+        guard case .hook? = state else { Issue.record("no hook"); return }
+        #expect(probe.prompts == 2)  // the started write ran on; the three waiting were dropped
+        #expect(took < .milliseconds(400))  // the running write's remainder plus its own, not four writes
+    }
 }

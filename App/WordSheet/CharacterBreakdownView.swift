@@ -277,9 +277,15 @@ private struct HookView: View {
         }
     }
 
+    /// Off the main actor, and the view's task cancellation reaches the call (#146: a closed sheet drops its queued writes).
+    private func offMain<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        let task = Task.detached(priority: .userInitiated) { try await work() }
+        return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+    }
+
     private func load() async {
         let hooks = services.characterHooks, character = character
-        let state = try? await Task.detached { try await hooks.hook(for: character) }.value
+        let state = try? await offMain { try await hooks.hook(for: character) }
         show(state ?? .writeYourOwn)
     }
 
@@ -288,7 +294,7 @@ private struct HookView: View {
         phase = .writing
         newHookFailed = false
         let hooks = services.characterHooks, character = character
-        let state = try? await Task.detached { try await hooks.newHook(for: character) }.value
+        let state = try? await offMain { try await hooks.newHook(for: character) }
         if case .hook(let hook)? = state { phase = .shown(hook) }
         else if let kept { phase = .shown(kept); newHookFailed = true }
         else { phase = .writeYourOwn }
