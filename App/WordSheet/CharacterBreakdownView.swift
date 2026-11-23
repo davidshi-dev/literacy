@@ -7,22 +7,29 @@ import SwiftUI
 struct CharacterBreakdownView: View {
     let word: String
     let services: AppServices
-    /// Word detail: the rows are in place on the first frame (a few indexed reads, one per character, the one lookup
-    /// kept on the main actor so nothing below moves), and a hook is written only when its button is tapped.
-    var inDetail = false
     typealias Found = [(character: String, breakdown: CharacterBreakdown?, line: String?)]
+    /// Word detail: the rows were loaded off the main actor before the detail showed (`load`), so they are in place on
+    /// its first frame; the hook is written only when its button is tapped.
+    var inDetail: Bool { preloaded != nil }
+    private let preloaded: Found?
     @State private var characters: Found
     @State private var partToList: PartToList?
 
-    init(word: String, services: AppServices, inDetail: Bool = false) {
+    init(word: String, services: AppServices, preloaded: Found? = nil) {
         self.word = word
         self.services = services
-        self.inDetail = inDetail
-        _characters = State(initialValue: inDetail ? Self.lookup(word, services.languages.language) : [])
+        self.preloaded = preloaded
+        _characters = State(initialValue: preloaded ?? [])
     }
 
-    private nonisolated static func lookup(_ word: String, _ language: some LearningLanguage) -> Found {
-        (language.breakdown(of: word) ?? []).map { ($0.character, $0.breakdown, language.breakdownLine(of: $0.character)) }
+    /// The lookup, always off the main actor.
+    static func load(_ word: String, _ language: any LearningLanguage) async -> Found {
+        await Task.detached {
+            #if DEBUG
+            dispatchPrecondition(condition: .notOnQueue(.main))
+            #endif
+            return (language.breakdown(of: word) ?? []).map { ($0.character, $0.breakdown, language.breakdownLine(of: $0.character)) }
+        }.value
     }
 
     var body: some View {
@@ -41,10 +48,7 @@ struct CharacterBreakdownView: View {
             }
         }
         .task(id: word) {
-            guard !inDetail else { return }
-            let language = services.languages.language
-            let word = word
-            characters = await Task.detached { Self.lookup(word, language) }.value
+            if !inDetail { characters = await Self.load(word, services.languages.language) }
         }
         .sheet(item: $partToList) { item in
             PartWordsView(partToList: item.part, shown: word, services: services)
