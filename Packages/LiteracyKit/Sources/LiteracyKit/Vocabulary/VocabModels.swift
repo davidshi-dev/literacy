@@ -469,11 +469,46 @@ public enum SchemaV7: VersionedSchema {
 
 public typealias CharacterHook = SchemaV7.CharacterHook
 
-/// The plan for the live store. V5 to V6 adds a model and an optional field, V6 to V7 adds a model: both lightweight.
+/// SchemaV8 (022-character-breakdown) adds `PartProgress`. The V7 models are unchanged.
+public enum SchemaV8: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(8, 0, 0)
+    public static var models: [any PersistentModel.Type] {
+        SchemaV7.models + [PartProgress.self]
+    }
+
+    /// Memory state of one character part (radical or component) in a language pair, scheduled like a word card (022 data-model).
+    @Model
+    public final class PartProgress {
+        #Unique<PartProgress>([\.languageRaw, \.part, \.nativeRaw])
+
+        public private(set) var languageRaw: String
+        public private(set) var part: String
+        public private(set) var nativeRaw: String
+        /// Days the part is expected to stay at 90% recall. Nil until its first answer.
+        public internal(set) var stability: Double?
+        /// FSRS difficulty, 1-10. Nil until its first answer.
+        public internal(set) var difficulty: Double?
+        /// Consecutive right answers.
+        public internal(set) var run: Int = 0
+        public internal(set) var dueAt: Date?
+        public internal(set) var lastAnsweredAt: Date?
+
+        init(language: String, part: String, native: String) {
+            languageRaw = language
+            self.part = part
+            nativeRaw = native
+        }
+    }
+}
+
+public typealias PartProgress = SchemaV8.PartProgress
+
+/// The plan for the live store. V5 to V6 adds a model and an optional field, V6 to V7 and V7 to V8 add a model: all lightweight.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self, SchemaV7.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self] }
     static var stages: [MigrationStage] {
         [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
-         .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self)]
+         .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self),
+         .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self)]
     }
 }
