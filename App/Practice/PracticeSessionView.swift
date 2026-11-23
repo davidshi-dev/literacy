@@ -102,7 +102,7 @@ struct CardScreen: View {
     /// The sentence the last Hint tap gave, and whether a tap would give one (nil until asked).
     @State private var hint: String?
     @State private var hintAvailable: Bool?
-    /// A write or choose card gives one hint, also if the sentence is hidden or deleted afterwards.
+    /// A write or choose card gives one hint, even if the sentence is hidden or deleted afterwards.
     @State private var hintUsed = false
     /// The sentence the owner is asked to delete (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
@@ -125,7 +125,7 @@ struct CardScreen: View {
             }
             .padding()
         }
-        // A right answer moves on automatically. A wrong answer waits, so the owner can read the answer.
+        // A right answer goes to the next card automatically. A wrong answer waits, so the owner can read the answer.
         .task(id: card.id) { hintUsed = false; hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
                        item: $askedAboutDelete) {
@@ -256,7 +256,7 @@ struct CardScreen: View {
 
     // MARK: Fill the gap
 
-    /// A good sentence with the word blanked out. The user types the word. The answer is right or wrong at once. There is no Hint.
+    /// A good sentence with the word blanked out. The user types the word. The answer is right or wrong at once. The card has no Hint.
     @ViewBuilder private var fillGap: some View {
         if let sentence = card.sentence?.joined(blank: "＿＿＿") {
             Text("Which word fits the gap?").foregroundStyle(.secondary)
@@ -351,7 +351,7 @@ struct CardScreen: View {
                      native: services.languages.native.minimalIdentifier)
     }
 
-    /// Files the report. A report that removed or changed the sentence replaces the card's sentence, as a delete does.
+    /// Files the report. If the report removed or changed the sentence, the card gets a new sentence, as after a delete.
     private func fileReport(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?) async {
         guard await wordReporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
         if checked.mistake != .meaning, let id = draft.occasion {

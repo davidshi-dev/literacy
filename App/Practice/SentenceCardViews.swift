@@ -94,7 +94,7 @@ struct GradeButtons: View {
     }
 }
 
-/// What the phone's language model said about the sentence, or why it said nothing. The user can grade at the same time.
+/// What the phone's language model said about the sentence, or why it said nothing. The user can grade while the comment loads.
 struct CommentBlock: View {
     let state: PracticeSession.CommentState
 
