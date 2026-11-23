@@ -87,9 +87,9 @@ public final class AlarmCoordinator {
     /// Schedules the follow-up, and tries once more if the system refuses. False (and the alarm is marked failed) if it
     /// refuses twice.
     /// One request per alarm at a time: AlarmKit refuses an overlapping one. A later request waits, then sets its own date.
-    private func followUp(_ id: UUID, after delay: TimeInterval, stage: String) async -> Bool {
+    private func followUp(_ id: UUID, after delay: TimeInterval, stage: String, started: Int? = nil) async -> Bool {
         let earlier = followUpTail[id]
-        let started = generation
+        let started = started ?? generation // the caller's start: a met() since then drops the request
         let task = Task {
             await earlier?.value
             guard await self.generation == started else { return false }
@@ -165,7 +165,7 @@ public final class AlarmCoordinator {
         if let rang = alarm.latestRing(clock: clock),
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
         let started = generation
-        _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop")
+        _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop", started: started)
         guard generation == started else { return } // met() ran meanwhile: nothing stays pending
         open([alarmID])
         addSnooze([alarmID])
@@ -207,8 +207,7 @@ public final class AlarmCoordinator {
         var silenced: [UUID] = []
         let started = generation
         for id in rings.keys {
-            guard generation == started else { break } // met() ran meanwhile: no further alarm is requested
-            guard await followUp(id, after: delay, stage: stage) else { continue }
+            guard await followUp(id, after: delay, stage: stage, started: started) else { continue }
             await scheduler.stopRinging(alarmID: id)
             log("silenced \(Self.short(id)) stage=\(stage)")
             silenced.append(id)
@@ -248,8 +247,7 @@ public final class AlarmCoordinator {
         guard challenge != nil, !snoozed else { return }
         let started = generation
         for id in rings.keys {
-            guard generation == started else { break } // met() ran meanwhile
-            _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpLeave")
+            _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpLeave", started: started)
         }
     }
 
