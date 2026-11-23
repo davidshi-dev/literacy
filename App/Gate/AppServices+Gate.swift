@@ -32,7 +32,7 @@ extension AppServices {
     /// Keeps the app gate's cards ready. It records the answers from a blocking screen as practice,
     /// refills the deck when it runs low, and opens an app whose last pass could not lift the block.
     /// Store work runs off the main actor. Does nothing if no app is gated.
-    /// A call during a run asks that run for one more pass (the apps can change) and returns.
+    /// A call during a run asks that run for one more pass, because the apps can change. The call then returns.
     func refreshGate() async {
         if gateRefreshing { gateRefreshAgain = true; return }
         gateRefreshing = true

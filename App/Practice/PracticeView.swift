@@ -5,7 +5,7 @@ import SwiftUI
 /// One more tap starts the first card.
 struct PracticeView: View {
     let services: AppServices
-    /// False while another tab shows. The screen stays active, and it reads its numbers again when it returns.
+    /// False while another tab shows. The screen stays active. It reads its numbers again when the tab returns.
     let isActive: Bool
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
@@ -50,7 +50,7 @@ struct PracticeView: View {
             guard isActive else { return }
             counts = await services.practiceCounts()
             gate = await services.gateTallies()
-            report = await services.progressReport()   // after the counts, so the first card is never waiting on it
+            report = await services.progressReport()   // after the counts, so the first card never waits for it
         }
     }
 
@@ -80,7 +80,7 @@ struct PracticeView: View {
         }
     }
 
-    /// This week in one line; tapping it opens the progress screen. Absent until the report is read.
+    /// This week in one line. A tap opens the progress screen. The line is absent until the report is read.
     @ViewBuilder private var summaryLine: some View {
         if let report {
             Button { showProgress = true } label: {

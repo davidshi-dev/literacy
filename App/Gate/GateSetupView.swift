@@ -108,7 +108,7 @@ struct GateSetupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
         .onChange(of: selection) { _, new in keep(new) }
-        .task {   // each time setup opens, try again an app whose last pass could not lift the block
+        .task {   // each time setup opens, retry an app whose last pass could not lift the block
             await services.refreshGate()
             refills += 1
         }
