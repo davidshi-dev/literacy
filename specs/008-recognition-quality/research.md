@@ -180,3 +180,25 @@ word read at 0.3 or 0.5 (a lone button label) is now an outline the owner can ta
   limit (owner dropped it).
 - Tuning: read per-passage records from the server (`tools/telemetry.py`) and count rejected
   1-character passages by confidence and whether the owner tapped them (`accepted`); record the result here.
+
+## R14 — Measuring the picture filter on the pulled reports (2026-11-23, owner: measure first, fix only if clean)
+
+Sample: `backlog/inbox/` on this Mac, 16 reports (not committed): 13 word reports (11 "not text", 1 misread, 1 meaning, 1 more
+misread) and 2 bug/feature reports; `Fixtures/reference/` is absent. Method: `BacktestTests.runsEveryPulledReport` results
+(`backtest-results.json`): pass 1, fail 1, open 1, cropOnly 10 (cropOnly 11 counting the second misread).
+
+- Every "not text" report (内 卤 面 山 中 口, 10 of 10) was filed from To Learn, so its image is the sighting's crop (300-450 px
+  wide), not a screen. `PictureFilter` decides from the passage's confidence, its height against the screen's median line, and
+  whether a similar-sized line is near it; a crop has no screen, so none of these can be reproduced. The backtest marks them
+  cropOnly, as designed (R7).
+- Most of the readings are not whole-passage pictures: the picture glyph sits inside a real line ("油泼面¢Q", "新磯羊肉拌面c山②",
+  "补菜木耳Q卤", "酸汤肥牛面 c山"). A filter that rejects whole passages cannot remove 山 from these without rejecting
+  the dish name beside it. Only 山, 口 and 山✕-like passages are alone, and for those the 1-character rule (R13) already applies
+  when the full screen has no neighbour.
+- The only full screens are the 2 bug/feature reports. The Taobao/Facebook logo screen is English; it holds no Chinese
+  passage, so it neither shows a picture reading nor real text lost.
+- Result: the sample has 0 captures that show both a reported picture reading and the real text around it, so no rule can be
+  derived or checked for "loses no real text". Nothing changed in the filter. Trade-off: loosening isolation to catch a glyph
+  inside a line would reject real text lines; tightening nothing is safe.
+- To measure next: file "Not text" from a capture (it keeps the full screen), or add `passage boxes + confidence` to the word
+  report from To Learn. Then the same backtest can replay the filter.
