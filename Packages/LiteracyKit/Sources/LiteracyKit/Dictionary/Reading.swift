@@ -44,6 +44,8 @@ public protocol DictionaryLookup: Sendable {
     /// How a single character is built from parts. Nil if it has none known (strokes only, a part that is not a
     /// character) or the dictionary has no breakdowns.
     func breakdown(ofCharacter character: String) -> CharacterBreakdown?
+    /// The `limit` most common parts, rank 1 first. `[]` if the dictionary has none.
+    func commonParts(limit: Int) -> [CommonPart]
 }
 
 extension DictionaryLookup {
@@ -55,4 +57,5 @@ extension DictionaryLookup {
     public func frequencies(for words: [String]) -> [String: Int] { [:] }
     public var sentenceLines: SentenceLines? { nil }
     public func breakdown(ofCharacter character: String) -> CharacterBreakdown? { nil }
+    public func commonParts(limit: Int) -> [CommonPart] { [] }
 }

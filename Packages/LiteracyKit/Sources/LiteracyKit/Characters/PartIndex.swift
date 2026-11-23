@@ -18,6 +18,24 @@ public struct PartIndex: Sendable {
         try await words(containing: part.identity, except: shown)
     }
 
+    /// The identities of the parts that the To Learn words' characters are built from, and those characters themselves
+    /// (as `words(containing:)` counts them). One store-worker query, then lookups off the main actor.
+    public func partsInUse() async throws -> Set<String> {
+        let toLearn = try await store.toLearnWords(language: language.id, native: native)
+        let language = language
+        return await Task.detached(priority: .userInitiated) {
+            var used: Set<String> = []
+            var seen: Set<String> = []
+            for word in toLearn {
+                for found in language.breakdown(of: word) ?? [] where seen.insert(found.character).inserted {
+                    used.insert(found.character)
+                    used.formUnion(found.breakdown?.parts.map(\.identity) ?? [])
+                }
+            }
+            return used
+        }.value
+    }
+
     /// As above for a part's identity (`CharacterBreakdown.Part.identity`): ⺮ and 竹 are one part.
     public func words(containing part: String, except shown: String? = nil) async throws -> [String] {
         let toLearn = try await store.toLearnWords(language: language.id, native: native)

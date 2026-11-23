@@ -68,6 +68,20 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "breakdown-part-氵").exists, "with its parts")
     }
 
+    /// "All parts" lists the ranked parts with meanings and examples; the parts of the user's words are marked.
+    func test12_allPartsListsTheCommonPartsAndMarksTheUsersOwn() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        try openDetail(app, of: "测试1")
+        tapWhenShown(app.buttons["breakdown-all-parts"], "the link sits under the breakdown", timeout: 5)
+        XCTAssertTrue(any(app, "parts-list").waitForExistence(timeout: 5), "the list opens")
+        let water = any(app, "part-row-氵")
+        XCTAssertTrue(water.waitForExistence(timeout: 5), "氵 is among the common parts")
+        XCTAssertTrue(water.label.contains("water"), "with its meaning: \(water.label)")
+        XCTAssertTrue(water.label.hasSuffix("In your words"), "and marked, as 测 holds it: \(water.label)")
+        XCTAssertTrue(any(app, "part-row-氵").label.contains("number "), "with its rank")
+    }
+
     /// Looks: the breakdown on a card at the largest text size.
     func test03_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 150

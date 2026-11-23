@@ -30,5 +30,5 @@
 
 ## Unit E: parts (Story 3; after Unit D's schema)
 
-- [ ] T014 `PartsListView` from "All parts": the ranked parts, meanings, examples, the user's parts marked; a flow.
-- [ ] T015 `choosePartMeaning` cards with `PartProgress` (schema, migration test), mixed into sessions; tests and a flow.
+- [x] T014 `PartsListView` from "All parts": the ranked parts, meanings, examples, the user's parts marked; a flow.
+- [ ] T015 `choosePartMeaning` cards with `PartProgress` (schema, migration test), mixed into sessions; tests and a flow. T015a done: `PartProgress` (SchemaV8, lightweight stage, migration test).

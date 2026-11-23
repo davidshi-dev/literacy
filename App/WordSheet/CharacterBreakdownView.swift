@@ -14,6 +14,7 @@ struct CharacterBreakdownView: View {
     private let preloaded: Found?
     @State private var characters: Found
     @State private var partToList: PartToList?
+    @State private var showingParts = false
 
     init(word: String, services: AppServices, preloaded: Found? = nil) {
         self.word = word
@@ -46,10 +47,17 @@ struct CharacterBreakdownView: View {
                     .accessibilityIdentifier("breakdown-none-\(found.character)")
                 }
             }
+            if characters.contains(where: { $0.breakdown != nil }) {
+                Button("All parts") { showingParts = true }
+                    .frame(minHeight: 44)
+                    .accessibilityHint("Lists the most common parts of characters")
+                    .accessibilityIdentifier("breakdown-all-parts")
+            }
         }
         .task(id: word) {
             if !inDetail { characters = await Self.load(word, services.languages.language) }
         }
+        .sheet(isPresented: $showingParts) { PartsListView(services: services) }
         .sheet(item: $partToList) { item in
             PartWordsView(partToList: item.part, shown: word, services: services)
         }
