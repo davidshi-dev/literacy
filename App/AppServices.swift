@@ -53,10 +53,12 @@ final class AppServices {
                         startLevel: StartLevel(defaults: AppGroup.defaults))
     }
 
+    /// One queue for every hook write, so they run one at a time and a repeated character is written once (#138).
+    private let hookQueue = HookWriteQueue()
     /// The hook under each character's breakdown (022): the phone's language model, or the UI tests' stand-in.
     var characterHooks: CharacterHooks {
         CharacterHooks(store: store, language: languages.language, native: languages.native,
-                       generator: Fake.textGenerator ?? SystemTextGenerator())
+                       generator: Fake.textGenerator ?? SystemTextGenerator(), queue: hookQueue)
     }
 
     /// Sends a failure to telemetry, tagged with the current pair.

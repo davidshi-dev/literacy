@@ -15,12 +15,14 @@ public struct CharacterHooks: Sendable {
     private let native: Locale.Language
     private let writer: HookWriter
     private let timeout: Duration
+    private let queue: HookWriteQueue
 
     /// The longest a hook may take before the field offers "Write your own": the spec's 3 s target (Story 2).
     public static let writingBound = Duration.seconds(3)
 
     public init(store: VocabularyStore, language: any LearningLanguage, native: Locale.Language, generator: any TextGenerating,
-                timeout: Duration = CharacterHooks.writingBound) {
+                timeout: Duration = CharacterHooks.writingBound, queue: HookWriteQueue = HookWriteQueue()) {
+        self.queue = queue
         self.store = store
         self.language = language
         self.native = native
@@ -51,6 +53,13 @@ public struct CharacterHooks: Sendable {
     }
 
     private func write(_ character: String, replacingEdit: Bool) async throws -> HookState? {
+        let job: @Sendable () async throws -> HookState? = { try await self.writeNow(character, replacingEdit: replacingEdit) }
+        let state = try await queue.run(key: "\(character)|\(replacingEdit)", job)
+        try Task.checkCancellation()
+        return state
+    }
+
+    private func writeNow(_ character: String, replacingEdit: Bool) async throws -> HookState? {
         guard let breakdown = language.breakdown(of: character)?.first?.breakdown else { return nil }
         let reading = language.segmenter.tokens([character]).first?.readings.first
         let writer = writer, native = native, timeout = timeout
@@ -66,4 +75,25 @@ public struct CharacterHooks: Sendable {
             return .writeYourOwn
         }
     }
+}
+
+/// Runs hook writes one at a time (the on-device model answers one request at a time); a request for a character already
+/// being written joins that write. A job's bound starts when its turn comes, because the job is what carries the bound.
+/// Share one queue between every `CharacterHooks` the screens make.
+public actor HookWriteQueue {
+    private var running: [String: Task<HookState?, Error>] = [:]
+    private var tail: Task<Void, Never>?
+
+    public init() {}
+
+    func run(key: String, _ job: @escaping @Sendable () async throws -> HookState?) async throws -> HookState? {
+        if let joined = running[key] { return try await joined.value }
+        let previous = tail
+        let task = Task { await previous?.value; return try await job() }
+        running[key] = task
+        tail = Task { _ = await task.result; self.finished(key) }
+        return try await task.value
+    }
+
+    private func finished(_ key: String) { running[key] = nil }
 }
