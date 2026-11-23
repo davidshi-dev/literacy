@@ -26,6 +26,6 @@ struct StubDictionary: DictionaryLookup {
         order.indices.dropFirst(rank).prefix(limit).map { (rank: $0 + 1, word: order[$0]) }
     }
     var themeNames: [String] { Array(Set(themeTable.values.flatMap { $0 })).sorted() }
-    func themes(for words: [String]) -> [String: [String]] { themeTable.filter { words.contains($0.key) } }
+    func themes(for words: [String]) -> [String: [String]] { words.reduce(into: [:]) { $0[$1] = themeTable[$1] } }
     func levels(for words: [String]) -> [String: Int] { Dictionary(uniqueKeysWithValues: words.compactMap { word in levelTable[word].map { (word, $0) } }) }
 }

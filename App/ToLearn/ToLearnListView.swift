@@ -33,6 +33,7 @@ struct ToLearnListView: View {
     @State private var showReports = false
     @State private var showLanguages = false
     @State private var startLevel = StartLevel(defaults: AppGroup.defaults).level
+    @State private var themes = StartLevel(defaults: AppGroup.defaults).themes
 
     init(services: AppServices, captureWords: [String]? = nil, list: WordList = .toLearn) {
         self.services = services
@@ -59,9 +60,30 @@ struct ToLearnListView: View {
         }
     }
 
+    /// The themes whose words share the new words with the level order. Hidden if the language has no theme list.
+    @ViewBuilder private var themePicker: some View {
+        let names = services.languages.language.themeNames
+        if scope == nil, !names.isEmpty {
+            Menu {
+                ForEach(names, id: \.self) { name in
+                    Toggle(name.capitalized, isOn: Binding(
+                        get: { themes.contains(name) },
+                        set: { on in
+                            themes = on ? themes + [name] : themes.filter { $0 != name }
+                            StartLevel(defaults: AppGroup.defaults).themes = themes
+                        }))
+                }
+            } label: {
+                LabeledContent("Themes", value: themes.isEmpty ? "None" : themes.map(\.capitalized).joined(separator: ", "))
+            }
+            .accessibilityIdentifier("theme-picker")
+        }
+    }
+
     @ViewBuilder private var filterRows: some View {
         if !learned {
             startLevelPicker
+            themePicker
             Picker("Familiarity", selection: $familiarity) {
                 Text("All").tag(Familiarity?.none)
                 ForEach(Familiarity.allCases.filter { list.levels.contains($0.rawValue) }, id: \.self) {

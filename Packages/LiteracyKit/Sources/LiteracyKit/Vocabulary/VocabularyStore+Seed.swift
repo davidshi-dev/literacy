@@ -21,7 +21,7 @@ extension VocabularyStore {
     /// sentences). It replaces the whole list. The sighting has no translation, so the card's translator makes it.
     /// With `familiarity` above the first level (011 Story 10: sentence cards start at 2) the sighting is the one
     /// sentence alone, with its translation stored, so a translate card can be built before any translation is asked for.
-    public func seedSentence(language: String, native: String, alsoWord: String? = nil,
+    public func seedSentence(language: String, native: String, alsoWords: [String] = [],
                              familiarity: Familiarity = .unfamiliar) throws {
         try clear()
         let reading = Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["test weather"])
@@ -34,7 +34,7 @@ extension VocabularyStore {
         if leveled { occasion.translation = Self.seededTranslation }
         context.insert(occasion)
         context.link(entry, occasion)
-        if let alsoWord {
+        for alsoWord in alsoWords {
             let other = VocabEntry(language: language, native: native, text: alsoWord,
                                    readings: [Reading(pinyin: "", pinyinPlain: "", definitions: ["test other"])], createdAt: .now)
             context.insert(other)

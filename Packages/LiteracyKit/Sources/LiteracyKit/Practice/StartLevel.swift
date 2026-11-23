@@ -6,6 +6,7 @@ import Foundation
 /// `@unchecked Sendable`: `UserDefaults` is thread-safe.
 public struct StartLevel: @unchecked Sendable {
     public static let key = "practice.startLevel"
+    public static let themesKey = "practice.themes"
     public static let enteredKey = "practice.newWordsEntered"
     private let defaults: UserDefaults
 
@@ -16,6 +17,12 @@ public struct StartLevel: @unchecked Sendable {
     public var level: Int {
         get { max(1, defaults.integer(forKey: Self.key)) }
         nonmutating set { defaults.set(max(1, newValue), forKey: Self.key) }
+    }
+
+    /// The themes the owner ticked (lowercase names), whose words share the new words with the level order.
+    public var themes: [String] {
+        get { defaults.stringArray(forKey: Self.themesKey) ?? [] }
+        nonmutating set { defaults.set(newValue, forKey: Self.themesKey) }
     }
 
     /// The number of words that entered practice, from all callers.

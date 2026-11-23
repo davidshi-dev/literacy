@@ -96,10 +96,12 @@ extension StoreWorker {
     /// The language's new words from `startLevel` up, lowest level first (a word beyond the list after the highest
     /// level), then most seen, then oldest. `entered` new words have entered before this call: whenever the count
     /// of new words entered reaches a 5th, that word comes from below `startLevel` (lowest first) while any waits.
-    /// Below words fill in when none is left at or above. `levels` is the language's batch lookup. The sort needs
+    /// `themes` (chosen theme names) share the new words evenly with the level order, one word each in turn; `themesOf` is
+    /// the language's batch lookup. Below words fill in when none is left at or above. `levels` is the language's batch lookup. The sort needs
     /// it, so it runs here in memory over a light fetch (text, sighting count, created date). Only the chosen
     /// entries are then loaded in full.
     func newWords(language: String, native: String, limit: Int, startLevel: Int = 1, entered: Int = 0,
+                  themes: [String] = [], themesOf: @Sendable ([String]) -> [String: [String]] = { _ in [:] },
                   levels: @Sendable ([String]) -> [String: Int]) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
@@ -115,18 +117,34 @@ extension StoreWorker {
             (rank: levelOf[texts[i]] ?? Int.max, seen: -candidates[i].sightingCount, created: candidates[i].createdAt, index: i)
         }
         let ordered = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
-        let below = ordered.filter { $0.rank < startLevel }, from = ordered.filter { $0.rank >= startLevel }
-        var (nextBelow, nextFrom) = (0, 0)
-        var chosen: [VocabEntry] = []
-        while chosen.count < limit, nextBelow < below.count || nextFrom < from.count {
-            let takeBelow = nextFrom == from.count || (nextBelow < below.count && (entered + chosen.count) % 5 == 4)
-            if takeBelow {
-                chosen.append(candidates[below[nextBelow].index])
-                nextBelow += 1
-            } else {
-                chosen.append(candidates[from[nextFrom].index])
-                nextFrom += 1
+        // Sources take turns, one word each: the level order (below / from, as above), then each chosen theme in
+        // the same order. A source with none waiting passes; a word taken by one is skipped by the others.
+        let themeOf = themes.isEmpty ? [:] : themesOf(texts)
+        let queues = [ordered.filter { $0.rank < startLevel }, ordered.filter { $0.rank >= startLevel }]
+            + themes.map { name in ordered.filter { themeOf[texts[$0.index]]?.contains(name) == true } }
+        var pos = Array(repeating: 0, count: queues.count)
+        var taken = Set<Int>()
+        func pop(_ q: Int) -> Int? {
+            while pos[q] < queues[q].count {
+                defer { pos[q] += 1 }
+                let i = queues[q][pos[q]].index
+                if taken.insert(i).inserted { return i }
             }
+            return nil
+        }
+        let sources = themes.count + 1
+        var turn = entered % sources
+        var chosen: [VocabEntry] = []
+        while chosen.count < limit {
+            var picked: Int?
+            for step in 0..<sources {
+                let s = (turn + step) % sources
+                let preferBelow = (entered + chosen.count) % 5 == 4
+                let i = s == 0 ? pop(preferBelow ? 0 : 1) ?? pop(preferBelow ? 1 : 0) : pop(s + 1)
+                if let i { picked = i; turn = (s + 1) % sources; break }
+            }
+            guard let picked else { break }
+            chosen.append(candidates[picked])
         }
         var words: [PracticeWord] = []
         for candidate in chosen {

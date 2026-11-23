@@ -193,7 +193,8 @@ public final class PracticeSession {
             if newLimit > 0 {
                 let language = language
                 let new = try await store.newWords(language: id, native: native, limit: newLimit, startLevel: startLevel?.level ?? 1,
-                                                   entered: startLevel?.entered ?? 0, levels: { language.levels(of: $0) })
+                                                   entered: startLevel?.entered ?? 0, themes: startLevel?.themes ?? [],
+                                                   themesOf: { language.themes(of: $0) }, levels: { language.levels(of: $0) })
                 words += new
             }
         case .bestKnownFirst:
