@@ -176,6 +176,10 @@ class RowTests(unittest.TestCase):
         _, by, _ = row(self.db, "跟")
         self.assertEqual(by["⻊"], {"part": "⻊", "equivalent": "足", "role": "meaning", "gloss": "foot"})
 
+    def test_a_simplified_form_without_the_c_takes_its_unicode_name(self):
+        names = bc.parse_names(["2ECC;CJK RADICAL SIMPLIFIED WALK;So;0;ON;;;;;N;;;;;"])
+        self.assertEqual(bc.radical_names({"\u2ecc": "辶"}, names), {"辶": "walk"})
+
     def test_a_form_whose_equivalent_has_a_meaning_keeps_it(self):
         self.assertEqual(row(self.db, "笔")[1]["⺮"]["equivalent"], "竹")
 

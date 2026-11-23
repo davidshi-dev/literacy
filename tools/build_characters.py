@@ -29,7 +29,7 @@ NAMES_LOCK = ROOT / "tools" / "ucd-names.lock"
 NAMES_CACHE = ROOT / "tools" / ".cache" / "UnicodeData.txt"
 RADICAL_FORM = "CJK RADICAL "
 KANGXI = "KANGXI RADICAL "
-SIMPLIFIED = "CJK RADICAL C-SIMPLIFIED "
+SIMPLIFIED = ("CJK RADICAL C-SIMPLIFIED ", "CJK RADICAL SIMPLIFIED ")
 RANKED_WORDS = 5000
 EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
@@ -104,11 +104,14 @@ def stand_ins(equivalents, names):
             if n.startswith(RADICAL_FORM) and n[len(RADICAL_FORM):] in kangxi}
 
 
+KANGXI_AND_SIMPLIFIED = (KANGXI, *SIMPLIFIED)
+
+
 def radical_names(equivalents, names):
     """{character: the Unicode name of the radical it is, lowercase}: 厂 -> "cliff", 足 -> "foot" (Kangxi), 页 -> "leaf"
     (CJK RADICAL C-SIMPLIFIED LEAF)."""
-    return {equivalents[c]: n.removeprefix(KANGXI).removeprefix(SIMPLIFIED).lower() for c, n in names.items()
-            if n.startswith((KANGXI, SIMPLIFIED)) and c in equivalents}
+    return {equivalents[c]: re.sub("^(?:%s)" % "|".join(KANGXI_AND_SIMPLIFIED), "", n).lower() for c, n in names.items()
+            if n.startswith(KANGXI_AND_SIMPLIFIED) and c in equivalents}
 
 
 def parse(lines):
