@@ -23,14 +23,14 @@ struct PartsListView: View {
                             Text(part.part).font(.title2)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(meaning).font(.subheadline)
-                                Text(part.examples.prefix(5).joined(separator: " ")).font(.footnote).foregroundStyle(.secondary)
+                                Text(part.examples.joined(separator: " ")).font(.footnote).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 0)
                             if marked { Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint) }
                         }
                         .frame(minHeight: 44)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(part.part), number \(part.rank), \(meaning), in \(part.examples.prefix(5).joined(separator: " ")). "
+                        .accessibilityLabel("\(part.part), number \(part.rank), \(meaning), in \(part.examples.joined(separator: " ")). "
                                             + (marked ? "In your words" : "Not in your words"))
                         .accessibilityIdentifier("part-row-\(part.part)")
                     }
