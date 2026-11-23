@@ -82,6 +82,18 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "part-row-氵").label.contains("number "), "with its rank")
     }
 
+    /// Looks: the All parts list at the largest text size, audited.
+    func test12b_allPartsAtTheLargestTextSize() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
+        try openDetail(app, of: "测试1")
+        scrollClearOfBars(app, app.buttons["breakdown-all-parts"], named: "All parts")
+        app.buttons["breakdown-all-parts"].tap()
+        XCTAssertTrue(any(app, "part-row-氵").waitForExistence(timeout: 5), "the list opens")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
     /// Looks: the breakdown on a card at the largest text size.
     func test03_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 150
