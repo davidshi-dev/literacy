@@ -15,13 +15,15 @@ public final class DeliveryQueue: @unchecked Sendable {
     private let transport: DeliveryTransport
     private let defaults: UserDefaults
     private let now: @Sendable () -> Date
+    private let log: DiagnosticsLog
     private let lock = NSLock()
 
     /// `stores` are the app's and the group's; the first also receives the error entry for a rejected request.
     /// `feedback` is where waiting reports are; without it only telemetry is sent.
     public init(stores: [TelemetryStore], feedback: FeedbackStore? = nil, server: InstallIdentity.Server?,
                 installID: UUID, appVersion: String, transport: DeliveryTransport, defaults: UserDefaults,
-                now: @escaping @Sendable () -> Date = { Date() }) {
+                now: @escaping @Sendable () -> Date = { Date() }, log: DiagnosticsLog = .app) {
+        self.log = log
         self.stores = stores
         self.feedback = feedback
         self.server = server
@@ -146,6 +148,8 @@ public final class DeliveryQueue: @unchecked Sendable {
 /// (every server reason is a fixed string or names a server-side field, never client content).
     /// 429 holds that kind until tomorrow. Any other status changes nothing, so the item is sent again.
     private func fail(_ reply: DeliveryReply, route: String, holdKey: String, refuse: () -> Void) {
+        // Route and server reason only: never the body, so a 400 seen on the server can be matched on the phone.
+        if let status = reply.status { log.write("delivery \(route) failed \(status): \(reply.errorText ?? "no reason")") }
         switch reply.status {
         case 400, 413:
             refuse()
