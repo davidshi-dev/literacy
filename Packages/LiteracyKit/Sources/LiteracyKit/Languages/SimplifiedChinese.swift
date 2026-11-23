@@ -119,6 +119,12 @@ public struct SimplifiedChinese: LearningLanguage {
         dictionary.levels(for: words)
     }
 
+    public var themeNames: [String] { dictionary.themeNames }
+
+    public func themes(of words: [String]) -> [String: [String]] {
+        dictionary.themes(for: words)
+    }
+
     public var startLevels: [Int] { Array(1...7) }
 
     /// HSK 3.0: levels 1-6, and 7 for the 7-9 band; no level is beyond the list.

@@ -9,6 +9,7 @@ struct StubDictionary: DictionaryLookup {
     var order: [String] = []
     var unreadable: Set<String> = []
     var levelTable: [String: Int] = [:]
+    var themeTable: [String: [String]] = [:]
     var common: [WordToken] = []
 
     func readings(for simplified: String) -> [Reading] {
@@ -24,5 +25,7 @@ struct StubDictionary: DictionaryLookup {
     func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] {
         order.indices.dropFirst(rank).prefix(limit).map { (rank: $0 + 1, word: order[$0]) }
     }
+    var themeNames: [String] { Array(Set(themeTable.values.flatMap { $0 })).sorted() }
+    func themes(for words: [String]) -> [String: [String]] { themeTable.filter { words.contains($0.key) } }
     func levels(for words: [String]) -> [String: Int] { Dictionary(uniqueKeysWithValues: words.compactMap { word in levelTable[word].map { (word, $0) } }) }
 }

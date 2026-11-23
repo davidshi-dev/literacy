@@ -34,6 +34,7 @@ CACHE = ROOT / "tools/.cache/cedict_1_0_ts_utf-8_mdbg.txt"
 FREQ_CACHE = ROOT / "tools/.cache/jieba_dict.txt"
 FREQ_URL = "https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt"
 LEVEL_CACHE = ROOT / "tools/.cache/hsk30-expanded.csv"
+THEMES = ROOT / "tools/themes/zh-Hans.tsv"
 LEVEL_URL = "https://raw.githubusercontent.com/ivankra/hsk30/master/hsk30-expanded.csv"
 CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
 
@@ -145,7 +146,13 @@ def load_levels(path: Path):
     return levels
 
 
-def build(lines, out: Path, frequencies=None, levels=None):
+def load_themes(path: Path):
+    """themes TSV: theme and word columns (a header row). Returns (theme, word) pairs, in file order."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return [(row["theme"], row["word"]) for row in csv.DictReader(f, delimiter="\t")]
+
+
+def build(lines, out: Path, frequencies=None, levels=None, themes=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
@@ -173,6 +180,7 @@ def build(lines, out: Path, frequencies=None, levels=None):
         rows.append(row)
     frequencies = frequencies or {}
     levels = levels or {}
+    themes = themes or []
     for row in rows:
         entry_senses = senses(json.loads(row[4]))
         cursor = db.execute(
@@ -185,12 +193,19 @@ def build(lines, out: Path, frequencies=None, levels=None):
     unmatched = set(levels) - {row[0] for row in rows}
     print(f"{len(unmatched)} of {len(levels)} level-list words are not in the dictionary")
     db.execute("CREATE INDEX entries_simplified ON entries(simplified)")
+    # Rows keep the file's order, so the theme names come back in it too.
+    db.execute("CREATE TABLE themes(theme TEXT NOT NULL, word TEXT NOT NULL)")
+    db.executemany("INSERT INTO themes VALUES (?,?)", themes)
+    db.execute("CREATE INDEX themes_word ON themes(word)")
+    lacking = {word for _, word in themes} - {row[0] for row in rows}
+    print(f"{len(lacking)} of {len({word for _, word in themes})} theme-list words are not in the dictionary")
     db.executemany("INSERT INTO meta VALUES (?,?)", [
         ("cedict_release", release or "unknown"),
         ("build_date", datetime.date.today().isoformat()),
         ("entry_count", str(len(rows))),
         ("frequency_source", "jieba dict.txt" if frequencies else "none"),
         ("level_source", "hsk30 (ivankra/hsk30)" if levels else "none"),
+        ("theme_source", "tools/themes/zh-Hans.tsv (ours)" if themes else "none"),
     ])
     db.commit()
     db.close()
@@ -323,7 +338,8 @@ def main():
     if args.download or not LEVEL_CACHE.exists():
         download_levels()
     with open(src, encoding="utf-8") as f:
-        n, release = build(f, args.output, load_frequencies(FREQ_CACHE), load_levels(LEVEL_CACHE))
+        n, release = build(f, args.output, load_frequencies(FREQ_CACHE), load_levels(LEVEL_CACHE),
+                          load_themes(THEMES))
     import rime_corpus
     write_sentence_line(args.output, rime_corpus.sentences())
     write_characters(args.output, args.download or not build_characters.CACHE.exists())
