@@ -42,6 +42,24 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
     }
 }
 
+/// A part in the ranked list of the most common ones ("All parts"; the build ranks them over the first 5,000 words).
+public struct CommonPart: Sendable, Equatable {
+    /// The part as the table keys it: `CharacterBreakdown.Part.identity`.
+    public let part: String
+    /// Its first dictionary gloss; nil for a part with none (shape only).
+    public let meaning: String?
+    public let rank: Int
+    /// Characters built from it, most common first.
+    public let examples: [String]
+
+    public init(part: String, meaning: String?, rank: Int, examples: [String]) {
+        self.part = part
+        self.meaning = meaning
+        self.rank = rank
+        self.examples = examples
+    }
+}
+
 extension CharacterBreakdown {
     /// The line that links the parts to the character: "氵 water + 可 (kě, sound) → 河 hé, river". A meaning part
     /// gives its listed gloss, a sound part its reading, a shape-only part just itself. Built from the listed

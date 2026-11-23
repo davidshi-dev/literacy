@@ -46,4 +46,18 @@ struct PartIndexTests {
         let other = PartIndex(store: store, language: StandInLanguage(), native: VocabularyStore.defaultNative)
         #expect(try await other.words(containing: "氵").isEmpty)
     }
+
+    @Test func commonPartsAreRankedAndTheUsersPartsAreMarked() async throws {
+        let parts = language.commonParts(limit: 100)
+        #expect(parts.count == 100)
+        #expect(parts.map(\.rank) == Array(1...100), "rank order, from 1")
+        #expect(parts.allSatisfy { !$0.examples.isEmpty })
+        #expect(language.commonParts(limit: 0).isEmpty)
+        #expect(StandInLanguage().commonParts(limit: 100).isEmpty)
+        try await store.collect([Words.occasion([Words.token("河")])], language: language, native: VocabularyStore.defaultNative)
+        let used = try await index().partsInUse()
+        #expect(used.isSuperset(of: ["河", "氵", "可"]))
+        #expect(!used.contains("木"))
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
 }

@@ -111,6 +111,8 @@ public protocol LearningLanguage: Sendable {
     func isWritten(_ scalar: Unicode.Scalar) -> Bool
     /// The line from a character's parts to its meaning and sound, nil when it has no breakdown.
     func breakdownLine(of character: String) -> String?
+    /// The `limit` most common parts of the language's characters, rank 1 first. Empty if it has no breakdowns.
+    func commonParts(limit: Int) -> [CommonPart]
 }
 
 extension LearningLanguage {
@@ -128,6 +130,7 @@ extension LearningLanguage {
     public func exampleSentences(containing word: String, limit: Int) -> [String] { [] }
     public func breakdown(of word: String) -> [(character: String, breakdown: CharacterBreakdown?)]? { nil }
     public func breakdownLine(of character: String) -> String? { nil }
+    public func commonParts(limit: Int) -> [CommonPart] { [] }
     public var writingSystemName: String { displayName }
     public func isWritten(_ scalar: Unicode.Scalar) -> Bool { false }
 
