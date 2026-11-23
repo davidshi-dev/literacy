@@ -26,6 +26,7 @@ public final class AlarmCoordinator {
     private let makeChallenge: @MainActor () -> AlarmChallenge
     private let errors: ErrorReporter
     private let log: @Sendable (String) -> Void
+    private var attending: Task<Void, Never>?
     private var followUpTail: [UUID: Task<Void, Never>] = [:]
     /// Bumped by met() before its first await. A follow-up or snooze started under an earlier value does nothing.
     private var generation = 0
@@ -226,10 +227,15 @@ public final class AlarmCoordinator {
 
     /// The cards are on screen, or one was just answered. The alarm is silent and rings again one minute after
     /// the last answer unless the challenge is met. An answer ends a snooze.
+    /// A call while one runs joins it: two overlapping silences of one alarm make AlarmKit refuse the second.
     public func attend() async {
         guard challenge != nil else { return }
         snoozed = false
-        _ = await silence(for: Self.followUpDelay, stage: "alarmFollowUpAttend")
+        if let running = attending { return await running.value }
+        let task = Task { _ = await self.silence(for: Self.followUpDelay, stage: "alarmFollowUpAttend") }
+        attending = task
+        await task.value
+        attending = nil
     }
 
     /// A card is on screen. The first card after the cards open (a ring, Answer, Stop or any opening) restarts the

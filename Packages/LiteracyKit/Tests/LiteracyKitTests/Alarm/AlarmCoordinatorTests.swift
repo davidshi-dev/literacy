@@ -99,6 +99,18 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
     }
 
+    @Test func twoAttendsAtOnceSilenceTheAlarmOnce() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        _ = await startRing(coordinator, [alarm.id])
+        await scheduler.setSlowStop(true)
+        async let first: Void = coordinator.attend()
+        async let second: Void = coordinator.attend()
+        _ = await (first, second)
+        #expect(await scheduler.calls.filter { $0 == "stop \(alarm.id)" }.count == 1)
+    }
+
     @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
