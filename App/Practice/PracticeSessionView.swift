@@ -319,9 +319,8 @@ struct CardScreen: View {
         if session.canHide(for: card, hinted: hinted) {
             Button { askedAboutHide = hinted } label: {
                 Label("Hide sentence", systemImage: "eye.slash")
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
-                .font(.subheadline).buttonStyle(.borderless)
+                .font(.subheadline).buttonStyle(.borderless).labelStyle(MinTapTargetLabelStyle())
                 .accessibilityLabel("Hide this sentence")
                 .accessibilityHint("Never shows this sentence again on a card or as a hint")
                 .accessibilityIdentifier("practice-hide-sentence")
