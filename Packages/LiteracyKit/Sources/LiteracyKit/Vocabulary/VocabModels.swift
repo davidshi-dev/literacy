@@ -480,6 +480,7 @@ public enum SchemaV8: VersionedSchema {
     @Model
     public final class PartProgress {
         #Unique<PartProgress>([\.languageRaw, \.part, \.nativeRaw])
+        #Index<PartProgress>([\.dueAt])
 
         public private(set) var languageRaw: String
         public private(set) var part: String
