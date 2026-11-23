@@ -26,6 +26,7 @@ public final class AlarmCoordinator {
     private let makeChallenge: @MainActor () -> AlarmChallenge
     private let errors: ErrorReporter
     private let log: @Sendable (String) -> Void
+    private var attending: Task<Void, Never>?
     private var followUpTail: [UUID: Task<Void, Never>] = [:]
     /// Bumped by met() before its first await. A follow-up or snooze started under an earlier value does nothing.
     private var generation = 0
@@ -203,9 +204,8 @@ public final class AlarmCoordinator {
 
     /// Silences each ringing alarm until `delay` from now. An alarm whose follow-up the system refuses keeps
     /// ringing. If it is silenced, the ring ends and nothing brings it back. Returns the silenced alarms.
-    private func silence(for delay: TimeInterval, stage: String) async -> [UUID] {
+    private func silence(for delay: TimeInterval, stage: String, started: Int) async -> [UUID] {
         var silenced: [UUID] = []
-        let started = generation
         for id in rings.keys {
             guard await followUp(id, after: delay, stage: stage, started: started) else { continue }
             await scheduler.stopRinging(alarmID: id)
@@ -219,17 +219,23 @@ public final class AlarmCoordinator {
     public func snooze() async {
         guard challenge != nil else { return }
         let started = generation
-        let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze")
+        let silenced = await silence(for: Self.snoozeDelay, stage: "alarmFollowUpSnooze", started: started)
         guard !silenced.isEmpty, generation == started else { return }
         addSnooze(silenced)
     }
 
     /// The cards are on screen, or one was just answered. The alarm is silent and rings again one minute after
     /// the last answer unless the challenge is met. An answer ends a snooze.
+    /// A call while one runs joins it: two overlapping silences of one alarm make AlarmKit refuse the second.
     public func attend() async {
         guard challenge != nil else { return }
         snoozed = false
-        _ = await silence(for: Self.followUpDelay, stage: "alarmFollowUpAttend")
+        if let running = attending { return await running.value }
+        let started = generation // taken now: the task starts later, maybe after met()
+        let task = Task { _ = await self.silence(for: Self.followUpDelay, stage: "alarmFollowUpAttend", started: started) }
+        attending = task
+        await task.value
+        attending = nil
     }
 
     /// A card is on screen. The first card after the cards open (a ring, Answer, Stop or any opening) restarts the
