@@ -102,3 +102,36 @@ private final class CancelDoneFlag: @unchecked Sendable {
     var value: Bool { lock.lock(); defer { lock.unlock() }; return set_ }
     func set() { lock.lock(); set_ = true; lock.unlock() }
 }
+
+/// #138: many characters asked at once are written one at a time, a repeat joins the write, each bound starts at its turn.
+@MainActor
+struct CharacterHooksQueueTests {
+    final class Probe: TextGenerating, @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var running = 0, peak = 0, prompts = 0
+        func generate(instructions: String, prompt: String) async throws -> TextGeneration {
+            lock.withLock { running += 1; peak = max(peak, running); prompts += 1 }
+            try await Task.sleep(for: .milliseconds(150))
+            lock.withLock { running -= 1 }
+            return .text(prompt)  // names every part and meaning the check asks for
+        }
+    }
+
+    @Test func manyRequestsWithRepeatsRunOneAtATimeOncePerCharacterAndEachBoundStartsAtItsTurn() async throws {
+        let store = try VocabularyStore.inMemory()
+        let probe = Probe()
+        // 4 characters x 150 ms = 600 ms in all, far over the 400 ms bound: only a bound started at the turn lets them all finish.
+        let hooks = CharacterHooks(store: store, language: try SimplifiedChinese.bundled(), native: Locale.Language(identifier: "en"),
+                                   generator: probe, timeout: .milliseconds(400))
+        let characters = ["好", "妈", "忙", "想"]
+        let results = try await withThrowingTaskGroup(of: (String, HookState?).self) { group in
+            for c in characters + characters + characters { group.addTask { (c, try await hooks.hook(for: c)) } }
+            var all: [(String, HookState?)] = []
+            for try await r in group { all.append(r) }
+            return all
+        }
+        #expect(probe.peak == 1)
+        #expect(probe.prompts == characters.count)
+        #expect(results.allSatisfy { if case .hook = $0.1 { true } else { false } })
+    }
+}
