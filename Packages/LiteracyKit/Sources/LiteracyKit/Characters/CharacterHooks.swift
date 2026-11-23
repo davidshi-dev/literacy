@@ -54,57 +54,16 @@ public struct CharacterHooks: Sendable {
         guard let breakdown = language.breakdown(of: character)?.first?.breakdown else { return nil }
         let reading = language.segmenter.tokens([character]).first?.readings.first
         let writer = writer, native = native, timeout = timeout
-        let outcome = try await Self.firstOf(timeout: timeout) {
+        let outcome = try await Deadline.run(within: timeout) {
             try await writer.write(character: character, breakdown: breakdown, meaning: reading?.definitions.first,
                                    reading: reading?.pinyin, native: native)
         }
-        switch outcome {
+        switch outcome ?? .writeYourOwn {
         case .hook(let text):
             return .hook(try await store.saveModelHook(text, for: character, language: language.id,
                                                        native: native.minimalIdentifier, replacingEdit: replacingEdit))
         case .writeYourOwn:
             return .writeYourOwn
-        }
-    }
-
-    /// The work's outcome, or `.writeYourOwn` at the bound. Returns at the bound without waiting for the work, which may
-    /// ignore cancellation (a task group would wait for it).
-    private static func firstOf(timeout: Duration, _ work: @escaping @Sendable () async throws -> HookOutcome) async throws -> HookOutcome {
-        let gate = Gate()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (c: CheckedContinuation<HookOutcome, Error>) in
-                gate.set(c)
-                gate.track(Task { do { gate.finish(.success(try await work())) } catch { gate.finish(.failure(error)) } })
-                gate.track(Task { try? await Task.sleep(for: timeout); gate.finish(.success(.writeYourOwn)) })
-            }
-        } onCancel: { gate.finish(.failure(CancellationError())) }
-    }
-
-    private final class Gate: @unchecked Sendable {
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<HookOutcome, Error>?
-        private var tasks: [Task<Void, Never>] = []
-        private var done = false
-        private var result: Result<HookOutcome, Error>?
-        /// Finished already (cancelled before the continuation existed): resume at once.
-        func set(_ c: CheckedContinuation<HookOutcome, Error>) {
-            lock.lock()
-            if let result { lock.unlock(); c.resume(with: result); return }
-            continuation = c; lock.unlock()
-        }
-        func track(_ t: Task<Void, Never>) {
-            lock.lock(); tasks.append(t); let cancel = done; lock.unlock()
-            if cancel { t.cancel() }
-        }
-        func finish(_ outcome: Result<HookOutcome, Error>) {
-            lock.lock()
-            if done { lock.unlock(); return }
-            done = true
-            result = outcome
-            let c = continuation, all = tasks
-            lock.unlock()
-            all.forEach { $0.cancel() }
-            c?.resume(with: outcome)
         }
     }
 }

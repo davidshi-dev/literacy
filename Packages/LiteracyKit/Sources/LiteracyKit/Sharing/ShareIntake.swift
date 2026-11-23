@@ -117,9 +117,9 @@ public enum ShareIntake {
         var left = pictureLimit
         for index in 0..<count {
             let wanted = left
-            let item = await Deadline.run(within: timeouts.text) { await prepare(index) }
+            let item = try? await Deadline.run(within: timeouts.text) { await prepare(index) }
             let payload: SharedPayload
-            if let item { payload = await Deadline.run(within: timeouts.of(item.kind)) { await item.load(wanted) } ?? .timedOut }
+            if let item { payload = (try? await Deadline.run(within: timeouts.of(item.kind)) { await item.load(wanted) }) ?? .timedOut }
             else { payload = .timedOut }
             switch payload {
             case .image: left -= 1
