@@ -211,7 +211,7 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
             let know = app.buttons["practice-know"]
             if know.waitForExistence(timeout: 3) { know.tap() }
         }
-        XCTAssertTrue(app.otherElements["practice-summary"].waitForExistence(timeout: 5)
+        XCTAssertTrue(app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 5)
                       || app.buttons["practice-done"].waitForExistence(timeout: 5), "the summary is shown")
         XCTAssertTrue(app.staticTexts["Cards answered"].exists)
         XCTAssertTrue(app.staticTexts["Familiarity changed"].exists, "the words set to known are listed")
@@ -220,6 +220,30 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["Next due"].waitForExistence(timeout: 5), "the detail shows when the word is next due")
         XCTAssertTrue(app.staticTexts["Read the word where you met it"].exists, "and the answer given")
+    }
+
+    /// 022 Story 3: after four word cards a part card (a part and its meanings) is asked; a right answer counts in the summary.
+    func test09b_aPartCardIsAskedAfterFourWordsAndCountsInTheSummary() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed", "8"])
+        openPractice(app)
+        start(app)
+        let part = app.staticTexts["practice-part"]
+        for _ in 0..<4 {
+            let know = app.buttons["practice-know"]
+            tapWhenShown(know, "a word card offers I know this", timeout: 10)
+            if part.exists { break }
+        }
+        XCTAssertTrue(part.waitForExistence(timeout: 10), "a part card follows the word cards")
+        XCTAssertGreaterThan(app.buttons.matching(identifier: "practice-part-wrong").count, 0, "the part card offers other meanings")
+        app.buttons["practice-part-right"].tap()
+        for _ in 0..<40 where !app.descendants(matching: .any)["practice-summary"].exists {
+            let right = app.buttons["practice-part-right"], know = app.buttons["practice-know"]
+            if right.exists { right.tap() } else if know.exists { know.tap() } else { _ = app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 1) }
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 10), "the summary is shown")
+        // Word cards were only marked known; the two part cards (each answered right) are the answers.
+        XCTAssertTrue(app.staticTexts["Cards answered, 2"].exists && app.staticTexts["Right, 2"].exists, "part answers are counted")
     }
 
     /// 010 stories 2 and 3: the card's speaker asks for the word, and leaving practice stops it.

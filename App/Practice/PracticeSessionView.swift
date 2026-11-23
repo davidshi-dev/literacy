@@ -23,6 +23,8 @@ struct PracticeSessionView: View {
                 if let card = session.card {
                     CardScreen(session: session, answers: CardAnswers(session), card: card, services: services)
                         .id(card.id)
+                } else if let part = session.partCard {
+                    PartCardScreen(session: session, answers: CardAnswers(session), part: part).id(part.part)
                 }
             case .finished:
                 PracticeSummaryView(summary: session.summary, onDone: onClose)
@@ -43,7 +45,7 @@ struct PracticeSessionView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                if session.state == .asking, session.result == nil {
+                if session.state == .asking, session.card != nil, session.result == nil {
                     Button("I know this", systemImage: "checkmark.seal") { Task { await session.knowThis() } }
                         .accessibilityIdentifier("practice-know")
                 }
@@ -71,6 +73,7 @@ struct CardAnswers {
     let gap: (String) async -> Void
     let dontKnow: () async -> Void
     let choose: (String) async -> Void
+    let choosePart: (String) async -> Void
     let advance: () async -> Void
 
     init(_ session: PracticeSession) {
@@ -78,6 +81,7 @@ struct CardAnswers {
         gap = { await session.submit(gap: $0) }
         dontKnow = { await session.dontKnow() }
         choose = { await session.choose($0) }
+        choosePart = { await session.choose(part: $0) }
         advance = { await session.advance() }
     }
 
@@ -86,7 +90,50 @@ struct CardAnswers {
         gap = { await challenge.submit(gap: $0) }
         dontKnow = { await challenge.dontKnow() }
         choose = { await challenge.choose($0) }
+        choosePart = { await challenge.choose(part: $0) }
         advance = { await challenge.advance() }
+    }
+}
+
+/// A part card (022 Story 3): the part, and meanings to choose from. A right answer moves on by itself, a wrong one waits on Continue.
+struct PartCardScreen: View {
+    let session: PracticeSession
+    let answers: CardAnswers
+    let part: PartCard
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(part.part).font(.system(size: 56)).frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("practice-part")
+                ForEach(part.choices, id: \.self) { meaning in
+                    Button { Task { await answers.choosePart(meaning) } } label: {
+                        Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(session.result == nil ? .accentColor : meaning == part.rightChoice ? .green : .gray)
+                    .disabled(session.result != nil)
+                    .accessibilityIdentifier(meaning == part.rightChoice ? "practice-part-right" : "practice-part-wrong")
+                }
+                if let result = session.result {
+                    Divider()
+                    Label(result.correct ? "Right" : "Not quite", systemImage: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.headline).foregroundStyle(result.correct ? .green : .red)
+                        .accessibilityIdentifier("practice-result")
+                    if !result.correct {
+                        Button("Continue") { Task { await answers.advance() } }
+                            .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("practice-continue")
+                    }
+                }
+            }
+            .padding()
+        }
+        .task(id: session.result) {
+            guard session.result?.correct == true else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            if !Task.isCancelled { await answers.advance() }
+        }
     }
 }
 

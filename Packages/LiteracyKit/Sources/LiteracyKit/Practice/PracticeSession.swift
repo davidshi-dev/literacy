@@ -305,6 +305,7 @@ public final class PracticeSession {
         guard let partCard, result == nil else { return }
         let correct = Card.isRight(meaning, rightChoice: partCard.rightChoice)
         result = Result(correct: correct, wrongSyllables: [], right: partCard.rightChoice, reading: nil)
+        answers.append(GivenAnswer(card: nil, correct: correct, at: clock.now))
         _ = await attempt("recordPart") {
             try await store.recordPart(language: language.id, native: native, part: partCard.part, correct: correct, at: clock.now)
         }

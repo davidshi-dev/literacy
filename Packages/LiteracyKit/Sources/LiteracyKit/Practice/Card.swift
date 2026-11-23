@@ -74,9 +74,9 @@ public struct SessionConfiguration: Equatable, Sendable {
     }
 }
 
-/// A card that was answered, as a routine or the summary sees it.
+/// A card that was answered, as a routine or the summary sees it. `card` is nil for a part card.
 public struct GivenAnswer: Equatable, Sendable {
-    public let card: Card
+    public let card: Card?
     public let correct: Bool
     public let at: Date
 }

@@ -55,5 +55,8 @@ struct PartCardTests {
         await session.choose(part: part.choices.first { $0 != part.rightChoice }!)
         #expect(session.result?.correct == false)
         #expect(session.result?.right == part.rightChoice)
+        #expect(session.answers.count == 5 && session.answers.last?.correct == false && session.answers.last?.card == nil)
+        await session.advance()
+        #expect(session.summary.answered == 5 && session.summary.right == 4, "the part answer is in the summary's counts")
     }
 }
