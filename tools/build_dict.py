@@ -278,7 +278,8 @@ def write_characters(dictionary: Path, fetch: bool):
             build_characters.EQUIVALENT_CACHE, build_characters.EQUIVALENT_LOCK))
         names = build_characters.parse_names(build_characters.load(build_characters.NAMES_CACHE, build_characters.NAMES_LOCK))
         build_characters.write(dictionary, build_characters.load(), equivalents,
-                               build_characters.stand_ins(equivalents, names))
+                               build_characters.stand_ins(equivalents, names),
+                               build_characters.radical_names(equivalents, names))
     except build_characters.DecompUnavailable as e:
         sys.exit(str(e))
 

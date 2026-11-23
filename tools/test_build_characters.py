@@ -46,9 +46,18 @@ DECOMP = [
     "笔:d(⺮,毛)",
     "跟:a(⻊,艮)",
     "劲:a(⺈,力)",
+    "厅:d(厂,丁)",
+    "顶:a(丁,页)",
+    "造:a(句,告)",
 ]
 EQUIVALENTS = {"⺮": "竹", "⻊": "\U00027fb7", "⺈": "刀"}  # 𧾷 and 刀 have no entry
 STAND_INS = {"⻊": "足", "⺮": "足"}  # the second must not win: 竹 has a meaning
+NAMES = bc.parse_names(["5382;CJK UNIFIED IDEOGRAPH-5382;Lo;0;L;;;;;N;;;;;",
+                        "2F1D;KANGXI RADICAL CLIFF;So;0;ON;<compat> 5382;;;;N;;;;;",
+                        "2FB3;KANGXI RADICAL LEAF;So;0;ON;<compat> 9801;;;;N;;;;;",
+                        "2EDA;CJK RADICAL C-SIMPLIFIED LEAF;So;0;ON;;;;;N;;;;;",
+                        "2F9B;KANGXI RADICAL FOOT;So;0;ON;<compat> 8DB3;;;;N;;;;;"])
+KANGXI = {"\u2f1d": "厂", "\u2fb3": "頁", "\u2eda": "页", "\u2f9b": "足"}  # EquivalentUnifiedIdeograph.txt: Kangxi radical -> character
 # id order is what the build reads: a character's first listed sense wins.
 ENTRIES = [
     ("清", "qīng", ["clear"]),
@@ -84,12 +93,30 @@ ENTRIES = [
     ("竹", "zhú", ["bamboo"]),
     ("毛", "máo", ["hair"]),
     ("笔", "bǐ", ["pen"]),
+    ("足", "jù", ["excessive"]),
     ("足", "zú", ["foot"]),
+    ("满足", "mǎn zú", ["to be satisfied"]),
+    ("足球", "zú qiú", ["soccer"]),
+    ("儿", "ér", ["child"]),
+    ("儿", "r", ["non-syllabic diminutive suffix"]),
+    ("花儿", "huā r", ["flower"]),
+    ("鸟儿", "niǎo r", ["bird"]),
+    ("儿子", "ér zi", ["son"]),
+    ("爱好", "ài hào", ["hobby"]),
     ("跟", "gēn", ["heel"]),
     ("劲", "jìn", ["strength"]),
     ("你好", "nǐ hǎo", ["hello"]),
+    ("厅", "tīng", ["hall"]),
+    ("厂", "chǎng", ["factory"]),
+    ("顶", "dǐng", ["top"]),
+    ("页", "yè", ["page"]),
+    ("造", "zào", ["to make"]),
+    ("句", "gōu", ["to hook"]),
+    ("句", "jù", ["sentence"]),
+    ("句子", "jù zi", ["sentence"]),
+    ("造句", "zào jù", ["to make a sentence"]),
 ]
-WORDS = ["好", "清", "河", "字", "他", "你好", "回", "笔", "跟", "劲"]
+WORDS = ["好", "清", "河", "字", "他", "你好", "回", "笔", "跟", "劲", "厅", "顶", "造"]
 
 
 def dictionary():
@@ -108,7 +135,7 @@ def dictionary():
 def written():
     path = dictionary()
     with contextlib.redirect_stdout(io.StringIO()):
-        bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
+        bc.write(path, DECOMP, EQUIVALENTS, STAND_INS, bc.radical_names(KANGXI, NAMES))
     return sqlite3.connect(path)
 
 
@@ -191,6 +218,30 @@ class RowTests(unittest.TestCase):
         self.assertEqual(row(self.db, "他")[1]["亻"], {"part": "亻", "role": "meaning", "gloss": "person"})
         self.assertEqual(row(self.db, "忙")[1]["忄"], {"part": "忄", "role": "meaning", "gloss": "heart"})
 
+    def test_a_part_takes_the_meaning_of_the_reading_most_words_use(self):
+        self.assertEqual(row(self.db, "跟")[1]["⻊"], {"part": "⻊", "equivalent": "足", "role": "meaning", "gloss": "foot"})
+        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["足"], "foot")
+
+    def test_a_kangxi_radical_part_takes_its_unicode_name_others_the_usual_reading(self):
+        self.assertEqual(row(self.db, "厅")[1]["厂"]["gloss"], "cliff")  # not "factory"
+        self.assertEqual(row(self.db, "顶")[1]["页"]["gloss"], "leaf")  # not "page"
+        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["足"], "foot")  # not "excessive"
+        self.assertEqual(row(self.db, "造")[1]["句"]["gloss"], "sentence")  # jù is in two words, gōu in none
+
+    def test_a_single_reading_part_and_a_tie_keep_the_first_entry(self):
+        self.assertEqual(row(self.db, "好")[1]["子"]["gloss"], "son")  # one reading
+        # 好: hǎo in 你好, hào in 爱好: a tie
+        d = bc.Dictionary(self.db)
+        self.assertEqual(d.readings["好"], ["hǎo", "hào"])
+        self.assertEqual(d.gloss("好"), "good")
+        self.assertEqual(d.readings["足"], ["zú", "jù"])
+
+    def test_a_neutral_tone_use_does_not_make_the_usual_reading(self):
+        d = bc.Dictionary(self.db)
+        self.assertEqual(d.gloss("儿"), "child")  # r is in two words, ér in one
+        self.assertEqual(d.readings["儿"], ["ér", "r"])
+        self.assertTrue(bc.is_toned("zǐ") and not bc.is_toned("zi") and not bc.is_toned("r"))
+
     def test_a_quoted_radical_gives_its_word_and_a_pure_cross_reference_is_skipped(self):
         self.assertEqual(row(self.db, "清")[1]["氵"]["gloss"], "water")
         parts = dict(self.db.execute("SELECT part, meaning FROM parts"))
@@ -237,7 +288,7 @@ class PartsTests(unittest.TestCase):
     def test_only_the_first_5000_words_count(self):
         path = dictionary()
         with mock.patch.object(bc, "RANKED_WORDS", 1), contextlib.redirect_stdout(io.StringIO()):
-            bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
+            bc.write(path, DECOMP, EQUIVALENTS, STAND_INS, bc.radical_names(KANGXI, NAMES))
         db = sqlite3.connect(path)
         self.assertEqual({p for (p,) in db.execute("SELECT part FROM parts")}, {"女", "子"})  # 好 alone
 
@@ -250,7 +301,7 @@ class ExistingTablesTests(unittest.TestCase):
         db.close()
         for _ in range(2):
             with contextlib.redirect_stdout(io.StringIO()):
-                bc.write(path, DECOMP, EQUIVALENTS, STAND_INS)
+                bc.write(path, DECOMP, EQUIVALENTS, STAND_INS, bc.radical_names(KANGXI, NAMES))
         db = sqlite3.connect(path)
         after = db.execute("SELECT * FROM entries ORDER BY id").fetchall(), db.execute("SELECT * FROM word_order").fetchall()
         self.assertEqual(before, after)
