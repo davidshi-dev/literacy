@@ -11,7 +11,7 @@ and old ones memorable.
 **Decisions** (owner, 2026-11-21):
 - Parts and their layout come from cjk-decomp (offered under six licences; we take Apache-2.0). Each part's
   role is derived from data already bundled, with no hand list. A part whose final matches the character's
-  final, whatever the tone, hints at the sound. Otherwise the part gives the meaning its dictionary entry lists for the reading the character usually has: the one most dictionary words containing it use at that position, neutral-tone readings not counted, a tie keeping the first entry (足 is zú "foot", not jù; #129).
+  final, whatever the tone, hints at the sound. A part that is a Kangxi radical takes that radical's Unicode name as its meaning (厂 CLIFF, 儿 LEGS, 足 FOOT, 艮 STOPPING); other parts take the meaning of the reading most words with the character use, not counting neutral-tone readings.
   A part with no meaning in the dictionary is shape only.
 - A character made only of strokes, or with a bare stroke as a part, shows no breakdown. A radical form (⺮)
   stands for the character Unicode links it to and takes that character's meaning (owner, 2026-11-22). When

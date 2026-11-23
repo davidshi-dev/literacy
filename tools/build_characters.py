@@ -103,6 +103,11 @@ def stand_ins(equivalents, names):
             if n.startswith(RADICAL_FORM) and n[len(RADICAL_FORM):] in kangxi}
 
 
+def radical_names(equivalents, names):
+    """{character: the Unicode name of the Kangxi radical it is, lowercase}: 厂 -> "cliff", 足 -> "foot"."""
+    return {equivalents[c]: n[len(KANGXI):].lower() for c, n in names.items() if n.startswith(KANGXI) and c in equivalents}
+
+
 def parse(lines):
     """{node: (layout code, [parts])}."""
     table = {}
@@ -168,9 +173,11 @@ def is_toned(syllable):
 
 class Dictionary:
     """Single-character CC-CEDICT entries: readings and glosses. A character's readings are ordered usual first: the one
-    most dictionary words containing it use at its position, neutral tone not counted (a tie keeps the entry order), so 足 is zú, not jù."""
+    most dictionary words containing it use at its position, neutral tone not counted (a tie keeps the entry order), so 足 is zú, not jù.
+    A character that is a Kangxi radical (`radicals`) means that radical's Unicode name."""
 
-    def __init__(self, db):
+    def __init__(self, db, radicals={}):
+        self.radicals = radicals
         used = defaultdict(Counter)  # character -> reading -> words using it
         for simplified, pinyin in db.execute("SELECT simplified, pinyin FROM entries WHERE length(simplified) > 1"):
             syllables = pinyin.split()
@@ -199,6 +206,8 @@ class Dictionary:
     def gloss(self, character, depth=0):
         """The first sense that means something, short: its first meaning (up to ";") without parenthesised notes.
         "variant of X" and "Kangxi radical N (X)" give X's, a quoted radical ('"water" radical ...') its word."""
+        if character in self.radicals:
+            return self.radicals[character]
         if depth > 3:
             return None
         for sense in self.senses[character]:
@@ -251,11 +260,11 @@ def breakdown(character, table, dictionary, equivalents, stand_in={}):
     return layout_name(code), out
 
 
-def write(dictionary_path: Path, lines, equivalents, stand_in={}):
+def write(dictionary_path: Path, lines, equivalents, stand_in={}, radicals={}):
     """(Re)writes `characters` and `parts` for every character in a dictionary word."""
     table = parse(lines)
     db = sqlite3.connect(dictionary_path)
-    dictionary = Dictionary(db)
+    dictionary = Dictionary(db, radicals)
     words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {RANKED_WORDS}")]
     if not words:
         sys.exit("word_order is empty: run build_dict.py --word-order first")
