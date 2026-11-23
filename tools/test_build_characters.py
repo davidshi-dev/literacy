@@ -54,9 +54,10 @@ EQUIVALENTS = {"⺮": "竹", "⻊": "\U00027fb7", "⺈": "刀"}  # 𧾷 and 刀 
 STAND_INS = {"⻊": "足", "⺮": "足"}  # the second must not win: 竹 has a meaning
 NAMES = bc.parse_names(["5382;CJK UNIFIED IDEOGRAPH-5382;Lo;0;L;;;;;N;;;;;",
                         "2F1D;KANGXI RADICAL CLIFF;So;0;ON;<compat> 5382;;;;N;;;;;",
-                        "2FB3;KANGXI RADICAL LEAF;So;0;ON;<compat> 9875;;;;N;;;;;",
+                        "2FB3;KANGXI RADICAL LEAF;So;0;ON;<compat> 9801;;;;N;;;;;",
+                        "2EDA;CJK RADICAL C-SIMPLIFIED LEAF;So;0;ON;;;;;N;;;;;",
                         "2F9B;KANGXI RADICAL FOOT;So;0;ON;<compat> 8DB3;;;;N;;;;;"])
-KANGXI = {"\u2f1d": "厂", "\u2fb3": "页", "\u2f9b": "足"}  # EquivalentUnifiedIdeograph.txt: Kangxi radical -> character
+KANGXI = {"\u2f1d": "厂", "\u2fb3": "頁", "\u2eda": "页", "\u2f9b": "足"}  # EquivalentUnifiedIdeograph.txt: Kangxi radical -> character
 # id order is what the build reads: a character's first listed sense wins.
 ENTRIES = [
     ("清", "qīng", ["clear"]),

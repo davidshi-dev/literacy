@@ -6,7 +6,7 @@
 Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read; and
 Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
 links a radical form (⺮) to the character it stands for (竹): the form is shown, the character gives role and index.
-When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical to use instead.
+When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical (or, for a simplified form like 页, the C-SIMPLIFIED radical) to use instead.
 Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
 """
 import hashlib
@@ -29,6 +29,7 @@ NAMES_LOCK = ROOT / "tools" / "ucd-names.lock"
 NAMES_CACHE = ROOT / "tools" / ".cache" / "UnicodeData.txt"
 RADICAL_FORM = "CJK RADICAL "
 KANGXI = "KANGXI RADICAL "
+SIMPLIFIED = "CJK RADICAL C-SIMPLIFIED "
 RANKED_WORDS = 5000
 EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
@@ -90,7 +91,7 @@ def parse_names(lines):
     for line in lines:
         code, _, rest = line.partition(";")
         name = rest.partition(";")[0]
-        if name.startswith((RADICAL_FORM, KANGXI)):
+        if name.startswith((RADICAL_FORM, KANGXI)):  # RADICAL_FORM also covers SIMPLIFIED
             names[chr(int(code, 16))] = name
     return names
 
@@ -104,8 +105,10 @@ def stand_ins(equivalents, names):
 
 
 def radical_names(equivalents, names):
-    """{character: the Unicode name of the Kangxi radical it is, lowercase}: 厂 -> "cliff", 足 -> "foot"."""
-    return {equivalents[c]: n[len(KANGXI):].lower() for c, n in names.items() if n.startswith(KANGXI) and c in equivalents}
+    """{character: the Unicode name of the radical it is, lowercase}: 厂 -> "cliff", 足 -> "foot" (Kangxi), 页 -> "leaf"
+    (CJK RADICAL C-SIMPLIFIED LEAF)."""
+    return {equivalents[c]: n.removeprefix(KANGXI).removeprefix(SIMPLIFIED).lower() for c, n in names.items()
+            if n.startswith((KANGXI, SIMPLIFIED)) and c in equivalents}
 
 
 def parse(lines):
