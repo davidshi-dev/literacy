@@ -11,7 +11,9 @@ You cannot edit files; fix nothing, report. Follow `CLAUDE.md` and the constitut
 
 1. Read the spec story (what must be true), then the diff (`git diff main...<branch>` from the worktree). Look up,
    don't load: read the files the diff touches around its hunks, and grep for anything else; not whole specs or docs.
-2. Only if the diff touches `Packages/` or `tools/`: run `tools/test.sh unit` from the worktree, foreground. A
+2. Only if the diff touches `Packages/` or `tools/`: run `tools/test.sh unit` from the worktree, foreground. If the
+   worker's report shows `tools/test.sh unit` passing at the tip you review, run only the suites the diff touches
+   (`swift test --filter`); the staging gate runs the whole unit suite (owner, 2026-11-22). A
    failure not in `docs/testing.md` "Known failures on main": stop and report. Otherwise skip it (it can't change).
    Failures: `grep -hE '✘|error:' build/unit-*.log`. A test the script skips as "passed on this code already" is a
    pass (the cache is keyed on the code): cite it as cached; `TEST_FORCE=1` only for a specific doubt you name.

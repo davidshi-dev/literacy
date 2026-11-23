@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Approved · Met (3 of 3 stories met)
+**Status**: Approved · 3 of 4 stories met
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -11,6 +11,8 @@ the user happens to read; levels turn it into a path from common words to rarer 
 - Levels come from a bundled standard word list; there is no level of the app's own making.
 - Levels change which new words enter practice first; due words keep their order.
 - For Chinese the scale is HSK 3.0: levels 1 to 6, and 7-9 as one band.
+- Themes come from a bundled list of our own, kept in the repo and reviewed by the owner; a word may be in more
+  than one theme (owner, 2026-11-23: no shippable word-to-theme list exists).
 
 ## User Stories
 
@@ -56,11 +58,30 @@ The owner found HSK 1 too easy (owner, 2026-11-20).
 
 **Open**: none.
 
+### Story 4: Choose themes (P2)
+
+- The app bundles a theme list for the learning language: each theme is a name and its words, drawn from the level
+  list. The first themes: food and drink, travel, transport, work, school, home, shopping and money, health and
+  body, weather and nature, sport and hobbies, family and people, time and dates.
+- Beside the level picker at the top of To Learn, a theme picker lists the themes; the owner ticks none, one or
+  more. The choice is kept on the phone (the app group's defaults, `practice.themes`; none kept is no theme).
+- With themes chosen, new words entering practice (practice, the alarm and the app gate) take turns between the
+  level order (Story 3) and each chosen theme, one word each in turn. Within a theme, words follow Story 3's order.
+  A source with no word waiting passes its turn; a word is picked once whichever source reaches it.
+- Themes are not shown on list rows or in word detail.
+- Targets:
+  - Choosing cards still shows the first card within word practice's 0.5 s on a 5,000-word list.
+  - On a simulated list with a level and two themes chosen, every 3 new words in a row hold one from each source
+    while each has words waiting (yes/no).
+
+**Open**: the theme list is drafted, then reviewed by the owner before it ships.
+
 ## Edge Cases
 
 - A word listed at two levels (in more than one reading) → the lower level.
 - A learning language with no level list → no levels are shown, there is no level picker, and new words enter
   as word practice orders them without levels.
+- A learning language with no theme list → no theme picker.
 - No new word waits at or above the chosen level → new words come from below it, lowest first.
 - Words already collected before levels existed get their levels without a new capture.
 

@@ -13,8 +13,18 @@ actor FakeAlarmScheduler: AlarmScheduling {
     /// Called as a follow-up is scheduled; what it returns is kept in `atFollowUp`.
     var observe: (@Sendable () -> String)?
     private(set) var atFollowUp: [String] = []
+    /// Like AlarmKit: a follow-up request that starts while another for the same alarm is in flight is refused.
+    var refusesOverlap = false
+    private var inFlight: Set<UUID> = []
+    /// A follow-up request stays in flight until a cancel arrives (or a bounded wait) before it lands.
+    var slowFollowUp = false
+    /// Silencing takes a while, as a real alarm's does.
+    var slowStop = false
 
     func setAllowed(_ value: Bool) { allowed = value }
+    func setRefusesOverlap(_ value: Bool) { refusesOverlap = value }
+    func setSlowStop(_ value: Bool) { slowStop = value }
+    func setSlowFollowUp(_ value: Bool) { slowFollowUp = value }
     func setRefuses(_ value: Bool) { refuses = value }
     func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
@@ -25,6 +35,13 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
         if refuses { throw Refused() }
+        if refusesOverlap {
+            if !inFlight.insert(alarmID).inserted { throw Refused() }
+            defer { inFlight.remove(alarmID) }
+            await Task.yield()
+            await Task.yield()
+        }
+        if slowFollowUp { let seen = calls.count; for _ in 0..<2000 where !calls.dropFirst(seen).contains(where: { $0.hasPrefix("cancelFollowUp") }) { await Task.yield() } }
         calls.append("followUp \(alarmID)")
         if let observe { atFollowUp.append(observe()) }
         followUps[alarmID] = date
@@ -33,7 +50,10 @@ actor FakeAlarmScheduler: AlarmScheduling {
         calls.append("cancelFollowUp \(alarmID)")
         followUps[alarmID] = nil
     }
-    func stopRinging(alarmID: UUID) async { calls.append("stop \(alarmID)") }
+    func stopRinging(alarmID: UUID) async {
+        if slowStop { for _ in 0..<100 { await Task.yield() } }
+        calls.append("stop \(alarmID)")
+    }
 }
 
 @MainActor
@@ -63,6 +83,20 @@ struct AlarmCoordinatorTests {
         let challenge = coordinator.challenge!
         await challenge.start()
         return challenge
+    }
+
+    @Test func overlappingFollowUpsForOneAlarmAreNotRefusedAndTheLaterDateStands() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        _ = await startRing(coordinator, [alarm.id])
+        await scheduler.setRefusesOverlap(true)
+        async let first: Void = coordinator.attend()
+        async let second: Void = coordinator.attend()
+        _ = await (first, second)
+        #expect(try await errorLog.recorded().isEmpty)
+        #expect(coordinator.failedIDs.isEmpty)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
     }
 
     @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
@@ -267,6 +301,105 @@ struct AlarmCoordinatorTests {
         #expect(settings.lockReason(for: alarm.id) == nil && coordinator.challenge == nil)
         let ring = try #require(history.rings.first)
         #expect(ring.stoppedAt == clock.now && ring.cardsAnswered == 5 && ring.cardsRight == 5)
+    }
+
+    @Test func aFollowUpStillInFlightWhenTheChallengeIsMetDoesNotSurviveIt() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.attend()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(coordinator.challenge == nil)
+        #expect(await scheduler.followUps[alarm.id] == nil, "no follow-up scheduled before the challenge was met may ring again")
+    }
+
+    @Test func anAttendMidwayThroughSilencingTwoAlarmsLeavesNoFollowUpAfterTheChallengeIsMet() async throws {
+        let first = Alarm(hour: 7, minute: 0, repeatDays: [2]), second = Alarm(hour: 7, minute: 0, repeatDays: [3])
+        settings.add(first)
+        settings.add(second)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [first.id, second.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        let before = await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count
+        await scheduler.setSlowFollowUp(true)
+        await scheduler.setSlowStop(true)
+        async let earlier: Void = coordinator.attend()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(await scheduler.followUps.isEmpty, "a follow-up was queued after the challenge was met")
+        // whichever alarm silence() visited first was in flight; the other must never be requested (rings order varies)
+        #expect(await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count - before <= 1, "the second alarm's follow-up was requested after the challenge was met")
+    }
+
+    @Test func aLeaveMidwayThroughTwoAlarmsLeavesNoFollowUpAfterTheChallengeIsMet() async throws {
+        let first = Alarm(hour: 7, minute: 0, repeatDays: [2]), second = Alarm(hour: 7, minute: 0, repeatDays: [3])
+        settings.add(first)
+        settings.add(second)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [first.id, second.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        let before = await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count
+        await scheduler.setSlowFollowUp(true)
+        await scheduler.setSlowStop(true)
+        async let earlier: Void = coordinator.leave()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(await scheduler.followUps.isEmpty, "a follow-up was queued after the challenge was met")
+        #expect(await scheduler.calls.filter { $0.hasPrefix("followUp ") }.count - before <= 1, "the second alarm's follow-up was requested after the challenge was met")
+    }
+
+    @Test func aSnoozeMidwayWhileTheChallengeIsMetAddsNoSnoozeToTheNextRing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.snooze()
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(settings.cardsNeeded == nil, "a snooze started before the challenge was met raised the next ring's cards")
+        #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
+    }
+
+    @Test func aStopMidwayWhileTheChallengeIsMetLeavesNothingPendingAndTheNextRingAtTheBaseCount() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let earlier: Void = coordinator.stopped(alarmID: alarm.id)
+        await Task.yield()
+        await answer(challenge, right: true)
+        _ = await earlier
+        #expect(settings.pendingAlarmIDs.isEmpty && settings.lockReason(for: alarm.id) == nil, "a Stop begun before the challenge was met locked the alarm again")
+        #expect(await scheduler.followUps.isEmpty)
+        #expect(settings.cardsNeeded == nil)
+        #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
+    }
+
+    @Test func anAttendOrLeaveArrivingWhileTheChallengeIsBeingMetSchedulesNothing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        await scheduler.setSlowFollowUp(true)
+        async let meeting: Void = answer(challenge, right: true)
+        await Task.yield()
+        await coordinator.attend()
+        await coordinator.leave()
+        _ = await meeting
+        #expect(await scheduler.followUps.isEmpty)
     }
 
     @Test func wrongAnswersAreRecordedAndDoNotCancelTheFollowUp() async throws {

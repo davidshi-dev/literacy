@@ -123,7 +123,7 @@ public final class DeliveryQueue: @unchecked Sendable {
         if reply.status == 200 {
             try? feedback?.markSent([id])
         } else {
-            fail(reply, holdKey: Keys.reportHoldDay) {
+            fail(reply, route: "report", holdKey: Keys.reportHoldDay) {
                 try? feedback?.markFailed(id, reason: reply.errorText ?? "the server refused the report (\(reply.status ?? 0))")
             }
         }
@@ -138,18 +138,20 @@ public final class DeliveryQueue: @unchecked Sendable {
                 defaults.set(count(on: day) + entries.count, forKey: Keys.count)
             }
         } else {
-            fail(reply, holdKey: Keys.holdDay) { for store in stores { store.reject(entries) } }
+            fail(reply, route: "telemetry", holdKey: Keys.holdDay) { for store in stores { store.reject(entries) } }
         }
     }
 
-    /// A reply that is not 200. 400 and 413 run `refuse` and record one error entry.
+    /// A reply that is not 200. 400 and 413 run `refuse` and record one error entry naming the route and the server's reason
+/// (every server reason is a fixed string or names a server-side field, never client content).
     /// 429 holds that kind until tomorrow. Any other status changes nothing, so the item is sent again.
-    private func fail(_ reply: DeliveryReply, holdKey: String, refuse: () -> Void) {
+    private func fail(_ reply: DeliveryReply, route: String, holdKey: String, refuse: () -> Void) {
         switch reply.status {
         case 400, 413:
             refuse()
-            try? stores.first?.record(TelemetryErrorEntry(stage: "delivery", error: DeliveryRejected(status: reply.status ?? 0),
-                                                          languagePairID: "", appVersion: appVersion))
+            try? stores.first?.record(TelemetryErrorEntry(
+                stage: "delivery", message: "DeliveryRejected \(reply.status ?? 0) \(route): \(reply.errorText ?? "no reason")",
+                languagePairID: "", appVersion: appVersion))
         case 429:
             lock.withLock { defaults.set(currentDay(), forKey: holdKey) }
         default:
@@ -170,10 +172,4 @@ public final class DeliveryQueue: @unchecked Sendable {
     private func count(on day: Int) -> Int {
         defaults.object(forKey: Keys.day) as? Int == day ? defaults.integer(forKey: Keys.count) : 0
     }
-}
-
-/// A refused request, recorded as an error event: its code is the server's status (the reason text can echo what was sent).
-struct DeliveryRejected: CustomNSError {
-    let status: Int
-    var errorCode: Int { status }
 }

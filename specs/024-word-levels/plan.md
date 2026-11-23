@@ -52,3 +52,11 @@ U2 new-word order; U3 level on the row and detail. Practice's sentence work (011
 independent of U2 and U3, but U1, U4a and U5a each rebuild the binary `cedict.sqlite` (U5a adds
 `sentences.sqlite`), so they run one after another, each from a main that has the previous one merged, never in
 parallel.
+
+## Story 4: themes
+
+The theme list is our own TSV in `tools/themes/` (no licence entry: it is ours), joined by `build_dict.py` into a
+`themes` table of `cedict.sqlite` (the binary rebuild rule above applies: one unit at a time). `LearningLanguage`
+exposes the theme names and `themes(of:)`; the store's new-word order (`StoreWorker.newWords`) takes the chosen
+themes as a parameter, so it knows no language. No store schema change. Units U6 (data, build, accessor) and U7
+(order, picker, flow), in that order.
