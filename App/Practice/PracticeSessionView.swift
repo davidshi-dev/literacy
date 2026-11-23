@@ -336,6 +336,7 @@ struct CardScreen: View {
                     .accessibilityIdentifier("practice-delete-sentence")
             }
             .font(.subheadline).buttonStyle(.borderless)
+            .labelStyle(MinTapTargetLabelStyle())
         }
     }
 
@@ -366,7 +367,7 @@ struct CardScreen: View {
     private var hintControl: some View {
         VStack(spacing: 4) {
             Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card); hintUsed = hint != nil } }
-                .buttonStyle(.bordered)
+                .buttonStyle(.bordered).labelStyle(MinTapTargetLabelStyle())
                 .disabled(hintAvailable != true || (card.kind != .read && hintUsed))
                 .accessibilityHint("Shows an example sentence that holds the word")
                 .accessibilityIdentifier("practice-hint")
@@ -441,5 +442,12 @@ private struct AnswerField: View {
             .textInputAutocapitalization(.never).autocorrectionDisabled()
             .submitLabel(.done)
             .accessibilityIdentifier(id)
+    }
+}
+
+/// A label whose tappable area is at least 44 x 44 pt, as the hit-region audit requires.
+private struct MinTapTargetLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
 }
