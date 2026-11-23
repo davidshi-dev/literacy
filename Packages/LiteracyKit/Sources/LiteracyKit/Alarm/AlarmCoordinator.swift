@@ -205,7 +205,9 @@ public final class AlarmCoordinator {
     /// ringing. If it is silenced, the ring ends and nothing brings it back. Returns the silenced alarms.
     private func silence(for delay: TimeInterval, stage: String) async -> [UUID] {
         var silenced: [UUID] = []
+        let started = generation
         for id in rings.keys {
+            guard generation == started else { break } // met() ran meanwhile: no further alarm is requested
             guard await followUp(id, after: delay, stage: stage) else { continue }
             await scheduler.stopRinging(alarmID: id)
             log("silenced \(Self.short(id)) stage=\(stage)")
@@ -244,7 +246,11 @@ public final class AlarmCoordinator {
     /// The cards closed before the challenge was met. The alarm rings again one minute later, unless snoozed.
     public func leave() async {
         guard challenge != nil, !snoozed else { return }
-        for id in rings.keys { _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpLeave") }
+        let started = generation
+        for id in rings.keys {
+            guard generation == started else { break } // met() ran meanwhile
+            _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpLeave")
+        }
     }
 
     private func answered(correct: Bool) async {
