@@ -290,4 +290,28 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["practice-word"].label, "公园", "the next card follows the level, not HSK 1's 天气")
     }
+
+    /// 024 Story 4: ticking a theme in the To Learn list brings that theme's words into the next cards, 1 tap after the menu opens.
+    /// From HSK 2: 公园 first, then below words in age order (天气, 学校); with the school theme ticked, 学校 takes the second turn.
+    func test21_aTickedThemeBringsItsWordsIntoTheNextCards() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "TRIO"])
+        let level = app.buttons["start-level-picker"]
+        XCTAssertTrue(level.waitForExistence(timeout: 15), "To Learn has the level picker")
+        level.tap()
+        tapWhenShown(app.buttons["HSK 2"], "the picker lists HSK 2", timeout: 5)
+        let themes = app.buttons["theme-picker"]
+        XCTAssertTrue(themes.waitForExistence(timeout: 5), "the theme picker is beside the level picker")
+        themes.tap()
+        tapWhenShown(app.buttons["School"], "the menu lists School, capitalised", timeout: 5)
+        XCTAssertTrue(app.buttons["theme-picker"].label.contains("School"), "the choice shows: \(app.buttons["theme-picker"].label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])   // the pickers side by side
+        app.buttons["practice-button"].tap()
+        start(app)
+        // The first card is the level's own word; the school theme's word takes the next turn (a sentence card, so no reveal).
+        tapWhenShown(app.buttons["practice-reveal"], "a card is asked", timeout: 10)
+        XCTAssertEqual(app.buttons["practice-word"].label, "公园")
+        tapWhenShown(app.buttons["practice-know"], "the word is marked known, which moves on", timeout: 5)
+        XCTAssertTrue(app.staticTexts["学校"].waitForExistence(timeout: 10), "the theme's word is the next card")
+    }
 }

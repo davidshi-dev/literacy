@@ -110,6 +110,37 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         perWord(words, column: "MIN(hsk_level)", condition: "hsk_level IS NOT NULL")
     }
 
+    public var themeNames: [String] {
+        rows("SELECT theme FROM themes GROUP BY theme ORDER BY MIN(rowid)", binding: []).map { $0[0] }
+    }
+
+    public func themes(for words: [String]) -> [String: [String]] {
+        var result: [String: [String]] = [:]
+        for start in stride(from: 0, to: words.count, by: Self.batchSize) {
+            let chunk = Array(words[start..<min(start + Self.batchSize, words.count)])
+            let marks = Array(repeating: "?", count: chunk.count).joined(separator: ",")
+            for row in rows("SELECT word, theme FROM themes WHERE word IN (\(marks)) ORDER BY rowid", binding: chunk) {
+                result[row[0], default: []].append(row[1])
+            }
+        }
+        return result
+    }
+
+    /// Text rows of `sql` with `binding` bound in order. No rows if the file lacks the table.
+    private func rows(_ sql: String, binding: [String]) -> [[String]] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(statement) }
+        for (index, text) in binding.enumerated() {
+            sqlite3_bind_text(statement, Int32(index + 1), text, -1, SQLITE_TRANSIENT)
+        }
+        var result: [[String]] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            result.append((0..<sqlite3_column_count(statement)).map { String(cString: sqlite3_column_text(statement, $0)) })
+        }
+        return result
+    }
+
     public func frequencies(for words: [String]) -> [String: Int] {
         perWord(words, column: "MAX(frequency)", condition: "frequency > 0")
     }

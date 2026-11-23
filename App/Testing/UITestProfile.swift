@@ -147,7 +147,7 @@ enum UITestProfile {
 
     static var seedCount: Int { mayReplaceRealData ? UserDefaults.standard.integer(forKey: "uitest-seed") : 0 }
 
-    static var seedSentence: Bool { mayReplaceRealData && ["YES", "PAIR"].contains(UserDefaults.standard.string(forKey: "uitest-seed-sentence")) }
+    static var seedSentence: Bool { mayReplaceRealData && ["YES", "PAIR", "TRIO"].contains(UserDefaults.standard.string(forKey: "uitest-seed-sentence")) }
 
     /// `-uitest-seed-level <n>`: see the list above.
     static var seedLevel: Familiarity {
@@ -171,8 +171,13 @@ enum UITestProfile {
     }
 
     /// `-uitest-seed-sentence PAIR` adds a second word (公园) to the same sighting, so a word report has a word to pick.
-    static var seedSentenceNeighbour: String? {
-        UserDefaults.standard.string(forKey: "uitest-seed-sentence") == "PAIR" ? "公园" : nil
+    /// `TRIO` adds 学校 too (HSK 1, in the school theme), so a theme has a word to bring forward (024 Story 4).
+    static var seedSentenceNeighbours: [String] {
+        switch UserDefaults.standard.string(forKey: "uitest-seed-sentence") {
+        case "PAIR": ["公园"]
+        case "TRIO": ["公园", "学校"]
+        default: []
+        }
     }
 
     /// `-uitest-word-seed YES` plans three words that are due and not yet collected, and empties the list so they are all it holds.
@@ -204,7 +209,7 @@ enum UITestProfile {
             try? store.seedProgress(language: language.id, native: native)
         }
         if seedSentence {
-            try? store.seedSentence(language: language.id, native: native, alsoWord: seedSentenceNeighbour, familiarity: seedLevel)
+            try? store.seedSentence(language: language.id, native: native, alsoWords: seedSentenceNeighbours, familiarity: seedLevel)
         }
     }
 

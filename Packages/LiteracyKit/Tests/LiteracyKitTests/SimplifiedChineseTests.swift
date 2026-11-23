@@ -17,6 +17,13 @@ struct SimplifiedChineseTests {
         #expect(language.levels(of: ["你好", "天气"]) == ["你好": 1])
     }
 
+    @Test func asksTheDictionaryForThemes() {
+        let language = SimplifiedChinese(dictionary: StubDictionary(themeTable: ["猫": ["pets", "food"]]))
+        #expect(language.themes(of: ["猫", "天气"]) == ["猫": ["pets", "food"]])
+        #expect(language.themeNames == ["food", "pets"])
+        #expect(StandInLanguage().themes(of: ["猫"]).isEmpty && StandInLanguage().themeNames.isEmpty)
+    }
+
     @Test func aLanguageWithoutAListShowsNoLabel() {
         let language = StandInLanguage()
         #expect(language.levels(of: ["a"]).isEmpty)

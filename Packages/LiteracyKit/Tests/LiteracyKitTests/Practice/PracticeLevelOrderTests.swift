@@ -237,4 +237,70 @@ struct PracticeLevelOrderTests {
         #expect(session.card?.word.text == "二")
         #expect(await session.currentLevel() == nil, "beyond the list")
     }
+
+    // Story 4: themes take turns with the level order.
+
+    func themed(_ levels: [String: Int], _ themes: [String: [String]]) -> any LearningLanguage {
+        SimplifiedChinese(dictionary: StubDictionary(levelTable: levels, themeTable: themes))
+    }
+
+    func themedStart(_ themes: [String]) -> StartLevel {
+        let start = startLevel(nil)
+        start.themes = themes
+        return start
+    }
+
+    @Test func everyThreeNewWordsInARowHoldOneFromEachSourceAndAWordIsPickedOnce() async throws {
+        let texts = ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
+        try await seed(texts)
+        // Level order: 一 二 三 ...; food: 七 八 (level 7 and 6); travel: 八 九 (八 is in both, taken once; food then passes).
+        let levels = Dictionary(uniqueKeysWithValues: texts.enumerated().map { ($1, $0 + 1) })
+        let lang = themed(levels, ["七": ["food"], "八": ["food", "travel"], "九": ["travel"]])
+        let got = await asked(lang, startLevel: themedStart(["food", "travel"]))
+        #expect(got == ["一", "七", "八", "二", "九", "三", "四", "五", "六"], "\(got)")
+        #expect(Set(got).count == got.count)
+    }
+
+    @Test func aThemeWithNoWordWaitingPassesItsTurn() async throws {
+        try await seed(["一", "二", "三", "四"])
+        let lang = themed(["一": 1, "二": 2, "三": 3, "四": 4], ["四": ["food"]])
+        let got = await asked(lang, startLevel: themedStart(["food", "travel"]))
+        #expect(got == ["一", "四", "二", "三"], "\(got)")
+    }
+
+    @Test func withinAThemeWordsFollowTheLevelOrder() async throws {
+        try await seed(["一", "二", "三", "四"])
+        let lang = themed(["一": 1, "二": 2, "三": 3, "四": 4], ["四": ["food"], "三": ["food"]])
+        let got = await asked(lang, startLevel: themedStart(["food"]))
+        #expect(got.starts(with: ["一", "三", "二", "四"]), "\(got)")
+    }
+
+    @Test func aThemeStartsAtTheChosenLevelAndEveryFifthNewWordComesFromBelow() async throws {
+        let texts = ["一", "二", "三", "四", "五", "六", "七", "八"]
+        try await seed(texts)
+        let levels = Dictionary(uniqueKeysWithValues: texts.enumerated().map { ($1, $0 + 1) })
+        let lang = themed(levels, ["一": ["food"], "二": ["food"], "五": ["food"], "六": ["food"]])
+        let start = themedStart(["food"])
+        start.level = 4
+        let got = await asked(lang, startLevel: start)
+        // Level turn 四, food turn 五 (not 一), level 六?, ...: the 4th, then the 5th word entering is from below.
+        #expect(got.prefix(3) == ["四", "五", "六"], "\(got)")
+        #expect(got[3] == "一" && got[4] == "二", "the food turn has no word at 4+ left, so gives its lowest below; the 5th is from below: \(got)")
+    }
+
+    @Test func latencyFirstCardWithThemesOn5000WordsIsQuickAndOffTheMainThread() async throws {
+        try store.seed(5_000, language: "zh-Hans", native: "en")
+        let levels = Dictionary(uniqueKeysWithValues: (0..<5_000).map { ("测试\($0)", 1 + $0 % 7) })
+        let themes = Dictionary(uniqueKeysWithValues: (0..<5_000).map { ("测试\($0)", ["t\($0 % 3)", "u"]) })
+        let lang = themed(levels, themes)
+        let took = await bestTime(within: .milliseconds(500)) {
+            let session = PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
+                                          store: store, language: lang, errors: .test, clock: clock,
+                                          startLevel: themedStart(["t0", "t1", "u"]))
+            await session.start()
+            #expect(session.card != nil)
+        }
+        #expect(took < .milliseconds(500), "first card took \(took)")
+        #expect(await store.worker.mainThreadRuns == 0)
+    }
 }

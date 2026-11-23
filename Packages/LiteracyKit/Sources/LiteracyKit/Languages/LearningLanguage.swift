@@ -89,6 +89,11 @@ public protocol LearningLanguage: Sendable {
     /// The level of each of `words` that is on the language's level list (HSK for Chinese), in one batch.
     /// A word beyond the list is absent. Empty if the language has no list.
     func levels(of words: [String]) -> [String: Int]
+    /// The themes of the language's own theme list, in list order. Empty if it has none.
+    var themeNames: [String] { get }
+    /// The themes of each of `words` that is in one, in one batch (a word may be in several). A word in none is
+    /// absent. Empty if the language has no theme list. Like `levels(of:)`, call it off the main actor.
+    func themes(of words: [String]) -> [String: [String]]
     /// What to show for a level (`nil` is beyond the list). Nil if the language has no list.
     func levelLabel(_ level: Int?) -> String?
     /// The levels the owner can start from, lowest first (their labels are `levelLabel`). Empty if the language has no list.
@@ -121,6 +126,8 @@ extension LearningLanguage {
     public var typesByReading: Bool { false }
     public var readingAidName: String? { nil }
     public func levels(of words: [String]) -> [String: Int] { [:] }
+    public var themeNames: [String] { [] }
+    public func themes(of words: [String]) -> [String: [String]] { [:] }
     public func levelLabel(_ level: Int?) -> String? { nil }
     public var startLevels: [Int] { [] }
     public func sentenceScore(_ text: String) -> SentenceScore? { nil }

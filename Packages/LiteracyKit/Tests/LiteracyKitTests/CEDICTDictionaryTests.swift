@@ -112,6 +112,19 @@ extension CEDICTDictionaryTests {
         return result
     }
 
+    @Test func themeNamesAreTheTwelveInFileOrderAndAWordKnowsItsThemes() {
+        #expect(dictionary.themeNames.count == 12)
+        #expect(dictionary.themeNames.first == "food and drink" && dictionary.themeNames.last == "time and dates")
+        #expect(dictionary.themes(for: ["米饭", "不存在的词语"]) == ["米饭": ["food and drink"]])
+        #expect(dictionary.themes(for: []) == [:])
+    }
+
+    @Test func themesOfABatchLargerThanOneChunkAreAllFound() {
+        let words = dictionary.orderedWords(after: 0, limit: CEDICTDictionary.batchSize * 3).map(\.word)
+        #expect(dictionary.themes(for: words + ["龘龘龘"]).keys.allSatisfy { words.contains($0) })
+        #expect(dictionary.themes(for: words).count > 100)
+    }
+
     /// The target: every list word the dictionary has gets its level, in a batch larger than one chunk;
     /// a word beyond the list gets none.
     @Test func levelsOfABatchLargerThanOneChunkCoverEveryListedWord() {

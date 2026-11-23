@@ -31,6 +31,10 @@ public protocol DictionaryLookup: Sendable {
     /// The level of each of `words` that has one on the dictionary's level list. A word beyond the list
     /// is absent. `[:]` if the dictionary has no list.
     func levels(for words: [String]) -> [String: Int]
+    /// The dictionary's theme names, in the build's order. `[]` if it has no theme list.
+    var themeNames: [String] { get }
+    /// The themes (names) of each of `words` that is in one, in one batch. A word in no theme is absent.
+    func themes(for words: [String]) -> [String: [String]]
     /// The frequency of each of `words` that has one. A word the dictionary lacks, or that has no frequency,
     /// is absent. `[:]` if the dictionary has no frequencies.
     func frequencies(for words: [String]) -> [String: Int]
@@ -46,6 +50,8 @@ extension DictionaryLookup {
     public func commonWords(limit: Int, excluding: Set<String>) -> [WordToken] { [] }
     public func orderedWords(after rank: Int, limit: Int) -> [(rank: Int, word: String)] { [] }
     public func levels(for words: [String]) -> [String: Int] { [:] }
+    public var themeNames: [String] { [] }
+    public func themes(for words: [String]) -> [String: [String]] { [:] }
     public func frequencies(for words: [String]) -> [String: Int] { [:] }
     public var sentenceLines: SentenceLines? { nil }
     public func breakdown(ofCharacter character: String) -> CharacterBreakdown? { nil }

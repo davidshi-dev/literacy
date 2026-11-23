@@ -26,11 +26,11 @@ L7-0002,不在词典,不在詞典,bú,N,7-9
 """
 
 
-def built(levels):
+def built(levels, themes=None):
     path = Path(tempfile.mkdtemp()) / "d.sqlite"
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        build_dict.build(iter(CEDICT), path, levels=levels)
+        build_dict.build(iter(CEDICT), path, levels=levels, themes=themes)
     return sqlite3.connect(path), out.getvalue()
 
 
@@ -61,6 +61,27 @@ class LevelTests(unittest.TestCase):
         meta = lambda db: dict(db.execute("SELECT key, value FROM meta"))["level_source"]
         self.assertEqual(meta(self.db), "hsk30 (ivankra/hsk30)")
         self.assertEqual(meta(built({})[0]), "none")
+
+
+class ThemeTests(unittest.TestCase):
+    def setUp(self):
+        tsv = Path(tempfile.mkdtemp()) / "themes.tsv"
+        tsv.write_text("theme\tword\nfood\t爱好\nfood\t猫\npets\t猫\npets\t不在词典\n", encoding="utf-8")
+        self.db, self.output = built({}, build_dict.load_themes(tsv))
+
+    def test_a_word_in_two_themes_has_a_row_in_each_and_theme_names_keep_file_order(self):
+        rows = self.db.execute("SELECT theme FROM themes WHERE word = '猫' ORDER BY rowid").fetchall()
+        self.assertEqual(rows, [("food",), ("pets",)])
+        names = self.db.execute("SELECT theme FROM themes GROUP BY theme ORDER BY MIN(rowid)").fetchall()
+        self.assertEqual(names, [("food",), ("pets",)])
+
+    def test_a_theme_word_the_dictionary_lacks_is_counted_in_the_output(self):
+        self.assertIn("1 of 3 theme-list words are not in the dictionary", self.output)
+
+    def test_the_source_is_recorded(self):
+        source = lambda db: dict(db.execute("SELECT key, value FROM meta"))["theme_source"]
+        self.assertEqual(source(self.db), "tools/themes/zh-Hans.tsv (ours)")
+        self.assertEqual(source(built({})[0]), "none")
 
 
 class SentenceLineTests(unittest.TestCase):

@@ -66,7 +66,8 @@ The owner found HSK 1 too easy (owner, 2026-11-20).
 - Beside the level picker at the top of To Learn, a theme picker lists the themes; the owner ticks none, one or
   more. The choice is kept on the phone (the app group's defaults, `practice.themes`; none kept is no theme).
 - With themes chosen, new words entering practice (practice, the alarm and the app gate) take turns between the
-  level order (Story 3) and each chosen theme, one word each in turn. Within a theme, words follow Story 3's order.
+  level order (Story 3) and each chosen theme, one word each in turn. Within a theme, words follow Story 3's order: from the chosen level up, and the 1-in-5 below-level
+  rule counts every new word whatever its source (the source whose turn it is gives its lowest word below the level, else its next).
   A source with no word waiting passes its turn; a word is picked once whichever source reaches it.
 - Themes are not shown on list rows or in word detail.
 - Targets:
