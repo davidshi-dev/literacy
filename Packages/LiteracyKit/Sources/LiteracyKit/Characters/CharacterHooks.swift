@@ -81,19 +81,58 @@ public struct CharacterHooks: Sendable {
 /// being written joins that write. A job's bound starts when its turn comes, because the job is what carries the bound.
 /// Share one queue between every `CharacterHooks` the screens make.
 public actor HookWriteQueue {
-    private var running: [String: Task<HookState?, Error>] = [:]
-    private var tail: Task<Void, Never>?
+    private struct Entry { let id: Int; let task: Task<HookState?, Error>; var callers = 1; var started = false }
+    private var running: [String: Entry] = [:]
+    private var waiting: [(id: Int, go: CheckedContinuation<Void, Error>)] = []
+    private var busy = false
+    private var nextID = 0
 
     public init() {}
 
+    /// A write that has not started is dropped once every caller joined to it has cancelled; a started one runs to its bound.
     func run(key: String, _ job: @escaping @Sendable () async throws -> HookState?) async throws -> HookState? {
-        if let joined = running[key] { return try await joined.value }
-        let previous = tail
-        let task = Task { await previous?.value; return try await job() }
-        running[key] = task
-        tail = Task { _ = await task.result; self.finished(key) }
-        return try await task.value
+        if running[key] != nil { running[key]!.callers += 1 } else {
+            nextID += 1
+            let id = nextID
+            let task = Task { [self] in
+                try await turn(id)
+                defer { finish(key, id) }
+                return try await job()
+            }
+            running[key] = Entry(id: id, task: task)
+        }
+        let task = running[key]!.task, id = running[key]!.id
+        return try await withTaskCancellationHandler { try await task.value } onCancel: { Task { await self.leave(key, id) } }
     }
 
-    private func finished(_ key: String) { running[key] = nil }
+    private func turn(_ id: Int) async throws {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (go: CheckedContinuation<Void, Error>) in
+                if Task.isCancelled { go.resume(throwing: CancellationError()) }
+                else if !busy { busy = true; mark(id); go.resume() }
+                else { waiting.append((id, go)) }
+            }
+        } onCancel: { Task { await self.dropWaiting(id) } }
+    }
+
+    private func mark(_ id: Int) {
+        if let key = running.first(where: { $0.value.id == id })?.key { running[key]!.started = true }
+    }
+
+    private func dropWaiting(_ id: Int) {
+        guard let i = waiting.firstIndex(where: { $0.id == id }) else { return }
+        waiting.remove(at: i).go.resume(throwing: CancellationError())
+    }
+
+    private func leave(_ key: String, _ id: Int) {
+        guard var entry = running[key], entry.id == id else { return }
+        entry.callers -= 1
+        running[key] = entry
+        if entry.callers == 0, !entry.started { running[key] = nil; entry.task.cancel() }
+    }
+
+    private func finish(_ key: String, _ id: Int) {
+        if running[key]?.id == id { running[key] = nil }
+        if waiting.isEmpty { busy = false } else { let next = waiting.removeFirst(); mark(next.id); next.go.resume() }
+    }
 }
