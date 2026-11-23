@@ -6,7 +6,7 @@
 Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.lock and checked on every read; and
 Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
 links a radical form (⺮) to the character it stands for (竹): the form is shown, the character gives role and index.
-When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical to use instead.
+When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical (or, for a simplified form like 页, the C-SIMPLIFIED radical) to use instead.
 Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
 """
 import hashlib
@@ -15,7 +15,7 @@ import re
 import sqlite3
 import sys
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import build_dict
@@ -29,6 +29,7 @@ NAMES_LOCK = ROOT / "tools" / "ucd-names.lock"
 NAMES_CACHE = ROOT / "tools" / ".cache" / "UnicodeData.txt"
 RADICAL_FORM = "CJK RADICAL "
 KANGXI = "KANGXI RADICAL "
+SIMPLIFIED = ("CJK RADICAL C-SIMPLIFIED ", "CJK RADICAL SIMPLIFIED ")
 RANKED_WORDS = 5000
 EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
@@ -90,7 +91,7 @@ def parse_names(lines):
     for line in lines:
         code, _, rest = line.partition(";")
         name = rest.partition(";")[0]
-        if name.startswith((RADICAL_FORM, KANGXI)):
+        if name.startswith((RADICAL_FORM, KANGXI)):  # RADICAL_FORM also covers SIMPLIFIED
             names[chr(int(code, 16))] = name
     return names
 
@@ -101,6 +102,16 @@ def stand_ins(equivalents, names):
     kangxi = {n[len(KANGXI):]: c for c, n in names.items() if n.startswith(KANGXI) and c in equivalents}
     return {c: equivalents[kangxi[n[len(RADICAL_FORM):]]] for c, n in names.items()
             if n.startswith(RADICAL_FORM) and n[len(RADICAL_FORM):] in kangxi}
+
+
+KANGXI_AND_SIMPLIFIED = (KANGXI, *SIMPLIFIED)
+
+
+def radical_names(equivalents, names):
+    """{character: the Unicode name of the radical it is, lowercase}: 厂 -> "cliff", 足 -> "foot" (Kangxi), 页 -> "leaf"
+    (CJK RADICAL C-SIMPLIFIED LEAF)."""
+    return {equivalents[c]: re.sub("^(?:%s)" % "|".join(KANGXI_AND_SIMPLIFIED), "", n).lower() for c, n in names.items()
+            if n.startswith(KANGXI_AND_SIMPLIFIED) and c in equivalents}
 
 
 def parse(lines):
@@ -161,28 +172,48 @@ def short_gloss(sense):
     return " ".join(NOTE.sub("", sense).split(";")[0].split())
 
 
-class Dictionary:
-    """Single-character CC-CEDICT entries: readings (any reading counts) and glosses."""
+def is_toned(syllable):
+    """A pinyin syllable with a tone mark (tones 1 to 4); the neutral tone has none."""
+    return any(c in marks[:4] for marks in build_dict.TONE_MARKS.values() for c in syllable)
 
-    def __init__(self, db):
-        self.readings = defaultdict(list)
-        self.senses = defaultdict(list)
+
+class Dictionary:
+    """Single-character CC-CEDICT entries: readings and glosses. A character's readings are ordered usual first: the one
+    most dictionary words containing it use at its position, neutral tone not counted (a tie keeps the entry order), so 足 is zú, not jù.
+    A character that is a Kangxi radical (`radicals`) means that radical's Unicode name."""
+
+    def __init__(self, db, radicals={}):
+        self.radicals = radicals
+        used = defaultdict(Counter)  # character -> reading -> words using it
+        for simplified, pinyin in db.execute("SELECT simplified, pinyin FROM entries WHERE length(simplified) > 1"):
+            syllables = pinyin.split()
+            if len(syllables) == len(simplified) and not pinyin[:1].isupper():
+                for c, syllable in zip(simplified, syllables):
+                    if is_toned(syllable):  # a neutral tone is a grammatical use (儿 r, 子 zi), never the usual reading
+                        used[c][syllable] += 1
+        entries = defaultdict(list)
         for simplified, pinyin, definitions in db.execute(
                 "SELECT simplified, pinyin, definitions FROM entries WHERE length(simplified) = 1 ORDER BY id"):
-            if pinyin[:1].isupper():  # a proper name
-                continue
-            self.senses[simplified] += json.loads(definitions)
-            if " " not in pinyin:
-                self.readings[simplified].append(pinyin)
+            if not pinyin[:1].isupper():  # not a proper name
+                entries[simplified].append((pinyin, json.loads(definitions)))
+        self.readings, self.senses = {}, {}
+        for c, found in entries.items():
+            found.sort(key=lambda e: -used[c][e[0]])  # stable: a tie keeps the entry order
+            self.senses[c] = [s for _, senses in found for s in senses]
+            self.readings[c] = [r for r, _ in found if " " not in r]
+        self.readings = defaultdict(list, self.readings)
+        self.senses = defaultdict(list, self.senses)
 
     def matching_reading(self, part, character):
-        """The part's reading with the character's final, or None."""
+        """The part's (usual first) reading with the character's final, or None."""
         finals = {final(r) for r in self.readings[character]}
         return next((r for r in self.readings[part] if final(r) in finals), None)
 
     def gloss(self, character, depth=0):
         """The first sense that means something, short: its first meaning (up to ";") without parenthesised notes.
         "variant of X" and "Kangxi radical N (X)" give X's, a quoted radical ('"water" radical ...') its word."""
+        if character in self.radicals:
+            return self.radicals[character]
         if depth > 3:
             return None
         for sense in self.senses[character]:
@@ -235,11 +266,11 @@ def breakdown(character, table, dictionary, equivalents, stand_in={}):
     return layout_name(code), out
 
 
-def write(dictionary_path: Path, lines, equivalents, stand_in={}):
+def write(dictionary_path: Path, lines, equivalents, stand_in={}, radicals={}):
     """(Re)writes `characters` and `parts` for every character in a dictionary word."""
     table = parse(lines)
     db = sqlite3.connect(dictionary_path)
-    dictionary = Dictionary(db)
+    dictionary = Dictionary(db, radicals)
     words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {RANKED_WORDS}")]
     if not words:
         sys.exit("word_order is empty: run build_dict.py --word-order first")

@@ -19,9 +19,18 @@ struct EntryDetailView: View {
     @State private var afterLeaving: (@MainActor () -> Void)?
     /// The word's level as its list row has it. Nil from the practice sheet (no row) or if beyond the list.
     var level: Int?
+    /// Loaded off the main actor before the detail shows, so nothing appears later and moves what is below it.
+    @State private var characters: CharacterBreakdownView.Found?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        Group {
+            if characters != nil { list } else { ProgressView() }
+        }
+        .task { characters = await CharacterBreakdownView.load(entry.text, services.languages.language) }
+    }
+
+    private var list: some View {
         List {
             Section {
                 HStack {
@@ -58,8 +67,9 @@ struct EntryDetailView: View {
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
             }
+            // In place on the first frame; the hook opens on a tap, so nothing below grows unasked.
             Section("Characters") {
-                CharacterBreakdownView(word: entry.text, services: services)
+                CharacterBreakdownView(word: entry.text, services: services, preloaded: characters)
             }
             Section("Seen \(sightings.count)×") {
                 ForEach(sightings) { occasion in

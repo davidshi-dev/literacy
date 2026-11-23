@@ -11,7 +11,7 @@ and old ones memorable.
 **Decisions** (owner, 2026-11-21):
 - Parts and their layout come from cjk-decomp (offered under six licences; we take Apache-2.0). Each part's
   role is derived from data already bundled, with no hand list. A part whose final matches the character's
-  final, whatever the tone, hints at the sound. Otherwise the part gives the meaning its dictionary entry lists.
+  final, whatever the tone, hints at the sound. A part that is a Kangxi radical, or a simplified radical form, takes that radical's Unicode name ("KANGXI RADICAL ..." or "CJK RADICAL C-SIMPLIFIED ...") as its meaning (厂 CLIFF, 儿 LEGS, 足 FOOT, 艮 STOPPING; 页 LEAF, 贝 SHELL, 门 GATE, 车 CART, 讠 SPEECH, 钅 GOLD, 马 HORSE; owner, 2026-11-23); other parts take the meaning of the reading most words with the character use, not counting neutral-tone readings.
   A part with no meaning in the dictionary is shape only.
 - A character made only of strokes, or with a bare stroke as a part, shows no breakdown. A radical form (⺮)
   stands for the character Unicode links it to and takes that character's meaning (owner, 2026-11-22). When
@@ -42,12 +42,12 @@ and old ones memorable.
   "氵 water + 可 (kě, sound) → 河 hé, river".
 - Under the line, a one- or two-sentence memory hook in the native language, when one is kept.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
-  ask for a new one.
+  ask for a new one. In word detail, the hook opens on a tap (Show memory hook).
 - A hook is checked against the parts' listed meanings: one that fails is discarded and written once more.
   If the second hook also fails, the model refuses, or the on-device model is unavailable, the hook field offers
   "Write your own".
 - Targets:
-  - A new hook appears within 3 s and is written off the main actor. The breakdown never waits for it.
+  - A new hook appears within 3 s (in word detail, counted from the tap on Show memory hook) and is written off the main actor. The breakdown never waits for it.
   - The line shows with the breakdown, and in a 50-character test set no line names a part meaning that differs
     from the listed one (yes/no). A model hook that passes the check can still miss a sound part; the check's
     pass rate is measured, not a target.

@@ -100,10 +100,12 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         let app = try collectChineseScreen()
         let before = listCount(app)
         try XCTUnwrap(row(app, "通用")).coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
-            .waitForExistence(timeout: 5), "sightings section")
+        // Characters sits above Seen (022 #130), so the Seen header starts below the fold: wait for the detail, then scroll.
+        XCTAssertTrue(app.staticTexts["breakdown-通"].waitForExistence(timeout: 5), "the breakdown shows")
         shot("detail")
         app.swipeUp()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
+            .waitForExistence(timeout: 5), "sightings section")
         app.buttons["Delete word"].tap()
         app.buttons["Delete"].tap()
         // The count says exactly this entry went; looking for the row again would scroll the whole list to prove it.

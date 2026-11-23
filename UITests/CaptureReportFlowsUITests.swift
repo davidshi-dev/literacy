@@ -272,9 +272,6 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
             let delete = app.buttons["Delete word"]
             let back = app.buttons["BackButton"]   // the detail is open; its lazy rows below the characters may not exist yet
             XCTAssertTrue(back.exists || back.waitForExistence(timeout: 10), "the detail opened (\(deleted))")
-            // The last character's hook settles the layout: "Writing a hook" turns into a longer text and moves Delete word.
-            let settled = app.buttons["hook-new-试"]
-            XCTAssertTrue(settled.exists || settled.waitForExistence(timeout: 10), "the characters' hooks are written (\(deleted))")
             // Always: a row under the tab bar reports itself hittable, so existence says nothing about a tap landing.
             scrollClearOfBars(app, delete, named: "Delete word (\(deleted))")
             delete.tap()
