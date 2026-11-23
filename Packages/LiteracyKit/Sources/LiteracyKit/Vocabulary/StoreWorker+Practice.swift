@@ -96,7 +96,7 @@ extension StoreWorker {
     /// The language's new words from `startLevel` up, lowest level first (a word beyond the list after the highest
     /// level), then most seen, then oldest. `entered` new words have entered before this call: whenever the count
     /// of new words entered reaches a 5th, that word comes from below `startLevel` (lowest first) while any waits.
-    /// `themes` (chosen theme names) share the new words evenly with the level order, one word each in turn; `themesOf` is
+    /// `themes` (chosen theme names) share the new words evenly with the level order, one word each in turn, each in the same order; `themesOf` is
     /// the language's batch lookup. Below words fill in when none is left at or above. `levels` is the language's batch lookup. The sort needs
     /// it, so it runs here in memory over a light fetch (text, sighting count, created date). Only the chosen
     /// entries are then loaded in full.
@@ -117,11 +117,12 @@ extension StoreWorker {
             (rank: levelOf[texts[i]] ?? Int.max, seen: -candidates[i].sightingCount, created: candidates[i].createdAt, index: i)
         }
         let ordered = keys.sorted { ($0.rank, $0.seen, $0.created) < ($1.rank, $1.seen, $1.created) }
-        // Sources take turns, one word each: the level order (below / from, as above), then each chosen theme in
-        // the same order. A source with none waiting passes; a word taken by one is skipped by the others.
+        // Sources take turns, one word each: the level order, then each chosen theme. Each source orders its own words
+        // the same way (from `startLevel` up, below words apart). A source with none waiting passes; a word taken by
+        // one is skipped by the others.
         let themeOf = themes.isEmpty ? [:] : themesOf(texts)
-        let queues = [ordered.filter { $0.rank < startLevel }, ordered.filter { $0.rank >= startLevel }]
-            + themes.map { name in ordered.filter { themeOf[texts[$0.index]]?.contains(name) == true } }
+        let sourceWords = [ordered] + themes.map { name in ordered.filter { themeOf[texts[$0.index]]?.contains(name) == true } }
+        let queues = sourceWords.flatMap { [$0.filter { $0.rank < startLevel }, $0.filter { $0.rank >= startLevel }] }   // below, from
         var pos = Array(repeating: 0, count: queues.count)
         var taken = Set<Int>()
         func pop(_ q: Int) -> Int? {
@@ -132,7 +133,7 @@ extension StoreWorker {
             }
             return nil
         }
-        let sources = themes.count + 1
+        let sources = sourceWords.count
         var turn = entered % sources
         var chosen: [VocabEntry] = []
         while chosen.count < limit {
@@ -140,7 +141,8 @@ extension StoreWorker {
             for step in 0..<sources {
                 let s = (turn + step) % sources
                 let preferBelow = (entered + chosen.count) % 5 == 4
-                let i = s == 0 ? pop(preferBelow ? 0 : 1) ?? pop(preferBelow ? 1 : 0) : pop(s + 1)
+                let (first, second) = preferBelow ? (2 * s, 2 * s + 1) : (2 * s + 1, 2 * s)
+                let i = pop(first) ?? pop(second)
                 if let i { picked = i; turn = (s + 1) % sources; break }
             }
             guard let picked else { break }

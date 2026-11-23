@@ -34,6 +34,7 @@ struct ToLearnListView: View {
     @State private var showLanguages = false
     @State private var startLevel = StartLevel(defaults: AppGroup.defaults).level
     @State private var themes = StartLevel(defaults: AppGroup.defaults).themes
+    @State private var themeNames: [String] = []   // read off the main actor: a dictionary query
 
     init(services: AppServices, captureWords: [String]? = nil, list: WordList = .toLearn) {
         self.services = services
@@ -62,11 +63,11 @@ struct ToLearnListView: View {
 
     /// The themes whose words share the new words with the level order. Hidden if the language has no theme list.
     @ViewBuilder private var themePicker: some View {
-        let names = services.languages.language.themeNames
+        let names = themeNames
         if scope == nil, !names.isEmpty {
             Menu {
                 ForEach(names, id: \.self) { name in
-                    Toggle(name.capitalized, isOn: Binding(
+                    Toggle(name.firstCapitalized, isOn: Binding(
                         get: { themes.contains(name) },
                         set: { on in
                             themes = on ? themes + [name] : themes.filter { $0 != name }
@@ -74,7 +75,7 @@ struct ToLearnListView: View {
                         }))
                 }
             } label: {
-                LabeledContent("Themes", value: themes.isEmpty ? "None" : themes.map(\.capitalized).joined(separator: ", "))
+                LabeledContent("Themes", value: themes.isEmpty ? "None" : themes.map(\.firstCapitalized).joined(separator: ", "))
             }
             .accessibilityIdentifier("theme-picker")
         }
@@ -182,6 +183,10 @@ struct ToLearnListView: View {
     var body: some View {
         Group { if learned { screen } else { NavigationStack { screen } } }
         .onDisappear { services.speaker.stop() }
+        .task(id: services.languages.language.id) {
+            let language = services.languages.language
+            themeNames = await Task.detached { language.themeNames }.value
+        }
         // Typing waits for a pause. Clearing the search does not.
         .task(id: query) {
             guard query != loadedQuery else { return }
@@ -356,4 +361,9 @@ extension Familiarity {
         case .fullyFamiliar: .green
         }
     }
+}
+
+private extension String {
+    /// "shopping and money" becomes "Shopping and money" (`capitalized` would raise every word).
+    var firstCapitalized: String { prefix(1).uppercased() + dropFirst() }
 }

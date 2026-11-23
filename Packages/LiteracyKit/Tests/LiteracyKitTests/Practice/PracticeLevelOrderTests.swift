@@ -275,6 +275,19 @@ struct PracticeLevelOrderTests {
         #expect(got.starts(with: ["一", "三", "二", "四"]), "\(got)")
     }
 
+    @Test func aThemeStartsAtTheChosenLevelAndEveryFifthNewWordComesFromBelow() async throws {
+        let texts = ["一", "二", "三", "四", "五", "六", "七", "八"]
+        try await seed(texts)
+        let levels = Dictionary(uniqueKeysWithValues: texts.enumerated().map { ($1, $0 + 1) })
+        let lang = themed(levels, ["一": ["food"], "二": ["food"], "五": ["food"], "六": ["food"]])
+        let start = themedStart(["food"])
+        start.level = 4
+        let got = await asked(lang, startLevel: start)
+        // Level turn 四, food turn 五 (not 一), level 六?, ...: the 4th, then the 5th word entering is from below.
+        #expect(got.prefix(3) == ["四", "五", "六"], "\(got)")
+        #expect(got[3] == "一" && got[4] == "二", "the food turn has no word at 4+ left, so gives its lowest below; the 5th is from below: \(got)")
+    }
+
     @Test func latencyFirstCardWithThemesOn5000WordsIsQuickAndOffTheMainThread() async throws {
         try store.seed(5_000, language: "zh-Hans", native: "en")
         let levels = Dictionary(uniqueKeysWithValues: (0..<5_000).map { ("测试\($0)", 1 + $0 % 7) })
