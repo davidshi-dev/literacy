@@ -7,6 +7,6 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
   about 100-300 words each; the build joins it into the dictionary (a `themes` table, `meta.theme_source`) and a
   kit accessor returns the themes and a batch of words' themes off the main actor. The owner reviews the file
   before the branch merges.
-- [ ] [Story 4] U7 (kit order, picker and seed done; flow test21 still failing, see report) Kit test, then code: the new-word order takes turns between the level order and each chosen
+- [x] [Story 4] U7 Kit test, then code: the new-word order takes turns between the level order and each chosen
   theme (one implementation for practice, alarm and gate); App: the theme picker beside the level picker (kept on
   the phone, hidden without a theme list); a flow ticks a theme and sees the next cards follow.

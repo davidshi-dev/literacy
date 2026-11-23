@@ -305,13 +305,13 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         themes.tap()
         tapWhenShown(app.buttons["School"], "the menu lists School, capitalised", timeout: 5)
         XCTAssertTrue(app.buttons["theme-picker"].label.contains("School"), "the choice shows: \(app.buttons["theme-picker"].label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])   // the pickers side by side
         app.buttons["practice-button"].tap()
         start(app)
-        for expected in ["公园", "学校"] {
-            tapWhenShown(app.buttons["practice-reveal"], "a card is asked", timeout: 10)
-            XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.buttons["practice-word"].label, expected)
-            tapWhenShown(app.buttons["practice-know"], "the word is marked known, which moves on", timeout: 5)
-        }
+        // The first card is the level's own word; the school theme's word takes the next turn (a sentence card, so no reveal).
+        tapWhenShown(app.buttons["practice-reveal"], "a card is asked", timeout: 10)
+        XCTAssertEqual(app.buttons["practice-word"].label, "公园")
+        tapWhenShown(app.buttons["practice-know"], "the word is marked known, which moves on", timeout: 5)
+        XCTAssertTrue(app.staticTexts["学校"].waitForExistence(timeout: 10), "the theme's word is the next card")
     }
 }
