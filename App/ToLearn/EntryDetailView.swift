@@ -58,6 +58,10 @@ struct EntryDetailView: View {
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
             }
+            // In place on the first frame; the hook opens on a tap, so nothing below grows unasked.
+            Section("Characters") {
+                CharacterBreakdownView(word: entry.text, services: services, inDetail: true)
+            }
             Section("Seen \(sightings.count)×") {
                 ForEach(sightings) { occasion in
                     VStack(alignment: .leading, spacing: 6) {
@@ -103,10 +107,6 @@ struct EntryDetailView: View {
             }
             Section {
                 Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
-            }
-            // Last, so the rows and the hook that fill in after the screen shows never move what is above them.
-            Section("Characters") {
-                CharacterBreakdownView(word: entry.text, services: services)
             }
         }
         .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }

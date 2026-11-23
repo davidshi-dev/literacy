@@ -7,14 +7,29 @@ import SwiftUI
 struct CharacterBreakdownView: View {
     let word: String
     let services: AppServices
-    @State private var characters: [(character: String, breakdown: CharacterBreakdown?, line: String?)] = []
+    /// Word detail: the rows are in place on the first frame (a few indexed reads, one per character, the one lookup
+    /// kept on the main actor so nothing below moves), and a hook is written only when its button is tapped.
+    var inDetail = false
+    typealias Found = [(character: String, breakdown: CharacterBreakdown?, line: String?)]
+    @State private var characters: Found
     @State private var partToList: PartToList?
+
+    init(word: String, services: AppServices, inDetail: Bool = false) {
+        self.word = word
+        self.services = services
+        self.inDetail = inDetail
+        _characters = State(initialValue: inDetail ? Self.lookup(word, services.languages.language) : [])
+    }
+
+    private nonisolated static func lookup(_ word: String, _ language: some LearningLanguage) -> Found {
+        (language.breakdown(of: word) ?? []).map { ($0.character, $0.breakdown, language.breakdownLine(of: $0.character)) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(characters.enumerated()), id: \.offset) { _, found in
                 if let breakdown = found.breakdown {
-                    BreakdownRow(character: found.character, breakdown: breakdown, line: found.line, services: services) { part in
+                    BreakdownRow(character: found.character, breakdown: breakdown, line: found.line, services: services, hookOnTap: inDetail) { part in
                         partToList = PartToList(part: part)
                     }
                 } else {
@@ -26,11 +41,10 @@ struct CharacterBreakdownView: View {
             }
         }
         .task(id: word) {
+            guard !inDetail else { return }
             let language = services.languages.language
             let word = word
-            characters = await Task.detached {
-                (language.breakdown(of: word) ?? []).map { ($0.character, $0.breakdown, language.breakdownLine(of: $0.character)) }
-            }.value
+            characters = await Task.detached { Self.lookup(word, language) }.value
         }
         .sheet(item: $partToList) { item in
             PartWordsView(partToList: item.part, shown: word, services: services)
@@ -48,6 +62,7 @@ private struct BreakdownRow: View {
     let breakdown: CharacterBreakdown
     let line: String?
     let services: AppServices
+    let hookOnTap: Bool
     let onPart: (CharacterBreakdown.Part) -> Void
 
     var body: some View {
@@ -77,7 +92,7 @@ private struct BreakdownRow: View {
                     .accessibilityLabel("In short: \(line)")
                     .accessibilityIdentifier("breakdown-line-\(character)")
             }
-            HookView(character: character, services: services)
+            HookView(character: character, services: services, onTap: hookOnTap)
         }
     }
 
@@ -146,16 +161,30 @@ private struct PartWordsView: View {
 private struct HookView: View {
     let character: String
     let services: AppServices
-    private enum Phase: Equatable { case writing, shown(StoredHook), writeYourOwn, editing(from: StoredHook?) }
-    @State private var phase = Phase.writing
+    /// Word detail: nothing is written or shown until "Show memory hook" is tapped (the 3 s target counts from the tap).
+    let onTap: Bool
+    private enum Phase: Equatable { case collapsed, writing, shown(StoredHook), writeYourOwn, editing(from: StoredHook?) }
+    @State private var phase: Phase
     @State private var draft = ""
     @State private var failed = false
     @State private var newHookFailed = false
     @State private var confirmingNew = false
 
+    init(character: String, services: AppServices, onTap: Bool) {
+        self.character = character
+        self.services = services
+        self.onTap = onTap
+        _phase = State(initialValue: onTap ? .collapsed : .writing)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             switch phase {
+            case .collapsed:
+                action("Show memory hook", "hook-show-\(character)", hint: "Shows the memory hook, or writes one") {
+                    phase = .writing
+                    Task { await load() }
+                }
             case .writing:
                 HStack(spacing: 8) {
                     ProgressView()
@@ -205,7 +234,7 @@ private struct HookView: View {
                 }
             }
         }
-        .task(id: character) { await load() }
+        .task(id: character) { if !onTap { await load() } }
         .alert("Replace your hook?", isPresented: $confirmingNew) {
             Button("Replace", role: .destructive) {
                 if case .shown(let hook) = phase { Task { await newHook(keeping: hook) } }

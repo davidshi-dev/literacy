@@ -42,12 +42,12 @@ and old ones memorable.
   "氵 water + 可 (kě, sound) → 河 hé, river".
 - Under the line, a one- or two-sentence memory hook in the native language, when one is kept.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
-  ask for a new one.
+  ask for a new one. In word detail, the hook opens on a tap (Show memory hook).
 - A hook is checked against the parts' listed meanings: one that fails is discarded and written once more.
   If the second hook also fails, the model refuses, or the on-device model is unavailable, the hook field offers
   "Write your own".
 - Targets:
-  - A new hook appears within 3 s and is written off the main actor. The breakdown never waits for it.
+  - A new hook appears within 3 s (in word detail, counted from the tap on Show memory hook) and is written off the main actor. The breakdown never waits for it.
   - The line shows with the breakdown, and in a 50-character test set no line names a part meaning that differs
     from the listed one (yes/no). A model hook that passes the check can still miss a sound part; the check's
     pass rate is measured, not a target.

@@ -90,6 +90,8 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     private func openDetailWithHook(_ mode: String, extra: [String] = []) throws -> XCUIApplication {
         let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-hook", mode] + extra)
         try openDetail(app, of: "测试1")
+        scrollClearOfBars(app, any(app, "hook-show-测"), named: "Show memory hook")
+        any(app, "hook-show-测").tap()
         return app
     }
 
@@ -157,7 +159,7 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     func test08_theHookAtTheLargestTextSize() throws {
         executionTimeAllowance = 150
         let app = try openDetailWithHook("passing", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        // The Characters section is the detail's last; at this size it is below the fold (the List builds rows lazily).
+        // At this size the hook is below the fold (the List builds rows lazily).
         scrollClearOfBars(app, any(app, "hook-new-测"), named: "the new-hook button")
         XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook shows")
         XCTAssertTrue(any(app, "hook-new-测").exists)
@@ -198,5 +200,23 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(FileManager.default.createFile(atPath: release, contents: Data()), "the model is let go")
         XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook arrives")
         XCTAssertEqual(next.frame, first, "Continue did not move when the hook arrived")
+    }
+
+    /// Word detail (#130): Delete word stays put from the first frame to after the breakdown loads, and the hook opens
+    /// on a tap, not before.
+    func test11_deleteWordDoesNotMoveAndTheHookOpensOnATap() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-hook", "passing"])
+        try openDetail(app, of: "测试1")
+        let delete = app.buttons["Delete word"]
+        scrollClearOfBars(app, delete, named: "Delete word")   // below the fold: the List builds rows lazily
+        let first = delete.frame
+        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 3), "the breakdown is in place")
+        XCTAssertEqual(delete.frame, first, "Delete word did not move when the breakdown loaded")
+        let show = app.buttons["hook-show-测"]
+        XCTAssertTrue(show.exists, "the hook waits for a tap")
+        XCTAssertFalse(any(app, "hook-writing-测").exists || any(app, "hook-text-测").exists, "no hook is written unasked")
+        show.tap()
+        XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the tap shows the hook")
     }
 }
