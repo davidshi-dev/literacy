@@ -158,7 +158,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let delete = app.buttons["Delete word"]
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 10), "the word's detail is open")
+        seenHeaderShows(app)
         for _ in 0..<4 { app.swipeUp() }
         XCTAssertTrue(delete.exists, "the detail's last control is reached")
         XCTAssertLessThanOrEqual(delete.frame.maxY, photo.frame.minY, "the detail's last control ends above the bar")
@@ -417,12 +417,18 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["host-share"].waitForExistence(timeout: 10), "closing returns to the app that shared")
     }
 
+    /// Characters sits above Seen in a word's detail (022 #130), so the Seen header starts below the fold: scroll to it.
+    private func seenHeaderShows(_ app: XCUIApplication) {
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 10), "the word's detail is open")
+    }
+
     /// Opens the detail of the word `word` in a fresh launch of the app (keeping what the share left) and returns whether it shows a sighting called `origin`.
     private func sightingShows(_ origin: String, forWord word: String) throws -> Bool {
         let app = launch(capture: nil, extra: ["-uitest-keep"])
         let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 5))
+        seenHeaderShows(app)
         return app.staticTexts[origin].exists || app.descendants(matching: .any)[origin].exists
     }
 
