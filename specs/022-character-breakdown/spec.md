@@ -57,7 +57,7 @@ and old ones memorable.
 - An "All parts" link under any breakdown opens a list of the most common parts (about 100), with their
   meanings and example characters. Parts that the user's words contain are marked.
 - Part cards (see a part, choose its meaning) are a practice card kind, mixed into practice sessions and
-  scheduled like word cards. They are drawn from parts in the user's To Learn words that have a meaning.
+  scheduled like word cards: they come up in due order with word cards, with no fixed share. They are drawn from parts in the user's To Learn words that have a meaning.
 
 ## Edge Cases
 

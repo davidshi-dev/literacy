@@ -42,8 +42,8 @@ iOS update reading as a new app.
   one meaning asking whether it is the word's ("Does it mean …?"), the cards still needed, and Yes and No.
   Half the cards show the word's own meaning, the others a wrong meaning drawn as practice draws
   choose-the-meaning distractors; which one a card shows is not predictable.
-- A right answer counts one and the next card replaces it; a wrong one says so with the right meaning
-  and the next card comes. Answers count as practice for the word.
+- A right answer counts one and the next card replaces it; a wrong one says so with the word's reading (pinyin for
+  Chinese) and its right meaning, and the next card comes. Answers count as practice for the word.
 - A word answered at the alarm (012) is not asked here until it is next due: its card leaves the prepared
   cards when the alarm answer is saved. A card already on the blocking screen stays. The prepared cards hold
   each word once. Filler words that are not in the user's list have no schedule and can repeat.
