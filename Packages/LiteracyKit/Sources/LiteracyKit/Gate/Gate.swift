@@ -69,6 +69,8 @@ public struct GateShield: Equatable, Sendable {
     public let remaining: Int
     /// The right meaning of the word that the user just answered wrong.
     public let missed: String?
+    /// The reading of that word.
+    public let missedReading: String?
 }
 
 /// A graded answer that the app must record as practice (the shield extension has no store).
@@ -195,7 +197,8 @@ public struct Gate: @unchecked Sendable {
 
     /// The card to draw and the count left. Nil if no card is prepared.
     public func shield(for app: String) -> GateShield? {
-        cards.first.map { GateShield(card: $0, remaining: ledger.state(for: app).remaining, missed: ledger.state(for: app).missed) }
+        cards.first.map { GateShield(card: $0, remaining: ledger.state(for: app).remaining, missed: ledger.state(for: app).missed,
+                                  missedReading: ledger.state(for: app).missedReading) }
     }
 
     /// The cards that the app needs at its next open, from the front of the deck (setup shows them). Fewer if the deck is short.
@@ -211,7 +214,7 @@ public struct Gate: @unchecked Sendable {
         lock.run {
             guard !ledger.state(for: app).liftFailed, ledger.lockedUntil(for: app) == nil, let card = cards.first else { return nil }
             let correct = yes == card.showsRightMeaning
-            let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning,
+            let outcome = ledger.record(correct: correct, rightMeaning: card.rightMeaning, reading: card.reading,
                                        lockoutMinutes: GateSettings(defaults: defaults).lockoutMinutes, for: app)
             if let id = card.entryID {
                 pending = Array((pending + [PendingGateAnswer(entryID: id, word: card.word, correct: correct, at: clock.now)])

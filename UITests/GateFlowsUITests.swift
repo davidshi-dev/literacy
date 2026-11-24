@@ -138,7 +138,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.buttons["gate-shield-primary"].label, "Yes")
         XCTAssertEqual(app.buttons["gate-shield-secondary"].label, "No")
         app.buttons["gate-shield-primary"].tap()   // card 1 shows a wrong meaning: Yes is a wrong answer
-        XCTAssertTrue(subtitle(app).contains("Not quite: it means meaning 1."), "the right meaning is said: \(subtitle(app))")
+        XCTAssertTrue(subtitle(app).contains("Not quite: cí means meaning 1."), "the right meaning is said: \(subtitle(app))")
         XCTAssertTrue(subtitle(app).contains("5 more"), "a wrong answer does not count")
         try audit(app)
         for card in 2...5 {

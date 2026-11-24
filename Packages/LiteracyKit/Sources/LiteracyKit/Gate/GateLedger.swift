@@ -50,6 +50,8 @@ public struct GateAppState: Codable, Equatable, Sendable {
     public internal(set) var liftFailed = false
     /// The right meaning of the last wrong answer, shown with the next card. Nil after a right answer.
     public internal(set) var missed: String?
+    /// The reading of that word (pinyin for Chinese), shown with the right meaning.
+    public internal(set) var missedReading: String?
     /// Wrong answers in a row. A right answer or a lock resets it.
     public internal(set) var wrongRun = 0
     /// Locked for guessing until this time (stays across midnight). Nil if never locked.
@@ -67,6 +69,7 @@ public struct GateAppState: Codable, Equatable, Sendable {
         open = try c.decode(Bool.self, forKey: .open)
         liftFailed = try c.decode(Bool.self, forKey: .liftFailed)
         missed = try c.decodeIfPresent(String.self, forKey: .missed)
+        missedReading = try c.decodeIfPresent(String.self, forKey: .missedReading)
         wrongRun = try c.decodeIfPresent(Int.self, forKey: .wrongRun) ?? 0
         lockedUntil = try c.decodeIfPresent(Date.self, forKey: .lockedUntil)
     }
@@ -137,11 +140,12 @@ public struct GateLedger: @unchecked Sendable {
     /// Counts one answer. The right answer that reaches the needed count opens the app for the allowed time. The
     /// `GateAppState.wrongRunLimit`th wrong answer in a row locks the app for `lockoutMinutes` (0 locks nothing).
     @discardableResult
-    public func record(correct: Bool, rightMeaning: String, lockoutMinutes: Int = 0, for app: String) -> GateOutcome {
+    public func record(correct: Bool, rightMeaning: String, reading: String? = nil, lockoutMinutes: Int = 0, for app: String) -> GateOutcome {
         var outcome = GateOutcome.wrong(rightMeaning: rightMeaning)
         var passed = false
         change(app) { state in
             state.missed = correct ? nil : rightMeaning
+            state.missedReading = correct ? nil : reading
             state.wrongRun = correct ? 0 : state.wrongRun + 1
             guard correct else {
                 if state.wrongRun >= GateAppState.wrongRunLimit, lockoutMinutes > 0 {
