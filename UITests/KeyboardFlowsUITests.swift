@@ -82,6 +82,9 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
             return button.label
         }
         func sessions() -> Int { Int(read().split(separator: " ").dropFirst().first ?? "") ?? -1 }
+        // setUp's reset ended the last test's session before the bar went idle; its write may land later but is
+        // stamped earlier, so counting from here leaves it out.
+        id("host-mark").tap()
         let before = sessions()
         typeLetters("nihaoma")
         waitFor(text("你好吗"), "candidate")

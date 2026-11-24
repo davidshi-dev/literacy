@@ -14,6 +14,7 @@ struct KeyboardTestHost: View {
     @State private var showLearned = false
     /// `keyboardSession` events the keyboard wrote to the group's telemetry, read when the button is tapped.
     @State private var sessions = 0
+    @State private var since = Date.distantPast
     /// The newest one's `shown/used`.
     @State private var latest = ""
 
@@ -41,7 +42,7 @@ struct KeyboardTestHost: View {
                 .accessibilityIdentifier("host-learned")
             // 007 Story 7: how many keyboard sessions the keyboard has recorded.
             Button("Sessions: \(sessions) \(latest)") {
-                let found = ((try? TelemetryStore.group.list(TelemetryUsageEntry.self)) ?? []).filter { $0.name == UsageEvents.keyboardSession.name }
+                let found = ((try? TelemetryStore.group.list(TelemetryUsageEntry.self)) ?? []).filter { $0.name == UsageEvents.keyboardSession.name && $0.createdAt >= since }
                 sessions = found.count
                 func number(_ key: String) -> Int {
                     if case .number(let value)? = found.first?.values[key] { return Int(value) }
@@ -50,6 +51,9 @@ struct KeyboardTestHost: View {
                 latest = "shown \(number("shown")) used \(number("used"))"   // `usage()` is newest first
             }
             .accessibilityIdentifier("host-sessions")
+            // Sessions are counted from here on: an earlier session's write that lands late is stamped earlier.
+            Button("Count from now") { since = .now }
+                .accessibilityIdentifier("host-mark")
             // What the system offers, so a test that gets another keyboard reports which ones exist.
             Text(Self.modes)
                 .font(.caption2).foregroundStyle(.secondary)
