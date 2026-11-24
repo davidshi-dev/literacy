@@ -206,10 +206,10 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
         let word = app.buttons["practice-word"].label
         app.buttons["practice-knew"].tap()
-        // The rest are marked known until the session ends (three words, so at most two more cards).
-        for _ in 0..<4 where !app.buttons["practice-done"].exists {
-            let know = app.buttons["practice-know"]
-            if know.waitForExistence(timeout: 3) { know.tap() }
+        // The rest are marked known until the session ends (three words, then the part cards that come due like words).
+        for _ in 0..<12 where !app.buttons["practice-done"].exists {
+            let know = app.buttons["practice-know"], part = app.buttons["practice-part-right"]
+            if know.waitForExistence(timeout: 3) { know.tap() } else if part.exists { part.tap() }
         }
         XCTAssertTrue(app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 5)
                       || app.buttons["practice-done"].waitForExistence(timeout: 5), "the summary is shown")

@@ -591,7 +591,8 @@ public final class PracticeSession {
         else if let task = prefetched { next = await task.value?.word }
         else { next = cursor < pending.count ? pending[cursor] : repeats.first?.word }
         guard let next else { return true }
-        return (part.dueAt ?? clock.now) < (next.memory.dueAt ?? clock.now)
+        let now = clock.now   // read once: two reads differ on a live clock and break the tie
+        return (part.dueAt ?? now) < (next.memory.dueAt ?? now)
     }
 
     private func present(_ next: Card) {
