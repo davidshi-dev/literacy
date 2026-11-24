@@ -44,7 +44,8 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    report it in SURPRISES (or BLOCKED if nothing can be checked without it). Don't spend the run working around it.
 4. **Before DONE** (each of these cost a review round before):
    - A changed default, order or shown text: grep `UITests/` and the kit tests for that screen and the old
-     behaviour; fix and run every test that relied on it (in one run).
+     behaviour; fix and run every test that relied on it (in one run). A change to what a session or list shows
+     first, or how many, runs every UI class that opens that screen once (an exception to "whole classes are the gate's").
    - Every new test fails without your change, for the reason the story gives: prove it by a temporary revert (a WIP
      commit or `git checkout <file>`; a hook blocks stashing), then restore. Drive the real entry point (the session,
      not the store it calls); assert the bound or effect itself, not only a result that the old code also produced.

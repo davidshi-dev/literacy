@@ -36,7 +36,8 @@ agent notifications, and no cadence can be promised.
   issue are the record); a decision stays only while it still binds. `.orchestrator/archive/` is not read.
 - The **digest issue**: one pinned GitHub issue titled "Orchestrator digest", label `orchestrator`. Create
   and pin it if it is missing. Its body is the current digest, rewritten only when it changes: waiting on
-  the owner (numbered questions, recommended option first, what each option implies), ready to merge, in
+  the owner (numbered questions, recommended option first, what each option implies; a `from-app` issue quotes the
+  first words of its report), ready to merge, in
   flight, decided by you. No captured content or secrets go in it.
 
 ## What you may start without the owner
@@ -89,6 +90,9 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - In any doubt about what the owner means or wants, ask; never guess (owner, 2026-10-31). Meanwhile do every
      part that doesn't hang on the answer: investigate, run the units it doesn't touch, draft the spec wording
      each option implies, so the answer only picks one.
+   - When the owner is away, don't wait: build the recommended option of each question that blocks a unit, on its
+     own branch through review, and tell the owner on return what was decided. The owner then picks merge or another
+     path; nothing merges without that yes (owner, 2026-11-24).
    - A new feature: the first question round asks what the owner pictures (cadence, surfaces, what a tap does, what is
      saved) before drafted options. Each option's label says exactly what its description does.
    - Settle an approach-level choice (what to build, not how) with the owner before dispatch, not after a
@@ -119,7 +123,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - At most **2 workers** at once, and **one simulator user at a time** across workers and gates; reviewers use
      no simulator (owner, 2026-11-21: the simulator runs for a worker's own tests and for staging only). Two flow
      runs at once fail timing tests and cost re-runs. A unit that changes a screen is dispatched only
-     when its worker can run its own flow; never "build now, flows later". No new unit starts while one is in
+     when its worker can run its own flow; never "build now, flows later". A running worker whose unit touches
+     `App/` or `UITests/` holds the simulator until it reports: no other simulator unit or gate beside it. No new unit starts while one is in
      `changes`: finish what is in flight before taking more.
    - Give each: spec folder, story or task range or issue number, worktree name (`.worktrees/<spec>`, reuse
      it), and what the owner decided. Keep the prompt short: the rules, known failures, checklist, bounds
@@ -150,7 +155,8 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    - **Final changes** before main: findings that are only renames, doc numbers or one line, and the small fixes a
      gate prompt names, are committed on staging by the gate worker, not sent back as a separate round.
    - **Gate** from staging, one `spec-worker` in **gate mode**, when the simulator is free and no unit is in review
-     (a unit in review waits to join if it is approved). One gate at a time; it counts as the worker and holds
+     (a unit in review waits to join if it is approved). A branch whose worker lists a changed flow as not run gates
+     alone, after the proven ones. One gate at a time; it counts as the worker and holds
      simulators. It makes the final changes, merges main into staging if main moved, and runs the unit tests once and
      the union of the classes that staging's changes since main affect once. This is the first simulator run since
      each branch's worker, so it is the proof that each branch's new and changed flows pass.
