@@ -21,7 +21,8 @@ and listening with the same words.
 - The user may pick a topic or let the tutor choose one.
 - The tutor speaks at the user's level, judged from the familiarity of their words, and works in up
   to 10 of their due words.
-- The user replies by speaking; their speech is shown as text with its reading aid.
+- The user replies by speaking or by typing (the reading aid, e.g. pinyin, is accepted); a spoken reply is
+  shown as text with its reading aid.
 - "Slower" and "show text" controls are always available; shown text includes the reading aid.
 - Each due word the user understands or says correctly counts as a right practice answer; a word the
   tutor had to explain counts as wrong.
@@ -56,7 +57,7 @@ and listening with the same words.
 - The user answers in the native language → the tutor answers, then says the idea in the learning
   language and asks the user to try.
 - Too few words in the list → the tutor uses common beginner words.
-- No microphone permission or a noisy room → the user types instead; tone feedback is off.
+- No microphone permission or a noisy room → the user types; tone feedback is off for typed turns.
 - A phone without on-device AI, or with it turned off → conversation is unavailable and says why.
 
 ## Assumptions
