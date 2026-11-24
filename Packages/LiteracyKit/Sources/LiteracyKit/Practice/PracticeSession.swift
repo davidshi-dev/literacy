@@ -78,11 +78,8 @@ public final class PracticeSession {
     private var pending: [PracticeWord] = []
     private var repeats: [(word: PracticeWord, kind: CardKind, passage: PracticePassage?)] = []
     private var cursor = 0
-    /// Part cards still to ask, and the word cards asked since the last one (see `wordsPerPartCard`).
-    private var partQueue: [PartCard] = []
-    private var wordsSincePart = 0
-    /// One part card follows every 4th word card, so a session of `n` words has at most `n / 4` part cards.
-    static let wordsPerPartCard = 4
+    /// Part cards still to ask, soonest due first. A part card comes before the next word card when it is due earlier.
+    private var partQueue: [(card: PartCard, dueAt: Date?)] = []
     /// Words that undo restored. They are asked before the other words.
     private var front: [PracticeWord] = []
     private var familiarities: [PersistentIdentifier: Familiarity] = [:]
@@ -167,7 +164,7 @@ public final class PracticeSession {
             originals[id] = (word.text, word.familiarity)
         }
         pending = words
-        partQueue = await attempt("partCards") { try await buildPartCards(limit: words.count / Self.wordsPerPartCard) } ?? []
+        partQueue = await attempt("partCards") { try await buildPartCards(limit: words.count) } ?? []
         planned = words.count + partQueue.count
         return words
     }
@@ -312,15 +309,15 @@ public final class PracticeSession {
     }
 
     /// Part cards for parts in the To Learn words that have a meaning: due first, then new. A wrong choice is any other meaning.
-    private func buildPartCards(limit: Int) async throws -> [PartCard] {
+    private func buildPartCards(limit: Int) async throws -> [(card: PartCard, dueAt: Date?)] {
         guard limit > 0 else { return [] }
         let meanings = try await PartIndex(store: store, language: language, native: native).partMeanings()
         let due = try await store.dueParts(language: language.id, native: native, among: meanings.keys.sorted(), limit: limit, now: clock.now)
         let pool = Set(meanings.values)
-        return due.compactMap { part in
+        return due.compactMap { part, dueAt in
             guard let right = meanings[part] else { return nil }
             let wrong = shuffle(pool.subtracting([right]).sorted()).prefix(configuration.meanings - 1)
-            return wrong.isEmpty ? nil : PartCard(part: part, choices: shuffle(wrong + [right]), rightChoice: right)
+            return wrong.isEmpty ? nil : (PartCard(part: part, choices: shuffle(wrong + [right]), rightChoice: right), dueAt)
         }
     }
 
@@ -567,9 +564,8 @@ public final class PracticeSession {
         (result, submitted, comment, commentLatency) = (nil, nil, nil, nil)
         isRevealed = false
         partCard = nil
-        if wordsSincePart >= Self.wordsPerPartCard, !partQueue.isEmpty {
-            wordsSincePart = 0
-            partCard = partQueue.removeFirst()
+        if await partIsDueBeforeNextWord() {
+            partCard = partQueue.removeFirst().card
             card = nil
             state = .asking
             asked += 1
@@ -587,11 +583,21 @@ public final class PracticeSession {
         state = .finished
     }
 
+    /// A part card and a word card are scheduled alike: the one due earlier comes first (never asked counts as due now; a tie goes to the word).
+    private func partIsDueBeforeNextWord() async -> Bool {
+        guard let part = partQueue.first else { return false }
+        let next: PracticeWord?
+        if let word = front.last { next = word }
+        else if let task = prefetched { next = await task.value?.word }
+        else { next = cursor < pending.count ? pending[cursor] : repeats.first?.word }
+        guard let next else { return true }
+        return (part.dueAt ?? clock.now) < (next.memory.dueAt ?? clock.now)
+    }
+
     private func present(_ next: Card) {
         card = next
         state = .asking
         asked += 1
-        wordsSincePart += 1
         translate(next.passage)
         if prefetched == nil { prefetched = Task { [weak self] in await self?.buildNext() } }
     }

@@ -222,19 +222,19 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["Read the word where you met it"].exists, "and the answer given")
     }
 
-    /// 022 Story 3: after four word cards a part card (a part and its meanings) is asked; a right answer counts in the summary.
-    func test09b_aPartCardIsAskedAfterFourWordsAndCountsInTheSummary() throws {
+    /// 022 Story 3: a part card (a part and its meanings) is asked in due order with the word cards; a right answer counts in the summary.
+    func test09b_aPartCardIsAskedLikeAWordCardAndCountsInTheSummary() throws {
         executionTimeAllowance = 150
         let app = launch(capture: nil, extra: ["-uitest-seed", "8"])
         openPractice(app)
         start(app)
         let part = app.staticTexts["practice-part"]
-        for _ in 0..<4 {
+        for _ in 0..<8 {
             let know = app.buttons["practice-know"]
             tapWhenShown(know, "a word card offers I know this", timeout: 10)
             if part.exists { break }
         }
-        XCTAssertTrue(part.waitForExistence(timeout: 10), "a part card follows the word cards")
+        XCTAssertTrue(part.waitForExistence(timeout: 10), "a part card follows the word cards (never-asked parts tie with new words, the word goes first)")
         XCTAssertGreaterThan(app.buttons.matching(identifier: "practice-part-wrong").count, 0, "the part card offers other meanings")
         app.buttons["practice-part-right"].tap()
         for _ in 0..<40 where !app.descendants(matching: .any)["practice-summary"].exists {
@@ -242,8 +242,12 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
             if right.exists { right.tap() } else if know.exists { know.tap() } else { _ = app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 1) }
         }
         XCTAssertTrue(app.descendants(matching: .any)["practice-summary"].waitForExistence(timeout: 10), "the summary is shown")
-        // Word cards were only marked known; the two part cards (each answered right) are the answers.
-        XCTAssertTrue(app.staticTexts["Cards answered, 2"].exists && app.staticTexts["Right, 2"].exists, "part answers are counted")
+        // Word cards were only marked known; the part cards (each answered right) are the answers.
+        let answered = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Cards answered, '")).firstMatch
+        XCTAssertTrue(answered.exists, "the summary counts the answered cards")
+        let count = answered.label.dropFirst("Cards answered, ".count)
+        XCTAssertNotEqual(count, "0", "a part answer is counted")
+        XCTAssertTrue(app.staticTexts["Right, \(count)"].exists, "and every part answer was right")
     }
 
     /// 010 stories 2 and 3: the card's speaker asks for the word, and leaving practice stops it.

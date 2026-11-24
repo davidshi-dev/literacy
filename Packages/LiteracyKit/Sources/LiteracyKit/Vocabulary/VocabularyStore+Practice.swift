@@ -76,7 +76,7 @@ extension VocabularyStore {
 
 extension VocabularyStore {
     /// Parts of `candidates` due for a part card: overdue first, then never asked. One query off the main actor.
-    public func dueParts(language: String, native: String, among candidates: [String], limit: Int, now: Date) async throws -> [String] {
+    public func dueParts(language: String, native: String, among candidates: [String], limit: Int, now: Date) async throws -> [(part: String, dueAt: Date?)] {
         try await offMain { try await $0.dueParts(language: language, native: native, among: candidates, limit: limit, now: now) }
     }
 

@@ -57,9 +57,8 @@ and old ones memorable.
 - An "All parts" link under any breakdown opens a list of the most common parts (about 100), with their
   meanings and example characters. Parts that the user's words contain are marked.
 - Part cards (see a part, choose its meaning) are a practice card kind, mixed into practice sessions and
-  scheduled like word cards. They are drawn from parts in the user's To Learn words that have a meaning.
-  One part card follows every 4th word card, so a session of `n` words has at most `n / 4` part cards. Due parts
-  come first (most overdue), then parts never asked. A card offers up to the session's meanings count of choices.
+  scheduled like word cards: they come up in due order with word cards, with no fixed share. They are drawn from parts in the user's To Learn words that have a meaning.
+  A part never asked counts as due now; a tie goes to the word card. A card offers up to the session's meanings count of choices.
 
 ## Edge Cases
 
