@@ -15,7 +15,8 @@ It replaces doomscrolling with practice: the same thumb habit, but each swipe re
   with its crop, reading and translation, to read without answering.
 - Due words come first, then new words, then words practised longest ago, so the feed never ends.
 - Answered cards count as practice; swiping past an unanswered card skips it without grading.
-- A double-tap on a passage marks its words as seen today without grading.
+- A double-tap on a passage, or its visible "Seen" button (for VoiceOver, where double-tap activates), marks
+  its words as seen today without grading.
 - Targets:
   - The next item appears within 0.2 s of a swipe; the next 5 items are prepared ahead, off the
     main actor.
