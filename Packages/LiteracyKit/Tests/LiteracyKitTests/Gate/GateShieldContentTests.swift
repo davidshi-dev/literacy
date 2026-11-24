@@ -69,6 +69,7 @@ struct GateShieldContentTests {
         let content = GateShieldContent(gate.shield(for: "a"))
         #expect(content.subtitle.contains("Not quite"))
         #expect(content.subtitle.contains(card.rightMeaning))
+        #expect(content.subtitle.contains(try #require(card.reading)))
         #expect(content.subtitle.contains("5 more"), "a wrong answer does not count")
     }
 
