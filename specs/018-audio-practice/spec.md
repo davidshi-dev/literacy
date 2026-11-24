@@ -15,6 +15,8 @@ an audiobook made from their own list.
 - Audio practice starts from practice with a chosen length (5, 10 or 20 minutes).
 - Word mode plays, for each due word: the word, a pause to recall it, its meaning in the native
   language, then the passage where it was met, read slowly.
+- The screen shows the text being read (word, meaning, passage, or story sentence and its translation),
+  so every spoken part can also be read.
 - Playback continues with the screen locked and shows the current word on the lock screen.
 - Speech uses on-device voices and works offline.
 - Listening is exposure, not an answer: it does not move schedule or familiarity.
