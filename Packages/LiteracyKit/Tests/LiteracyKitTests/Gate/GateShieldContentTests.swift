@@ -71,6 +71,9 @@ struct GateShieldContentTests {
         #expect(content.subtitle.contains(card.rightMeaning))
         #expect(content.subtitle.contains(try #require(card.reading)))
         #expect(content.subtitle.contains("5 more"), "a wrong answer does not count")
+        let bare = GateShieldContent(GateShield(card: card, remaining: 5, missed: "one", missedReading: nil))
+        #expect(bare.subtitle.contains("Not quite: it means one."))
+        #expect(content.subtitle.contains("Not quite: \(card.reading!) means "))
     }
 
     @Test func withoutAPreparedCardItSaysToOpenTheAppAndOffersNoMeanings() {

@@ -29,7 +29,7 @@ public struct GateShieldContent: Equatable, Sendable {
         title = card.word
         var lines = [String]()
         if let missed = shield.missed {
-            lines.append("Not quite: \(shield.missedReading.map { "\($0) " } ?? "")means \(missed).")
+            lines.append("Not quite: \(shield.missedReading.map { "\($0) means" } ?? "it means") \(missed).")
         }
         lines.append("Does it mean \(card.shown)?")
         lines.append("\(shield.remaining) more to open the app.")
