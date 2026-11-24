@@ -21,7 +21,7 @@ struct ToLearnListView: View {
     @State private var learnedTotal = 0
     @State private var loading: Task<Void, Never>?
     @State private var undo: [MemorySnapshot]?
-    /// A bulk store job is running. The next tap waits for it, so Undo always holds the levels from before the first.
+    /// A bulk store job is in progress. The next tap waits for it, so Undo always holds the levels from before the first job.
     @State private var changing = false
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
@@ -34,7 +34,7 @@ struct ToLearnListView: View {
     @State private var showLanguages = false
     @State private var startLevel = StartLevel(defaults: AppGroup.defaults).level
     @State private var themes = StartLevel(defaults: AppGroup.defaults).themes
-    @State private var themeNames: [String] = []   // read off the main actor: a dictionary query
+    @State private var themeNames: [String] = []   // it reads off the main actor because it is a dictionary query
 
     init(services: AppServices, captureWords: [String]? = nil, list: WordList = .toLearn) {
         self.services = services
@@ -48,7 +48,7 @@ struct ToLearnListView: View {
     private var learned: Bool { list == .learned }
     private var name: String { learned ? "Learned" : "To Learn" }
 
-    /// The level that new words start from. Hidden if the language has no level list.
+    /// The level where new words start. Hidden if the language has no level list.
     @ViewBuilder private var startLevelPicker: some View {
         let language = services.languages.language
         if scope == nil, !language.startLevels.isEmpty {
@@ -229,8 +229,8 @@ struct ToLearnListView: View {
         }
     }
 
-    /// Changes levels without a new fetch. A row that no longer matches the filter stays until the filter
-    /// or sort changes or the user leaves the list.
+    /// Changes levels without a new fetch. A row that does not match the filter again stays until the filter
+    /// or sort changes, or the user leaves the list.
     private func setFamiliarity(_ level: Familiarity, for changed: [EntryListItem], action: String, offerUndo: Bool = false) {
         guard !changing else { return }
         changing = true

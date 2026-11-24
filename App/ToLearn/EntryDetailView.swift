@@ -10,16 +10,16 @@ struct EntryDetailView: View {
     @State private var confirmDelete = false
     /// The sighting the owner is asked about, and all sightings of this word with the same text.
     @State private var askedAboutSighting: (id: UUID, gone: Set<PersistentIdentifier>)?
-    /// Sightings deleted here. They are hidden at once, and the store write finishes later. Do not read their models
+    /// The user deleted these sightings here. The list hides them at once, and the store write ends later. Do not read their models
     /// again. Read only `persistentModelID`, which is safe on a deleted model.
     @State private var removedSightings: Set<PersistentIdentifier> = []
     @State private var report: WordReportDraft?
-    /// Runs after this screen has left, so no model is deleted or rewritten while it draws. It needs no delay and
+    /// Runs after this screen has gone, so no model is deleted or changed while the screen draws. It needs no delay and
     /// holds only its snapshot.
     @State private var afterLeaving: (@MainActor () -> Void)?
-    /// The word's level as its list row has it. Nil from the practice sheet (no row) or if beyond the list.
+    /// The word's level as its list row has it. Nil from the practice sheet (it has no row) or if the word is not in the list.
     var level: Int?
-    /// Loaded off the main actor before the detail shows, so nothing appears later and moves what is below it.
+    /// Loaded off the main actor before the detail shows, so nothing appears late and moves the content below it.
     @State private var characters: CharacterBreakdownView.Found?
     @Environment(\.dismiss) private var dismiss
 
@@ -67,7 +67,7 @@ struct EntryDetailView: View {
             } footer: {
                 if let note = services.languages.definitionsNote { Text(note) }
             }
-            // In place on the first frame; the hook opens on a tap, so nothing below grows unasked.
+            // It is in place on the first frame. The hook opens on a tap, so nothing below grows without a tap.
             Section("Characters") {
                 CharacterBreakdownView(word: entry.text, services: services, preloaded: characters)
             }
@@ -199,7 +199,7 @@ struct EntryDetailView: View {
                                languagePairID: pair.telemetryID)
     }
 
-    /// A reading or meaning report changes nothing, so it files in place. Other fixes can delete this word, so leave
+    /// A reading or meaning report changes nothing, so it files in place. Other fixes can delete this word, so go from
     /// the screen first, as Delete does.
     private func file(_ checked: WordReport, draft: WordReportDraft, image: ReportImage?, with reporter: WordReporter) {
         let file: @MainActor () async -> Void = {
