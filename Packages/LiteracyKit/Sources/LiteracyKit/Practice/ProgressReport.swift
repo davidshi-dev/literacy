@@ -89,8 +89,8 @@ extension ProgressReport {
         }
 
         let counted = facts.answers.filter { !$0.isRepeat }.sorted { $0.at < $1.at }
-        /// The run a word started from: the stored run less its answers when they were all right and that is a run a
-        /// level starts from (0, 2, 3 or 5), else 0.
+        /// The run that the word started from. If all its answers were right, this is the stored run less the number of answers,
+        /// when that is a run that a level starts from (0, 2, 3 or 5). In all other cases it is 0.
         let startRuns = Set(Familiarity.allCases.map(Scheduler.startingRun))
         var startRun = [Int: Int]()
         for (word, answers) in Dictionary(grouping: counted, by: \.word) {
@@ -150,8 +150,8 @@ extension ProgressReport {
         }
         if weeks.last?.weekStart != thisStart { weeks.append(week(thisStart)) }
 
-        // The words answered this week, from the level they had before it (a word created this week: the level it
-        // entered practice at) to the level stored now, the level this week's counts use.
+        // The words answered this week. Each goes from the level it had before the week (a word created this week: the level it
+        // entered practice at) to the level stored now. This week's counts use the level stored now.
         let answeredThisWeek = Set(counted.filter { $0.at >= thisStart }.map(\.word))
         let moved: [LevelMove] = answeredThisWeek.compactMap { word in
             let to = facts.words[word].level
