@@ -63,7 +63,7 @@ final class AlarmServices {
         }
         #endif
         guard let started else { return }
-        for line in SystemAlarmScheduler.dump() { Self.log(line) }
+        for line in SystemAlarmScheduler().dump() { Self.log(line) }
         for await ids in started {
             let known = Set(settings.alarms.map(\.id))
             let ringing = ids.filter(known.contains)

@@ -55,8 +55,8 @@ struct SystemAlarmScheduler: AlarmScheduling {
     }
 
     /// What AlarmKit holds, one line each, for the diagnostics log.
-    static func dump() -> [String] {
-        ((try? AlarmManager.shared.alarms) ?? []).map { "held \($0.id.uuidString.prefix(8)) state=\($0.state) schedule=\($0.schedule.map { "\($0)" } ?? "none")" }
+    func dump() -> [String] {
+        ((try? manager.alarms) ?? []).map { "held \($0.id.uuidString.prefix(8)) state=\($0.state) schedule=\($0.schedule.map { "\($0)" } ?? "none")" }
     }
 
     func cancel(alarmID: UUID) async {
