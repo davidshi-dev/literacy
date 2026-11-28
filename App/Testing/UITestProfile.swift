@@ -475,6 +475,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
         refusals -= 1
         throw Refused()
     }
+    func holds(_ alarm: Alarm, at next: Date) async -> Bool { false }
     func cancel(alarmID: UUID) async {}
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {}
     func cancelFollowUp(alarmID: UUID) async {}

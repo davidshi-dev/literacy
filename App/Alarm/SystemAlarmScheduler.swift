@@ -26,15 +26,32 @@ struct SystemAlarmScheduler: AlarmScheduling {
         }
     }
 
-    func schedule(_ alarm: LiteracyKit.Alarm, at next: Date) async throws {
-        let schedule: AlarmKit.Alarm.Schedule = alarm.repeatDays.isEmpty
+    private func systemSchedule(_ alarm: LiteracyKit.Alarm, _ next: Date) -> AlarmKit.Alarm.Schedule {
+        alarm.repeatDays.isEmpty
             ? .fixed(next)
             : .relative(.init(time: .init(hour: alarm.hour, minute: alarm.minute),
                               repeats: .weekly(alarm.repeatDays.compactMap(Self.weekday).sorted { $0.rawValue < $1.rawValue })))
+    }
+
+    /// The label is not readable back from AlarmKit, so the one last scheduled is kept in the app group's defaults.
+    private static let labelsKey = "alarmScheduledLabels"
+
+    func holds(_ alarm: LiteracyKit.Alarm, at next: Date) async -> Bool {
+        guard let held = (try? manager.alarms)?.first(where: { $0.id == alarm.id }) else { return false }
+        if held.state == .alerting { return true } // schedule() leaves a ringing alarm alone too
+        let labels = AppGroup.defaults.dictionary(forKey: Self.labelsKey) as? [String: String]
+        return held.schedule == systemSchedule(alarm, next) && labels?[alarm.id.uuidString] == alarm.label
+    }
+
+    func schedule(_ alarm: LiteracyKit.Alarm, at next: Date) async throws {
+        let schedule = systemSchedule(alarm, next)
         // Opening the app while this alarm sounds must not silence it. The follow-up handles its ring.
         if (try? manager.alarms)?.contains(where: { $0.id == alarm.id && $0.state == .alerting }) == true { return }
         try? manager.cancel(id: alarm.id)
         _ = try await manager.schedule(id: alarm.id, configuration: configuration(alarm.id, label: alarm.label, schedule: schedule))
+        var labels = AppGroup.defaults.dictionary(forKey: Self.labelsKey) as? [String: String] ?? [:]
+        labels[alarm.id.uuidString] = alarm.label
+        AppGroup.defaults.set(labels, forKey: Self.labelsKey)
     }
 
     /// What AlarmKit holds, one line each, for the diagnostics log.

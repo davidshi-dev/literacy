@@ -7,6 +7,9 @@ public protocol AlarmScheduling: Sendable {
     func requestPermission() async -> Bool
     /// Schedules the alarm at its next ring time (and its repeats). It replaces an earlier schedule.
     func schedule(_ alarm: Alarm, at next: Date) async throws
+    /// True if the system already holds exactly this schedule for the alarm (its time, days and label). Then it is left alone:
+    /// a schedule replaces by cancelling first, and a refusal after that would lose a healthy alarm.
+    func holds(_ alarm: Alarm, at next: Date) async -> Bool
     /// Removes the alarm's own schedule (the user turned it off or deleted it).
     func cancel(alarmID: UUID) async
     /// Schedules the alarm to ring again at `date`. It replaces an earlier follow-up. It is for the one-minute

@@ -34,6 +34,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
     /// The next this many schedules are refused.
     var refuseSchedules = 0
     private(set) var scheduled: Set<UUID> = []
+    private var held: [UUID: Alarm] = [:]
+    func holds(_ alarm: Alarm, at next: Date) async -> Bool { held[alarm.id] == alarm }
     func setRefusesOverlappingSchedule(_ value: Bool) { refusesOverlappingSchedule = value }
     func setRefuseSchedules(_ value: Int) { refuseSchedules = value }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
@@ -47,6 +49,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
             await Task.yield()
         }
         scheduled.insert(alarm.id)
+        held[alarm.id] = alarm
         calls.append("schedule \(alarm.id)")
     }
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
@@ -594,13 +597,28 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.scheduled == Set(alarms.map(\.id)) && coordinator.failedIDs.isEmpty)
     }
 
+    @Test func scheduleAllLeavesAnUnchangedAlarmAloneAndSchedulesAChangedOne() async throws {
+        var alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        await coordinator.scheduleAll()
+        #expect(await scheduler.calls == ["schedule \(alarm.id)"], "the second pass neither cancels nor schedules it")
+        alarm.label = "Gym"
+        try settings.update(alarm)
+        await coordinator.scheduleAll()
+        #expect(await scheduler.calls == ["schedule \(alarm.id)", "schedule \(alarm.id)"])
+    }
+
     @Test func aRefusedScheduleIsTriedAgainAndNotLost() async throws {
-        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        var alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         await scheduler.setRefuseSchedules(1)
         let coordinator = coordinator()
         await coordinator.scheduleAll()
         #expect(await scheduler.scheduled == [alarm.id] && coordinator.failedIDs.isEmpty)
+        alarm.label = "Gym"   // changed, so it is scheduled again
+        try settings.update(alarm)
         await scheduler.setRefuseSchedules(2)
         await coordinator.scheduleAll()
         #expect(coordinator.failedIDs == [alarm.id], "refused twice: the list says it may not ring")

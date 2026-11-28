@@ -86,6 +86,10 @@ public final class AlarmCoordinator {
             if pending.contains(alarm.id) {
                 log("alarm \(name) skipped pending")
             } else if let next = alarm.nextRing(clock: clock) {
+                if await scheduler.holds(alarm, at: next) {
+                    log("alarm \(name) held unchanged")
+                    continue
+                }
                 await schedule(alarm, at: next, name: name)
             } else {
                 await scheduler.cancel(alarmID: alarm.id)
