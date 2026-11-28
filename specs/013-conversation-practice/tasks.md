@@ -1,0 +1,35 @@
+# Tasks 013: Conversation Practice
+
+Units run in order; each is one worker run.
+
+## Story 1: a short daily conversation that uses my words
+
+Unit 1 (kit, no simulator):
+- [ ] T001 `TutorModel` protocol, `@Generable` turn, `FakeTutorModel`; `ConversationSession` turn loop: due-word
+  choice (≤ 10, level from familiarity, beginner fallback), judgements held until the summary closes, commands
+  (slower, show text, end, add word) with undo; tests incl. off-main generation.
+- [ ] T002 `SightingSource.conversation` with the tutor's sentence; `Collector` path; migration test on a store copy.
+
+Unit 2 (kit, no simulator):
+- [ ] T003 `SpeechListening` + fake; turn-taking (mic opens when the tutor stops, closes on pause; typing always
+  works); `SystemTutorModel`, `SystemSpeechListener` compile-checked.
+
+Unit 3 (app, simulator):
+- [ ] T004 `ConversationView` from a Talk row in practice; permissions on first start; stand-ins in `UITestProfile`;
+  flows: a scripted talk, typing, show text, slower, a spoken command and its undo.
+
+Unit 4 (app, simulator):
+- [ ] T005 `ConversationSummaryView`: practised words with flip, new words to add with their sentence; answers saved
+  on close; flows.
+
+Unit 5 (app, simulator):
+- [ ] T006 "Talk about this word" on the word sheet; daily nudge notification on due words; flows.
+
+## Story 2: pronunciation and tones (after R2 is settled with the owner)
+
+- [ ] T007 `ToneChecking` behind the learning-language layer; the repeat step marks wrong tones, a tap plays the
+  syllable; agreement test on the owner's phrases (off git).
+
+## Phone checks (advisory)
+
+- R1 context over 10 minutes; reply time; model quality of turns and judgements.
