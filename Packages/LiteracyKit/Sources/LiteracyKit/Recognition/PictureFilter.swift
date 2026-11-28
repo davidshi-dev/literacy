@@ -25,24 +25,20 @@ public struct PictureFilter: Sendable {
         return passages.map { passage in
             let box = passage.boundingBox
             let relativeHeight = median > 0 ? Double(box.height) / median : 1
-            var rejection: PassageRejection?
-            if passage.confidence < minimumConfidence {
-                rejection = .lowConfidence
-            } else if passage.confidence < trustedConfidence,
-                      Self.isShortAndBigEnough(passage.text, relativeHeight: relativeHeight,
-                                               maxCharacters: maxCharacters, logoRelativeHeight: logoRelativeHeight),
-                      !lines.contains(where: { $0 != box && Self.isNeighbour($0, of: box) }) {
-                rejection = .pictureLike
-            }
+            let rejection = rejection(confidence: passage.confidence, relativeHeight: relativeHeight,
+                                      characters: passage.text.filter { !$0.isWhitespace }.count,
+                                      hasNeighbour: lines.contains(where: { $0 != box && Self.isNeighbour($0, of: box) }))
             return Passage(id: passage.id, text: passage.text, boundingBox: box, translation: passage.translation,
                            confidence: passage.confidence, relativeHeight: relativeHeight, rejection: rejection)
         }
     }
 
-    private static func isShortAndBigEnough(_ text: String, relativeHeight: Double, maxCharacters: Int,
-                                            logoRelativeHeight: Double) -> Bool {
-        let count = text.filter { !$0.isWhitespace }.count
-        return count <= 1 || (count <= maxCharacters && relativeHeight >= logoRelativeHeight)
+    /// The confidence and size rules, then isolation; `hasNeighbour` is only read when the first two would reject.
+    func rejection(confidence: Float, relativeHeight: Double, characters: Int,
+                   hasNeighbour: @autoclosure () -> Bool) -> PassageRejection? {
+        if confidence < minimumConfidence { return .lowConfidence }
+        let short = characters <= 1 || (characters <= maxCharacters && relativeHeight >= logoRelativeHeight)
+        return confidence < trustedConfidence && short && !hasNeighbour() ? .pictureLike : nil
     }
 
     /// A line of similar height (0.5–2×) within one of `box`'s heights, in any direction.

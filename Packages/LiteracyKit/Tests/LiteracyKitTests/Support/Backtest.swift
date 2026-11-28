@@ -67,7 +67,15 @@ struct Backtest {
         let report = c.report
         switch report.mistake {
         case .notText:
-            guard report.source == .capture, let image = c.image else { return (.cropOnly, "not text", "") }
+            guard report.source == .capture, let image = c.image else {
+                // No full screen: judge the kept numbers by the filter's own rules; its neighbour rule can't be checked.
+                guard let n = report.numbers else { return (.cropOnly, "not text", "") }
+                let rejected = PictureFilter(minimumConfidence: language.minimumRecognitionConfidence)
+                    .rejection(confidence: n.confidence, relativeHeight: n.relativeHeight, characters: n.characters,
+                               hasNeighbour: false)
+                return (rejected == nil ? .fail : .pass, "rejected by confidence or size (neighbour rule not checked)",
+                        rejected.map { "rejected: \($0.rawValue)" } ?? "kept")
+            }
             let kept = try await keptTexts(in: image)
             let target = Self.normalized(report.passageText)
             return (kept.contains(target) ? .fail : .pass, "no kept passage \(target)", kept.joined(separator: " | "))

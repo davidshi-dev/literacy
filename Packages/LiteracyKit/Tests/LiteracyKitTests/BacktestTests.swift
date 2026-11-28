@@ -16,11 +16,11 @@ struct BacktestTests {
     @discardableResult
     func add(_ mistake: WordReport.Mistake, _ passage: String, split: [String] = [], correctedText: String? = nil,
              correctedSplit: [String]? = nil, source: WordReport.Source = .capture, image: CGImage? = nil,
-             words: [String]? = nil) throws -> UUID {
+             words: [String]? = nil, numbers: PassageRecord? = nil) throws -> UUID {
         var report = FeedbackReport(kind: .word, description: "d", expected: nil, screen: "Word sheet", appVersion: "t",
                                     telemetry: nil)
         report.word = WordReport(mistake: mistake, words: words ?? [passage], passageText: passage, split: split,
-                                 correctedText: correctedText, correctedSplit: correctedSplit,
+                                 correctedText: correctedText, correctedSplit: correctedSplit, numbers: numbers,
                                  languagePairID: "zh-Hans>en", source: source)
         try FeedbackStore(folder: folder).add(report, attachment: image.flatMap(Crop.png))
         return report.id
@@ -60,6 +60,20 @@ struct BacktestTests {
         #expect(status(results, cropOnly) == .cropOnly)
         #expect(status(results, meaning) == .open)
         #expect(results.allSatisfy { !$0.regression })
+    }
+
+    /// A To Learn not-text case with kept numbers is judged by the filter's confidence and size rules.
+    @Test func aToLearnNotTextCaseIsJudgedOnItsKeptNumbers() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func record(_ confidence: Float, _ height: Double) -> PassageRecord {
+            PassageRecord(confidence: confidence, relativeHeight: height, characters: 1, kept: true, reason: nil)
+        }
+        let rejected = try add(.notText, "淘", source: .toLearn, numbers: record(0.5, 1))
+        let kept = try add(.notText, "淘", source: .toLearn, numbers: record(1, 1))
+        let results = try await backtest.run(try Backtest.cases(in: folder), previous: [:])
+        #expect(status(results, rejected) == .pass)
+        #expect(status(results, kept) == .fail)
+        #expect(results.first { $0.id == kept }?.expected.contains("neighbour rule not checked") == true)
     }
 
     /// A report with several picked words is one case whose result names each of them; its verdict is the passage's.
