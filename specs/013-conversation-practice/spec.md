@@ -15,7 +15,14 @@ and listening with the same words.
   or from a word in To Learn ("talk about this word") (owner, 2026-11-28).
 - Voice first: the tutor speaks and the user answers aloud; text stays hidden until "show text", and
   typing is always possible (owner, 2026-11-28).
-- Tone feedback is core to v1 (owner, 2026-11-28).
+- Tone feedback is core to v1, marked on the repeat step, where the expected phrase is known; a free
+  reply gets a word check only (owner, 2026-11-28).
+- Turns alternate: the microphone opens when the tutor stops speaking and closes when the user pauses
+  (owner, 2026-11-28).
+- Tone accuracy is measured on short phrases the owner reads once; the audio stays off git
+  (owner, 2026-11-28).
+- Before this spec is approved, a phone probe measures the on-device model in Chinese: availability,
+  context size, reply time and sample turns (owner, 2026-11-28).
 - The summary is a brief shown once at the end; once it is closed nothing of the conversation is kept
   (no transcript, audio or summary). Its practice answers still move the due words, and a word added
   from the summary stays in To Learn (owner, 2026-11-28).
@@ -41,13 +48,12 @@ and listening with the same words.
 
 ### Story 2: Get feedback on my pronunciation and tones (P1) · Not met
 
-- After each user turn, syllables with a wrong tone are marked with the expected tone; tapping one
-  plays it said correctly.
-- When a turn has several wrong tones, the tutor says the phrase and asks the user to repeat it once
-  before moving on.
+- When a reply has a mistake, the tutor says the phrase and asks the user to repeat it once before
+  moving on; in the repeat, syllables with a wrong tone are marked with the expected tone, and tapping
+  one plays it said correctly.
 - Besides that repeat, the tutor corrects at most one mistake per turn.
 - Targets:
-  - Tone marking agrees with the reference tones on ≥ 85% of syllables in a recorded test set.
+  - Tone marking agrees with the expected tones on ≥ 85% of syllables in the owner's recorded phrases.
 
 ### Story 3: Review the conversation afterwards (P2) · Not met
 
