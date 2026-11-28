@@ -470,6 +470,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
     }
 
     func requestPermission() async -> Bool { allowed }
+    func permissionGranted() async -> Bool { allowed }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
         guard refusals > 0 else { return }
         refusals -= 1

@@ -49,6 +49,7 @@ public struct AlarmSettings: @unchecked Sendable {
     public static let alarmsKey = "alarm.alarms"
     public static let pendingKey = "alarm.pending"
     public static let neededKey = "alarm.cardsNeeded"
+    public static let warnedKey = "alarm.warned"
     public static let lockedReason = "This alarm keeps ringing until you answer its cards."
 
     private let defaults: UserDefaults
@@ -95,6 +96,12 @@ public struct AlarmSettings: @unchecked Sendable {
     public func finishRing(_ ids: [UUID]) {
         clearPending(ids)
         for id in ids { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }
+    }
+
+    /// "id:problem" of each warning sent while its problem lasts.
+    public var warned: Set<String> {
+        get { Set(defaults.stringArray(forKey: Self.warnedKey) ?? []) }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: Self.warnedKey) }
     }
 
     // MARK: Editing

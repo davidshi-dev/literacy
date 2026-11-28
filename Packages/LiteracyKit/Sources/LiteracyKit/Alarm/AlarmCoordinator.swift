@@ -9,6 +9,8 @@ import Observation
 public final class AlarmCoordinator {
     /// Seconds before the alarm rings again after it rang, the cards closed, or the last answer.
     public static let followUpDelay: TimeInterval = 60
+    /// Seconds before a test ring.
+    public static let testDelay: TimeInterval = 10
     /// Seconds that a snooze (or the system Stop) silences the alarm.
     public static let snoozeDelay: TimeInterval = 9 * 60
 
@@ -25,6 +27,7 @@ public final class AlarmCoordinator {
     private let clock: any WallClock
     private let makeChallenge: @MainActor () -> AlarmChallenge
     private let errors: ErrorReporter
+    private let notifier: (any AlarmNotifying)?
     private let log: @Sendable (String) -> Void
     private var attending: Task<Void, Never>?
     private var followUpTail: [UUID: Task<Void, Never>] = [:]
@@ -42,9 +45,11 @@ public final class AlarmCoordinator {
     /// diagnostics log.
     public init(settings: AlarmSettings, history: AlarmHistory, scheduler: any AlarmScheduling,
                 clock: any WallClock = SystemWallClock(), errors: ErrorReporter,
+                notifier: (any AlarmNotifying)? = nil,
                 log: @escaping @Sendable (String) -> Void = { _ in },
                 makeChallenge: @escaping @MainActor () -> AlarmChallenge) {
         self.errors = errors
+        self.notifier = notifier
         self.log = log
         self.settings = settings
         self.history = history
@@ -57,14 +62,56 @@ public final class AlarmCoordinator {
     /// An alarm with a pending challenge is not changed. It rings now, or a follow-up will ring it, and
     /// a new schedule would cancel that.
     /// Calls queue: AlarmKit refuses an overlapping request for one alarm, and the app starts and the list opens at once.
-    public func scheduleAll() async {
+    public func scheduleAll() async { await serialized { await $0.scheduleAllNow() } }
+
+    private func serialized<T: Sendable>(_ body: @escaping @MainActor (AlarmCoordinator) async -> T) async -> T {
         let earlier = scheduleAllTail
         let task = Task {
             await earlier?.value
-            await self.scheduleAllNow()
+            return await body(self)
         }
-        scheduleAllTail = task
-        await task.value
+        scheduleAllTail = Task { _ = await task.value }
+        return await task.value
+    }
+
+    /// The problem of each alarm that is on and may not ring: permission off, or the system does not hold its schedule.
+    /// An alarm with a pending challenge has its follow-up and is not checked. Each problem is notified once, until it clears.
+    public func check() async -> [UUID: AlarmProblem] {
+        await serialized { await $0.checkNow() }
+    }
+
+    private func checkNow() async -> [UUID: AlarmProblem] {
+        let granted = await scheduler.permissionGranted()
+        let pending = settings.pendingAlarmIDs
+        var problems: [UUID: AlarmProblem] = [:]
+        for alarm in settings.alarms where !pending.contains(alarm.id) {
+            guard let next = alarm.nextRing(clock: clock) else { continue }
+            if !granted { problems[alarm.id] = .permissionOff }
+            else if !(await scheduler.holds(alarm, at: next)) { problems[alarm.id] = .notRegistered }
+        }
+        let keys = Set(problems.map { "\($0.key.uuidString):\($0.value.rawValue)" })
+        let fresh = keys.subtracting(settings.warned)
+        settings.warned = keys
+        for alarm in settings.alarms {
+            if let problem = problems[alarm.id], fresh.contains("\(alarm.id.uuidString):\(problem.rawValue)") {
+                await notifier?.warn(alarm: alarm, problem: problem)
+            }
+        }
+        return problems
+    }
+
+    /// Rings the alarm in 10 seconds, through its challenge, to check that it works. Nothing if its challenge is pending.
+    public func testRing(alarmID: UUID) async {
+        guard !settings.pendingAlarmIDs.contains(alarmID) else { return }
+        _ = await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")
+    }
+
+    private func setBackup(_ alarm: Alarm) async {
+        guard let next = alarm.nextRing(clock: clock) else {
+            await notifier?.removeBackup(alarmID: alarm.id)
+            return
+        }
+        await notifier?.scheduleBackup(alarmID: alarm.id, at: next.addingTimeInterval(Self.followUpDelay), repeatDays: alarm.repeatDays)
     }
 
     private func scheduleAllNow() async {
@@ -88,11 +135,14 @@ public final class AlarmCoordinator {
             } else if let next = alarm.nextRing(clock: clock) {
                 if await scheduler.holds(alarm, at: next) {
                     log("alarm \(name) held unchanged")
+                    await setBackup(alarm)
                     continue
                 }
                 await schedule(alarm, at: next, name: name)
+                await setBackup(alarm)
             } else {
                 await scheduler.cancel(alarmID: alarm.id)
+                await notifier?.removeBackup(alarmID: alarm.id)
                 log("alarm \(name) cancelled")
             }
         }
@@ -152,6 +202,7 @@ public final class AlarmCoordinator {
     public func delete(_ id: UUID) async throws {
         try settings.delete(id)
         await scheduler.cancel(alarmID: id)
+        await notifier?.removeBackup(alarmID: id)
     }
 
     /// The alarms rang. Alarms that already ring or are pending (a follow-up, also after the app stopped) keep
@@ -160,6 +211,9 @@ public final class AlarmCoordinator {
         log("ring \(alarmIDs.map(Self.short).joined(separator: ","))")
         for id in alarmIDs {
             _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
+            // This ring's backup is not wanted. A repeating alarm gets the next one.
+            await notifier?.removeBackup(alarmID: id)
+            if let alarm = settings.alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty { await setBackup(alarm) }
         }
         open(alarmIDs)
         snoozed = false

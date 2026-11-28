@@ -28,6 +28,9 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func setRefuses(_ value: Bool) { refuses = value }
     func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
+    private(set) var checkedOnMain: [Bool] = []
+    func permissionGranted() async -> Bool { checkedOnMain.append(pthread_main_np() != 0); return allowed }
+    func forget(_ id: UUID) { held[id] = nil }
     /// Like AlarmKit: a schedule that starts while another is in flight is refused.
     var refusesOverlappingSchedule = false
     private var scheduling = false
@@ -76,11 +79,22 @@ actor FakeAlarmScheduler: AlarmScheduling {
     }
 }
 
+actor FakeAlarmNotifier: AlarmNotifying {
+    private(set) var calls: [String] = []
+    private(set) var backups: [UUID: Date] = [:]
+    func warn(alarm: Alarm, problem: AlarmProblem) { calls.append("warn \(alarm.id) \(problem.rawValue)") }
+    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) { backups[alarmID] = date; calls.append("backup \(alarmID)") }
+    func removeBackup(alarmID: UUID) { backups[alarmID] = nil; calls.append("remove \(alarmID)") }
+    func requestPermission() async -> Bool { true }
+    func permissionGranted() async -> Bool { true }
+}
+
 @MainActor
 struct AlarmCoordinatorTests {
     let suite = ScratchDefaults.suite("AlarmCoordinatorTests")
     let clock = FakeWallClock()
     let scheduler = FakeAlarmScheduler()
+    let notifier = FakeAlarmNotifier()
     let store: VocabularyStore
     let dictionary = StubDictionary(common: PracticeSessionTests.numbers.map { Words.token($0.0, $0.1, $0.1, [$0.2]) })
     var settings: AlarmSettings { AlarmSettings(defaults: UserDefaults(suiteName: suite)!) }
@@ -93,7 +107,7 @@ struct AlarmCoordinatorTests {
     func coordinator() -> AlarmCoordinator {
         let store = store, clock = clock, dictionary = dictionary
         return AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
-                                errors: errorLog.reporter) {
+                                errors: errorLog.reporter, notifier: notifier) {
             AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
         }
     }
@@ -103,6 +117,64 @@ struct AlarmCoordinatorTests {
         let challenge = coordinator.challenge!
         await challenge.start()
         return challenge
+    }
+
+    @Test func checkNamesEachOnAlarmThatMayNotRingAndWarnsOnceUntilItClears() async throws {
+        let ok = Alarm(hour: 7, minute: 0, repeatDays: [2]), lost = Alarm(hour: 8, minute: 0, repeatDays: [2])
+        let off = Alarm(hour: 9, minute: 0, repeatDays: [2], isOn: false)
+        [ok, lost, off].forEach(settings.add)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        await scheduler.forget(lost.id)
+        #expect(await coordinator.check() == [lost.id: .notRegistered])
+        _ = await coordinator.check()
+        #expect(await notifier.calls.filter { $0.hasPrefix("warn") } == ["warn \(lost.id) notRegistered"])
+        await coordinator.scheduleAll()
+        #expect(await coordinator.check().isEmpty)
+        await scheduler.forget(lost.id)
+        _ = await coordinator.check()
+        #expect(await notifier.calls.filter { $0.hasPrefix("warn") }.count == 2)
+        await scheduler.setAllowed(false)
+        #expect(await coordinator.check() == [ok.id: .permissionOff, lost.id: .permissionOff])
+        #expect(await scheduler.checkedOnMain.allSatisfy { !$0 })
+    }
+
+    @Test func eachScheduleSetsABackupAMinuteLaterAndCancelAndRingRemoveIt() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        let next = try #require(alarm.nextRing(clock: clock))
+        #expect(await notifier.backups[alarm.id] == next.addingTimeInterval(60))
+        await coordinator.ring([alarm.id])
+        // a repeating alarm gets its next backup after the ring
+        #expect(await notifier.calls.suffix(2) == ["remove \(alarm.id)", "backup \(alarm.id)"])
+        let once = Alarm(hour: 6, minute: 0)
+        settings.add(once)
+        await coordinator.scheduleAll()
+        try settings.setOn(once.id, false)
+        await coordinator.scheduleAll()
+        #expect(await notifier.backups[once.id] == nil)
+        let gone = Alarm(hour: 5, minute: 0, repeatDays: [3])
+        settings.add(gone)
+        await coordinator.scheduleAll()
+        #expect(await notifier.backups[gone.id] != nil)
+        try await coordinator.delete(gone.id)
+        #expect(await notifier.backups[gone.id] == nil)
+    }
+
+    @Test func aTestRingFollowsUpIn10SecondsAndNeeds5RightAnswersToStop() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.testRing(alarmID: alarm.id)
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(10))
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<4 { await answer(challenge, right: true) }
+        #expect(coordinator.challenge != nil && settings.lockReason(for: alarm.id) != nil)
+        await answer(challenge, right: true)
+        #expect(coordinator.challenge == nil && settings.lockReason(for: alarm.id) == nil)
+        #expect(await scheduler.followUps[alarm.id] == nil)
     }
 
     @Test func overlappingFollowUpsForOneAlarmAreNotRefusedAndTheLaterDateStands() async throws {

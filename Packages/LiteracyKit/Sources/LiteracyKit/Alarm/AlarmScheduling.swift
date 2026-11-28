@@ -5,6 +5,8 @@ import Foundation
 public protocol AlarmScheduling: Sendable {
     /// Asks to set alarms if not asked yet. False if the user refused.
     func requestPermission() async -> Bool
+    /// True if alarms are allowed now. Never asks.
+    func permissionGranted() async -> Bool
     /// Schedules the alarm at its next ring time (and its repeats). It replaces an earlier schedule.
     func schedule(_ alarm: Alarm, at next: Date) async throws
     /// True if the system already holds exactly this schedule for the alarm (its time, days and label). Then it is left alone:
@@ -19,4 +21,21 @@ public protocol AlarmScheduling: Sendable {
     func cancelFollowUp(alarmID: UUID) async
     /// Silences the alarm that rings now.
     func stopRinging(alarmID: UUID) async
+}
+
+/// Why an alarm may not ring.
+public enum AlarmProblem: String, Sendable, Equatable {
+    case permissionOff, notRegistered
+}
+
+/// Local notifications as the coordinator needs them (UserNotifications in the app, a fake in tests).
+public protocol AlarmNotifying: Sendable {
+    /// Tells the user the alarm may not ring.
+    func warn(alarm: Alarm, problem: AlarmProblem) async
+    /// A notification at `date` (ring time + 1 minute), repeating weekly on `repeatDays` (empty: once). Replaces an earlier one.
+    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async
+    func removeBackup(alarmID: UUID) async
+    /// Asks for notification permission if not asked yet. False if refused.
+    func requestPermission() async -> Bool
+    func permissionGranted() async -> Bool
 }
