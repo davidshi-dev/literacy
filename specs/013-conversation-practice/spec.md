@@ -16,8 +16,9 @@ and listening with the same words.
 - Voice first: the tutor speaks and the user answers aloud; text stays hidden until "show text", and
   typing is always possible (owner, 2026-11-28).
 - Tone feedback is core to v1 (owner, 2026-11-28).
-- Nothing is kept after a conversation except its practice answers; the summary is shown once at the
-  end (owner, 2026-11-28).
+- The summary is a brief shown once at the end; once it is closed nothing of the conversation is kept
+  (no transcript, audio or summary). Its practice answers still move the due words, and a word added
+  from the summary stays in To Learn (owner, 2026-11-28).
 
 ## User Stories
 
@@ -50,7 +51,7 @@ and listening with the same words.
 
 ### Story 3: Review the conversation afterwards (P2) · Not met
 
-- At the end, a summary (not kept once closed) lists words practised, the tones most often wrong, and new words the tutor
+- At the end, a brief summary (not kept once closed) lists words practised, the tones most often wrong, and new words the tutor
   used; tapping a new word adds it to the To Learn list.
 
 ### Story 4: Private and offline (P2) · Not met
