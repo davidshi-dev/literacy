@@ -47,7 +47,7 @@ public final class VocabularyStore {
         try VocabularyStore(ModelConfiguration(storeName, schema: schema, isStoredInMemoryOnly: true))
     }
 
-    static let schema = Schema(versionedSchema: SchemaV8.self)
+    static let schema = Schema(versionedSchema: SchemaV9.self)
 
     let worker: StoreWorker
     let corrections: ReadCorrections

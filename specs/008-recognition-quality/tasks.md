@@ -10,7 +10,7 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
   numbers from the data, re-run the picture-filter check, and record the final thresholds in `research.md` (spec
   first if a requirement changes, then code). Update issue davidshi96/literacy#2.
 
-- [ ] T063 (#2, owner 2026-11-28) A screen, photo or shared-page sighting keeps its passage's picture-filter numbers
+- [x] T063 (#2, owner 2026-11-28) A screen, photo or shared-page sighting keeps its passage's picture-filter numbers
   (`PassageRecord`; additive optional field, new schema version with a migration test on a copy of the current store);
   a word report from To Learn carries them as `numbers`; a sighting without them stays "crop only".
 

@@ -41,7 +41,7 @@ actor StoreWorker {
         // A repeated screenshot passage is one sighting. Every keyboard insertion is one sighting.
         for (new, words) in fresh where !knownIDs.contains(new.id) && (new.origin == .keyboard || new.origin == .wordOfTheHour || !storedTexts.contains(new.text)) {
             let occasion = Occasion(id: new.id, text: new.text, reading: new.reading, translation: new.translation,
-                                    cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt)
+                                    cropJPEG: new.cropJPEG, origin: new.origin, capturedAt: new.capturedAt, numbers: new.numbers)
             modelContext.insert(occasion)
             storedTexts.insert(new.text)
             var linked = Set<String>()

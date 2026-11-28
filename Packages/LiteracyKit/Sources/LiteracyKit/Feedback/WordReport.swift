@@ -25,7 +25,7 @@ public struct WordReport: Codable, Sendable, Hashable {
     public var correctedText: String?
     public var correctedSplit: [String]?
     public var note: String?
-    /// The passage's picture-filter numbers. Known only from a capture.
+    /// The passage's picture-filter numbers. Known from a capture or a stored capture sighting; nil for the rest.
     public let numbers: PassageRecord?
     public let languagePairID: String
     public let source: Source
