@@ -21,6 +21,10 @@ and listening with the same words.
   (owner, 2026-11-28).
 - Tone accuracy is measured on short phrases the owner reads once; the audio stays off git
   (owner, 2026-11-28).
+- The on-device model writes the tutor's lines and also judges the user's answers: whether a due word was
+  understood or said right, what to correct and when to ask for a repeat. Tone marks still come from
+  the app's own tone check, since the model sees only text (owner, 2026-11-28, after probe 2 showed the
+  model marking correct answers wrong).
 - Before this spec is approved, a phone probe measures the on-device model in Chinese: availability,
   context size, reply time and sample turns (owner, 2026-11-28).
 - The summary is a brief shown once at the end; once it is closed nothing of the conversation is kept
