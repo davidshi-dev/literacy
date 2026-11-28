@@ -15,6 +15,26 @@
   (large-target cards from word practice's card views, count left, snooze), opened by the alert's
   "Answer" button through an App Intent.
 
+### Story 5: an alarm can't be missed without warning
+
+- `AlarmScheduling` gains `permissionGranted() async -> Bool` (no prompt) and the held-alarm check reuses `holds`.
+  `AlarmCoordinator.check()` returns each on alarm's problem (`permissionOff`, `notRegistered`); it runs inside the
+  coordinator's serialized tail, off the main actor, at launch, on Alarms tab open and after every save.
+- `AlarmNotifying` protocol (kit): `warn(alarm:, problem:)`, `scheduleBackup(alarmID:, at:)` (ring time + 1 min,
+  repeating on the alarm's days), `removeBackup(alarmID:)`, `requestPermission() -> Bool`, `permissionGranted()`.
+  `scheduleAll` sets each alarm's backup with its schedule and removes it with its cancel; `ring(_:)` removes the
+  backup of each ringing alarm and sets the next one for a repeating alarm. A warning is sent once per alarm and
+  problem until the problem clears (kept in `AlarmSettings`).
+- Test ring: `AlarmCoordinator.testRing(alarmID:)` schedules a one-off follow-up 10 s ahead on that alarm's id, so it
+  rings and stops through the same challenge (5 cards).
+- App: `UserNotificationAlarmNotifier` (`UNUserNotificationCenter`, local only) in `App/Alarm/`; the notification
+  permission is asked on the first save (`AlarmEditView`). `AlarmListView` shows the problem under the alarm with a
+  fix (Settings link or "Try again"), and a line when notifications are off. "Test ring" sits in `AlarmEditView`.
+  `FakeAlarmNotifier` in `UITestProfile` records calls; `-uitest-alarm unregistered` / `permission-off` set up a
+  problem.
+- Known limit: if the app is not running when the alarm rings, the backup is removed only when Stop or Answer runs
+  the app's intent, so a ring left unanswered past a minute also shows the backup. Phone check.
+
 ## Constitution Check
 
 - I On-device: alarms and history stay on the phone; nothing is sent. Pass.
@@ -24,6 +44,7 @@
 - IV Test-first, no phone: `AlarmChallengeTests` (count, snooze, steps, random answerer),
   `AlarmSchedulerTests` against the fake; a simulator flow with `-uitest-alarm ring`. Pass.
 - V YAGNI: no custom challenges, no sleep tracking. Pass.
+- Story 5: notifications are local (UserNotifications), nothing is sent; one new permission, asked on first save. Pass.
 - VI Fewest taps: the challenge opens from the alert in one tap; stopping needs only the answers.
   Pass.
 
