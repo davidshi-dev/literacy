@@ -34,6 +34,14 @@ struct AlarmSettingsTests {
                 == clock.now.addingTimeInterval(6 * 86_400 + 22 * 3600 + 46 * 60 + 40))
     }
 
+    @Test func aWeekendAlarmRingsOnTheNearestOfSaturdayAndSunday() {
+        // Today is Tuesday: Saturday (7) comes before Sunday (1).
+        let alarm = Alarm(hour: 21, minute: 0, repeatDays: [1, 7])
+        #expect(alarm.nextRing(clock: clock) == clock.now.addingTimeInterval(3 * 86_400 + 22 * 3600 + 46 * 60 + 40))
+        #expect(Alarm(hour: 21, minute: 0, repeatDays: [1]).nextRing(clock: clock)!
+                == clock.now.addingTimeInterval(4 * 86_400 + 22 * 3600 + 46 * 60 + 40))
+    }
+
     @Test func anAlarmThatIsOffHasNoNextRing() {
         #expect(Alarm(hour: 23, minute: 0, isOn: false).nextRing(clock: clock) == nil)
     }

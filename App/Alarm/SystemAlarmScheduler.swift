@@ -37,6 +37,11 @@ struct SystemAlarmScheduler: AlarmScheduling {
         _ = try await manager.schedule(id: alarm.id, configuration: configuration(alarm.id, label: alarm.label, schedule: schedule))
     }
 
+    /// What AlarmKit holds, one line each, for the diagnostics log.
+    static func dump() -> [String] {
+        ((try? AlarmManager.shared.alarms) ?? []).map { "held \($0.id.uuidString.prefix(8)) state=\($0.state) schedule=\($0.schedule.map { "\($0)" } ?? "none")" }
+    }
+
     func cancel(alarmID: UUID) async {
         try? manager.cancel(id: alarmID)
         await cancelFollowUp(alarmID: alarmID)

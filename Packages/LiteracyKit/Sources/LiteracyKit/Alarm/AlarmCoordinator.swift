@@ -28,6 +28,7 @@ public final class AlarmCoordinator {
     private let log: @Sendable (String) -> Void
     private var attending: Task<Void, Never>?
     private var followUpTail: [UUID: Task<Void, Never>] = [:]
+    private var scheduleAllTail: Task<Void, Never>?
     /// Bumped by met() before its first await. A follow-up or snooze started under an earlier value does nothing.
     private var generation = 0
     private var rings: [UUID: AlarmHistory.Ring] = [:]
@@ -55,8 +56,21 @@ public final class AlarmCoordinator {
     /// Schedules each alarm that is on and cancels the others. Schedules nothing if permission is refused.
     /// An alarm with a pending challenge is not changed. It rings now, or a follow-up will ring it, and
     /// a new schedule would cancel that.
+    /// Calls queue: AlarmKit refuses an overlapping request for one alarm, and the app starts and the list opens at once.
     public func scheduleAll() async {
-        guard await scheduler.requestPermission() else {
+        let earlier = scheduleAllTail
+        let task = Task {
+            await earlier?.value
+            await self.scheduleAllNow()
+        }
+        scheduleAllTail = task
+        await task.value
+    }
+
+    private func scheduleAllNow() async {
+        let allowed = await scheduler.requestPermission()
+        log("scheduleAll permission=\(allowed)")
+        guard allowed else {
             permissionRefused = true
             return
         }
@@ -67,15 +81,29 @@ public final class AlarmCoordinator {
         for id in failedIDs where await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRetry") {
             failedIDs.remove(id)
         }
-        for alarm in settings.alarms where !pending.contains(alarm.id) {
-            if let next = alarm.nextRing(clock: clock) {
-                do {
-                    try await scheduler.schedule(alarm, at: next)
-                } catch {
-                    failed(alarm.id, stage: "alarmSchedule", error)
-                }
+        for alarm in settings.alarms {
+            let name = "\(Self.short(alarm.id)) \(alarm.hour):\(String(format: "%02d", alarm.minute)) days=\(alarm.repeatDays.sorted())"
+            if pending.contains(alarm.id) {
+                log("alarm \(name) skipped pending")
+            } else if let next = alarm.nextRing(clock: clock) {
+                await schedule(alarm, at: next, name: name)
             } else {
                 await scheduler.cancel(alarmID: alarm.id)
+                log("alarm \(name) cancelled")
+            }
+        }
+    }
+
+    /// Schedules once more if the system refuses: the scheduler cancels the old schedule first, so a refusal would lose the alarm.
+    private func schedule(_ alarm: Alarm, at next: Date, name: String) async {
+        for attempt in 1...2 {
+            do {
+                try await scheduler.schedule(alarm, at: next)
+                log("alarm \(name) scheduled next=\(DiagnosticsLog.stamp(next)) attempt=\(attempt)")
+                return
+            } catch {
+                log("alarm \(name) schedule failed attempt=\(attempt) error=\(error)")
+                if attempt == 2 { failed(alarm.id, stage: "alarmSchedule", error) }
             }
         }
     }

@@ -28,8 +28,25 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func setRefuses(_ value: Bool) { refuses = value }
     func setObserve(_ value: @escaping @Sendable () -> String) { observe = value }
     func requestPermission() async -> Bool { allowed }
+    /// Like AlarmKit: a schedule that starts while another is in flight is refused.
+    var refusesOverlappingSchedule = false
+    private var scheduling = false
+    /// The next this many schedules are refused.
+    var refuseSchedules = 0
+    private(set) var scheduled: Set<UUID> = []
+    func setRefusesOverlappingSchedule(_ value: Bool) { refusesOverlappingSchedule = value }
+    func setRefuseSchedules(_ value: Int) { refuseSchedules = value }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
         if refuses { throw Refused() }
+        if refuseSchedules > 0 { refuseSchedules -= 1; throw Refused() }
+        if refusesOverlappingSchedule {
+            if scheduling { throw Refused() }
+            scheduling = true
+            defer { scheduling = false }
+            await Task.yield()
+            await Task.yield()
+        }
+        scheduled.insert(alarm.id)
         calls.append("schedule \(alarm.id)")
     }
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
@@ -564,6 +581,43 @@ struct AlarmCoordinatorTests {
         await coordinator.stopped(alarmID: UUID())
         #expect(await scheduler.followUps.isEmpty && history.rings.isEmpty)
         #expect(settings.lockReason(for: off.id) == nil)
+    }
+
+    @Test func twoConcurrentScheduleAllsLeaveEveryAlarmThatIsOnScheduled() async throws {
+        let alarms = [Alarm(hour: 7, minute: 0, repeatDays: [2]), Alarm(hour: 8, minute: 0), Alarm(hour: 9, minute: 0, repeatDays: [1, 7])]
+        alarms.forEach { settings.add($0) }
+        await scheduler.setRefusesOverlappingSchedule(true)
+        let coordinator = coordinator()
+        async let a: Void = coordinator.scheduleAll()
+        async let b: Void = coordinator.scheduleAll()
+        _ = await (a, b)
+        #expect(await scheduler.scheduled == Set(alarms.map(\.id)) && coordinator.failedIDs.isEmpty)
+    }
+
+    @Test func aRefusedScheduleIsTriedAgainAndNotLost() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        await scheduler.setRefuseSchedules(1)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        #expect(await scheduler.scheduled == [alarm.id] && coordinator.failedIDs.isEmpty)
+        await scheduler.setRefuseSchedules(2)
+        await coordinator.scheduleAll()
+        #expect(coordinator.failedIDs == [alarm.id], "refused twice: the list says it may not ring")
+    }
+
+    @Test func aRepeatingAlarmStaysOnAndRegisteredAfterItsChallengeIsMet() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [1, 2, 3, 4, 5, 6, 7])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        clock.now = try #require(alarm.nextRing(clock: clock))
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        #expect(settings.alarms.first?.isOn == true && settings.lockReason(for: alarm.id) == nil)
+        let calls = await scheduler.calls
+        #expect(!calls.contains("cancel \(alarm.id)"), "met() cancels only the follow-up")
+        #expect(await scheduler.scheduled == [alarm.id] && alarm.nextRing(clock: clock) != nil)
     }
 
     @Test func rescheduleAllLeavesAPendingAlarmAlone() async throws {

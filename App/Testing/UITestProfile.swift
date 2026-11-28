@@ -458,21 +458,21 @@ struct FirstPassageRejected: TextRecognizing {
 }
 
 /// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says, and `failing` refuses the
-/// first alarm it is asked to set.
+/// first alarm it is asked to set (both tries: the coordinator tries a refused schedule once more).
 actor FakeAlarmScheduler: AlarmScheduling {
     struct Refused: Error {}
     let allowed: Bool
-    private var refusesNext: Bool
+    private var refusals: Int
 
     init(allowed: Bool, refusesFirstSchedule: Bool) {
         self.allowed = allowed
-        refusesNext = refusesFirstSchedule
+        refusals = refusesFirstSchedule ? 2 : 0
     }
 
     func requestPermission() async -> Bool { allowed }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
-        guard refusesNext else { return }
-        refusesNext = false
+        guard refusals > 0 else { return }
+        refusals -= 1
         throw Refused()
     }
     func cancel(alarmID: UUID) async {}

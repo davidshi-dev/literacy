@@ -82,6 +82,10 @@ the alarm itself does not (the diagnostics log has timed alarm lines for them).
 
 ## Edge Cases
 
+- Putting the alarms back with the system (at launch and on opening the list) runs one at a time. A schedule the
+  system refuses is tried once more at once, and if refused again the alarm is marked failed. The diagnostics log
+  has the permission, each alarm's time, days and result, each alarm skipped as pending, and what the system holds
+  after launch.
 - To Learn list empty or too small → the dictionary's most common words fill the challenge.
 - Two alarms ring at once → one challenge stops both.
 - The user has not allowed the app to set alarms → the alarm list says alarms cannot ring and offers
