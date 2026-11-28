@@ -68,8 +68,9 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let ready = NSPredicate(format: "isHittable == true")
         wait(for: [expectation(for: ready, evaluatedWith: word)], timeout: 5)
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
-            .waitForExistence(timeout: 5), "the sightings section")
+        // The Characters section sits above the sightings: the header is below the fold until scrolled to.
+        scrollClearOfBars(app, app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch,
+                          named: "the sightings section")
         XCTAssertTrue(app.staticTexts["蓝牙键盘连接说明"].exists, "the passage")
         XCTAssertTrue(app.staticTexts["EN: 蓝牙键盘连接说明"].exists, "its translation")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'jiàn'")).firstMatch.exists, "its reading")
