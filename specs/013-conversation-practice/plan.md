@@ -42,4 +42,4 @@
 - IV Test-first, no phone: kit tests with the fakes; simulator flows with scripted turns. The model's quality and
   tone agreement are phone checks. Pass.
 - V YAGNI: one language pair, no transcript, no history. Pass.
-- VI Fewest taps: one tap (or Siri-free spoken command) per action. Pass.
+- VI Fewest taps: one tap or one spoken command per action. Pass.
