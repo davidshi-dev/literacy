@@ -5,10 +5,10 @@ Units run in order; each is one worker run.
 ## Story 1: a short daily conversation that uses my words
 
 Unit 1 (kit, no simulator):
-- [ ] T001 `TutorModel` protocol, `@Generable` turn, `FakeTutorModel`; `ConversationSession` turn loop: due-word
+- [x] T001 `TutorModel` protocol, `@Generable` turn, `FakeTutorModel`; `ConversationSession` turn loop: due-word
   choice (≤ 10, level from familiarity, beginner fallback), judgements held until the summary closes, commands
   (slower, show text, end, add word) with undo; tests incl. off-main generation.
-- [ ] T002 `SightingSource.conversation` with the tutor's sentence; `Collector` path; migration test on a store copy.
+- [x] T002 `SightingSource.conversation` with the tutor's sentence; `Collector` path; migration test on a store copy.
 
 Unit 2 (kit, no simulator):
 - [ ] T003 `SpeechListening` + fake; turn-taking (mic opens when the tutor stops, closes on pause; typing always
