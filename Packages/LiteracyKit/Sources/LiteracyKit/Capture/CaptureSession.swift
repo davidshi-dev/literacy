@@ -413,7 +413,8 @@ public final class CaptureSession {
             let old = self.sentences[passage.id] ?? []
             let crop = self.prepared[passage.id]?.cropJPEG
             let fresh = await Task.detached(priority: .userInitiated) {
-                Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin)
+                Collector.sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin,
+                                              numbers: PassageRecord(passage))
             }.value
             await store.recordReadCorrection(first: first, corrected: passage.text, occasions: fresh, language: language)
             var now = old

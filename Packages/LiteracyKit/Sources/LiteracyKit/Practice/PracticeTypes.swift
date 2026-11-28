@@ -43,8 +43,11 @@ public struct ReportSighting: Equatable, Sendable {
     public let words: [String]
     public let cropJPEG: Data?
     public let origin: CaptureOrigin
+    /// The passage's picture-filter numbers. Nil for a sighting saved before they were kept, or not from a capture.
+    public let numbers: PassageRecord?
 
     public init(_ occasion: Occasion) {
+        numbers = occasion.numbers
         id = occasion.id
         text = occasion.text
         words = PassageOrder.words(occasion.entries.map(\.text), in: occasion.text)

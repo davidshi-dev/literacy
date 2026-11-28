@@ -21,7 +21,8 @@ public enum Collector {
                                origin: CaptureOrigin = .screenshot, at date: Date = .now) async -> [CollectedPassage] {
         await BoundedConcurrency.map(passages, limit: maxConcurrent) { passage in
             let crop = image.flatMap { try? Crop.jpeg(from: $0, box: passage.boundingBox) }
-            let occasions = sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin, at: date)
+            let occasions = sentenceOccasions(of: passage.text, id: passage.id, crop: crop, language: language, origin: origin, at: date,
+                                        numbers: PassageRecord(passage))
             return CollectedPassage(passage: passage.id, occasions: occasions, words: occasions.flatMap(\.words),
                                     reading: reading(of: passage.text, occasions, language: language), cropJPEG: crop)
         }
@@ -30,12 +31,13 @@ public enum Collector {
     /// One occasion per sentence of `text`, sharing `crop`. A one-sentence passage is one sighting under the
     /// passage's own `id`. The sentences of a longer passage get ids of their own.
     public static func sentenceOccasions(of text: String, id: Passage.ID, crop: Data?, language: any LearningLanguage,
-                                         origin: CaptureOrigin = .screenshot, at date: Date = .now) -> [NewOccasion] {
+                                         origin: CaptureOrigin = .screenshot, at date: Date = .now,
+                                         numbers: PassageRecord? = nil) -> [NewOccasion] {
         let sentences = language.sentences(in: text)
         return (sentences.count > 1 ? sentences : [text]).map { sentence in
             let (words, reading) = prepare(sentence, language: language)
             return NewOccasion(id: sentences.count > 1 ? UUID() : id, text: sentence, reading: reading,
-                               cropJPEG: crop, origin: origin, capturedAt: date, words: words)
+                               cropJPEG: crop, origin: origin, capturedAt: date, words: words, numbers: numbers)
         }
     }
 

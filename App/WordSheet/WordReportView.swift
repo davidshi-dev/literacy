@@ -27,7 +27,7 @@ extension WordReportDraft {
     init(sighting: ReportSighting, opening: String, source: WordReport.Source, languagePairID: String) {
         self.init(opening: opening, passageText: sighting.text, split: sighting.words,
                   occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
-                  image: sighting.cropJPEG.map(ReportImage.encoded), numbers: nil, source: source, languagePairID: languagePairID)
+                  image: sighting.cropJPEG.map(ReportImage.encoded), numbers: sighting.numbers, source: source, languagePairID: languagePairID)
     }
 }
 

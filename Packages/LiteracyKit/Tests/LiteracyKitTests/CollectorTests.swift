@@ -26,6 +26,14 @@ struct CollectorTests {
         #expect(decoded.width == 200 + 2 * Crop.padding)
     }
 
+    /// 008 Story 2: a capture's sightings keep their passage's numbers; a typed one has none.
+    @Test func aCapturesSightingsKeepTheirPassagesNumbers() async throws {
+        let paragraph = Passage(text: "天气很好。好！", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.4, height: 0.1), confidence: 0.4)
+        let occasions = await Collector.collect([paragraph], in: image, language: chinese).flatMap(\.occasions)
+        #expect(occasions.count == 2 && occasions.allSatisfy { $0.numbers == PassageRecord(paragraph) })
+        #expect(Collector.occasion(inserting: "好", typed: "good", language: chinese).numbers == nil)
+    }
+
     @Test func occasionsCarryTheGivenOrigin() async {
         let passage = Passage(text: "天气很好", boundingBox: CGRect(x: 0.1, y: 0.05, width: 0.2, height: 0.025))
         let occasions = await Collector.collect([passage], in: image, language: chinese, origin: .viewing).flatMap(\.occasions)
