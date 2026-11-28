@@ -11,6 +11,8 @@ Unit A (kit only, no simulator):
   (repeating alarms get the next one); one warning per alarm and problem until it clears; tests.
 - [ ] T072 `testRing(alarmID:)`: rings in 10 s through the challenge; test that it needs 5 right answers to stop.
 
+- [ ] T072b A test ring is met by one right card (owner, 2026-11-28); today it needs 5. Test.
+
 Unit B (app, simulator; after A):
 - [ ] T073 `UserNotificationAlarmNotifier`; notification permission on first save; wiring in `AlarmServices`
   (check at launch, tab open, save).

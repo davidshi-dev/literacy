@@ -87,8 +87,8 @@ the alarm itself does not (the diagnostics log has timed alarm lines for them).
   The check runs at launch, when the Alarms tab opens and after every save.
 - Each alarm also has a backup notification a minute after its ring time, removed once that ring has started, so it
   shows only when the alarm didn't sound.
-- Each alarm has "Test ring": it rings 10 seconds later and stops like a real alarm, once its cards are answered
-  (owner, 2026-11-28).
+- Each alarm has "Test ring": it rings 10 seconds later and stops once one card is answered right (owner,
+  2026-11-28). It leaves the alarm as it was: a one-time alarm stays on, with its time and backup unchanged.
 - The app asks for notification permission when the first alarm is saved; if it is refused, the warning says the
   backup and warning notifications are off.
 - Targets:

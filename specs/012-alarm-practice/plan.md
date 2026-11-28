@@ -26,7 +26,8 @@
   backup of each ringing alarm and sets the next one for a repeating alarm. A warning is sent once per alarm and
   problem until the problem clears (kept in `AlarmSettings`).
 - Test ring: `AlarmCoordinator.testRing(alarmID:)` schedules a one-off follow-up 10 s ahead on that alarm's id, so it
-  rings and stops through the same challenge (5 cards).
+  rings and stops through the same challenge, met by one right card; it marks the ring as a test so meeting it
+  leaves the alarm as it was.
 - App: `UserNotificationAlarmNotifier` (`UNUserNotificationCenter`, local only) in `App/Alarm/`; the notification
   permission is asked on the first save (`AlarmEditView`). `AlarmListView` shows the problem under the alarm with a
   fix (Settings link or "Try again"), and a line when notifications are off. "Test ring" sits in `AlarmEditView`.
