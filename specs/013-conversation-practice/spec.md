@@ -1,6 +1,6 @@
 # Spec 013: Conversation Practice (Speak With a Voice Tutor)
 
-**Status**: Draft idea, not clarified · Not met (0 of 4 stories met)
+**Status**: Approved (owner, 2026-11-28) · Not met (0 of 4 stories met)
 **Depends on**: word practice (due words and answers).
 
 A 5–10 minute spoken conversation a day with an on-device AI tutor in the learning language. The
@@ -52,7 +52,10 @@ and listening with the same words.
 - Each due word the user understands or says correctly counts as a right practice answer; a word the
   tutor had to explain counts as wrong. The answers are saved when the summary closes.
 - Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
-  A spoken command does what its button does and is not taken as a reply.
+  A spoken command does what its button does and is not taken as a reply; the model tells a command
+  from a reply, and a command shows on screen as done (e.g. "Added 喝水") with undo.
+- "Add this to my To Learn list" adds the word the user names; with no word named, the tutor reads
+  back the new words from its last line and the user picks one by saying or tapping it.
 - Asking for microphone and speech recognition happens when the first conversation starts.
 - Targets:
   - The tutor starts answering within 2 s of the user stopping speaking in 90% of turns; generation
