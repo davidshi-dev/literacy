@@ -29,7 +29,13 @@ and listening with the same words.
   context size, reply time and sample turns (owner, 2026-11-28).
 - The summary is a brief shown once at the end; once it is closed nothing of the conversation is kept
   (no transcript, audio or summary). Its practice answers still move the due words, and a word added
-  from the summary stays in To Learn (owner, 2026-11-28).
+  from the summary stays in To Learn with the tutor's sentence it was used in (owner, 2026-11-28).
+- The model's right or wrong judgement of each due word is shown in the summary, where the user can flip
+  it; answers are saved when the summary closes (owner, 2026-11-28).
+- Microphone and speech recognition permission are asked when the first conversation starts (owner,
+  2026-11-28).
+- Every action in a conversation can also be said, not only tapped: "add this to my To Learn list",
+  "slower", "show text", "end" (owner, 2026-11-28).
 
 ## User Stories
 
@@ -44,7 +50,10 @@ and listening with the same words.
   shown as text with its reading aid.
 - "Slower" and "show text" controls are always available; shown text includes the reading aid.
 - Each due word the user understands or says correctly counts as a right practice answer; a word the
-  tutor had to explain counts as wrong.
+  tutor had to explain counts as wrong. The answers are saved when the summary closes.
+- Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
+  A spoken command does what its button does and is not taken as a reply.
+- Asking for microphone and speech recognition happens when the first conversation starts.
 - Targets:
   - The tutor starts answering within 2 s of the user stopping speaking in 90% of turns; generation
     runs off the main actor.
@@ -62,7 +71,9 @@ and listening with the same words.
 ### Story 3: Review the conversation afterwards (P2) · Not met
 
 - At the end, a brief summary (not kept once closed) lists words practised, the tones most often wrong, and new words the tutor
-  used; tapping a new word adds it to the To Learn list.
+  used; tapping a new word adds it to the To Learn list with the tutor's sentence it was used in.
+- Each due word is shown as right or wrong as the tutor judged it; tapping it flips the judgement before the
+  summary closes.
 
 ### Story 4: Private and offline (P2) · Not met
 
@@ -82,5 +93,4 @@ and listening with the same words.
 
 - v1: English native, Simplified Chinese learning; tone feedback is language-specific and sits
   behind the learning-language layer.
-- A word added from the summary is a new way into the To Learn list; the constitution's collection
-  rule must name it before approval.
+- A word added during a conversation or from its summary is a way into the To Learn list named by constitution principle I (5.5.0).

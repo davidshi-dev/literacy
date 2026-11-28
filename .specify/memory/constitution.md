@@ -1,11 +1,10 @@
 # literacy Constitution
 
 <!--
-Sync Impact Report (5.3.0 → 5.4.0, 2026-11-28, owner-approved, #2 / 008-recognition-quality)
-- Principle I: a screen, photo or shared-page sighting also keeps its passage's picture-filter numbers, so a
-  "not text" report from To Learn can be checked against the filter. They stay on the device; they leave it only
-  inside a word report the user files.
-- Templates: none need changes. Specs citing it: 008-recognition-quality (Story 2, edge cases).
+Sync Impact Report (5.4.0 → 5.5.0, 2026-11-28, owner-approved, 013-conversation-practice)
+- Principle I: a word the user adds during a conversation or from its summary becomes a To Learn entry with one
+  conversation sighting holding the tutor's sentence it was used in. Nothing else of a conversation is kept.
+- Templates: none need changes. Specs citing it: 013-conversation-practice (Story 3, decisions).
 (Earlier Sync Impact Reports: git history of this file.)
 -->
 
@@ -44,7 +43,9 @@ Sync Impact Report (5.3.0 → 5.4.0, 2026-11-28, owner-approved, #2 / 008-recogn
   choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
   last-used time) to rank them first; they stay on-device and the user can clear them. Every word of
   the hour shown on the widgets becomes a To Learn entry with one word-of-the-hour sighting holding its
-  example sentence. Nothing else captured or typed is persisted.
+  example sentence. A word the user adds during a conversation or from its summary becomes a To Learn entry with one
+  conversation sighting holding the tutor's sentence it was used in. Nothing else captured, typed or
+  spoken is persisted.
 - Users MUST be able to delete any entry together with all its sightings.
 
 Rationale: screenshots routinely contain private messages; the product is trustworthy only if
@@ -148,4 +149,4 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 5.4.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-11-28
+**Version**: 5.5.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-11-28
