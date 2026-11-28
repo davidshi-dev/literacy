@@ -1,11 +1,11 @@
 # literacy Constitution
 
 <!--
-Sync Impact Report (5.2.0 → 5.3.0, 2026-10-31, owner-approved, 017-daily-word)
-- Principle I: every word of the hour shown becomes a To Learn entry with one word-of-the-hour sighting
-  holding its example sentence; it is the first way into the list that is not a capture. Nothing leaves
-  the device.
-- Templates: none need changes. Specs citing it: 017-daily-word (see a new word every hour at a glance).
+Sync Impact Report (5.3.0 → 5.4.0, 2026-11-28, owner-approved, #2 / 008-recognition-quality)
+- Principle I: a screen, photo or shared-page sighting also keeps its passage's picture-filter numbers, so a
+  "not text" report from To Learn can be checked against the filter. They stay on the device; they leave it only
+  inside a word report the user files.
+- Templates: none need changes. Specs citing it: 008-recognition-quality (Story 2, edge cases).
 (Earlier Sync Impact Reports: git history of this file.)
 -->
 
@@ -38,7 +38,7 @@ Sync Impact Report (5.2.0 → 5.3.0, 2026-10-31, owner-approved, 017-daily-word)
 - Words are collected automatically, and only words are persisted: every dictionary word
   recognized on a translated screen, and every word inserted with the literacy keyboard,
   becomes a To Learn entry with one sighting per occurrence. A screen, photo or shared-page sighting
-  keeps its passage text and a cropped image of the passage region; a shared-text sighting keeps its
+  keeps its passage text, a cropped image of the passage region and the passage's picture-filter numbers; a shared-text sighting keeps its
   passage text only; a keyboard sighting keeps only the
   text typed to produce the word and the text inserted for it. The keyboard also keeps learned
   choices (the text chosen from the pinyin candidates, the letters typed for it, a count and the
@@ -148,4 +148,4 @@ sheet is time taken from that (owner decision 2026-10-07, 009-capture-card).
 - Versioning: MAJOR for removed or redefined principles, MINOR for added principles or
   materially expanded guidance, PATCH for clarifications.
 
-**Version**: 5.3.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-10-31
+**Version**: 5.4.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-11-28

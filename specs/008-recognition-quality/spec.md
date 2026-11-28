@@ -64,7 +64,7 @@ The user reports the kind of mistake and, where they can, the correction; To Lea
   meaning; an optional note may be added to any kind. Misread characters requires the corrected characters;
   wrong split requires the corrected split.
 - A report keeps: kind, the picked words, passage text and split as captured, the correction, the note, the
-  passage's filter numbers when known, the language pair, and an image: the full screen from a
+  passage's filter numbers (from the capture, else from the sighting, which keeps them on the phone), the language pair, and an image: the full screen from a
   capture, else the sighting's crop.
 - Word reports are saved, listed and delivered like other reports, with kind "word". Nothing leaves
   the phone beyond that, and only through report delivery. No report carries a full screen unless
@@ -176,8 +176,8 @@ A wrapped paragraph shows as one box with one translation instead of a fragment 
 - Every passage rejected → only outlines, with a note that nothing was translated; taps still work.
 - A report applies to the sighting being viewed only, not the word's other sightings.
 - A keyboard sighting has no image → only reading or meaning can be reported.
-- Not text reported from To Learn has no full screen → its case can't check the filter and is marked
-  "crop only".
+- Not text reported from To Learn has no full screen → its case carries the filter numbers its sighting kept
+  (Story 2); a sighting saved before sightings kept them has none, and its case is marked "crop only".
 - A correction with no learnable text → treated as not text.
 - A report deleted before it is sent → the To Learn fix stays; no case is made.
 - The same mistake reported twice → two cases, both counted.
