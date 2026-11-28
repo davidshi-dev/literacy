@@ -1,6 +1,6 @@
 # Spec 012: Alarm Practice (Wake Up by Answering Cards)
 
-**Status**: Implemented · Met (4 of 4 stories met)
+**Status**: Approved · Partly met (4 of 5 stories met)
 **Depends on**: word practice (sessions and checked cards).
 
 An alarm clock that stops only once the user has answered some of their own word cards right.
@@ -79,6 +79,21 @@ the alarm itself does not (the diagnostics log has timed alarm lines for them).
   then better-known words, then two meanings instead of four. A right answer keeps the current step.
 - Targets:
   - Answering at random, the challenge is met within 30 answers in 95% of simulated runs.
+
+### Story 5: An alarm can't be missed without warning (P1) · Not met
+
+- When an alarm that is on can't ring (alarm permission is off, or the system holds no alarm for it), the Alarms tab
+  shows a warning on it that says why and how to fix it, and a notification says the same as soon as the app finds it.
+  The check runs at launch, when the Alarms tab opens and after every save.
+- Each alarm also has a backup notification a minute after its ring time, removed once that ring has started, so it
+  shows only when the alarm didn't sound.
+- Each alarm has "Test ring": it rings 10 seconds later and stops like a real alarm, once its cards are answered
+  (owner, 2026-11-28).
+- The app asks for notification permission when the first alarm is saved; if it is refused, the warning says the
+  backup and warning notifications are off.
+- Targets:
+  - The check runs off the main actor and never delays the first render of the Alarms tab.
+  - A missing registration is found at the next launch, tab open or save, and its notification is sent by that check.
 
 ## Edge Cases
 
