@@ -176,8 +176,9 @@ A wrapped paragraph shows as one box with one translation instead of a fragment 
 - Every passage rejected → only outlines, with a note that nothing was translated; taps still work.
 - A report applies to the sighting being viewed only, not the word's other sightings.
 - A keyboard sighting has no image → only reading or meaning can be reported.
-- Not text reported from To Learn has no full screen → its case carries the filter numbers its sighting kept
-  (Story 2); a sighting saved before sightings kept them has none, and its case is marked "crop only".
+- Not text reported from To Learn has no full screen → its case is judged on the filter numbers its sighting kept
+  (Story 2) by the confidence and size rules, and says the neighbour rule was not checked; a sighting saved before
+  sightings kept them has none, and its case is marked "crop only".
 - A correction with no learnable text → treated as not text.
 - A report deleted before it is sent → the To Learn fix stays; no case is made.
 - The same mistake reported twice → two cases, both counted.
