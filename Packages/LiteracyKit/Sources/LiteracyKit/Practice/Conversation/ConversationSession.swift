@@ -115,9 +115,10 @@ public final class ConversationSession {
     }
 
     private func offer(from sentence: String) async {
-        let seen = (try? store.sightingCounts(for: language.segmenter.words(in: sentence).map(\.text), language: language.id, native: native)) ?? [:]
+        let texts = language.segmenter.words(in: sentence).map(\.text)
+        let seen = (try? await store.storedTexts(among: texts, language: language.id, native: native)) ?? []
         offeredSentence = sentence
-        offered = language.segmenter.words(in: sentence).map(\.text).filter { seen[$0] == nil }
+        offered = texts.filter { !seen.contains($0) }
     }
 
     /// Adds `word` with the tutor's sentence as its sighting (constitution 5.5.0). Shown as done, with undo.

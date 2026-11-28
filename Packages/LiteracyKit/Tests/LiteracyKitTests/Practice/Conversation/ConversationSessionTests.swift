@@ -91,6 +91,7 @@ struct ConversationSessionTests {
         await s.start()
         await s.send("add this")
         #expect(!s.offered.isEmpty && !s.offered.contains("水"))
+        #expect(await store.worker.mainThreadRuns == 0)             // the lookup ran off the main thread
         let word = try #require(s.offered.first)
         await s.add(word)
         #expect(try store.entry(for: word)?.occasions.first?.text == "我喜欢苹果。")
