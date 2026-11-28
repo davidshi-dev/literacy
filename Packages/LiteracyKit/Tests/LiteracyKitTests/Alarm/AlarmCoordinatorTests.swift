@@ -163,6 +163,21 @@ struct AlarmCoordinatorTests {
         #expect(await notifier.backups[gone.id] == nil)
     }
 
+    @Test func aOneTimeAlarmStaysOnWithItsBackupAfterItsTestRingIsMet() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        let backup = await notifier.backups[alarm.id]
+        await coordinator.testRing(alarmID: alarm.id)
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        #expect(coordinator.challenge == nil)
+        #expect(settings.alarms.first?.isOn == true && settings.testRings.isEmpty)
+        #expect(await notifier.backups[alarm.id] == backup && backup != nil)
+        #expect(!(await scheduler.calls.contains("cancel \(alarm.id)")))
+    }
+
     @Test func aTestRingFollowsUpIn10SecondsAndNeeds5RightAnswersToStop() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

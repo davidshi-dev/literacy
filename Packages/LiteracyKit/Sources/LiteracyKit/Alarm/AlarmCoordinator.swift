@@ -103,6 +103,7 @@ public final class AlarmCoordinator {
     /// Rings the alarm in 10 seconds, through its challenge, to check that it works. Nothing if its challenge is pending.
     public func testRing(alarmID: UUID) async {
         guard !settings.pendingAlarmIDs.contains(alarmID) else { return }
+        settings.testRings.insert(alarmID)
         _ = await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")
     }
 
@@ -212,6 +213,7 @@ public final class AlarmCoordinator {
         for id in alarmIDs {
             _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
             // This ring's backup is not wanted. A repeating alarm gets the next one.
+            guard !settings.testRings.contains(id) else { continue } // a test ring leaves the backup alone
             await notifier?.removeBackup(alarmID: id)
             if let alarm = settings.alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty { await setBackup(alarm) }
         }

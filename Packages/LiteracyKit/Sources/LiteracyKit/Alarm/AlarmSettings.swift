@@ -49,6 +49,7 @@ public struct AlarmSettings: @unchecked Sendable {
     public static let alarmsKey = "alarm.alarms"
     public static let pendingKey = "alarm.pending"
     public static let neededKey = "alarm.cardsNeeded"
+    public static let testKey = "alarm.testRings"
     public static let warnedKey = "alarm.warned"
     public static let lockedReason = "This alarm keeps ringing until you answer its cards."
 
@@ -95,7 +96,15 @@ public struct AlarmSettings: @unchecked Sendable {
     /// The challenge was met. The alarms unlock, and a one-time alarm is finished.
     public func finishRing(_ ids: [UUID]) {
         clearPending(ids)
-        for id in ids { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }
+        let tests = testRings
+        testRings = tests.subtracting(ids)
+        for id in ids where !tests.contains(id) { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }
+    }
+
+    /// Alarms whose pending ring is a test: meeting it leaves the alarm (its on state and schedule) as it was.
+    public var testRings: Set<UUID> {
+        get { Set((defaults.stringArray(forKey: Self.testKey) ?? []).compactMap(UUID.init(uuidString:))) }
+        nonmutating set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Self.testKey) }
     }
 
     /// "id:problem" of each warning sent while its problem lasts.
