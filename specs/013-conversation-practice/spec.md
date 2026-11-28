@@ -11,6 +11,13 @@ and listening with the same words.
 **Decisions** (owner):
 - The tutor is the phone's on-device AI; nothing leaves the device.
 - There is no separate shadowing exercise; the tutor asks the user to repeat phrases said poorly.
+- A conversation starts from a Talk entry in practice, from a daily nudge built on that day's due words,
+  or from a word in To Learn ("talk about this word") (owner, 2026-11-28).
+- Voice first: the tutor speaks and the user answers aloud; text stays hidden until "show text", and
+  typing is always possible (owner, 2026-11-28).
+- Tone feedback is core to v1 (owner, 2026-11-28).
+- Nothing is kept after a conversation except its practice answers; the summary is shown once at the
+  end (owner, 2026-11-28).
 
 ## User Stories
 
@@ -43,7 +50,7 @@ and listening with the same words.
 
 ### Story 3: Review the conversation afterwards (P2) · Not met
 
-- At the end, a summary lists words practised, the tones most often wrong, and new words the tutor
+- At the end, a summary (not kept once closed) lists words practised, the tones most often wrong, and new words the tutor
   used; tapping a new word adds it to the To Learn list.
 
 ### Story 4: Private and offline (P2) · Not met
