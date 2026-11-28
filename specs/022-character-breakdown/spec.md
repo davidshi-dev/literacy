@@ -1,6 +1,6 @@
 # Spec 022: Character Breakdown and Memory Hooks
 
-**Status**: Approved (owner, 2026-11-21) · Not met (2 of 3 stories met)
+**Status**: Implemented · Met (3 of 3 stories met)
 **Depends on**: screenshot capture (word detail), word practice (card reveals and card kinds).
 
 Each character is split into the parts it is built from, with what each part means or how it hints at the
@@ -52,7 +52,7 @@ and old ones memorable.
     from the listed one (yes/no). A model hook that passes the check can still miss a sound part; the check's
     pass rate is measured, not a target.
 
-### Story 3: Learn the common parts themselves (P2) · Not met
+### Story 3: Learn the common parts themselves (P2) · Met
 
 - An "All parts" link under any breakdown opens a list of the most common parts (about 100), with their
   meanings and example characters. Parts that the user's words contain are marked.

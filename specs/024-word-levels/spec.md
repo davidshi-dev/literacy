@@ -1,6 +1,6 @@
 # Spec 024: Word Levels (Easiest Words First)
 
-**Status**: Approved · 3 of 4 stories met
+**Status**: Implemented · Met (4 of 4 stories met)
 **Depends on**: screenshot capture (the To Learn list), word practice (which new words enter practice).
 
 Every collected word gets its level on the learning language's standard proficiency scale (HSK for
@@ -58,7 +58,7 @@ The owner found HSK 1 too easy (owner, 2026-11-20).
 
 **Open**: none.
 
-### Story 4: Choose themes (P2)
+### Story 4: Choose themes (P2) · Met
 
 - The app bundles a theme list for the learning language: each theme is a name and its words, drawn from the level
   list. The first themes: food and drink, travel, transport, work, school, home, shopping and money, health and
