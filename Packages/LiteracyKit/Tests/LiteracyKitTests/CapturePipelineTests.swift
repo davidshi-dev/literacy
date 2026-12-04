@@ -182,6 +182,22 @@ struct CapturePipelineTests {
         return states
     }
 
+    /// 008 Story 1: the status-bar strip of a capture-trigger screenshot is not read; the rest is, in whole-image coordinates.
+    @Test func skippedTopStripIsNotRecognized() async throws {
+        let picture = TextImage.render([("今天天气很好", CGPoint(x: 100, y: 20)), ("我想喝咖啡", CGPoint(x: 100, y: 600))])
+        let recognizer = VisionTextRecognizer(language: SimplifiedChinese(dictionary: FakeDictionary(words: [])),
+                                              native: Locale.Language(identifier: "en"))
+        let pipeline = CapturePipeline(recognizer: recognizer, translator: FakeTranslator(status: .installed))
+        func read(skipping: CGFloat) async throws -> [Passage] {
+            for try await case .ready(let passages, _) in pipeline.updates(on: picture, skippingTop: skipping) { return passages }
+            return []
+        }
+        #expect(try await read(skipping: 0).map(\.text) == ["今天天气很好", "我想喝咖啡"])
+        let cut = try await read(skipping: 100.0 / 1400)
+        #expect(cut.map(\.text) == ["我想喝咖啡"])
+        #expect(abs(cut[0].boundingBox.minY - 600.0 / 1400) < 0.03, "box stays relative to the whole image")
+    }
+
     func translated(_ p: Passage) -> Passage {
         Passage(id: p.id, text: p.text, boundingBox: p.boundingBox, translation: "EN:" + p.text)
     }

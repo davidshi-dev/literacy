@@ -23,7 +23,7 @@ one piece.
 - Word reports and the backtest belong to this spec, not to a separate one.
 ## User Stories
 
-### Story 1: Pictures are not treated as text (P1)
+### Story 1: Pictures are not treated as text (P1) · Met
 
 A logo shows only as a faint outline; text beside it is still translated; tapping an outline
 translates it.

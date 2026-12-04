@@ -160,6 +160,10 @@ struct RootView: View {
                 case .background: router.sceneWentToBackground()
                 case .active:
                     router.sceneBecameActive()
+                    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                    if let bar = scene?.statusBarManager?.statusBarFrame.height, let screen = scene?.screen.bounds.height, screen > 0 {
+                        services.statusBarFraction = bar / screen
+                    }
                     Task { await alarms.show() }
                 default: break
                 }

@@ -54,7 +54,9 @@ public struct CapturePipeline: Sendable {
     /// Translation is attempted even if the availability check says the pack is downloadable,
     /// because on device that check sometimes reports an installed pack as missing. Only a translator
     /// that throws `TranslationNotInstalled` makes the result `.downloadable`.
-    public func updates(on image: CGImage,
+    /// `skippingTop` is the fraction of the image's height, from the top, that is not read (the status bar of a
+    /// screenshot of this phone). Passage boxes stay relative to the whole image.
+    public func updates(on image: CGImage, skippingTop: CGFloat = 0,
                         onStep: @escaping @Sendable (TelemetryStep) -> Void = { _ in },
                         onFirstShown: @escaping @Sendable (Duration) -> Void = { _ in },
                         onFirstTranslation: @escaping @Sendable (Duration) -> Void = { _ in },
@@ -66,7 +68,7 @@ public struct CapturePipeline: Sendable {
             defer { check.cancel(); warm.cancel() }
             let passages: [Passage]
             do {
-                passages = try await recognizer.passages(in: image)
+                passages = try await readBelow(skippingTop, in: image)
             } catch {
                 return run.fail(.recognize, .recognize, error)
             }
@@ -85,6 +87,23 @@ public struct CapturePipeline: Sendable {
                 group.addTask { await translateKept(screen, run, warm: warm, check: check) }
             }
             await finish(screen, run)
+        }
+    }
+
+    private func readBelow(_ fraction: CGFloat, in image: CGImage) async throws -> [Passage] {
+        let cut = Int((CGFloat(image.height) * fraction).rounded())
+        guard cut > 0, cut < image.height,
+              let rest = image.cropping(to: CGRect(x: 0, y: cut, width: image.width, height: image.height - cut))
+        else { return try await recognizer.passages(in: image) }
+        let top = CGFloat(cut) / CGFloat(image.height), scale = 1 - top
+        return try await recognizer.passages(in: rest).map { passage in
+            var moved = Passage(id: passage.id, text: passage.text,
+                                boundingBox: CGRect(x: passage.boundingBox.minX, y: top + passage.boundingBox.minY * scale,
+                                                    width: passage.boundingBox.width, height: passage.boundingBox.height * scale),
+                                translation: passage.translation, confidence: passage.confidence,
+                                relativeHeight: passage.relativeHeight)
+            moved.rejection = passage.rejection
+            return moved
         }
     }
 

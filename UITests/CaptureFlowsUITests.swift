@@ -110,6 +110,17 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertNotNil(row(app, "通用"), "a word from the screen is listed")
     }
 
+    /// 008 Story 1: a capture-trigger screenshot is read without the status bar's strip: text drawn there is not a
+    /// passage, text below it is.
+    func test02b_statusBarStripIsNotRead() throws {
+        executionTimeAllowance = 120
+        let screen = CaptureFixture(name: "strip", lines: ["时间信号电量", "打印机队列清单" + CaptureFixture.runMark],
+                                    firstY: 20, step: 500)
+        let app = launch(capture: try fixture(screen))
+        XCTAssertTrue(app.buttons["EN: 打印机队列清单" + CaptureFixture.runMark].waitForExistence(timeout: 20), "text below the strip is read")
+        XCTAssertFalse(app.buttons["EN: 时间信号电量"].exists, "text in the status-bar strip is not read")
+    }
+
     /// Translating the same screen again adds nothing.
     func test04_sameScreenTwiceAddsNothing() throws {
         executionTimeAllowance = 120   // two captures or a long filter drag: over the 60 s default on a quiet machine
