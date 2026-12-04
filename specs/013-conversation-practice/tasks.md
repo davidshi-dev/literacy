@@ -11,7 +11,7 @@ Unit 1 (kit, no simulator):
 - [x] T002 `SightingSource.conversation` with the tutor's sentence; `Collector` path; migration test on a store copy.
 
 Unit 2 (kit, no simulator):
-- [ ] T003 `SpeechListening` + fake; turn-taking (mic opens when the tutor stops, closes on pause; typing always
+- [x] T003 `SpeechListening` + fake; turn-taking (mic opens when the tutor stops, closes on pause; typing always
   works); `SystemTutorModel`, `SystemSpeechListener` compile-checked.
 
 Unit 3 (app, simulator):

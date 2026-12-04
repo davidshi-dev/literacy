@@ -105,3 +105,45 @@ struct ConversationSessionTests {
         #expect(s.failed && s.lines.count == 2)
     }
 }
+
+@MainActor
+@Suite struct ConversationTurnTakingTests {
+    let store: VocabularyStore
+    init() throws { store = try VocabularyStore.inMemory() }
+
+    private func started(_ script: [TutorTurn]) async -> ConversationSession {
+        let s = ConversationSession(model: FakeTutorModel(script), store: store, language: try! SimplifiedChinese.bundled(), errors: .test)
+        await s.start()
+        return s
+    }
+
+    @Test func theMicrophoneOpensOnlyAfterTheTutorStopsSpeakingAndTheReplyIsSent() async {
+        let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
+        let listener = FakeSpeechListener(["我好"])
+        var openedWhileSpeaking: Int?
+        await s.takeTurn(speak: { _ in openedWhileSpeaking = listener.opened }, listener: listener)
+        #expect(openedWhileSpeaking == 0 && listener.opened == 1)
+        #expect(s.lines.map(\.text) == ["你好!", "我好", "好"] && !s.listening)
+    }
+
+    @Test func typingClosesAnOpenMicrophoneAndIsTheOnlyReplySent() async {
+        let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
+        let listener = FakeSpeechListener([nil])
+        let turn = Task { await s.takeTurn(speak: { _ in }, listener: listener) }
+        while !s.listening { await Task.yield() }
+        await s.send("打字")
+        await turn.value
+        #expect(listener.closedByCancel == 1 && !s.listening)
+        #expect(s.lines.map(\.text) == ["你好!", "打字", "好"])
+    }
+
+    @Test func silenceSendsNothingAndLeavingClosesTheMicrophone() async {
+        let s = await started([TutorTurn(line: "你好!")])
+        let listener = FakeSpeechListener([nil])
+        let turn = Task { await s.takeTurn(speak: { _ in }, listener: listener) }
+        while !s.listening { await Task.yield() }
+        turn.cancel()
+        await turn.value
+        #expect(listener.closedByCancel == 1 && !s.listening && s.lines.count == 1)
+    }
+}

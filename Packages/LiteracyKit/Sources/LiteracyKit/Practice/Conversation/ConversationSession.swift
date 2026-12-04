@@ -27,6 +27,8 @@ public final class ConversationSession {
     /// The model could not answer; what is on screen stays.
     public private(set) var failed = false
     public private(set) var busy = false
+    /// The microphone is open.
+    public private(set) var listening = false
 
     private let model: any TutorModel
     private let store: VocabularyStore
@@ -37,6 +39,7 @@ public final class ConversationSession {
     private var added: [UUID: String] = [:]
     private var level = TutorLevel.beginner
     private var offeredSentence: String?
+    private var listenTask: Task<String?, Never>?
 
     public init(model: any TutorModel, store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
                 native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock()) {
@@ -68,8 +71,29 @@ public final class ConversationSession {
 
     /// The user's turn, spoken or typed.
     public func send(_ text: String) async {
+        listenTask?.cancel()   // typing always works: it closes an open microphone
+        listenTask = nil
         lines.append(Line(fromTutor: false, text: text))
         await ask(text)
+    }
+
+    /// One turn of talking: `speak` says the tutor's last line and returns when it stops; then the microphone opens
+    /// and closes when the user pauses, and what was said is sent. Typing (`send`) closes it first and wins; a
+    /// listener that cannot listen leaves typing only.
+    public func takeTurn(speak: (String) async -> Void, listener: any SpeechListening) async {
+        guard !ended, let line = lines.last, line.fromTutor else { return }
+        await speak(line.text)
+        guard !Task.isCancelled else { return }
+        let speech = language.speechLanguage
+        let task = Task.detached { try? await listener.listen(language: speech) }
+        listenTask = task
+        listening = true
+        let said = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        listening = false
+        let typedOver = listenTask != task
+        listenTask = nil
+        guard !typedOver, !Task.isCancelled, let said, !said.isEmpty else { return }
+        await send(said)
     }
 
     private func ask(_ userSaid: String?) async {
