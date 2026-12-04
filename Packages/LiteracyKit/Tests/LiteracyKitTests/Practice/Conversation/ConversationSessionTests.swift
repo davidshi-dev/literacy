@@ -117,6 +117,13 @@ struct ConversationSessionTests {
         return s
     }
 
+    /// Waits at most 5 s for the microphone to open.
+    private func opens(_ s: ConversationSession) async {
+        let start = ContinuousClock.now
+        while !s.listening, ContinuousClock.now - start < .seconds(5) { await Task.yield() }
+        #expect(s.listening, "the microphone did not open within 5 s")
+    }
+
     @Test func theMicrophoneOpensOnlyAfterTheTutorStopsSpeakingAndTheReplyIsSent() async {
         let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
         let listener = FakeSpeechListener(["我好"])
@@ -130,7 +137,7 @@ struct ConversationSessionTests {
         let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
         let listener = FakeSpeechListener([nil])
         let turn = Task { await s.takeTurn(speak: { _ in }, listener: listener) }
-        while !s.listening { await Task.yield() }
+        await opens(s)
         await s.send("打字")
         await turn.value
         #expect(listener.closedByCancel == 1 && !s.listening)
@@ -141,7 +148,7 @@ struct ConversationSessionTests {
         let s = await started([TutorTurn(line: "你好!")])
         let listener = FakeSpeechListener([nil])
         let turn = Task { await s.takeTurn(speak: { _ in }, listener: listener) }
-        while !s.listening { await Task.yield() }
+        await opens(s)
         turn.cancel()
         await turn.value
         #expect(listener.closedByCancel == 1 && !s.listening && s.lines.count == 1)
