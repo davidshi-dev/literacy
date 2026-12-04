@@ -82,7 +82,7 @@ struct ConversationSessionTests {
         let sighting = try #require(entry.occasions.first)
         #expect(sighting.text == "我喜欢苹果。" && sighting.origin == .conversation)
         await s.undo(try #require(s.done.first))
-        #expect(try store.entry(for: "苹果")?.occasions.isEmpty == true)
+        #expect(try store.entry(for: "苹果") == nil)
     }
 
     @Test func addThisWithNoWordOffersTheNewWordsOfTheLastLineAndATapAddsOneWithThatSentence() async throws {

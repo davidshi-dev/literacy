@@ -11,11 +11,6 @@ extension VocabularyStore {
         }
     }
 
-    /// Which of these words are in the list, in one query off the main actor.
-    public func storedTexts(among texts: [String], language: String, native: String) async throws -> Set<String> {
-        try await offMain { try await $0.storedTexts(among: texts, language: language, native: native) }
-    }
-
     public func dueWords(language: String, native: String, limit: Int, now: Date) async throws -> [PracticeWord] {
         try await offMain { try await $0.dueWords(language: language, native: native, limit: limit, now: now) }
     }

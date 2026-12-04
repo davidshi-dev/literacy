@@ -82,16 +82,6 @@ extension StoreWorker {
         return Set(try context.fetch(descriptor).map(\.text))
     }
 
-    /// See `VocabularyStore.storedTexts`.
-    func storedTexts(among texts: [String], language: String, native: String) throws -> Set<String> {
-        noteThread()
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && texts.contains($0.text)
-        })
-        descriptor.propertiesToFetch = [\.text]
-        return Set(try ModelContext(modelContainer).fetch(descriptor).map(\.text))
-    }
-
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)

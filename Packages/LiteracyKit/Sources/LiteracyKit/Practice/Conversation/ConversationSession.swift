@@ -116,7 +116,9 @@ public final class ConversationSession {
 
     private func offer(from sentence: String) async {
         let texts = language.segmenter.words(in: sentence).map(\.text)
-        let seen = (try? await store.storedTexts(among: texts, language: language.id, native: native)) ?? []
+        let seen = (try? await store.offMain { [language = language.id, native, words = Set(texts)] in
+            try await $0.listed(among: words, language: language, native: native)
+        }) ?? []
         offeredSentence = sentence
         offered = texts.filter { !seen.contains($0) }
     }
@@ -145,7 +147,7 @@ public final class ConversationSession {
         case .end: ended = false
         case .addWord(let word):
             if let id = added.first(where: { $0.value == word })?.key {
-                do { try await store.removeSighting(id) } catch { errors.record(error, stage: "conversationUndoAdd"); return }
+                do { try await store.removeOccasionInBackground(id) } catch { errors.record(error, stage: "conversationUndoAdd"); return }
                 added[id] = nil
             }
         }
