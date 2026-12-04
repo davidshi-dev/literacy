@@ -23,7 +23,7 @@ one piece.
 - Word reports and the backtest belong to this spec, not to a separate one.
 ## User Stories
 
-### Story 1: Pictures are not treated as text (P1) · Met
+### Story 1: Pictures are not treated as text (P1)
 
 A logo shows only as a faint outline; text beside it is still translated; tapping an outline
 translates it.
@@ -36,6 +36,9 @@ translates it.
   rejected unless its confidence is high (a misread clock, battery or icon glyph); two-character
   passages keep the rule above. The confidence
   bar is recorded in `research.md`.
+- A screenshot from the capture trigger (this phone's own screen) is read without its top strip, as tall as
+  the phone's status bar as iOS reports it: the clock, signal and battery are never read as text (owner,
+  2026-12-04). Shared or saved images are read whole.
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
 - In debug mode, rejected passages are labelled with reason and confidence, and the user can pull

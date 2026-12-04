@@ -164,8 +164,8 @@ rejected line) makes the gap too large, so nothing is bridged.
 ## R13 — Single isolated characters are rejected whatever their size or position
 
 **Finding**: the 9:30 clock was read as "Ri" (issue #3). It is small and sits in the status bar, so R2's
-"much larger" test never applied. Apps that hide the status bar have real text there, so no screen
-region is skipped (no strip).
+"much larger" test never applied. (Superseded for capture-trigger screenshots: the owner chose, 2026-12-04,
+to read them without the status-bar strip, spec Story 1.)
 
 **Decision**: R2's rule keeps its size test for 2-character passages (≥ 2.5× the median line) but loses it for
 single characters: a 1-character passage with no similar-sized line near it (the same isolation test as R2) is
