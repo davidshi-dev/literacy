@@ -63,8 +63,9 @@ extension PartIndex {
         let language = language
         return await Task.detached(priority: .userInitiated) {
             var meanings: [String: String] = [:]
+            var seen: Set<String> = []   // a character's parts are looked up once
             for word in toLearn {
-                for found in language.breakdown(of: word) ?? [] {
+                for found in language.breakdown(of: word) ?? [] where seen.insert(found.character).inserted {
                     for part in found.breakdown?.parts ?? [] where meanings[part.identity] == nil {
                         if let gloss = part.gloss { meanings[part.identity] = gloss }
                     }

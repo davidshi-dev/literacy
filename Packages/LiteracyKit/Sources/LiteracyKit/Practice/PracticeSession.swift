@@ -156,7 +156,7 @@ public final class PracticeSession {
     }
 
     /// Chooses the words and records the state of each word.
-    private func begin() async -> [PracticeWord] {
+    private func begin(withParts: Bool = true) async -> [PracticeWord] {
         let words = await attempt("chooseWords") { try await chooseWords() } ?? []
         for word in words {
             guard let id = word.entryID else { continue }
@@ -164,7 +164,7 @@ public final class PracticeSession {
             originals[id] = (word.text, word.familiarity)
         }
         pending = words
-        partQueue = await attempt("partCards") { try await buildPartCards(limit: words.count) } ?? []
+        partQueue = withParts ? await attempt("partCards") { try await buildPartCards(limit: words.count) } ?? [] : []
         planned = words.count + partQueue.count
         return words
     }
@@ -173,7 +173,7 @@ public final class PracticeSession {
     /// session is finished afterwards. Store work runs off the main actor, as for `start()`.
     public func prepare() async -> [Card] {
         guard state == .loading else { return [] }
-        _ = await begin()
+        _ = await begin(withParts: false)   // the gate asks word cards only
         var cards: [Card] = []
         while let card = await buildNext() { cards.append(card) }
         leave()
