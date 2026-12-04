@@ -5,6 +5,7 @@ import Observation
 /// random-answerer measurement can run it a thousand times.
 struct ChallengeProgress: Equatable {
     static let baseCount = 5
+    static let testCount = 1
     /// Cards one snooze or system Stop adds.
     static let cardsPerSnooze = 5
     static let wrongInARowForEasier = 3

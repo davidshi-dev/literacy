@@ -171,22 +171,21 @@ struct AlarmCoordinatorTests {
         let backup = await notifier.backups[alarm.id]
         await coordinator.testRing(alarmID: alarm.id)
         let challenge = await startRing(coordinator, [alarm.id])
-        for _ in 0..<5 { await answer(challenge, right: true) }
+        await answer(challenge, right: true)
         #expect(coordinator.challenge == nil)
         #expect(settings.alarms.first?.isOn == true && settings.testRings.isEmpty)
         #expect(await notifier.backups[alarm.id] == backup && backup != nil)
         #expect(!(await scheduler.calls.contains("cancel \(alarm.id)")))
     }
 
-    @Test func aTestRingFollowsUpIn10SecondsAndNeeds5RightAnswersToStop() async throws {
+    @Test func aTestRingFollowsUpIn10SecondsAndOneRightAnswerStopsIt() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
         await coordinator.testRing(alarmID: alarm.id)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(10))
         let challenge = await startRing(coordinator, [alarm.id])
-        for _ in 0..<4 { await answer(challenge, right: true) }
-        #expect(coordinator.challenge != nil && settings.lockReason(for: alarm.id) != nil)
+        #expect(challenge.needed == 1 && settings.lockReason(for: alarm.id) != nil)
         await answer(challenge, right: true)
         #expect(coordinator.challenge == nil && settings.lockReason(for: alarm.id) == nil)
         #expect(await scheduler.followUps[alarm.id] == nil)

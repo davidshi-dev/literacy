@@ -237,6 +237,8 @@ public final class AlarmCoordinator {
         let challenge = makeChallenge()
         if let needed = settings.cardsNeeded {
             challenge.resume(needed: needed, snoozes: rings.values.map(\.snoozes).max() ?? 0)
+        } else if !settings.pendingAlarmIDs.isEmpty, settings.pendingAlarmIDs.isSubset(of: settings.testRings) {
+            challenge.resume(needed: ChallengeProgress.testCount, snoozes: 0) // a test ring is met by one right card
         }
         settings.cardsNeeded = challenge.needed
         challenge.onAnswer = { [weak self] correct in await self?.answered(correct: correct) }

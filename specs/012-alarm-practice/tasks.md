@@ -9,7 +9,7 @@ Unit A (kit only, no simulator):
   tests with the fake scheduler, including that it runs off the main actor.
 - [x] T071 `AlarmNotifying` + fake: backup set with each schedule, removed with each cancel and on `ring(_:)`
   (repeating alarms get the next one); one warning per alarm and problem until it clears; tests.
-- [x] T072 `testRing(alarmID:)`: rings in 10 s through the challenge; test that it needs 5 right answers to stop.
+- [x] T072 `testRing(alarmID:)`: rings in 10 s through the challenge; test that one right answer stops it (T072b).
 
 Unit B (app, simulator; after A):
 - [ ] T073 `UserNotificationAlarmNotifier`; notification permission on first save; wiring in `AlarmServices`
