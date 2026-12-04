@@ -1,0 +1,169 @@
+import Foundation
+import Observation
+
+/// 013 Story 1: a short talk with a tutor that uses the user's due words. The model writes the lines and judges the
+/// answers. Judgements are held here and written as practice answers by `saveAnswers()` when the summary closes.
+@MainActor
+@Observable
+public final class ConversationSession {
+    public static let maxWords = 10
+
+    public struct Line: Equatable, Sendable { public let fromTutor: Bool; public let text: String }
+    public enum Command: Equatable, Sendable { case slower, showText, end, addWord(String) }
+    public struct Done: Equatable, Identifiable, Sendable { public let id = UUID(); public let command: Command }
+
+    public private(set) var lines: [Line] = []
+    /// The words the tutor works in, in the order chosen.
+    public private(set) var words: [PracticeWord] = []
+    /// Latest judgement per word, in the order first judged. The summary flips these.
+    public private(set) var judgements: [(word: String, right: Bool)] = []
+    public private(set) var done: [Done] = []
+    /// New words of the tutor's last line, offered after "add this" with no word named.
+    public private(set) var offered: [String] = []
+    public private(set) var slower = false
+    public private(set) var textShown = false
+    public private(set) var ended = false
+    public private(set) var repeatPhrase: String?
+    /// The model could not answer; what is on screen stays.
+    public private(set) var failed = false
+    public private(set) var busy = false
+
+    private let model: any TutorModel
+    private let store: VocabularyStore
+    private let language: any LearningLanguage
+    private let native: String
+    private let errors: ErrorReporter
+    private let clock: any WallClock
+    private var added: [UUID: String] = [:]
+    private var level = TutorLevel.beginner
+    private var offeredSentence: String?
+
+    public init(model: any TutorModel, store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
+                native: String = VocabularyStore.defaultNative, clock: any WallClock = SystemWallClock()) {
+        self.model = model; self.store = store; self.language = language
+        self.errors = errors; self.native = native; self.clock = clock
+    }
+
+    /// Chooses the words and gets the tutor's first line.
+    public func start() async {
+        let id = language.id
+        var chosen = (try? await store.dueWords(language: id, native: native, limit: Self.maxWords, now: clock.now)) ?? []
+        let missing = Self.maxWords - chosen.count
+        if missing > 0 {
+            let language = language, taken = Set(chosen.map(\.text))
+            let common = await Task.detached { language.commonWords(limit: missing, excluding: taken) }.value
+            chosen += common.map { PracticeWord(entryID: nil, text: $0.text, readings: $0.readings) }
+        }
+        words = chosen
+        level = Self.level(of: chosen)
+        await ask(nil)
+    }
+
+    static func level(of words: [PracticeWord]) -> TutorLevel {
+        let known = words.filter { $0.entryID != nil }
+        guard !known.isEmpty else { return .beginner }
+        let mean = Double(known.map(\.familiarity.rawValue).reduce(0, +)) / Double(known.count)
+        return mean < 2.5 ? .beginner : mean < 4 ? .intermediate : .advanced
+    }
+
+    /// The user's turn, spoken or typed.
+    public func send(_ text: String) async {
+        lines.append(Line(fromTutor: false, text: text))
+        await ask(text)
+    }
+
+    private func ask(_ userSaid: String?) async {
+        busy = true
+        defer { busy = false }
+        let request = TutorRequest(userSaid: userSaid, words: words.map(\.text), level: level)
+        let model = model
+        do {
+            let turn = try await Task.detached { try await model.turn(request) }.value
+            failed = false
+            await apply(turn)
+        } catch is CancellationError {
+        } catch {
+            failed = true
+            errors.record(error, stage: "conversationTurn")
+        }
+    }
+
+    private func apply(_ turn: TutorTurn) async {
+        let offerFrom = lines.last(where: \.fromTutor)?.text   // the line the user just heard, before the new one
+        lines.append(Line(fromTutor: true, text: turn.line))
+        repeatPhrase = turn.repeatPhrase
+        let due = Set(words.map(\.text))
+        for j in turn.judgements where due.contains(j.word) { setJudgement(j.word, j.right) }
+        switch turn.userTurn {
+        case .reply: break
+        case .slower: slower = true; done.append(Done(command: .slower))
+        case .showText: textShown = true; done.append(Done(command: .showText))
+        case .end: ended = true; done.append(Done(command: .end))
+        case .addThis:
+            guard let sentence = offerFrom else { break }
+            if let named = turn.addWord, !named.isEmpty { await add(named, in: sentence) } else { await offer(from: sentence) }
+        }
+    }
+
+    private func setJudgement(_ word: String, _ right: Bool) {
+        if let i = judgements.firstIndex(where: { $0.word == word }) { judgements[i].right = right } else { judgements.append((word, right)) }
+    }
+
+    /// The summary's flip.
+    public func flip(_ word: String) {
+        if let i = judgements.firstIndex(where: { $0.word == word }) { judgements[i].right.toggle() }
+    }
+
+    private func offer(from sentence: String) async {
+        let texts = language.segmenter.words(in: sentence).map(\.text)
+        let seen = (try? await store.offMain { [language = language.id, native, words = Set(texts)] in
+            try await $0.listed(among: words, language: language, native: native)
+        }) ?? []
+        offeredSentence = sentence
+        offered = texts.filter { !seen.contains($0) }
+    }
+
+    /// Adds `word` with the tutor's sentence as its sighting (constitution 5.5.0). Shown as done, with undo.
+    public func add(_ word: String, in sentence: String? = nil) async {
+        guard let sentence = sentence ?? offeredSentence ?? lines.last(where: \.fromTutor)?.text else { return }
+        let token = language.segmenter.words(in: sentence).first { $0.text == word } ?? language.segmenter.tokens([word]).first
+        guard let token else { return }
+        let id = UUID()
+        do {
+            try await store.collect([NewOccasion(id: id, text: sentence, reading: nil, cropJPEG: nil, origin: .conversation,
+                                                 capturedAt: clock.now, words: [token])], language: language, native: native)
+            added[id] = word
+            offered.removeAll { $0 == word }
+            done.append(Done(command: .addWord(word)))
+        } catch { errors.record(error, stage: "conversationAdd") }
+    }
+
+    /// Reverses one shown command.
+    public func undo(_ item: Done) async {
+        guard let i = done.firstIndex(of: item) else { return }
+        switch item.command {
+        case .slower: slower = false
+        case .showText: textShown = false
+        case .end: ended = false
+        case .addWord(let word):
+            if let id = added.first(where: { $0.value == word })?.key {
+                do { try await store.removeOccasionInBackground(id) } catch { errors.record(error, stage: "conversationUndoAdd"); return }
+                added[id] = nil
+            }
+        }
+        done.remove(at: i)
+    }
+
+    /// Writes the held judgements as practice answers (when the summary closes), once. Words that are not stored
+    /// (the beginner fallback) have no entry to answer.
+    public func saveAnswers() async {
+        let at = clock.now, kept = judgements
+        judgements = []
+        for j in kept {
+            guard let word = words.first(where: { $0.text == j.word }), word.entryID != nil else { continue }
+            do {
+                _ = try await store.record(PracticeAnswerInput(word: word, kind: .read, correct: j.right, at: at, startLevel: nil))
+            } catch { errors.record(error, stage: "conversationAnswer") }
+        }
+    }
+}

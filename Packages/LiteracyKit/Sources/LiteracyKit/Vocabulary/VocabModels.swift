@@ -53,7 +53,7 @@ public enum CardKind: String, CaseIterable, Codable, Sendable {
 /// Where a sighting came from. Stored values never change. `title` is what the app shows: screenshots
 /// and shared text are Reading, the keyboard is Writing, photos and shared images and PDFs are Viewing.
 public enum CaptureOrigin: String, Codable, Sendable {
-    case screenshot, keyboard, viewing, wordOfTheHour
+    case screenshot, keyboard, viewing, wordOfTheHour, conversation
 
     public var title: String {
         switch self {
@@ -61,6 +61,7 @@ public enum CaptureOrigin: String, Codable, Sendable {
         case .keyboard: "Writing"
         case .viewing: "Viewing"
         case .wordOfTheHour: "Word of the Hour"
+        case .conversation: "Conversation"
         }
     }
 
@@ -71,6 +72,7 @@ public enum CaptureOrigin: String, Codable, Sendable {
         case .keyboard: "keyboard"
         case .viewing: "camera"
         case .wordOfTheHour: "sun.max"
+        case .conversation: "bubble.left.and.bubble.right"
         }
     }
 }

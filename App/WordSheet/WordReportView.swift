@@ -26,7 +26,7 @@ extension WordReportDraft {
     /// A stored sighting; a keyboard or word-of-the-hour one has no screen image, so only reading/meaning can be reported.
     init(sighting: ReportSighting, opening: String, source: WordReport.Source, languagePairID: String) {
         self.init(opening: opening, passageText: sighting.text, split: sighting.words,
-                  occasion: [.keyboard, .wordOfTheHour].contains(sighting.origin) ? nil : sighting.id,
+                  occasion: [.keyboard, .wordOfTheHour, .conversation].contains(sighting.origin) ? nil : sighting.id,
                   image: sighting.cropJPEG.map(ReportImage.encoded), numbers: sighting.numbers, source: source, languagePairID: languagePairID)
     }
 }
