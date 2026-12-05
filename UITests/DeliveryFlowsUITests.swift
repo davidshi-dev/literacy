@@ -61,14 +61,17 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(sent.han, 0, "no captured text was sent")
     }
 
-    /// More has "What is sent", one tap away, and it names every kind of thing telemetry and a report send, in plain
+    /// About has "What is sent", one tap away, and it names every kind of thing telemetry and a report send, in plain
     /// words, at the largest text size, with every control labelled. (The unit test keeps its list in step with the
     /// fields the app sends.)
-    func test02_theWhatIsSentScreenIsOneTapFromMoreAndReadable() throws {
+    func test02_theWhatIsSentScreenIsOneTapFromAboutAndReadable() throws {
         executionTimeAllowance = 120
         let app = launch(capture: nil,
                          extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        openMore(app, "What is sent")
+        openMore(app, "About")
+        let link = app.descendants(matching: .any)["about-what-is-sent"]
+        scrollClearOfBars(app, link, named: "the About link to What is sent")
+        link.tap()
         XCTAssertTrue(app.navigationBars["What is sent"].waitForExistence(timeout: 5), "the screen opened")
         for phrase in ["always on", "random id for this install", "language pair", "How each step",
                        "numbers only", "Never its text", "kind and code of the error", "Screenshots, the text read",
@@ -82,8 +85,8 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
             XCTAssertTrue(found, "the screen says \(phrase)")
         }
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 5), "and Done goes back")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["About"].waitForExistence(timeout: 5), "and Back returns to About")
     }
 
     /// A report filed offline, from a drawn capture, stays on the phone with its images through a force-quit, then
@@ -107,7 +110,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")
         XCTAssertEqual(sent.feedbackImages, 0, "no report image is left on the phone")
 
-        openMore(online, "Reports")
+        openReports(online)
         XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
 

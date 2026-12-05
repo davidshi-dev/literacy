@@ -149,7 +149,7 @@ FROM literacy_telemetry WHERE blob1 = 'error' AND $timeFilter GROUP BY stage, me
 | III. Shared core | ✅ | `DeliveryQueue` and `BackgroundTransport` in LiteracyKit; the app only wires triggers and the background-session callback |
 | IV. Test-first core | ✅ planned | `DeliveryQueueTests` with a fake transport; server tests in Miniflare; Sim flow with the recording stand-in (`tasks.md`) |
 | V. One channel at a time | ✅ | Delivery and the "what is sent" screen; no new capture behaviour |
-| VI. Fewest taps | ✅ | Sending takes zero taps; the "what is sent" screen is one tap from More |
+| VI. Fewest taps | ✅ | Sending takes zero taps; the "what is sent" screen is one tap from About |
 | Performance | ✅ | All sending is off the main actor; batches of 100; the background session uploads from files, so a capture never waits on the network; `maintain` stays a directory listing |
 
 ## Layout

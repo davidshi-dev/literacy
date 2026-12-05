@@ -22,6 +22,8 @@ struct AboutView: View {
                         .accessibilityIdentifier("about-licences")
                 }
                 Section("Privacy") {
+                    NavigationLink("What is sent") { WhatIsSentView(declarations: UsageEvents.all) }
+                        .accessibilityIdentifier("about-what-is-sent")
                     Text("Screenshots are processed on your iPhone and never saved. Only the words you choose to save are kept, with the sentence and a small crop of where you saw them.")
                 }
             }

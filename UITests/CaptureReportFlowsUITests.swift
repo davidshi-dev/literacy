@@ -8,7 +8,7 @@ import XCTest
 final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// How many reports in the Reports list read `label`; opens the list and closes it again.
     private func reportsLabelled(_ app: XCUIApplication, _ label: String) -> Int {
-        openMore(app, "Reports")
+        openReports(app)
         XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Reports'")).firstMatch
             .waitForExistence(timeout: 10), "the Reports list opened")
         let count = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).count
@@ -119,7 +119,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         app.buttons["Save"].tap()   // Not text is the default kind
         XCTAssertTrue(disappears(word), "the sighting left both words, so the list is empty")
         XCTAssertTrue(disappears(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '公园'")).firstMatch))
-        openMore(app, "Reports")
+        openReports(app)
         XCTAssertTrue(app.staticTexts["Not text: 天气, 公园"].waitForExistence(timeout: 10), "the report names both words")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Not text: 天气, 公园'")).count, filedBefore + 1,
                        "one report, not one per word")
@@ -165,7 +165,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         app.buttons["Close"].tap()
         let before = listCount(app)
         XCTAssertGreaterThan(before, 1, "To Learn still holds the passage's words")
-        openMore(app, "Reports")
+        openReports(app)
         XCTAssertTrue(app.staticTexts[label].waitForExistence(timeout: 10), "the report names both words")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", label)).count, 1,
                        "one report, not one per word")
