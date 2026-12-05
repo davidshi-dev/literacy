@@ -30,7 +30,6 @@ NAMES_CACHE = ROOT / "tools" / ".cache" / "UnicodeData.txt"
 RADICAL_FORM = "CJK RADICAL "
 KANGXI = "KANGXI RADICAL "
 SIMPLIFIED = ("CJK RADICAL C-SIMPLIFIED ", "CJK RADICAL SIMPLIFIED ")
-RANKED_WORDS = 5000
 DOWNLOAD_SECONDS = 60
 
 LINE = re.compile(r"^(.+?):([a-z0-9/]+)\((.*)\)$")

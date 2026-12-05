@@ -1,8 +1,8 @@
 import LiteracyKit
 import SwiftUI
 
-/// What each character of a word is built from (022 Story 1): its parts in their places, each with its meaning, that it
-/// hints at the sound, or that it is shape only. Shape-only parts are left out. Shows
+/// What each character of a word is built from (022 Story 1): its parts in their places, each with its meaning,
+/// or that it hints at the sound. Shape-only parts are left out. Shows
 /// nothing for a language without breakdowns. The lookup runs off the main actor.
 struct CharacterBreakdownView: View {
     let word: String
@@ -99,8 +99,8 @@ private struct BreakdownRow: View {
     static func role(of part: CharacterBreakdown.Part) -> String {
         switch part.role {
         case .sound: part.reading.map { "hints at the sound, \($0)" } ?? "hints at the sound"
-        case .meaning: part.gloss.map { "means \($0)" } ?? "shape only"
-        case .shape: "shape only"
+        case .meaning: part.gloss.map { "means \($0)" } ?? ""
+        case .shape: ""
         }
     }
 }

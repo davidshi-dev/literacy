@@ -323,7 +323,7 @@ class BundledCoverageTests(unittest.TestCase):
             self.skipTest("needs tools/.cache/cjk-decomp.txt and the built dictionary")
         table = bc.parse(bc.load())  # a radical form is a character: only a bare stroke or a five-digit node hides
         db = sqlite3.connect(bc.build_dict.OUT)
-        words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {bc.RANKED_WORDS}")]
+        words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT 5000")]
         characters = {c for w in words for c in w if bc.is_han(c)}
         shown = {c for c in characters if c in table and not bc.shows_no_breakdown(table[c][1])}
         have = {c for (c,) in db.execute("SELECT character FROM characters")} & characters
