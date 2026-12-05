@@ -125,7 +125,6 @@ targets:
       - App/Overlay
       - App/Speech
       - App/WordSheet
-      - App/Characters
       - App/Feedback/ReportButton.swift
       - App/Feedback/LimitedTextField.swift
       - App/Setup/DebugMode.swift

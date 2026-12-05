@@ -105,47 +105,6 @@ private struct BreakdownRow: View {
     }
 }
 
-/// The other To Learn words that contain a part, from the kit's `PartIndex`.
-private struct PartWordsView: View {
-    let partToList: CharacterBreakdown.Part
-    private var part: String { partToList.part }
-    let shown: String
-    let services: AppServices
-    @Environment(\.dismiss) private var dismiss
-    @State private var words: [String]?
-    @State private var failed = false
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if failed {
-                    Text("Couldn't load the words that contain \(part)").foregroundStyle(.secondary)
-                        .accessibilityIdentifier("part-words-failed")
-                } else if let words {
-                    if words.isEmpty {
-                        Text("No other To Learn words contain \(part)").foregroundStyle(.secondary)
-                            .accessibilityIdentifier("part-words-empty")
-                    }
-                    ForEach(words, id: \.self) { word in
-                        Text(word).font(.title3).accessibilityIdentifier("part-word-\(word)")
-                    }
-                } else {
-                    ProgressView()
-                }
-            }
-            .accessibilityIdentifier("part-words")
-            .navigationTitle("Words with \(part)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .task {
-            let index = PartIndex(store: services.store, language: services.languages.language,
-                                  native: services.languages.native.minimalIdentifier)
-            do { words = try await index.words(containing: partToList, except: shown) } catch { failed = true }
-        }
-    }
-}
-
 /// The memory hook under a character's line (022 Story 2). Written off the main actor the first time the character is
 /// viewed, then kept; the breakdown and the line above it never wait for it.
 private struct HookView: View {
