@@ -30,6 +30,6 @@ struct WhatIsSentView: View {
             }
         }
         .navigationTitle("What is sent")
-            .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -171,7 +171,7 @@ struct ToLearnListView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: name) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Reports", systemImage: "tray.full") { showReports = true }
+                    if !learned { Button("Reports", systemImage: "tray.full") { showReports = true } }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if !learned { Menu("More", systemImage: "ellipsis.circle") {
