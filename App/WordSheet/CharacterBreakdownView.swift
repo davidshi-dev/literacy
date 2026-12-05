@@ -226,8 +226,8 @@ private struct HookView: View {
                     action("New hook", "hook-new-\(character)", hint: "Asks the model again") { Task { await newHook(keeping: nil) } }
                 }
             case .editing(let original):
-                TextField("Your hook for \(character)", text: $draft, axis: .vertical)
-                    .textFieldStyle(.roundedBorder).lineLimit(1...4)
+                TextField("Your hook for \(character)", text: $draft)
+                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("hook-field-\(character)")
                 if isBlank {
                     Text("Write something to save").font(.footnote).foregroundStyle(.secondary)
