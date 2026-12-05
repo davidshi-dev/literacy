@@ -21,6 +21,8 @@ public final class ConversationSession {
     /// New words of the tutor's last line, offered after "add this" with no word named.
     public private(set) var offered: [String] = []
     public private(set) var slower = false
+    /// How fast the tutor's voice goes, as a multiple of normal: slower once "slower" is on, normal again after undo.
+    public var speechRate: Float { slower ? 0.6 : 1 }
     public private(set) var textShown = false
     public private(set) var ended = false
     public private(set) var repeatPhrase: String?

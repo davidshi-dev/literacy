@@ -551,7 +551,7 @@ final class FakeSynthesizer: SpeechSynthesizing {
     private var finish: (@MainActor () -> Void)?
     private var timer: Task<Void, Never>?
 
-    func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+    func speak(_ text: String, language: String, rate: Float, onFinish: @escaping @MainActor () -> Void) {
         SpeechRecorder.requests.append((language, text))
         SpeechRecorder.lastRequestUptime = ProcessInfo.processInfo.systemUptime
         stop()

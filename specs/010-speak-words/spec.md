@@ -44,7 +44,7 @@ definition helps it stick, and a word is often first met in writing with no idea
 
 ### Story 3: Speech follows the language and the phone (P2) · Met
 
-- Speech uses the voice of the learning language set in the app, at that voice's normal pace, whatever
+- Speech uses the voice of the learning language set in the app, at that voice's normal pace (except a conversation's "slower", 013), whatever
   language the phone is set to.
 - When no voice is available for the learning language, every speak control is disabled and one notice
   per screen says why and where to install a voice.

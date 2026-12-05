@@ -22,7 +22,7 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
     /// Whether a voice for the BCP-47 `language` is installed. It can block. `Speaker` calls it off the main thread.
     public nonisolated static let hasVoice: @Sendable (String) -> Bool = { AVSpeechSynthesisVoice(language: $0) != nil }
 
-    public func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+    public func speak(_ text: String, language: String, rate: Float, onFinish: @escaping @MainActor () -> Void) {
         freshSynthesizer()
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
@@ -30,6 +30,7 @@ public final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpee
         try? session.setActive(true)
         #endif
         let utterance = AVSpeechUtterance(string: text)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * rate
         utterance.voice = AVSpeechSynthesisVoice(language: language)
         finishers[ObjectIdentifier(utterance)] = onFinish
         synthesizer.speak(utterance)

@@ -129,7 +129,7 @@ struct ConversationView: View {
     private func speak(_ text: String) async {
         let speaker = services.speaker, language = services.languages.language
         guard !services.conversationIsStandIn, speaker.canSpeak(language) else { return }
-        speaker.toggle(text, id: "conversation", in: language)
+        speaker.toggle(text, id: "conversation", in: language, rate: session.speechRate)
         for _ in 0..<600 where speaker.speakingID == "conversation" {
             if (try? await Task.sleep(for: .milliseconds(100))) == nil { speaker.stop(); return }
         }

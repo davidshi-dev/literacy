@@ -4,8 +4,8 @@ import Observation
 /// Turns text into sound. The system implementation is `SystemSpeechSynthesizer`.
 @MainActor
 public protocol SpeechSynthesizing: AnyObject {
-    /// Speaks `text`. `onFinish` runs when it ends, stops or is interrupted.
-    func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void)
+    /// Speaks `text` at `rate` times the normal speed. `onFinish` runs when it ends, stops or is interrupted.
+    func speak(_ text: String, language: String, rate: Float, onFinish: @escaping @MainActor () -> Void)
     func stop()
 }
 
@@ -106,7 +106,7 @@ public final class Speaker {
     }
 
     /// Starts speaking `text` and replaces anything speaking. If `id` is already speaking, it stops instead.
-    public func toggle(_ text: String, id: String, in language: any LearningLanguage) {
+    public func toggle(_ text: String, id: String, in language: any LearningLanguage, rate: Float = 1) {
         guard canSpeak(language) else { return }
         let wasSpeaking = speakingID == id
         stop()
@@ -114,7 +114,7 @@ public final class Speaker {
         generation += 1
         let mine = generation
         speakingID = id
-        synthesizer.speak(text, language: language.speechLanguage) { [weak self] in
+        synthesizer.speak(text, language: language.speechLanguage, rate: rate) { [weak self] in
             // A replaced utterance ends after the new one starts. Only its own end clears the state.
             guard let self, generation == mine else { return }
             speakingID = nil
