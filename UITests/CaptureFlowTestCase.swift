@@ -84,6 +84,10 @@ class CaptureFlowTestCase: XCTestCase {
         tapWhenShown(entry, "\(item) is in the More menu", timeout: 5)
     }
 
+    func openReports(_ app: XCUIApplication) {
+        tapWhenShown(app.buttons["Reports"], "the Reports button is next to Report", timeout: 10)
+    }
+
     /// N from the list's "To Learn (N)" title.
     func listCount(_ app: XCUIApplication) -> Int {
         let title = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch

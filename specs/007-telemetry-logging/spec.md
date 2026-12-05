@@ -91,7 +91,7 @@ errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry 
 
 ### Story 5: See what is sent (P2) · Met
 
-- A screen reachable in one tap from More says in plain words what events send (their names, values,
+- A screen reachable from About (More, then About, then What is sent) says in plain words what events send (their names, values,
   the install id and app version), that telemetry is always on, and that a report sends the capture
   showing when it is filed.
 - The screen is built from the event declarations, so a new event or field appears on it with no other

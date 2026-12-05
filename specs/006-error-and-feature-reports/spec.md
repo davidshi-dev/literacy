@@ -41,7 +41,7 @@ saves; if a capture is showing, its views and its text go with the report.
 - The capture's text is every recognized passage's text and translation, marked kept or rejected,
   with each kept passage's word breakdown: every word with its reading aid and definition. A passage
   still without a translation is included without one.
-- An in-app list reads and deletes reports, and edits those not yet sent, each marked waiting, sent
+- An in-app list, opened from a button next to the To Learn list's Report button, reads and deletes reports, and edits those not yet sent, each marked waiting, sent
   or failed.
 - Targets: filing takes under 30 s; a report filed with a capture showing carries all three
   attachments with nothing typed and the form lists them before saving.

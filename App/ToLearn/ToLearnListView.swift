@@ -26,7 +26,6 @@ struct ToLearnListView: View {
     @State private var pendingDelete: EntryListItem?
     @State private var showSetup = false
     @State private var showAbout = false
-    @State private var showWhatIsSent = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
@@ -172,11 +171,12 @@ struct ToLearnListView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) { ReportButton(screen: name) }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Reports", systemImage: "tray.full") { showReports = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     if !learned { Menu("More", systemImage: "ellipsis.circle") {
-                        Button("Reports", systemImage: "ladybug") { showReports = true }
                         Button("Languages", systemImage: "globe") { showLanguages = true }
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
-                        Button("What is sent", systemImage: "arrow.up.circle") { showWhatIsSent = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
                     } }
                 }
@@ -186,7 +186,6 @@ struct ToLearnListView: View {
                                                            onWordHoursChange: services.wordPlanChanged, onDone: { showSetup = false }) }
             .sheet(isPresented: $showLanguages, onDismiss: reload) { LanguagesView(languages: services.languages, onNativeChange: services.warmUp) }
             .sheet(isPresented: $showAbout) { AboutView(credits: services.languages.language.credits) }
-            .sheet(isPresented: $showWhatIsSent) { WhatIsSentView(declarations: UsageEvents.all) }
             // When the user returns from a detail or from Learned, this applies the filter again. It also loads the list the first time.
             .onAppear(perform: reload)
     }
