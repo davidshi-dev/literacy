@@ -40,7 +40,7 @@ Viewing; shared text and links are Reading.
 - Photos are recognized upright however the device was held.
 - Photos are collected under the capture rules and follow the chosen language pair. Sightings from
   photos, shared images and PDF pages show as "Viewing".
-- Setup explains the camera, how to open it from a capture trigger and sharing.
+- Setup has no camera or sharing explainer: the camera button and Share sheet are used directly.
 - Targets:
   - Photo → translated view is at most 1 s slower than a screenshot of comparable text.
   - 100% of a photo's recognized dictionary words are collected with no further taps.
