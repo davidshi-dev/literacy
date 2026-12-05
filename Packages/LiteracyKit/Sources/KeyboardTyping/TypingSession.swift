@@ -165,6 +165,7 @@ public final class TypingSession: InputMode {
     }
 
     public func reset() {
+        details = [:]; translations = [:]
         generation += 1
         pendingReadings?.cancel()
         pendingTranslation?.cancel()
