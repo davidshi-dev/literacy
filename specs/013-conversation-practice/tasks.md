@@ -28,7 +28,7 @@ Unit 4 (app, simulator):
   on close; flows.
 
 Unit 5 (app, simulator):
-- [x] T006 "Talk about this word" on the word sheet; daily nudge notification on due words; flows. (The nudge is the recommended option, pending the owner's yes to merge.)
+- [x] T006 "Talk about this word" on the word sheet; daily nudge notification on due words; flows.
 
 ## Story 2: pronunciation and tones (after R2 is settled with the owner)
 
