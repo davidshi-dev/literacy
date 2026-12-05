@@ -70,3 +70,11 @@ extension XCUIApplication {
         }
     }
 }
+
+extension XCTestCase {
+    /// A word's detail keeps Delete word in its toolbar "…" menu.
+    func tapWordAction(_ app: XCUIApplication, _ item: String) {
+        tapWhenShown(app.buttons["Word actions"], "the detail has its menu", timeout: 10)
+        tapWhenShown(app.buttons[item], timeout: 5)
+    }
+}

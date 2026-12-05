@@ -157,11 +157,11 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         let row = app.buttons.matching(identifier: "entry-level").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        let delete = app.buttons["Delete word"]
         seenHeaderShows(app)
         for _ in 0..<4 { app.swipeUp() }
-        XCTAssertTrue(delete.exists, "the detail's last control is reached")
-        XCTAssertLessThanOrEqual(delete.frame.maxY, photo.frame.minY, "the detail's last control ends above the bar")
+        let last = app.cells.element(boundBy: app.cells.count - 1)
+        XCTAssertTrue(last.exists, "the detail's last row is reached")
+        XCTAssertLessThanOrEqual(last.frame.maxY, photo.frame.minY, "the detail's last row ends above the bar")
     }
 
     /// Closing the camera returns to To Learn; closing the translated view returns to the camera without taking

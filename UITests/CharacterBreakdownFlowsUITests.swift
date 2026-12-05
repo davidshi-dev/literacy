@@ -196,17 +196,17 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertEqual(next.frame, first, "Continue did not move when the hook arrived")
     }
 
-    /// Word detail (#130): Delete word stays put from the first frame to after the breakdown loads, and the hook opens
+    /// Word detail (#130): the word menu stays put from the first frame to after the breakdown loads, and the hook opens
     /// on a tap, not before.
     func test11_deleteWordDoesNotMoveAndTheHookOpensOnATap() throws {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-hook", "passing"])
         try openDetail(app, of: "测试1")
-        let delete = app.buttons["Delete word"]
-        scrollClearOfBars(app, delete, named: "Delete word")   // below the fold: the List builds rows lazily
+        let delete = app.buttons["Word actions"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10), "the detail's menu is in the toolbar")
         let first = delete.frame
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 3), "the breakdown is in place")
-        XCTAssertEqual(delete.frame, first, "Delete word did not move when the breakdown loaded")
+        XCTAssertEqual(delete.frame, first, "the word menu did not move when the breakdown loaded")
         let show = app.buttons["hook-show-测"]
         XCTAssertTrue(show.exists, "the hook waits for a tap")
         XCTAssertFalse(any(app, "hook-writing-测").exists || any(app, "hook-text-测").exists, "no hook is written unasked")

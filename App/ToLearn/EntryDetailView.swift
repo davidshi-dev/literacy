@@ -1,7 +1,6 @@
 import LiteracyKit
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct EntryDetailView: View {
     let entry: VocabEntry
@@ -78,14 +77,16 @@ struct EntryDetailView: View {
             Section("Seen \(sightings.count)×") {
                 ForEach(sightings) { occasion in
                     VStack(alignment: .leading, spacing: 6) {
-                        if let crop = occasion.cropJPEG, let image = UIImage(data: crop) {
-                            Image(uiImage: image).resizable().scaledToFit()
-                                .frame(maxHeight: 120).clipShape(.rect(cornerRadius: 6))
-                        }
                         HStack {
                             Text(occasion.text).fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             SpeakButton(services: services, text: occasion.text, id: "sighting:\(occasion.id)", isPassage: true)
+                            Menu {
+                                sentenceActions(occasion)
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }
+                            .buttonStyle(.borderless).accessibilityLabel("Sentence actions")
                         }
                         if let reading = occasion.reading {
                             Text(reading).font(.subheadline).foregroundStyle(.secondary)
@@ -94,32 +95,9 @@ struct EntryDetailView: View {
                         if let translation = occasion.translation {
                             Text(translation).font(.subheadline).accessibilityIdentifier("sighting-translation").fixedSize(horizontal: false, vertical: true)
                         }
-                        if reporter != nil {
-                            Button("Report a mistake", systemImage: "exclamationmark.bubble") {
-                                report = draft(for: occasion)
-                            }
-                            .font(.subheadline).buttonStyle(.borderless)
-                        }
-                        Button("Delete sentence", systemImage: "trash", role: .destructive) {
-                            askedAboutSighting = (occasion.id, Set(entry.occasions.filter { $0.text == occasion.text }
-                                .map(\.persistentModelID)))
-                        }
-                        .font(.subheadline).buttonStyle(.borderless)
-                        .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
-                        HStack {
-                            Label(occasion.origin.title, systemImage: occasion.origin.symbol)
-                            Text(occasion.capturedAt, format: .dateTime.day().month().year().hour().minute())
-                            if occasion.translation != nil {
-                                // All sentences of a list are translated into its native language.
-                                Text(LanguageNames.englishShort(Locale.Language(identifier: entry.native)))
-                            }
-                        }
-                        .font(.caption).foregroundStyle(.secondary)
                     }
+                    .swipeActions { sentenceActions(occasion) }
                 }
-            }
-            Section {
-                Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
             }
         }
         .task { try? services.store.deriveMissingReadings(of: entry, language: services.languages.language) }
@@ -131,6 +109,16 @@ struct EntryDetailView: View {
         }
         .navigationTitle(entry.text)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Delete word", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Word actions")
+            }
+        }
         .sheet(item: $report) { draft in
             if let reporter {
                 WordReportView(draft: draft, reporter: reporter) { checked, image in
@@ -160,6 +148,17 @@ struct EntryDetailView: View {
                 dismiss()
             }
         }
+    }
+
+    @ViewBuilder private func sentenceActions(_ occasion: Occasion) -> some View {
+        if reporter != nil {
+            Button("Report a mistake", systemImage: "exclamationmark.bubble") { report = draft(for: occasion) }
+        }
+        Button("Delete sentence", systemImage: "trash", role: .destructive) {
+            askedAboutSighting = (occasion.id, Set(entry.occasions.filter { $0.text == occasion.text }
+                .map(\.persistentModelID)))
+        }
+        .accessibilityHint("Deletes this sentence, its translation and its picture; the word stays")
     }
 
     /// The word's sightings, newest first, without those deleted from this screen.
