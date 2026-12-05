@@ -253,6 +253,8 @@ struct CaptureFixture {
     let lines: [String]
     /// The first line sits below the status-bar strip a phone screenshot has and a capture does not read.
     static let firstLineY: CGFloat = 220
+    /// Upper bound of the status-bar strip's share of a screenshot's height across the simulators.
+    static let stripShare: CGFloat = 0.08
     var firstY: CGFloat = firstLineY
     var step: CGFloat = 150
     var fontSize: CGFloat = 64
@@ -289,7 +291,9 @@ struct CaptureFixture {
         }
         let columns = count > 40 ? 2 : 1
         let rows = (count + columns - 1) / columns
-        let top = CaptureFixture.firstLineY
+        // The cut is a share of the image height (at most `stripShare` on any phone), so the margin grows with the list.
+        let body = CGFloat(rows) * 90 + 60
+        let top = max(CaptureFixture.firstLineY, (body * CaptureFixture.stripShare / (1 - CaptureFixture.stripShare)).rounded(.up) + 20)
         return CaptureFixture(name: name, lines: lines, firstY: top, step: 90, fontSize: 30,
                               size: CGSize(width: 1206, height: top + CGFloat(rows) * 90 + 60), columns: columns)
     }
