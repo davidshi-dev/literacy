@@ -9,8 +9,9 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         openPractice(app)
-        XCTAssertTrue(app.otherElements["practice-counts"].waitForExistence(timeout: 10)
-                      || app.staticTexts["due now"].waitForExistence(timeout: 2), "the counts are shown")
+        let overview = app.buttons["practice-overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 10), "the overview block is shown")
+        XCTAssertTrue(overview.label.contains("due now"), "the counters are in the overview block: \(overview.label)")
         start(app)
         let reveal = app.buttons["practice-reveal"]
         tapWhenShown(reveal, "the first card is a read card", timeout: 5)
