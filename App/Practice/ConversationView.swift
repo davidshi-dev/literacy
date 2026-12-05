@@ -123,10 +123,10 @@ struct ConversationView: View {
 
     private var replyInput: some View {
         TextField("Type your reply", text: $reply)
-        .textFieldStyle(.roundedBorder)
-        .submitLabel(.send)
-        .onSubmit(send)
-        .accessibilityIdentifier("conversation-field")
+            .textFieldStyle(.roundedBorder)
+            .submitLabel(.send)
+            .onSubmit(send)
+            .accessibilityIdentifier("conversation-field")
     }
 
     private var sendButton: some View {
