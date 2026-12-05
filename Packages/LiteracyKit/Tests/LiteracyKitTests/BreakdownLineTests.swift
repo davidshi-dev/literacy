@@ -10,10 +10,12 @@ struct BreakdownLineTests {
         #expect(language.breakdownLine(of: "河") == "氵 water + 可 (kě, sound) → 河 hé, river")
     }
 
-    @Test func aShapeOnlyPartIsNamedWithoutAMeaning() {
+    @Test func aShapeOnlyPartIsLeftOutOfTheLine() {
         let line = CharacterBreakdown(layout: .leftRight, parts: [.init(part: "X", role: .shape), .init(part: "氵", role: .meaning, gloss: "water")])
             .line(for: "Y", reading: "yī", meaning: "why")
-        #expect(line == "X + 氵 water → Y yī, why")
+        #expect(line == "氵 water → Y yī, why")
+        let onlyShape = CharacterBreakdown(layout: .leftRight, parts: [.init(part: "X", role: .shape)]).line(for: "Y", reading: "yī", meaning: "why")
+        #expect(onlyShape == "Y yī, why")
     }
 
     @Test func aCharacterWithNoBreakdownHasNoLine() {
@@ -28,13 +30,15 @@ struct BreakdownLineTests {
         #expect(set.count == 50)
         for (character, breakdown) in set {
             let line = try #require(language.breakdownLine(of: character))
+            let shown = breakdown.parts.filter { !$0.isShapeOnly }
+            guard !shown.isEmpty else { #expect(!line.contains(" → ")); continue }
             let named = try #require(line.components(separatedBy: " → ").first).components(separatedBy: " + ")
-            #expect(named.count == breakdown.parts.count)
-            for (text, part) in zip(named, breakdown.parts) {
+            #expect(named.count == shown.count)
+            for (text, part) in zip(named, shown) {
                 switch part.role {
                 case .meaning: #expect(text == "\(part.part) \(part.gloss ?? "")".trimmingCharacters(in: .whitespaces))
                 case .sound: #expect(text.hasPrefix("\(part.part) (") && text.hasSuffix("sound)"))
-                case .shape: #expect(text == part.part)
+                case .shape: Issue.record("a shape-only part is in the line")
                 }
             }
         }

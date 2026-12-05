@@ -47,17 +47,17 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
 
 extension CharacterBreakdown {
     /// The line that links the parts to the character: "氵 water + 可 (kě, sound) → 河 hé, river". A meaning part
-    /// gives its listed gloss, a sound part its reading, a shape-only part just itself. Built from the listed
-    /// data only (no model), so it names no meaning the table does not list.
+    /// gives its listed gloss, a sound part its reading; a shape-only part is left out. Built from the listed
+    /// data only (no model), so it names no meaning the table does not list. With no part to name it is just the result.
     public func line(for character: String, reading: String?, meaning: String?) -> String {
-        let built = parts.map { part -> String in
+        let built = parts.compactMap { part -> String? in
             switch part.role {
-            case .meaning: return [part.part, part.gloss].compactMap { $0 }.joined(separator: " ")
-            case .sound: return "\(part.part) (\([part.reading, "sound"].compactMap { $0 }.joined(separator: ", ")))"
-            case .shape: return part.part
+            case .meaning: part.gloss.map { "\(part.part) \($0)" }
+            case .sound: "\(part.part) (\([part.reading, "sound"].compactMap { $0 }.joined(separator: ", ")))"
+            case .shape: nil
             }
         }.joined(separator: " + ")
-        let result = [character, reading].compactMap { $0 }.joined(separator: " ")
-        return "\(built) → " + [result, meaning].compactMap { $0 }.joined(separator: ", ")
+        let result = [[character, reading].compactMap { $0 }.joined(separator: " "), meaning].compactMap { $0 }.joined(separator: ", ")
+        return built.isEmpty ? result : "\(built) → \(result)"
     }
 }

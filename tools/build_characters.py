@@ -1,4 +1,4 @@
-"""Adds the `characters` and `parts` tables (specs/022-character-breakdown, research R1) to the bundled dictionary.
+"""Adds the `characters` table (specs/022-character-breakdown, research R1) to the bundled dictionary.
 
     python3 tools/build_dict.py --characters     # only (re)write them in the built database
     (the full build runs it last)
@@ -7,7 +7,7 @@ Source: cjk-decomp (Apache-2.0), pinned by commit and sha256 in tools/cjkdecomp.
 Unicode's EquivalentUnifiedIdeograph.txt (Unicode licence), pinned the same way in tools/ucd-equivalent.lock, which
 links a radical form (⺮) to the character it stands for (竹): the form is shown, the character gives role and index.
 When that character has no meaning, UnicodeData.txt (tools/ucd-names.lock) names the Kangxi radical (or, for a simplified form like 页, the C-SIMPLIFIED radical) to use instead.
-Existing tables are never touched; word_order must already exist (the parts ranking reads its first 5,000 words).
+Existing tables are never touched.
 """
 import hashlib
 import json
@@ -31,7 +31,6 @@ RADICAL_FORM = "CJK RADICAL "
 KANGXI = "KANGXI RADICAL "
 SIMPLIFIED = ("CJK RADICAL C-SIMPLIFIED ", "CJK RADICAL SIMPLIFIED ")
 RANKED_WORDS = 5000
-EXAMPLES = 5
 DOWNLOAD_SECONDS = 60
 
 LINE = re.compile(r"^(.+?):([a-z0-9/]+)\((.*)\)$")
@@ -267,42 +266,22 @@ def breakdown(character, table, dictionary, equivalents, stand_in={}):
 
 
 def write(dictionary_path: Path, lines, equivalents, stand_in={}, radicals={}):
-    """(Re)writes `characters` and `parts` for every character in a dictionary word."""
+    """(Re)writes `characters` for every character in a dictionary word."""
     table = parse(lines)
     db = sqlite3.connect(dictionary_path)
     dictionary = Dictionary(db, radicals)
-    words = [w for (w,) in db.execute(f"SELECT word FROM word_order ORDER BY rank LIMIT {RANKED_WORDS}")]
-    if not words:
-        sys.exit("word_order is empty: run build_dict.py --word-order first")
     used = {c for (w,) in db.execute("SELECT DISTINCT simplified FROM entries") for c in w if is_han(c)}
     rows = {}
     for c in sorted(used):
         found = breakdown(c, table, dictionary, equivalents, stand_in)
         if found:
             rows[c] = found
-    # Parts: the words (of the first 5,000) containing a character with the part, most words first.
-    containing, order = defaultdict(set), []
-    for i, word in enumerate(words):
-        for c in dict.fromkeys(word):
-            for p in rows.get(c, (None, []))[1]:
-                identity = p.get("equivalent", p["part"])  # a radical form and its character are one part
-                containing[identity].add(i)
-                order.append((identity, i, c))
-    examples = defaultdict(list)
-    for part, _, c in sorted(order, key=lambda t: t[1]):
-        if c not in examples[part] and len(examples[part]) < EXAMPLES:
-            examples[part].append(c)
-    ranked = sorted(containing, key=lambda p: (-len(containing[p]), p))
     db.execute("DROP TABLE IF EXISTS characters")
-    db.execute("DROP TABLE IF EXISTS parts")
     db.execute("CREATE TABLE characters(character TEXT PRIMARY KEY, layout TEXT NOT NULL, parts TEXT NOT NULL) WITHOUT ROWID")
-    db.execute("CREATE TABLE parts(part TEXT PRIMARY KEY, meaning TEXT, rank INTEGER NOT NULL, examples TEXT NOT NULL) WITHOUT ROWID")
     db.executemany("INSERT INTO characters VALUES (?, ?, ?)",
                    [(c, layout, json.dumps(parts, ensure_ascii=False)) for c, (layout, parts) in rows.items()])
-    db.executemany("INSERT INTO parts VALUES (?, ?, ?, ?)",
-                   [(p, dictionary.gloss(p), n, "".join(examples[p])) for n, p in enumerate(ranked, 1)])
     db.commit()
     db.execute("VACUUM")
     db.close()
-    print(f"characters: {len(rows)} of {len(used)} dictionary characters, parts: {len(ranked)}, "
+    print(f"characters: {len(rows)} of {len(used)} dictionary characters, "
           f"{dictionary_path.stat().st_size / 1024 / 1024:.2f} MiB file")

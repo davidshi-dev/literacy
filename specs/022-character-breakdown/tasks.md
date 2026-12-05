@@ -26,7 +26,7 @@
 - [x] T012 `CharacterHook` (the extra hook; the line is not stored) in the next schema version, migration test; edits kept.
 - [x] T013 `HookView` (edit, new hook), shown as the extra under the line, without delaying the breakdown or the line; a flow with the stand-in.
 
-- [x] T017 The line from the parts, `LearningLanguage.breakdownLine(of:)` (kit, no model call, within the breakdown's 0.2 s); a shape-only part is named without a meaning; test over the 50-character trial set: no line names a part meaning other than the listed one (`BreakdownLineTests`). The line view comes with T013.
+- [x] T017 The line from the parts, `LearningLanguage.breakdownLine(of:)` (kit, no model call, within the breakdown's 0.2 s); a shape-only part is left out of the line (owner, 2026-12-05; a test); test over the 50-character trial set: no line names a part meaning other than the listed one (`BreakdownLineTests`). The line view comes with T013.
 
 ## Unit E: parts (Story 3; after Unit D's schema)
 

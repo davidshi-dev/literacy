@@ -24,8 +24,8 @@ and old ones memorable.
   sessions. Tapping a part no longer lists other To Learn words. The stored part-card state (`PartProgress`) is
   removed by a migration (SchemaV10). No other spec (011, 012, 016, 020) mentions part cards.
 - **Shape-only parts** are hidden from the main breakdown: a part with no meaning that does not hint at the sound is
-  not listed under its character. The line from the parts still names it (Story 2). A character whose parts are all
-  shape only shows the character, its line and its hook.
+  not listed under its character. The line from the parts (Story 2) leaves it out too (owner, 2026-12-05). A character whose parts are all
+  shape only shows the character, its line (just the character, reading and meaning) and its hook.
 
 ## User Stories
 
@@ -42,7 +42,7 @@ and old ones memorable.
 ### Story 2: Get a memory hook for it (P1) · Met
 
 - Each character with a breakdown shows a line built from its parts, linking them to its meaning and sound:
-  "氵 water + 可 (kě, sound) → 河 hé, river".
+  "氵 water + 可 (kě, sound) → 河 hé, river". A shape-only part is left out of the line.
 - Under the line, a one- or two-sentence memory hook in the native language, when one is kept.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
   ask for a new one. In word detail, the hook opens on a tap (Show memory hook).

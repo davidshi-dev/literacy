@@ -169,8 +169,6 @@ class RowTests(unittest.TestCase):
         self.assertEqual([p["part"] for p in parts], ["⺮", "毛"])  # the shape you see in 笔
         self.assertEqual(by["⺮"], {"part": "⺮", "equivalent": "竹", "role": "meaning", "gloss": "bamboo"})
         self.assertNotIn("equivalent", by["毛"])
-        self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '⺮'").fetchone())  # one part with 竹
-        self.assertEqual(self.db.execute("SELECT meaning, examples FROM parts WHERE part = '竹'").fetchone(), ("bamboo", "笔"))
 
     def test_a_radical_form_whose_equivalent_has_no_meaning_takes_the_same_named_kangxi_radical(self):
         _, by, _ = row(self.db, "跟")
@@ -224,12 +222,12 @@ class RowTests(unittest.TestCase):
 
     def test_a_part_takes_the_meaning_of_the_reading_most_words_use(self):
         self.assertEqual(row(self.db, "跟")[1]["⻊"], {"part": "⻊", "equivalent": "足", "role": "meaning", "gloss": "foot"})
-        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["足"], "foot")
+        self.assertEqual(bc.Dictionary(self.db).gloss("足"), "foot")
 
     def test_a_kangxi_radical_part_takes_its_unicode_name_others_the_usual_reading(self):
         self.assertEqual(row(self.db, "厅")[1]["厂"]["gloss"], "cliff")  # not "factory"
         self.assertEqual(row(self.db, "顶")[1]["页"]["gloss"], "leaf")  # not "page"
-        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["足"], "foot")  # not "excessive"
+        self.assertEqual(bc.Dictionary(self.db).gloss("足"), "foot")  # not "excessive"
         self.assertEqual(row(self.db, "造")[1]["句"]["gloss"], "sentence")  # jù is in two words, gōu in none
 
     def test_a_single_reading_part_and_a_tie_keep_the_first_entry(self):
@@ -248,12 +246,11 @@ class RowTests(unittest.TestCase):
 
     def test_a_quoted_radical_gives_its_word_and_a_pure_cross_reference_is_skipped(self):
         self.assertEqual(row(self.db, "清")[1]["氵"]["gloss"], "water")
-        parts = dict(self.db.execute("SELECT part, meaning FROM parts"))
-        self.assertEqual(parts["宀"], "roof")
+        self.assertEqual(bc.Dictionary(self.db).gloss("宀"), "roof")
 
     def test_a_gloss_is_the_first_meaning_without_parenthesised_notes(self):
         self.assertEqual(row(self.db, "好")[1]["子"]["gloss"], "son")
-        self.assertEqual(dict(self.db.execute("SELECT part, meaning FROM parts"))["口"], "mouth")
+        self.assertEqual(bc.Dictionary(self.db).gloss("口"), "mouth")
 
     def test_shape_when_no_sound_and_no_gloss(self):
         _, by, _ = row(self.db, "忙")
@@ -270,31 +267,6 @@ class FinalTests(unittest.TestCase):
                                    ("liú", "iu"), ("wéi", "ui"), ("guī", "ui"), ("zhōng", "ong"), ("yòng", "iong"),
                                    ("ér", "er"), ("nǚ", "ü"), ("shuǐ", "ui"), ("yān", "ian")]:
             self.assertEqual(bc.final(syllable), expected, syllable)
-
-
-class PartsTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.db = written()
-
-    def test_ranked_by_words_containing_it_then_examples_by_word_order(self):
-        # 子 is a part of 好 (word 0) and 字 (word 3); 氵 of 清 and 河; 女 only of 好.
-        parts = {p: (r, e) for p, r, e in self.db.execute("SELECT part, rank, examples FROM parts")}
-        self.assertEqual(parts["子"], (1, "好字"))
-        self.assertEqual(parts["氵"][1], "清河")
-        self.assertLess(parts["子"][0], parts["女"][0])
-
-    def test_a_word_counts_once_and_strokes_are_not_parts(self):
-        self.assertIsNone(self.db.execute("SELECT 1 FROM parts WHERE part = '㇑'").fetchone())
-        ranks = [r for (r,) in self.db.execute("SELECT rank FROM parts ORDER BY rank")]
-        self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
-
-    def test_only_the_first_5000_words_count(self):
-        path = dictionary()
-        with mock.patch.object(bc, "RANKED_WORDS", 1), contextlib.redirect_stdout(io.StringIO()):
-            bc.write(path, DECOMP, EQUIVALENTS, STAND_INS, bc.radical_names(KANGXI, NAMES))
-        db = sqlite3.connect(path)
-        self.assertEqual({p for (p,) in db.execute("SELECT part FROM parts")}, {"女", "子"})  # 好 alone
 
 
 class ExistingTablesTests(unittest.TestCase):
