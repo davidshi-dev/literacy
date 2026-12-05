@@ -21,19 +21,10 @@ public struct PartIndex: Sendable {
     /// The identities of the parts that the To Learn words' characters are built from, and those characters themselves
     /// (as `words(containing:)` counts them). One store-worker query, then lookups off the main actor.
     public func partsInUse() async throws -> Set<String> {
-        let toLearn = try await store.toLearnWords(language: language.id, native: native)
-        let language = language
-        return await Task.detached(priority: .userInitiated) {
-            var used: Set<String> = []
-            var seen: Set<String> = []
-            for word in toLearn {
-                for found in language.breakdown(of: word) ?? [] where seen.insert(found.character).inserted {
-                    used.insert(found.character)
-                    used.formUnion(found.breakdown?.parts.map(\.identity) ?? [])
-                }
-            }
-            return used
-        }.value
+        try await distinctCharacters().reduce(into: Set<String>()) { used, found in
+            used.insert(found.character)
+            used.formUnion(found.breakdown?.parts.map(\.identity) ?? [])
+        }
     }
 
     /// As above for a part's identity (`CharacterBreakdown.Part.identity`): ⺮ and 竹 are one part.
@@ -59,19 +50,20 @@ public struct PartIndex: Sendable {
 extension PartIndex {
     /// The meaning (first gloss) of each part that the To Learn words' characters are built from. Parts with no gloss are left out.
     public func partMeanings() async throws -> [String: String] {
+        try await distinctCharacters().reduce(into: [String: String]()) { meanings, found in
+            for part in found.breakdown?.parts ?? [] where meanings[part.identity] == nil {
+                if let gloss = part.gloss { meanings[part.identity] = gloss }
+            }
+        }
+    }
+
+    /// Each distinct character of the To Learn words once, with its breakdown: one store-worker query, lookups off the main actor.
+    private func distinctCharacters() async throws -> [(character: String, breakdown: CharacterBreakdown?)] {
         let toLearn = try await store.toLearnWords(language: language.id, native: native)
         let language = language
         return await Task.detached(priority: .userInitiated) {
-            var meanings: [String: String] = [:]
-            var seen: Set<String> = []   // a character's parts are looked up once
-            for word in toLearn {
-                for found in language.breakdown(of: word) ?? [] where seen.insert(found.character).inserted {
-                    for part in found.breakdown?.parts ?? [] where meanings[part.identity] == nil {
-                        if let gloss = part.gloss { meanings[part.identity] = gloss }
-                    }
-                }
-            }
-            return meanings
+            var seen: Set<String> = []
+            return toLearn.flatMap { language.breakdown(of: $0) ?? [] }.filter { seen.insert($0.character).inserted }
         }.value
     }
 }
