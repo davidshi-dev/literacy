@@ -32,8 +32,8 @@ and listening with the same words.
   from the summary stays in To Learn with the tutor's sentence it was used in (owner, 2026-11-28).
 - The model's right or wrong judgement of each due word is shown in the summary, where the user can flip
   it; answers are saved when the summary closes (owner, 2026-11-28).
-- Microphone and speech recognition permission are asked when the first conversation starts (owner,
-  2026-11-28).
+- Microphone permission is asked when the first conversation starts, and speech recognition permission
+  too if the system requires it (owner, 2026-11-28).
 - Every action in a conversation can also be said, not only tapped: "add this to my To Learn list",
   "slower", "show text", "end" (owner, 2026-11-28).
 
@@ -56,7 +56,7 @@ and listening with the same words.
   from a reply, and a command shows on screen as done (e.g. "Added 喝水") with undo.
 - "Add this to my To Learn list" adds the word the user names; with no word named, the tutor reads
   back the new words from its last line and the user picks one by saying or tapping it.
-- Asking for microphone and speech recognition happens when the first conversation starts.
+- Microphone permission is asked when the first conversation starts, and speech recognition permission too if the system requires it.
 - Targets:
   - The tutor starts answering within 2 s of the user stopping speaking in 90% of turns; generation
     runs off the main actor.

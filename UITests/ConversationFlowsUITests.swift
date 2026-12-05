@@ -51,7 +51,8 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
     /// Before the talk: pick 10 minutes and a topic; the talk shows progress against that target.
     func test03_lengthAndTopicAreChosenBeforeStartingAndProgressShows() throws {
         executionTimeAllowance = 90
-        let app = talk("typed", begin: false)
+        let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], begin: false)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
         tapWhenShown(app.buttons["10 minutes"], "the length can be 10 minutes")
         let topic = app.textFields["conversation-topic"]
         tapWhenShown(topic, "the topic is optional text")

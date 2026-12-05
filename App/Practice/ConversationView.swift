@@ -11,6 +11,7 @@ struct ConversationView: View {
     @State private var reply = ""
     @State private var micDenied = false
     @State private var started = false
+    @State private var beginTask: Task<Void, Never>?
     @State private var minutes = 5
     @State private var topic = ""
 
@@ -28,7 +29,7 @@ struct ConversationView: View {
                 guard started, !micDenied else { return }
                 await session.takeTurn(speak: speak, listener: services.conversationListener)
             }
-            .onDisappear { services.speaker.stop() }
+            .onDisappear { beginTask?.cancel(); services.speaker.stop() }
     }
 
     /// Before the talk: its length and an optional topic. Microphone permission is asked when it starts.
@@ -48,7 +49,7 @@ struct ConversationView: View {
     /// Speech recognition needs no permission of its own: `SpeechAnalyzer` is gated by the microphone alone.
     private func begin() {
         started = true
-        Task {
+        beginTask = Task {
             if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
             await session.start(topic: topic, minutes: minutes)
         }

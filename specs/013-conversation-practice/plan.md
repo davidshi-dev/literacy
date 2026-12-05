@@ -22,7 +22,7 @@
 - **App** (`App/Conversation/`): `ConversationView` (progress bar, slower, show text, typing field, end) and
   `ConversationSummaryView` (practised words with flip, tones most often wrong, new words to add), entered from a
   Talk row in practice, "Talk about this word" on the word sheet, and a daily nudge notification on due words.
-  Microphone and speech recognition are asked on the first start; refused means typing only.
+  Microphone permission is asked on the first start, speech recognition too if the system requires it; refused means typing only.
 - **Stand-ins**: `FakeTutorModel`, `FakeSpeechListener` (scripted replies) and the existing `FakeVoices` in
   `UITestProfile` (`-uitest-conversation <script>`), since the simulator has no model voice input.
 
