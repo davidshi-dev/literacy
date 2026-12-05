@@ -27,3 +27,12 @@ public enum DailyNudge {
         return fires
     }
 }
+
+extension DailyNudge {
+    /// Plans again and makes the plan the scheduled one. Run when the app opens, when the time changes and when the app leaves
+    /// the foreground, so a day that practice has emptied no longer fires.
+    public static func refresh(_ scheduler: any NudgeScheduling, minutesOfDay: Int?, now: Date, calendar: Calendar = .current,
+                               hasDue: @Sendable (Date) async -> Bool) async {
+        await scheduler.replace(with: await plan(minutesOfDay: minutesOfDay, now: now, calendar: calendar, hasDue: hasDue))
+    }
+}

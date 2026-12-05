@@ -168,6 +168,7 @@ struct RootView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase != .active { Task { await services.refreshNudge() } }   // after practice, so an emptied day does not fire
                 switch phase {
                 case .background: router.sceneWentToBackground()
                 case .active:

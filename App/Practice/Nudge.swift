@@ -39,10 +39,9 @@ extension AppServices {
     /// Plans the reminders again: on opening the app and when the user changes the time.
     func refreshNudge() async {
         let id = languages.language.id, native = languages.native.minimalIdentifier, store = store
-        let dates = await DailyNudge.plan(minutesOfDay: practicePreferences.nudgeMinutes, now: Date()) { fire in
+        await DailyNudge.refresh(nudgeScheduler, minutesOfDay: practicePreferences.nudgeMinutes, now: Date()) { fire in
             ((try? await store.dueWords(language: id, native: native, limit: 1, now: fire)) ?? []).isEmpty == false
         }
-        await nudgeScheduler.replace(with: dates)
     }
 }
 

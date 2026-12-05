@@ -54,7 +54,7 @@ and listening with the same words.
   A word talked about from its own page ("Talk about this word") counts the same, due or not, and with no topic typed the word is the topic.
 - A daily reminder (owner's open question; this is the recommended option, not yet approved): in practice's settings the user picks a
   reminder time; it is off until set, and turning it on asks for notification permission (no other permission). A local notification
-  fires at that time only on days with due words (the next 7 days are planned each time the app opens). Tapping it opens Talk
+  fires at that time only on days with due words (the next 7 days are planned each time the app opens and each time it leaves the foreground, so a day that practice emptied does not fire). Tapping it opens Talk
   with that day's due words, the same screen as practice's Talk button. Clearing the time removes the reminders.
 - Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
   A spoken command does what its button does and is not taken as a reply; the model tells a command

@@ -54,20 +54,22 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
     /// 013: the daily reminder is off until the user turns it on (permission asked then), shows its time, and clearing it hides the time.
     func test06_dailyReminderIsSetAndCleared() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-nudge", "on"])
+        let app = launch(capture: nil, extra: ["-uitest-nudge", "on", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
         tapWhenShown(app.buttons["Settings"], "practice offers its settings", timeout: 15)
         let toggle = app.switches["nudge-toggle"]
+        for _ in 0..<6 where !toggle.exists || !toggle.isHittable { app.swipeUp() }   // the section is below the fold at this size
         waitFor(toggle, "settings offer the daily reminder", timeout: 10)
-        for _ in 0..<3 where !toggle.isHittable { app.swipeUp() }
         XCTAssertEqual(toggle.value as? String, "0", "the reminder is off until set")
         XCTAssertFalse(text(app, "nudge-time").exists)
         flip(toggle)
         waitFor(text(app, "nudge-time"), "turning it on shows its time", timeout: 10)
         flip(toggle)
-        let gone = NSPredicate(format: "exists == false")
-        wait(for: [XCTNSPredicateExpectation(predicate: gone, object: text(app, "nudge-time"))], timeout: 10)
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: text(app, "nudge-time"))], timeout: 10)
         XCTAssertEqual(toggle.value as? String, "0", "clearing turns it off")
+        flip(toggle)
+        waitFor(text(app, "nudge-time"), "the time shows again", timeout: 10)
+        try app.auditIgnoringUnnamedClip()   // the section at the largest text size, with its time showing
     }
 
     /// 013: a refused notification permission leaves the reminder off and says why.
