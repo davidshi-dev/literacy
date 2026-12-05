@@ -6,10 +6,10 @@ import SwiftData
 extension StoreWorker {
     /// The entry with this id, read from the store now. Nil if it was deleted. Each practice call uses its own
     /// context, so it never sees another context's stale copy.
-    private func entry(_ id: PersistentIdentifier, in context: ModelContext) -> VocabEntry? {
+    private func entry(_ id: PersistentIdentifier, in context: ModelContext) throws -> VocabEntry? {
         var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate { $0.persistentModelID == id })
         descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
+        return try context.fetch(descriptor).first
     }
 
     func practiceCounts(language: String, native: String, now: Date, dayStart: Date, newPerDay: Int) throws -> PracticeCounts {
@@ -150,7 +150,7 @@ extension StoreWorker {
         }
         var words: [PracticeWord] = []
         for candidate in chosen {
-            if let full = entry(candidate.persistentModelID, in: context) { words.append(PracticeWord(full)) }
+            if let full = try entry(candidate.persistentModelID, in: context) { words.append(PracticeWord(full)) }
         }
         return words
     }
@@ -169,7 +169,7 @@ extension StoreWorker {
     func word(id: PersistentIdentifier) -> PracticeWord? {
         noteThread()
         let context = ModelContext(modelContainer)
-        return entry(id, in: context).map(PracticeWord.init)
+        return (try? entry(id, in: context)).flatMap { $0 }.map(PracticeWord.init)
     }
 
     func word(text: String, language: String, native: String) throws -> PracticeWord? {
@@ -180,7 +180,7 @@ extension StoreWorker {
     func record(_ input: PracticeAnswerInput) throws -> AnswerOutcome {
         noteThread()
         let context = ModelContext(modelContainer)
-        guard let id = input.word.entryID, let entry = entry(id, in: context) else {
+        guard let id = input.word.entryID, let entry = try entry(id, in: context) else {
             throw PracticeError.wordGone
         }
         let before = entry.familiarity
@@ -261,7 +261,7 @@ extension StoreWorker {
                  excluding removed: Set<UUID> = [], hiding hidden: Set<String> = []) throws -> PracticePassage? {
         noteThread()
         let context = ModelContext(modelContainer)
-        guard let entry = entry(id, in: context) else { return nil }
+        guard let entry = try entry(id, in: context) else { return nil }
         let good = try goodSentences(of: entry, in: context, language: language).filter { !removed.contains($0.sightingID) && !hidden.contains($0.text) }
         if !good.isEmpty {
             let chosen = good[try readAnswerCount(for: id) % good.count]
@@ -312,7 +312,7 @@ extension StoreWorker {
         var found: [HintSentence] = []
         if let id = word.entryID {
             let context = ModelContext(modelContainer)
-            if let entry = entry(id, in: context) {
+            if let entry = try entry(id, in: context) {
                 found = try goodSentences(of: entry, in: context, language: language)
                     .map { HintSentence(text: $0.text, sightingID: $0.sightingID, translation: $0.wholeSighting?.translation) }
             }

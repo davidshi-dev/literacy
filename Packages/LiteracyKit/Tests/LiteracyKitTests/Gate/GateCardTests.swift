@@ -278,6 +278,25 @@ struct GateCardTests {
         #expect(counts.practisedToday == 2, "both kept and recorded by the next run")
     }
 
+    @Test func anAnswerForADeletedWordIsDroppedAndTheNextOneIsSaved() async throws {
+        try await seed(2)
+        let gate = Gate(defaults: defaults, clock: clock)
+        gate.refill(with: await preparer().cards(count: 2))
+        let first = try #require(gate.shield(for: "a")?.card)
+        _ = gate.answer(yes: true, for: "a")
+        _ = gate.answer(yes: true, for: "a")
+        try store.delete(try #require(try store.entry(for: first.word)))
+        let log = ErrorLog()
+        await gate.recordPractice(in: store, errors: log.reporter, startLevel: nil)
+        let counts = try await store.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
+        #expect(counts.practisedToday == 1, "the live word's answer is saved")
+        #expect(try await log.recorded().isEmpty)
+        let again = Gate(defaults: defaults, clock: clock)
+        await again.recordPractice(in: store, errors: .test, startLevel: nil)
+        let after = try await store.practiceCounts(language: "zh-Hans", native: VocabularyStore.defaultNative, newPerDay: 10, clock: clock)
+        #expect(after.practisedToday == 1, "nothing is left waiting")
+    }
+
     @Test func twoRunsAtOnceRecordTheAnswersOnce() async throws {
         try await seed(3)
         let gate = Gate(defaults: defaults, clock: clock)
