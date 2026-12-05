@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import LiteracyKit
 
-/// 020 Story 1 and 2: a list's weekly numbers, rebuilt past weeks, closed weeks and reading coverage, from seeded
+/// 020 Story 1: a list's weekly numbers, rebuilt past weeks and closed weeks, from seeded
 /// dated answers and sightings. Weeks start on Monday (UTC in the fake clock).
 @MainActor
 struct ProgressReportTests {
@@ -64,7 +64,6 @@ struct ProgressReportTests {
         #expect((week.answers, week.answersRight, week.wordsPractised) == (3, 2, 2))
         #expect(week.percentRight == 67)
         #expect((week.wordsMet, week.newWords) == (0, 0))
-        #expect(week.coverage == nil)
     }
 
     @Test func pastWeeksAreReplayedFromTheDatedAnswersAndHandSetLevelsCountFromTheirCreationWeek() async throws {
@@ -87,13 +86,6 @@ struct ProgressReportTests {
         #expect(moved == [LevelMove(text: "乙", from: .unfamiliar, to: .recognize),
                           LevelMove(text: "甲", from: .confident, to: .unfamiliar)])
         #expect(moved.map(\.isUp) == [true, false])
-    }
-
-    @Test func coverageIsTheShareOfAWeeksPassageWordsAtKnowOrAbove() async throws {
-        try seedHistory()
-        let weeks = try await progress().weeks
-        #expect(weeks[0].coverage == 0)      // 甲 乙 丙 at the end of week 0: none at 3
-        #expect(weeks[1].coverage == 1)      // 甲 confident, 丁 know
     }
 
     @Test func aWordWithOnlyRepeatAnswersKeepsItsLevelAndCountsAsPractised() async throws {

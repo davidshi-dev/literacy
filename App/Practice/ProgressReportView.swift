@@ -2,20 +2,22 @@ import Charts
 import LiteracyKit
 import SwiftUI
 
-/// The progress screen (020): words per familiarity level by week, this week's numbers, the words that moved a level and
-/// reading coverage beside earlier weeks. It shows the report it is given at once and reads a fresh one off the main actor.
+/// The progress screen (020): words per familiarity level by week, then this week's numbers with the app gate's. It shows the report it is given at once and reads a fresh one off the main actor.
 struct ProgressReportView: View {
     let services: AppServices
     @State var report: ProgressReport?
+    @State private var gate: (today: GateTally, week: GateTally)?
 
     var body: some View {
         ScrollView {
             if let report {
                 VStack(alignment: .leading, spacing: 24) {
                     chart(report)
-                    thisWeek(report)
-                    moved(report)
-                    coverage(report)
+                    // The gate numbers sit beside the identified list, not inside it, so they keep their own identifier.
+                    VStack(alignment: .leading, spacing: 16) {
+                        thisWeek(report)
+                        if let gate { gateNumbers(gate).frame(maxWidth: .infinity) }
+                    }
                 }
                 .padding()
             } else {
@@ -24,7 +26,10 @@ struct ProgressReportView: View {
         }
         .navigationTitle("Progress")
         .navigationBarTitleDisplayMode(.inline)
-        .task { report = await services.progressReport() ?? report }
+        .task {
+            gate = await services.gateTallies()
+            report = await services.progressReport() ?? report
+        }
     }
 
     private func chart(_ report: ProgressReport) -> some View {
@@ -63,41 +68,36 @@ struct ProgressReportView: View {
         .accessibilityIdentifier("progress-this-week")
     }
 
-    private func moved(_ report: ProgressReport) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Moved a level this week").font(.headline)
-            if report.moved.isEmpty {
-                Text("No word has moved a level this week.").foregroundStyle(.secondary)
-            }
-            ForEach(report.moved, id: \.text) { move in
-                HStack {
-                    Text(move.text)
-                    Spacer()
-                    Image(systemName: move.isUp ? "arrow.up" : "arrow.down").accessibilityHidden(true)
-                    Text("\(move.from.title) to \(move.to.title)").foregroundStyle(.secondary)
+    /// The gates passed and cards answered on the blocking screen, shown when an app is gated.
+    private func gateNumbers(_ gate: (today: GateTally, week: GateTally)) -> some View {
+        VStack(spacing: 8) {
+            Text("App gate").font(.headline)
+            Grid(horizontalSpacing: 24, verticalSpacing: 4) {
+                GridRow {
+                    Text("")
+                    Text("Gates passed").font(.caption).foregroundStyle(.secondary)
+                    Text("Cards answered").font(.caption).foregroundStyle(.secondary)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(move.text), moved \(move.isUp ? "up" : "down") from \(move.from.title) to \(move.to.title)")
+                GridRow {
+                    Text("Today").font(.caption).foregroundStyle(.secondary)
+                    Text("\(gate.today.passes)").font(.title.bold())
+                    Text("\(gate.today.answered)").font(.title.bold())
+                }
+                GridRow {
+                    Text("This week").font(.caption).foregroundStyle(.secondary)
+                    Text("\(gate.week.passes)").font(.title.bold())
+                    Text("\(gate.week.answered)").font(.title.bold())
+                }
             }
         }
-        .accessibilityIdentifier("progress-moved")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("App gate. Today \(Self.spoken(gate.today)). This week \(Self.spoken(gate.week)).")
+        .accessibilityIdentifier("progress-gate-counts")
     }
 
-    /// The share of words met in a week's captures that are at "Know" or higher, this week and the weeks before it.
-    private func coverage(_ report: ProgressReport) -> some View {
-        let earlier = report.weeks.dropLast().reversed().prefix(4)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("Reading coverage").font(.headline)
-            Text("Words in your captures that you know or better.").font(.caption).foregroundStyle(.secondary)
-            row("This week", Self.percent(report.thisWeek.coverage))
-            ForEach(Array(earlier)) { week in
-                row("Week of \(week.weekStart.formatted(.dateTime.day().month(.abbreviated)))", Self.percent(week.coverage))
-            }
-        }
-        .accessibilityIdentifier("progress-coverage")
+    private static func spoken(_ p: GateTally) -> String {
+        "\(p.passes) \(p.passes == 1 ? "gate" : "gates") passed, \(p.answered) \(p.answered == 1 ? "card" : "cards") answered"
     }
-
-    private static func percent(_ share: Double?) -> String { share.map { "\(Int(($0 * 100).rounded()))%" } ?? "no captures" }
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {

@@ -13,6 +13,6 @@ models with this field added; V5 stays as shipped.
 | `weekStart` | Monday 00:00 local; unique together with the pair. |
 | `levelCounts` | Words at familiarity 1–5 at the end of the week. |
 | `wordsMet`, `newWords`, `wordsPractised`, `answers`, `answersRight` | The week's numbers. |
-| `coverage` | Share of the words in the week's passages at familiarity 3 or higher. |
+| `coverage` | No longer written or read (reading coverage was dropped, 2026-12-05). Kept so the store needs no migration. |
 
 Written once when a week has ended; never updated.

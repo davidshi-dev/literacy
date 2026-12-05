@@ -8,7 +8,7 @@
 - [x] T003 Rebuilt weeks: level counts per past week by replaying answers through `Scheduler`'s rule; hand-set levels
   count from the word's creation week; test against a seeded history.
 - [x] T004 Closing: ended weeks written once; a deleted word or a changed level leaves closed weeks unchanged.
-- [x] T005 Reading coverage per week (familiarity 3 or higher over the week's passages' words).
+- [x] T005 (dropped 2026-12-05) Reading coverage per week (familiarity 3 or higher over the week's passages' words).
 - [x] T006 Budget: a year of seeded history computes off the main actor (test that no job ran on main) within the
   spec's 1 s.
 - [x] T007 `ProgressSummary` text, including "No practice this week".

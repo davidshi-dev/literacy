@@ -48,7 +48,7 @@ extension VocabularyStore {
     /// a word met and created in each of the 51 weeks before this one (odd weeks at "know", even weeks unfamiliar), and
     /// this week: 升级 (created 3 weeks ago, answered right, moved from recognize to know), 难词 (answered wrong, stays
     /// unfamiliar) and 新词 (created now), the three met in one sighting. So this week reads 1 new word, 1 moved up, 50%
-    /// right, 2 cards answered, 2 words practised, 3 words met and coverage 33%. It replaces the whole list.
+    /// right, 2 cards answered, 2 words practised, and 3 words met. It replaces the whole list.
     /// The week's events sit seconds after Monday 00:00, so a run in the first seconds of a Monday would be wrong.
     public func seedProgress(language: String, native: String, now: Date = .now, calendar: Calendar = .current) throws {
         try clear()

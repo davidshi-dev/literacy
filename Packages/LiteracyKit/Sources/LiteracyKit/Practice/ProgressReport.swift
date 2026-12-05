@@ -14,14 +14,12 @@ public struct WeekReport: Equatable, Sendable, Identifiable {
     /// Cards answered this week, repeats of a wrong word included.
     public let answers: Int
     public let answersRight: Int
-    /// Share of the words in the week's passages at familiarity 3 or higher. Nil with no passages.
-    public let coverage: Double?
 
     public var id: Date { weekStart }
     public var percentRight: Int? { answers == 0 ? nil : Int((Double(answersRight) / Double(answers) * 100).rounded()) }
 
     public init(weekStart: Date, levelCounts: [Int], wordsMet: Int, newWords: Int, wordsPractised: Int, answers: Int,
-                answersRight: Int, coverage: Double?) {
+                answersRight: Int) {
         self.weekStart = weekStart
         self.levelCounts = levelCounts
         self.wordsMet = wordsMet
@@ -29,7 +27,6 @@ public struct WeekReport: Equatable, Sendable, Identifiable {
         self.wordsPractised = wordsPractised
         self.answers = answers
         self.answersRight = answersRight
-        self.coverage = coverage
     }
 }
 
@@ -128,13 +125,11 @@ extension ProgressReport {
             for word in facts.words.indices { if let level = levelAtEnd(word) { counts[level.rawValue - 1] += 1 } }
             let answers = facts.answers.filter { $0.at >= weekStart && $0.at < end }
             let met = Set(facts.sightings.filter { $0.at >= weekStart && $0.at < end }.flatMap(\.words))
-            let readable = met.filter { (levelAtEnd($0)?.rawValue ?? 0) >= Familiarity.know.rawValue }
             return WeekReport(
                 weekStart: weekStart, levelCounts: counts, wordsMet: met.count,
                 newWords: facts.words.filter { $0.createdAt >= weekStart && $0.createdAt < end }.count,
                 wordsPractised: Set(answers.map(\.word)).count, answers: answers.count,
-                answersRight: answers.filter(\.correct).count,
-                coverage: met.isEmpty ? nil : Double(readable.count) / Double(met.count))
+                answersRight: answers.filter(\.correct).count)
         }
 
         var weeks: [WeekReport] = []

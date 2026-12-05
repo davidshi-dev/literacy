@@ -9,7 +9,6 @@ struct PracticeView: View {
     let isActive: Bool
     let onClose: () -> Void
     @State private var counts: PracticeCounts?
-    @State private var gate: (today: GateTally, week: GateTally)?
     @State private var report: ProgressReport?
     @State private var showProgress = false
     @State private var session: PracticeSession?
@@ -53,7 +52,6 @@ struct PracticeView: View {
         .task(id: isActive) {
             guard isActive else { return }
             counts = await services.practiceCounts()
-            gate = await services.gateTallies()
             report = await services.progressReport()   // after the counts, so the first card never waits for it
         }
     }
@@ -79,7 +77,6 @@ struct PracticeView: View {
                     .buttonStyle(.bordered).controlSize(.large)
                     .accessibilityHint("Starts a spoken conversation that uses your words. You can type your replies.")
                     .accessibilityIdentifier("practice-talk")
-                if let gate { gateNumbers(gate) }
                 Spacer()
             }
             .padding()
@@ -113,37 +110,6 @@ struct PracticeView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("practice-counts")
-    }
-
-    /// The gates passed and cards answered on the blocking screen.
-    private func gateNumbers(_ gate: (today: GateTally, week: GateTally)) -> some View {
-        VStack(spacing: 8) {
-            Text("App gate").font(.headline)
-            Grid(horizontalSpacing: 24, verticalSpacing: 4) {
-                GridRow {
-                    Text("")
-                    Text("Gates passed").font(.caption).foregroundStyle(.secondary)
-                    Text("Cards answered").font(.caption).foregroundStyle(.secondary)
-                }
-                GridRow {
-                    Text("Today").font(.caption).foregroundStyle(.secondary)
-                    Text("\(gate.today.passes)").font(.title.bold())
-                    Text("\(gate.today.answered)").font(.title.bold())
-                }
-                GridRow {
-                    Text("This week").font(.caption).foregroundStyle(.secondary)
-                    Text("\(gate.week.passes)").font(.title.bold())
-                    Text("\(gate.week.answered)").font(.title.bold())
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("App gate. Today \(Self.spoken(gate.today)). This week \(Self.spoken(gate.week)).")
-        .accessibilityIdentifier("practice-gate-counts")
-    }
-
-    private static func spoken(_ p: GateTally) -> String {
-        "\(p.passes) \(p.passes == 1 ? "gate" : "gates") passed, \(p.answered) \(p.answered == 1 ? "card" : "cards") answered"
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
