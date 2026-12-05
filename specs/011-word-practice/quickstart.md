@@ -11,5 +11,5 @@ owner ran it.
   timings line (unmeasured on the phone until the owner runs it). Open.
 - Story 10: the on-device model's comments on Chinese sentences read sensibly (right or wrong, one line on the main
   problem), also for a sentence in tone-free pinyin. Open; judgement.
-- Story 10: the time from submitting a sentence to its comment, read from the debug timings line (`comment-ms`); it sets
+- Story 10: the time from submitting a sentence to its comment, read from the `comment-ms` probe; it sets
   the comment's latency budget. Unmeasured. Open.

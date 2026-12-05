@@ -130,7 +130,7 @@ launch arguments). Screens, pipeline and collection run exactly as on the phone;
 | A placed widget (the simulator cannot place one) | the schedule file holds three due, uncollected words (天气 with an example sentence, 朋友, 学习) and the list holds nothing else; every `-uitest-` launch starts with no schedule. `-uitest-word-open YES` hands the app the first word's widget link, as a tap on the widget does. `-uitest-word-widget YES` shows `WordWidgetGallery`: the widgets' own views (`WordWidgetView`, compiled into the app in DEBUG) at 160 x 72 and 329 x 155 | `-uitest-word-seed YES`, `-uitest-word-open YES`, `-uitest-word-widget YES` | word of the hour flows |
 | A list that can't be opened | the first opening fails, Retry succeeds; the file is never touched | `-uitest-store unreadable` | behaviour flows |
 | Setup's language-pack check | `UITestProfile.packCheck` follows `-uitest-translator` | `-uitest-translator <mode>` | behaviour flows |
-| Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the debug timings line as exact ms) | one-point elements `stall-meter`, `stall-reset`, `sighting-origins` (each stored sighting's text and origin, since the detail hides the origin), `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings`. The stall meter also logs (subsystem `com.davidshi.literacy`, category `stall`): `stall N ms` for each stall over 50 ms, `stall meter reset, was N ms` when it restarts, and the capture's `figures …` | `-uitest-probes`, `-debugMode YES` | scale flows; the stall check |
+| Numbers a flow reads (main-thread stall, passages asked of the engine, what speech was asked for; the capture's timings as exact ms) | one-point elements `stall-meter`, `stall-reset`, `sighting-origins` (each stored sighting's text and origin, since the detail hides the origin), `engine-passages`, `speech-requests`, `speech-asked-at`, `voice-lookups`, `speech-active`; `timings`. The stall meter also logs (subsystem `com.davidshi.literacy`, category `stall`): `stall N ms` for each stall over 50 ms, `stall meter reset, was N ms` when it restarts, and the capture's `figures …` | `-uitest-probes` | scale flows; the stall check |
 | A phone set to Chinese | the app's own locale | `-AppleLanguages (zh-Hans)` | language flows |
 | Another app's text field | the app's keyboard test host | `-keyboard-test-host` | keyboard flows |
 | Time and size ("within 0.5 s", "no full screenshot", "no Han text in telemetry") | fake clocks and slow fakes in unit tests; a scan of the app's container after the capture flows | | unit; `tools/test.sh sim` |
@@ -147,7 +147,7 @@ thin adapter is the only code no automated check reaches.
 4. A time budget: a unit test with a fake clock or a deliberately slow fake, asserting the work happens off the main
    actor, is bounded and streams; best-of-three for any wall-clock number so a busy machine doesn't fail it. A flow
    measures what the app adds against the stand-ins' fixed time ("Timing budgets" below); the phone's own numbers
-   are advisory, and the debug timings line still shows them there.
+   are advisory, and telemetry still carries them there.
 5. Looks (Dynamic Type, hit regions, labels): `performAccessibilityAudit` on the screen at
    `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`.
 6. Interruptions, permissions, appearance, location: `xcrun simctl privacy | ui appearance | location | push`, or
@@ -243,7 +243,7 @@ directly instead. After the scale group (or alone: `tools/test.sh sim stall`) it
    `UITests/StallFixtureUITests`, which only writes the image to `build/stall-fixture.png`;
 2. installs the built app (its launch resets the data) and streams the app's `stall` log to `build/stall-log.txt`;
 3. launches the app with `xcrun simctl launch` (no XCUITest) with the translator and arguments of `test04`
-   (`-uitest-probes -debugMode YES`) and `LITERACY_DEBUG_CAPTURE` set to the image. The capture opens four
+   (`-uitest-probes`) and `LITERACY_DEBUG_CAPTURE` set to the image. The capture opens four
    seconds after launch and the meter restarts as it does;
 4. reads the log: the longest `stall N ms` after the restart is the capture's number, and a `figures` line with `collect=`
    proves it was shown and collected and ends the run, so it waits for that line (60 s at most) and not for a fixed

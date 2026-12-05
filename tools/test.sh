@@ -667,7 +667,7 @@ stall_check_on() {
   ( export SIMCTL_CHILD_LITERACY_DEBUG_CAPTURE="$sc_png"
     bounded 60 xcrun simctl launch "$sc_id" "$BUNDLE" \
       -uitest-translator installed -uitest-voice present -setupComplete YES \
-      -debugMode YES -uitest-probes ) > build/stall-launch.log 2>&1 \
+      -uitest-probes ) > build/stall-launch.log 2>&1 \
     || { echo "stall check FAILED: the app did not launch (log: build/stall-launch.log)"; return 1; }
   # The capture opens 4 s after launch. Wait for its figures line, STALL_WAIT s at most.
   sc_t=$(date +%s); sc_result=""

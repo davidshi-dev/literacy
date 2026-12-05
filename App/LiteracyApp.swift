@@ -77,9 +77,6 @@ extension LiteracyApp {
 extension LiteracyApp {
     /// Simulator testing without the Shortcut: launch with LITERACY_DEBUG_CAPTURE=/path/to.png.
     func loadDebugCapture() {
-        if ProcessInfo.processInfo.environment["LITERACY_RUN_BENCHMARK"] != nil {
-            Task { _ = await TranslationBenchmark.runAndRecord(languages: services.languages) }
-        }
         if UITestProfile.opensTheCameraThroughTheIntent {
             // With the probes on it waits, so a flow is ready to watch the countdown.
             let wait = ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument)

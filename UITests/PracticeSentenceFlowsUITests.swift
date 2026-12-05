@@ -190,7 +190,7 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         let probe = element(app, "comment-ms")
         XCTAssertTrue(probe.waitForExistence(timeout: 5), "the comment's time is on screen")
         let ms = Int((probe.value as? String ?? "").replacingOccurrences(of: ",", with: "")) ?? -1
-        XCTAssertGreaterThanOrEqual(ms, 3500, "the debug timings carry the comment's time from submitting; value \(String(describing: probe.value))")
+        XCTAssertGreaterThanOrEqual(ms, 3500, "the probe carries the comment's time from submitting; value \(String(describing: probe.value))")
         app.buttons["practice-knew"].tap()
         XCTAssertTrue(app.buttons["practice-done"].waitForExistence(timeout: 5), "the grade ended the session")
     }

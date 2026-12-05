@@ -9,7 +9,6 @@ struct AlarmChallengeView: View {
     let alarms: AlarmServices
     let services: AppServices
     let onClose: () -> Void
-    @AppStorage(DebugMode.key) private var debugMode = false
 
     var body: some View {
         NavigationStack {
@@ -37,11 +36,11 @@ struct AlarmChallengeView: View {
                     .foregroundStyle(.orange)
                     .accessibilityIdentifier("alarm-added")
             }
-            if debugMode, let ms = challenge.firstCardMs {
-                Text("first card \(ms) ms").font(.caption2.monospaced())
-                    .accessibilityIdentifier("timings")
-                    .accessibilityValue("firstCard=\(ms)")
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument), let ms = challenge.firstCardMs {
+                Text("·").font(.system(size: 1)).accessibilityIdentifier("timings").accessibilityValue("firstCard=\(ms)")
             }
+            #endif
             switch challenge.session.state {
             case .asking:
                 if let card = challenge.session.card {

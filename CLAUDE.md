@@ -123,7 +123,7 @@ the owner is waiting on a screen they want to keep reading. Apply this to every 
 - **Never lose what the owner already sees.** An error after passages are shown adds a banner; it
   doesn't replace the screen. A partial result is shown as partial, not silently left blank.
 - **Every feature states a latency budget** in its spec (a target in the story it belongs to). A unit test holds the
-  shape of it (off the main actor, bounded, streamed) and the debug timings line shows the number on the
+  shape of it (off the main actor, bounded, streamed) and telemetry carries the number from the
   phone. Say so when the number is unmeasured on the phone.
 - **UX checks before done:** readable at default and large Dynamic Type (the flows run the
   accessibility audit), VoiceOver labels on every control, each destructive action can be undone or

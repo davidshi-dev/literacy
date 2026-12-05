@@ -5,5 +5,5 @@ Advisory. Everything the simulator and the Mac can check is automated or listed 
 owner ran it.
 
 - `tools/telemetry.py` after a week of use shows every capture and error, and a failure can be understood in under 5 minutes (a person's time). Open.
-- Debug timings line and benchmark on the phone give plausible numbers. Open.
+- Timings in telemetry from the phone are plausible. Open.
 - After the server is deployed, leave the phone offline for a day of captures, then online: the day's telemetry is in Grafana within a minute, none missing. Open.

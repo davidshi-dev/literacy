@@ -127,7 +127,7 @@ targets:
       - App/WordSheet
       - App/Feedback/ReportButton.swift
       - App/Feedback/LimitedTextField.swift
-      - App/Setup/DebugMode.swift
+      - App/Testing/StallLog.swift
       - App/Testing/UITestProfile.swift
       - App/Testing/UITestServer.swift
     dependencies:

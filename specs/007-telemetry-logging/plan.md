@@ -144,7 +144,7 @@ FROM literacy_telemetry WHERE blob1 = 'error' AND $timeFilter GROUP BY stage, me
 
 | Principle | Status | Evidence |
 |---|---|---|
-| I. On-device & private | ✅ | Sends exactly: telemetry events, error entries and benchmarks as stored (counts, timings, language ids, short error strings, no text or images, R3), the install id and the app version. Goes only to the owner's Worker and its Cloudflare storage; no IP address is stored. No account. |
+| I. On-device & private | ✅ | Sends exactly: telemetry events, error entries and usage entries as stored (counts, timings, language ids, short error strings, no text or images, R3), the install id and the app version. Goes only to the owner's Worker and its Cloudflare storage; no IP address is stored. No account. |
 | II. Apple frameworks first | ✅ | App: Foundation `URLSession` only. Server: Workers runtime; dev-only `wrangler`, `vitest`, `@cloudflare/vitest-plugin`, `typescript` (R11, `docs/LICENSES.md`). Nothing ships in the app. |
 | III. Shared core | ✅ | `DeliveryQueue` and `BackgroundTransport` in LiteracyKit; the app only wires triggers and the background-session callback |
 | IV. Test-first core | ✅ planned | `DeliveryQueueTests` with a fake transport; server tests in Miniflare; Sim flow with the recording stand-in (`tasks.md`) |

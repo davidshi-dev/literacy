@@ -2,11 +2,11 @@ import UIKit
 import XCTest
 
 /// Speed and scale on the simulator: what the app adds, against the stand-in translator's fixed 30 ms per passage
-/// (docs/testing.md, "Timing budgets"). The numbers are read from the debug timings line (`-debugMode YES`) and
+/// (docs/testing.md, "Timing budgets"). The numbers are read from the timings probe (`-uitest-probes`) and
 /// the probes (`-uitest-probes`); the phone's own numbers are advisory.
 @MainActor
 final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
-    private let debug = ["-debugMode", "YES"]
+    private let debug = ["-uitest-probes"]
     /// The stand-in translator's time per passage.
     private let latency = 30
 
@@ -28,7 +28,7 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
     /// translation is there within the engine's own time plus 0.3 s.
     func test02_aRepeatAndAMostlyKnownScreenAskTheEngineForLittle() throws {
         let a = try fixture(.timingB), known = try fixture(.mostlyKnown(of: .timingB))
-        let app = launch(capture: "\(a):\(a):\(known)", extra: debug + ["-uitest-probes"])
+        let app = launch(capture: "\(a):\(a):\(known)", extra: debug)
 
         let cold = figures(app, waitingFor: ["collect", "translate"])
         XCTAssertLessThan(try XCTUnwrap(cold["firstTranslation"]), 1500, "cold, the first translation: \(cold)")
@@ -88,7 +88,7 @@ final class CaptureScaleFlowsUITests: CaptureFlowTestCase {
     /// the flow reads everything once, ten seconds later.
     func test04_aSeventyPassageCapture() throws {
         executionTimeAllowance = 100
-        let app = launch(capture: try fixture(.seventy), extra: debug + ["-uitest-probes"])
+        let app = launch(capture: try fixture(.seventy), extra: debug)
         Thread.sleep(forTimeInterval: 14)
         let during = longestStall(app)   // first: reading the screen is itself a stall, and comes after this value
         let capture = figures(app, timeout: 30)

@@ -245,8 +245,6 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         app.buttons["Close"].tap()
 
         _ = listCount(app)
-        openMore(app, "Debug mode")
-        XCTAssertEqual(count("debugModeToggled"), 1, "debug mode toggled once")
         openMore(app, "Setup")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertEqual(count("setupCompleted"), 1, "setup finished once")
@@ -269,7 +267,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(count("entryDeleted"), 1, "one entry deleted")
         let final = usage(app)
         for name in ["wordSheetOpened", "spoken", "passageMerged", "passageSplit", "listFiltered", "listSearched",
-                     "entryOpened", "entryDeleted", "triageTaken", "debugModeToggled", "setupCompleted", "reportFiled"] {
+                     "entryOpened", "entryDeleted", "triageTaken", "setupCompleted", "reportFiled"] {
             XCTAssertEqual((final[name] ?? 0) - (name == "reportFiled" ? reportsBefore : 0), 1,
                            "\(name) was recorded exactly once: \(final)")
         }

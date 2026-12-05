@@ -200,7 +200,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - The four sentence kinds are on by default, including on an install that already chose its card kinds.
 - Targets:
   - Grading is offered as soon as a sentence is submitted, whether or not the comment has arrived (yes/no).
-  - The comment's time from submitting is shown on the debug timings line; the model runs off the main actor. Its
+  - The comment's time from submitting is read by a UI-flow probe (`comment-ms`); the model runs off the main actor. Its
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 

@@ -212,15 +212,13 @@ final class CaptureCard {
         case .current: break
         }
         guard let session else { return CaptureCardView(result: .failed(unreadable ?? "No capture")) }
-        // Debug mode timing line, as on the overlay (007-telemetry-logging).
-        let stats = finished && UserDefaults.standard.bool(forKey: DebugMode.key) ? session.timings : nil
         switch session.state {
         case .loading:
             return CaptureCardView(result: .translating)
         case .noLearnableText:
-            return CaptureCardView(result: .noLearnableText, stats: stats)
+            return CaptureCardView(result: .noLearnableText)
         case .failed(let message):
-            return CaptureCardView(result: .failed(message), stats: stats)
+            return CaptureCardView(result: .failed(message))
         case .ready(let all, let availability):
             // Passages rejected as pictures are counted, not listed.
             let passages = all.filter(\.isKept)
@@ -232,7 +230,7 @@ final class CaptureCard {
                                     reading: session.prepared[passage.id]?.reading, translation: passage.translation)
             }
             return CaptureCardView(result: .ready(availability), rows: Array(rows), hidden: session.hiddenCount,
-                                   stats: stats, page: paging.pageCount > 1 ? .init(number: paging.clamped(page) + 1, of: paging.pageCount) : nil,
+                                   page: paging.pageCount > 1 ? .init(number: paging.clamped(page) + 1, of: paging.pageCount) : nil,
                                    captureID: id?.uuidString ?? "")
         }
     }
@@ -264,7 +262,6 @@ struct CaptureCardView: View {
     var rows: [Row] = []
     /// Passages rejected as pictures, shown in the overlay after Open.
     var hidden = 0
-    var stats: String?
     var page: Page?
     /// The capture this card shows; its page buttons carry it.
     var captureID = ""
@@ -310,9 +307,6 @@ struct CaptureCardView: View {
                 Text("No text to learn on this screen").font(.headline)
             case .failed(let message):
                 Label(message, systemImage: "exclamationmark.triangle").font(.headline)
-            }
-            if let stats {
-                Text(stats).font(.caption2.monospaced()).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

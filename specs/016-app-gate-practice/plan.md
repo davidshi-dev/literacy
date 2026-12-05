@@ -51,4 +51,4 @@
 
 The card is on the shield as soon as it shows: the configuration extension reads one JSON value; unit test
 `Gate.shield` reads no store (it runs with none). Each answer is one read-modify-write of the defaults. The
-debug timings line is not available in an extension; the first-frame time is a phone measurement (open).
+on-screen timings are not available in an extension; the first-frame time is a phone measurement (open).

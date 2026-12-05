@@ -72,7 +72,7 @@ struct TelemetryStoreTests {
         #expect(step.durationMs == nil && step.atMs == 200)
     }
 
-    /// A UI flow reads the exact milliseconds from the debug timings line.
+    /// A UI flow reads the exact milliseconds from the capture probe (`-uitest-probes`).
     @Test func figuresListEachTimeInMilliseconds() {
         var e = event()
         e.startupMs = 12
@@ -129,12 +129,6 @@ struct TelemetryStoreTests {
         let raw = try FileManager.default.subpathsOfDirectory(atPath: stored.path)
             .compactMap { try? String(contentsOf: stored.appending(path: $0), encoding: .utf8) }.joined()
         #expect(!raw.contains(passage))
-    }
-
-    @Test func recordsBenchmarks() throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try store.record(TelemetryBenchmark(lines: ["batch of 10: 900 ms"], appVersion: "0.1.0 (1)"))
-        #expect(try store.list(TelemetryBenchmark.self).map(\.lines) == [["batch of 10: 900 ms"]])
     }
 
     @Test func recordingNeverEvicts() throws {

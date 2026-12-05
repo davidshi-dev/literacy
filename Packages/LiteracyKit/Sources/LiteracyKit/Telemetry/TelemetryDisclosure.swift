@@ -30,8 +30,6 @@ public enum TelemetryDisclosure {
                  + "had, whether it was kept and why not, and what the second reading changed. Never its text."),
         Item(keys: ["stage", "message"],
              text: "When something goes wrong: the step it happened in and the kind and code of the error, never its description. If the server refuses something we sent, also which one and the reason it gives, which never repeats what was sent."),
-        Item(keys: ["lines"],
-             text: "Only in Debug mode: the timings of the translation benchmark."),
     ]
 
     /// One line per declared event, built from its declaration, so a new event or field shows with no other change.

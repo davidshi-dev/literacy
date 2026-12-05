@@ -243,22 +243,6 @@ public struct TelemetryErrorEntry: Codable, Identifiable, Sendable {
     }
 }
 
-/// A translation benchmark run from Debug mode (007), kept so it can be pulled like the
-/// rest of telemetry. Its text is the benchmark's own fixed sentences, never on-screen text.
-public struct TelemetryBenchmark: Codable, Identifiable, Sendable {
-    public let id: UUID
-    public let createdAt: Date
-    public let appVersion: String
-    public let lines: [String]
-
-    public init(lines: [String], appVersion: String, id: UUID = UUID(), createdAt: Date = .now) {
-        self.id = id
-        self.createdAt = createdAt
-        self.appVersion = appVersion
-        self.lines = lines
-    }
-}
-
 extension Duration {
     /// Whole milliseconds, so pulled telemetry reads well.
     public var milliseconds: Int {

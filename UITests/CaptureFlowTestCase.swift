@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// What the capture flows share: launching the app with the UI tests' stand-ins and a drawn screen to capture,
-/// reading the list and the debug timings, and leaving the screen and its elements behind when a test fails.
+/// reading the list and the capture timings, and leaving the screen and its elements behind when a test fails.
 @MainActor
 class CaptureFlowTestCase: XCTestCase {
     var current: XCUIApplication?
@@ -109,10 +109,10 @@ class CaptureFlowTestCase: XCTestCase {
         return false
     }
 
-    // MARK: debug timings and probes
+    // MARK: timings and probes
 
-    /// The capture's times in milliseconds by name (`TelemetryEvent.figures`), read from the debug timings line
-    /// once collection has finished. The app must be launched with `-debugMode YES`.
+    /// The capture's times in milliseconds by name (`TelemetryEvent.figures`), read from the one-point `timings` probe
+    /// once collection has finished. The app must be launched with `-uitest-probes`.
     func figures(_ app: XCUIApplication, waitingFor keys: [String] = ["collect"], timeout: TimeInterval = 20) -> [String: Int] {
         let line = app.descendants(matching: .any).matching(identifier: "timings").firstMatch
         let deadline = Date().addingTimeInterval(timeout)
@@ -122,7 +122,7 @@ class CaptureFlowTestCase: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
-        XCTFail("the debug timings never reported \(keys): \(String(describing: line.exists ? line.value : nil))")
+        XCTFail("the timings probe never reported \(keys): \(String(describing: line.exists ? line.value : nil))")
         return [:]
     }
 

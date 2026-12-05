@@ -41,8 +41,7 @@ translates it.
   2026-12-04). Shared or saved images are read whole.
 - A rejected passage is not translated or collected and shows as a faint outline; tapping it
   translates and collects it for that capture only.
-- In debug mode, rejected passages are labelled with reason and confidence, and the user can pull
-  the same data. The capture event records per passage: confidence, size relative to the typical
+- The capture event records per passage: confidence, size relative to the typical
   text, character count, kept or rejected and reason, never the passage text.
 - On the card, rejected passages are not listed; the card says how many were hidden, and Open shows
   them as outlines in the overlay.

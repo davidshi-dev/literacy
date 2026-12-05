@@ -84,10 +84,10 @@ final class StallMeter {
 
     private func record(_ ms: Int) {
         maxMs = max(maxMs, ms)
-        if ms > 50 { DebugMode.stallLog.notice("stall \(ms) ms") }
+        if ms > 50 { StallLog.log.notice("stall \(ms) ms") }
     }
     func reset() {
-        if DebugMode.logsStalls { DebugMode.stallLog.notice("stall meter reset, was \(self.maxMs) ms") }
+        if StallLog.logsStalls { StallLog.log.notice("stall meter reset, was \(self.maxMs) ms") }
         maxMs = 0
     }
 }

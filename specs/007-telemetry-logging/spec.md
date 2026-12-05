@@ -51,8 +51,8 @@ patterns from the log without reproducing them.
 - For each passage the re-read considered, the event records, as numbers only: not attempted (with the
   reason), unchanged, changed or kept-first; the confidence before and after; and the character counts
   before and after.
-- **Debug mode** (More → Debug mode, off by default, every build) gates the on-screen timing line and
-  the translation benchmark in Setup; benchmark results are recorded as events.
+- There is no debug mode and no on-screen timing line: timings on the phone come from telemetry only (the
+  capture event's times, and the alarm's first-card time as a usage event).
 - Targets: with 700 events stored, reading the 10 most recent takes at most 50 ms and never waits on
   pending writes on the UI thread.
 
@@ -99,7 +99,7 @@ errors from the owner's phone (2026-11-17 20:00 and 20:01 UTC). The error entry 
 - Targets: every declared event and field is named on the screen; the screen is readable at large
   Dynamic Type and every control has a VoiceOver label.
 
-- Capture, error and benchmark events keep their own types, because they carry lists and short text that
+- Capture and error events keep their own types, because they carry lists and short text that
   declarations have no type for; the screen lists their fields from those types, and a test fails when the list and
   the types differ.
 
@@ -127,7 +127,7 @@ The owner sees how often each action happens, per install and over time, with no
 - To Learn list: a search run (with the result count), a filter applied (the familiarity), an entry
   opened, an entry deleted, a triage action taken (which one).
 - Keyboard and settings: a keyboard session (suggestions shown and used), a language changed (the
-  language ids), setup completed, debug mode toggled (on or off), a report filed (its kind).
+  language ids), setup completed, the alarm's first card ready (milliseconds), a report filed (its kind).
 - Each carries only counts, choices, flags and ids, never a word, a passage or typed text.
 - Targets: each listed action, performed once in a simulator flow, produces exactly one event of that
   name (yes/no).
