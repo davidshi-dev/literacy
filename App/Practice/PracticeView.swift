@@ -14,11 +14,14 @@ struct PracticeView: View {
     @State private var showProgress = false
     @State private var session: PracticeSession?
     @State private var showPreferences = false
+    @State private var conversation: ConversationSession?
 
     var body: some View {
         NavigationStack {
             Group {
-                if let session {
+                if let conversation {
+                    ConversationView(session: conversation, services: services, onClose: { self.conversation = nil; onClose() })
+                } else if let session {
                     PracticeSessionView(session: session, services: services, onClose: { self.session = nil; onClose() })
                 } else {
                     overview
@@ -28,7 +31,7 @@ struct PracticeView: View {
             .navigationTitle("Practice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if session == nil {
+                if session == nil && conversation == nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "slider.horizontal.3") { showPreferences = true }
                     }
@@ -71,6 +74,10 @@ struct PracticeView: View {
                         .buttonStyle(.borderedProminent).controlSize(.large)
                         .accessibilityIdentifier("practice-start")
                 }
+                Button("Talk", systemImage: "bubble.left.and.bubble.right") { conversation = services.conversationSession() }
+                    .buttonStyle(.bordered).controlSize(.large)
+                    .accessibilityHint("Starts a spoken conversation that uses your words. You can type your replies.")
+                    .accessibilityIdentifier("practice-talk")
                 if let gate { gateNumbers(gate) }
                 Spacer()
             }

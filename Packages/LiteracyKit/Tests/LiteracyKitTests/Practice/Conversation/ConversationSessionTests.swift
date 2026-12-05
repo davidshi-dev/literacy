@@ -74,6 +74,17 @@ struct ConversationSessionTests {
         #expect(s.done.map(\.command) == [.showText])
     }
 
+    @Test func aControlButtonDoesWhatItsSpokenCommandDoesAndUndoReversesIt() async {
+        let (s, model) = session([TutorTurn(line: "a")])
+        await s.start()
+        s.run(.slower); s.run(.showText); s.run(.end)
+        #expect(s.slower && s.textShown && s.ended)
+        #expect(s.done.map(\.command) == [.slower, .showText, .end])
+        #expect(model.requests.count == 1)   // no model turn: a button is not a reply
+        await s.undo(s.done[1])
+        #expect(!s.textShown && s.slower)
+    }
+
     @Test func addThisWithAWordTakesItWithTheSentenceItWasHeardInAndUndoRemovesIt() async throws {
         let (s, _) = session([TutorTurn(line: "我喜欢苹果。"), TutorTurn(line: "好", userTurn: .addThis, addWord: "苹果")])
         await s.start()

@@ -1,0 +1,173 @@
+import AVFoundation
+import LiteracyKit
+import SwiftUI
+
+/// 013 Story 1: a spoken conversation with a tutor. An adapter over `ConversationSession`: it speaks the tutor's line,
+/// opens the microphone through the session's turn loop, and draws the state. Typing and the buttons always work.
+struct ConversationView: View {
+    let session: ConversationSession
+    let services: AppServices
+    let onClose: () -> Void
+    @State private var reply = ""
+    @State private var micDenied = false
+
+    private var tutorLines: Int { session.lines.filter(\.fromTutor).count }
+    /// The tutor's text is hidden until "Show text", unless there is no voice to hear it with.
+    private var textVisible: Bool { session.textShown || !services.speaker.canSpeak(services.languages.language) }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(session.lines.enumerated()), id: \.offset) { _, line in bubble(line) }
+                    ForEach(session.done) { item in doneRow(item) }
+                    ForEach(session.offered, id: \.self) { word in
+                        Button("Add \(word) to To Learn") { Task { await session.add(word) } }
+                            .buttonStyle(.bordered)
+                    }
+                    if session.busy { ProgressView().accessibilityLabel("The tutor is thinking") }
+                    if session.failed {
+                        Label("The tutor could not answer. What is above stays. Try again by replying.", systemImage: "exclamationmark.triangle")
+                            .font(.footnote).accessibilityIdentifier("conversation-failed")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            status
+            controls
+            replyField
+        }
+        .padding()
+        .navigationTitle("Conversation")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } }
+        .task {
+            if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
+            await session.start()
+        }
+        .task(id: tutorLines) {
+            guard !micDenied else { return }
+            await session.takeTurn(speak: speak, listener: services.conversationListener)
+        }
+        .onDisappear { services.speaker.stop() }
+    }
+
+    @ViewBuilder private func bubble(_ line: ConversationSession.Line) -> some View {
+        VStack(alignment: line.fromTutor ? .leading : .trailing, spacing: 2) {
+            if line.fromTutor && !textVisible {
+                Label("The tutor spoke. Tap Show text to read it.", systemImage: "speaker.wave.2").foregroundStyle(.secondary)
+            } else {
+                Text(line.text).font(.title3)
+                if services.languages.language.readingAidName != nil { ReadingAid(text: line.text, services: services) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: line.fromTutor ? .leading : .trailing)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(line.fromTutor ? "conversation-tutor" : "conversation-user")
+    }
+
+    private func doneRow(_ item: ConversationSession.Done) -> some View {
+        HStack {
+            Text(Self.text(item.command)).accessibilityIdentifier("conversation-done-row")
+            Button("Undo") { Task { await session.undo(item) } }.accessibilityLabel("Undo \(Self.text(item.command))").buttonStyle(.bordered).accessibilityIdentifier("conversation-undo")
+        }
+    }
+
+    private static func text(_ c: ConversationSession.Command) -> String {
+        switch c {
+        case .slower: "Slower"
+        case .showText: "Showing the text"
+        case .end: "Ended the conversation"
+        case .addWord(let w): "Added \(w)"
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        if micDenied {
+            Label("The microphone is off. Type your replies, or allow it in Settings.", systemImage: "mic.slash")
+                .font(.footnote).accessibilityIdentifier("conversation-mic-off")
+        } else if session.listening {
+            Label("Listening. Speak, or type below.", systemImage: "mic.fill").font(.footnote)
+                .accessibilityIdentifier("conversation-listening")
+        }
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits {
+                buttons
+                VStack { buttons }
+            }
+            if session.slower || session.textShown || session.ended {
+                Text(session.ended ? "The conversation has ended." : "Greyed out buttons are already on. Undo them above.")
+                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Button("Slower") { session.run(.slower) }.disabled(session.slower)
+            Button("Show text") { session.run(.showText) }.disabled(session.textShown)
+            Button("End", role: .destructive) { session.run(.end) }.disabled(session.ended)
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private var replyField: some View {
+        ViewThatFits {
+            HStack { replyInput; sendButton }
+            VStack { replyInput; sendButton }
+        }
+    }
+
+    private var replyInput: some View {
+        TextField("Type your reply", text: $reply)
+                .textFieldStyle(.roundedBorder)
+                .submitLabel(.send)
+                .onSubmit(send)
+                .accessibilityIdentifier("conversation-field")
+    }
+
+    private var sendButton: some View {
+        Button("Send", action: send).disabled(reply.trimmingCharacters(in: .whitespaces).isEmpty)
+            .accessibilityIdentifier("conversation-send")
+    }
+
+    private func send() {
+        let text = reply.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        reply = ""
+        Task { await session.send(text) }
+    }
+
+    private func close() {
+        services.speaker.stop()
+        Task { await session.saveAnswers(); onClose() }   // the summary (T005) will hold this until the user closes it
+    }
+
+    /// Says the tutor's line and returns when it stops (or at once with no voice or in the stand-in).
+    private func speak(_ text: String) async {
+        let speaker = services.speaker, language = services.languages.language
+        guard !services.conversationIsStandIn, speaker.canSpeak(language) else { return }
+        speaker.toggle(text, id: "conversation", in: language, rate: session.speechRate)
+        for _ in 0..<600 where speaker.speakingID == "conversation" {
+            if (try? await Task.sleep(for: .milliseconds(100))) == nil { speaker.stop(); return }
+        }
+    }
+}
+
+/// The reading aid (pinyin) under a line, looked up off the main actor.
+private struct ReadingAid: View {
+    let text: String
+    let services: AppServices
+    @State private var aid = ""
+
+    var body: some View {
+        Text(aid).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .task(id: text) {
+                let language = services.languages.language
+                aid = await Task.detached { language.sentenceReading(of: text, words: language.segmenter.words(in: text)) ?? "" }.value
+            }
+    }
+}

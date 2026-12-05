@@ -41,6 +41,8 @@
 	<string>literacy uses the camera to photograph text you want to read and translate. Photos are not saved.</string>
 	<key>NSFamilyControlsUsageDescription</key>
 	<string>literacy blocks the apps you choose until you answer some of your word cards.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>literacy listens to your replies in a conversation. Speech is recognised on the phone and not kept.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

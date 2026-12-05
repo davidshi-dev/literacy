@@ -30,11 +30,13 @@ final class FakeVoices: @unchecked Sendable {
 @MainActor
 final class FakeSynthesizer: SpeechSynthesizing {
     var spoken: [(text: String, language: String)] = []
+    var rates: [Float] = []
     var stopCount = 0
     private var finishers: [@MainActor () -> Void] = []
 
-    func speak(_ text: String, language: String, onFinish: @escaping @MainActor () -> Void) {
+    func speak(_ text: String, language: String, rate: Float, onFinish: @escaping @MainActor () -> Void) {
         spoken.append((text, language))
+        rates.append(rate)
         finishers.append(onFinish)
     }
 
@@ -55,6 +57,18 @@ struct SpeakerTests {
     let synthesizer = FakeSynthesizer()
     let voices = FakeVoices()
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: []))
+
+    @Test func aConversationSpeaksSlowerOnceSlowerIsOnAndNormalAfterUndo() async throws {
+        let speaker = Speaker(synthesizer: synthesizer, hasVoice: voices.lookup)
+        let session = ConversationSession(model: FakeTutorModel([TutorTurn(line: "a")]), store: try VocabularyStore.inMemory(),
+                                          language: chinese, errors: .test)
+        speaker.toggle("a", id: "c", in: chinese, rate: session.speechRate)
+        session.run(.slower)
+        speaker.toggle("a", id: "c2", in: chinese, rate: session.speechRate)
+        await session.undo(session.done[0])
+        speaker.toggle("a", id: "c3", in: chinese, rate: session.speechRate)
+        #expect(synthesizer.rates == [1, 0.6, 1])
+    }
 
     @Test func speaksInTheLearningLanguagesVoice() {
         let speaker = Speaker(synthesizer: synthesizer, hasVoice: voices.lookup)
@@ -199,7 +213,8 @@ struct SpeakerTests {
         #expect(speaker.speakingID == "a")
     }
 
-    /// Speech is asked for at the voice's normal pace: no speech source sets an utterance's rate, pitch or volume.
+    /// Speech is asked for at the voice's normal pace: no speech source sets an utterance's rate, pitch or volume, except
+    /// the one multiple a caller passes (013's "slower"), which is 1 for every other caller.
     @Test func speechSourcesDoNotOverrideRatePitchOrVolume() throws {
         let speechFiles: Set = ["Speaker.swift", "SystemSpeechSynthesizer.swift", "SpeakButton.swift"]
         // Any assignment to these properties, and any of AVFoundation's rate constants.
@@ -209,7 +224,8 @@ struct SpeakerTests {
         let hits = try SourceScan.hits { name, source in
             guard speechFiles.contains(name) else { return [] }
             seen.insert(name)
-            return [assignment, rateConstant].flatMap { source.matches(of: $0).map { String($0.0) } }
+            let allowed = "utterance.rate = AVSpeechUtteranceDefaultSpeechRate * rate"
+            return [assignment, rateConstant].flatMap { source.replacing(allowed, with: "").matches(of: $0).map { String($0.0) } }
         }
         #expect(seen == speechFiles, "the scan reached the speech sources")
         #expect(hits.isEmpty, "no pace, pitch or volume override: \(hits)")
