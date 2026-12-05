@@ -100,7 +100,8 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let shared = app.buttons.matching(NSPredicate(format: "label CONTAINS '3×'")).firstMatch
         XCTAssertTrue(shared.waitForExistence(timeout: 10), "a word is seen in all three sentences")
         shared.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["Seen 3×"].waitForExistence(timeout: 5), "the detail is showing")
+        // The same push and first layout as the row above waits for (10 s); 5 s fell short when the machine was busy.
+        XCTAssertTrue(app.staticTexts["Seen 3×"].waitForExistence(timeout: 10), "the detail is showing")
         // Each of the three sentences is translated 3 s after the one before: they appear in the open detail.
         let translated = app.staticTexts.matching(identifier: "sighting-translation")
         let deadline = Date().addingTimeInterval(30)
