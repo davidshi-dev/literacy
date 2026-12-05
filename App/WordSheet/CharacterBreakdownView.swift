@@ -57,10 +57,12 @@ private struct BreakdownRow: View {
     let services: AppServices
     let hookOnTap: Bool
 
+    private var visibleParts: Int { breakdown.parts.filter { !$0.isShapeOnly }.count }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(character).font(.title2)
-                .accessibilityLabel("\(character), made of \(breakdown.parts.filter { !$0.isShapeOnly }.count) parts")
+                .accessibilityLabel(visibleParts == 0 ? character : "\(character), made of \(visibleParts) parts")
                 .accessibilityIdentifier("breakdown-\(character)")
             ForEach(Array(breakdown.parts.enumerated()), id: \.offset) { index, part in
                 if !part.isShapeOnly {
@@ -68,12 +70,12 @@ private struct BreakdownRow: View {
                         Text(part.part).font(.title3)
                         Text(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)).font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(Self.role(of: part)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(Self.role(of: part) ?? "").font(.subheadline).foregroundStyle(.secondary)
                         Spacer(minLength: 0)
                     }
                     .frame(minHeight: 44)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(part.part), \(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)), \(Self.role(of: part))")
+                    .accessibilityLabel("\(part.part), \(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)), \(Self.role(of: part) ?? "")")
                     .accessibilityIdentifier("breakdown-part-\(part.part)")
                 }
             }
@@ -96,11 +98,11 @@ private struct BreakdownRow: View {
         }
     }
 
-    static func role(of part: CharacterBreakdown.Part) -> String {
+    static func role(of part: CharacterBreakdown.Part) -> String? {
         switch part.role {
         case .sound: part.reading.map { "hints at the sound, \($0)" } ?? "hints at the sound"
-        case .meaning: part.gloss.map { "means \($0)" } ?? ""
-        case .shape: ""
+        case .meaning: part.gloss.map { "means \($0)" }
+        case .shape: nil
         }
     }
 }
