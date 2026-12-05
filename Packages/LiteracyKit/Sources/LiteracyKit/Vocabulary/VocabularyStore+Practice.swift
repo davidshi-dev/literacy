@@ -31,6 +31,11 @@ extension VocabularyStore {
         try await offMain { await $0.word(id: id) }
     }
 
+    /// The stored word with this text. Nil if it is not in To Learn.
+    public func word(text: String, language: String, native: String) async throws -> PracticeWord? {
+        try await offMain { try await $0.word(text: text, language: language, native: native) }
+    }
+
     @discardableResult
     public func record(_ answer: PracticeAnswerInput) async throws -> AnswerOutcome {
         try await offMain { try await $0.record(answer) }

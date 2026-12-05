@@ -8,6 +8,8 @@ struct ConversationView: View {
     let session: ConversationSession
     let services: AppServices
     let onClose: () -> Void
+    /// A word the talk is about (from the word sheet); in To Learn.
+    var focus: String?
     @State private var reply = ""
     @State private var micDenied = false
     @State private var started = false
@@ -51,7 +53,7 @@ struct ConversationView: View {
         started = true
         beginTask = Task {
             if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
-            await session.start(topic: topic, minutes: minutes)
+            await session.start(topic: topic, minutes: minutes, focus: focus)
         }
     }
 

@@ -221,6 +221,9 @@ struct RootView: View {
         case .showing(let capture):
             TranslatedScreenView(session: capture.session, receivedAt: capture.receivedAt, mode: capture.mode,
                                  services: services, showsClose: !capture.fromCard,
+                                 talkView: { word, close in
+                                     AnyView(ConversationView(session: services.conversationSession(), services: services, onClose: close, focus: word))
+                                 },
                                  onClose: { router.close(capture) }, onShowNew: { router.close(showing: $0) })
                 .id(capture.id)
         case .unreadable:

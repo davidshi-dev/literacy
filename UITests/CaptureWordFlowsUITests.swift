@@ -215,14 +215,23 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(app.buttons["Speak"].firstMatch.isEnabled, "speakers are disabled")
     }
 
+    /// 013: "Talk about this word" opens the same conversation as Practice's Talk, set-up screen first.
+    func test30_talkAboutThisWordOpensTheConversation() throws {
+        executionTimeAllowance = 120
+        let app = try openWordSheet(.custom("talkabout", ["系统偏好设定"]), passage: "系统偏好设定", extra: ["-uitest-talk", "typed"])
+        tapWhenShown(app.buttons["Talk about this word"].firstMatch, "a collected word offers Talk about this word", timeout: 20)
+        tapWhenShown(app.buttons["conversation-start"], "the talk's set-up shows")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "conversation-tutor").firstMatch.waitForExistence(timeout: 15), "the tutor speaks")
+    }
+
     // MARK: 010-speak-words
 
     /// Captures `screen`, waits for the words to be collected and opens the first passage's word sheet.
     private func openWordSheet(_ screen: CaptureFixture, passage: String, voice: String = "present",
-                               seed: Bool = false) throws -> XCUIApplication {
+                               seed: Bool = false, extra: [String] = []) throws -> XCUIApplication {
         // `seed` starts with one seeded word in the list.
         let app = launch(capture: try fixture(screen), voice: voice,
-                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1"] : []))
+                         extra: ["-uitest-probes"] + (seed ? ["-uitest-seed", "1"] : []) + extra)
         let button = app.buttons["EN: " + passage]
         tapWhenShown(button, "the passage is recognized and translated", timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
