@@ -37,7 +37,7 @@ struct AlarmChallengeView: View {
                     .accessibilityIdentifier("alarm-added")
             }
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument), let ms = challenge.firstCardMs {
+            if StallLog.logsStalls, let ms = challenge.firstCardMs {
                 Text("·").font(.system(size: 1)).accessibilityIdentifier("timings").accessibilityValue("firstCard=\(ms)")
             }
             #endif

@@ -121,7 +121,7 @@ public struct TelemetryStore: Sendable {
         return items
     }
 
-    /// The server has them. They leave the unsent folder and are kept briefly for reports and the debug view.
+    /// The server has them. They leave the unsent folder and are kept briefly for reports.
     public func markSent(_ items: [Item]) { move(items, to: sentFolder) }
 
     /// The server will never accept them. They are set aside so nothing loops.

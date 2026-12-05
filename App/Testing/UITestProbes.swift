@@ -57,7 +57,7 @@ final class ImageHoldProbe {
 @MainActor @Observable
 final class StallMeter {
     static let shared = StallMeter()
-    static let launchArgument = "-uitest-probes"
+    static let launchArgument = StallLog.launchArgument
 
     private(set) var maxMs = 0
     @ObservationIgnored private var timer: DispatchSourceTimer?
