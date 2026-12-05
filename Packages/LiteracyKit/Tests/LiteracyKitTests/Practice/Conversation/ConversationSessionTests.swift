@@ -36,6 +36,20 @@ struct ConversationSessionTests {
         #expect(model.ranOnMain == [false])                          // generation never runs on the main thread
     }
 
+    @Test func theTargetAndTopicAreKeptAndProgressRunsToOneWithoutEndingTheTalk() async throws {
+        let (s, model) = session([TutorTurn(line: "a")])
+        await s.start(topic: "  food ", minutes: 10)
+        #expect(model.requests.first?.topic == "food")
+        #expect(s.progress(at: clock.now) == 0)
+        #expect(s.progress(at: clock.now.addingTimeInterval(300)) == 0.5)
+        #expect(s.progress(at: clock.now.addingTimeInterval(9_000)) == 1)
+        #expect(!s.ended)
+        let (t, other) = session([TutorTurn(line: "a")])
+        await t.start(topic: "   ")
+        #expect(other.requests.first?.topic == nil)                  // empty: the tutor chooses
+        #expect(t.targetMinutes == 5)
+    }
+
     @Test func dueWordsComeFirstAndTheLevelFollowsTheirFamiliarity() async throws {
         try await dueWords(["河", "水"])
         let (s, model) = session([TutorTurn(line: "a")])

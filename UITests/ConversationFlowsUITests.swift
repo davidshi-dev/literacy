@@ -3,10 +3,11 @@ import XCTest
 /// 013-conversation-practice Story 1: a scripted talk (`-uitest-talk`): typing, show text, slower, a spoken command and its undo.
 @MainActor
 final class ConversationFlowsUITests: PracticeFlowTestCase {
-    private func talk(_ mode: String, extra: [String] = []) -> XCUIApplication {
+    private func talk(_ mode: String, extra: [String] = [], begin: Bool = true) -> XCUIApplication {
         let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-talk", mode] + extra)
         openPractice(app)
         tapWhenShown(app.buttons["practice-talk"], "practice offers Talk", timeout: 15)
+        if begin { tapWhenShown(app.buttons["conversation-start"], "the talk waits for Start") }
         return app
     }
 
@@ -41,9 +42,24 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["我很好"].waitForExistence(timeout: 20), "the spoken reply is shown as text")
         XCTAssertTrue(app.staticTexts["Showing the text"].waitForExistence(timeout: 20), "the spoken command shows as done")
         XCTAssertTrue(app.staticTexts["好的。"].waitForExistence(timeout: 10), "the text is now shown")
-        app.buttons["conversation-undo"].firstMatch.tap()
+        tapWhenShown(app.buttons["conversation-undo"].firstMatch, "Undo is shown")
         XCTAssertTrue(app.buttons["Show text"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Show text"].isEnabled, "undo hides the text again")
         XCTAssertFalse(app.staticTexts["好的。"].exists)
+    }
+
+    /// Before the talk: pick 10 minutes and a topic; the talk shows progress against that target.
+    func test03_lengthAndTopicAreChosenBeforeStartingAndProgressShows() throws {
+        executionTimeAllowance = 90
+        let app = talk("typed", begin: false)
+        tapWhenShown(app.buttons["10 minutes"], "the length can be 10 minutes")
+        let topic = app.textFields["conversation-topic"]
+        tapWhenShown(topic, "the topic is optional text")
+        topic.typeText("food")
+        app.buttons["conversation-start"].tap()
+        let progress = text(app, "conversation-progress")
+        XCTAssertTrue(progress.waitForExistence(timeout: 15), "progress shows during the talk")
+        XCTAssertTrue(app.staticTexts["Target 10 minutes"].exists, "against the chosen target")
+        XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the talk began")
     }
 }

@@ -25,6 +25,7 @@ public final class SystemTutorModel: TutorModel, @unchecked Sendable {
     public func turn(_ request: TutorRequest) async throws -> TutorTurn {
         let prompt = """
             Level: \(request.level.rawValue). Words to use: \(request.words.joined(separator: ", ")).
+            \(request.topic.map { "Topic: \($0)" } ?? "Topic: choose one that suits the words.")
             \(request.userSaid.map { "The learner said: \($0)" } ?? "Start the conversation.")
             """
         return try await session.respond(to: prompt, generating: TutorTurn.self).content

@@ -28,6 +28,10 @@ public final class ConversationSession {
     public private(set) var repeatPhrase: String?
     /// The model could not answer; what is on screen stays.
     public private(set) var failed = false
+    /// Target length in minutes (5 or 10), and when the talk began. Reaching the target does not end the talk.
+    public private(set) var targetMinutes = 5
+    public private(set) var startedAt: Date?
+    public private(set) var topic: String?
     public private(set) var busy = false
     /// The microphone is open.
     public private(set) var listening = false
@@ -49,8 +53,18 @@ public final class ConversationSession {
         self.errors = errors; self.native = native; self.clock = clock
     }
 
-    /// Chooses the words and gets the tutor's first line.
-    public func start() async {
+    /// Elapsed time as a share of the target, 0...1.
+    public func progress(at now: Date) -> Double {
+        guard let startedAt else { return 0 }
+        return min(1, max(0, now.timeIntervalSince(startedAt) / Double(targetMinutes * 60)))
+    }
+
+    /// Chooses the words and gets the tutor's first line. An empty `topic` lets the tutor choose.
+    public func start(topic: String? = nil, minutes: Int = 5) async {
+        let trimmed = topic?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.topic = trimmed?.isEmpty == false ? trimmed : nil
+        targetMinutes = minutes
+        startedAt = clock.now
         let id = language.id
         var chosen = (try? await store.dueWords(language: id, native: native, limit: Self.maxWords, now: clock.now)) ?? []
         let missing = Self.maxWords - chosen.count
@@ -101,7 +115,7 @@ public final class ConversationSession {
     private func ask(_ userSaid: String?) async {
         busy = true
         defer { busy = false }
-        let request = TutorRequest(userSaid: userSaid, words: words.map(\.text), level: level)
+        let request = TutorRequest(userSaid: userSaid, words: words.map(\.text), level: level, topic: topic)
         let model = model
         do {
             let turn = try await Task.detached { try await model.turn(request) }.value
