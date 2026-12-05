@@ -220,7 +220,7 @@ What fails on main today, so a worker or reviewer notes it instead of diagnosing
 
 - `BacktestTests.runsEveryPulledReport`, only where `backlog/inbox/` has reports or `LITERACY_API_URL` and `LITERACY_OWNER_KEY` are set (unit; 008 Stories 1 and 3).
 - Any UI flow hanging in XCTest's idle wait until the group deadline (#34).
-- `tools/test.sh sim stall` (#155) at a machine load average above about 100: the stall meter times, in wall-clock, from the background timer's question to the main thread's answer, so a main thread the OS has not scheduled counts as a stall (133-136 ms against the 100 ms limit at load 117-173, on main too). The wall time cannot tell that from the app's own work, and CPU time would miss real blocking, so the check is trusted only on a machine with a load average under about 30.
+- `tools/test.sh sim stall` (#155) at a machine load average above about 60 (122 ms at load 93 on this branch): the stall meter times, in wall-clock, from the background timer's question to the main thread's answer, so a main thread the OS has not scheduled counts as a stall (133-136 ms against the 100 ms limit at load 117-173, on main too). The wall time cannot tell that from the app's own work, and CPU time would miss real blocking, so the check is trusted only on a machine with a load average under about 30.
 - In a whole keyboard-group run: `KeyboardTouchUITests/testBurst` losing keys in its first cycle, or a later keyboard flow finding Apple's zh-Hans keyboard instead of ours. Both pass alone (#144).
 
 ## Timing budgets
