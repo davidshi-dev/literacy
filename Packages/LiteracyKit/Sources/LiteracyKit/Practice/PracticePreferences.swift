@@ -7,6 +7,7 @@ public struct PracticePreferences: @unchecked Sendable {
     private static let kindsBeforeSentences: Set<CardKind> = [.read, .writeReading, .chooseMeaning]
     public static let sessionLengthKey = "practice.sessionLength"
     public static let newPerDayKey = "practice.newPerDay"
+    public static let nudgeKey = "practice.nudgeMinutes"
     public static let sessionLengths = [10, 20, 30]
     public static let newPerDayChoices = [5, 10, 20]
 
@@ -51,6 +52,12 @@ public struct PracticePreferences: @unchecked Sendable {
     public var newPerDay: Int {
         get { Self.stored(Self.newPerDayKey, in: defaults, allowed: Self.newPerDayChoices, default: 10) }
         nonmutating set { Self.store(newValue, Self.newPerDayKey, in: defaults, allowed: Self.newPerDayChoices) }
+    }
+
+    /// The daily talk reminder's time as minutes after midnight; nil (the default) is off.
+    public var nudgeMinutes: Int? {
+        get { defaults.object(forKey: Self.nudgeKey) as? Int }
+        nonmutating set { if let newValue { defaults.set(min(max(newValue, 0), 1439), forKey: Self.nudgeKey) } else { defaults.removeObject(forKey: Self.nudgeKey) } }
     }
 
     private static func stored(_ key: String, in defaults: UserDefaults, allowed: [Int], default value: Int) -> Int {

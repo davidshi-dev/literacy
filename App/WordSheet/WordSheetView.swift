@@ -145,6 +145,6 @@ private struct WordRow: View {
     }
 }
 
-typealias TalkViewBuilder = (_ word: String, _ close: @escaping () -> Void) -> AnyView
+typealias TalkViewBuilder = (_ word: String?, _ close: @escaping () -> Void) -> AnyView
 
 private struct TalkAbout: Identifiable, Hashable { let word: String; var id: String { word } }

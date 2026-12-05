@@ -52,6 +52,10 @@ and listening with the same words.
 - Each due word the user understands or says correctly counts as a right practice answer; a word the
   tutor had to explain counts as wrong. The answers are saved when the summary closes.
   A word talked about from its own page ("Talk about this word") counts the same, due or not, and with no topic typed the word is the topic.
+- A daily reminder (owner's open question; this is the recommended option, not yet approved): in practice's settings the user picks a
+  reminder time; it is off until set, and turning it on asks for notification permission (no other permission). A local notification
+  fires at that time only on days with due words (the next 7 days are planned each time the app opens). Tapping it opens Talk
+  with that day's due words, the same screen as practice's Talk button. Clearing the time removes the reminders.
 - Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
   A spoken command does what its button does and is not taken as a reply; the model tells a command
   from a reply, and a command shows on screen as done (e.g. "Added 喝水") with undo.
