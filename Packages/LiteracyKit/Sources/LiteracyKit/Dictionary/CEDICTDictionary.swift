@@ -103,26 +103,6 @@ public final class CEDICTDictionary: DictionaryLookup, @unchecked Sendable {
         return CharacterBreakdown(layout: layout, parts: parts)
     }
 
-    public func commonParts(limit: Int) -> [CommonPart] {
-        lock.lock()
-        defer { lock.unlock() }
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "SELECT part, meaning, rank, examples FROM parts ORDER BY rank LIMIT ?", -1, &statement, nil) == SQLITE_OK else {
-            sqlite3_finalize(statement)
-            return []
-        }
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_int(statement, 1, Int32(limit))
-        var result: [CommonPart] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            result.append(CommonPart(part: String(cString: sqlite3_column_text(statement, 0)),
-                                     meaning: sqlite3_column_text(statement, 1).map { String(cString: $0) },
-                                     rank: Int(sqlite3_column_int(statement, 2)),
-                                     examples: String(cString: sqlite3_column_text(statement, 3)).map(String.init)))
-        }
-        return result
-    }
-
     /// Words per query: under SQLite's variable limit.
     static let batchSize = 500
 

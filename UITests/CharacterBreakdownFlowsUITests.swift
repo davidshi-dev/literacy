@@ -6,8 +6,8 @@ import XCTest
 final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-    /// A wrong answer on a practice card shows the word's breakdown; a part lists the other To Learn words with it.
-    func test01_aWrongAnswerShowsTheBreakdownAndAPartListsOtherWords() throws {
+    /// A wrong answer on a practice card shows the word's breakdown.
+    func test01_aWrongAnswerShowsTheBreakdown() throws {
         executionTimeAllowance = 150
         let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
@@ -26,14 +26,9 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(part.exists, "the part 氵 is shown")
         XCTAssertEqual(part.label, "氵, left, means water", "the part reads its place and meaning")
         XCTAssertEqual(any(app, "breakdown-part-则").label, "则, right, hints at the sound, zé")
-        part.tap()
-        XCTAssertTrue(any(app, "part-words").waitForExistence(timeout: 5), "tapping a part lists words")
-        let others = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'part-word-测试'"))
-        XCTAssertTrue(others.firstMatch.waitForExistence(timeout: 5), "other To Learn words with 氵 are listed")
-        XCTAssertEqual(others.count, 2, "the word being viewed is not listed")
     }
 
-    /// The word sheet shows a character with no breakdown known as such, and a part with no other word says so.
+    /// The word sheet shows a character with no breakdown known as such.
     func test02_theWordSheetShowsBreakdownsAndNoBreakdownKnown() throws {
         executionTimeAllowance = 150
         let passage = "河水流过小城"
@@ -44,8 +39,6 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "breakdown-part-可").exists, "with its part 可")
         XCTAssertTrue(any(app, "breakdown-none-水").exists, "水 is shown alone")
         XCTAssertEqual(any(app, "breakdown-none-水").label, "水, No breakdown known", "with a note that no breakdown is known")
-        any(app, "breakdown-part-氵").tap()
-        XCTAssertTrue(app.staticTexts["part-word-测试1"].waitForExistence(timeout: 5), "words with 氵 are listed")
     }
 
     /// A repeated character (谢谢) shows its breakdown twice.
@@ -67,32 +60,6 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         try openDetail(app, of: "测试1")
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the detail shows the breakdown of 测")
         XCTAssertTrue(any(app, "breakdown-part-氵").exists, "with its parts")
-    }
-
-    /// "All parts" lists the ranked parts with meanings and examples; the parts of the user's words are marked.
-    func test12_allPartsListsTheCommonPartsAndMarksTheUsersOwn() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        try openDetail(app, of: "测试1")
-        tapWhenShown(app.buttons["breakdown-all-parts"], "the link sits under the breakdown", timeout: 5)
-        XCTAssertTrue(any(app, "parts-list").waitForExistence(timeout: 5), "the list opens")
-        let water = any(app, "part-row-氵")
-        XCTAssertTrue(water.waitForExistence(timeout: 5), "氵 is among the common parts")
-        XCTAssertTrue(water.label.contains("water"), "with its meaning: \(water.label)")
-        XCTAssertTrue(water.label.hasSuffix("In your words"), "and marked, as 测 holds it: \(water.label)")
-        XCTAssertTrue(any(app, "part-row-氵").label.contains("number "), "with its rank")
-    }
-
-    /// Looks: the All parts list at the largest text size, audited.
-    func test12b_allPartsAtTheLargestTextSize() throws {
-        executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
-                                               "UICTContentSizeCategoryAccessibilityXXXL"])
-        try openDetail(app, of: "测试1")
-        scrollClearOfBars(app, app.buttons["breakdown-all-parts"], named: "All parts")
-        app.buttons["breakdown-all-parts"].tap()
-        XCTAssertTrue(any(app, "part-row-氵").waitForExistence(timeout: 5), "the list opens")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     /// Looks: the breakdown on a card at the largest text size.

@@ -2,7 +2,7 @@ import LiteracyKit
 import SwiftUI
 
 /// What each character of a word is built from (022 Story 1): its parts in their places, each with its meaning, that it
-/// hints at the sound, or that it is shape only. Tapping a part lists the other To Learn words that contain it. Shows
+/// hints at the sound, or that it is shape only. Shape-only parts are left out. Shows
 /// nothing for a language without breakdowns. The lookup runs off the main actor.
 struct CharacterBreakdownView: View {
     let word: String
@@ -13,8 +13,6 @@ struct CharacterBreakdownView: View {
     var inDetail: Bool { preloaded != nil }
     private let preloaded: Found?
     @State private var characters: Found
-    @State private var partToList: PartToList?
-    @State private var showingParts = false
 
     init(word: String, services: AppServices, preloaded: Found? = nil) {
         self.word = word
@@ -37,9 +35,7 @@ struct CharacterBreakdownView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(characters.enumerated()), id: \.offset) { _, found in
                 if let breakdown = found.breakdown {
-                    BreakdownRow(character: found.character, breakdown: breakdown, line: found.line, services: services, hookOnTap: inDetail) { part in
-                        partToList = PartToList(part: part)
-                    }
+                    BreakdownRow(character: found.character, breakdown: breakdown, line: found.line, services: services, hookOnTap: inDetail)
                 } else {
                     // One Text, so no element carries the character alone (the word's own row does).
                     (Text(found.character).font(.title2) + Text("  No breakdown known").font(.subheadline).foregroundColor(.secondary))
@@ -47,25 +43,10 @@ struct CharacterBreakdownView: View {
                     .accessibilityIdentifier("breakdown-none-\(found.character)")
                 }
             }
-            if characters.contains(where: { $0.breakdown != nil }) {
-                Button("All parts") { showingParts = true }
-                    .frame(minHeight: 44)
-                    .accessibilityHint("Lists the most common parts of characters")
-                    .accessibilityIdentifier("breakdown-all-parts")
-            }
         }
         .task(id: word) {
             if !inDetail { characters = await Self.load(word, services.languages.language) }
         }
-        .sheet(isPresented: $showingParts) { PartsListView(services: services) }
-        .sheet(item: $partToList) { item in
-            PartWordsView(partToList: item.part, shown: word, services: services)
-        }
-    }
-
-    private struct PartToList: Identifiable {
-        let part: CharacterBreakdown.Part
-        var id: String { part.part }
     }
 }
 
@@ -75,15 +56,14 @@ private struct BreakdownRow: View {
     let line: String?
     let services: AppServices
     let hookOnTap: Bool
-    let onPart: (CharacterBreakdown.Part) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(character).font(.title2)
-                .accessibilityLabel("\(character), made of \(breakdown.parts.count) parts")
+                .accessibilityLabel("\(character), made of \(breakdown.parts.filter { !$0.isShapeOnly }.count) parts")
                 .accessibilityIdentifier("breakdown-\(character)")
             ForEach(Array(breakdown.parts.enumerated()), id: \.offset) { index, part in
-                Button { onPart(part) } label: {
+                if !part.isShapeOnly {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(part.part).font(.title3)
                         Text(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)).font(.caption)
@@ -91,13 +71,11 @@ private struct BreakdownRow: View {
                         Text(Self.role(of: part)).font(.subheadline).foregroundStyle(.secondary)
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 44).contentShape(Rectangle())
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(part.part), \(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)), \(Self.role(of: part))")
+                    .accessibilityIdentifier("breakdown-part-\(part.part)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(part.part), \(Self.place(index, of: breakdown.parts.count, layout: breakdown.layout)), \(Self.role(of: part))")
-                .accessibilityHint("Lists your To Learn words that contain this part")
-                .accessibilityIdentifier("breakdown-part-\(part.part)")
             }
             if let line {
                 Text(line).font(.subheadline)

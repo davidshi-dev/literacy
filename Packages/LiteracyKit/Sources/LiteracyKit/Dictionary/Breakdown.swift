@@ -20,6 +20,9 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
         /// The part's gloss, for `meaning`.
         public let gloss: String?
 
+        /// The part gives neither a meaning nor a hint at the sound: the main breakdown hides it (a meaning part with no gloss counts too).
+        public var isShapeOnly: Bool { role == .shape || (role == .meaning && gloss == nil) }
+
         /// What the part is, for the role and for finding words: the character a radical form stands for, else the part.
         public var identity: String { equivalent ?? part }
 
@@ -39,24 +42,6 @@ public struct CharacterBreakdown: Sendable, Equatable, Decodable {
     public init(layout: Layout, parts: [Part]) {
         self.layout = layout
         self.parts = parts
-    }
-}
-
-/// A part in the ranked list of the most common ones ("All parts"; the build ranks them over the first 5,000 words).
-public struct CommonPart: Sendable, Equatable {
-    /// The part as the table keys it: `CharacterBreakdown.Part.identity`.
-    public let part: String
-    /// Its first dictionary gloss; nil for a part with none (shape only).
-    public let meaning: String?
-    public let rank: Int
-    /// Characters built from it, most common first.
-    public let examples: [String]
-
-    public init(part: String, meaning: String?, rank: Int, examples: [String]) {
-        self.part = part
-        self.meaning = meaning
-        self.rank = rank
-        self.examples = examples
     }
 }
 

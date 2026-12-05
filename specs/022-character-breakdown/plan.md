@@ -13,18 +13,16 @@
   - adds a `parts` table: each part's meaning and the characters containing it, ranked by how many of the first
     5,000 words in practice order contain it (Story 3's "most common").
 - **Kit.** `LearningLanguage.breakdown(of:)` returns a word's characters with layout and parts. Simplified Chinese reads
-  the `characters` table; other languages return nil and the screens show nothing. `PartIndex` lists the To Learn words
-  containing a part with one store-worker query.
+  the `characters` table; other languages return nil and the screens show nothing.
 - **Hooks (R2).** A `TextGenerating` protocol with a FoundationModels adapter (`SystemTextGenerator`, in the kit like the sentence commenter's) and a stand-in in
   `App/Testing/UITestProfile.swift`. `HookWriter` returns a stored hook, or writes one off the main actor, cleans it
   (markdown removed), checks it, and writes once more if the check fails. A second failure, a refusal or an unavailable
   model gives "Write your own". An edited hook is never rewritten unless the user asks for a new one.
   The check needs every part with a listed meaning named by its character with one of its meanings (a hook naming a part
   only by position fails). Glosses are English only, so the check holds for an English native language; other languages wait for translated glosses.
-- **Part cards (Story 3).** A new card kind, `choosePartMeaning`, scheduled with its own memory state per part
-  (`PartProgress`), mixed into practice sessions by the existing session builder; distractors are other parts' meanings.
+- **Cut 2026-12-05.** Story 3 (part cards, "All parts") and the part-to-words list are gone; `PartProgress` is dropped in SchemaV10. The `parts` table is still built (unused by the app).
 - **App.** `App/WordSheet/CharacterBreakdownView` in To Learn's `EntryDetailView` (word detail), the capture `WordSheetView` and on practice cards after a wrong answer;
-  `HookView` (edit, new hook); `PartsListView` from "All parts".
+  `HookView` (edit, new hook).
 
 ## Constitution Check
 
@@ -34,7 +32,7 @@
 - III Shared core: the breakdown sits behind the language layer; hooks, parts and cards live in the kit. Pass.
 - IV Test-first, no phone: build tests for roles and exclusions on fixture lines; `BreakdownTests` (every all-character
   character in the first 5,000 words has a breakdown; 0.2 s); `HookWriterTests` with a fake generator (rejects a
-  contradicting hook, retries once, refusal → write your own, edits kept); part card tests; a migration test from the
+  contradicting hook, retries once, refusal → write your own, edits kept); a migration test from the
   previous schema; simulator flows with the generator stand-in. Pass.
 - V YAGNI: no stroke order, handwriting or nested breakdowns. Pass.
 
@@ -42,8 +40,7 @@
 
 - `tools/build_dict.py`, `tools/cjkdecomp.lock`, `tools/tests/` (build tests).
 - `Packages/LiteracyKit/Sources/LiteracyKit/Dictionary/Breakdown.swift`; `Languages/` (the language hook-up).
-- `Packages/LiteracyKit/Sources/LiteracyKit/Characters/`: `HookWriter`, `TextGenerating`, `PartIndex`.
-- `Vocabulary/VocabModels.swift`: `CharacterHook`, `PartProgress` in the next schema version, after 020's `SchemaV6`.
-- `Practice/`: the part card kind.
-- `App/Characters/`: `CharacterBreakdownView`, `HookView`, `PartsListView`; `App/Testing/UITestProfile.swift`.
+- `Packages/LiteracyKit/Sources/LiteracyKit/Characters/`: `HookWriter`, `TextGenerating`.
+- `Vocabulary/VocabModels.swift`: `CharacterHook` in the next schema version, after 020's `SchemaV6`.
+- `App/Characters/`: `CharacterBreakdownView`, `HookView`; `App/Testing/UITestProfile.swift`.
 - `docs/LICENSES.md`: cjk-decomp.

@@ -50,3 +50,12 @@ struct BreakdownLineTests {
         #expect(lines.count > 1_000)
     }
 }
+
+struct ShapeOnlyPartTests {
+    @Test func aShapeOnlyPartOrAMeaningWithNoGlossIsHiddenFromTheMainBreakdown() {
+        #expect(CharacterBreakdown.Part(part: "丶", role: .shape).isShapeOnly)
+        #expect(CharacterBreakdown.Part(part: "丶", role: .meaning).isShapeOnly)
+        #expect(!CharacterBreakdown.Part(part: "氵", role: .meaning, gloss: "water").isShapeOnly)
+        #expect(!CharacterBreakdown.Part(part: "可", role: .sound, reading: "kě").isShapeOnly)
+    }
+}

@@ -136,8 +136,6 @@ public final class AlarmChallenge {
 
     public func choose(_ meaning: String) async { await counting { await $0.choose(meaning) } }
 
-    public func choose(part meaning: String) async { await counting { await $0.choose(part: meaning) } }
-
     /// Snooze: 5 more cards.
     public func snooze() {
         progress.addSnoozeCards()
@@ -163,7 +161,8 @@ public final class AlarmChallenge {
         guard session.answers.count > before, let given = session.answers.last else { return }
         let correct = given.correct
         if let gate {
-            if let word = given.card?.word.text { await Task.detached { gate.removeCards(for: word) }.value }
+            let word = given.card.word.text
+            await Task.detached { gate.removeCards(for: word) }.value
         }
         answered += 1
         if correct { right += 1 }

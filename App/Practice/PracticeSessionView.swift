@@ -23,8 +23,6 @@ struct PracticeSessionView: View {
                 if let card = session.card {
                     CardScreen(session: session, answers: CardAnswers(session), card: card, services: services)
                         .id(card.id)
-                } else if let part = session.partCard {
-                    PartCardScreen(session: session, answers: CardAnswers(session), part: part).id(part.part)
                 }
             case .finished:
                 PracticeSummaryView(summary: session.summary, onDone: onClose)
@@ -73,7 +71,6 @@ struct CardAnswers {
     let gap: (String) async -> Void
     let dontKnow: () async -> Void
     let choose: (String) async -> Void
-    let choosePart: (String) async -> Void
     let advance: () async -> Void
 
     init(_ session: PracticeSession) {
@@ -81,7 +78,6 @@ struct CardAnswers {
         gap = { await session.submit(gap: $0) }
         dontKnow = { await session.dontKnow() }
         choose = { await session.choose($0) }
-        choosePart = { await session.choose(part: $0) }
         advance = { await session.advance() }
     }
 
@@ -90,35 +86,7 @@ struct CardAnswers {
         gap = { await challenge.submit(gap: $0) }
         dontKnow = { await challenge.dontKnow() }
         choose = { await challenge.choose($0) }
-        choosePart = { await challenge.choose(part: $0) }
         advance = { await challenge.advance() }
-    }
-}
-
-/// A part card (022 Story 3): the part, and meanings to choose from. A right answer moves on by itself, a wrong one waits on Continue.
-struct PartCardScreen: View {
-    let session: PracticeSession
-    let answers: CardAnswers
-    let part: PartCard
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(part.part).font(.system(size: 56)).frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("practice-part")
-                ChoiceButtons(choices: part.choices, right: part.rightChoice, answered: session.result != nil,
-                              identifier: { $0 == part.rightChoice ? "practice-part-right" : "practice-part-wrong" }) { meaning in
-                    await answers.choosePart(meaning)
-                }
-                if let result = session.result {
-                    Divider()
-                    ResultLabel(correct: result.correct)
-                    if !result.correct { ContinueButton { await answers.advance() } }
-                }
-            }
-            .padding()
-        }
-        .autoAdvance(after: session.result, advance: answers.advance)
     }
 }
 
@@ -127,7 +95,6 @@ struct ChoiceButtons: View {
     let choices: [String]
     let right: String
     let answered: Bool
-    let identifier: (String) -> String?
     let choose: (String) async -> Void
 
     var body: some View {
@@ -138,16 +105,7 @@ struct ChoiceButtons: View {
             .buttonStyle(.bordered)
             .tint(!answered ? .accentColor : meaning == right ? .green : .gray)
             .disabled(answered)
-            .modifier(OptionalIdentifier(id: identifier(meaning)))
-        }
-    }
-}
-
-/// Sets an identifier only when one is given.
-private struct OptionalIdentifier: ViewModifier {
-    let id: String?
-    @ViewBuilder func body(content: Content) -> some View {
-        if let id { content.accessibilityIdentifier(id) } else { content }
+                    }
     }
 }
 
@@ -372,7 +330,7 @@ struct CardScreen: View {
     @ViewBuilder private var choose: some View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         hintSentence
-        ChoiceButtons(choices: card.choices, right: card.rightChoice ?? "", answered: session.result != nil, identifier: { _ in nil }) {
+        ChoiceButtons(choices: card.choices, right: card.rightChoice ?? "", answered: session.result != nil) {
             await answers.choose($0)
         }
         if session.result == nil { hintControl }
