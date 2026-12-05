@@ -56,7 +56,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 
 **Open**: the word-level order's first-card time is unmeasured on the phone.
 
-### Story 2: Read the word where I met it and recall its meaning (P1) · Met
+### Story 2: Read the word where I met it and recall its meaning (P1) · Partly met
 
 - A read card shows one sentence holding the word, with the word highlighted and no reading aid or
   translation. Each sighting is cut to the sentence holding the word, with its crop only when the
@@ -71,6 +71,14 @@ same sessions, so some cards are checked by the app rather than self-graded.
   speaks the word.
 - After revealing, the user grades the card "Forgot" or "Knew".
 - Tapping the revealed word opens its To Learn detail.
+- In a practice session, a read card opens the microphone when it shows and the user says the highlighted
+  word. What is heard is compared with the word's reading syllable by syllable, tones included; a
+  homophone said with the right tones counts as right. A match reveals the card and grades it "Knew"; a
+  mismatch reveals it with what was heard (pinyin with tones) beside the right reading, and the user grades
+  it. Tapping Reveal instead counts as "Forgot". With the microphone or speech permission refused, the card
+  says so and works by tap. The microphone closes on Talk's pause rule (013); recognition and the tone
+  check run on the device and no audio is kept. Alarm and app gate read cards are unchanged (owner,
+  2026-12-05). Not met: waits on the tone check (013 R2).
 - Targets:
   - Answering a read card takes 2 taps (reveal, grade).
   - Choosing the sentence keeps the first card within Story 1's 0.5 s on a 5,000-word list (yes/no).
