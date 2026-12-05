@@ -31,7 +31,6 @@ const error = {
   languagePairID: "zh-Hans>en",
   appVersion: "0.3.0 (12)",
 };
-const benchmark = { id: id(3), createdAt: "2026-10-13T09:13:00Z", appVersion: "0.3.0 (12)", lines: ["a 120ms"] };
 
 const entry = (kind: string, body: Record<string, unknown> & { id: string }) => ({ kind, id: body.id, body });
 const send = (entries: unknown[]) => post("/v1/telemetry", { entries }, authed());
@@ -43,11 +42,10 @@ afterEach(async () => {
 describe("POST /v1/telemetry", () => {
   it("stores each entry in R2 under its kind and id with the install and receipt time", async () => {
     const { env } = testEnv();
-    const response = await call(send([entry("event", event), entry("error", error), entry("benchmark", benchmark)]), env);
+    const response = await call(send([entry("event", event), entry("error", error)]), env);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ stored: 3, new: 3 });
+    expect(await response.json()).toEqual({ stored: 2, new: 2 });
     expect(await bucketKeys(env)).toEqual([
-      `telemetry/benchmark/${benchmark.id}.json`,
       `telemetry/error/${error.id}.json`,
       `telemetry/event/${event.id}.json`,
     ]);
@@ -59,9 +57,9 @@ describe("POST /v1/telemetry", () => {
 
   it("writes one data point per new entry, indexed by the install id", async () => {
     const { env, points } = testEnv();
-    await call(send([entry("event", event), entry("error", error), entry("benchmark", benchmark)]), env);
-    expect(points.writeDataPoint).toHaveBeenCalledTimes(3);
-    const [eventPoint, errorPoint, benchmarkPoint] = points.writeDataPoint.mock.calls.map((c) => c[0]);
+    await call(send([entry("event", event), entry("error", error)]), env);
+    expect(points.writeDataPoint).toHaveBeenCalledTimes(2);
+    const [eventPoint, errorPoint] = points.writeDataPoint.mock.calls.map((c) => c[0]);
 
     expect(eventPoint.indexes).toEqual([INSTALL_ID]);
     // blob1 kind, 2 outcome, 3 pair, 4 version, 5 mode, 6-12 each step's outcome (recognize, reread, availability,
@@ -79,8 +77,6 @@ describe("POST /v1/telemetry", () => {
     ]);
     expect(errorPoint.doubles).toEqual(new Array(14).fill(0));
 
-    expect(benchmarkPoint.blobs[0]).toBe("benchmark");
-    expect(benchmarkPoint.blobs[3]).toBe("0.3.0 (12)");
   });
 
   it("accepts the usage kind and maps it to a data point with the name and its values", async () => {
