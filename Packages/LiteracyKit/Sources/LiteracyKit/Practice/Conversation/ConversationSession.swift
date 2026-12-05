@@ -22,13 +22,14 @@ public final class ConversationSession {
     public private(set) var offered: [String] = []
     /// Words the tutor used that are not in To Learn, each with the first sentence it was used in. The summary offers them.
     public private(set) var newWords: [(word: String, sentence: String)] = []
-    /// The talk is over (Done): a turn still in flight is dropped.
+    /// The talk is over (End, "end" or Done) and the summary shows: a turn still in flight is dropped.
     public private(set) var finished = false
     public private(set) var slower = false
     /// How fast the tutor's voice goes, as a multiple of normal: slower once "slower" is on, normal again after undo.
     public var speechRate: Float { slower ? 0.6 : 1 }
     public private(set) var textShown = false
-    public private(set) var ended = false
+    /// The last Add from the summary or an offer failed.
+    public private(set) var addFailed = false
     public private(set) var repeatPhrase: String?
     /// The model could not answer; what is on screen stays.
     public private(set) var failed = false
@@ -102,7 +103,7 @@ public final class ConversationSession {
     /// and closes when the user pauses, and what was said is sent. Typing (`send`) closes it first and wins; a
     /// listener that cannot listen leaves typing only.
     public func takeTurn(speak: (String) async -> Void, listener: any SpeechListening) async {
-        guard !ended, !finished, let line = lines.last, line.fromTutor else { return }
+        guard !finished, let line = lines.last, line.fromTutor else { return }
         await speak(line.text)
         guard !Task.isCancelled else { return }
         let speech = language.speechLanguage
@@ -124,7 +125,6 @@ public final class ConversationSession {
         let model = model
         do {
             let turn = try await Task.detached { try await model.turn(request) }.value
-            guard !finished else { return }
             failed = false
             await apply(turn)
         } catch is CancellationError {
@@ -135,12 +135,12 @@ public final class ConversationSession {
     }
 
     private func apply(_ turn: TutorTurn) async {
+        guard !finished else { return }
+        let fresh = await unlisted(in: turn.line)
+        guard !finished else { return }   // the talk may have ended during the lookup
         let offerFrom = lines.last(where: \.fromTutor)?.text   // the line the user just heard, before the new one
         lines.append(Line(fromTutor: true, text: turn.line))
-        for word in await unlisted(in: turn.line) where !newWords.contains(where: { $0.word == word }) {
-            newWords.append((word, turn.line))
-        }
-        guard !finished else { return }
+        for word in fresh where !newWords.contains(where: { $0.word == word }) { newWords.append((word, turn.line)) }
         repeatPhrase = turn.repeatPhrase
         let due = Set(words.map(\.text))
         for j in turn.judgements where due.contains(j.word) { setJudgement(j.word, j.right) }
@@ -160,7 +160,7 @@ public final class ConversationSession {
         switch command {
         case .slower: slower = true
         case .showText: textShown = true
-        case .end: ended = true
+        case .end: finish(); return   // one way to end: the summary shows, and "Keep talking" is its undo
         case .addWord: return   // adding goes through `add`
         }
         done.append(Done(command: command))
@@ -189,10 +189,16 @@ public final class ConversationSession {
         offered = await unlisted(in: sentence)
     }
 
-    /// Done: the talk stops. A turn in flight or a listening microphone is dropped so nothing lands behind the summary.
+    /// End: the talk stops. A turn in flight or a listening microphone is dropped so nothing lands behind the summary.
     public func finish() {
         finished = true
         listenTask?.cancel()
+    }
+
+    /// The summary's undo: back to the talk. A turn dropped by `finish` is asked again.
+    public func resume() async {
+        finished = false
+        if let last = lines.last, !last.fromTutor { await ask(last.text) }
     }
 
     /// Adds `word` with the tutor's sentence as its sighting (constitution 5.5.0). Shown as done, with undo.
@@ -207,8 +213,9 @@ public final class ConversationSession {
             added[id] = word
             offered.removeAll { $0 == word }
             newWords.removeAll { $0.word == word }
+            addFailed = false
             done.append(Done(command: .addWord(word)))
-        } catch { errors.record(error, stage: "conversationAdd") }
+        } catch { addFailed = true; errors.record(error, stage: "conversationAdd") }
     }
 
     /// Reverses one shown command.
@@ -217,7 +224,7 @@ public final class ConversationSession {
         switch item.command {
         case .slower: slower = false
         case .showText: textShown = false
-        case .end: ended = false
+        case .end: return
         case .addWord(let word):
             if let id = added.first(where: { $0.value == word })?.key {
                 do { try await store.removeOccasionInBackground(id) } catch { errors.record(error, stage: "conversationUndoAdd"); return }

@@ -76,6 +76,9 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         let replied = NSPredicate { _, _ in app.descendants(matching: .any).matching(identifier: "conversation-tutor").count == 2 }
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: replied, object: nil)], timeout: 15), .completed, "the tutor answered")
         app.buttons["conversation-done"].tap()
+        tapWhenShown(app.buttons["summary-keep-talking"], "the summary offers Keep talking")
+        XCTAssertTrue(app.textFields["conversation-field"].waitForExistence(timeout: 10), "Keep talking returns to the talk")
+        tapWhenShown(app.buttons["End"], "End is the same as Done")
         let word = text(app, "summary-word")
         XCTAssertTrue(word.waitForExistence(timeout: 10), "the summary lists the judged word")
         XCTAssertTrue(word.label.contains("right"), word.label)

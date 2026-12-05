@@ -1,7 +1,7 @@
 import LiteracyKit
 import SwiftUI
 
-/// 013 Story 1: the brief after a talk. Shown once; its right/wrong judgements can be flipped and are saved when it closes.
+/// 013 Story 1: the brief after a talk. "Keep talking" returns to the talk until it is closed; its right/wrong judgements can be flipped and are saved when it closes.
 /// Nothing else of the talk is kept.
 struct ConversationSummaryView: View {
     let session: ConversationSession
@@ -9,6 +9,9 @@ struct ConversationSummaryView: View {
 
     var body: some View {
         List {
+            Section {
+                Button("Keep talking") { Task { await session.resume() } }.accessibilityIdentifier("summary-keep-talking")
+            }
             Section("Words practised") {
                 if session.judgements.isEmpty { Text("No due words came up.").foregroundStyle(.secondary) }
                 ForEach(session.judgements, id: \.word) { j in
@@ -25,6 +28,10 @@ struct ConversationSummaryView: View {
             }
             if !session.newWords.isEmpty {
                 Section("New words") {
+                    if session.addFailed {
+                        Label("The word could not be added. Try again.", systemImage: "exclamationmark.triangle")
+                            .font(.footnote).accessibilityIdentifier("summary-add-failed")
+                    }
                     ForEach(session.newWords, id: \.word) { item in
                         Button { Task { await session.add(item.word, in: item.sentence) } } label: {
                             VStack(alignment: .leading) {
