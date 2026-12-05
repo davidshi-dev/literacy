@@ -155,7 +155,7 @@ Packages/LiteracyKit/Tests/LiteracyKitTests/
   PictureFilterTests, ParagraphJoinerTests (new), PassageRereadTests, WordReporterTests, BacktestTests (new); Support/Backtest.swift
   ReferenceSetTests (+ `pictures`), and the recognizer, pipeline, session, telemetry, store tests
 App/
-  Overlay/TranslatedScreenView         outlines, tap to accept, debug label
+  Overlay/TranslatedScreenView         outlines, tap to accept
   Capture/TranslateScreenshotCardIntent  kept rows and "N hidden" line
   WordSheet/WordReportView (new), WordSheetView; ToLearn/EntryDetailView   Report word entry points
   Feedback/ReportButton, ReportsListView

@@ -20,6 +20,22 @@ struct AlarmChallengeTests {
         return challenge
     }
 
+    /// The first card's time is in telemetry, not only on screen.
+    @Test func startRecordsTheFirstCardTimeAsAnEvent() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "usage-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tele = TelemetryStore(folder: folder)
+        let writer = TelemetryWriter(store: tele)
+        let events = EventRecorder(writer: writer, declarations: UsageEvents.all, installID: UUID(), appVersion: "1")
+        try await seedNumbers(into: store)
+        let challenge = AlarmChallenge(store: store, language: language, errors: .test, clock: clock, shuffle: { $0.sorted() }, events: events)
+        await challenge.start()
+        _ = await writer.recent(1)
+        let entries = try tele.list(TelemetryUsageEntry.self)
+        #expect(entries.map(\.name) == ["alarmFirstCard"])
+        #expect(try tele.list(TelemetryErrorEntry.self).isEmpty)
+    }
+
     /// Issue #67: Answer, a launch and the scene becoming active can all ask for the start at once; the first card
     /// must be shown once and stay.
     @Test func concurrentStartsShowTheFirstCardOnce() async throws {

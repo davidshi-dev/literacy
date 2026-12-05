@@ -29,7 +29,6 @@ struct TranslatedScreenView: View {
     /// The scroll view's height, which already excludes the bars. Boxes grow no lower than this.
     @State private var visibleHeight: CGFloat = 0
     @State private var downloadConfig: TranslationSession.Configuration?
-    @AppStorage(DebugMode.key) private var debugMode = false
 
     /// Reports go to the owner from the app. The share extension cannot deliver them.
     private let reports: Bool
@@ -58,18 +57,15 @@ struct TranslatedScreenView: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) { summaryChip }
+                #if DEBUG
                 .overlay(alignment: .bottom) {
-                    if debugMode && !model.timings.isEmpty {
-                        Text(model.timings).font(.caption2.monospaced()).padding(8)
-                            .background(.black.opacity(0.75), in: .rect(cornerRadius: 8))
-                            .foregroundStyle(.white).padding()
-                            .allowsHitTesting(false)  // A debug readout never takes the tap meant for a passage under it.
-                            .accessibilityIdentifier("timings")
-                            .accessibilityValue(model.figures)
+                    // The capture's times for UI flows: one point, never on screen.
+                    if StallLog.logsStalls && !model.figures.isEmpty {
+                        Text("·").font(.system(size: 1)).allowsHitTesting(false)
+                            .accessibilityIdentifier("timings").accessibilityValue(model.figures)
                     }
                 }
-                #if DEBUG
-                .onChange(of: model.figures) { _, figures in if DebugMode.logsStalls { DebugMode.stallLog.notice("figures \(figures, privacy: .public)") } }
+                .onChange(of: model.figures) { _, figures in if StallLog.logsStalls { StallLog.log.notice("figures \(figures, privacy: .public)") } }
                 #endif
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -195,8 +191,7 @@ struct TranslatedScreenView: View {
                             reservedBottom: chipHeight + Self.chipMargin)
                         let rooms = PassageOverlayLayout.rooms(for: rects, in: bounds)
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            PassageOverlay(model: item, rect: rects[index], room: rooms[index], debug: debugMode,
-                                           showOriginal: showOriginal)
+                            PassageOverlay(model: item, rect: rects[index], room: rooms[index], showOriginal: showOriginal)
                                 .onTapGesture { open(item.passage) }
                                 .accessibilityAction { open(item.passage) }
                         }
@@ -283,8 +278,6 @@ private struct PassageOverlay: View {
     let rect: CGRect
     let room: CGFloat
     private var passage: Passage { model.passage }
-    /// Debug mode: label a rejected outline with why.
-    let debug: Bool
     /// The original is showing: nothing is drawn or tappable, but a screen reader still reads each passage.
     let showOriginal: Bool
     /// Translated text starts at the system text size.
@@ -304,9 +297,6 @@ private struct PassageOverlay: View {
                 // Looks like a picture: outlined, untranslated, tap to keep.
                 RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .overlay(alignment: .topLeading) {
-                        if debug, let rejection = passage.rejection { debugLabel(rejection) }
-                    }
             } else if let translation = passage.translation, let fit {
                 Text(translation)
                     .font(.system(size: fit.fontSize))
@@ -352,18 +342,6 @@ private struct PassageOverlay: View {
     private var accessibilityLabel: String {
         if !passage.isKept { return "Picture: \(passage.text). Tap to translate." }
         return showOriginal ? passage.text : passage.translation ?? passage.text
-    }
-
-    /// e.g. "picture ×4.5 · 0.5" or "low confidence · 0.3".
-    private func debugLabel(_ rejection: PassageRejection) -> some View {
-        let reason = switch rejection {
-        case .pictureLike: "picture ×" + passage.relativeHeight.formatted(.number.precision(.fractionLength(1)))
-        case .lowConfidence: "low confidence"
-        }
-        return Text("\(reason) · \(passage.confidence.formatted(.number.precision(.fractionLength(1))))")
-            .font(.caption2.monospaced()).padding(2)
-            .background(.black.opacity(0.75)).foregroundStyle(.white)
-            .fixedSize()
     }
 }
 

@@ -16,8 +16,6 @@ struct SetupView: View {
     @State private var keyboardEnabled = KeyboardStatus.isEnabled
     @AppStorage(KeyboardSettingsStore.hapticsKey, store: AppGroup.defaults) private var keyHaptics = true
     @Environment(\.scenePhase) private var scenePhase
-    @State private var benchmark = ""
-    @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -61,17 +59,6 @@ struct SetupView: View {
                 PracticePreferencesSections(preferences: PracticePreferences(defaults: AppGroup.defaults),
                                            hasReadingAid: languages.language.readingAidName != nil)
                 WordOfTheHourSections(settings: wordSettings, hoursChanged: onWordHoursChange)
-                if debugMode {
-                Section("Debug") {
-                    Button("Run translation benchmark") {
-                        benchmark = "Running…"
-                        Task { benchmark = await TranslationBenchmark.runAndRecord(languages: languages) }
-                    }
-                    if !benchmark.isEmpty {
-                        Text(benchmark).font(.footnote.monospaced()).textSelection(.enabled)
-                    }
-                }
-                }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { keyboardEnabled = KeyboardStatus.isEnabled }

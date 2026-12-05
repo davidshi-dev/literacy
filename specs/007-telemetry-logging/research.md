@@ -28,8 +28,7 @@ nothing would stop a call site from putting text in it.
 
 ## R5. Pull mechanism
 
-The wired pull script (`devicectl device copy from`) is removed; the owner reads from the server. Debug-mode benchmark results are recorded as
-telemetry rather than a second log.
+The wired pull script (`devicectl device copy from`) is removed; the owner reads from the server.
 
 ## R6. Sent state is a folder, not a field
 
@@ -72,7 +71,7 @@ until installs approach that; the Worker replies 5xx when a write fails, and the
 
 ## R10. Querying: Analytics Engine and Grafana
 
-One data point per entry. Index: install id. Blobs: kind (`event`/`error`/`benchmark`), outcome,
+One data point per entry. Index: install id. Blobs: kind (`event`/`error`), outcome,
 language pair, app version, mode, each step's outcome, error stage, error message. Doubles: passage
 count, words collected and new, each step's duration in ms, overall duration. That fits the 20 blob
 / 20 double limit with room; per-passage re-read numbers stay in the R2 copy. Grafana Cloud

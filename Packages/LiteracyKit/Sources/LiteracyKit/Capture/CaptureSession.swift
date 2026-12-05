@@ -78,9 +78,7 @@ public final class CaptureSession {
     public private(set) var prepared: [Passage.ID: Prepared] = [:]
     /// Each passage's words as collected, then as corrected in the word sheet (001 research R3).
     public var tokens: [Passage.ID: [WordToken]] = [:]
-    /// Debug timing line: startup, each step, and the total so far.
-    public private(set) var timings = ""
-    /// The same times in exact milliseconds (`TelemetryEvent.figures`), for UI flows.
+    /// The capture's times in exact milliseconds (`TelemetryEvent.figures`), for UI flows.
     public private(set) var figures = ""
     /// Passages rejected as pictures that the owner did not tap.
     public var hiddenCount: Int {
@@ -620,14 +618,8 @@ public final class CaptureSession {
         }
     }
 
-    /// e.g. "startup 12ms · capture succeeded · recognize ok @523ms 23 · … · total 2.0s".
     private func refreshTimings() {
-        let event = telemetry.event
-        timings = (["startup \(event.startupMs ?? 0)ms", TelemetrySnapshotEntry(event).summary,
-                    "total \(Self.format(.now - created))"])
-            .joined(separator: " · ")
-        figures = event.figures
-        Logger(subsystem: "com.davidshi.literacy", category: "perf").notice("\(self.timings, privacy: .public)")
+        figures = telemetry.event.figures
     }
 
     /// Saves each translated passage's translation with its sighting.
@@ -647,9 +639,4 @@ public final class CaptureSession {
 
     /// Sentence translations saved per store job.
     private static let translationBatch = 20
-
-    private static func format(_ d: Duration) -> String {
-        let ms = d.milliseconds
-        return ms < 1000 ? "\(ms)ms" : String(format: "%.1fs", Double(ms) / 1000)
-    }
 }

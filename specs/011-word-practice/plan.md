@@ -217,7 +217,7 @@ answer alone, and the read-card and hint pools hold only the word's sightings an
     (`AccessibilityNotification.Announcement`) when the comment arrives. Dynamic Type: the block wraps, no fixed height.
 - `PracticePreferencesView` and the setup step list the new kinds through the same `ForEach(CardKind.allCases)`;
   `CardKind.title` gains four cases.
-- The timings: a practice card has no debug timings line today, so one is added to the sentence cards (DEBUG): the comment's
+- The timings: a practice card has no timings, so one is added to the sentence cards (DEBUG): the comment's
   milliseconds as a one-point element `comment-ms`, as `stall-meter` does (`docs/testing.md`). The number is read on the phone
   to set Story 10's budget; until then the target is the shape (off main, grading never waits).
 

@@ -27,7 +27,6 @@ struct ToLearnListView: View {
     @State private var showSetup = false
     @State private var showAbout = false
     @State private var showWhatIsSent = false
-    @AppStorage(DebugMode.key) private var debugMode = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showReports = false
@@ -179,7 +178,6 @@ struct ToLearnListView: View {
                         Button("Setup", systemImage: "gearshape") { showSetup = true }
                         Button("What is sent", systemImage: "arrow.up.circle") { showWhatIsSent = true }
                         Button("About", systemImage: "info.circle") { showAbout = true }
-                        Toggle("Debug mode", systemImage: "hammer", isOn: $debugMode)
                     } }
                 }
             }
@@ -218,7 +216,6 @@ struct ToLearnListView: View {
             if let familiarity { services.events.record(UsageEvents.listFiltered.name, ["familiarity": .choice(String(familiarity.rawValue))]) }
             reload()
         }
-        .onChange(of: debugMode) { services.events.record(UsageEvents.debugModeToggled.name, ["on": .flag(debugMode)]) }
         .onChange(of: sort) { reload() }
         .onChange(of: scope) { reload() }
         // The keyboard adds words while the app is in the background.

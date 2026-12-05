@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Events, errors and benchmarks as `<id>.event.json` / `<id>.error.json` / `<id>.benchmark.json`
+/// Events, errors and usage entries as `<id>.event.json` / `<id>.error.json` / `<id>.usage.json`
 /// in one folder (007). Writes are
 /// atomic. Recording an event again with the same id replaces it, so a capture can
 /// be saved after every step and a crash mid-capture still leaves its trail.
@@ -13,7 +13,6 @@ import os
 public struct TelemetryStore: Sendable {
     public static let eventCap = 500
     public static let errorCap = 200
-    public static let benchmarkCap = 50
     public static let usageCap = 500
 
     public let folder: URL
@@ -63,7 +62,7 @@ public struct TelemetryStore: Sendable {
             switch kind {
             case .event: return (try? decoder.decode(TelemetryEvent.self, from: data)).map(TelemetrySnapshotEntry.init)
             case .error: return (try? decoder.decode(TelemetryErrorEntry.self, from: data)).map(TelemetrySnapshotEntry.init)
-            case .benchmark, .usage: return nil
+            case .usage: return nil
             }
         }
         return snapshots.sorted { $0.createdAt > $1.createdAt }
@@ -81,12 +80,11 @@ public struct TelemetryStore: Sendable {
         for dir in delivering ? [sentFolder, rejectedFolder] : [folder, sentFolder, rejectedFolder] {
             trim(.event, cap: Self.eventCap, in: dir)
             trim(.error, cap: Self.errorCap, in: dir)
-            trim(.benchmark, cap: Self.benchmarkCap, in: dir)
             trim(.usage, cap: Self.usageCap, in: dir)
         }
     }
 
-    public enum Kind: String, CaseIterable, Sendable { case event, error, benchmark, usage }
+    public enum Kind: String, CaseIterable, Sendable { case event, error, usage }
 
     /// One file as stored. `body` is the file's JSON, sent as is. `date` is its file date. A reference
     /// to a file already read (to move it) needs only `id` and `kind`.
@@ -123,7 +121,7 @@ public struct TelemetryStore: Sendable {
         return items
     }
 
-    /// The server has them. They leave the unsent folder and are kept briefly for reports and the debug view.
+    /// The server has them. They leave the unsent folder and are kept briefly for reports.
     public func markSent(_ items: [Item]) { move(items, to: sentFolder) }
 
     /// The server will never accept them. They are set aside so nothing loops.
@@ -226,7 +224,7 @@ public final class TelemetryWriter: Sendable {
 public protocol TelemetryFile: Codable, Identifiable, Sendable where ID == UUID {
     static var kind: TelemetryStore.Kind { get }
     var createdAt: Date { get }
-    /// Whether the writer starts a delivery once this is on disk. An event in progress and a benchmark do not.
+    /// Whether the writer starts a delivery once this is on disk. An event in progress does not.
     var finishesDelivery: Bool { get }
 }
 
@@ -241,11 +239,6 @@ extension TelemetryEvent: TelemetryFile {
 
 extension TelemetryErrorEntry: TelemetryFile {
     public static var kind: TelemetryStore.Kind { .error }
-}
-
-extension TelemetryBenchmark: TelemetryFile {
-    public static var kind: TelemetryStore.Kind { .benchmark }
-    public var finishesDelivery: Bool { false }
 }
 
 extension TelemetryUsageEntry: TelemetryFile {

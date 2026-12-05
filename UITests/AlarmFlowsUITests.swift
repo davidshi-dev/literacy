@@ -137,7 +137,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     /// Story 2: a ring opens the cards (the first within a second), 5 right answers stop the alarm and unlock it.
     func test04_fiveRightAnswersStopTheAlarmAndUnlockIt() throws {
         executionTimeAllowance = 240
-        let app = ring(extra: ["-debugMode", "YES"])
+        let app = ring(extra: ["-uitest-probes"])
         XCTAssertEqual(left(app), "Right answers to go: 5")
         let timings = figures(app, waitingFor: ["firstCard"])
         XCTAssertLessThan(timings["firstCard"] ?? .max, 1_000, "the first card is ready within 1 s: \(timings)")

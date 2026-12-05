@@ -54,7 +54,7 @@ public final class AlarmChallenge {
     public private(set) var snoozes = 0
     /// Cards that snoozes and stops added.
     public var added: Int { snoozes * ChallengeProgress.cardsPerSnooze }
-    /// Milliseconds from `start()` to the first card ready. The debug timings line shows it (target: under 1000).
+    /// Milliseconds from `start()` to the first card ready. Telemetry records it as `alarmFirstCard` (target: under 1000).
     public private(set) var firstCardMs: Int?
     /// Called after each answer, with whether it was right.
     @ObservationIgnored public var onAnswer: (@MainActor (Bool) async -> Void)?
@@ -65,6 +65,7 @@ public final class AlarmChallenge {
     private let store: VocabularyStore
     private let errors: ErrorReporter
     private let gate: Gate?
+    private let events: EventRecorder?
     private let startLevel: StartLevel?
     private let makeSession: @MainActor (SessionConfiguration) -> PracticeSession
 
@@ -72,7 +73,9 @@ public final class AlarmChallenge {
                 native: String = VocabularyStore.defaultNative,
                 clock: any WallClock = SystemWallClock(), gate: Gate? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
-                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil) {
+                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil,
+                events: EventRecorder? = nil) {
+        self.events = events
         self.store = store
         self.errors = errors
         self.gate = gate
@@ -105,7 +108,9 @@ public final class AlarmChallenge {
             let began = ContinuousClock.now
             await savePendingGateAnswers()
             await session.start()
-            firstCardMs = (ContinuousClock.now - began).milliseconds
+            let ms = (ContinuousClock.now - began).milliseconds
+            firstCardMs = ms
+            events?.record(UsageEvents.alarmFirstCard.name, ["ms": .number(Double(ms))])
         }
         self.starting = starting
         await starting.value

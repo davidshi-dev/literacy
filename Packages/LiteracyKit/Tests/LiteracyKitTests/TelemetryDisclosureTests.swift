@@ -12,11 +12,10 @@ struct TelemetryDisclosureTests {
     private var sentTypes: [(String, Set<String>)] {
         let event = TelemetryEvent(languagePairID: "zh-Hans>en", appVersion: "1", session: UUID())
         let error = TelemetryErrorEntry(stage: "s", error: NSError(domain: "t", code: 1), languagePairID: "", appVersion: "1")
-        let benchmark = TelemetryBenchmark(lines: [], appVersion: "1")
         let step = TelemetryStep(.recognize, .succeeded)
         let passage = PassageRecord(confidence: 1, relativeHeight: 1, characters: 1, kept: true, reason: nil)
         let reread = RereadRecord(outcome: .changed, reason: nil, confidenceBefore: 1, charactersBefore: 1)
-        return [("event", labels(event)), ("error entry", labels(error)), ("benchmark", labels(benchmark)),
+        return [("event", labels(event)), ("error entry", labels(error)),
                 ("step", labels(step)), ("passage record", labels(passage)), ("re-read record", labels(reread))]
     }
 

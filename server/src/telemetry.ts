@@ -4,7 +4,7 @@ import { TELEMETRY_DAILY_CAP, takeDaily } from "./limits";
 
 const MAX_ENTRIES = 100;
 const MAX_BODY_BYTES = 1_000_000;
-const KINDS = ["event", "error", "benchmark", "usage"] as const;
+const KINDS = ["event", "error", "usage"] as const;
 type Kind = (typeof KINDS)[number];
 /** The order of the step columns in a data point (data-model.md "Data point"). */
 const STEPS = ["recognize", "reread", "availability", "engine", "translate", "crop", "collect"] as const;

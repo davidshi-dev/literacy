@@ -221,7 +221,7 @@ class SimTooling(unittest.TestCase):
         self.assertIn("start StallFixtureUITests", " ".join(runs[scale_end:]), "the fixture is drawn after the scale group ended")
         launch = self.calls("simctl launch")
         self.assertEqual(len(launch), 1, "the app is launched once, by simctl")
-        for word in ("-uitest-probes", "-debugMode YES"):
+        for word in ("-uitest-probes",):
             self.assertIn(word, launch[0])
         allcalls = (self.fake / "calls.log").read_text().splitlines()
         self.assertEqual(len(self.calls("simctl install")), 2, "the base simulator's, and the stall check's: the fixture run installs no app")

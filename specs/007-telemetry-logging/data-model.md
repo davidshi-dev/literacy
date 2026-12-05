@@ -74,21 +74,21 @@ Every request: `Authorization: Bearer <install key>`, `X-Install-ID: <uuid>`, `X
 One per new entry; `index1` is the install id. Steps are in this order: recognize, reread,
 availability, engine, translate, crop, collect. A field the entry lacks is `""` or `0`.
 
-| Column | event | error | benchmark |
-|---|---|---|---|
-| `blob1` | `event` | `error` | `benchmark` |
-| `blob2` | outcome | stage | |
-| `blob3` | language pair | language pair | |
-| `blob4` | app version | app version | app version |
-| `blob5` | mode (`overlay`, `card`, `share`) | | |
-| `blob6`–`blob12` | each step's outcome | | |
-| `blob13` | | message (≤ 200 characters) | |
+| Column | event | error |
+|---|---|---|
+| `blob1` | `event` | `error` |
+| `blob2` | outcome | stage |
+| `blob3` | language pair | language pair |
+| `blob4` | app version | app version |
+| `blob5` | mode (`overlay`, `card`, `share`) | |
+| `blob6`–`blob12` | each step's outcome | |
+| `blob13` | | message (≤ 200 characters) |
 
 A `usage` entry uses `blob1` `usage`, `blob2` the event name, `blob4` the app version and `blob13` its values as JSON.
-| `double1` | passage count | | |
-| `double2`, `double3` | words collected, words new | | |
-| `double4`, `double5`, `double6` | first shown, first translation, startup (ms) | | |
-| `double7`–`double13` | each step's duration (ms) | | |
-| `double14` | the last step's end time (ms) | | |
+| `double1` | passage count | |
+| `double2`, `double3` | words collected, words new | |
+| `double4`, `double5`, `double6` | first shown, first translation, startup (ms) | |
+| `double7`–`double13` | each step's duration (ms) | |
+| `double14` | the last step's end time (ms) | |
 
 Per-passage records and re-read details stay in the R2 copy only.

@@ -21,12 +21,13 @@ public enum UsageEvents {
     public static let reportFiled = EventDeclaration(
         "reportFiled", fields: ["kind": .choice(FeedbackReport.Kind.allCases.map(\.rawValue))])
     public static let setupCompleted = EventDeclaration("setupCompleted")
-    public static let debugModeToggled = EventDeclaration("debugModeToggled", fields: ["on": .flag])
+    /// Milliseconds from the alarm opening to its first card ready (target: under 1000).
+    public static let alarmFirstCard = EventDeclaration("alarmFirstCard", fields: ["ms": .number])
 
     public static let all: [EventDeclaration] = [
         wordSheetOpened, spoken, passageMerged, passageSplit, rejectedPassageAccepted, listSearched, listFiltered,
         entryOpened, entryDeleted, triageTaken, languageChanged, keyboardSession, reportFiled, setupCompleted,
-        debugModeToggled,
+        alarmFirstCard,
     ]
 }
 
