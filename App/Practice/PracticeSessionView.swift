@@ -138,8 +138,16 @@ struct ChoiceButtons: View {
             .buttonStyle(.bordered)
             .tint(!answered ? .accentColor : meaning == right ? .green : .gray)
             .disabled(answered)
-            .accessibilityIdentifier(identifier(meaning) ?? "")
+            .modifier(OptionalIdentifier(id: identifier(meaning)))
         }
+    }
+}
+
+/// Sets an identifier only when one is given.
+private struct OptionalIdentifier: ViewModifier {
+    let id: String?
+    @ViewBuilder func body(content: Content) -> some View {
+        if let id { content.accessibilityIdentifier(id) } else { content }
     }
 }
 
