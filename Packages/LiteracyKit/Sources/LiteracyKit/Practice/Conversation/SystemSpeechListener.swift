@@ -8,26 +8,28 @@ public final class SystemSpeechListener: SpeechListening, @unchecked Sendable {
     private let pause: Double, maxSeconds: Double
     public init(pause: Double = 1.5, maxSeconds: Double = 30) { self.pause = pause; self.maxSeconds = maxSeconds }
 
-    private final class Heard: @unchecked Sendable {
-        private let lock = NSLock()
-        private var _text = "", _changed = Date()
-        var text: String { lock.withLock { _text } }
-        var changed: Date { lock.withLock { _changed } }
-        func set(_ t: String) { lock.withLock { if t != _text { _text = t; _changed = Date() } } }
-    }
-
     public func listen(language: String) async throws -> String? {
         let transcriber = SpeechTranscriber(locale: Locale(identifier: language), transcriptionOptions: [],
                                             reportingOptions: [.volatileResults], attributeOptions: [])
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else { return nil }
-        let heard = Heard()
-        let results = Task { do { for try await r in transcriber.results { heard.set(String(r.text.characters)) } } catch {} }
+        let heard = LockedBox("")
+        let results = Task { do { for try await r in transcriber.results { heard.value = String(r.text.characters) } } catch {} }
 
         let engine = AVAudioEngine()
+        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
+        // One teardown for every exit (return, throw, cancel). Safe to run when nothing was started.
+        defer {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            continuation.finish()
+            results.cancel()
+            #if os(iOS)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            #endif
+        }
         let input = engine.inputNode.outputFormat(forBus: 0)
         guard let converter = AVAudioConverter(from: input, to: format) else { return nil }
-        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: input) { buffer, _ in
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / input.sampleRate) + 1
             guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
@@ -43,20 +45,48 @@ public final class SystemSpeechListener: SpeechListening, @unchecked Sendable {
         try audio.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
         try audio.setActive(true)
         #endif
-        try engine.start()
-        try await analyzer.start(inputSequence: stream)
-
-        let began = Date()
-        while !Task.isCancelled, Date().timeIntervalSince(began) < maxSeconds,
-              heard.text.isEmpty || Date().timeIntervalSince(heard.changed) < pause {
-            try? await Task.sleep(for: .milliseconds(200))
+        do {
+            try engine.start()
+            try await analyzer.start(inputSequence: stream)
+            var rule = PauseRule(pause: pause, maxSeconds: maxSeconds, began: Date().timeIntervalSince1970)
+            while !Task.isCancelled {
+                let now = Date().timeIntervalSince1970
+                if rule.shouldClose(text: heard.value, now: now) { break }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            continuation.finish()
+            if Task.isCancelled { await analyzer.cancelAndFinishNow(); return nil }
+            try await analyzer.finalizeAndFinishThroughEndOfInput()
+            await results.value
+            return heard.value.isEmpty ? nil : heard.value
+        } catch {
+            await analyzer.cancelAndFinishNow()
+            throw error
         }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        continuation.finish()
-        if Task.isCancelled { await analyzer.cancelAndFinishNow(); results.cancel(); return nil }
-        try await analyzer.finalizeAndFinishThroughEndOfInput()
-        await results.value
-        return heard.text.isEmpty ? nil : heard.text
+    }
+}
+
+final class LockedBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: String
+    init(_ v: String) { _value = v }
+    var value: String {
+        get { lock.withLock { _value } }
+        set { lock.withLock { _value = newValue } }
+    }
+}
+
+/// When listening ends: `pause` seconds with no new words after some, or `maxSeconds` in all. Time is passed in.
+struct PauseRule {
+    let pause: Double, maxSeconds: Double, began: Double
+    private var text = "", changedAt: Double
+    init(pause: Double, maxSeconds: Double, began: Double) {
+        self.pause = pause; self.maxSeconds = maxSeconds; self.began = began; changedAt = began
+    }
+    mutating func shouldClose(text t: String, now: Double) -> Bool {
+        if t != text { text = t; changedAt = now }
+        return now - began >= maxSeconds || (!text.isEmpty && now - changedAt >= pause)
     }
 }
