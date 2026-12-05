@@ -39,6 +39,8 @@ public struct TutorRequest: Sendable, Equatable {
     public let userSaid: String?
     public let words: [String]
     public let level: TutorLevel
+    /// What the user asked to talk about; nil lets the tutor choose.
+    public let topic: String?
 }
 
 /// The tutor's brain. The phone's is one `LanguageModelSession` per conversation (Unit 2); tests use `FakeTutorModel`.

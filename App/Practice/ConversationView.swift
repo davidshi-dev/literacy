@@ -10,13 +10,53 @@ struct ConversationView: View {
     let onClose: () -> Void
     @State private var reply = ""
     @State private var micDenied = false
+    @State private var started = false
+    @State private var minutes = 5
+    @State private var topic = ""
 
     private var tutorLines: Int { session.lines.filter(\.fromTutor).count }
     /// The tutor's text is hidden until "Show text", unless there is no voice to hear it with.
     private var textVisible: Bool { session.textShown || !services.speaker.canSpeak(services.languages.language) }
 
     var body: some View {
+        Group { if started { talk } else { setup } }
+            .padding()
+            .navigationTitle("Conversation")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } }
+            .task(id: tutorLines) {
+                guard started, !micDenied else { return }
+                await session.takeTurn(speak: speak, listener: services.conversationListener)
+            }
+            .onDisappear { services.speaker.stop() }
+    }
+
+    /// Before the talk: its length and an optional topic. Microphone permission is asked when it starts.
+    private var setup: some View {
+        Form {
+            Picker("Length", selection: $minutes) {
+                Text("5 minutes").tag(5)
+                Text("10 minutes").tag(10)
+            }
+            .pickerStyle(.segmented).accessibilityIdentifier("conversation-length")
+            TextField("Topic (optional, the tutor picks if empty)", text: $topic, axis: .vertical)
+                .accessibilityIdentifier("conversation-topic")
+            Button("Start") { begin() }.accessibilityIdentifier("conversation-start")
+        }
+    }
+
+    /// Speech recognition needs no permission of its own: `SpeechAnalyzer` is gated by the microphone alone.
+    private func begin() {
+        started = true
+        Task {
+            if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
+            await session.start(topic: topic, minutes: minutes)
+        }
+    }
+
+    private var talk: some View {
         VStack(spacing: 12) {
+            progress
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(session.lines.enumerated()), id: \.offset) { _, line in bubble(line) }
@@ -33,23 +73,21 @@ struct ConversationView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .defaultScrollAnchor(.bottom)   // the newest line and its Undo stay in view as the talk grows
             status
             controls
             replyField
         }
-        .padding()
-        .navigationTitle("Conversation")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } }
-        .task {
-            if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
-            await session.start()
+    }
+
+    /// Elapsed against the target; reaching it does not end the talk.
+    private var progress: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            ProgressView(value: session.progress(at: context.date)) {
+                Text("Target \(session.targetMinutes) minutes").font(.footnote)
+            }
+            .accessibilityIdentifier("conversation-progress")
         }
-        .task(id: tutorLines) {
-            guard !micDenied else { return }
-            await session.takeTurn(speak: speak, listener: services.conversationListener)
-        }
-        .onDisappear { services.speaker.stop() }
     }
 
     @ViewBuilder private func bubble(_ line: ConversationSession.Line) -> some View {
