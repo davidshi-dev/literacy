@@ -63,4 +63,25 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["Target 10 minutes"].exists, "against the chosen target")
         XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the talk began")
     }
+
+    /// Done opens the summary: each judged word can be flipped; Close saves and leaves the talk.
+    func test04_summaryFlipsAJudgementAndCloses() throws {
+        executionTimeAllowance = 90
+        let app = talk("typed")
+        let field = app.textFields["conversation-field"]
+        tapWhenShown(field, "the reply field")
+        field.typeText("我很好")
+        app.buttons["conversation-send"].tap()
+        XCTAssertTrue(text(app, "conversation-user").waitForExistence(timeout: 10))
+        let replied = NSPredicate { _, _ in app.descendants(matching: .any).matching(identifier: "conversation-tutor").count == 2 }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: replied, object: nil)], timeout: 15), .completed, "the tutor answered")
+        app.buttons["conversation-done"].tap()
+        let word = text(app, "summary-word")
+        XCTAssertTrue(word.waitForExistence(timeout: 10), "the summary lists the judged word")
+        XCTAssertTrue(word.label.contains("right"), word.label)
+        word.tap()
+        XCTAssertTrue(word.label.contains("wrong"), "tapping flips the judgement: \(word.label)")
+        app.buttons["summary-close"].tap()
+        XCTAssertTrue(app.buttons["summary-close"].waitForNonExistence(timeout: 10), "closing leaves the summary")
+    }
 }

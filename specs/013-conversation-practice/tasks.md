@@ -24,7 +24,7 @@ Unit 3b (app, simulator):
   microphone if the listener needs it; flows.
 
 Unit 4 (app, simulator):
-- [ ] T005 `ConversationSummaryView`: practised words with flip, new words to add with their sentence; answers saved
+- [x] T005 `ConversationSummaryView`: practised words with flip, new words to add with their sentence; answers saved
   on close; flows.
 
 Unit 5 (app, simulator):

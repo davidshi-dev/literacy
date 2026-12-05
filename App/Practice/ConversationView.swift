@@ -14,17 +14,18 @@ struct ConversationView: View {
     @State private var beginTask: Task<Void, Never>?
     @State private var minutes = 5
     @State private var topic = ""
+    @State private var summarising = false
 
     private var tutorLines: Int { session.lines.filter(\.fromTutor).count }
     /// The tutor's text is hidden until "Show text", unless there is no voice to hear it with.
     private var textVisible: Bool { session.textShown || !services.speaker.canSpeak(services.languages.language) }
 
     var body: some View {
-        Group { if started { talk } else { setup } }
+        Group { if summarising { ConversationSummaryView(session: session, onClose: onClose) } else if started { talk } else { setup } }
             .padding()
             .navigationTitle("Conversation")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { if !summarising { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } } }
             .task(id: tutorLines) {
                 guard started, !micDenied else { return }
                 await session.takeTurn(speak: speak, listener: services.conversationListener)
@@ -182,7 +183,8 @@ struct ConversationView: View {
 
     private func close() {
         services.speaker.stop()
-        Task { await session.saveAnswers(); onClose() }   // the summary (T005) will hold this until the user closes it
+        beginTask?.cancel()
+        if started { summarising = true } else { onClose() }   // the summary saves the answers when it closes
     }
 
     /// Says the tutor's line and returns when it stops (or at once with no voice or in the stand-in).
