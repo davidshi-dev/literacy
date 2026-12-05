@@ -20,6 +20,10 @@ public final class ConversationSession {
     public private(set) var done: [Done] = []
     /// New words of the tutor's last line, offered after "add this" with no word named.
     public private(set) var offered: [String] = []
+    /// Words the tutor used that are not in To Learn, each with the first sentence it was used in. The summary offers them.
+    public private(set) var newWords: [(word: String, sentence: String)] = []
+    /// The talk is over (Done): a turn still in flight is dropped.
+    public private(set) var finished = false
     public private(set) var slower = false
     /// How fast the tutor's voice goes, as a multiple of normal: slower once "slower" is on, normal again after undo.
     public var speechRate: Float { slower ? 0.6 : 1 }
@@ -87,6 +91,7 @@ public final class ConversationSession {
 
     /// The user's turn, spoken or typed.
     public func send(_ text: String) async {
+        guard !finished else { return }
         listenTask?.cancel()   // typing always works: it closes an open microphone
         listenTask = nil
         lines.append(Line(fromTutor: false, text: text))
@@ -97,7 +102,7 @@ public final class ConversationSession {
     /// and closes when the user pauses, and what was said is sent. Typing (`send`) closes it first and wins; a
     /// listener that cannot listen leaves typing only.
     public func takeTurn(speak: (String) async -> Void, listener: any SpeechListening) async {
-        guard !ended, let line = lines.last, line.fromTutor else { return }
+        guard !ended, !finished, let line = lines.last, line.fromTutor else { return }
         await speak(line.text)
         guard !Task.isCancelled else { return }
         let speech = language.speechLanguage
@@ -119,6 +124,7 @@ public final class ConversationSession {
         let model = model
         do {
             let turn = try await Task.detached { try await model.turn(request) }.value
+            guard !finished else { return }
             failed = false
             await apply(turn)
         } catch is CancellationError {
@@ -131,6 +137,10 @@ public final class ConversationSession {
     private func apply(_ turn: TutorTurn) async {
         let offerFrom = lines.last(where: \.fromTutor)?.text   // the line the user just heard, before the new one
         lines.append(Line(fromTutor: true, text: turn.line))
+        for word in await unlisted(in: turn.line) where !newWords.contains(where: { $0.word == word }) {
+            newWords.append((word, turn.line))
+        }
+        guard !finished else { return }
         repeatPhrase = turn.repeatPhrase
         let due = Set(words.map(\.text))
         for j in turn.judgements where due.contains(j.word) { setJudgement(j.word, j.right) }
@@ -165,13 +175,24 @@ public final class ConversationSession {
         if let i = judgements.firstIndex(where: { $0.word == word }) { judgements[i].right.toggle() }
     }
 
-    private func offer(from sentence: String) async {
+    /// The words of `sentence` that are not in To Learn, in order.
+    private func unlisted(in sentence: String) async -> [String] {
         let texts = language.segmenter.words(in: sentence).map(\.text)
         let seen = (try? await store.offMain { [language = language.id, native, words = Set(texts)] in
             try await $0.listed(among: words, language: language, native: native)
         }) ?? []
+        return texts.filter { !seen.contains($0) }
+    }
+
+    private func offer(from sentence: String) async {
         offeredSentence = sentence
-        offered = texts.filter { !seen.contains($0) }
+        offered = await unlisted(in: sentence)
+    }
+
+    /// Done: the talk stops. A turn in flight or a listening microphone is dropped so nothing lands behind the summary.
+    public func finish() {
+        finished = true
+        listenTask?.cancel()
     }
 
     /// Adds `word` with the tutor's sentence as its sighting (constitution 5.5.0). Shown as done, with undo.
@@ -185,6 +206,7 @@ public final class ConversationSession {
                                                  capturedAt: clock.now, words: [token])], language: language, native: native)
             added[id] = word
             offered.removeAll { $0 == word }
+            newWords.removeAll { $0.word == word }
             done.append(Done(command: .addWord(word)))
         } catch { errors.record(error, stage: "conversationAdd") }
     }

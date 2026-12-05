@@ -20,7 +20,7 @@ struct PracticeView: View {
         NavigationStack {
             Group {
                 if let conversation {
-                    ConversationView(session: conversation, services: services, onClose: { self.conversation = nil; onClose() })
+                    ConversationView(session: conversation, services: services, onClose: { self.conversation = nil })
                 } else if let session {
                     PracticeSessionView(session: session, services: services, onClose: { self.session = nil; onClose() })
                 } else {

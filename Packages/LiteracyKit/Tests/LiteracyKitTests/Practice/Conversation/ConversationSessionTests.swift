@@ -122,6 +122,28 @@ struct ConversationSessionTests {
         #expect(try store.entry(for: word)?.occasions.first?.text == "我喜欢苹果。")
     }
 
+    @Test func newWordsFromEveryTutorLineAreHeldWithTheirSentenceAndAddingOneKeepsIt() async throws {
+        try await store.collect([Words.occasion([Words.token("喜欢")])], language: language, native: "en")   // already in To Learn
+        let (s, _) = session([TutorTurn(line: "我喜欢苹果。"), TutorTurn(line: "你喜欢水吗?")])
+        await s.start()
+        await s.send("好")
+        let words = s.newWords.map(\.word)
+        #expect(!words.contains("喜欢"), "a listed word is not new")
+        #expect(s.newWords.first { $0.word == "苹果" }?.sentence == "我喜欢苹果。", "from the first line, not only the last")
+        #expect(s.newWords.first { $0.word == "水" }?.sentence == "你喜欢水吗?")
+        await s.add("苹果", in: "我喜欢苹果。")
+        #expect(!s.newWords.contains { $0.word == "苹果" })
+        #expect(try store.entry(for: "苹果")?.occasions.first?.text == "我喜欢苹果。")
+    }
+
+    @Test func finishDropsALaterTurn() async throws {
+        let (s, model) = session([TutorTurn(line: "你好")])
+        await s.start()
+        s.finish()
+        await s.send("嗯")
+        #expect(s.lines.count == 1 && model.requests.count == 1)
+    }
+
     @Test func aModelFailureKeepsWhatIsShownAndSaysSo() async throws {
         let (s, model) = session([TutorTurn(line: "你好")])
         await s.start()

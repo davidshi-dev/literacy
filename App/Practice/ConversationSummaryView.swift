@@ -13,21 +13,27 @@ struct ConversationSummaryView: View {
                 if session.judgements.isEmpty { Text("No due words came up.").foregroundStyle(.secondary) }
                 ForEach(session.judgements, id: \.word) { j in
                     Button { session.flip(j.word) } label: {
-                        HStack {
+                        VStack(alignment: .leading) {
                             Text(j.word).font(.title3)
-                            Spacer()
-                            Label(j.right ? "Right" : "Wrong", systemImage: j.right ? "checkmark.circle" : "xmark.circle")
+                            Text(j.right ? "Right" : "Wrong").font(.subheadline).foregroundStyle(j.right ? .green : .red)
                         }
+                        .accessibilityHidden(true)   // the button's label says it all
                     }
                     .accessibilityLabel("\(j.word), \(j.right ? "right" : "wrong"). Tap to flip.")
                     .accessibilityIdentifier("summary-word")
                 }
             }
-            if !session.offered.isEmpty {
+            if !session.newWords.isEmpty {
                 Section("New words") {
-                    ForEach(session.offered, id: \.self) { word in
-                        Button("Add \(word) to To Learn") { Task { await session.add(word) } }
-                            .accessibilityIdentifier("summary-add")
+                    ForEach(session.newWords, id: \.word) { item in
+                        Button { Task { await session.add(item.word, in: item.sentence) } } label: {
+                            VStack(alignment: .leading) {
+                                Text(item.word).font(.title3)
+                                Text(item.sentence).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityLabel("Add \(item.word) to To Learn. \(item.sentence)")
+                        .accessibilityIdentifier("summary-add")
                     }
                 }
             }

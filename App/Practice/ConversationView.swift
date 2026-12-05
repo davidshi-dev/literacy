@@ -27,7 +27,7 @@ struct ConversationView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { if !summarising { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } } }
             .task(id: tutorLines) {
-                guard started, !micDenied else { return }
+                guard started, !summarising, !micDenied else { return }
                 await session.takeTurn(speak: speak, listener: services.conversationListener)
             }
             .onDisappear { beginTask?.cancel(); services.speaker.stop() }
@@ -184,6 +184,7 @@ struct ConversationView: View {
     private func close() {
         services.speaker.stop()
         beginTask?.cancel()
+        session.finish()
         if started { summarising = true } else { onClose() }   // the summary saves the answers when it closes
     }
 
