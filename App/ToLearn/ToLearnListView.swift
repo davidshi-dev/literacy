@@ -101,19 +101,31 @@ struct ToLearnListView: View {
         }
     }
 
+    /// A row opened. Only the root list registers the destination; Learned, pushed inside its stack, uses it.
+    private struct Opened: Hashable { let id: PersistentIdentifier; let level: Int? }
+
+    /// Fetched when a row is opened, not when it is drawn.
+    @ViewBuilder private func openedDetail(_ opened: Opened) -> some View {
+        if let entry = try? services.store.entries(withIDs: [opened.id]).first {
+            EntryDetailView(entry: entry, services: services, onChange: reload, level: opened.level)
+                .aboveTheBar()
+                .onAppear { services.events.record(UsageEvents.entryOpened.name) }
+        }
+    }
+
+    /// Learned is pushed inside the root stack, whose destination would take the root's environment (the bar height), so its rows still build their detail inline.
+    @ViewBuilder private func rowLink(_ item: EntryListItem, @ViewBuilder label: () -> some View) -> some View {
+        if learned { NavigationLink(destination: { openedDetail(Opened(id: item.id, level: item.level)) }, label: label) }
+        else { NavigationLink(value: Opened(id: item.id, level: item.level), label: label) }
+    }
+
     private var screen: some View {
             List {
                 if scope != nil { captureBanner }
                 filterRows
 
                 ForEach(items) { item in
-                    NavigationLink {
-                        if let entry = try? services.store.entries(withIDs: [item.id]).first {
-                            EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
-                                .aboveTheBar()
-                                .onAppear { services.events.record(UsageEvents.entryOpened.name) }
-                        }
-                    } label: {
+                    rowLink(item) {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item], action: "setLevel") }
                     }
                     .swipeActions(edge: .leading) {
@@ -181,7 +193,11 @@ struct ToLearnListView: View {
     }
 
     var body: some View {
-        Group { if learned { screen } else { NavigationStack { screen } } }
+        Group {
+            if learned { screen } else {
+                NavigationStack { screen.navigationDestination(for: Opened.self) { opened in openedDetail(opened) } }
+            }
+        }
         .onDisappear { services.speaker.stop() }
         .task(id: services.languages.language.id) {
             let language = services.languages.language
