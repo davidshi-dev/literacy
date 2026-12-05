@@ -3,10 +3,21 @@ import SwiftData
 import SwiftUI
 import LiteracyKit
 import UIKit
+import UserNotifications
 import os
 
 /// Wakes the app for a finished background upload (007-telemetry-logging).
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    /// A tap on the daily talk reminder opens Talk (013).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await MainActor.run { AppServices.shared.talkRequested = true }
+    }
+
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
         nonisolated(unsafe) let done = completionHandler
@@ -147,6 +158,7 @@ struct RootView: View {
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 await services.collectWordsDue()
+                Task { await services.refreshNudge() }
                 Task { await services.refreshGate() }
                 let delivery = services.delivery
                 Task.detached(priority: .utility) { await delivery.flush() }
@@ -156,6 +168,7 @@ struct RootView: View {
                 }
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase != .active { Task { await services.refreshNudge() } }   // after practice, so an emptied day does not fire
                 switch phase {
                 case .background: router.sceneWentToBackground()
                 case .active:
@@ -172,6 +185,9 @@ struct RootView: View {
                 if idle { maintainTelemetry() }
             }
             .task { await alarms.start() }
+            #if DEBUG
+            .task { if UITestProfile.nudgeTappedAtLaunch { services.talkRequested = true } }
+            #endif
             .onOpenURL(perform: openWord)
             #if DEBUG
             .task {
@@ -184,6 +200,9 @@ struct RootView: View {
                     EntryDetailView(entry: opened.entry, services: services, onChange: {}, level: opened.level)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { openedWord = nil } } }
                 }
+            }
+            .fullScreenCover(isPresented: Binding(get: { services.talkRequested }, set: { services.talkRequested = $0 })) {
+                NavigationStack { services.talkView(word: nil) { services.talkRequested = false } }
             }
             .fullScreenCover(isPresented: $alarms.isAnswering) {
                 AlarmChallengeView(alarms: alarms, services: services, onClose: alarms.close)

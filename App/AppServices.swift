@@ -32,6 +32,13 @@ final class AppServices {
     @ObservationIgnored var gateRefreshAgain = false
     #endif
 
+    /// The daily talk reminder's notifications (013): the system's, or the UI tests' stand-in.
+    #if !SHARE_EXTENSION
+    let nudgeScheduler: any NudgeScheduling = AppServices.resolvedNudgeScheduler
+    #endif
+    /// Set when the user taps the reminder; the root view opens Talk and clears it.
+    var talkRequested = false
+
     /// What the practice screen and the bottom bar show; nil when the list can't be read.
     func practiceCounts() async -> PracticeCounts? {
         try? await store.practiceCounts(language: languages.language.id, native: languages.native.minimalIdentifier,

@@ -214,8 +214,8 @@ private struct ReadingAid: View {
 }
 
 extension AppServices {
-    /// A conversation about one word: the builder the word sheet and a word's detail share.
-    func talkView(word: String, close: @escaping () -> Void) -> AnyView {
+    /// A conversation, about one word if given: the builder the word sheet, a word's detail and the daily reminder share.
+    func talkView(word: String?, close: @escaping () -> Void) -> AnyView {
         AnyView(ConversationView(session: conversationSession(), services: self, onClose: close, focus: word))
     }
 }

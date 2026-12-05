@@ -73,6 +73,8 @@ import os
 ///   (`DebugTriggers`), so a flow can time the screenshot path from a tap.
 /// - `-uitest-card-open <path>`: a one-point button `open-from-card` shows that image as the card's capture and opens it
 ///   in the overlay as the card's "Open in literacy" does (`DebugTriggers`).
+/// - `-uitest-nudge on | refused | tap`: the daily talk reminder is set with `FakeNudgeScheduler` (no system notification);
+///   `refused` is a refused permission; `tap` also acts as if the reminder was tapped at launch, so Talk opens.
 /// - `-uitest-alarm on | refused | failing | ring | pending | stop`: alarms are set with `FakeAlarmScheduler` instead of
 ///   AlarmKit; every `-uitest-` launch starts from a clean list; `refused` is a refused permission; `failing` has the system refuse the first alarm it
 ///   is asked to set (later ones succeed); `ring` also adds an alarm and presses Answer on it at launch, so its
@@ -251,6 +253,11 @@ enum UITestProfile {
     static var alarmScheduler: (any AlarmScheduling)? {
         alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
     }
+
+    /// `-uitest-nudge`: see the list above.
+    private static var nudgeMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-nudge") : nil }
+    static var nudgeScheduler: (any NudgeScheduling)? { nudgeMode.map { FakeNudgeScheduler(allowed: $0 != "refused") } }
+    static var nudgeTappedAtLaunch: Bool { nudgeMode == "tap" }
 
     /// `-uitest-practice-kinds a,b`: the card kinds on; every kind otherwise.
     static func setPracticeKinds(_ preferences: PracticePreferences) {
@@ -473,6 +480,13 @@ struct FirstPassageRejected: TextRecognizing {
     func reread(_ passages: [Passage], in image: CGImage, each: (RereadResult) async -> Void) async {
         await base.reread(passages, in: image, each: each)
     }
+}
+
+/// Sends no notification; the permission is as `-uitest-nudge` says.
+struct FakeNudgeScheduler: NudgeScheduling {
+    let allowed: Bool
+    func requestPermission() async -> Bool { allowed }
+    func replace(with fireDates: [Date]) async {}
 }
 
 /// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says, and `failing` refuses the

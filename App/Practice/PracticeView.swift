@@ -41,7 +41,8 @@ struct PracticeView: View {
             .sheet(isPresented: $showPreferences) {
                 NavigationStack {
                     Form { PracticePreferencesSections(preferences: services.practicePreferences,
-                                                     hasReadingAid: services.languages.language.readingAidName != nil) }
+                                                     hasReadingAid: services.languages.language.readingAidName != nil)
+                        NudgeSection(services: services) }
                         .navigationTitle("Practice settings")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showPreferences = false } } }
