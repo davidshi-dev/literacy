@@ -212,6 +212,14 @@ class CaptureFlowTestCase: XCTestCase {
         return app
     }
 
+    /// Opens the "…" menu of a sighting row in a word's detail and taps `item` ("Report a mistake" or "Delete sentence").
+    func tapSentenceAction(_ app: XCUIApplication, _ item: String) {
+        let menu = app.buttons["Sentence actions"].firstMatch
+        scrollClearOfBars(app, menu, named: "the sentence menu, below the characters")
+        tapWhenShown(menu, "the sighting has a menu", timeout: 10)
+        tapWhenShown(app.buttons[item], timeout: 5)
+    }
+
     /// Scrolls `element` (any static text or button of a row, or of a sheet) wholly between the navigation bar and the
     /// bottom bar, which would take a tap: an element only partly on screen can report itself hittable while its centre
     /// is under a bar. Fast swipes find a row a lazy list has not built yet (25 up, then down); short drags then bring

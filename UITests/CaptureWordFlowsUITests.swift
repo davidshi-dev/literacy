@@ -106,7 +106,7 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         app.swipeUp()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
             .waitForExistence(timeout: 5), "sightings section")
-        app.buttons["Delete word"].tap()
+        tapWordAction(app, "Delete word")
         app.buttons["Delete"].tap()
         // The count says exactly this entry went; looking for the row again would scroll the whole list to prove it.
         XCTAssertTrue(waitForCount(app, before - 1), "the word is gone")

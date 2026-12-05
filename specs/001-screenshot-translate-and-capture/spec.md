@@ -110,8 +110,9 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
   ("12 of 340").
 - Typing in search does not refetch the whole list per keystroke: results appear once typing pauses.
 - A sighting's reading is computed once and kept; no screen derives it again on redraw.
-- A word's detail lists its sightings newest first: passage, reading, translation (if any), crop (if
-  any), origin, date.
+- A word's detail lists its sightings newest first: passage, reading, translation (if any).
+  The crop, origin and date stay stored but are not shown on the row. A row's Report a mistake (006) and Delete
+  sentence are in its swipe actions and its "…" menu.
 - Fully familiar words (familiarity 5) are not in the To Learn list. They are in a Learned list, opened from the
   To Learn screen, which is browsed, searched and opened like To Learn. Lowering a word's familiarity there returns
   it to To Learn. Each list's count is the words it shows. A word set to 5 stays on screen until the list is next
@@ -135,7 +136,7 @@ launch still loads every row once.
 
 - Rows show the sighting count.
 - The list sorts by "Most seen" (sighting count, ties newest first; the default) or "Newest" (first sighting).
-- A word can be deleted with its sightings from its detail, after confirmation.
+- A word can be deleted with its sightings from the "…" menu in its detail's toolbar, after confirmation.
 - Deleting an entry, and any fix that removes or rewrites a sighting, is safe whatever instant the
   screen closes, and uses no fixed delay. 50 deletes in a row, each leaving the detail at once, cause
   no crashes.

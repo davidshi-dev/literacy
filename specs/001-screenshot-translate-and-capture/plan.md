@@ -75,7 +75,7 @@ Deleting a card's sentence removes the whole sighting, even when the card showed
 the card, and asks the store for the word's next good sentence (the same rotation, else the library fallback). The card's
 grading, run and repeat list are untouched. A delete in the card's own sentence and in a hint share one call.
 
-**Screens (thin).** `EntryDetailView` (a "Delete sentence" button per sighting, confirmation dialog, calls the store),
+**Screens (thin).** `EntryDetailView` (a "Delete sentence" swipe action and "…" menu item per sighting, confirmation dialog, calls the store),
 `PracticeSessionView` (a delete control beside the sentence and the hint sentence, shown only when `sightingID != nil`,
 confirmation dialog), `TranslatedScreenView`/`WordSheetView` (a delete control for a passage, confirmation dialog, calls
 `CaptureSession.removePassage`). The confirmation text says the sentence, reading, translation and picture go and the word stays.

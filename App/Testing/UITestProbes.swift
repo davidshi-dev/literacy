@@ -4,6 +4,7 @@ import Dispatch
 import LiteracyKit
 import os
 import Observation
+import SwiftData
 import SwiftUI
 
 /// Numbers a UI flow reads off the running app (launch with `-uitest-probes`):
@@ -27,6 +28,8 @@ import SwiftUI
 ///   sent); `reports` counts recorded report requests, `reportParts` names their parts (the last one's), and
 ///   `feedbackImages` counts report images still on the phone. `usage=<name>:<n>,...` (`-` when none) counts the
 ///   recorded usage events by name (Story 7), which is how a flow reads "exactly one event of that name".
+/// - `sighting-origins` (value `<text>=<origin>` for each stored sighting, joined by `|`; `-` when none): the origin
+///   each sighting was stored with, since the detail no longer shows it. Read off the main actor twice a second.
 /// Weak references to every image `CaptureRouter.present` decoded and every window snapshot a passage tap took
 /// (002-viewing-capture, story 3). `value` is `held` while an image the screen no longer needs is alive: while a
 /// capture is showing, its own newest photo and snapshot are expected to be alive, so only older ones count; with
@@ -149,6 +152,8 @@ final class DeliveryProbe: @unchecked Sendable {
 /// delivery numbers.
 struct StallMeterView: View {
     var meter = StallMeter.shared
+    let container: ModelContainer
+    @State private var origins = "-"
 
     private static var cameraValue: String {
         let last = CameraRecorder.shots.last
@@ -191,6 +196,19 @@ struct StallMeterView: View {
                     .accessibilityIdentifier("delivery")
                     .accessibilityValue(DeliveryProbe.shared.value)
             }
+            Text("·").font(.system(size: 1))
+                .accessibilityIdentifier("sighting-origins")
+                .accessibilityValue(origins)
+                .task {
+                    let container = container
+                    for _ in 0..<600 {   // bounded: five minutes
+                        origins = await Task.detached {
+                            let all = (try? ModelContext(container).fetch(FetchDescriptor<Occasion>())) ?? []
+                            return all.isEmpty ? "-" : all.map { "\($0.text)=\($0.origin.rawValue)" }.joined(separator: "|")
+                        }.value
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
+                }
             Text("·").font(.system(size: 1))
                 .accessibilityIdentifier("stall-meter")
                 .accessibilityValue("max=\(meter.maxMs)")

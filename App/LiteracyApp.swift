@@ -66,7 +66,7 @@ extension LiteracyApp {
             #if DEBUG
             .onAppear(perform: loadDebugCapture)
             .overlay(alignment: .topLeading) {
-                if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView() }
+                if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView(container: services.store.container) }
             }
             .overlay(alignment: .bottomLeading) { DebugTriggers().padding(.leading, 2).padding(.bottom, 400) }
             #endif

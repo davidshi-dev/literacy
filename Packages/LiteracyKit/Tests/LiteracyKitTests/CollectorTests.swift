@@ -47,7 +47,7 @@ struct CollectorTests {
             .flatMap(\.occasions).first)
         #expect(occasion.text == "天气很好" && occasion.reading == "p-天气 p-很 p-好")
         #expect(occasion.cropJPEG != nil)
-        #expect(occasion.origin.title == "Viewing")
+        #expect(occasion.origin == .viewing)
     }
 
     /// A paragraph is one sighting per sentence, each holding its sentence, its words and

@@ -53,7 +53,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(delete.isEnabled)
     }
 
-    /// An entry's sighting shows its passage, reading, translation, crop, origin and date.
+    /// An entry's sighting shows its sentence, reading and translation. Its crop, origin and date stay stored and are not shown.
     func test04_aSightingShowsItsFields() throws {
         let screen = CaptureFixture.custom("sighting", ["蓝牙键盘连接说明"])
         let app = launch(capture: try fixture(screen))
@@ -74,12 +74,11 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["蓝牙键盘连接说明"].exists, "the passage")
         XCTAssertTrue(app.staticTexts["EN: 蓝牙键盘连接说明"].exists, "its translation")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'jiàn'")).firstMatch.exists, "its reading")
-        scrollClearOfBars(app, app.staticTexts["Reading"], named: "the sighting origin")
-        XCTAssertTrue(app.staticTexts["Reading"].exists, "its origin")
+        XCTAssertFalse(app.staticTexts["Reading"].exists, "no origin")
         let year = String(Calendar.current.component(.year, from: .now))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", year)).firstMatch.exists, "its date")
-        XCTAssertTrue(app.images.matching(NSPredicate(format: "identifier == '' OR label == ''")).count > 0
-                      || app.images.count > 0, "its crop")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", year)).firstMatch.exists, "no date")
+        XCTAssertEqual(app.cells.containing(.staticText, identifier: "sighting-translation").images
+            .matching(NSPredicate(format: "label == ''")).count, 0, "no crop")
         shot("sighting fields")
     }
 
