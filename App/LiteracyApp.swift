@@ -66,7 +66,7 @@ extension LiteracyApp {
             #if DEBUG
             .onAppear(perform: loadDebugCapture)
             .overlay(alignment: .topLeading) {
-                if ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument) { StallMeterView(container: services.store.container) }
+                if StallLog.logsStalls { StallMeterView(container: services.store.container) }
             }
             .overlay(alignment: .bottomLeading) { DebugTriggers().padding(.leading, 2).padding(.bottom, 400) }
             #endif
@@ -79,7 +79,7 @@ extension LiteracyApp {
     func loadDebugCapture() {
         if UITestProfile.opensTheCameraThroughTheIntent {
             // With the probes on it waits, so a flow is ready to watch the countdown.
-            let wait = ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument)
+            let wait = StallLog.logsStalls
             Task { @MainActor in
                 if wait { try? await Task.sleep(for: .seconds(4)) }
                 _ = try? await OpenCameraIntent().perform()
@@ -91,7 +91,7 @@ extension LiteracyApp {
         let files = paths.split(separator: ":").map { path in
             path.hasPrefix("/") ? String(path) : URL.documentsDirectory.appending(path: String(path)).path   // on device
         }
-        let probes = ProcessInfo.processInfo.arguments.contains(StallMeter.launchArgument)
+        let probes = StallLog.logsStalls
         Task { @MainActor in
             // With the probes on, the first capture waits so a flow can get ready before it runs.
             if probes { try? await Task.sleep(for: .seconds(4)) }

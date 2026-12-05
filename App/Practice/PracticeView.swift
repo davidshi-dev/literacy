@@ -59,7 +59,7 @@ struct PracticeView: View {
     @ViewBuilder private var overview: some View {
         if let counts {
             VStack(spacing: 24) {
-                overviewBlock(counts)
+                if report != nil || !counts.isEmpty { overviewBlock(counts) }
                 Spacer()
                 if counts.isEmpty {
                     ContentUnavailableView("Nothing to practise", systemImage: "checkmark.circle",
