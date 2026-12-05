@@ -59,13 +59,12 @@ struct PracticeView: View {
     @ViewBuilder private var overview: some View {
         if let counts {
             VStack(spacing: 24) {
-                summaryLine
+                overviewBlock(counts)
                 Spacer()
                 if counts.isEmpty {
                     ContentUnavailableView("Nothing to practise", systemImage: "checkmark.circle",
                                            description: Text("Words you capture are added to To Learn and show up here. Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text."))
                 } else {
-                    numbers(counts)
                     if counts.dueNow == 0 && counts.newLeftToday == 0 {
                         nothingDue(counts)
                     }
@@ -85,31 +84,33 @@ struct PracticeView: View {
         }
     }
 
-    /// This week in one line. A tap opens the progress screen. The line is absent until the report is read.
-    @ViewBuilder private var summaryLine: some View {
-        if let report {
-            Button { showProgress = true } label: {
-                HStack {
-                    Text(ProgressSummary.text(for: report)).multilineTextAlignment(.leading)
-                    Spacer()
-                    Image(systemName: "chevron.right").accessibilityHidden(true)
+    /// One block: this week in one line above today's counters. A tap opens the progress screen.
+    /// The line is absent until the report is read.
+    private func overviewBlock(_ counts: PracticeCounts) -> some View {
+        Button { showProgress = true } label: {
+            VStack(spacing: 16) {
+                if let report {
+                    HStack {
+                        Text(ProgressSummary.text(for: report)).multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                    }
                 }
-                .padding().background(.thinMaterial, in: .rect(cornerRadius: 12))
+                if !counts.isEmpty {
+                    HStack(spacing: 24) {
+                        stat("\(counts.dueNow)", "due now")
+                        stat("\(counts.newLeftToday)", "new left today")
+                        stat("\(counts.practisedToday)", "practised today")
+                    }
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens your progress")
-            .accessibilityIdentifier("practice-summary")
+            .frame(maxWidth: .infinity)
+            .padding().background(.thinMaterial, in: .rect(cornerRadius: 12))
         }
-    }
-
-    private func numbers(_ counts: PracticeCounts) -> some View {
-        HStack(spacing: 24) {
-            stat("\(counts.dueNow)", "due now")
-            stat("\(counts.newLeftToday)", "new left today")
-            stat("\(counts.practisedToday)", "practised today")
-        }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("practice-counts")
+        .accessibilityHint("Opens your progress")
+        .accessibilityIdentifier("practice-overview")
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

@@ -7,7 +7,7 @@ Shows how the user's words are growing: how many words sit at each familiarity l
 changed this week, and the app gate's numbers.
 
 **Decisions** (owner, 2026-11-21):
-- A one-line summary at the top of the Practice tab opens the progress screen. There is no new tab.
+- One overview block at the top of the Practice tab holds the one-line summary and today's counters (due now, new left today, practised today); a tap on it opens the progress screen (owner, 2026-12-05). There is no new tab.
 - Past weeks are rebuilt from the dated answers and sightings, so the chart has history from the first day.
 - No notification.
 - The progress screen has two sections: the chart and this week's numbers. The list of words that moved a level and
@@ -18,8 +18,8 @@ changed this week, and the app gate's numbers.
 
 ### Story 1: See my familiarity grow over time (P1) · Met
 
-- The top of the Practice tab shows a one-line summary of this week: new words, words that moved up a level,
-  and percent right. Tapping it opens the progress screen.
+- The top of the Practice tab is one overview block: a one-line summary of this week (new words, words that
+  moved up a level, percent right) above today's counters. Tapping the block opens the progress screen.
 - The progress screen has a chart of words per familiarity level, one point per week (weeks start on Monday,
   local time).
 - It shows this week's words met, new words, words practised, cards answered and percent right. When an app is gated it also shows the gates passed and cards answered on its blocking screen, today

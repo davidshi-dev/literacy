@@ -10,7 +10,7 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES"])
         openPractice(app)
-        let line = app.buttons["practice-summary"]
+        let line = app.buttons["practice-overview"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the summary line is on Practice")
         XCTAssertTrue(line.label.contains("1 new word, 1 moved up, 50% right"), "the line reads this week: \(line.label)")
         line.tap()
@@ -28,7 +28,7 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES", "-UIPreferredContentSizeCategoryName",
                                                "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
-        let line = app.buttons["practice-summary"]
+        let line = app.buttons["practice-overview"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the summary line is on Practice")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])   // the summary line
         line.tap()
@@ -41,7 +41,7 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
         executionTimeAllowance = 90
         let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
-        let line = app.buttons["practice-summary"]
+        let line = app.buttons["practice-overview"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the summary line is on Practice")
         XCTAssertTrue(line.label.contains("No practice this week"), "the line says so: \(line.label)")
         line.tap()

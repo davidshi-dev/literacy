@@ -237,7 +237,7 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["gate-shield-open"].waitForExistence(timeout: 5), "the fifth right answer opens the app")
         app.navigationBars.buttons.firstMatch.tap()   // back to Block apps
         tapWhenShown(app.buttons["practice-button"], "the practice button is on the main screen", timeout: 10)
-        tapWhenShown(app.buttons["practice-summary"], "the summary line opens the progress screen", timeout: 10)
+        tapWhenShown(app.buttons["practice-overview"], "the summary line opens the progress screen", timeout: 10)
         let numbers = app.descendants(matching: .any)["progress-gate-counts"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 10), "the progress screen shows the gate's numbers")
         XCTAssertEqual(numbers.label, "App gate. Today 1 gate passed, 6 cards answered. This week 1 gate passed, 6 cards answered.")

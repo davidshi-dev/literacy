@@ -150,7 +150,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 
 - A summary after each session shows cards answered, how many were right, and words whose
   familiarity changed.
-- The practice screen shows words due now, new words left today and words practised today.
+- The practice screen shows words due now, new words left today and words practised today, in the one overview block with the week's summary line (020).
 - A word's To Learn detail shows its next due time and its last five answers.
 - A sentence from the user's own captures can be deleted from the card (001 Story 12).
 - The card's sentence can be reported as a word report, picking its wrong words (008 Story 2).
