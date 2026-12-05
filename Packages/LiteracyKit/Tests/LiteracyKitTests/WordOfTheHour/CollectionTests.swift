@@ -110,11 +110,10 @@ struct CollectionTests {
 }
 
 struct OriginTests {
-    @Test func anUnknownStoredOriginStillReadsAsAScreenshotAndTheNewOneHasItsOwnTitle() {
+    @Test func anUnknownStoredOriginStillReadsAsAScreenshot() {
         let occasion = Occasion(id: UUID(), text: "t", cropJPEG: nil, origin: .wordOfTheHour, capturedAt: .now)
         #expect(occasion.origin == .wordOfTheHour && occasion.originRaw == "wordOfTheHour")
         occasion.originRaw = "somethingNewer"
         #expect(occasion.origin == .screenshot)
-        #expect(CaptureOrigin.wordOfTheHour.title == "Word of the Hour" && CaptureOrigin.wordOfTheHour.symbol == "sun.max")
     }
 }

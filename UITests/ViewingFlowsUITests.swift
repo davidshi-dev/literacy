@@ -423,13 +423,16 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch.waitForExistence(timeout: 10), "the word's detail is open")
     }
 
-    /// Opens the detail of the word `word` in a fresh launch of the app (keeping what the share left) and returns whether it shows a sighting called `origin`.
-    private func sightingShows(_ origin: String, forWord word: String) throws -> Bool {
-        let app = launch(capture: nil, extra: ["-uitest-keep"])
-        let row = try XCTUnwrap(row(app, word), "\(word) is in the list")
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        seenHeaderShows(app)
-        return app.staticTexts[origin].exists || app.descendants(matching: .any)[origin].exists
+    /// Whether a sighting whose text holds `word` was stored with `origin` (its raw value): read in a fresh launch of the
+    /// app (keeping what the share left) from the `sighting-origins` probe, since the detail does not show the origin.
+    private func sightingStored(_ origin: String, forWord word: String) -> Bool {
+        let app = launch(capture: nil, extra: ["-uitest-keep", "-uitest-probes"])
+        let probe = app.descendants(matching: .any)["sighting-origins"]
+        let found = NSPredicate { _, _ in
+            ((probe.value as? String) ?? "").split(separator: "|").contains { $0.contains(word) && $0.hasSuffix("=" + origin) }
+        }
+        let wait = XCTWaiter.wait(for: [expectation(for: found, evaluatedWith: nil)], timeout: 10)
+        return wait == .completed
     }
 
     /// An image shared from another app is read in the sheet over it, its words are collected as Viewing, and the
@@ -447,7 +450,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         closeShare(app)
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path)), before, "the shared file is unchanged")
         app.terminate()
-        XCTAssertTrue(try sightingShows("Viewing", forWord: "博物馆"), "its sighting says Viewing")
+        XCTAssertTrue(sightingStored("viewing", forWord: "博物馆"), "its sighting is stored as viewing")
     }
 
     /// Shared text becomes passages with translations (no picture, so no crop), and its sightings say Reading.
@@ -460,7 +463,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(summary(app).waitForExistence(timeout: 10), "its words are collected")
         closeShare(app)
         app.terminate()
-        XCTAssertTrue(try sightingShows("Reading", forWord: "讲座"), "its sighting says Reading")
+        XCTAssertTrue(sightingStored("screenshot", forWord: "讲座"), "its sighting is stored as a screenshot (Reading)")
     }
 
     /// A shared PDF opens each page as a translated view, paged.

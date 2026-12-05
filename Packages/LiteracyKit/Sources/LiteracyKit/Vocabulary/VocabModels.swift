@@ -50,31 +50,10 @@ public enum CardKind: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Where a sighting came from. Stored values never change. `title` is what the app shows: screenshots
-/// and shared text are Reading, the keyboard is Writing, photos and shared images and PDFs are Viewing.
+/// Where a sighting came from. Stored values never change. Screenshots and shared text are `screenshot`, photos and
+/// shared images and PDFs are `viewing`.
 public enum CaptureOrigin: String, Codable, Sendable {
     case screenshot, keyboard, viewing, wordOfTheHour, conversation
-
-    public var title: String {
-        switch self {
-        case .screenshot: "Reading"
-        case .keyboard: "Writing"
-        case .viewing: "Viewing"
-        case .wordOfTheHour: "Word of the Hour"
-        case .conversation: "Conversation"
-        }
-    }
-
-    /// SF Symbol name.
-    public var symbol: String {
-        switch self {
-        case .screenshot: "text.viewfinder"
-        case .keyboard: "keyboard"
-        case .viewing: "camera"
-        case .wordOfTheHour: "sun.max"
-        case .conversation: "bubble.left.and.bubble.right"
-        }
-    }
 }
 
 /// The persisted class is `WordEntry`, used everywhere as `VocabEntry`.
