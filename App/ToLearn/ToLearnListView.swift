@@ -95,10 +95,29 @@ struct ToLearnListView: View {
             .listRowBackground(Color.clear)
             NoVoiceNotice(services: services)
             if query.isEmpty {
-                NavigationLink("Learned (\(learnedTotal))") { ToLearnListView(services: services, list: .learned) }
+                NavigationLink("Learned (\(learnedTotal))", value: LearnedList())
                     .accessibilityIdentifier("learned-link")
             }
         }
+    }
+
+    /// A row opened. Each list registers its own destination, with its own value type. Every push is by value: a view pushed by a closure link breaks value links inside it.
+    private struct Opened: Hashable { let id: PersistentIdentifier; let level: Int? }
+    private struct OpenedLearned: Hashable { let opened: Opened }
+    private struct LearnedList: Hashable {}
+
+    /// Fetched when a row is opened, not when it is drawn.
+    @ViewBuilder private func openedDetail(_ opened: Opened) -> some View {
+        if let entry = try? services.store.entries(withIDs: [opened.id]).first {
+            EntryDetailView(entry: entry, services: services, onChange: reload, level: opened.level)
+                .aboveTheBar()
+                .onAppear { services.events.record(UsageEvents.entryOpened.name) }
+        }
+    }
+
+    @ViewBuilder private func rowLink(_ item: EntryListItem, @ViewBuilder label: () -> some View) -> some View {
+        if learned { NavigationLink(value: OpenedLearned(opened: Opened(id: item.id, level: item.level)), label: label) }
+        else { NavigationLink(value: Opened(id: item.id, level: item.level), label: label) }
     }
 
     private var screen: some View {
@@ -107,13 +126,7 @@ struct ToLearnListView: View {
                 filterRows
 
                 ForEach(items) { item in
-                    NavigationLink {
-                        if let entry = try? services.store.entries(withIDs: [item.id]).first {
-                            EntryDetailView(entry: entry, services: services, onChange: reload, level: item.level)
-                                .aboveTheBar()
-                                .onAppear { services.events.record(UsageEvents.entryOpened.name) }
-                        }
-                    } label: {
+                    rowLink(item) {
                         EntryRow(item: item, services: services) { level in setFamiliarity(level, for: [item], action: "setLevel") }
                     }
                     .swipeActions(edge: .leading) {
@@ -181,7 +194,15 @@ struct ToLearnListView: View {
     }
 
     var body: some View {
-        Group { if learned { screen } else { NavigationStack { screen } } }
+        Group {
+            if learned { screen.navigationDestination(for: OpenedLearned.self) { openedDetail($0.opened) } } else {
+                NavigationStack {
+                    screen
+                        .navigationDestination(for: Opened.self) { openedDetail($0) }
+                        .navigationDestination(for: LearnedList.self) { _ in ToLearnListView(services: services, list: .learned) }
+                }
+            }
+        }
         .onDisappear { services.speaker.stop() }
         .task(id: services.languages.language.id) {
             let language = services.languages.language
