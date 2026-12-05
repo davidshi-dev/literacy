@@ -414,7 +414,7 @@ public enum SchemaV6: VersionedSchema {
         public private(set) var wordsPractised: Int
         public private(set) var answers: Int
         public private(set) var answersRight: Int
-        /// Share of the words in the week's passages at familiarity 3 or higher. Nil with no passages.
+        /// No longer written or read (the coverage figure was dropped). Kept so the store needs no migration.
         public private(set) var coverage: Double?
 
         init(language: String, native: String, week: WeekReport) {
@@ -427,12 +427,11 @@ public enum SchemaV6: VersionedSchema {
             wordsPractised = week.wordsPractised
             answers = week.answers
             answersRight = week.answersRight
-            coverage = week.coverage
         }
 
         var report: WeekReport {
             WeekReport(weekStart: weekStart, levelCounts: levelCounts, wordsMet: wordsMet, newWords: newWords,
-                       wordsPractised: wordsPractised, answers: answers, answersRight: answersRight, coverage: coverage)
+                       wordsPractised: wordsPractised, answers: answers, answersRight: answersRight)
         }
     }
 }

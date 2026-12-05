@@ -1,11 +1,11 @@
 import XCTest
 
 /// The progress report (020-progress-report) on `-uitest-seed-progress`: a year of weekly sightings and this week's two
-/// answers, so this week reads 1 new word, 1 moved up, 50% right, 2 cards answered, 3 words met, coverage 33%.
+/// answers, so this week reads 1 new word, 1 moved up, 50% right, 2 cards answered, 3 words met.
 @MainActor
 final class ProgressFlowsUITests: PracticeFlowTestCase {
 
-    /// Stories 1 and 2: the summary line is on Practice, opens the screen, and the numbers are the seed's.
+    /// Story 1: the summary line is on Practice, opens the screen, and the numbers are the seed's.
     func test01_theSummaryLineOpensTheProgressScreenWithTheSeededNumbers() throws {
         executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES"])
@@ -20,8 +20,6 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
             XCTAssertTrue(app.staticTexts[part].exists, "this week shows \(part): \(week.debugDescription)")
         }
         XCTAssertTrue(app.descendants(matching: .any)["progress-chart"].exists, "the chart is shown")
-        XCTAssertTrue(app.staticTexts["升级, moved up from Recognize to Know"].exists, "the word that moved up is listed")
-        XCTAssertTrue(app.staticTexts["This week, 33%"].exists, "this week's coverage is shown")
     }
 
     /// Looks: the progress screen at the largest text size.

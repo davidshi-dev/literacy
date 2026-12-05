@@ -78,7 +78,7 @@ That the deck of cards lasts and when it is refilled are also checked on the pho
 
 ### Story 3: See how often I was gated (P2) · Met
 
-- Practice shows gates passed and cards answered (right or wrong) today and this calendar week.
+- The progress screen (020) shows gates passed and cards answered (right or wrong) today and this calendar week. Practice no longer shows them (owner, 2026-12-05).
 - Nothing is shown while no app is gated or nothing has been answered this week.
 
 ## Edge Cases

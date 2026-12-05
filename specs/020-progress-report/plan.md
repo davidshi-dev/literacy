@@ -4,7 +4,7 @@
 
 - `ProgressReport` in LiteracyKit (`Practice/`), run on the store worker (`VocabularyStore.offMain`):
   - this week's numbers (words met, new words, words practised, cards answered, percent right), the words that
-    moved a level, and reading coverage, with one fetch per model per call, never one per word;
+    moved a level (for the summary line), with one fetch per model per call, never one per word;
   - a week's familiarity counts, rebuilt by replaying each word's dated answers through the same run → level rule
     practice uses (`Scheduler`). A level with no answer behind it (set by hand) counts from the week the word was
     created (research R1);
@@ -12,8 +12,7 @@
     deletions leave it unchanged. The first open closes every past week in one pass.
 - `ProgressSummary`: the one-line text for the top of Practice (this week: new words, moved up, percent right; "No
   practice this week" when there are no answers).
-- App: `App/Progress/ProgressView.swift` (Swift Charts: words per level per week; this week's numbers; moved words;
-  coverage beside earlier weeks). `PracticeView` shows the summary line above its content and loads it after the first
+- App: `App/Progress/ProgressView.swift` (Swift Charts: words per level per week; this week's numbers with the app gate's). `PracticeView` shows the summary line above its content and loads it after the first
   card, so the card is never delayed.
 
 ## Constitution Check
