@@ -154,7 +154,7 @@ launch still loads every row once.
 ### Story 8: First-run setup (P4) · Met
 
 - Setup is a list of steps with one link each: the shortcut (one step; iOS cannot report it, so it
-  never ticks), the language pack and the keyboard, which tick themselves when done. It has no intro
+  never ticks; a line under it says how to build it: New shortcut → Take Screenshot → Translate Screenshot), the language pack and the keyboard, which tick themselves when done. It has no intro
   text, no Photos explainer and no manual toggles. Settings sit under their own heading. It is
   reachable later from settings.
 - The dictionary's attribution is shown as its licence requires.

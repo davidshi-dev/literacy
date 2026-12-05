@@ -20,13 +20,15 @@ struct SetupView: View {
             List {
                 Section("Steps") {
                     step(done: nil, title: "Add the “Translate Screen” shortcut and put it on the Action button") {
+                        Text("New shortcut → Take Screenshot → Translate Screenshot")
+                            .font(.footnote).foregroundStyle(.secondary)
                         Button("Open Shortcuts") { openURL(URL(string: "shortcuts://")!) }
                     }
                     step(done: packInstalled, title: "Download the \(languages.pairName) language pack") {
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
                     step(done: keyboardEnabled, title: "Add the Chinese (Simplified) keyboard with Full Access") {
-                        Text("Full Access lets the keyboard look words up and save them to your To Learn list. Nothing you type leaves your iPhone.")
+                        Text("Full Access lets the keyboard look words up and save them to your To Learn list. The keyboard sends nothing you type.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
