@@ -107,6 +107,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         let filedBefore = reportsLabelled(app, "Not text: 天气, 公园")   // reports outlive a launch
         word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
         let report = app.buttons["Report a mistake"]
+        scrollClearOfBars(app, report, named: "the report button, below the characters")
         tapWhenShown(report, timeout: 10)
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5))
         let opening = app.buttons["天气"], other = app.buttons["公园"]
