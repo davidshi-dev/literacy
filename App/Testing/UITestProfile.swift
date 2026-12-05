@@ -82,6 +82,7 @@ import os
 ///   empty and the deck is 30 fixed cards (card i: word `词i`, right meaning `meaning i`; an even card shows it, an odd card shows `other i`), so a flow
 ///   knows each answer. `refill` starts with no deck and lets the app's real refill fill it from the To Learn list (with `-uitest-seed`). In setup, each gated app has a "Test shield" screen (`GateTestShield`).
 /// - `-uitest-keep`: skips the launch reset (`resetAll`); a later launch of a flow that must find what an earlier one left passes it.
+/// - `-uitest-no-scene-status-bar`: the scene saves no status-bar height, so a capture uses the one an earlier launch saved.
 /// - `-uitest-probes`: one-point elements report the longest main-thread stall, how many passages the stand-in
 ///   translator was asked for, and what the stand-in synthesizer was asked to say and how often it looked up a
 ///   voice (`UITestProbes.swift`).
@@ -562,6 +563,8 @@ extension UITestProfile {
 }
 #else
 extension UITestProfile {
+    /// `-uitest-no-scene-status-bar`: the scene does not report its status bar, as when a trigger cold-launches the app before a scene is active.
+    static var skipsSceneStatusBar: Bool { ProcessInfo.processInfo.arguments.contains("-uitest-no-scene-status-bar") }
     static let keepArgument = "-uitest-keep"
 
     @MainActor private static var hasReset = false

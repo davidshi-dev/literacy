@@ -104,6 +104,7 @@ public final class CaptureSession {
     public let telemetry: CaptureTelemetry
 
     private let pipeline: CapturePipeline
+    private let skippingTop: CGFloat
     private let store: VocabularyStore
     private let collectionGate: CollectionGate
     private let created = ContinuousClock.now
@@ -126,28 +127,29 @@ public final class CaptureSession {
     @ObservationIgnored private(set) var redraws = 0
     static let redrawInterval = Duration.milliseconds(100)
 
-    public convenience init(image: CGImage, origin: CaptureOrigin = .screenshot, pipeline: CapturePipeline,
-                            language: any LearningLanguage, native: String, store: VocabularyStore,
+    public convenience init(image: CGImage, origin: CaptureOrigin = .screenshot, skippingTop: CGFloat = 0,
+                            pipeline: CapturePipeline, language: any LearningLanguage, native: String, store: VocabularyStore,
                             telemetry: CaptureTelemetry, collectionGate: CollectionGate = .open) {
-        self.init(source: .image(image), origin: origin, pipeline: pipeline, language: language, native: native,
-                  store: store, telemetry: telemetry, collectionGate: collectionGate)
+        self.init(source: .image(image), origin: origin, skippingTop: skippingTop, pipeline: pipeline,
+                  language: language, native: native, store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
     /// Shared text counts as Reading, like a screenshot.
     public convenience init(text: String, pipeline: CapturePipeline, language: any LearningLanguage, native: String,
                             store: VocabularyStore, telemetry: CaptureTelemetry,
                             collectionGate: CollectionGate = .open) {
-        self.init(source: .text(text), origin: .screenshot, pipeline: pipeline, language: language, native: native,
+        self.init(source: .text(text), origin: .screenshot, skippingTop: 0, pipeline: pipeline, language: language, native: native,
                   store: store, telemetry: telemetry, collectionGate: collectionGate)
     }
 
-    private init(source: CaptureSource, origin: CaptureOrigin, pipeline: CapturePipeline,
+    private init(source: CaptureSource, origin: CaptureOrigin, skippingTop: CGFloat, pipeline: CapturePipeline,
                  language: any LearningLanguage, native: String, store: VocabularyStore, telemetry: CaptureTelemetry,
                  collectionGate: CollectionGate) {
         self.collectionGate = collectionGate
         self.source = source
         self.origin = origin
         self.pipeline = pipeline
+        self.skippingTop = skippingTop
         self.language = language
         self.native = native
         self.store = store
@@ -553,7 +555,7 @@ public final class CaptureSession {
         let onError: @Sendable (CapturePipeline.Stage?, Error) -> Void = { telemetry.record($1, stage: $0?.rawValue ?? "pipeline") }
         switch source {
         case .image(let image):
-            return pipeline.updates(on: image, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
+            return pipeline.updates(on: image, skippingTop: skippingTop, onStep: telemetry.add, onFirstShown: telemetry.firstShown,
                                     onFirstTranslation: telemetry.firstTranslation, onReread: telemetry.rereads,
                                     onError: onError)
         case .text(let text):

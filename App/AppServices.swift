@@ -135,9 +135,17 @@ final class AppServices {
 
     var segmenter: any WordSegmenting { languages.language.segmenter }
 
+    /// The status bar's share of the screen's height, as iOS reports it: the strip of a capture-trigger screenshot
+    /// that is not read (008). The app saves it whenever its scene becomes active, so a trigger that cold-launches
+    /// the app before any scene is active uses the last one seen. Only a capture before a scene was ever active is read whole.
+    var statusBarFraction: CGFloat {
+        get { CGFloat(UserDefaults.standard.double(forKey: "statusBarFraction")) }
+        set { UserDefaults.standard.set(Double(newValue), forKey: "statusBarFraction") }
+    }
+
     /// A capture of `image` in the current languages, however it will be shown.
     func captureSession(for image: CGImage, origin: CaptureOrigin = .screenshot) -> CaptureSession {
-        CaptureSession(image: image, origin: origin, pipeline: pipeline, language: languages.language,
+        CaptureSession(image: image, origin: origin, skippingTop: origin == .screenshot ? statusBarFraction : 0, pipeline: pipeline, language: languages.language,
                        native: languages.native.minimalIdentifier, store: store, telemetry: captureTelemetry,
                        collectionGate: Fake.collectionGate)
     }

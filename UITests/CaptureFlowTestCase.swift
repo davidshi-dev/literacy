@@ -251,7 +251,9 @@ class CaptureFlowTestCase: XCTestCase {
 struct CaptureFixture {
     let name: String
     let lines: [String]
-    var firstY: CGFloat = 220
+    /// The first line sits below the status-bar strip a phone screenshot has and a capture does not read.
+    static let firstLineY: CGFloat = 220
+    var firstY: CGFloat = firstLineY
     var step: CGFloat = 150
     var fontSize: CGFloat = 64
     var size = CGSize(width: 1206, height: 2622)
@@ -287,8 +289,9 @@ struct CaptureFixture {
         }
         let columns = count > 40 ? 2 : 1
         let rows = (count + columns - 1) / columns
-        return CaptureFixture(name: name, lines: lines, firstY: 60, step: 90, fontSize: 30,
-                              size: CGSize(width: 1206, height: 60 + CGFloat(rows) * 90 + 60), columns: columns)
+        let top = CaptureFixture.firstLineY
+        return CaptureFixture(name: name, lines: lines, firstY: top, step: 90, fontSize: 30,
+                              size: CGSize(width: 1206, height: top + CGFloat(rows) * 90 + 60), columns: columns)
     }
     /// The 70-passage screen of the stall check (`test04` and `tools/test.sh`'s launch without XCUITest, which draws the
     /// same image through `StallFixtureUITests`).
