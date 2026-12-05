@@ -65,11 +65,11 @@ public final class ConversationSession {
         return min(1, max(0, now.timeIntervalSince(startedAt) / Double(targetMinutes * 60)))
     }
 
-    /// Chooses the words and gets the tutor's first line. An empty `topic` lets the tutor choose.
+    /// Chooses the words and gets the tutor's first line. An empty `topic` lets the tutor choose, or is the `focus` word when there is one.
     /// `focus` (a word from the word sheet) is always among the words, first.
     public func start(topic: String? = nil, minutes: Int = 5, focus: String? = nil) async {
         let trimmed = topic?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.topic = trimmed?.isEmpty == false ? trimmed : nil
+        self.topic = trimmed?.isEmpty == false ? trimmed : focus
         targetMinutes = minutes
         startedAt = clock.now
         let id = language.id

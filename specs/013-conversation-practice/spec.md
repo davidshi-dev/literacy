@@ -51,6 +51,7 @@ and listening with the same words.
 - "Slower" and "show text" controls are always available; shown text includes the reading aid.
 - Each due word the user understands or says correctly counts as a right practice answer; a word the
   tutor had to explain counts as wrong. The answers are saved when the summary closes.
+  A word talked about from its own page ("Talk about this word") counts the same, due or not, and with no topic typed the word is the topic.
 - Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
   A spoken command does what its button does and is not taken as a reply; the model tells a command
   from a reply, and a command shows on screen as done (e.g. "Added 喝水") with undo.

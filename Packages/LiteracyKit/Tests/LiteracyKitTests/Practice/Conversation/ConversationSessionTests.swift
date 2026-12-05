@@ -37,9 +37,11 @@ struct ConversationSessionTests {
     }
 
     @Test func aFocusWordIsAmongTheWordsFirstAndNotRepeated() async throws {
-        try await dueWords(["苹果", "水"])
-        let (s, _) = session([TutorTurn(line: "a")])
+        try await dueWords(["苹果"])
+        try await store.collect([Words.occasion([Words.token("水")])], language: language, native: "en")   // collected, never answered: not due
+        let (s, model) = session([TutorTurn(line: "a")])
         await s.start(focus: "水")
+        #expect(model.requests.first?.topic == "水")                 // no topic typed: the word is the topic
         #expect(s.words.first?.text == "水")
         #expect(s.words.filter { $0.text == "水" }.count == 1)
         #expect(s.words.count == ConversationSession.maxWords)
