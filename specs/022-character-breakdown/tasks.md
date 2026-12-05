@@ -12,12 +12,12 @@
 
 - [x] T005 `LearningLanguage.breakdown(of:)`; Simplified Chinese reads `characters`; other languages nil.
 - [x] T006 Coverage test: every character the build's rule shows, in the first 5,000 words, has a breakdown (`tools/test_build_characters.py` against cjk-decomp; the kit test holds the 0.2 s lookup and each row's shape).
-- [x] T007 `PartIndex`: To Learn words containing a part, one store-worker query, off the main actor.
+- [x] T007 `PartIndex` (cut 2026-12-05 with the part-to-words list).
 
 ## Unit C: screens (Story 1)
 
 - [x] T008 `CharacterBreakdownView` in To Learn's `EntryDetailView`, the capture `WordSheetView` and on practice cards after a wrong answer; "no breakdown known".
-- [x] T009 Tapping a part lists the To Learn words containing it; VoiceOver labels; large Dynamic Type; a flow.
+- [x] T009 (cut 2026-12-05) Tapping a part lists the To Learn words containing it; VoiceOver labels; large Dynamic Type; a flow.
 
 ## Unit D: hooks (Story 2; after 020's schema merges)
 
@@ -26,9 +26,9 @@
 - [x] T012 `CharacterHook` (the extra hook; the line is not stored) in the next schema version, migration test; edits kept.
 - [x] T013 `HookView` (edit, new hook), shown as the extra under the line, without delaying the breakdown or the line; a flow with the stand-in.
 
-- [x] T017 The line from the parts, `LearningLanguage.breakdownLine(of:)` (kit, no model call, within the breakdown's 0.2 s); a shape-only part is named without a meaning; test over the 50-character trial set: no line names a part meaning other than the listed one (`BreakdownLineTests`). The line view comes with T013.
+- [x] T017 The line from the parts, `LearningLanguage.breakdownLine(of:)` (kit, no model call, within the breakdown's 0.2 s); a shape-only part is left out of the line (owner, 2026-12-05; a test); test over the 50-character trial set: no line names a part meaning other than the listed one (`BreakdownLineTests`). The line view comes with T013.
 
 ## Unit E: parts (Story 3; after Unit D's schema)
 
-- [x] T014 `PartsListView` from "All parts": the ranked parts, meanings, examples, the user's parts marked; a flow.
-- [x] T015 `choosePartMeaning` cards with `PartProgress` (schema, migration test), mixed into sessions; tests and a flow. T015b done (kit: part cards in `PracticeSession`, `PartCard`, store `dueParts`/`recordPart`). T015a done: `PartProgress` (SchemaV8, lightweight stage, migration test).
+- [x] T014 (cut 2026-12-05) `PartsListView` from "All parts": the ranked parts, meanings, examples, the user's parts marked; a flow.
+- [x] T015 (cut 2026-12-05; `PartProgress` dropped in SchemaV10, test `SchemaV10MigrationTests`) `choosePartMeaning` cards with `PartProgress` (schema, migration test), mixed into sessions; tests and a flow. T015b done (kit: part cards in `PracticeSession`, `PartCard`, store `dueParts`/`recordPart`). T015a done: `PartProgress` (SchemaV8, lightweight stage, migration test).

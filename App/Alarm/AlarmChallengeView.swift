@@ -49,9 +49,6 @@ struct AlarmChallengeView: View {
                         .controlSize(.extraLarge)
                         .id(card.id)
                         .task(id: card.id) { await alarms.coordinator.cardShown() }
-                } else if let part = challenge.session.partCard {
-                    PartCardScreen(session: challenge.session, answers: CardAnswers(challenge), part: part)
-                        .controlSize(.extraLarge).id(part.part)
                 }
             default:
                 ProgressView().frame(maxHeight: .infinity)

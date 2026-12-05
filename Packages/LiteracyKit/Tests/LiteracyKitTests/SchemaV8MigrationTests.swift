@@ -3,7 +3,7 @@ import SwiftData
 import Testing
 @testable import LiteracyKit
 
-/// 022 data model: the store gains `PartProgress` through a lightweight stage and keeps every V7 row.
+/// 022 data model: a V7 store opens through the stages to the live schema and keeps every row.
 @MainActor
 struct SchemaV8MigrationTests {
     @Test func aV7StoreFileOpensAndKeepsEveryRow() throws {
@@ -22,10 +22,5 @@ struct SchemaV8MigrationTests {
         let store = try VocabularyStore.local(at: url)
         #expect(try store.entry(for: "天气")?.familiarity == .know)
         #expect(try store.context.fetchCount(FetchDescriptor<CharacterHook>()) == 1)
-        #expect(try store.context.fetchCount(FetchDescriptor<PartProgress>()) == 0)
-        let part = PartProgress(language: "zh-Hans", part: "氵", native: "en")
-        store.context.insert(part)
-        try store.context.save()
-        #expect(try store.context.fetchCount(FetchDescriptor<PartProgress>()) == 1)
     }
 }

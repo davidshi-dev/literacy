@@ -507,14 +507,12 @@ public enum SchemaV8: VersionedSchema {
     }
 }
 
-public typealias PartProgress = SchemaV8.PartProgress
-
 /// SchemaV9 (008-recognition-quality) adds `Occasion.numbers`. The other V6 models that point at `Occasion` are copied
 /// here unchanged, so SchemaV6 stays as shipped; `WeekSummary`, `CharacterHook` and `PartProgress` are as they were.
 public enum SchemaV9: VersionedSchema {
     public static let versionIdentifier = Schema.Version(9, 0, 0)
     public static var models: [any PersistentModel.Type] {
-        [WordEntry.self, Occasion.self, PracticeAnswer.self, WeekSummary.self, CharacterHook.self, PartProgress.self]
+        [WordEntry.self, Occasion.self, PracticeAnswer.self, WeekSummary.self, CharacterHook.self, SchemaV8.PartProgress.self]
     }
 
     /// One word in the "To Learn" dictionary. Each linked occasion is one sighting.
@@ -646,13 +644,23 @@ public enum SchemaV9: VersionedSchema {
 
 }
 
-/// The plan for the live store. V5 to V6 adds a model and an optional field, V6 to V7 and V7 to V8 add a model, V8 to V9 adds an optional field: all lightweight.
+/// SchemaV10 (022-character-breakdown) drops `PartProgress`: part cards are cut. The V9 models are unchanged.
+public enum SchemaV10: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(10, 0, 0)
+    public static var models: [any PersistentModel.Type] {
+        SchemaV9.models.filter { $0 != SchemaV8.PartProgress.self }
+    }
+}
+
+/// The plan for the live store. V5 to V6 adds a model and an optional field, V6 to V7 and V7 to V8 add a model, V8 to V9 adds an optional field,
+/// V9 to V10 removes a model: all lightweight.
 enum VocabularyMigration: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self, SchemaV10.self] }
     static var stages: [MigrationStage] {
         [.lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
          .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self),
          .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self),
-         .lightweight(fromVersion: SchemaV8.self, toVersion: SchemaV9.self)]
+         .lightweight(fromVersion: SchemaV8.self, toVersion: SchemaV9.self),
+         .lightweight(fromVersion: SchemaV9.self, toVersion: SchemaV10.self)]
     }
 }

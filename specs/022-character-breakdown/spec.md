@@ -1,6 +1,6 @@
 # Spec 022: Character Breakdown and Memory Hooks
 
-**Status**: Implemented · Met (3 of 3 stories met)
+**Status**: Implemented · Met (2 of 2 stories met)
 **Depends on**: screenshot capture (word detail), word practice (card reveals and card kinds).
 
 Each character is split into the parts it is built from, with what each part means or how it hints at the
@@ -20,8 +20,12 @@ and old ones memorable.
 - Every character gets a line built from its parts. Apple's on-device model writes a hook as an extra, checked
   against the parts (owner, 2026-11-22).
 - A breakdown shows in word detail, and on a practice card only after a wrong answer.
-- Story 3 is built in the same round. Part cards are mixed into practice. The parts list opens from a
-  breakdown.
+- **Cut** (owner, 2026-12-05): Story 3 is removed: no "All parts" list and no part cards in practice, alarm or gate
+  sessions. Tapping a part no longer lists other To Learn words. The stored part-card state (`PartProgress`) is
+  removed by a migration (SchemaV10). No other spec (011, 012, 016, 020) mentions part cards.
+- **Shape-only parts** are hidden from the main breakdown: a part with no meaning that does not hint at the sound is
+  not listed under its character. The line from the parts (Story 2) leaves it out too (owner, 2026-12-05). A character whose parts are all
+  shape only shows the character, its line (just the character, reading and meaning) and its hook.
 
 ## User Stories
 
@@ -29,8 +33,7 @@ and old ones memorable.
 
 - A word's detail shows each of its characters with its parts, in their position: left, right, top, bottom or
   enclosing. A practice card shows the same breakdown after a wrong answer.
-- Each part shows its meaning, or that it hints at the sound (with its reading), or that it is shape only.
-- Tapping a part lists other To Learn words containing it.
+- Each part shows its meaning, or that it hints at the sound (with its reading). A shape-only part is not shown.
 - Targets:
   - Every character whose parts are all characters or radical forms has a breakdown (yes/no, over the first 5,000 words in
     practice order).
@@ -39,7 +42,7 @@ and old ones memorable.
 ### Story 2: Get a memory hook for it (P1) · Met
 
 - Each character with a breakdown shows a line built from its parts, linking them to its meaning and sound:
-  "氵 water + 可 (kě, sound) → 河 hé, river".
+  "氵 water + 可 (kě, sound) → 河 hé, river". A shape-only part is left out of the line.
 - Under the line, a one- or two-sentence memory hook in the native language, when one is kept.
 - A hook is written on-device the first time its character is viewed, then kept. The user can edit a hook or
   ask for a new one. In word detail, the hook opens on a tap (Show memory hook).
@@ -52,19 +55,11 @@ and old ones memorable.
     from the listed one (yes/no). A model hook that passes the check can still miss a sound part; the check's
     pass rate is measured, not a target.
 
-### Story 3: Learn the common parts themselves (P2) · Met
-
-- An "All parts" link under any breakdown opens a list of the most common parts (about 100), with their
-  meanings and example characters. Parts that the user's words contain are marked.
-- Part cards (see a part, choose its meaning) are a practice card kind, mixed into practice sessions and
-  scheduled like word cards: they come up in due order with word cards, with no fixed share. They are drawn from parts in the user's To Learn words that have a meaning.
-  A part never asked counts as due now; a tie goes to the word card. A card offers up to the session's meanings count of choices.
-
 ## Edge Cases
 
 - No breakdown data, strokes only, or a bare stroke as a part → the character is shown alone, with a
   note that no breakdown is known.
-- A part that has drifted from its old meaning → labelled as shape only.
+- A part that has drifted from its old meaning → shape only, so hidden from the breakdown.
 
 ## Assumptions
 

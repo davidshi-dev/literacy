@@ -316,7 +316,7 @@ def main():
     ap.add_argument("--word-order", action="store_true",
                     help="only rewrite word_order of the existing --output file")
     ap.add_argument("--characters", action="store_true",
-                    help="only rewrite the characters and parts tables of the existing --output file (tools/build_characters.py)")
+                    help="only rewrite the characters table of the existing --output file (tools/build_characters.py)")
     ap.add_argument("--download-decomp", action="store_true", help="with --characters: fetch the pinned cjk-decomp first")
     args = ap.parse_args()
     if args.query:

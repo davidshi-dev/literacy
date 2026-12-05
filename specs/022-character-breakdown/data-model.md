@@ -29,7 +29,7 @@ One row per part of a `characters` row that occurs in the first 5,000 words in p
 | `text` | The hook. |
 | `edited` | The user wrote or changed it; never rewritten unless the user asks for a new one. |
 
-## PartProgress (new, in the To Learn store; additive migration)
+## PartProgress (removed in SchemaV10, 2026-12-05: part cards are cut; the migration drops the rows)
 
 | Field | Meaning |
 |---|---|

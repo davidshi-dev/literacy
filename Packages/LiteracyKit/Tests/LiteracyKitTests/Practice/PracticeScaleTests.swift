@@ -9,7 +9,7 @@ struct PracticeScaleTests {
     @Test func latencyTheFirstAndNextCardsAppearQuicklyOnA5000WordList() async throws {
         let store = try VocabularyStore.inMemory()
         try store.seed(5_000, language: "zh-Hans", native: "en")
-        let language = SimplifiedChinese(dictionary: BreakdownDictionary())
+        let language = SimplifiedChinese(dictionary: FakeDictionary(words: []))
         func newSession() -> PracticeSession {
             PracticeSession(configuration: SessionConfiguration(length: 20, kinds: [.read], newPerDay: 10),
                             store: store, language: language, errors: .test, clock: FakeWallClock())
@@ -70,15 +70,5 @@ struct SplitMix: RandomNumberGenerator {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
-    }
-}
-
-/// Every Han character is built from two parts with glosses, so each session start has part cards to build.
-struct BreakdownDictionary: DictionaryLookup {
-    func readings(for simplified: String) -> [Reading] { [] }
-    func contains(_ simplified: String) -> Bool { false }
-    func words(meaning: String, limit: Int) -> [WordToken] { [] }
-    func breakdown(ofCharacter character: String) -> CharacterBreakdown? {
-        CharacterBreakdown(layout: .leftRight, parts: ["a", "b"].map { .init(part: $0 + character, role: .meaning, gloss: "gloss \($0)\(character)") })
     }
 }
