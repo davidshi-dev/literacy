@@ -51,7 +51,8 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     /// A repeated character (谢谢) shows its breakdown twice.
     func test04_aRepeatedCharacterShowsTwice() throws {
         executionTimeAllowance = 150
-        let passage = "谢谢你的朋友"
+        // No small particle (的): Vision drops it on some runs, and the button label is the recognized text.
+        let passage = "谢谢朋友"
         let app = launch(capture: try fixture(.custom("breakdownrepeat", [passage])), extra: ["-uitest-seed", "3"])
         tapWhenShown(app.buttons["EN: " + passage], "the passage is recognized and translated", timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
