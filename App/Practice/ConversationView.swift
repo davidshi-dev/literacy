@@ -69,7 +69,7 @@ struct ConversationView: View {
     private func doneRow(_ item: ConversationSession.Done) -> some View {
         HStack {
             Text(Self.text(item.command)).accessibilityIdentifier("conversation-done-row")
-            Button("Undo") { Task { await session.undo(item) } }.buttonStyle(.bordered).accessibilityIdentifier("conversation-undo")
+            Button("Undo") { Task { await session.undo(item) } }.accessibilityLabel("Undo \(Self.text(item.command))").buttonStyle(.bordered).accessibilityIdentifier("conversation-undo")
         }
     }
 
@@ -93,6 +93,19 @@ struct ConversationView: View {
     }
 
     private var controls: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits {
+                buttons
+                VStack { buttons }
+            }
+            if session.slower || session.textShown || session.ended {
+                Text(session.ended ? "The conversation has ended." : "Greyed out buttons are already on. Undo them above.")
+                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var buttons: some View {
         HStack {
             Button("Slower") { session.run(.slower) }.disabled(session.slower)
             Button("Show text") { session.run(.showText) }.disabled(session.textShown)
@@ -102,15 +115,23 @@ struct ConversationView: View {
     }
 
     private var replyField: some View {
-        HStack {
-            TextField("Type your reply", text: $reply)
+        ViewThatFits {
+            HStack { replyInput; sendButton }
+            VStack { replyInput; sendButton }
+        }
+    }
+
+    private var replyInput: some View {
+        TextField("Type your reply", text: $reply)
                 .textFieldStyle(.roundedBorder)
                 .submitLabel(.send)
                 .onSubmit(send)
                 .accessibilityIdentifier("conversation-field")
-            Button("Send", action: send).disabled(reply.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityIdentifier("conversation-send")
-        }
+    }
+
+    private var sendButton: some View {
+        Button("Send", action: send).disabled(reply.trimmingCharacters(in: .whitespaces).isEmpty)
+            .accessibilityIdentifier("conversation-send")
     }
 
     private func send() {
@@ -143,10 +164,10 @@ private struct ReadingAid: View {
     @State private var aid = ""
 
     var body: some View {
-        Text(aid).font(.footnote).foregroundStyle(.secondary)
+        Text(aid).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             .task(id: text) {
-                let segmenter = services.languages.language.segmenter
-                aid = await Task.detached { segmenter.words(in: text).compactMap { $0.readings.first?.pinyin }.joined(separator: " ") }.value
+                let language = services.languages.language
+                aid = await Task.detached { language.sentenceReading(of: text, words: language.segmenter.words(in: text)) ?? "" }.value
             }
     }
 }

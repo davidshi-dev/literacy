@@ -3,8 +3,8 @@ import XCTest
 /// 013-conversation-practice Story 1: a scripted talk (`-uitest-talk`): typing, show text, slower, a spoken command and its undo.
 @MainActor
 final class ConversationFlowsUITests: PracticeFlowTestCase {
-    private func talk(_ mode: String) -> XCUIApplication {
-        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-talk", mode])
+    private func talk(_ mode: String, extra: [String] = []) -> XCUIApplication {
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-talk", mode] + extra)
         openPractice(app)
         tapWhenShown(app.buttons["practice-talk"], "practice offers Talk", timeout: 15)
         return app
@@ -17,7 +17,7 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
     /// The tutor opens with its text hidden; typing always works (even with the microphone open); Show text and Slower are buttons.
     func test01_typingShowTextAndSlower() throws {
         executionTimeAllowance = 120
-        let app = talk("typed")
+        let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(text(app, "conversation-listening").waitForExistence(timeout: 15), "the microphone opens after the tutor")
         let tutor = text(app, "conversation-tutor")
         XCTAssertTrue(tutor.waitForExistence(timeout: 10))
@@ -31,7 +31,7 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["很好!你想喝水吗?"].waitForExistence(timeout: 10), "Show text reveals the tutor's lines")
         app.buttons["Slower"].tap()
         XCTAssertTrue(app.staticTexts["Slower"].exists && app.buttons["conversation-undo"].firstMatch.exists, "a command shows as done with undo")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
     }
 
     /// A spoken reply is shown; a spoken command is not a reply, shows as done and undo reverses it.
