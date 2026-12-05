@@ -50,6 +50,7 @@ public final class ConversationSession {
     private var added: [UUID: String] = [:]
     private var level = TutorLevel.beginner
     private var offeredSentence: String?
+    private var endings = 0   // counts End taps: a call that began before one drops its result
     private var listenTask: Task<String?, Never>?
 
     public init(model: any TutorModel, store: VocabularyStore, language: any LearningLanguage, errors: ErrorReporter,
@@ -122,9 +123,10 @@ public final class ConversationSession {
         busy = true
         defer { busy = false }
         let request = TutorRequest(userSaid: userSaid, words: words.map(\.text), level: level, topic: topic)
-        let model = model
+        let model = model, epoch = endings
         do {
             let turn = try await Task.detached { try await model.turn(request) }.value
+            guard epoch == endings else { return }
             failed = false
             await apply(turn)
         } catch is CancellationError {
@@ -192,6 +194,7 @@ public final class ConversationSession {
     /// End: the talk stops. A turn in flight or a listening microphone is dropped so nothing lands behind the summary.
     public func finish() {
         finished = true
+        endings += 1
         listenTask?.cancel()
     }
 

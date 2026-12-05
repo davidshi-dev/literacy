@@ -105,7 +105,9 @@ struct ConversationSessionTests {
         let gate = AsyncStream<Void>.makeStream()
         model.hold = { for await _ in gate.stream { break } }
         let turn = Task { await s.send("嗯") }
-        while model.requests.count < 2 { await Task.yield() }
+        let start = ContinuousClock.now
+        while model.requests.count < 2, ContinuousClock.now - start < .seconds(5) { await Task.yield() }
+        #expect(model.requests.count == 2, "the turn did not reach the model within 5 s")
         s.finish()
         gate.continuation.yield()
         await turn.value
@@ -113,6 +115,25 @@ struct ConversationSessionTests {
         model.hold = nil
         await s.resume()
         #expect(s.lines.map(\.text) == ["a", "嗯", "b"])
+    }
+
+    @Test func keepTalkingBeforeTheDroppedCallReturnsAnswersOnce() async throws {
+        let (s, model) = session([TutorTurn(line: "a"), TutorTurn(line: "b"), TutorTurn(line: "c")])
+        await s.start()
+        let gate = AsyncStream<Void>.makeStream()
+        model.hold = { for await _ in gate.stream { break } }
+        let turn = Task { await s.send("嗯") }
+        let start = ContinuousClock.now
+        while model.requests.count < 2, ContinuousClock.now - start < .seconds(5) { await Task.yield() }
+        #expect(model.requests.count == 2, "the turn did not reach the model within 5 s")
+        s.finish()
+        let again = Task { await s.resume() }
+        while model.requests.count < 3, ContinuousClock.now - start < .seconds(10) { await Task.yield() }
+        gate.continuation.yield()
+        gate.continuation.yield()
+        await turn.value
+        await again.value
+        #expect(s.lines.filter(\.fromTutor).count == 2)
     }
 
     @Test func aControlButtonDoesWhatItsSpokenCommandDoesAndUndoReversesIt() async {
