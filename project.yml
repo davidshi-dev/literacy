@@ -67,6 +67,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: literacy uses the camera to photograph text you want to read and translate. Photos are not saved.
+        NSMicrophoneUsageDescription: literacy listens to your replies in a conversation. Speech is recognised on the phone and not kept.
         NSAlarmKitUsageDescription: literacy sets alarms that ring until you answer some of your word cards.
         NSFamilyControlsUsageDescription: literacy blocks the apps you choose until you answer some of your word cards.
         CFBundleURLTypes:

@@ -15,7 +15,7 @@ Unit 2 (kit, no simulator):
   works); `SystemTutorModel`, `SystemSpeechListener` compile-checked.
 
 Unit 3 (app, simulator):
-- [ ] T004 `ConversationView` from a Talk row in practice; permissions on first start; stand-ins in `UITestProfile`;
+- [x] T004 `ConversationView` from a Talk row in practice; permissions on first start; stand-ins in `UITestProfile`;
   flows: a scripted talk, typing, show text, slower, a spoken command and its undo.
 
 Unit 4 (app, simulator):

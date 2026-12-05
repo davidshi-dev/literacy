@@ -32,6 +32,9 @@ import os
 ///   seen; `unavailable-<reason>` (`deviceNotEligible`, `notEnabled`, `notReady`, `languageUnsupported`) is a phone with no model;
 ///   `failing` is a model that gives no comment. A sentence holding the word is judged right, any other not. With `-uitest-probes`
 ///   the card carries a one-point `comment-ms` element whose value is the milliseconds from submitting to the comment.
+/// - `-uitest-talk spoken | typed`: the conversation's tutor is `FakeTutorModel` (opening line, a reply, a show-text command, a
+///   slower command, then replies) and the microphone is `FakeSpeechListener`: `spoken` hears 我很好 then "show text";
+///   `typed` hears nothing. The tutor's lines are not spoken aloud (the stand-in synthesizer takes 20 s), and no permission is asked (013).
 /// - `-uitest-hook passing | failcheck | refused | unavailable`: the character hook's text generator is `UITestTextGenerator`
 ///   instead of the phone's language model (022). `passing` names every part with a listed meaning, so the check passes;
 ///   `failcheck` writes a hook that names no part (both tries fail); `refused` and `unavailable` are the two outcomes
@@ -161,6 +164,18 @@ enum UITestProfile {
         guard mayReplaceRealData, let mode = UserDefaults.standard.string(forKey: "uitest-hook") else { return nil }
         return UITestTextGenerator(mode: mode, delay: .milliseconds(UserDefaults.standard.integer(forKey: "uitest-hook-delay")),
                                     holdUntilFile: UserDefaults.standard.string(forKey: "uitest-hook-hold"))
+    }
+
+    /// `-uitest-talk`: see the list above.
+    static var talk: (model: any TutorModel, listener: any SpeechListening)? {
+        guard mayReplaceRealData, let mode = UserDefaults.standard.string(forKey: "uitest-talk") else { return nil }
+        let model = FakeTutorModel([
+            TutorTurn(line: "你好!今天天气怎么样?"),
+            TutorTurn(line: "很好!你想喝水吗?", judgements: [Judgement(word: "天气", right: true)]),
+            TutorTurn(line: "好的。", userTurn: .showText),
+            TutorTurn(line: "慢一点。", userTurn: .slower),
+            TutorTurn(line: "再见!")])
+        return (model, FakeSpeechListener(mode == "spoken" ? ["我很好", "show text"] : []))
     }
 
     /// `-uitest-commenter`: see the list above.

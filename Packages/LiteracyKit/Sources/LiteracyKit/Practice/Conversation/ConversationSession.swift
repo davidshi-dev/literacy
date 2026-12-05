@@ -120,13 +120,24 @@ public final class ConversationSession {
         for j in turn.judgements where due.contains(j.word) { setJudgement(j.word, j.right) }
         switch turn.userTurn {
         case .reply: break
-        case .slower: slower = true; done.append(Done(command: .slower))
-        case .showText: textShown = true; done.append(Done(command: .showText))
-        case .end: ended = true; done.append(Done(command: .end))
+        case .slower: run(.slower)
+        case .showText: run(.showText)
+        case .end: run(.end)
         case .addThis:
             guard let sentence = offerFrom else { break }
             if let named = turn.addWord, !named.isEmpty { await add(named, in: sentence) } else { await offer(from: sentence) }
         }
+    }
+
+    /// A control's button: does what the spoken command does, and shows as done with undo.
+    public func run(_ command: Command) {
+        switch command {
+        case .slower: slower = true
+        case .showText: textShown = true
+        case .end: ended = true
+        case .addWord: return   // adding goes through `add`
+        }
+        done.append(Done(command: command))
     }
 
     private func setJudgement(_ word: String, _ right: Bool) {

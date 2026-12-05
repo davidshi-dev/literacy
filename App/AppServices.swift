@@ -53,6 +53,17 @@ final class AppServices {
                         startLevel: StartLevel(defaults: AppGroup.defaults))
     }
 
+    /// A conversation (013): the phone's language model and microphone, or the UI tests' stand-ins.
+    func conversationSession() -> ConversationSession {
+        ConversationSession(model: Fake.talk?.model ?? SystemTutorModel(languageName: languages.language.displayName),
+                            store: store, language: languages.language, errors: errorReporter,
+                            native: languages.native.minimalIdentifier)
+    }
+
+    var conversationListener: any SpeechListening { Fake.talk?.listener ?? SystemSpeechListener() }
+    /// The stand-ins neither speak nor ask for the microphone.
+    var conversationIsStandIn: Bool { Fake.talk != nil }
+
     /// One queue for every hook write, so they run one at a time and a repeated character is written once (#138).
     private let hookQueue = HookWriteQueue()
     /// The hook under each character's breakdown (022): the phone's language model, or the UI tests' stand-in.
@@ -296,6 +307,7 @@ private typealias Fake = UITestProfile
 private enum Fake {
     static var textTranslator: (any TextTranslating)? { nil }
     static var commenter: (any SentenceCommenting)? { nil }
+    static var talk: (model: any TutorModel, listener: any SpeechListening)? { nil }
     static var textGenerator: (any TextGenerating)? { nil }
     static var translator: PassageTranslating? { nil }
     static var synthesizer: (any SpeechSynthesizing)? { nil }
