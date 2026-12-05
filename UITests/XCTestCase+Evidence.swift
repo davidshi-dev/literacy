@@ -59,3 +59,14 @@ extension XCTestCase {
         try? app?.debugDescription.write(to: Self.shots.appendingPathComponent("FAILED-\(name).txt"), atomically: true, encoding: .utf8)
     }
 }
+
+extension XCUIApplication {
+    /// The usual audit. A text-clipped issue that names no element is ignored (it shifts between runs); one that names an element fails.
+    func auditIgnoringUnnamedClip() throws {
+        try performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped]) { issue in
+            if issue.auditType == .textClipped && issue.element == nil { return true }
+            XCTFail("\(issue.compactDescription): \(issue.element?.label ?? "?") [\(issue.element?.identifier ?? "")] \(issue.element?.frame ?? .zero)")
+            return true
+        }
+    }
+}

@@ -219,7 +219,9 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     func test30_talkAboutThisWordOpensTheConversation() throws {
         executionTimeAllowance = 120
         let app = try openWordSheet(.custom("talkabout", ["系统偏好设定"]), passage: "系统偏好设定", extra: ["-uitest-talk", "typed"])
-        tapWhenShown(app.buttons["Talk about this word"].firstMatch, "a collected word offers Talk about this word", timeout: 20)
+        let row = app.buttons["Talk about this word"].firstMatch
+        waitFor(row, "a collected word offers Talk about this word", timeout: 20)
+        row.tap()
         tapWhenShown(app.buttons["conversation-start"], "the talk's set-up shows")
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "conversation-tutor").firstMatch.waitForExistence(timeout: 15), "the tutor speaks")
     }

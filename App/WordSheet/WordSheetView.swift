@@ -69,7 +69,7 @@ struct WordSheetView: View {
                                 }
                             }
                         if talkView != nil, model.counts[token.text] != nil {   // only a word collected into To Learn
-                            Button("Talk about this word", systemImage: "bubble.left.and.bubble.right") {
+                            Button("Talk about this word") {
                                 talk = TalkAbout(word: token.text)
                             }
                             .accessibilityIdentifier("talk-about-\(token.text)")
