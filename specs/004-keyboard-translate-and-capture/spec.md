@@ -210,7 +210,8 @@ the iOS space.
 
 ### Story 5: Keyboard setup (P4) · Met
 
-- Setup has a keyboard step with a link to system settings; it ticks itself when the keyboard is
+- Setup has a keyboard step with a link to system settings and one short line on why sharing
+  permission is asked (lookups and saving words; nothing typed leaves the phone); it ticks itself when the keyboard is
   enabled and stays reachable after setup. The typing settings (haptics, clearing learned choices)
   sit under Setup's Settings heading.
 - The About screen credits the bundled typing data: the librime notices (the engine, its plugins and the libraries

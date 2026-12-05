@@ -26,6 +26,8 @@ struct SetupView: View {
                         LanguagePackRow(languages: languages, installed: $packInstalled)
                     }
                     step(done: keyboardEnabled, title: "Add the Chinese (Simplified) keyboard with Full Access") {
+                        Text("Full Access lets the keyboard look words up and save them to your To Learn list. Nothing you type leaves your iPhone.")
+                            .font(.footnote).foregroundStyle(.secondary)
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }
