@@ -11,9 +11,13 @@ struct WordSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: WordReportDraft?
     @State private var confirmDelete = false
+    @State private var talk: TalkAbout?
+    /// The conversation about a word, built by the app. Nil in the share extension, which has no microphone flow.
+    private let talkView: TalkViewBuilder?
 
     init(passage: Passage, capture: CaptureSession, services: AppServices, translatedView: ReportImage?,
-         reports: Bool = true) {
+         reports: Bool = true, talkView: TalkViewBuilder? = nil) {
+        self.talkView = talkView
         _model = State(initialValue: WordSheetModel(passage: passage, capture: capture, services: services,
                                                     translatedView: translatedView))
         languages = services.languages
@@ -64,6 +68,12 @@ struct WordSheetView: View {
                                         .tint(.indigo).disabled(!model.canCorrect)
                                 }
                             }
+                        if talkView != nil, model.counts[token.text] != nil {   // only a word collected into To Learn
+                            Button("Talk about this word") {
+                                talk = TalkAbout(word: token.text)
+                            }
+                            .accessibilityIdentifier("talk-about-\(token.text)")
+                        }
                         // Its own row, so the word's row stays one line tall: its swipe actions and speaker sit on that line.
                         CharacterBreakdownView(word: token.text, services: services)
                         }
@@ -80,6 +90,9 @@ struct WordSheetView: View {
             .onAppear { services.events.record(UsageEvents.wordSheetOpened.name) }
             .onDisappear { services.speaker.stop() }
             .onChange(of: model.canCorrect) { model.refresh() }
+            .navigationDestination(item: $talk) { talk in
+                talkView?(talk.word) { self.talk = nil }
+            }
             .sheet(item: $report) { draft in
                 WordReportView(draft: draft, reporter: model.reporter) { checked, image in
                     Task { await model.file(checked, occasion: draft.occasion, image: image) }
@@ -131,3 +144,7 @@ private struct WordRow: View {
         }
     }
 }
+
+typealias TalkViewBuilder = (_ word: String, _ close: @escaping () -> Void) -> AnyView
+
+private struct TalkAbout: Identifiable, Hashable { let word: String; var id: String { word } }

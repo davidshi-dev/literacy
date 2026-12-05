@@ -8,6 +8,7 @@ struct EntryDetailView: View {
     let services: AppServices
     let onChange: () -> Void
     @State private var confirmDelete = false
+    @State private var talking = false
     /// The sighting the owner is asked about, and all sightings of this word with the same text.
     @State private var askedAboutSighting: (id: UUID, gone: Set<PersistentIdentifier>)?
     /// The user deleted these sightings here. The list hides them at once, and the store write ends later. Do not read their models
@@ -27,6 +28,7 @@ struct EntryDetailView: View {
         Group {
             if characters != nil { list } else { ProgressView() }
         }
+        .navigationDestination(isPresented: $talking) { services.talkView(word: entry.text) { talking = false } }
         .task { characters = await CharacterBreakdownView.load(entry.text, services.languages.language) }
     }
 
@@ -47,6 +49,8 @@ struct EntryDetailView: View {
                 }
                 .pickerStyle(.segmented)
                 NoVoiceNotice(services: services)
+                Button("Talk about this word") { talking = true }
+                    .accessibilityIdentifier("talk-about-\(entry.text)")
             }
             practiceSection
             Section {

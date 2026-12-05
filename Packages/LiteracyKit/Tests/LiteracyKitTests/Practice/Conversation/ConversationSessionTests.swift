@@ -36,6 +36,16 @@ struct ConversationSessionTests {
         #expect(model.ranOnMain == [false])                          // generation never runs on the main thread
     }
 
+    @Test func aFocusWordIsAmongTheWordsFirstAndNotRepeated() async throws {
+        try await dueWords(["苹果", "水"])
+        let (s, _) = session([TutorTurn(line: "a")])
+        await s.start(focus: "水")
+        #expect(s.words.first?.text == "水")
+        #expect(s.words.filter { $0.text == "水" }.count == 1)
+        #expect(s.words.count == ConversationSession.maxWords)
+        #expect(s.words.contains { $0.text == "苹果" })
+    }
+
     @Test func theTargetAndTopicAreKeptAndProgressRunsToOneWithoutEndingTheTalk() async throws {
         let (s, model) = session([TutorTurn(line: "a")])
         await s.start(topic: "  food ", minutes: 10)

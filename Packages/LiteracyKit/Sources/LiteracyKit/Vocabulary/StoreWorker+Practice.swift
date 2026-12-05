@@ -172,6 +172,11 @@ extension StoreWorker {
         return entry(id, in: context).map(PracticeWord.init)
     }
 
+    func word(text: String, language: String, native: String) throws -> PracticeWord? {
+        noteThread()
+        return try ModelContext(modelContainer).wordEntry(for: text, language: language, native: native).map(PracticeWord.init)
+    }
+
     func record(_ input: PracticeAnswerInput) throws -> AnswerOutcome {
         noteThread()
         let context = ModelContext(modelContainer)

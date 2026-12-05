@@ -66,13 +66,17 @@ public final class ConversationSession {
     }
 
     /// Chooses the words and gets the tutor's first line. An empty `topic` lets the tutor choose.
-    public func start(topic: String? = nil, minutes: Int = 5) async {
+    /// `focus` (a word from the word sheet) is always among the words, first.
+    public func start(topic: String? = nil, minutes: Int = 5, focus: String? = nil) async {
         let trimmed = topic?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.topic = trimmed?.isEmpty == false ? trimmed : nil
         targetMinutes = minutes
         startedAt = clock.now
         let id = language.id
         var chosen = (try? await store.dueWords(language: id, native: native, limit: Self.maxWords, now: clock.now)) ?? []
+        if let focus, let word = try? await store.word(text: focus, language: id, native: native) {
+            chosen = Array(([word] + chosen.filter { $0.text != focus }).prefix(Self.maxWords))
+        }
         let missing = Self.maxWords - chosen.count
         if missing > 0 {
             let language = language, taken = Set(chosen.map(\.text))

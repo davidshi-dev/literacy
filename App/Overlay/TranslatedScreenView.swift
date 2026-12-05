@@ -33,14 +33,16 @@ struct TranslatedScreenView: View {
 
     /// Reports go to the owner from the app. The share extension cannot deliver them.
     private let reports: Bool
+    private let talkView: TalkViewBuilder?
 
     init(session: CaptureSession, receivedAt: ContinuousClock.Instant, mode: String, services: AppServices,
-         showsClose: Bool = true, reports: Bool = true, onClose: @escaping () -> Void, onShowNew: @escaping ([String]) -> Void) {
+         showsClose: Bool = true, reports: Bool = true, talkView: TalkViewBuilder? = nil, onClose: @escaping () -> Void, onShowNew: @escaping ([String]) -> Void) {
         self.services = services
         self.onClose = onClose
         self.showsClose = showsClose
         self.onShowNew = onShowNew
         self.reports = reports
+        self.talkView = talkView
         model = session
         self.receivedAt = receivedAt
         self.mode = mode
@@ -106,7 +108,7 @@ struct TranslatedScreenView: View {
         }
         .sheet(item: $selected) { passage in
             WordSheetView(passage: passage, capture: model, services: services, translatedView: translatedView,
-                          reports: reports)
+                          reports: reports, talkView: talkView)
                 .presentationDetents([.medium, .large])
         }
     }

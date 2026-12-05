@@ -35,6 +35,19 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
     }
 
+    /// 013: a word's detail in To Learn offers "Talk about this word" (audited at the largest text size) and opens the conversation.
+    func test05_talkAboutThisWordFromTheToLearnDetail() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-talk", "typed", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        try openDetail(app, of: "测试1")
+        let talk = app.buttons["Talk about this word"].firstMatch
+        waitFor(talk, "the detail offers Talk about this word", timeout: 10)
+        try app.auditIgnoringUnnamedClip()
+        talk.tap()
+        tapWhenShown(app.buttons["conversation-start"], "the talk's set-up shows")
+        XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the tutor speaks")
+    }
+
     /// A spoken reply is shown; a spoken command is not a reply, shows as done and undo reverses it.
     func test02_aSpokenReplyAndASpokenCommandWithUndo() throws {
         executionTimeAllowance = 120
