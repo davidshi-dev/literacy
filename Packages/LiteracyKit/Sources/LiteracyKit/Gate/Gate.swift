@@ -294,6 +294,8 @@ public struct Gate: @unchecked Sendable {
             do {
                 _ = try await store.record(PracticeAnswerInput(word: word, kind: .chooseMeaning, correct: answer.correct, at: answer.at,
                                                          startLevel: startLevel))
+            } catch PracticeError.wordGone {
+                continue
             } catch {
                 errors.record(error, stage: "gatePractice")
                 failed.append(answer)
