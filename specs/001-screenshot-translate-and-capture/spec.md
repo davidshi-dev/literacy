@@ -153,8 +153,10 @@ launch still loads every row once.
 
 ### Story 8: First-run setup (P4) · Met
 
-- Setup covers the capture trigger and translation data, with completion state, and is reachable
-  later from settings.
+- Setup is a list of steps with one link each: the shortcut (one step; iOS cannot report it, so it
+  never ticks), the language pack and the keyboard, which tick themselves when done. It has no intro
+  text, no Photos explainer and no manual toggles. Settings sit under their own heading. It is
+  reachable later from settings.
 - The dictionary's attribution is shown as its licence requires.
 
 ### Story 9: A failure never takes away what is on screen (P2) · Met

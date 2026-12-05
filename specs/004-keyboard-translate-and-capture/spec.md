@@ -210,9 +210,9 @@ the iOS space.
 
 ### Story 5: Keyboard setup (P4) · Met
 
-- Setup has a keyboard step: how to enable it, why sharing permission is asked, that nothing typed
-  leaves the phone, and a link to system settings. It shows complete where the system lets the app
-  tell, and stays reachable after setup.
+- Setup has a keyboard step with a link to system settings; it ticks itself when the keyboard is
+  enabled and stays reachable after setup. The typing settings (haptics, clearing learned choices)
+  sit under Setup's Settings heading.
 - The About screen credits the bundled typing data: the librime notices (the engine, its plugins and the libraries
   merged into it) and jieba's word frequencies, beside the dictionary and Tatoeba credits.
 

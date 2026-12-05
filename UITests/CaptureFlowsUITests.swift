@@ -283,8 +283,7 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     // MARK: 002-viewing-capture
 
-    /// The To Learn list has a bottom bar whose big centre button opens the camera; Setup
-    /// explains the camera.
+    /// The To Learn list has a bottom bar whose big centre button opens the camera; Setup is a list of steps.
     func test16_photoButtonAndSetup() throws {
         let app = launch(capture: nil)
         let photo = app.buttons["photoButton"]
@@ -294,8 +293,9 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertGreaterThanOrEqual(photo.frame.width, 60, "drawn as the primary control")
         shot("bottom bar")
         openMore(app, "Setup")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'camera button'")).firstMatch
-            .waitForExistence(timeout: 5), "setup explains the camera")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'language pack'")).firstMatch
+            .waitForExistence(timeout: 5), "setup lists its steps")
+        XCTAssertFalse(app.switches["I've created it"].exists, "no manual toggles")
         shot("setup, bottom bar")
     }
 }
