@@ -63,4 +63,52 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.staticTexts["Target 10 minutes"].exists, "against the chosen target")
         XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the talk began")
     }
+
+    /// Done opens the summary: a judged word flips, a new word is added with the tutor's sentence, and Close saves the
+    /// flipped answer and returns to the Practice overview.
+    func test04_summaryFlipsAJudgementAddsANewWordAndSavesOnClose() throws {
+        executionTimeAllowance = 150
+        let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let field = app.textFields["conversation-field"]
+        tapWhenShown(field, "the reply field")
+        field.typeText("我很好")
+        app.buttons["conversation-send"].tap()
+        let replied = NSPredicate { _, _ in app.descendants(matching: .any).matching(identifier: "conversation-tutor").count == 2 }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: replied, object: nil)], timeout: 15), .completed, "the tutor answered")
+        app.buttons["conversation-done"].tap()
+        tapWhenShown(app.buttons["summary-keep-talking"], "the summary offers Keep talking")
+        XCTAssertTrue(app.textFields["conversation-field"].waitForExistence(timeout: 10), "Keep talking returns to the talk")
+        tapWhenShown(app.buttons["End"], "End is the same as Done")
+        let word = text(app, "summary-word")
+        XCTAssertTrue(word.waitForExistence(timeout: 10), "the summary lists the judged word")
+        XCTAssertTrue(word.label.contains("right"), word.label)
+        word.tap()
+        XCTAssertTrue(word.label.contains("wrong"), "tapping flips the judgement: \(word.label)")
+        let add = app.buttons["summary-add"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "a new word the tutor used is listed")
+        let label = add.label
+        let new = String(label.dropFirst("Add ".count).prefix(while: { $0 != " " }))
+        let sentence = String(label.drop(while: { $0 != "." }).dropFirst(2))
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped]) { issue in
+            // A text-clipped issue that names no element shifts between runs and is ignored; one that names an element is real.
+            if issue.auditType == .textClipped && issue.element == nil { return true }
+            XCTFail("\(issue.compactDescription): \(issue.element?.label ?? "?") \(issue.detailedDescription)")
+            return true
+        }
+        add.tap()
+        XCTAssertTrue(app.buttons[label].waitForNonExistence(timeout: 5), "an added word leaves the list")
+        app.buttons["summary-close"].tap()
+        tapWhenShown(app.buttons["practice-talk"], "closing returns to the Practice overview")
+        tapWhenShown(app.buttons["tolearn-button"], "the To Learn tab")
+        let saved = try XCTUnwrap(row(app, "天气"), "the practised word is in the list")
+        saved.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Wrong'")).firstMatch
+        XCTAssertTrue(wrong.waitForExistence(timeout: 5), "the flipped answer was saved as wrong")
+        app.navigationBars.buttons.firstMatch.tap()
+        let added = try XCTUnwrap(row(app, new), "the added word \(new) is in To Learn")
+        added.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let seen = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", sentence)).firstMatch
+        for _ in 0..<5 where !seen.waitForExistence(timeout: 2) { app.swipeUp() }   // the sightings sit below the fold at this size
+        XCTAssertTrue(seen.exists, "with the tutor's sentence: \(sentence)")
+    }
 }

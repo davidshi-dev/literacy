@@ -175,6 +175,7 @@ struct EntryDetailView: View {
                     HStack {
                         Image(systemName: answer.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(answer.correct ? .green : .red)
+                            .accessibilityLabel(answer.correct ? "Right" : "Wrong")
                         Text(answer.kind.title)
                         Spacer()
                         Text(answer.answeredAt, format: .dateTime.day().month().hour().minute()).foregroundStyle(.secondary)

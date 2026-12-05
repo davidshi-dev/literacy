@@ -22,11 +22,12 @@ extension VocabularyStore {
     /// With `familiarity` above the first level (011 Story 10: sentence cards start at 2) the sighting is the one
     /// sentence alone, with its translation stored, so a translate card can be built before any translation is asked for.
     public func seedSentence(language: String, native: String, alsoWords: [String] = [],
-                             familiarity: Familiarity = .unfamiliar) throws {
+                             familiarity: Familiarity = .unfamiliar, due: Bool = false) throws {
         try clear()
         let reading = Reading(pinyin: "tiān qì", pinyinPlain: "tianqi", definitions: ["test weather"])
         let entry = VocabEntry(language: language, native: native, text: "天气", readings: [reading], createdAt: .now,
                                familiarity: familiarity)
+        if due { entry.dueAt = .distantPast }   // a due word, as a talk or card session picks them
         context.insert(entry)
         let leveled = familiarity != .unfamiliar
         let occasion = Occasion(id: UUID(), text: leveled ? Self.seededSentence : Self.seededSentence + "我们明天去公园玩。",

@@ -54,6 +54,9 @@ and listening with the same words.
 - Every control can also be used by saying it: slower, show text, end, and adding a word to To Learn.
   A spoken command does what its button does and is not taken as a reply; the model tells a command
   from a reply, and a command shows on screen as done (e.g. "Added 喝水") with undo.
+  The talk has one way to end: the End button, saying "end" and Done are one action that stops the talk and
+  shows the summary. Its undo is "Keep talking" on the summary, until the summary is closed. A failed Add
+  in the summary says so.
 - "Add this to my To Learn list" adds the word the user names; with no word named, the tutor reads
   back the new words from its last line and the user picks one by saying or tapping it.
 - Microphone permission is asked when the first conversation starts, and speech recognition permission too if the system requires it.

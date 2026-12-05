@@ -57,6 +57,8 @@ public final class FakeTutorModel: TutorModel, @unchecked Sendable {
     private var _requests: [TutorRequest] = []
     private var _ranOnMain: [Bool] = []
     public var failure: (any Error)?
+    /// Awaited inside every turn before it answers: lets a test hold a turn in flight.
+    public var hold: (@Sendable () async -> Void)?
 
     public init(_ script: [TutorTurn]) { self.script = script }
     public var requests: [TutorRequest] { lock.withLock { _requests } }
@@ -68,6 +70,7 @@ public final class FakeTutorModel: TutorModel, @unchecked Sendable {
             _ranOnMain.append(Thread.isMainThread)
             return _requests.count - 1
         }
+        await hold?()
         if let failure { throw failure }
         return script[min(index, script.count - 1)]
     }

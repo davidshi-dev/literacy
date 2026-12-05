@@ -43,7 +43,7 @@ struct ConversationSessionTests {
         #expect(s.progress(at: clock.now) == 0)
         #expect(s.progress(at: clock.now.addingTimeInterval(300)) == 0.5)
         #expect(s.progress(at: clock.now.addingTimeInterval(9_000)) == 1)
-        #expect(!s.ended)
+        #expect(!s.finished)
         let (t, other) = session([TutorTurn(line: "a")])
         await t.start(topic: "   ")
         #expect(other.requests.first?.topic == nil)                  // empty: the tutor chooses
@@ -77,23 +77,50 @@ struct ConversationSessionTests {
     }
 
     @Test func commandsAreToldFromRepliesShownAsDoneAndUndone() async throws {
-        let (s, _) = session([TutorTurn(line: "a"), TutorTurn(line: "b", userTurn: .slower), TutorTurn(line: "c", userTurn: .showText),
-                              TutorTurn(line: "d", userTurn: .end), TutorTurn(line: "e")])
+        let (s, _) = session([TutorTurn(line: "a"), TutorTurn(line: "b", userTurn: .slower), TutorTurn(line: "c", userTurn: .showText)])
         await s.start()
-        await s.send("慢一点"); await s.send("show"); await s.send("结束")
-        #expect(s.slower && s.textShown && s.ended)
-        #expect(s.done.map(\.command) == [.slower, .showText, .end])
-        await s.undo(s.done[2]); await s.undo(s.done[0])
-        #expect(!s.ended && !s.slower && s.textShown)
+        await s.send("慢一点"); await s.send("show")
+        #expect(s.slower && s.textShown && !s.finished)
+        #expect(s.done.map(\.command) == [.slower, .showText])
+        await s.undo(s.done[0])
+        #expect(!s.slower && s.textShown)
         #expect(s.done.map(\.command) == [.showText])
+    }
+
+    @Test func aSpokenEndAndTheEndButtonBothFinishAndKeepTalkingReturns() async throws {
+        let (s, model) = session([TutorTurn(line: "a"), TutorTurn(line: "d", userTurn: .end), TutorTurn(line: "e")])
+        await s.start()
+        await s.send("结束")
+        #expect(s.finished && s.done.isEmpty)
+        await s.resume()
+        #expect(!s.finished)
+        s.run(.end)                                                    // the End button
+        #expect(s.finished && s.done.isEmpty)
+        #expect(model.requests.count == 2)
+    }
+
+    @Test func keepTalkingAsksAgainForATurnTheEndDropped() async throws {
+        let (s, model) = session([TutorTurn(line: "a"), TutorTurn(line: "b")])
+        await s.start()
+        let gate = AsyncStream<Void>.makeStream()
+        model.hold = { for await _ in gate.stream { break } }
+        let turn = Task { await s.send("嗯") }
+        while model.requests.count < 2 { await Task.yield() }
+        s.finish()
+        gate.continuation.yield()
+        await turn.value
+        #expect(s.lines.map(\.text) == ["a", "嗯"])
+        model.hold = nil
+        await s.resume()
+        #expect(s.lines.map(\.text) == ["a", "嗯", "b"])
     }
 
     @Test func aControlButtonDoesWhatItsSpokenCommandDoesAndUndoReversesIt() async {
         let (s, model) = session([TutorTurn(line: "a")])
         await s.start()
-        s.run(.slower); s.run(.showText); s.run(.end)
-        #expect(s.slower && s.textShown && s.ended)
-        #expect(s.done.map(\.command) == [.slower, .showText, .end])
+        s.run(.slower); s.run(.showText)
+        #expect(s.slower && s.textShown)
+        #expect(s.done.map(\.command) == [.slower, .showText])
         #expect(model.requests.count == 1)   // no model turn: a button is not a reply
         await s.undo(s.done[1])
         #expect(!s.textShown && s.slower)
@@ -120,6 +147,28 @@ struct ConversationSessionTests {
         let word = try #require(s.offered.first)
         await s.add(word)
         #expect(try store.entry(for: word)?.occasions.first?.text == "我喜欢苹果。")
+    }
+
+    @Test func newWordsFromEveryTutorLineAreHeldWithTheirSentenceAndAddingOneKeepsIt() async throws {
+        try await store.collect([Words.occasion([Words.token("喜欢")])], language: language, native: "en")   // already in To Learn
+        let (s, _) = session([TutorTurn(line: "我喜欢苹果。"), TutorTurn(line: "你喜欢水吗?")])
+        await s.start()
+        await s.send("好")
+        let words = s.newWords.map(\.word)
+        #expect(!words.contains("喜欢"), "a listed word is not new")
+        #expect(s.newWords.first { $0.word == "苹果" }?.sentence == "我喜欢苹果。", "from the first line, not only the last")
+        #expect(s.newWords.first { $0.word == "水" }?.sentence == "你喜欢水吗?")
+        await s.add("苹果", in: "我喜欢苹果。")
+        #expect(!s.newWords.contains { $0.word == "苹果" })
+        #expect(try store.entry(for: "苹果")?.occasions.first?.text == "我喜欢苹果。")
+    }
+
+    @Test func finishDropsALaterTurn() async throws {
+        let (s, model) = session([TutorTurn(line: "你好")])
+        await s.start()
+        s.finish()
+        await s.send("嗯")
+        #expect(s.lines.count == 1 && model.requests.count == 1)
     }
 
     @Test func aModelFailureKeepsWhatIsShownAndSaysSo() async throws {

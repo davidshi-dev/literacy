@@ -24,6 +24,7 @@ import os
 /// - `-uitest-seed-sentence YES`: the list is replaced by one word (天气) met in a two-sentence sighting whose first
 ///   sentence is a good example, so a read card shows one sentence and its translation (011 Story 2). `PAIR` also adds
 ///   公园 to the same sighting (008 Story 2: picking several words in a word report).
+/// - `-uitest-talk` with `-uitest-seed-sentence` makes 天气 due, so the talk practises it.
 /// - `-uitest-seed-level <n>`: with `-uitest-seed-sentence`, 天气 is at familiarity n (2 or more asks sentence cards) and its sighting
 ///   is the one good sentence alone, translated, so every sentence card can be built (011 Story 10).
 /// - `-uitest-commenter available | slow | unavailable-<reason> | failing`: the comment on a sentence the user wrote comes from
@@ -225,7 +226,8 @@ enum UITestProfile {
             try? store.seedProgress(language: language.id, native: native)
         }
         if seedSentence {
-            try? store.seedSentence(language: language.id, native: native, alsoWords: seedSentenceNeighbours, familiarity: seedLevel)
+            try? store.seedSentence(language: language.id, native: native, alsoWords: seedSentenceNeighbours, familiarity: seedLevel,
+                                      due: UserDefaults.standard.string(forKey: "uitest-talk") != nil)
         }
     }
 

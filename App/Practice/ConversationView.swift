@@ -20,15 +20,15 @@ struct ConversationView: View {
     private var textVisible: Bool { session.textShown || !services.speaker.canSpeak(services.languages.language) }
 
     var body: some View {
-        Group { if started { talk } else { setup } }
-            .padding()
+        Group { if session.finished { ConversationSummaryView(session: session, onClose: onClose) } else if started { talk } else { setup } }
             .navigationTitle("Conversation")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } }
-            .task(id: tutorLines) {
-                guard started, !micDenied else { return }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { if !session.finished { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } } }
+            .task(id: "\(tutorLines) \(session.finished)") {
+                guard started, !session.finished, !micDenied else { return }
                 await session.takeTurn(speak: speak, listener: services.conversationListener)
             }
+            .onChange(of: session.finished) { _, over in if over { services.speaker.stop(); beginTask?.cancel() } }
             .onDisappear { beginTask?.cancel(); services.speaker.stop() }
     }
 
@@ -79,6 +79,7 @@ struct ConversationView: View {
             controls
             replyField
         }
+        .padding()
     }
 
     /// Elapsed against the target; reaching it does not end the talk.
@@ -116,7 +117,7 @@ struct ConversationView: View {
         switch c {
         case .slower: "Slower"
         case .showText: "Showing the text"
-        case .end: "Ended the conversation"
+        case .end: ""   // never shown: ending opens the summary
         case .addWord(let w): "Added \(w)"
         }
     }
@@ -137,8 +138,8 @@ struct ConversationView: View {
                 buttons
                 VStack { buttons }
             }
-            if session.slower || session.textShown || session.ended {
-                Text(session.ended ? "The conversation has ended." : "Greyed out buttons are already on. Undo them above.")
+            if session.slower || session.textShown {
+                Text("Greyed out buttons are already on. Undo them above.")
                     .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -148,7 +149,7 @@ struct ConversationView: View {
         HStack {
             Button("Slower") { session.run(.slower) }.disabled(session.slower)
             Button("Show text") { session.run(.showText) }.disabled(session.textShown)
-            Button("End", role: .destructive) { session.run(.end) }.disabled(session.ended)
+            Button("End", role: .destructive) { session.run(.end) }
         }
         .buttonStyle(.bordered)
     }
@@ -181,8 +182,7 @@ struct ConversationView: View {
     }
 
     private func close() {
-        services.speaker.stop()
-        Task { await session.saveAnswers(); onClose() }   // the summary (T005) will hold this until the user closes it
+        if started { session.run(.end) } else { onClose() }   // the summary saves the answers when it closes
     }
 
     /// Says the tutor's line and returns when it stops (or at once with no voice or in the stand-in).
