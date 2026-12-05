@@ -106,33 +106,68 @@ struct PartCardScreen: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text(part.part).font(.system(size: 56)).frame(maxWidth: .infinity)
                     .accessibilityIdentifier("practice-part")
-                ForEach(part.choices, id: \.self) { meaning in
-                    Button { Task { await answers.choosePart(meaning) } } label: {
-                        Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(session.result == nil ? .accentColor : meaning == part.rightChoice ? .green : .gray)
-                    .disabled(session.result != nil)
-                    .accessibilityIdentifier(meaning == part.rightChoice ? "practice-part-right" : "practice-part-wrong")
+                ChoiceButtons(choices: part.choices, right: part.rightChoice, answered: session.result != nil,
+                              identifier: { $0 == part.rightChoice ? "practice-part-right" : "practice-part-wrong" }) { meaning in
+                    await answers.choosePart(meaning)
                 }
                 if let result = session.result {
                     Divider()
-                    Label(result.correct ? "Right" : "Not quite", systemImage: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .font(.headline).foregroundStyle(result.correct ? .green : .red)
-                        .accessibilityIdentifier("practice-result")
-                    if !result.correct {
-                        Button("Continue") { Task { await answers.advance() } }
-                            .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
-                            .accessibilityIdentifier("practice-continue")
-                    }
+                    ResultLabel(correct: result.correct)
+                    if !result.correct { ContinueButton { await answers.advance() } }
                 }
             }
             .padding()
         }
-        .task(id: session.result) {
-            guard session.result?.correct == true else { return }
+        .autoAdvance(after: session.result, advance: answers.advance)
+    }
+}
+
+/// The meanings to choose from. After an answer the right one is green and the rest grey.
+struct ChoiceButtons: View {
+    let choices: [String]
+    let right: String
+    let answered: Bool
+    let identifier: (String) -> String?
+    let choose: (String) async -> Void
+
+    var body: some View {
+        ForEach(choices, id: \.self) { meaning in
+            Button { Task { await choose(meaning) } } label: {
+                Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .tint(!answered ? .accentColor : meaning == right ? .green : .gray)
+            .disabled(answered)
+            .accessibilityIdentifier(identifier(meaning) ?? "")
+        }
+    }
+}
+
+struct ResultLabel: View {
+    let correct: Bool
+    var body: some View {
+        Label(correct ? "Right" : "Not quite", systemImage: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+            .font(.headline).foregroundStyle(correct ? .green : .red)
+            .accessibilityIdentifier("practice-result")
+    }
+}
+
+struct ContinueButton: View {
+    let advance: () async -> Void
+    var body: some View {
+        Button("Continue") { Task { await advance() } }
+            .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
+            .accessibilityIdentifier("practice-continue")
+    }
+}
+
+private extension View {
+    /// A right answer goes to the next card after 700 ms. A wrong one waits, so the owner can read the answer.
+    func autoAdvance(after result: PracticeSession.Result?, advance: @escaping () async -> Void) -> some View {
+        task(id: result) {
+            guard result?.correct == true else { return }
             try? await Task.sleep(for: .milliseconds(700))
-            if !Task.isCancelled { await answers.advance() }
+            if !Task.isCancelled { await advance() }
         }
     }
 }
@@ -197,11 +232,7 @@ struct CardScreen: View {
                 Task { await fileReport(checked, draft: draft, image: image) }
             }
         }
-        .task(id: session.result) {
-            guard session.result?.correct == true else { return }
-            try? await Task.sleep(for: .milliseconds(700))
-            if !Task.isCancelled { await answers.advance() }
-        }
+        .autoAdvance(after: session.result, advance: answers.advance)
         .sheet(item: $detail) { entry in
             NavigationStack {
                 EntryDetailView(entry: entry, services: services, onChange: {}, level: detailLevel)
@@ -333,20 +364,10 @@ struct CardScreen: View {
     @ViewBuilder private var choose: some View {
         Text(card.word.text).font(.system(size: 56)).frame(maxWidth: .infinity)
         hintSentence
-        ForEach(card.choices, id: \.self) { meaning in
-            Button { Task { await answers.choose(meaning) } } label: {
-                Text(meaning).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
-            }
-            .buttonStyle(.bordered)
-            .tint(tint(for: meaning))
-            .disabled(session.result != nil)
+        ChoiceButtons(choices: card.choices, right: card.rightChoice ?? "", answered: session.result != nil, identifier: { _ in nil }) {
+            await answers.choose($0)
         }
         if session.result == nil { hintControl }
-    }
-
-    private func tint(for meaning: String) -> Color {
-        guard session.result != nil else { return .accentColor }
-        return meaning == card.rightChoice ? .green : .gray
     }
 
     // MARK: Hint
@@ -429,9 +450,7 @@ struct CardScreen: View {
 
     @ViewBuilder private func feedback(_ result: PracticeSession.Result) -> some View {
         Divider()
-        Label(result.correct ? "Right" : "Not quite", systemImage: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
-            .font(.headline).foregroundStyle(result.correct ? .green : .red)
-            .accessibilityIdentifier("practice-result")
+        ResultLabel(correct: result.correct)
         if card.kind == .writeReading, let right = result.right {
             Text(marked(right, wrong: Set(result.wrongSyllables))).font(.title2)
                 .accessibilityIdentifier("practice-right-reading")
@@ -449,9 +468,7 @@ struct CardScreen: View {
         }
         if !result.correct {
             // Continue first: the breakdown and its hook fill in below it and never move it.
-            Button("Continue") { Task { await answers.advance() } }
-                .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
-                .accessibilityIdentifier("practice-continue")
+            ContinueButton { await answers.advance() }
             CharacterBreakdownView(word: card.word.text, services: services)
         }
     }
