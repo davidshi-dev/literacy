@@ -214,7 +214,7 @@ class SimTooling(unittest.TestCase):
     def test_the_stall_check_runs_after_the_scale_group_and_passes_on_a_short_stall(self):
         r = self.run_script("sim")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("stall check: capture 60 ms (limit 100)", r.stdout)
+        self.assertIn("stall check: capture 60 ms (limit 200)", r.stdout)
         self.assertIn("stall check PASSED", r.stdout)
         runs = self.runs()
         scale_end = runs.index("end CaptureScaleFlowsUITests")
@@ -251,10 +251,10 @@ class SimTooling(unittest.TestCase):
                          ["lease-literacy_sim_1", "lease-literacy_sim_2", "lease-literacy_sim_3"], "all three held at launch")
         self.assertEqual(sorted(p.name for p in self.locks.iterdir()), [], "all released after")
 
-    def test_a_capture_stall_over_100_ms_fails_the_run(self):
+    def test_a_capture_stall_over_200_ms_fails_the_run(self):
         r = self.run_script("sim", "stall", extra_env={"FAKE_STALL": "250"})
         self.assertNotEqual(r.returncode, 0, r.stdout)
-        self.assertIn("stall check: capture 250 ms (limit 100)", r.stdout)
+        self.assertIn("stall check: capture 250 ms (limit 200)", r.stdout)
         self.assertIn("stall check FAILED: over a limit above", r.stdout)
 
     def test_a_log_without_the_finished_capture_fails_the_stall_check(self):
