@@ -23,10 +23,11 @@ struct SentenceFixture {
     }
 
     func session(_ kinds: [CardKind], language: any LearningLanguage, commenter: any SentenceCommenting = FakeSentenceCommenter(),
-                 translator: (any TextTranslating)? = nil, pick: @escaping @Sendable (Int) -> Int = { _ in 0 }) async -> PracticeSession {
+                 translator: (any TextTranslating)? = nil, pick: @escaping @Sendable (Int) -> Int = { _ in 0 },
+                 events: EventRecorder? = nil) async -> PracticeSession {
         let session = PracticeSession(configuration: SessionConfiguration(length: 5, kinds: kinds, order: .bestKnownFirst, newPerDay: 10),
                                       store: store, language: language, errors: .test, clock: clock, translator: translator, commenter: commenter,
-                                      shuffle: { $0.sorted() }, pick: pick)
+                                      shuffle: { $0.sorted() }, pick: pick, events: events)
         await session.start()
         return session
     }

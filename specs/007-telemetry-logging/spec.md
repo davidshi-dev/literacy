@@ -52,7 +52,7 @@ patterns from the log without reproducing them.
   reason), unchanged, changed or kept-first; the confidence before and after; and the character counts
   before and after.
 - There is no debug mode and no on-screen timing line: timings on the phone come from telemetry only (the
-  capture event's times, and the alarm's first-card time as a usage event).
+  capture event's times, the alarm's first-card time and the practice times as usage events).
 - Targets: with 700 events stored, reading the 10 most recent takes at most 50 ms and never waits on
   pending writes on the UI thread.
 
@@ -127,7 +127,7 @@ The owner sees how often each action happens, per install and over time, with no
 - To Learn list: a search run (with the result count), a filter applied (the familiarity), an entry
   opened, an entry deleted, a triage action taken (which one).
 - Keyboard and settings: a keyboard session (suggestions shown and used), a language changed (the
-  language ids), setup completed, the alarm's first card ready (milliseconds), a report filed (its kind).
+  language ids), setup completed, the alarm's first card ready (milliseconds), practice timings (the first card ready; one summary per session of the cards moved on to and the slowest next card; one per submitted sentence with the comment's time, or "none" when the phone has no model), a report filed (its kind).
 - Each carries only counts, choices, flags and ids, never a word, a passage or typed text.
 - Targets: each listed action, performed once in a simulator flow, produces exactly one event of that
   name (yes/no).

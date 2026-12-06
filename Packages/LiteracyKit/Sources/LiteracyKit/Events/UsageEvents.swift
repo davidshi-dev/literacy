@@ -23,11 +23,18 @@ public enum UsageEvents {
     public static let setupCompleted = EventDeclaration("setupCompleted")
     /// Milliseconds from the alarm opening to its first card ready (target: under 1000).
     public static let alarmFirstCard = EventDeclaration("alarmFirstCard", fields: ["ms": .number])
+    /// Milliseconds from a practice session starting to its first card shown (target: under 500).
+    public static let practiceFirstCard = EventDeclaration("practiceFirstCard", fields: ["ms": .number])
+    /// One per session: the cards moved on to, and the slowest advance to the next card in milliseconds (target: under 300).
+    public static let practiceNextCards = EventDeclaration("practiceNextCards", fields: ["count": .number, "maxMs": .number])
+    /// One per submitted sentence: milliseconds from submit to the comment (or its failure); no `ms` when the phone has no model.
+    public static let practiceComment = EventDeclaration(
+        "practiceComment", fields: ["outcome": .choice(["ready", "none", "failed"]), "ms": .number])
 
     public static let all: [EventDeclaration] = [
         wordSheetOpened, spoken, passageMerged, passageSplit, rejectedPassageAccepted, listSearched, listFiltered,
         entryOpened, entryDeleted, triageTaken, languageChanged, keyboardSession, reportFiled, setupCompleted,
-        alarmFirstCard,
+        alarmFirstCard, practiceFirstCard, practiceNextCards, practiceComment,
     ]
 }
 
