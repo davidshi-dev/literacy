@@ -320,6 +320,35 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
     }
 
+    @Test func theSystemStopOnATestRingEndsTheTestWithNoSnoozeAndNoCardsOwed() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.testRing(alarmID: alarm.id)
+        _ = await startRing(coordinator, [alarm.id])
+        await coordinator.stopped(alarmID: alarm.id)
+        #expect(await scheduler.followUps[alarm.id] == nil, "no ring in 9 minutes")
+        #expect(coordinator.challenge == nil && settings.cardsNeeded == nil && settings.lockReason(for: alarm.id) == nil)
+        #expect(settings.testRings.isEmpty && history.rings.allSatisfy { $0.stoppedAt != nil && $0.snoozes == 0 })
+    }
+
+    @Test func aStopEndsOnlyItsOwnTestRingAndALateStopForAMetRingSnoozesNothing() async throws {
+        let test = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        let real = Alarm(hour: 8, minute: 0, repeatDays: [2])
+        settings.add(test); settings.add(real)
+        let coordinator = coordinator()
+        await coordinator.testRing(alarmID: test.id)
+        let challenge = await startRing(coordinator, [test.id, real.id])
+        await coordinator.stopped(alarmID: test.id)
+        #expect(settings.lockReason(for: real.id) != nil && settings.lockReason(for: test.id) == nil, "the real ring stays locked")
+        #expect(coordinator.challenge != nil)
+        for _ in 0..<challenge.needed { await answer(challenge, right: true) }
+        #expect(coordinator.challenge == nil && settings.lockReason(for: real.id) == nil)
+        await coordinator.stopped(alarmID: real.id)   // a late Stop for a ring that was already met
+        let followUp = await scheduler.followUps[real.id]
+        #expect(followUp == nil && settings.lockReason(for: real.id) == nil)
+    }
+
     @Test func showingTheCardsAfterAStopKeepsTheNineMinuteSnoozeUntilAnAnswer() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

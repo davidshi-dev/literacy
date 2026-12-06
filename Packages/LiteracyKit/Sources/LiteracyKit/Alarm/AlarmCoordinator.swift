@@ -245,13 +245,14 @@ public final class AlarmCoordinator {
         self.challenge = challenge
     }
 
-    /// The system Stop was pressed (its intent). It counts as a snooze. The alarm comes back 9 minutes later
+    /// The system Stop was pressed (its intent). On a real ring it counts as a snooze; on a test ring it ends the test. The alarm comes back 9 minutes later
     /// unless the challenge is met, and the challenge gains 5 cards (also if the app has only its saved count).
     /// The app can miss a ring (it was stopped), so this method locks the alarm and opens its record.
     /// An alarm that is off or deleted has no challenge. An alarm whose latest ring was
     /// already met has no challenge also (a late Stop after the cards were answered).
     public func stopped(alarmID: UUID) async {
         log("stopped \(Self.short(alarmID))")
+        if settings.testRings.contains(alarmID) { return await endTestRing(alarmID) } // the owner's call: Stop ends a test
         guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
         if let rang = alarm.latestRing(clock: clock),
            history.rings.contains(where: { $0.alarmID == alarmID && ($0.stoppedAt ?? .distantPast) >= rang }) { return }
@@ -260,6 +261,21 @@ public final class AlarmCoordinator {
         guard generation == started else { return } // met() ran meanwhile: nothing stays pending
         open([alarmID])
         addSnooze([alarmID])
+    }
+
+    /// The system Stop on a test ring ends that ring only: no snooze, no cards owed, no follow-up.
+    private func endTestRing(_ id: UUID) async {
+        generation += 1 // a follow-up or snooze started before this does nothing after it
+        if var ring = rings[id] ?? history.rings.last(where: { $0.alarmID == id && $0.stoppedAt == nil }) {
+            ring.stoppedAt = clock.now
+            history.save(ring)
+        }
+        rings[id] = nil
+        settings.finishRing([id])
+        await scheduler.stopRinging(alarmID: id)
+        await followUpTail[id]?.value
+        await scheduler.cancelFollowUp(alarmID: id)
+        if rings.isEmpty { challenge = nil; settings.cardsNeeded = nil; snoozed = false }
     }
 
     /// Counts a snooze on these rings and adds the cards. If there is no challenge, only the saved count increases.
