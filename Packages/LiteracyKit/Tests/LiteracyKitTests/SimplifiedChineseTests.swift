@@ -6,6 +6,21 @@ import Testing
 struct SimplifiedChineseTests {
     let chinese = SimplifiedChinese(dictionary: FakeDictionary(words: ["天气", "很好", "你好"]))
 
+    /// About shows every credit and licence link of the bundled data, and the Licences screen holds the texts
+    /// (moved here from the About UI flow, which scrolled the screen to find each one).
+    @Test func aboutCreditsAndLicenceTextsNameEveryBundledDataset() {
+        let shown = chinese.credits.map { $0.notice + " " + $0.links.map(\.title).joined(separator: " ") }.joined(separator: "\n")
+        for name in ["CC-CEDICT", "CC BY-SA 4.0 licence", "librime licence", "OpenCC licence", "jieba licence", "Sun Junyi",
+                     "ivankra/hsk30", "HSK 3.0 list licence", "cjk-decomp", "Apache-2.0 licence",
+                     "Example sentences come from Tatoeba", "CC BY 2.0 FR licence"] {
+            #expect(shown.contains(name), "About shows \(name)")
+        }
+        let texts = LicenceTexts.paragraphs().joined(separator: "\n\n")
+        for name in ["librime", "jieba", "Sun Junyi", "cjk-decomp", "Apache-2.0"] {
+            #expect(texts.contains(name), "the Licences screen holds \(name)")
+        }
+    }
+
     @Test func labelsLevelsOneToSixSevenAndNone() {
         #expect((1...6).map { chinese.levelLabel($0) } == ["HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6"])
         #expect(chinese.levelLabel(7) == "HSK 7-9")
