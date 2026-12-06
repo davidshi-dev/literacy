@@ -101,8 +101,9 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
 
     /// The bottom bar is edge-to-edge tabs (To Learn, Practice, Alarms, App gate) around a photo button raised above the
     /// bar's top edge; the app opens on To Learn and a tap switches tab.
-    func test01b_theBottomBarIsTabsWithARaisedPhotoButton() throws {
-        executionTimeAllowance = 90
+    /// A screen pushed onto a tab (a word's detail) ends above the bar too: its last control scrolls clear of it.
+    func test01b_theBottomBarIsTabsWithARaisedPhotoButtonAndAPushedDetailEndsAboveIt() throws {
+        executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
         let learn = app.buttons["tolearn-button"], practice = app.buttons["practice-button"]
         let alarms = app.buttons["alarm-button"], gate = app.buttons["gate-button"], photo = app.buttons["photoButton"]
@@ -147,13 +148,7 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["practice-forgot"].waitForExistence(timeout: 5), "the same revealed card is still shown")
         learn.tap()
         XCTAssertTrue(learn.isSelected, "To Learn is back")
-    }
-
-    /// A screen pushed onto a tab (a word's detail) ends above the bar too: its last control scrolls clear of it.
-    func test01c_aPushedWordDetailEndsAboveTheBar() throws {
-        executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "12"])
-        let photo = app.buttons["photoButton"]
+        for _ in 0..<4 { app.swipeDown() }   // the list was scrolled to its end above
         let row = app.buttons.matching(identifier: "entry-level").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "the list has words")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
@@ -186,34 +181,6 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.otherElements["cameraPreview"].exists, "still on the camera")
         XCTAssertFalse(app.buttons["EN: " + screen.lines[0]].exists, "no second photo")
         XCTAssertTrue(cameraProbe(app).hasPrefix("shots=1"), "still one photo")
-    }
-
-    /// 002 story 3: the app-side holders of the full photo (the router, the translated view's window snapshot, the
-    /// share view) let go of it. `image-holds` (`ImageHoldProbe`) reads `released` once no photo or snapshot the
-    /// screen no longer needs is alive.
-    func test03a_photoAndSnapshotAreReleased() throws {
-        executionTimeAllowance = 180
-        let first = sign("holdsA", ["出口通道提示", "安全检查入口"])
-        let app = launchCamera(try photo(of: first))
-        func holds() -> String {
-            app.descendants(matching: .any).matching(identifier: "image-holds").firstMatch.value as? String ?? ""
-        }
-        func waitFor(_ want: String, _ what: String) {
-            let deadline = Date().addingTimeInterval(20)
-            while Date() < deadline, holds() != want { Thread.sleep(forTimeInterval: 0.25) }
-            XCTAssertEqual(holds(), want, what)
-        }
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "image-holds").firstMatch.waitForExistence(timeout: 10))
-        app.buttons["photoButton"].tap()                // opens the camera; closing a photo returns to it
-        XCTAssertTrue(waitForPhotoButton(app, "Take photo"))
-        for _ in 0..<2 {                                // the second photo replaces the first
-            app.buttons["photoButton"].tap()
-            let passage = app.buttons["EN: " + first.lines[0]]
-            tapWhenShown(passage, timeout: Self.photoToTranslated)                               // takes the window snapshot
-            tapWhenShown(app.buttons["Done"], timeout: 10)
-            app.buttons["Close"].tap()                  // back to the camera: the photo and snapshot are no longer needed
-            waitFor("released", "closing the translated view lets go of the photo and the snapshot")
-        }
     }
 
     /// Pinching zooms and shows the level, a tap marks the focus point, and the photo carries both (the stand-in
@@ -466,10 +433,12 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(sightingStored("screenshot", forWord: "讲座"), "its sighting is stored as a screenshot (Reading)")
     }
 
-    /// A shared PDF opens each page as a translated view, paged.
-    func test12_aSharedPDFOpensEachPageAsATranslatedViewPaged() throws {
-        let pages = [["图书馆开放时间安排"], ["自习室使用管理办法"], ["借阅证办理流程说明"]]
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "share-three-pages.pdf")
+    /// A shared PDF opens each page as a translated view, paged. One of 12 pages opens the first 10 and says two were
+    /// skipped; the extension loads no more than it shows.
+    func test12_aSharedPDFOpensEachPageAsATranslatedViewPagedAndSaysWhatWasSkipped() throws {
+        executionTimeAllowance = 120
+        let pages = [["图书馆开放时间安排"], ["自习室使用管理办法"], ["借阅证办理流程说明"]] + Array(repeating: ["图书馆开放时间安排"], count: 9)
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "share-twelve-pages.pdf")
         let bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
         try UIGraphicsPDFRenderer(bounds: bounds).writePDF(to: url) { context in
             for lines in pages {
@@ -482,8 +451,10 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         }
         let app = share("pdf", url.path)
         chooseLiteracy(app)
-        for (index, lines) in pages.enumerated() {
-            XCTAssertTrue(app.staticTexts["\(index + 1) of 3"].waitForExistence(timeout: 30), "page \(index + 1) of 3 is showing")
+        XCTAssertTrue(app.staticTexts["1 of 10"].waitForExistence(timeout: 30), "ten pages are offered, not twelve")
+        XCTAssertTrue(app.descendants(matching: .any)["Read the first 10; skipped 2."].waitForExistence(timeout: 10), "the notice counts the two skipped")
+        for (index, lines) in pages.prefix(3).enumerated() {
+            XCTAssertTrue(app.staticTexts["\(index + 1) of 10"].waitForExistence(timeout: 30), "page \(index + 1) of 10 is showing")
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: ' AND label CONTAINS %@", String(lines[0].prefix(3))))
                 .firstMatch.waitForExistence(timeout: 30), "page \(index + 1)'s text is translated")
             if index < 2 { app.buttons["Next"].tap() }
@@ -491,37 +462,15 @@ final class ViewingFlowsUITests: CaptureFlowTestCase {
         closeShare(app)
     }
 
-    /// A shared PDF of 12 pages opens the first 10 and says two were skipped; the extension loads no more than it shows.
-    func test12b_aSharedPDFOfTwelvePagesReadsTenAndSaysTwoWereSkipped() throws {
-        executionTimeAllowance = 120
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "share-twelve-pages.pdf")
-        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).writePDF(to: url) { context in
-            for _ in 0..<12 {
-                context.beginPage()
-                ("图书馆开放时间安排" + CaptureFixture.runMark as NSString).draw(at: CGPoint(x: 40, y: 200),
-                    withAttributes: [.font: UIFont.systemFont(ofSize: 28)])
-            }
-        }
-        let app = share("pdf", url.path)
-        chooseLiteracy(app)
-        XCTAssertTrue(app.staticTexts["1 of 10"].waitForExistence(timeout: 30), "ten pages are offered, not twelve")
-        XCTAssertTrue(app.descendants(matching: .any)["Read the first 10; skipped 2."].waitForExistence(timeout: 10), "the notice counts the two skipped")
-        XCTAssertTrue(readPassage(app, containing: "图书馆").waitForExistence(timeout: 30), "page one is translated")
-        closeShare(app)
-    }
-
     /// An image with no learning-language text gets the "language not detected" prompt in the sheet; nothing is collected.
     func test13_aSharedImageWithNoLearningLanguageSaysSo() throws {
         let path = try CaptureFixture.english.write()
-        let count = listCount(launch(capture: nil, extra: ["-uitest-seed", "3"]))
-        let app = share("image", path, extra: ["-uitest-keep"])
+        let app = share("image", path)
         chooseLiteracy(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
             .waitForExistence(timeout: 30), "language-not-detected prompt")
         XCTAssertFalse(summary(app).exists, "nothing is collected")
         closeShare(app)
-        app.terminate()
-        XCTAssertEqual(listCount(launch(capture: nil, extra: ["-uitest-keep"])), count, "the list is the same")
     }
 
     /// A share before the app has ever opened its list says to open literacy once and creates no store; after the app

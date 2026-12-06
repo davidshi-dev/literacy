@@ -34,9 +34,11 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         return latest
     }
 
-    /// Five captures taken offline stay on the phone through a force-quit, then arrive once each, with the install id
-    /// and no captured text, within a minute of the next launch with a connection.
-    func test01_telemetryRecordedOfflineArrivesOnceAfterARelaunch() throws {
+    /// Five captures taken offline, and a report filed on the last, stay on the phone through a force-quit. Then
+    /// the captures arrive once each, with no captured text, within a minute of the next launch with a connection, and
+    /// the report goes out once with its JSON and both images, is shown as sent, and no image remains on the phone.
+    func test01_telemetryAndAReportRecordedOfflineArriveOnceAfterARelaunch() throws {
+        executionTimeAllowance = 120
         let texts = ["蓝牙键盘连接", "存储空间不足", "同步日历事件", "系统偏好设定", "输入法切换键"]
         let paths = try texts.enumerated().map { try fixture(CaptureFixture.custom("delivery\($0.offset)", [$0.element])) }
 
@@ -46,19 +48,32 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         for text in texts {
             XCTAssertTrue(offline.buttons["EN: \(text)"].waitForExistence(timeout: 30), "\(text) was translated")
             XCTAssertTrue(summary(offline).waitForExistence(timeout: 15), "\(text) was collected")
+            if text == texts.last {
+                openReportForm(offline).typeText("Delivery flow report")
+                offline.buttons["Save"].tap()
+            }
             offline.buttons["Close"].tap()
         }
-        let held = wait(offline, timeout: 15) { $0.unsent >= 5 }
+        let held = wait(offline, timeout: 15) { $0.unsent >= 5 && $0.feedbackImages >= 2 }
         XCTAssertGreaterThanOrEqual(held.unsent, 5, "the five captures wait on the phone")
         XCTAssertEqual(held.recorded, before.recorded, "offline, nothing reached the server")
+        XCTAssertGreaterThanOrEqual(held.feedbackImages, 2, "both report images are on the phone while it waits")
+        XCTAssertEqual(held.reports, before.reports, "offline, no report reached the server")
         offline.terminate()
 
         let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
-        let sent = wait(online, timeout: 60) { $0.unsent == 0 && $0.recorded >= before.recorded + 5 }
+        let sent = wait(online, timeout: 60) { $0.unsent == 0 && $0.recorded >= before.recorded + 5
+            && $0.reports >= before.reports + 1 && $0.feedbackImages == 0 }
         XCTAssertEqual(sent.unsent, 0, "everything waiting was sent within a minute")
         XCTAssertGreaterThanOrEqual(sent.recorded, before.recorded + 5, "the five events arrived")
         XCTAssertEqual(sent.duplicates, 0, "each entry arrived once")
         XCTAssertEqual(sent.han, 0, "no captured text was sent")
+        XCTAssertEqual(sent.reports, before.reports + 1, "the report arrived exactly once")
+        XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")
+        XCTAssertEqual(sent.feedbackImages, 0, "no report image is left on the phone")
+
+        openReports(online)
+        XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
 
     /// About has "What is sent", one tap away, and it names every kind of thing telemetry and a report send, in plain
@@ -76,31 +91,6 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["About"].waitForExistence(timeout: 5), "and Back returns to About")
-    }
-
-    /// A report filed offline, from a drawn capture, stays on the phone with its images through a force-quit, then
-    /// goes out once with its JSON and both images, is shown as sent, and no image remains on the phone.
-    func test03_aReportFiledOfflineIsSentOnceAndItsImagesAreDeleted() throws {
-        let screen = try fixture(CaptureFixture.custom("reportdelivery", ["蓝牙键盘连接说明"]))
-        let offline = launch(capture: screen, extra: ["-uitest-server", "offline", "-uitest-probes"])
-        XCTAssertTrue(offline.buttons["EN: 蓝牙键盘连接说明"].waitForExistence(timeout: 30), "translated")
-        let before = wait(offline, timeout: 10) { $0.recorded >= 0 }
-
-        openReportForm(offline).typeText("Delivery flow report")
-        offline.buttons["Save"].tap()
-        let held = wait(offline, timeout: 15) { $0.feedbackImages >= 2 }
-        XCTAssertGreaterThanOrEqual(held.feedbackImages, 2, "both images are on the phone while it waits")
-        XCTAssertEqual(held.reports, before.reports, "offline, no report reached the server")
-        offline.terminate()
-
-        let online = launch(capture: nil, extra: ["-uitest-server", "recording", "-uitest-probes", "-uitest-keep"])
-        let sent = wait(online, timeout: 60) { $0.reports >= before.reports + 1 && $0.feedbackImages == 0 }
-        XCTAssertEqual(sent.reports, before.reports + 1, "the report arrived exactly once")
-        XCTAssertEqual(sent.reportParts, "original,report,translated", "with its JSON and both images")
-        XCTAssertEqual(sent.feedbackImages, 0, "no report image is left on the phone")
-
-        openReports(online)
-        XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
 
     /// The report form shows its counter and the cut note once typing goes past 2,000 characters (the server's limit).
