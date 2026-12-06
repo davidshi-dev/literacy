@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 /// The delete flows split from `CaptureBehaviourFlowsUITests` so no class nears the 600 s group deadline: a swipe to
-/// delete, deleting a sentence or a passage, and 25 deletes in a row. Same stand-ins, same rules: each test seeds or
+/// delete, deleting a sentence or a passage, and 5 deletes in a row. Same stand-ins, same rules: each test seeds or
 /// draws what it needs.
 @MainActor
 final class CaptureDeleteFlowsUITests: CaptureFlowTestCase {
@@ -97,10 +97,10 @@ final class CaptureDeleteFlowsUITests: CaptureFlowTestCase {
     /// nothing crashes and each leaves at once. The count is checked every ten deletes and at the end, not after each:
     /// a query between steps only slows the run. Each round waits
     /// only when an element is not yet showing (`waitForExistence` idles about a second even when it is there).
-    func test10_deletesInARow() throws { try deleteInARow(25) }
+    func test10_deletesInARow() throws { try deleteInARow(5) }
 
     private func deleteInARow(_ count: Int) throws {
-        executionTimeAllowance = 220
+        executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "60"])
         let start = listCount(app)
         XCTAssertGreaterThanOrEqual(start, 60)

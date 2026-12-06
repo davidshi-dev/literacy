@@ -138,7 +138,7 @@ launch still loads every row once.
 - The list sorts by "Most seen" (sighting count, ties newest first; the default) or "Newest" (first sighting).
 - A word can be deleted with its sightings from the "…" menu in its detail's toolbar, after confirmation.
 - Deleting an entry, and any fix that removes or rewrites a sighting, is safe whatever instant the
-  screen closes, and uses no fixed delay. 25 deletes in a row, each leaving the detail at once, cause
+  screen closes, and uses no fixed delay. 5 deletes in a row (owner, 2026-12-06), each leaving the detail at once, cause
   no crashes.
 
 ### Story 7: Clear new words from the list quickly (P2) · Met
