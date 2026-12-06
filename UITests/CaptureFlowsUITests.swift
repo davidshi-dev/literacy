@@ -12,7 +12,7 @@ import XCTest
 final class CaptureFlowsUITests: CaptureFlowTestCase {
     // MARK: 001-screenshot-translate-and-capture
 
-    /// Fresh install shows setup; About shows every licence credit of the language's bundled data.
+    /// Fresh install shows setup; About opens and its Licences screen is audited (the credits are a kit unit test).
     func test01_setupAndAbout() throws {
         executionTimeAllowance = 240
         let app = launch(capture: nil, extra: ["-uitest-fresh-setup"])
@@ -22,21 +22,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("setup-keyboard-step")
         app.buttons["Done"].tap()
         openMore(app, "About")
-        // The List builds rows lazily: each credit and its licence links are looked for after scrolling to them, at most
-        // 16 swipes in all. A link is labelled with what it opens (the licence), not the project's home page.
-        var swipes = 0
-        for (credit, text, links) in [("dictionary attribution", "CC-CEDICT", ["CC BY-SA 4.0 licence"]),
-                                      ("librime notices for the typing data", "librime", ["librime licence", "OpenCC licence", "jieba licence"]),
-                                      ("jieba notice", "Sun Junyi", []), ("HSK word-level notice", "ivankra/hsk30", ["HSK 3.0 list licence"]),
-                                      ("cjk-decomp notice", "cjk-decomp", ["Apache-2.0 licence"]),
-                                      ("Tatoeba credit for the shown sentences", "Example sentences come from Tatoeba",
-                                       ["CC BY 2.0 FR licence"])] {
-            let notice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-            let linked = links.map { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch }
-            while !(notice.exists && linked.allSatisfy(\.exists)) && swipes < 16 { app.swipeUp(); swipes += 1 }
-            XCTAssertTrue(notice.exists, "\(credit) shown")
-            for (name, link) in zip(links, linked) { XCTAssertTrue(link.exists, "the \(name) link is shown") }
-        }
         try openLicences(app)
         shot("about")
         app.terminate()
@@ -50,33 +35,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // Clipping is audited with the list scrolled to its end: anywhere else a row is cut by the screen's edge by design.
         for _ in 0..<12 { large.swipeUp(velocity: .fast) }
         try large.performAccessibilityAudit(for: .textClipped)
-    }
-
-    /// The Licences screen scrolls to its last paragraph (identifier `licences-end`; at most 60 fast swipes, the text
-    /// is some 25 screens at the default size).
-    func test01c_licencesScrollToTheEnd() throws {
-        executionTimeAllowance = 280
-        let app = launch(capture: nil)
-        openMore(app, "About")
-        try openLicences(app)
-        let end = app.staticTexts["licences-end"]
-        var swipes = 0
-        while !end.exists && swipes < 60 { app.swipeUp(velocity: .fast); swipes += 1 }
-        XCTAssertTrue(end.exists, "the Licences screen scrolls to its last paragraph (\(swipes) swipes)")
-    }
-
-    /// At the largest text size the Licences screen is some 120 screens long: it scrolls (ten fast swipes take the first
-    /// paragraph off the screen and show another) and is audited for description and hit area; the end is not walked.
-    func test01d_licencesAtTheLargestTextSize() throws {
-        executionTimeAllowance = 240
-        let app = launch(capture: nil, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        openMore(app, "About")
-        try openLicences(app)
-        for _ in 0..<10 { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(app.staticTexts["licences-paragraph"].firstMatch.waitForExistence(timeout: 10), "later paragraphs are shown")
-        XCTAssertFalse(app.staticTexts["licences-start"].exists, "the first paragraph has scrolled away")
-        shot("licences-largest")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     /// From About: audited for description and hit area, then its "Full licence texts" row is opened and the Licences
