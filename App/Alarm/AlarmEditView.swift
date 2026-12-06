@@ -6,6 +6,7 @@ struct AlarmEditView: View {
     let existing: Alarm?
     let onSave: (Alarm) -> Void
     let onDelete: (Alarm) -> Void
+    let onTestRing: (Alarm) -> Void
     let onCancel: () -> Void
 
     @State private var time: Date
@@ -13,10 +14,11 @@ struct AlarmEditView: View {
     @State private var label: String
     @State private var pendingDelete: Alarm?
 
-    init(existing: Alarm?, onSave: @escaping (Alarm) -> Void, onDelete: @escaping (Alarm) -> Void, onCancel: @escaping () -> Void) {
+    init(existing: Alarm?, onSave: @escaping (Alarm) -> Void, onDelete: @escaping (Alarm) -> Void, onTestRing: @escaping (Alarm) -> Void, onCancel: @escaping () -> Void) {
         self.existing = existing
         self.onSave = onSave
         self.onDelete = onDelete
+        self.onTestRing = onTestRing
         self.onCancel = onCancel
         let alarm = existing ?? Alarm(hour: 7, minute: 0)
         _time = State(initialValue: Calendar.current.date(from: DateComponents(hour: alarm.hour, minute: alarm.minute)) ?? .now)
@@ -40,6 +42,9 @@ struct AlarmEditView: View {
                     }
                 }
                 if let existing {
+                    Button("Test ring") { onTestRing(existing) }
+                        .accessibilityHint("Rings this alarm in 10 seconds, to check that it works")
+                        .accessibilityIdentifier("alarm-test-ring")
                     Button("Delete alarm", role: .destructive) { pendingDelete = existing }
                         .accessibilityIdentifier("alarm-delete")
                 }

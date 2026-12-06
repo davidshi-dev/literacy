@@ -209,4 +209,42 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.staticTexts["alarm-added"].label, "+5 for snoozing or stopping", "and the screen says so")
         XCTAssertTrue(app.staticTexts["alarm-left"].exists, "the alarm is still waiting for its cards")
     }
+
+    /// Story 5: an alarm the system does not hold is flagged with a fix, and the fix sets it.
+    func test09_anAlarmTheSystemDoesNotHoldIsFlaggedAndTheFixSetsIt() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-alarm", "unregistered"])
+        openAlarms(app)
+        addAlarm(app, label: "Gym")
+        let fix = app.buttons["alarm-problem-fix"]
+        XCTAssertTrue(fix.waitForExistence(timeout: 5), "the row says the alarm may not ring and offers the fix")
+        XCTAssertEqual(app.staticTexts["alarm-problem"].label, "May not ring: the system holds no alarm for it", "and says why")
+        fix.tap()
+        XCTAssertTrue(app.staticTexts["alarm-problem"].waitForNonExistence(timeout: 5), "the fix clears the warning")
+    }
+
+    /// Story 5: with alarm permission off the row says so and offers the setting.
+    func test10_anAlarmPermissionThatIsOffIsFlaggedWithTheSetting() throws {
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-alarm", "permission-off"])
+        openAlarms(app)
+        addAlarm(app, label: "Gym")
+        XCTAssertTrue(app.staticTexts["May not ring: alarms aren't allowed"].waitForExistence(timeout: 5), "the row says why")
+        XCTAssertTrue(app.buttons["alarm-problem-fix"].label.hasPrefix("Open Settings"), "and offers the setting")
+    }
+
+    /// Story 5: Test ring rings the alarm 10 s later through the cards, and one right answer ends it.
+    func test11_aTestRingIsMetByOneRightAnswer() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-alarm", "on", "-uitest-seed", "12"])
+        openAlarms(app)
+        addAlarm(app, label: "Gym")
+        let row = app.buttons["alarm-row"]
+        tapWhenShown(row, "the alarm is listed", timeout: 5)
+        app.swipeUp()   // the time wheel pushes the buttons below the fold
+        tapWhenShown(app.buttons["alarm-test-ring"], "the edit sheet offers Test ring", timeout: 5)
+        XCTAssertTrue(app.staticTexts["Right answers to go: 1"].waitForExistence(timeout: 30), "the test ring opens one card")
+        answerCard(app, right: true)
+        XCTAssertTrue(app.staticTexts["alarm-left"].waitForNonExistence(timeout: 8), "one right answer ends the test ring")
+    }
 }

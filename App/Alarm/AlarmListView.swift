@@ -9,6 +9,7 @@ struct AlarmListView: View {
     @Environment(\.openURL) private var openURL
     @State private var items: [Alarm] = []
     @State private var editing: Editing?
+    @State private var problems: [UUID: AlarmProblem] = [:]
 
     private enum Editing: Identifiable {
         case new
@@ -22,6 +23,10 @@ struct AlarmListView: View {
         NavigationStack {
             List {
                 if alarms.coordinator.permissionRefused { permissionNotice }
+                if alarms.notificationsOff && !items.isEmpty {
+                    Text("Notifications are off, so the backup and warning notifications can't show. Allow them in Settings.")
+                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-notifications-off")
+                }
                 if items.isEmpty && !alarms.coordinator.permissionRefused {
                     ContentUnavailableView("No alarms", systemImage: "alarm",
                                            description: Text("An alarm stops ringing once you answer some of your cards."))
@@ -40,7 +45,7 @@ struct AlarmListView: View {
             .sheet(item: $editing) { target in
                 AlarmEditView(existing: { if case .existing(let alarm) = target { alarm } else { nil } }(),
                               onSave: { save($0, isNew: { if case .new = target { true } else { false } }()) },
-                              onDelete: { delete($0) }, onCancel: { editing = nil })
+                              onDelete: { delete($0) }, onTestRing: { testRing($0) }, onCancel: { editing = nil })
             }
         }
         .task { await refresh() }
@@ -94,6 +99,7 @@ struct AlarmListView: View {
                     .buttonStyle(.borderless)   // in a list row, a default-style button also fires the row's other buttons
                     .font(.footnote).accessibilityLabel("Try again, \(time) alarm").accessibilityIdentifier("alarm-retry")
             }
+            if let problem = problems[alarm.id], alarm.isOn { problemRow(problem, time: time) }
             if let reason {
                 Text(reason).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-locked-reason")
             }
@@ -102,6 +108,28 @@ struct AlarmListView: View {
             // A pending alarm offers no Delete, and its row says why. The swipe is the confirmation, so it deletes
             // at once.
             if reason == nil { Button("Delete", role: .destructive) { delete(alarm) } }
+        }
+    }
+
+    /// Says why an alarm that is on may not ring, with the fix.
+    private func problemRow(_ problem: AlarmProblem, time: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            switch problem {
+            case .permissionOff:
+                Label("May not ring: alarms aren't allowed", systemImage: "exclamationmark.triangle").font(.footnote)
+                    .accessibilityIdentifier("alarm-problem")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .buttonStyle(.borderless).frame(minHeight: 44).font(.footnote)
+                .accessibilityLabel("Open Settings, \(time) alarm").accessibilityIdentifier("alarm-problem-fix")
+            case .notRegistered:
+                Label("May not ring: the system holds no alarm for it", systemImage: "exclamationmark.triangle").font(.footnote)
+                    .accessibilityIdentifier("alarm-problem")
+                Button("Set it again") { Task { await refresh() } }
+                    .buttonStyle(.borderless).frame(minHeight: 44).font(.footnote)
+                    .accessibilityLabel("Set it again, \(time) alarm").accessibilityIdentifier("alarm-problem-fix")
+            }
         }
     }
 
@@ -122,12 +150,21 @@ struct AlarmListView: View {
     private func refresh() async {
         reload()
         if !items.isEmpty { await alarms.coordinator.scheduleAll() }
+        problems = await alarms.coordinator.check()
+    }
+
+    private func testRing(_ alarm: Alarm) {
+        editing = nil
+        Task { await alarms.testRing(alarm.id) }
     }
 
     private func save(_ alarm: Alarm, isNew: Bool) {
         editing = nil
         if isNew { settings.add(alarm) } else { try? settings.update(alarm) }
-        Task { await refresh() }
+        Task {
+            await alarms.askForNotifications()
+            await refresh()
+        }
     }
 
     private func set(_ alarm: Alarm, on: Bool) {
