@@ -5,14 +5,17 @@ import XCTest
 @MainActor
 final class ProgressFlowsUITests: PracticeFlowTestCase {
 
-    /// Story 1: the overview block is on Practice, opens the screen, and the numbers are the seed's.
+    /// Story 1: the overview block is on Practice, opens the screen, and the numbers are the seed's; at the largest
+    /// text size both screens pass the audit.
     func test01_theSummaryLineOpensTheProgressScreenWithTheSeededNumbers() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES"])
+        executionTimeAllowance = 90
+        let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
         let line = app.buttons["practice-overview"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the overview block is on Practice")
         XCTAssertTrue(line.label.contains("1 new word, 1 moved up, 50% right"), "the line reads this week: \(line.label)")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])   // the overview block
         line.tap()
         let week = app.descendants(matching: .any)["progress-this-week"]
         XCTAssertTrue(week.waitForExistence(timeout: 5), "the progress screen opens")
@@ -20,19 +23,6 @@ final class ProgressFlowsUITests: PracticeFlowTestCase {
             XCTAssertTrue(app.staticTexts[part].exists, "this week shows \(part): \(week.debugDescription)")
         }
         XCTAssertTrue(app.descendants(matching: .any)["progress-chart"].exists, "the chart is shown")
-    }
-
-    /// Looks: the progress screen at the largest text size.
-    func test02_accessibilityAtTheLargestTextSize() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed-progress", "YES", "-UIPreferredContentSizeCategoryName",
-                                               "UICTContentSizeCategoryAccessibilityXXXL"])
-        openPractice(app)
-        let line = app.buttons["practice-overview"]
-        XCTAssertTrue(line.waitForExistence(timeout: 10), "the overview block is on Practice")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])   // the overview block
-        line.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["progress-this-week"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 

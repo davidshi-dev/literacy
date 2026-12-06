@@ -12,25 +12,22 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", word)).firstMatch
     }
 
-    /// Story 1: words shown but not yet collected are in the list the first time it opens, because collection
-    /// runs before the list reads.
-    func test01_theShownWordsAreInTheListTheFirstTimeItOpens() throws {
-        executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-word-seed", "YES"])
-        for word in ["天气", "朋友", "学习"] {
-            XCTAssertTrue(entry(app, word).waitForExistence(timeout: 20), "\(word) is in the list at first sight")
-        }
-    }
-
-    /// Story 1: the link on the widget opens the word's entry with its example sentence and a speak control.
-    func test02_theWidgetsLinkOpensTheWordWithItsExample() throws {
+    /// Story 1: the link on the widget opens the word's entry with its example sentence and a speak control; back on
+    /// the list, the words shown but not yet collected are there the first time it opens (collection runs before the
+    /// list reads).
+    func test01_theWidgetsLinkOpensTheWordAndTheShownWordsAreInTheList() throws {
         executionTimeAllowance = 90
         let app = launch(capture: nil, extra: ["-uitest-word-seed", "YES", "-uitest-word-open", "YES"])
+        // The widget's link opens the word's detail over the list: its example sentence and a speak control.
         let example = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '今天天气很好'")).firstMatch
         XCTAssertTrue(example.waitForExistence(timeout: 20), "the word's example sentence is on its detail")
         XCTAssertTrue(app.staticTexts["天气"].exists, "the detail is for the linked word")
         XCTAssertTrue(app.buttons["Speak"].firstMatch.exists, "the detail has a speak control")
         shot("word-detail")
+        app.navigationBars.buttons.firstMatch.tap()
+        for word in ["天气", "朋友", "学习"] {
+            XCTAssertTrue(entry(app, word).waitForExistence(timeout: 20), "\(word) is in the list at first sight")
+        }
     }
 
     /// Story 1: the waking-hours rows are in setup, and the last hour is chosen only from the first on.
