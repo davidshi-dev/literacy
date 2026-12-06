@@ -50,10 +50,10 @@ struct ConversationSessionTests {
 
     @Test func theTargetAndTopicAreKeptAndProgressRunsToOneWithoutEndingTheTalk() async throws {
         let (s, model) = session([TutorTurn(line: "a")])
-        await s.start(topic: "  food ", minutes: 10)
+        await s.start(topic: "  food ")
         #expect(model.requests.first?.topic == "food")
         #expect(s.progress(at: clock.now) == 0)
-        #expect(s.progress(at: clock.now.addingTimeInterval(300)) == 0.5)
+        #expect(s.progress(at: clock.now.addingTimeInterval(150)) == 0.5)
         #expect(s.progress(at: clock.now.addingTimeInterval(9_000)) == 1)
         #expect(!s.finished)
         let (t, other) = session([TutorTurn(line: "a")])
