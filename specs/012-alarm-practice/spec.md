@@ -89,9 +89,10 @@ the alarm itself does not (the diagnostics log has timed alarm lines for them).
   shows only when the alarm didn't sound.
 - Each alarm has "Test ring": it rings 10 seconds later and stops once one card is answered right (owner,
   2026-11-28). It leaves the alarm as it was: a one-time alarm stays on, with its time and backup unchanged.
-  The system Stop on a test ring ends the test: no snooze and no cards owed (owner, 2026-12-06).
+  The system Stop on a test ring ends the test: no snooze and no cards owed (owner, 2026-12-06). After the sheet
+  closes the Alarms tab says "Test ring: this alarm rings in 10 seconds." until the ring starts or ends.
 - The app asks for notification permission when the first alarm is saved; if it is refused, the warning says the
-  backup and warning notifications are off.
+  backup and warning notifications are off, with an "Open Settings" button.
 - Targets:
   - The check runs off the main actor and never delays the first render of the Alarms tab.
   - A missing registration is found at the next launch, tab open or save, and its notification is sent by that check.

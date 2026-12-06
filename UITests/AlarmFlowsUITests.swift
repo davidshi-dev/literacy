@@ -234,6 +234,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["alarm-problem"].waitForExistence(timeout: 5), "the row says why")
         XCTAssertTrue(app.staticTexts["alarm-problem"].label.hasSuffix("May not ring: alarms aren't allowed"))
         XCTAssertTrue(app.staticTexts["alarm-notifications-off"].exists, "and the list says notifications are off")
+        XCTAssertTrue(app.buttons["alarm-notifications-open-settings"].exists, "with a way to Settings")
         XCTAssertTrue(app.buttons["alarm-problem-fix"].label.hasPrefix("Open Settings"), "and offers the setting")
     }
 
@@ -247,8 +248,10 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         tapWhenShown(row, "the alarm is listed", timeout: 5)
         app.swipeUp()   // the time wheel pushes the buttons below the fold
         tapWhenShown(app.buttons["alarm-test-ring"], "the edit sheet offers Test ring", timeout: 5)
+        XCTAssertTrue(app.staticTexts["alarm-test-ring-note"].waitForExistence(timeout: 5), "the list says a ring is coming")
         XCTAssertTrue(app.staticTexts["Right answers to go: 1"].waitForExistence(timeout: 30), "the test ring opens one card")
         answerCard(app, right: true)
         XCTAssertTrue(app.staticTexts["alarm-left"].waitForNonExistence(timeout: 8), "one right answer ends the test ring")
+        XCTAssertFalse(app.staticTexts["alarm-test-ring-note"].exists, "and the note is gone")
     }
 }

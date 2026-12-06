@@ -10,6 +10,7 @@ struct AlarmListView: View {
     @State private var items: [Alarm] = []
     @State private var editing: Editing?
     @State private var problems: [UUID: AlarmProblem] = [:]
+    @State private var testRingComing = false
 
     private enum Editing: Identifiable {
         case new
@@ -26,6 +27,12 @@ struct AlarmListView: View {
                 if alarms.notificationsOff && !items.isEmpty {
                     Text("Notifications are off, so the backup and warning notifications can't show. Allow them in Settings.")
                         .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-notifications-off")
+                    Button("Open Settings", action: openSettings).font(.footnote).buttonStyle(.borderless)
+                        .accessibilityIdentifier("alarm-notifications-open-settings")
+                }
+                if testRingComing {
+                    Text("Test ring: this alarm rings in 10 seconds.")
+                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-test-ring-note")
                 }
                 if items.isEmpty && !alarms.coordinator.permissionRefused {
                     ContentUnavailableView("No alarms", systemImage: "alarm",
@@ -49,7 +56,10 @@ struct AlarmListView: View {
             }
         }
         .task { await refresh() }
-        .onChange(of: alarms.coordinator.challenge == nil) { reload() }
+        .onChange(of: alarms.coordinator.challenge == nil) {
+            reload()
+            testRingComing = false   // the ring started, or its challenge ended
+        }
     }
 
     private var permissionNotice: some View {
@@ -57,9 +67,7 @@ struct AlarmListView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Alarms can't ring", systemImage: "exclamationmark.triangle").font(.headline)
                 Text("literacy isn't allowed to set alarms, so none of these will ring. Allow it in Settings.")
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
+                Button("Open Settings", action: openSettings)
                 .accessibilityIdentifier("alarm-open-settings")
             }
             .accessibilityElement(children: .contain)
@@ -119,9 +127,7 @@ struct AlarmListView: View {
                 Text("May not ring: alarms aren't allowed").font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("alarm-problem")
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
+                Button("Open Settings", action: openSettings)
                 .buttonStyle(.borderless).frame(minHeight: 44).font(.footnote)
                 .accessibilityLabel("Open Settings, \(time) alarm").accessibilityIdentifier("alarm-problem-fix")
             case .notRegistered:
@@ -146,6 +152,10 @@ struct AlarmListView: View {
         return alarm.label.isEmpty ? days : "\(alarm.label), \(days)"
     }
 
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+
     private func reload() { items = settings.alarms }
 
     /// Puts what the list shows with the system again, which also finds out whether alarms are allowed.
@@ -157,7 +167,12 @@ struct AlarmListView: View {
 
     private func testRing(_ alarm: Alarm) {
         editing = nil
-        Task { await alarms.testRing(alarm.id) }
+        testRingComing = true
+        Task {
+            await alarms.testRing(alarm.id)
+            try? await Task.sleep(for: .seconds(15))   // a ring that never shows still clears the note
+            testRingComing = false
+        }
     }
 
     private func save(_ alarm: Alarm, isNew: Bool) {
