@@ -50,48 +50,25 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(tapped.buttons["Know"].waitForExistence(timeout: 10), "\(word) keeps its level after relaunch")
     }
 
-    /// Filter by familiarity, sort by most seen, search.
-    func test08_filterSortSearch() throws {
-        executionTimeAllowance = 120   // two captures or a long filter drag: over the 60 s default on a quiet machine
+    /// The wiring of the level filter and the search field. Sort order, filtering and matching are held by
+    /// `VocabularyQueryTests` (`sortsByMostSeenThenNewest`, `setsAndFiltersByFamiliarity`, `matchesEnglishCaseInsensitively`).
+    func test08_filterAndSearchAreWired() throws {
+        executionTimeAllowance = 120
         let app = try collectChineseScreen(reseed: true)
-        let total = listCount(app)
-        try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()   // tap 1: open the menu
-        app.buttons["3 · Know"].tap()                                            // tap 2: the only level-3 word
+        try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()   // open the menu
+        app.buttons["3 · Know"].tap()
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
         // The helper drags and does not swipe: a swipe flings the list, and a tap on a list still coasting only stops it.
         let level3 = app.buttons["3"]
         scrollClearOfBars(app, level3, named: "the level-3 filter")
         level3.tap()
         XCTAssertTrue(level3.isSelected, "the level-3 filter is selected")
-        XCTAssertTrue(waitForCount(app, 1), "only the level-3 word is listed")
-        shot("filtered")
         app.buttons["All"].tap()
-        XCTAssertTrue(waitForCount(app, total), "all words are listed again")
-
-        // The list opens sorted by most seen; Newest stays a choice.
-        let top = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
-        XCTAssertTrue(top.waitForExistence(timeout: 5))
-        XCTAssertFalse(top.label.hasSuffix(" 1×") || top.label.hasSuffix(", 1×"), "the most seen word comes first by default")
-        let rows = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'"))
-        let visibleRows = { (0..<min(rows.count, 8)).map { rows.element(boundBy: $0).label } }
-        let mostSeenOrder = visibleRows()
-        shot("most seen")
-        app.buttons["Sort"].tap()
-        tapWhenShown(app.buttons["Newest"], "Newest is still a choice", timeout: 5)
-        // Newest orders by when a word was first collected, Most seen by sightings first: the screen's words were
-        // not collected in order of their sightings, so the visible order must change.
-        let newest = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
-        XCTAssertTrue(newest.waitForExistence(timeout: 5))
-        XCTAssertFalse(newest.label.hasPrefix("测试"), "the seeded word is older than the captured ones: \(newest.label)")
-        XCTAssertNotEqual(visibleRows(), mostSeenOrder, "Newest reorders the list")
-        shot("newest")
-
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("screen")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '幕,'")).firstMatch.waitForExistence(timeout: 5),
                       "a word whose definition mentions a screen is listed")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '与,'")).firstMatch.exists, "other words are hidden")
         shot("search")
     }
 
