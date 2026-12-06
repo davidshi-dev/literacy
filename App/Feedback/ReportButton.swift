@@ -30,9 +30,6 @@ struct ReportButton: View {
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
         let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
         let image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
-        #if DEBUG
-        if let cg = image.cgImage { ImageHoldProbe.shared.noteSnapshot(cg) }
-        #endif
         return image.cgImage.map(ReportImage.pixels)
         #endif
     }

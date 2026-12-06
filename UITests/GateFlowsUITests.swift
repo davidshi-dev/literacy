@@ -186,9 +186,9 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.staticTexts["gate-lifts"].label, "Test app one:15", "the block was lifted once, by the retry")
     }
 
-    /// Both screens at the largest text size pass the audit.
-    func test06_setupAndTheBlockingScreenPassTheAuditAtTheLargestTextSize() throws {
-        executionTimeAllowance = 150
+    /// Setup, the blocking screen and (after five wrong answers) the locked screen at the largest text size pass the audit.
+    func test06_setupTheBlockingAndTheLockedScreenPassTheAuditAtTheLargestTextSize() throws {
+        executionTimeAllowance = 200
         let app = launchGate("on", extra: Self.xxxl)
         openGateSetup(app)
         chooseApps(app)
@@ -197,6 +197,10 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.buttons["gate-shield-secondary"].exists, "No is drawn at the largest size")
         shot("gate-shield-xxxl")
         try audit(app, "test shield")
+        answerFiveWrong(app)
+        XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
+        shot("gate-locked-xxxl")
+        try audit(app, "locked screen at the largest text size")
     }
 
     /// Story 2 (#121): with no fixed deck the app's own refill fills it from the To Learn list: the first card asked is a seeded word.
@@ -209,19 +213,6 @@ final class GateFlowsUITests: CaptureFlowTestCase {
         let title = app.staticTexts["gate-shield-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "a card is asked")
         XCTAssertTrue(title.label.contains("测试"), "the card is a seeded To Learn word, not \(title.label)")
-    }
-
-    /// Story 2: the locked blocking screen passes the audit at the largest text size.
-    func test10_theLockedScreenPassesTheAuditAtTheLargestTextSize() throws {
-        executionTimeAllowance = 150
-        let app = launchGate("on", extra: Self.xxxl)
-        openGateSetup(app)
-        chooseApps(app)
-        openShield(app, "Test app one")
-        answerFiveWrong(app)
-        XCTAssertTrue(app.staticTexts["Locked for guessing"].waitForExistence(timeout: 5), "five wrong answers lock the app")
-        shot("gate-locked-xxxl")
-        try audit(app, "locked screen at the largest text size")
     }
 
     /// Story 3: the progress screen (020) shows the gates passed and the cards answered (right or wrong) today and this week, and they

@@ -38,17 +38,26 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
 
     /// Story 2 (#80): a report from a word's detail starts with that word picked and the sentence's other word off;
     /// Save waits for a pick; Not text with both picked removes the sighting from both words, and Reports shows one report.
-    func test18_aWordReportFromTheDetailPicksSeveralWords() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "PAIR"])
+    /// Run at the largest text size, where the sheet passes the accessibility audit with its chips wrapping.
+    func test18_aWordReportFromTheDetailPicksSeveralWordsAtTheLargestTextSize() throws {
+        executionTimeAllowance = 150
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "PAIR", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
         let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '天气'")).firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 15), "the seeded word is listed")
+        // The Learned link above the rows can fill the screen at this size: scroll, bounded, until the row exists.
+        for _ in 0..<6 where !word.waitForExistence(timeout: 3) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(word.exists, "the seeded word is listed")
         let filedBefore = reportsLabelled(app, "Not text: 天气, 公园")   // reports outlive a launch
-        word.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        // A row at this size is as tall as the space between the bars: scroll its title clear, and tap that.
+        let title = word.staticTexts["天气"]
+        scrollClearOfBars(app, title, named: "the 天气 title")
+        title.tap()
         tapSentenceAction(app, "Report a mistake")
         XCTAssertTrue(app.navigationBars["Report word"].waitForExistence(timeout: 5))
         let opening = app.buttons["天气"], other = app.buttons["公园"]
         XCTAssertTrue(opening.waitForExistence(timeout: 5) && other.exists, "the sentence's words are chips")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: .textClipped)
         XCTAssertTrue(opening.isSelected, "the word the report was opened from starts picked")
         XCTAssertFalse(other.isSelected)
         opening.tap()
@@ -111,24 +120,5 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts[label].waitForExistence(timeout: 10), "the report names both words")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", label)).count, 1,
                        "one report, not one per word")
-    }
-
-    /// Story 2 (#80): the report sheet passes the accessibility audit at the largest text size, its chips wrapping.
-    func test20_theReportSheetPassesTheAuditAtTheLargestTextSize() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "PAIR", "-UIPreferredContentSizeCategoryName",
-                                               "UICTContentSizeCategoryAccessibilityXXXL"])
-        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '天气'")).firstMatch
-        // The Learned link above the rows can fill the screen at this size: scroll, bounded, until the row exists.
-        for _ in 0..<6 where !word.waitForExistence(timeout: 3) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(word.exists, "the 天气 row is in the list")
-        // A row at this size is as tall as the space between the bars: scroll its title clear, and tap that.
-        let title = word.staticTexts["天气"]
-        scrollClearOfBars(app, title, named: "the 天气 title")
-        title.tap()
-        tapSentenceAction(app, "Report a mistake")
-        XCTAssertTrue(app.buttons["公园"].waitForExistence(timeout: 5), "the sheet is open")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        try app.performAccessibilityAudit(for: .textClipped)
     }
 }
