@@ -17,6 +17,8 @@ struct SystemAlarmScheduler: AlarmScheduling {
         return UUID(uuid: bytes)
     }
 
+    func permissionGranted() async -> Bool { manager.authorizationState == .authorized }
+
     func requestPermission() async -> Bool {
         switch manager.authorizationState {
         case .authorized: return true

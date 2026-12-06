@@ -5,11 +5,11 @@ Finished tasks are in git history. Phone notes are in `quickstart.md` (advisory)
 ## Story 5: an alarm can't be missed without warning
 
 Unit A (kit only, no simulator):
-- [ ] T070 `AlarmCoordinator.check()`: problems per on alarm (permission off, not registered), in the serialized tail;
+- [x] T070 `AlarmCoordinator.check()`: problems per on alarm (permission off, not registered), in the serialized tail;
   tests with the fake scheduler, including that it runs off the main actor.
-- [ ] T071 `AlarmNotifying` + fake: backup set with each schedule, removed with each cancel and on `ring(_:)`
+- [x] T071 `AlarmNotifying` + fake: backup set with each schedule, removed with each cancel and on `ring(_:)`
   (repeating alarms get the next one); one warning per alarm and problem until it clears; tests.
-- [ ] T072 `testRing(alarmID:)`: rings in 10 s through the challenge; test that it needs 5 right answers to stop.
+- [x] T072 `testRing(alarmID:)`: rings in 10 s through the challenge; test that one right answer stops it (T072b).
 
 - [ ] T072b A test ring is met by one right card (owner, 2026-11-28); today it needs 5. Test.
 
