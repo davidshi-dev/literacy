@@ -159,6 +159,22 @@ struct AlarmCoordinatorTests {
         #expect(challenge.needed == 5)
     }
 
+    @Test func theTestRingIsPendingFromTheTapUntilItIsStoppedAndNeverWhenItFails() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await scheduler.setRefuses(true)
+        #expect(await coordinator.testRing(alarmID: alarm.id) == false)
+        #expect(coordinator.testRingPending.isEmpty, "a refused test ring is never pending")
+        await scheduler.setRefuses(false)
+        #expect(await coordinator.testRing(alarmID: alarm.id))
+        #expect(coordinator.testRingPending == [alarm.id])
+        _ = await startRing(coordinator, [alarm.id])
+        #expect(coordinator.testRingPending == [alarm.id])
+        await coordinator.stopped(alarmID: alarm.id)
+        #expect(coordinator.testRingPending.isEmpty, "the system Stop ends it")
+    }
+
     @Test func aTestFollowUpCancelledBeforeItRingsLeavesNoTestID() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2], isOn: false)
         settings.add(alarm)

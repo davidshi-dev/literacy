@@ -10,7 +10,6 @@ struct AlarmListView: View {
     @State private var items: [Alarm] = []
     @State private var editing: Editing?
     @State private var problems: [UUID: AlarmProblem] = [:]
-    @State private var testRingComing = false
 
     private enum Editing: Identifiable {
         case new
@@ -25,12 +24,12 @@ struct AlarmListView: View {
             List {
                 if alarms.coordinator.permissionRefused { permissionNotice }
                 if alarms.notificationsOff && !items.isEmpty {
-                    Text("Notifications are off, so the backup and warning notifications can't show. Allow them in Settings.")
+                    Text("Notifications are off, so the backup and warning notifications can't show.")
                         .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-notifications-off")
-                    Button("Open Settings", action: openSettings).font(.footnote).buttonStyle(.borderless)
+                    Button("Open Settings", action: openSettings).font(.footnote).buttonStyle(.borderless).frame(minHeight: 44)
                         .accessibilityIdentifier("alarm-notifications-open-settings")
                 }
-                if testRingComing {
+                if !alarms.coordinator.testRingPending.isEmpty && alarms.coordinator.challenge == nil {
                     Text("Test ring: this alarm rings in 10 seconds.")
                         .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("alarm-test-ring-note")
                 }
@@ -56,10 +55,7 @@ struct AlarmListView: View {
             }
         }
         .task { await refresh() }
-        .onChange(of: alarms.coordinator.challenge == nil) {
-            reload()
-            testRingComing = false   // the ring started, or its challenge ended
-        }
+        .onChange(of: alarms.coordinator.challenge == nil) { reload() }
     }
 
     private var permissionNotice: some View {
@@ -167,12 +163,7 @@ struct AlarmListView: View {
 
     private func testRing(_ alarm: Alarm) {
         editing = nil
-        testRingComing = true
-        Task {
-            await alarms.testRing(alarm.id)
-            try? await Task.sleep(for: .seconds(15))   // a ring that never shows still clears the note
-            testRingComing = false
-        }
+        Task { await alarms.testRing(alarm.id) }
     }
 
     private func save(_ alarm: Alarm, isNew: Bool) {
