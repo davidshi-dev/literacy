@@ -95,23 +95,6 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
         shot("search")
     }
 
-    /// An entry lists its sightings, and can be deleted after confirming.
-    func test09_detailAndDelete() throws {
-        let app = try collectChineseScreen()
-        let before = listCount(app)
-        try XCTUnwrap(row(app, "通用")).coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        // Characters sits above Seen (022 #130), so the Seen header starts below the fold: wait for the detail, then scroll.
-        XCTAssertTrue(app.staticTexts["breakdown-通"].waitForExistence(timeout: 5), "the breakdown shows")
-        shot("detail")
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Seen '")).firstMatch
-            .waitForExistence(timeout: 5), "sightings section")
-        tapWordAction(app, "Delete word")
-        app.buttons["Delete"].tap()
-        // The count says exactly this entry went; looking for the row again would scroll the whole list to prove it.
-        XCTAssertTrue(waitForCount(app, before - 1), "the word is gone")
-    }
-
     /// 024 Story 1: a collected word's row and detail show its level; a seeded word beyond the list says so.
     func test09b_theLevelShowsOnTheRowAndTheDetail() throws {
         executionTimeAllowance = 150

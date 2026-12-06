@@ -133,6 +133,7 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(banner.firstMatch.waitForExistence(timeout: 10), "a banner says how much was translated")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '0 of 2'")).firstMatch.exists, "0 of 2")
         let retry = app.buttons["Retry"]
+        XCTAssertTrue(app.buttons["Close"].exists, "and Close")
         XCTAssertTrue(retry.exists, "with a retry")
         retry.tap()
         XCTAssertTrue(app.buttons["键盘与输入法"].waitForExistence(timeout: 10), "the passages are still there after it")

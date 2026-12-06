@@ -53,15 +53,6 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "breakdown-谢").count, 2, "both 谢 of 谢谢 show")
     }
 
-    /// Word detail in To Learn shows the breakdown too.
-    func test05_theToLearnDetailShowsTheBreakdown() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        try openDetail(app, of: "测试1")
-        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the detail shows the breakdown of 测")
-        XCTAssertTrue(any(app, "breakdown-part-氵").exists, "with its parts")
-    }
-
     /// Looks: the breakdown on a card at the largest text size.
     func test03_accessibilityAtTheLargestTextSize() throws {
         executionTimeAllowance = 150
@@ -206,6 +197,7 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(delete.waitForExistence(timeout: 10), "the detail's menu is in the toolbar")
         let first = delete.frame
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 3), "the breakdown is in place")
+        XCTAssertTrue(any(app, "breakdown-part-氵").exists, "with its parts")
         XCTAssertEqual(delete.frame, first, "the word menu did not move when the breakdown loaded")
         let show = app.buttons["hook-show-测"]
         XCTAssertTrue(show.exists, "the hook waits for a tap")

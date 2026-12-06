@@ -167,13 +167,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("missing pack")
     }
 
-    /// An engine that errors after the passages are shown adds a banner and never replaces the screen.
-    func test12_failingTranslatorKeepsThePassages() throws {
-        let app = launch(capture: try fixture(.failing), translator: "failing")
-        XCTAssertTrue(app.buttons["键盘与输入法"].waitForExistence(timeout: 20), "the passages stay on screen")
-        XCTAssertTrue(app.buttons["Close"].exists)
-    }
-
     /// What the owner checks by hand at the largest text size: nothing clipped or too small, every control
     /// described and big enough to hit. Apple's accessibility audit runs these on the real screens.
     func test15_accessibilityAuditAtTheLargestTextSize() throws {
