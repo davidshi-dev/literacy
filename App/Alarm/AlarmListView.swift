@@ -116,7 +116,8 @@ struct AlarmListView: View {
         VStack(alignment: .leading, spacing: 4) {
             switch problem {
             case .permissionOff:
-                Label("May not ring: alarms aren't allowed", systemImage: "exclamationmark.triangle").font(.footnote)
+                Text("May not ring: alarms aren't allowed").font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("alarm-problem")
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -124,7 +125,8 @@ struct AlarmListView: View {
                 .buttonStyle(.borderless).frame(minHeight: 44).font(.footnote)
                 .accessibilityLabel("Open Settings, \(time) alarm").accessibilityIdentifier("alarm-problem-fix")
             case .notRegistered:
-                Label("May not ring: the system holds no alarm for it", systemImage: "exclamationmark.triangle").font(.footnote)
+                Text("May not ring: the system holds no alarm for it").font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("alarm-problem")
                 Button("Set it again") { Task { await refresh() } }
                     .buttonStyle(.borderless).frame(minHeight: 44).font(.footnote)

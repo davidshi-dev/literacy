@@ -256,7 +256,7 @@ enum UITestProfile {
         }
     }
 
-    static var alarmNotifier: (any AlarmNotifying)? { alarmMode == nil ? nil : FakeAlarmNotifier() }
+    static var alarmNotifier: (any AlarmNotifying)? { alarmMode.map { FakeAlarmNotifier(allowed: $0 != "permission-off") } }
 
     /// `-uitest-nudge`: see the list above.
     private static var nudgeMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-nudge") : nil }
@@ -537,13 +537,14 @@ actor FakeAlarmScheduler: AlarmScheduling {
     func stopRinging(alarmID: UUID) async {}
 }
 
-/// Sends no notification; permission is always given.
+/// Sends no notification; permission is given unless `-uitest-alarm permission-off` (notifications off too).
 struct FakeAlarmNotifier: AlarmNotifying {
+    let allowed: Bool
     func warn(alarm: Alarm, problem: AlarmProblem) async {}
     func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async {}
     func removeBackup(alarmID: UUID) async {}
-    func requestPermission() async -> Bool { true }
-    func permissionGranted() async -> Bool { true }
+    func requestPermission() async -> Bool { allowed }
+    func permissionGranted() async -> Bool { allowed }
 }
 
 struct FakeCatalog: TranslationCatalog {

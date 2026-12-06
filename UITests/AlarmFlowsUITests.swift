@@ -213,12 +213,14 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
     /// Story 5: an alarm the system does not hold is flagged with a fix, and the fix sets it.
     func test09_anAlarmTheSystemDoesNotHoldIsFlaggedAndTheFixSetsIt() throws {
         executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-alarm", "unregistered"])
+        let app = launch(capture: nil, extra: ["-uitest-alarm", "unregistered", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
         openAlarms(app)
         addAlarm(app, label: "Gym")
         let fix = app.buttons["alarm-problem-fix"]
         XCTAssertTrue(fix.waitForExistence(timeout: 5), "the row says the alarm may not ring and offers the fix")
-        XCTAssertEqual(app.staticTexts["alarm-problem"].label, "May not ring: the system holds no alarm for it", "and says why")
+        XCTAssertTrue(app.staticTexts["alarm-problem"].label.hasSuffix("May not ring: the system holds no alarm for it"), "and says why")
+        try app.performAccessibilityAudit(for: Self.audited)   // the list with a problem row, at XXXL
         fix.tap()
         XCTAssertTrue(app.staticTexts["alarm-problem"].waitForNonExistence(timeout: 5), "the fix clears the warning")
     }
@@ -229,7 +231,9 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         let app = launch(capture: nil, extra: ["-uitest-alarm", "permission-off"])
         openAlarms(app)
         addAlarm(app, label: "Gym")
-        XCTAssertTrue(app.staticTexts["May not ring: alarms aren't allowed"].waitForExistence(timeout: 5), "the row says why")
+        XCTAssertTrue(app.staticTexts["alarm-problem"].waitForExistence(timeout: 5), "the row says why")
+        XCTAssertTrue(app.staticTexts["alarm-problem"].label.hasSuffix("May not ring: alarms aren't allowed"))
+        XCTAssertTrue(app.staticTexts["alarm-notifications-off"].exists, "and the list says notifications are off")
         XCTAssertTrue(app.buttons["alarm-problem-fix"].label.hasPrefix("Open Settings"), "and offers the setting")
     }
 
