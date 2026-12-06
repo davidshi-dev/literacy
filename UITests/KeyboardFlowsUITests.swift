@@ -34,13 +34,13 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         func tap(x: CGFloat, y: CGFloat) {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
         }
-        for _ in 0..<5 { tap(x: 8, y: top) }
-        for _ in 0..<5 { tap(x: width - 8, y: top) }
+        for _ in 0..<25 { tap(x: 8, y: top) }
+        for _ in 0..<25 { tap(x: width - 8, y: top) }
         waitFor(id("typed-line"), "typed")
         let typed = id("typed-line").label
-        XCTAssertEqual(typed.filter { $0 == "q" }.count, 5, "every tap near the left edge was entered: \(typed)")
-        XCTAssertEqual(typed.filter { $0 == "p" }.count, 5, "every tap near the right edge was entered: \(typed)")
-        for _ in 0..<10 { tap(x: width - 8, y: bottom) }
+        XCTAssertEqual(typed.filter { $0 == "q" }.count, 25, "every tap near the left edge was entered: \(typed)")
+        XCTAssertEqual(typed.filter { $0 == "p" }.count, 25, "every tap near the right edge was entered: \(typed)")
+        for _ in 0..<50 { tap(x: width - 8, y: bottom) }
         XCTAssertFalse(id("typed-line").exists, "every delete tap near the right edge was entered")
     }
 
