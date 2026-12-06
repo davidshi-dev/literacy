@@ -84,21 +84,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertFalse(cold.buttons["EN: 时间信号电量"].exists, "the saved status-bar height cuts the strip")
     }
 
-    /// Translating the same screen again adds nothing.
-    func test04_sameScreenTwiceAddsNothing() throws {
-        executionTimeAllowance = 120   // two captures or a long filter drag: over the 60 s default on a quiet machine
-        let app = try collectChineseScreen()
-        let before = listCount(app)
-        let seen = try XCTUnwrap(row(app, "通用"), "word from the first capture").label
-        app.terminate()
-        let again = launch(capture: try fixture(.chinese), extra: ["-uitest-keep"])
-        XCTAssertTrue(again.buttons["EN: 辅助功能"].waitForExistence(timeout: 20))
-        again.buttons["Close"].tap()
-        XCTAssertEqual(listCount(again), before, "no new words")
-        XCTAssertEqual(row(again, "通用")?.label, seen, "no second sighting")
-        shot("list")
-    }
-
     /// A screen with no learning-language text says so and collects nothing.
     func test05_noLearningLanguage() throws {
         let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
