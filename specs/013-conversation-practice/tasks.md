@@ -19,7 +19,7 @@ Unit 3 (app, simulator):
   flows: a scripted talk, typing, show text, slower, a spoken command and its undo.
 
 Unit 3b (app, simulator):
-- [x] T004b Before starting: a 5 or 10 minute target, shown as progress during the talk (reaching it does not end
+- [x] T004b Before starting: a 5-minute target, shown as progress during the talk (reaching it does not end
   it); an optional topic the user types or says, else the tutor picks; speech recognition permission asked with the
   microphone if the listener needs it; flows.
 

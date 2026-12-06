@@ -107,19 +107,18 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertFalse(app.staticTexts["好的。"].exists)
     }
 
-    /// Before the talk: pick 10 minutes and a topic; the talk shows progress against that target.
-    func test03_lengthAndTopicAreChosenBeforeStartingAndProgressShows() throws {
+    /// Before the talk: type a topic; the talk shows progress against the 5-minute target.
+    func test03_topicIsTypedBeforeStartingAndProgressShows() throws {
         executionTimeAllowance = 90
         let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], begin: false)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
-        tapWhenShown(app.buttons["10 minutes"], "the length can be 10 minutes")
         let topic = app.textFields["conversation-topic"]
         tapWhenShown(topic, "the topic is optional text")
         topic.typeText("food")
         app.buttons["conversation-start"].tap()
         let progress = text(app, "conversation-progress")
         XCTAssertTrue(progress.waitForExistence(timeout: 15), "progress shows during the talk")
-        XCTAssertTrue(app.staticTexts["Target 10 minutes"].exists, "against the chosen target")
+        XCTAssertTrue(app.staticTexts["Target 5 minutes"].exists, "against the fixed 5-minute target")
         XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the talk began")
     }
 

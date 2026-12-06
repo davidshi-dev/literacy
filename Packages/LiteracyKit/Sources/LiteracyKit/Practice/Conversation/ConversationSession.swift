@@ -33,8 +33,8 @@ public final class ConversationSession {
     public private(set) var repeatPhrase: String?
     /// The model could not answer; what is on screen stays.
     public private(set) var failed = false
-    /// Target length in minutes (5 or 10), and when the talk began. Reaching the target does not end the talk.
-    public private(set) var targetMinutes = 5
+    /// Target length in minutes (fixed), and when the talk began. Reaching the target does not end the talk.
+    public let targetMinutes = 5
     public private(set) var startedAt: Date?
     public private(set) var topic: String?
     public private(set) var busy = false
@@ -67,10 +67,9 @@ public final class ConversationSession {
 
     /// Chooses the words and gets the tutor's first line. An empty `topic` lets the tutor choose, or is the `focus` word when there is one.
     /// `focus` (a word from the word sheet) is always among the words, first.
-    public func start(topic: String? = nil, minutes: Int = 5, focus: String? = nil) async {
+    public func start(topic: String? = nil, focus: String? = nil) async {
         let trimmed = topic?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.topic = trimmed?.isEmpty == false ? trimmed : focus
-        targetMinutes = minutes
         startedAt = clock.now
         let id = language.id
         var chosen = (try? await store.dueWords(language: id, native: native, limit: Self.maxWords, now: clock.now)) ?? []
