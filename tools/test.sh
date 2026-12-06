@@ -626,11 +626,11 @@ class_weight() {
 }
 
 # Stall check. XCUITest's accessibility work adds 60-200 ms to a main-thread stall. So the stall of the 70-passage
-# capture (specs/001 Story 4, 100 ms) is measured on the app launched directly (simctl, no XCUITest) with the fixture
+# capture (specs/001 Story 4, 200 ms) is measured on the app launched directly (simctl, no XCUITest) with the fixture
 # of CaptureScaleFlowsUITests/test04. The app's stall meter (-uitest-probes) logs every stall over 50 ms and its restart.
 # The capture opens at the restart. Its figures line with collect= ends the run. This reads that log. It fails if the
 # log has no restart or no capture collection, because then nothing was measured.
-STALL_LIMIT=100
+STALL_LIMIT=200
 STALL_WAIT=${STALL_WAIT:-60}   # seconds to wait for the capture's figures line
 STALL_PAUSE=${STALL_PAUSE:-3}   # seconds for the log stream to attach before launch, and for rows drawn after the figures line
 stall_wanted() { case " $requested " in *" CaptureScaleFlowsUITests "*) return 0 ;; *) return 1 ;; esac; }

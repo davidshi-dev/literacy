@@ -118,10 +118,10 @@ screenshots). The 100 ms redraw coalescing and the once-per-capture lookup are u
   it to To Learn. Each list's count is the words it shows. A word set to 5 stays on screen until the list is next
   sorted, filtered or reopened. The link is hidden while the list is searched. A fully familiar word met in a new
   capture gains its sighting and stays in Learned.
-- There is no UI stall over 100 ms while a 70-passage capture runs. A stall is measured on the app launched without
+- There is no UI stall over 200 ms while a 70-passage capture runs (owner, 2026-12-06). A stall is measured on the app launched without
   the UI-test harness, whose accessibility work adds its own stalls.
 
-**Open:** the 100 ms stall is unmeasured on the phone (the simulator's stall check holds it). The first search after
+**Open:** the 200 ms stall is unmeasured on the phone (the simulator's stall check holds it). The first search after
 launch still loads every row once.
 
 ### Story 5: Rate familiarity (P3) · Met
