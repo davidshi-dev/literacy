@@ -27,6 +27,15 @@ public final class PracticeSession {
         case ready(SentenceComment)
         case unavailable(CommentAvailability.Reason)
         case failed
+
+        /// The `practiceComment` outcome: "none" when the phone has no model for the language.
+        var eventOutcome: String {
+            switch self {
+            case .ready: "ready"
+            case .unavailable: "none"
+            case .failed, .checking: "failed"
+            }
+        }
     }
 
     /// What the answer to a card showed: for write and choose cards, the feedback before the next card.
@@ -69,6 +78,9 @@ public final class PracticeSession {
     private let commenter: any SentenceCommenting
     private let wordOfTheHour: WordOfTheHourService?
     private let errors: ErrorReporter
+    private let events: EventRecorder?
+    /// Milliseconds from each answered card's advance to the next card shown, sent once when the session ends.
+    private var nextCardMs: [Int] = []
 
     /// Sentences translated so far (by their text), so a repeat or a later card with the same sentence does not ask again.
     private var translated: [String: String] = [:]
@@ -103,7 +115,8 @@ public final class PracticeSession {
                 commenter: any SentenceCommenting = SystemSentenceCommenter(), wordOfTheHour: WordOfTheHourService? = nil,
                 shuffle: @escaping @Sendable ([String]) -> [String] = { $0.shuffled() },
                 pick: @escaping @Sendable (Int) -> Int = { Int.random(in: 0..<$0) },
-                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil) {
+                hidden: HiddenSentences? = nil, startLevel: StartLevel? = nil, events: EventRecorder? = nil) {
+        self.events = events
         self.hidden = hidden
         self.startLevel = startLevel
         self.pick = pick
@@ -139,6 +152,7 @@ public final class PracticeSession {
     /// Chooses the words and shows the first card. The store work runs on its worker, off the main actor.
     public func start() async {
         guard state == .loading else { return }
+        let began = ContinuousClock.now
         // The shown words join the list before the choice. A failed collection is reported (the app sends it to
         // telemetry) and the next run tries again. It never blocks practice.
         do { try await wordOfTheHour?.collectDue() } catch { errors.record(error, stage: "word-of-the-hour") }
@@ -149,6 +163,7 @@ public final class PracticeSession {
         }
         translateAhead(words)
         await showNext()
+        if card != nil { events?.record(UsageEvents.practiceFirstCard.name, ["ms": .number(Double((ContinuousClock.now - began).milliseconds))]) }
     }
 
     /// Chooses the words and records the state of each word.
@@ -249,7 +264,7 @@ public final class PracticeSession {
     }
 
     private func startComment(on sentence: SentenceToComment) {
-        let (commenter, clock, started) = (commenter, clock, clock.now)
+        let (commenter, clock, started, began) = (commenter, clock, clock.now, ContinuousClock.now)
         let work = Task.detached { () -> CommentState in
             switch await commenter.availability(for: sentence.language) {
             case .unavailable(let reason): return .unavailable(reason)
@@ -262,6 +277,9 @@ public final class PracticeSession {
             guard !Task.isCancelled, let self else { return }
             comment = state
             commentLatency = .seconds(clock.now.timeIntervalSince(started))
+            var values: [String: EventValue] = ["outcome": .choice(state.eventOutcome)]
+            if case .unavailable = state {} else { values["ms"] = .number(Double((ContinuousClock.now - began).milliseconds)) }
+            events?.record(UsageEvents.practiceComment.name, values)
         }
     }
 
@@ -309,7 +327,16 @@ public final class PracticeSession {
     /// Moves on from an answered card to the next card, or ends the session after the last card.
     public func advance() async {
         guard result != nil else { return }
+        let began = ContinuousClock.now
         await showNext()
+        if card != nil { nextCardMs.append((ContinuousClock.now - began).milliseconds) } else { sendNextCards() }
+    }
+
+    /// One event for the session's next-card times, so a long session adds one entry (007 Story 7).
+    private func sendNextCards() {
+        guard let slowest = nextCardMs.max() else { return }
+        events?.record(UsageEvents.practiceNextCards.name, ["count": .number(Double(nextCardMs.count)), "maxMs": .number(Double(slowest))])
+        nextCardMs = []
     }
 
     // MARK: Hint
@@ -509,6 +536,7 @@ public final class PracticeSession {
 
     /// The user leaves. Each answer is already saved.
     public func leave() {
+        sendNextCards()
         prefetched?.cancel()
         prefetched = nil
         translating?.cancel()

@@ -57,7 +57,7 @@ final class AppServices {
                         store: store, language: languages.language, errors: errorReporter,
                         native: languages.native.minimalIdentifier, translator: Self.textTranslator(languages), commenter: Self.commenter,
                         wordOfTheHour: wordOfTheHour, hidden: HiddenSentences(defaults: AppGroup.defaults),
-                        startLevel: StartLevel(defaults: AppGroup.defaults))
+                        startLevel: StartLevel(defaults: AppGroup.defaults), events: events)
     }
 
     /// A conversation (013): the phone's language model and microphone, or the UI tests' stand-ins.

@@ -204,7 +204,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
     budget is set once measured on the phone.
   - Nothing the user types leaves the phone (yes/no).
 
-**Open:** the comment's time budget is unmeasured;
+**Open:** the first-card, next-card and comment times are sent as usage events (`practiceFirstCard`, `practiceNextCards`, `practiceComment`, 007 Story 7), but their numbers are unmeasured on the phone;
 the model's wording for Chinese and whether it reads tone-free pinyin are phone checks.
 
 ## Edge Cases
