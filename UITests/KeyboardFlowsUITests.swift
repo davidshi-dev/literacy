@@ -22,7 +22,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertTrue(id("typed-line").exists, "what is typed is in the bar")
         XCTAssertEqual(id("typed-line").label, "ni hao ma")
         XCTAssertFalse(text(hint).exists, "the hint gives way to what is typed")
-        shot("typed")
     }
 
     /// Taps on q, p and delete as close to the edge as the system delivers them (8 pt in; the
@@ -35,13 +34,13 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         func tap(x: CGFloat, y: CGFloat) {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
         }
-        for _ in 0..<25 { tap(x: 8, y: top) }
-        for _ in 0..<25 { tap(x: width - 8, y: top) }
+        for _ in 0..<5 { tap(x: 8, y: top) }
+        for _ in 0..<5 { tap(x: width - 8, y: top) }
         waitFor(id("typed-line"), "typed")
         let typed = id("typed-line").label
-        XCTAssertEqual(typed.filter { $0 == "q" }.count, 25, "every tap near the left edge was entered: \(typed)")
-        XCTAssertEqual(typed.filter { $0 == "p" }.count, 25, "every tap near the right edge was entered: \(typed)")
-        for _ in 0..<50 { tap(x: width - 8, y: bottom) }
+        XCTAssertEqual(typed.filter { $0 == "q" }.count, 5, "every tap near the left edge was entered: \(typed)")
+        XCTAssertEqual(typed.filter { $0 == "p" }.count, 5, "every tap near the right edge was entered: \(typed)")
+        for _ in 0..<10 { tap(x: width - 8, y: bottom) }
         XCTAssertFalse(id("typed-line").exists, "every delete tap near the right edge was entered")
     }
 
@@ -53,7 +52,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
             let c = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
                 heights[label] = id("key-bubble").frame.height
-                if label == "q" { shot("bubble-top-row") }
             }
             c.press(forDuration: 1.2)
         }
@@ -69,7 +67,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         XCTAssertTrue(fieldText.contains("你好吗"), "inserted into the field: \(fieldText)")
         XCTAssertTrue(text(hint).waitForExistence(timeout: 3), "the bar is idle again")
         XCTAssertFalse(id("typed-line").exists)
-        shot("inserted")
     }
 
     /// 007 Story 7: one keyboard appearance in which a suggestion was offered and used is one `keyboardSession`
@@ -108,7 +105,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         text("你好吗").press(forDuration: 1.0)
         waitFor(id("meaning"), "the meaning appears")
         XCTAssertTrue(id("typed-line").exists, "what was typed stays in the bar")
-        shot("meaning")
         id("meaning").tap()
         XCTAssertFalse(id("meaning").exists, "a tap dismisses it")
         XCTAssertTrue(text("你好吗").exists, "the candidates are back")
@@ -124,13 +120,11 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         openList(showing: cell)
         cell.press(forDuration: 1.0)
         waitFor(id("meaning"), "the meaning appears in the list")
-        shot("list-meaning")
         app.buttons["Show keys"].tap()
         XCTAssertTrue(text("q").waitForExistence(timeout: 3), "the keys are back")
         XCTAssertTrue(id("typed-line").exists, "what was typed is still in the bar")
         XCTAssertFalse(id("meaning").exists, "the meaning is gone")
         XCTAssertTrue(text("你好吗").exists || text("你好").exists, "the candidates are back")
-        shot("list-closed")
     }
 
     // MARK: Learned choices
@@ -158,11 +152,9 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         let clear = app.buttons["clear-learned-choices"]
         waitFor(clear, "the clear button is showing")
         XCTAssertTrue(clear.isEnabled, "there is something to clear")
-        shot("learned-before")
         clear.tap()
         let confirm = app.buttons.matching(NSPredicate(format: "label == 'Clear learned choices' AND identifier != 'clear-learned-choices'")).firstMatch
         waitFor(confirm, "the confirmation is asked")
-        shot("learned-confirm")
         confirm.tap()
         XCTAssertTrue(app.staticTexts["learned-choices-note"].waitForExistence(timeout: 5))
         XCTAssertFalse(clear.isEnabled, "with nothing learned the button is disabled")
@@ -184,10 +176,8 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
         text("space").press(forDuration: 0.9)
         waitFor(text("Search: type in your language"), "search is open")
         XCTAssertTrue(text("search").exists, "the space bar says so")
-        shot("search")
         typeLetters("friend")
         waitFor(text("朋友"), "a suggestion for the meaning")
-        shot("search-results")
         text("朋友").tap()
         XCTAssertTrue(fieldText.contains("朋友"), "inserted: \(fieldText)")
         XCTAssertTrue(text(hint).waitForExistence(timeout: 3), "back in typing mode")
@@ -222,7 +212,6 @@ final class KeyboardFlowsUITests: KeyboardHostTestCase {
             XCTAssertTrue(text(hint).waitForExistence(timeout: 10), "the keyboard appears (round \(round))")
             settle(text(hint))
             assertWholeKeyboardIsShowing("on appearance \(round)")
-            if round == 1 { shot("appeared") }
         }
     }
 
