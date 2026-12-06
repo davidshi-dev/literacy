@@ -20,6 +20,8 @@ public final class AlarmCoordinator {
     public private(set) var permissionRefused = false
     /// Alarms that the system refused to schedule, or whose follow-up it refused. The list says they may not ring.
     public private(set) var failedIDs: Set<UUID> = []
+    /// Alarms with a test ring set and not yet answered or stopped (`settings.testRings`, kept here so the list can observe it).
+    public private(set) var testRingPending: Set<UUID> = []
 
     private let settings: AlarmSettings
     private let history: AlarmHistory
@@ -101,12 +103,22 @@ public final class AlarmCoordinator {
     }
 
     /// Rings the alarm in 10 seconds, through its challenge, to check that it works. Nothing if its challenge is pending.
-    public func testRing(alarmID: UUID) async {
-        guard !settings.pendingAlarmIDs.contains(alarmID) else { return }
+    /// Returns whether a test ring is set.
+    @discardableResult
+    public func testRing(alarmID: UUID) async -> Bool {
+        guard !settings.pendingAlarmIDs.contains(alarmID) else { return false }
         settings.testRings.insert(alarmID)
+        syncTestRings()
         // A test id lives only while its follow-up is scheduled.
-        if !(await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")) { settings.testRings.remove(alarmID) }
+        if !(await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")) {
+            settings.testRings.remove(alarmID)
+            syncTestRings()
+            return false
+        }
+        return true
     }
+
+    private func syncTestRings() { testRingPending = settings.testRings }
 
     private func setBackup(_ alarm: Alarm) async {
         guard let next = alarm.nextRing(clock: clock) else {
@@ -144,6 +156,7 @@ public final class AlarmCoordinator {
                 await setBackup(alarm)
             } else {
                 settings.testRings.remove(alarm.id) // its test follow-up goes with the cancel
+                syncTestRings()
                 await scheduler.cancel(alarmID: alarm.id)
                 await notifier?.removeBackup(alarmID: alarm.id)
                 log("alarm \(name) cancelled")
@@ -279,6 +292,7 @@ public final class AlarmCoordinator {
         }
         rings[id] = nil
         settings.finishRing([id])
+        syncTestRings()
         await scheduler.stopRinging(alarmID: id)
         await followUpTail[id]?.value
         await scheduler.cancelFollowUp(alarmID: id)
@@ -399,6 +413,7 @@ public final class AlarmCoordinator {
             await scheduler.stopRinging(alarmID: id)
         }
         settings.finishRing(ids)
+        syncTestRings()
         failedIDs.subtract(ids)
         for id in ids {
             if settings.alarms.first(where: { $0.id == id })?.isOn == false { await scheduler.cancel(alarmID: id) }

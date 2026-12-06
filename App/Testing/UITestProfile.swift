@@ -77,7 +77,9 @@ import os
 ///   is asked to set (later ones succeed); `ring` also adds an alarm and presses Answer on it at launch, so its
 ///   challenge is pending; `pending` adds an alarm whose challenge is already pending, as after a ring the app was
 ///   killed through, and opens the app plainly; `stop` adds an alarm and runs the Stop intent at launch
-///   (012-alarm-practice).
+///   (012-alarm-practice). `unregistered` has the system silently drop the first alarm it is asked to set, and
+///   `permission-off` allows setting but reports alarms not allowed (the problem row); both also show the warnings of
+///   story 5. A follow-up of 15 s or less (a test ring) rings by itself.
 /// - `-uitest-gate on | ask | refused | unlock-failing | refill`: the app gate (016-app-gate-practice) runs on stand-ins: Screen Time permission
 ///   is `FakeGateAuthorization` (`on` allowed, `ask` not asked yet, `refused` refused the first time; `unlock-failing` is `on` and the first block the blocker is asked to lift stays, as when
 ///   the phone would not lift it, 016 Story 2); the picker's
@@ -248,8 +250,13 @@ enum UITestProfile {
     private static var alarmMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-alarm") : nil }
 
     static var alarmScheduler: (any AlarmScheduling)? {
-        alarmMode.map { FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing") }
+        alarmMode.map {
+            FakeAlarmScheduler(allowed: $0 != "refused", refusesFirstSchedule: $0 == "failing",
+                               dropsFirstSchedule: $0 == "unregistered", reportsNotAllowed: $0 == "permission-off")
+        }
     }
+
+    static var alarmNotifier: (any AlarmNotifying)? { alarmMode.map { FakeAlarmNotifier(allowed: $0 != "permission-off") } }
 
     /// `-uitest-nudge`: see the list above.
     private static var nudgeMode: String? { mayReplaceRealData ? UserDefaults.standard.string(forKey: "uitest-nudge") : nil }
@@ -481,30 +488,63 @@ struct FakeNudgeScheduler: NudgeScheduling {
     func replace(with fireDates: [Date]) async {}
 }
 
-/// Sets no system alarm and rings nothing; the permission is as `-uitest-alarm` says, and `failing` refuses the
-/// first alarm it is asked to set (both tries: the coordinator tries a refused schedule once more).
+/// Sets no system alarm; the permission is as `-uitest-alarm` says. `failing` refuses the first alarm it is asked to
+/// set (both tries: the coordinator tries a refused schedule once more), `unregistered` accepts the first but never holds it,
+/// `permission-off` reports alarms not allowed while setting them. A follow-up due within 15 s (a test ring) calls
+/// `onRing` when due, as the system's alarm would start ringing.
 actor FakeAlarmScheduler: AlarmScheduling {
     struct Refused: Error {}
     let allowed: Bool
+    let reportsNotAllowed: Bool
     private var refusals: Int
+    private var drops: Int
+    private var held: Set<UUID> = []
+    private var onRing: (@Sendable (UUID) async -> Void)?
 
-    init(allowed: Bool, refusesFirstSchedule: Bool) {
+    init(allowed: Bool, refusesFirstSchedule: Bool, dropsFirstSchedule: Bool = false, reportsNotAllowed: Bool = false) {
         self.allowed = allowed
+        self.reportsNotAllowed = reportsNotAllowed
         refusals = refusesFirstSchedule ? 2 : 0
+        drops = dropsFirstSchedule ? 1 : 0
     }
+
+    func whenRinging(_ body: @escaping @Sendable (UUID) async -> Void) { onRing = body }
 
     func requestPermission() async -> Bool { allowed }
-    func permissionGranted() async -> Bool { allowed }
+    func permissionGranted() async -> Bool { allowed && !reportsNotAllowed }
     func schedule(_ alarm: Alarm, at next: Date) async throws {
-        guard refusals > 0 else { return }
-        refusals -= 1
-        throw Refused()
+        if refusals > 0 {
+            refusals -= 1
+            throw Refused()
+        }
+        if drops > 0 {
+            drops -= 1
+            return
+        }
+        held.insert(alarm.id)
     }
-    func holds(_ alarm: Alarm, at next: Date) async -> Bool { false }
-    func cancel(alarmID: UUID) async {}
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {}
+    func holds(_ alarm: Alarm, at next: Date) async -> Bool { held.contains(alarm.id) }
+    func cancel(alarmID: UUID) async { held.remove(alarmID) }
+    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+        let wait = date.timeIntervalSinceNow
+        guard wait <= 15, let onRing else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(max(wait, 0)))
+            await onRing(alarmID)
+        }
+    }
     func cancelFollowUp(alarmID: UUID) async {}
     func stopRinging(alarmID: UUID) async {}
+}
+
+/// Sends no notification; permission is given unless `-uitest-alarm permission-off` (notifications off too).
+struct FakeAlarmNotifier: AlarmNotifying {
+    let allowed: Bool
+    func warn(alarm: Alarm, problem: AlarmProblem) async {}
+    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async {}
+    func removeBackup(alarmID: UUID) async {}
+    func requestPermission() async -> Bool { allowed }
+    func permissionGranted() async -> Bool { allowed }
 }
 
 struct FakeCatalog: TranslationCatalog {

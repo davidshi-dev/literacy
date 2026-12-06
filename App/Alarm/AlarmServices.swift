@@ -13,6 +13,10 @@ final class AlarmServices {
     let coordinator: AlarmCoordinator
     /// The challenge is on screen.
     var isAnswering = false
+    /// Notifications are not allowed: the backup and warning notifications can't show.
+    private(set) var notificationsOff = false
+    @ObservationIgnored private let notifier: any AlarmNotifying
+    @ObservationIgnored private let scheduler: any AlarmScheduling
     /// Tells when system alarms start ringing; nil for the stand-in, which rings through `ring`.
     @ObservationIgnored private let started: AsyncStream<[UUID]>?
 
@@ -25,8 +29,14 @@ final class AlarmServices {
         (scheduler, started) = Self.system
         #endif
         self.started = started
+        self.scheduler = scheduler
+        #if DEBUG
+        notifier = UITestProfile.alarmNotifier ?? UserNotificationAlarmNotifier()
+        #else
+        notifier = UserNotificationAlarmNotifier()
+        #endif
         coordinator = AlarmCoordinator(settings: settings, history: AlarmHistory(defaults: AppGroup.defaults), scheduler: scheduler,
-                                       errors: services.errorReporter, log: Self.log) {
+                                       errors: services.errorReporter, notifier: notifier, log: Self.log) {
             AlarmChallenge(store: services.store, language: services.languages.language,
                            errors: services.errorReporter,
                            native: services.languages.native.minimalIdentifier,
@@ -49,10 +59,15 @@ final class AlarmServices {
         Self.log("start build=\(AppVersion.current)")
         #if DEBUG
         let launched = UITestProfile.ringAtLaunch(settings)
+        if let fake = scheduler as? FakeAlarmScheduler { await fake.whenRinging { [weak self] id in await self?.ring([id]) } }
         #endif
         // The cards load while the alarms are put back and the listener starts: neither waits for the first card.
         Task { await show() }
-        if !settings.alarms.isEmpty { await coordinator.scheduleAll() }
+        if !settings.alarms.isEmpty {
+            await coordinator.scheduleAll()
+            _ = await coordinator.check()
+            notificationsOff = !(await notifier.permissionGranted())
+        }
         #if DEBUG
         if let (id, how) = launched {
             switch how {
@@ -70,6 +85,14 @@ final class AlarmServices {
             if !ringing.isEmpty { await ring(ringing) }
         }
     }
+
+    /// The first saved alarm asks for notification permission (nothing happens once it has been asked).
+    func askForNotifications() async {
+        notificationsOff = !(await notifier.requestPermission())
+    }
+
+    /// Rings the alarm in 10 seconds through its challenge, to check that it works.
+    func testRing(_ id: UUID) async { await coordinator.testRing(alarmID: id) }
 
     /// The alarms rang: lock them, begin their one challenge and show it. The alarm falls silent when its first card
     /// shows (`AlarmChallengeView`).
