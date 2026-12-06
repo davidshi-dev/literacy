@@ -189,10 +189,12 @@ final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
         let title = app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS ' of '")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the list shows only this capture's new words: N of M")
         app.buttons["Mark all Know"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Undo'")).firstMatch
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'undo-toast'")).firstMatch
             .waitForExistence(timeout: 5), "Undo is offered")
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "words are Know")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Undo'")).firstMatch.tap()
+        let undoButton = app.buttons["undo-toast"]
+        XCTAssertTrue(undoButton.waitForExistence(timeout: 5) && undoButton.isHittable, "the toast's Undo can be tapped")
+        undoButton.tap()
         XCTAssertTrue(app.buttons["Unfamiliar"].firstMatch.waitForExistence(timeout: 5), "Undo puts them back")
         // A swipe sets Know from the row.
         let first = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch

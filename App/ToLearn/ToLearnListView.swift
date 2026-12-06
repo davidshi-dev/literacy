@@ -143,6 +143,7 @@ struct ToLearnListView: View {
                                            description: Text(query.isEmpty && !learned ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
+            .safeAreaInset(edge: .bottom) { undoToast }
             .aboveTheBar()
             .navigationTitle(filtering ? "\(name) (\(items.count) of \(total))" : "\(name) (\(total))")
             .navigationSubtitle(services.languages.listName)
@@ -223,12 +224,28 @@ struct ToLearnListView: View {
         .onChange(of: services.languages.pair) { reload() }
     }
 
-    /// The capture's new words, with the one-tap "Mark all Know" and its Undo.
+    /// The capture's new words: the one-tap "Mark all Know" and a close that leaves the scope.
     private var captureBanner: some View {
         Section {
-            Text("New words from this capture").font(.subheadline.weight(.medium))
-            if let undo {
-                Button("Undo — \(undo.count) back to their level", systemImage: "arrow.uturn.backward") {
+            HStack {
+                Button("Mark all Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: items, action: "markAllKnow", offerUndo: true) }
+                    .disabled(undo != nil)
+                Spacer()
+                Button { scope = nil; undo = nil } label: { Image(systemName: "xmark.circle.fill") }
+                    .accessibilityLabel("Show all words")
+                    .accessibilityIdentifier("capture-scope-close")
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    /// Offered after Mark all Know; goes away by itself after 8 seconds.
+    @ViewBuilder private var undoToast: some View {
+        if let undo {
+            HStack {
+                Text("\(undo.count) marked Know").foregroundStyle(.secondary)
+                Spacer()
+                Button("Undo", systemImage: "arrow.uturn.backward") {
                     guard !changing else { return }
                     changing = true
                     Task {
@@ -239,10 +256,10 @@ struct ToLearnListView: View {
                         patch(undo.map { ($0.entryID, $0.familiarity) })
                     }
                 }
-            } else {
-                Button("Mark all Know", systemImage: "checkmark.circle") { setFamiliarity(.know, for: items, action: "markAllKnow", offerUndo: true) }
+                .accessibilityIdentifier("undo-toast")
             }
-            Button("Show all words", systemImage: "list.bullet") { scope = nil; undo = nil }
+            .padding().background(.bar, in: RoundedRectangle(cornerRadius: 12)).padding()
+            .task { try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { self.undo = nil } }
         }
     }
 
