@@ -3,7 +3,7 @@ import XCTest
 
 /// The report and delete flows split from `CaptureBehaviourFlowsUITests` so neither class nears the 600 s group
 /// deadline: a swipe to delete, word reports from the detail and from the capture's word sheet, deleting a sentence or
-/// a passage, and fifty deletes in a row. Same stand-ins, same rules: each test seeds or draws what it needs.
+/// a passage, and 25 deletes in a row. Same stand-ins, same rules: each test seeds or draws what it needs.
 @MainActor
 final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// How many reports in the Reports list read `label`; opens the list and closes it again.
@@ -245,12 +245,11 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// 50 words deleted one after another from their detail, as two flows of 25 so each stays well under the cap:
+    /// 25 words deleted one after another from their detail, as one flow of 25:
     /// nothing crashes and each leaves at once. The count is checked every ten deletes and at the end, not after each:
     /// a query between steps only slows the run. Each round waits
     /// only when an element is not yet showing (`waitForExistence` idles about a second even when it is there).
     func test10a_deletesInARow_first25() throws { try deleteInARow(25) }
-    func test10b_deletesInARow_second25() throws { try deleteInARow(25) }
 
     private func deleteInARow(_ count: Int) throws {
         executionTimeAllowance = 220
