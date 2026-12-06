@@ -147,13 +147,6 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.checkedOnMain.allSatisfy { !$0 })
     }
 
-    @Test func checkRunsOffTheMainActor() async throws {
-        settings.add(Alarm(hour: 7, minute: 0, repeatDays: [2]))
-        _ = await coordinator().check()
-        let seen = await scheduler.checkedOnMain
-        #expect(!seen.isEmpty && seen.allSatisfy { !$0 })
-    }
-
     @Test func aRefusedTestFollowUpLeavesNoTestIDSoTheNextRealRingIsReal() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

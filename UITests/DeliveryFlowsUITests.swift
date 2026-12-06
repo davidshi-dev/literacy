@@ -104,7 +104,7 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
     }
 
     /// The report form shows its counter and the cut note once typing goes past 2,000 characters (the server's limit).
-    func test04_theReportFormShowsACounterNearTheLimitAndStopsTypingAtIt() throws {
+    func test04_theReportFormShowsACounterNearTheLimitAndAPastePastTheLimitIsCutToIt() throws {
         executionTimeAllowance = 60
         let app = launch(capture: nil, extra: ["-uitest-server", "offline"])
         openReportForm(app, timeout: 30)
