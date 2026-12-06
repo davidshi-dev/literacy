@@ -33,7 +33,7 @@ worktree name. Follow `CLAUDE.md` and `.specify/memory/constitution.md`; they wi
    outside gate or full mode. A change to `tools/` is proven by its own tests or a stubbed harness, no simulator;
    the staging gate makes the one real run. Run `tools/test.sh unit` only if you changed `Packages/` or `tools/`.
    This machine: zsh (quote globs: `--include='*.swift'`), BSD `sed -i ''`, no Monitor tool. Run tests in the
-   foreground; never background and sleep-poll them. Failures: `grep -hE '✘|error:' build/unit-*.log`.
+   foreground; never background and sleep-poll them (no `until pgrep -f …`: it matches its own shell and never ends; a wait you can't avoid goes through `tools/bounded.sh`). Failures: `grep -hE '✘|error:' build/unit-*.log`.
    `tools/.cache` is never linked: `build_dict.py` takes `--input`/`--download`.
    **30 minutes per run** (CLAUDE.md "Bounded runs" applies to you as a whole): note the time when you start;
    at 30 minutes stop, commit what works and report DONE or BLOCKED with what is left. Never end a run with
