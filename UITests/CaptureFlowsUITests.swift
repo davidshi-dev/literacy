@@ -86,15 +86,12 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
 
     /// A screen with no learning-language text says so and collects nothing.
     func test05_noLearningLanguage() throws {
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        let before = listCount(app)
-        app.terminate()
-        let empty = launch(capture: try fixture(.english), extra: ["-uitest-keep"])
+        let empty = launch(capture: try fixture(.english), extra: ["-uitest-seed", "3"])
         XCTAssertTrue(empty.staticTexts.containing(NSPredicate(format: "label CONTAINS 'not detected'")).firstMatch
             .waitForExistence(timeout: 20), "language-not-detected prompt")
         shot("not detected")
         empty.buttons["Close"].tap()
-        XCTAssertEqual(listCount(empty), before)
+        XCTAssertEqual(listCount(empty), 3, "the seeded words only")
     }
 
     // MARK: Translation states
@@ -110,43 +107,20 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("missing pack")
     }
 
-    /// What the owner checks by hand at the largest text size: nothing clipped or too small, every control
-    /// described and big enough to hit. Apple's accessibility audit runs these on the real screens.
-    func test15_accessibilityAuditAtTheLargestTextSize() throws {
+    /// A collected Chinese capture, summary chip showing, passes the audit at the largest text size.
+    func test15_captureScreenAuditAtTheLargestTextSize() throws {
         let app = launch(capture: try fixture(.chinese),
                          extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "the capture is showing")
         // Passages over the screenshot are cut to their box on purpose (the full text is one tap away).
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        app.buttons["Close"].tap()
-        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
-            .waitForExistence(timeout: 10))
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
-        try app.performAccessibilityAudit(for: .textClipped)
     }
 
-    /// A translation longer than its box grows the box into the free space below it, stays clear of the passage
-    /// below and the screen's edge, and at the largest text size the audit stays green (001 Story 10).
+    /// At the largest text size a long translation grows, shrinks, then truncates clear of the passage below and the
+    /// screen's edge, and the audit stays green (001 Story 10).
     func test15b_longTranslationGrowsItsBox() throws {
         let name = "EN: 蓝牙键盘说明"
-        let normal = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect"])
-        let plain = normal.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        XCTAssertTrue(plain.waitForExistence(timeout: 20))
-        let before = plain.frame.height
-        normal.terminate()
-
-        let app = launch(capture: try fixture(.outline), extra: ["-uitest-no-collect", "-uitest-long-translation"])
-        let passage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        XCTAssertTrue(passage.waitForExistence(timeout: 20))
-        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(passage.frame.height, before * 1.5, "the box grew to hold the longer translation")
-        XCTAssertLessThanOrEqual(passage.frame.maxY, next.frame.minY + 0.5, "and stays clear of the passage below")
-        XCTAssertLessThanOrEqual(passage.frame.maxY, app.frame.maxY, "and on screen")
-        shot("grown box")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
-        app.terminate()
-
+        // The normal and long-box layouts are held by `PassageOverlayLayoutTests`.
         // At the largest text size the longer translation grows, shrinks, then truncates, clear of the passage below.
         let large = launch(capture: try fixture(.outline),
                            extra: ["-uitest-no-collect", "-uitest-very-long-translation",
@@ -155,7 +129,6 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(big.waitForExistence(timeout: 20))
         let below = large.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EN: 无线网络密码'")).firstMatch
         XCTAssertTrue(below.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(big.frame.height, before * 1.5, "the box grew")
         XCTAssertLessThanOrEqual(big.frame.maxY, below.frame.minY + 0.5, "clear of the passage below")
         XCTAssertLessThanOrEqual(big.frame.maxY, large.frame.maxY, "and on screen")
         XCTAssertEqual(big.value as? String, "Shortened", "a translation that cannot fit even at the floor ends in an ellipsis")
@@ -215,6 +188,12 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         // Let the fade and any relayout it causes finish before comparing.
         _ = XCTWaiter.wait(for: [expectation(description: "relayout settles")], timeout: 2)
         XCTAssertEqual(frames(), before, "no box changes when the chip hides")
+        // The To Learn list at the largest size: described, big enough to hit, nothing clipped.
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'To Learn'")).firstMatch
+            .waitForExistence(timeout: 10))
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: .textClipped)
     }
 
     // MARK: 002-viewing-capture
