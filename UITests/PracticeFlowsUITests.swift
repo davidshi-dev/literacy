@@ -155,24 +155,6 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
                       "the detail opened from practice shows the word's level beside its reading")
     }
 
-    /// Story 3: a wrong reading shows the right one and the word's definitions.
-    func test07_aWrongReadingShowsTheRightOneAndTheMeaning() throws {
-        executionTimeAllowance = 120
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
-        openPractice(app)
-        start(app)
-        app.buttons["practice-reveal"].tap()
-        app.buttons["practice-knew"].tap()
-        let field = app.textFields["practice-reading-field"]
-        tapWhenShown(field, timeout: 5)
-        field.typeText("ce shu")
-        app.buttons["practice-check"].tap()
-        XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["practice-right-reading"].label, "cè shì", "the right reading is shown")
-        XCTAssertTrue(app.staticTexts["practice-definitions"].label.hasPrefix("test meaning"),
-                      "with the word's definitions")
-    }
-
     /// Story 6: first-run setup has the practice choices.
     func test08_firstRunSetupHasThePracticeStep() throws {
         executionTimeAllowance = 90
@@ -188,9 +170,9 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         }
     }
 
-    /// Story 8: a finished session shows its summary, and the word's detail then shows when it is next due and the answer.
+    /// Story 8 (and Story 3's wrong reading at the first write card): a finished session shows its summary, and the word's detail then shows when it is next due and the answer.
     func test09_theSummaryAndTheWordsDetailShowTheSession() throws {
-        executionTimeAllowance = 150
+        executionTimeAllowance = 120
         let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
         openPractice(app)
         start(app)
@@ -198,6 +180,16 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.buttons["practice-word"].waitForExistence(timeout: 5))
         let word = app.buttons["practice-word"].label
         app.buttons["practice-knew"].tap()
+        // Story 3: a wrong reading shows the right one and the word's definitions.
+        let field = app.textFields["practice-reading-field"]
+        tapWhenShown(field, timeout: 5)
+        field.typeText("ce shu")
+        app.buttons["practice-check"].tap()
+        XCTAssertTrue(app.staticTexts["Not quite"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["practice-right-reading"].label, "cè shì", "the right reading is shown")
+        XCTAssertTrue(app.staticTexts["practice-definitions"].label.hasPrefix("test meaning"),
+                      "with the word's definitions")
+        tapWhenShown(app.buttons["practice-continue"], "a wrong answer waits on Continue", timeout: 5)
         // The rest are marked known until the session ends (three words).
         for _ in 0..<12 where !app.buttons["practice-done"].exists {
             let know = app.buttons["practice-know"]

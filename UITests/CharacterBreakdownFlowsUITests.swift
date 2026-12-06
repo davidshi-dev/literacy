@@ -8,8 +8,10 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
 
     /// A wrong answer on a practice card shows the word's breakdown.
     func test01_aWrongAnswerShowsTheBreakdown() throws {
-        executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        executionTimeAllowance = 120
+        // At the largest text size, audited at the end.
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
+                                               "UICTContentSizeCategoryAccessibilityXXXL"])
         openPractice(app)
         start(app)
         tapWhenShown(app.buttons["practice-reveal"], "the first card is a read card", timeout: 10)
@@ -26,12 +28,14 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(part.exists, "the part 氵 is shown")
         XCTAssertEqual(part.label, "氵, left, means water", "the part reads its place and meaning")
         XCTAssertEqual(any(app, "breakdown-part-则").label, "则, right, hints at the sound, zé")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
-    /// The word sheet shows a character with no breakdown known as such.
+    /// The word sheet shows breakdowns, a character with none known as such, and a repeated character (谢谢) twice.
     func test02_theWordSheetShowsBreakdownsAndNoBreakdownKnown() throws {
         executionTimeAllowance = 150
-        let passage = "河水流过小城"
+        // No small particle (的): Vision drops it on some runs, and the button label is the recognized text.
+        let passage = "河水流过小城谢谢朋友"
         let app = launch(capture: try fixture(.custom("breakdownsheet", [passage])), extra: ["-uitest-seed", "3"])
         tapWhenShown(app.buttons["EN: " + passage], "the passage is recognized and translated", timeout: 20)
         XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
@@ -39,35 +43,10 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(any(app, "breakdown-part-可").exists, "with its part 可")
         XCTAssertTrue(any(app, "breakdown-none-水").exists, "水 is shown alone")
         XCTAssertEqual(any(app, "breakdown-none-水").label, "水, No breakdown known", "with a note that no breakdown is known")
-    }
-
-    /// A repeated character (谢谢) shows its breakdown twice.
-    func test04_aRepeatedCharacterShowsTwice() throws {
-        executionTimeAllowance = 150
-        // No small particle (的): Vision drops it on some runs, and the button label is the recognized text.
-        let passage = "谢谢朋友"
-        let app = launch(capture: try fixture(.custom("breakdownrepeat", [passage])), extra: ["-uitest-seed", "3"])
-        tapWhenShown(app.buttons["EN: " + passage], "the passage is recognized and translated", timeout: 20)
-        XCTAssertTrue(app.navigationBars["Words"].waitForExistence(timeout: 5), "the word sheet is showing")
+        // A repeated character (谢谢) shows its breakdown twice.
+        for _ in 0..<5 where !any(app, "breakdown-谢").exists { app.swipeUp() }   // the sheet builds its rows lazily
         XCTAssertTrue(any(app, "breakdown-谢").waitForExistence(timeout: 5), "谢 shows its breakdown")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "breakdown-谢").count, 2, "both 谢 of 谢谢 show")
-    }
-
-    /// Looks: the breakdown on a card at the largest text size.
-    func test03_accessibilityAtTheLargestTextSize() throws {
-        executionTimeAllowance = 150
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-UIPreferredContentSizeCategoryName",
-                                               "UICTContentSizeCategoryAccessibilityXXXL"])
-        openPractice(app)
-        start(app)
-        tapWhenShown(app.buttons["practice-reveal"], "the first card is a read card", timeout: 10)
-        app.buttons["practice-knew"].tap()
-        let field = app.textFields["practice-reading-field"]
-        tapWhenShown(field, "a write card follows", timeout: 5)
-        field.typeText("zzz")
-        app.buttons["practice-check"].tap()
-        XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the breakdown shows after the wrong answer")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     // MARK: Story 2: the line and the hook
@@ -84,9 +63,11 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
     /// an edit is kept and a blank one can't be saved.
     func test06_theLineShowsFirstThenTheHookAndItCanBeEditedAndRenewed() throws {
         executionTimeAllowance = 150
+        // At the largest text size the hook is below the fold (the List builds rows lazily), so steps scroll to it.
         let release = "/tmp/literacy-hook-release-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: release) }
-        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-hold", release])
+        let app = try openDetailWithHook("passing", extra: ["-uitest-hook-hold", release, "-UIPreferredContentSizeCategoryName",
+                                                          "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(any(app, "breakdown-测").waitForExistence(timeout: 5), "the breakdown shows")
         let line = any(app, "breakdown-line-测")
         XCTAssertTrue(line.exists, "with its line")
@@ -96,6 +77,10 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         let hook = any(app, "hook-text-测")
         XCTAssertTrue(hook.waitForExistence(timeout: 10), "the hook arrives")
         XCTAssertTrue(hook.label.hasPrefix("Hook for 测: 氵 is water"), hook.label)
+        scrollClearOfBars(app, any(app, "hook-new-测"), named: "the new-hook button")
+        XCTAssertTrue(any(app, "hook-new-测").exists)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+        scrollClearOfBars(app, any(app, "hook-edit-测"), named: "the edit button")
         any(app, "hook-edit-测").tap()
         let field = app.textFields["hook-field-测"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "editing shows a field")
@@ -110,6 +95,7 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         save.tap()
         XCTAssertTrue(hook.waitForExistence(timeout: 5))
         XCTAssertEqual(hook.label, "Hook for 测: Water on the left, a rule on the right.", "the edit is shown")
+        scrollClearOfBars(app, any(app, "hook-new-测"), named: "the new-hook button")
         any(app, "hook-new-测").tap()
         XCTAssertTrue(app.alerts.buttons["Keep mine"].waitForExistence(timeout: 5), "replacing the user's own hook asks first")
         app.alerts.buttons["Keep mine"].tap()
@@ -136,17 +122,6 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         app.buttons["hook-save-测"].tap()
         XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 5), "the user's hook is shown")
         app.terminate()
-    }
-
-    /// The line and the hook at the largest text size, audited.
-    func test08_theHookAtTheLargestTextSize() throws {
-        executionTimeAllowance = 150
-        let app = try openDetailWithHook("passing", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        // At this size the hook is below the fold (the List builds rows lazily).
-        scrollClearOfBars(app, any(app, "hook-new-测"), named: "the new-hook button")
-        XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 10), "the hook shows")
-        XCTAssertTrue(any(app, "hook-new-测").exists)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
     }
 
     /// A model that doesn't answer in time: the breakdown and line show, then "Write your own", not a spinner for ever.
