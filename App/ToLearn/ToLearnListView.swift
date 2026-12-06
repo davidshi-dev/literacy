@@ -239,7 +239,7 @@ struct ToLearnListView: View {
         }
     }
 
-    /// Offered after Mark all Know; goes away by itself after 8 seconds.
+    /// Offered after Mark all Know; goes away by itself after 8 seconds (not while VoiceOver is running).
     @ViewBuilder private var undoToast: some View {
         if let undo {
             HStack {
@@ -259,7 +259,12 @@ struct ToLearnListView: View {
                 .accessibilityIdentifier("undo-toast")
             }
             .padding().background(.bar, in: RoundedRectangle(cornerRadius: 12)).padding()
-            .task { try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { self.undo = nil } }
+            .task {
+                AccessibilityNotification.Announcement("\(undo.count) marked Know. Undo available").post()
+                // VoiceOver users are not timed out: the toast stays until Undo or the scope is closed.
+                guard !UIAccessibility.isVoiceOverRunning else { return }
+                try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { self.undo = nil }
+            }
         }
     }
 

@@ -147,7 +147,7 @@ launch still loads every row once.
   detail.
 - Tapping a capture's summary opens the list showing only that capture's new words, with a "Mark all
   Know" action and a close "x" that returns to the full list. Mark all Know offers Undo in a toast that
-  goes away by itself after 8 seconds. Every new word of a capture is marked Know in at most 2 taps from its
+  goes away by itself after 8 seconds, except while VoiceOver is running, when it stays until Undo or the close "x" and is announced when it appears. Every new word of a capture is marked Know in at most 2 taps from its
   summary.
 - A row whose familiarity change no longer matches the active filter stays until the filter or sort
   changes or the list is left.
