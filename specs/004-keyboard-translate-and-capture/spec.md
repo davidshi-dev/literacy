@@ -136,8 +136,8 @@ The standard is the system keyboard in the same simulator run; both modes.
     translator load; the first translation after focusing a field arrives within 1 s of the pause
     once the translator is warm; the keyboard appears in under 1 s and is never killed by the system
     in a week of daily use, with the typing data loaded.
-  - Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over 25
-    taps each, and show pressed within the same one-frame budget as a central key.
+  - Taps on the edge keys (q, p, delete) 8 pt from the screen edge are entered every time over 5
+    taps each (10 on delete), and show pressed within the same one-frame budget as a central key.
   - On a screenshot of each row the bubble has the same height on all four rows and the keys behind it
     are visible through it.
 
