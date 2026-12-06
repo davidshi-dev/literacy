@@ -80,27 +80,18 @@ final class PracticeFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(due.waitForExistence(timeout: 10), "practice shows its counts again")
     }
 
-    /// Story 6: the card kinds can be turned off, and the last one cannot.
+    /// Story 6: the last card kind cannot be turned off (the rule itself: PracticePreferencesTests).
     func test04_theLastCardKindStaysOn() throws {
-        executionTimeAllowance = 90
-        let app = launch(capture: nil, extra: ["-uitest-seed", "3"])
+        executionTimeAllowance = 60
+        let app = launch(capture: nil, extra: ["-uitest-seed", "3", "-uitest-practice-kinds", "read"])
         openPractice(app)
         app.buttons["Settings"].tap()
         let read = app.switches["Read the word where you met it"]
-        let others = ["Write the word's reading", "Choose the word's meaning", "Write a sentence with the word",
-                      "Write a sentence in the reading aid", "Translate a sentence", "Fill the gap in a sentence"]
-            .map { app.switches[$0] }
         XCTAssertTrue(read.waitForExistence(timeout: 5))
-        for toggle in others {
-            flip(toggle)
-            XCTAssertEqual(toggle.value as? String, "0", "\(toggle.label) is off")
-        }
         scrollClearOfBars(app, read, named: "the read control")
         XCTAssertEqual(read.value as? String, "1", "Read is still on")
         XCTAssertFalse(read.isEnabled, "the last kind can't be turned off")
         XCTAssertTrue(app.staticTexts["At least one kind of card stays on."].exists, "and says why")
-        // Put them back for the next launch (the choices live in the shared defaults).
-        others.forEach(flip)
     }
 
     /// Story 10: the four sentence kinds are listed, on by default, and each can be turned off.

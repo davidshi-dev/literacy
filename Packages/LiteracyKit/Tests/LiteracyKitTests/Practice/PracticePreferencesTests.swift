@@ -36,6 +36,13 @@ struct PracticePreferencesTests {
         #expect(defaults.object(forKey: "practice.kinds") == nil)
     }
 
+    @Test func theLastKindCannotBeSwitchedOff() {
+        let (preferences, _) = make()
+        preferences.kinds = [.read]
+        preferences.kinds = []
+        #expect(preferences.kinds == [.read])
+    }
+
     @Test func defaultsAreAllKindsTwentyCardsAndTenNewWords() {
         let (preferences, _) = make()
         #expect(preferences.kinds == Set(CardKind.allCases) && preferences.kinds.count == 7)

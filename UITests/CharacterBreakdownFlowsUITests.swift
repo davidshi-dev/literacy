@@ -121,10 +121,10 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(renewed.label.hasPrefix("Hook for 测: 氵 is water"), "a new hook replaced the edit: \(renewed.label)")
     }
 
-    /// A hook that fails its check twice, a refusal and a missing model each offer "Write your own"; the line stays.
+    /// A hook that fails its check twice offers "Write your own"; the line stays. (A refusal and a missing model: CharacterHooksTests.)
     func test07_aHookThatCannotBeTrustedOffersWriteYourOwn() throws {
         executionTimeAllowance = 200
-        for mode in ["failcheck", "refused", "unavailable"] {
+        for mode in ["failcheck"] {
             let app = try openDetailWithHook(mode)
             XCTAssertTrue(any(app, "breakdown-line-测").waitForExistence(timeout: 5), "\(mode): the line shows")
             let own = app.buttons["hook-own-测"]
