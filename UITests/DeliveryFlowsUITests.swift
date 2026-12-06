@@ -103,22 +103,19 @@ final class DeliveryFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(online.staticTexts["Sent"].waitForExistence(timeout: 10), "the list shows it as sent")
     }
 
-    /// The report form counts a long description once it nears 2,000 characters (the server's limit) and stops there.
+    /// The report form shows its counter and the cut note once typing goes past 2,000 characters (the server's limit).
     func test04_theReportFormShowsACounterNearTheLimitAndStopsTypingAtIt() throws {
-        executionTimeAllowance = 120
+        executionTimeAllowance = 60
         let app = launch(capture: nil, extra: ["-uitest-server", "offline"])
         openReportForm(app, timeout: 30)
         // Once it holds text the field is no longer found by its placeholder: the description is the form's first field.
         let field = app.textFields.firstMatch
         let counter = app.staticTexts["descriptionCounter"]
 
-        field.typeText(String(repeating: "a", count: 1_700))
-        XCTAssertFalse(counter.exists, "no counter far from the limit")
-        field.typeText(String(repeating: "b", count: 150))
-        XCTAssertTrue(counter.waitForExistence(timeout: 5), "the counter shows near the limit")
-        XCTAssertEqual(counter.label, "1,850 of 2,000 characters", "and VoiceOver reads it")
-
-        field.typeText(String(repeating: "c", count: 250))   // 100 more than fits
+        // The rule is in the kit (ReportTextLimitTests): one 2,100-character paste checks the wiring.
+        UIPasteboard.general.string = String(repeating: "a", count: 2_100)
+        field.press(forDuration: 1.2)
+        tapWhenShown(app.menuItems["Paste"], "the Paste menu is shown", timeout: 5)
         let atLimit = NSPredicate(format: "label BEGINSWITH '2,000 of 2,000'")
         expectation(for: atLimit, evaluatedWith: counter)
         waitForExpectations(timeout: 10)
