@@ -41,8 +41,8 @@ and listening with the same words.
 
 ### Story 1: Have a short daily conversation that uses my words (P1) · Not met
 
-- The user starts a conversation from practice; it runs until they end it, with a target length (5
-  or 10 minutes) picked before it starts and shown as progress; reaching it does not end the talk.
+- The user starts a conversation from practice; it runs until they end it, with a 5-minute target,
+  shown as progress; reaching it does not end the talk.
 - The user may pick a topic (optional text, typed or said, no preset list) or leave it empty and let the tutor choose one.
 - The tutor speaks at the user's level, judged from the familiarity of their words, and works in up
   to 10 of their due words.

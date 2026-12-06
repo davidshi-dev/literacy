@@ -14,7 +14,6 @@ struct ConversationView: View {
     @State private var micDenied = false
     @State private var started = false
     @State private var beginTask: Task<Void, Never>?
-    @State private var minutes = 5
     @State private var topic = ""
 
     private var tutorLines: Int { session.lines.filter(\.fromTutor).count }
@@ -34,14 +33,9 @@ struct ConversationView: View {
             .onDisappear { beginTask?.cancel(); services.speaker.stop() }
     }
 
-    /// Before the talk: its length and an optional topic. Microphone permission is asked when it starts.
+    /// Before the talk: an optional topic. Microphone permission is asked when it starts.
     private var setup: some View {
         Form {
-            Picker("Length", selection: $minutes) {
-                Text("5 minutes").tag(5)
-                Text("10 minutes").tag(10)
-            }
-            .pickerStyle(.segmented).accessibilityIdentifier("conversation-length")
             TextField("Topic (optional, the tutor picks if empty)", text: $topic, axis: .vertical)
                 .accessibilityIdentifier("conversation-topic")
             Button("Start") { begin() }.accessibilityIdentifier("conversation-start")
@@ -53,7 +47,7 @@ struct ConversationView: View {
         started = true
         beginTask = Task {
             if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
-            await session.start(topic: topic, minutes: minutes, focus: focus)
+            await session.start(topic: topic, focus: focus)
         }
     }
 
