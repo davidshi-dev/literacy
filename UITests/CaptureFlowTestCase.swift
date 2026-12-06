@@ -256,6 +256,32 @@ class CaptureFlowTestCase: XCTestCase {
     }
 
     func fixture(_ screen: CaptureFixture) throws -> String { try screen.write() }
+
+    /// Whether `element` is gone within 5 s. (The list's title is not used here: while the search field is active the
+    /// bar can show the field instead of the title.)
+    func disappears(_ element: XCUIElement) -> Bool {
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if !element.exists { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
+    }
+
+    /// Launches with `seed` words and narrows the list to them, which earlier runs on this simulator may have left below others.
+    func openSeededWord(seed: String) -> (app: XCUIApplication, word: XCUIElement) {
+        let app = launch(capture: nil, extra: ["-uitest-seed", seed])
+        let search = app.searchFields.firstMatch
+        tapWhenShown(search, "the list has a search field", timeout: 15)
+        search.typeText("测试")
+        let word = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '测试'")).firstMatch
+        if !word.waitForExistence(timeout: 5) {   // the first keystrokes after a cold launch are sometimes dropped
+            search.buttons["Clear text"].tap()
+            search.typeText("测试")
+        }
+        XCTAssertTrue(word.waitForExistence(timeout: 10), "a seeded word is listed")
+        return (app, word)
+    }
 }
 
 /// A phone-sized white image with lines of text the app can read, drawn by the test so the simulator's language

@@ -4,7 +4,7 @@ import XCTest
 /// What a capture does and what the owner sees when something goes wrong or is held back: the Translate Screen
 /// intent, a re-read that changes a passage, merge and split while collection runs, a sighting's fields, setup's
 /// language pack, a failing engine, an unreadable list, reading order and triage (the report and delete flows are in
-/// `CaptureReportFlowsUITests`). Each test
+/// `CaptureReportFlowsUITests` and `CaptureDeleteFlowsUITests`). Each test
 /// draws its own screen and stands in for what the simulator lacks (`App/Testing/UITestProfile`).
 @MainActor
 final class CaptureBehaviourFlowsUITests: CaptureFlowTestCase {
