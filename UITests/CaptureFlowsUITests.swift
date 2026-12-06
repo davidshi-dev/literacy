@@ -107,6 +107,15 @@ final class CaptureFlowsUITests: CaptureFlowTestCase {
         shot("missing pack")
     }
 
+    /// A collected Chinese capture, summary chip showing, passes the audit at the largest text size.
+    func test15_captureScreenAuditAtTheLargestTextSize() throws {
+        let app = launch(capture: try fixture(.chinese),
+                         extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.buttons["EN: 辅助功能"].waitForExistence(timeout: 20), "the capture is showing")
+        // Passages over the screenshot are cut to their box on purpose (the full text is one tap away).
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
+    }
+
     /// At the largest text size a long translation grows, shrinks, then truncates clear of the passage below and the
     /// screen's edge, and the audit stays green (001 Story 10).
     func test15b_longTranslationGrowsItsBox() throws {

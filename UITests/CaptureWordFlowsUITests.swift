@@ -53,8 +53,12 @@ final class CaptureWordFlowsUITests: CaptureFlowTestCase {
     /// The wiring of the level filter and the search field. Sort order, filtering and matching are held by
     /// `VocabularyQueryTests` (`sortsByMostSeenThenNewest`, `setsAndFiltersByFamiliarity`, `matchesEnglishCaseInsensitively`).
     func test08_filterAndSearchAreWired() throws {
-        executionTimeAllowance = 120
+        executionTimeAllowance = 120   // two captures or a long filter drag: over the 60 s default on a quiet machine
         let app = try collectChineseScreen(reseed: true)
+        // The list opens sorted by most seen (001 Story 6): the first row is not a once-seen word.
+        let top = app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 5))
+        XCTAssertFalse(top.label.hasSuffix(" 1×") || top.label.hasSuffix(", 1×"), "the most seen word comes first by default")
         try XCTUnwrap(row(app, "通用")).buttons["Unfamiliar"].firstMatch.tap()   // open the menu
         app.buttons["3 · Know"].tap()
         XCTAssertTrue(app.buttons["Know"].firstMatch.waitForExistence(timeout: 5), "level shown on the row")
