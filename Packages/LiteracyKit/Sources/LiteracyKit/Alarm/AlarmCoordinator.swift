@@ -104,7 +104,8 @@ public final class AlarmCoordinator {
     public func testRing(alarmID: UUID) async {
         guard !settings.pendingAlarmIDs.contains(alarmID) else { return }
         settings.testRings.insert(alarmID)
-        _ = await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")
+        // A test id lives only while its follow-up is scheduled.
+        if !(await followUp(alarmID, after: Self.testDelay, stage: "alarmTestRing")) { settings.testRings.remove(alarmID) }
     }
 
     private func setBackup(_ alarm: Alarm) async {
@@ -142,6 +143,7 @@ public final class AlarmCoordinator {
                 await schedule(alarm, at: next, name: name)
                 await setBackup(alarm)
             } else {
+                settings.testRings.remove(alarm.id) // its test follow-up goes with the cancel
                 await scheduler.cancel(alarmID: alarm.id)
                 await notifier?.removeBackup(alarmID: alarm.id)
                 log("alarm \(name) cancelled")
@@ -210,14 +212,19 @@ public final class AlarmCoordinator {
     /// their challenge and history record. New alarms join them.
     public func ring(_ alarmIDs: [UUID]) async {
         log("ring \(alarmIDs.map(Self.short).joined(separator: ","))")
+        let tests = Set(alarmIDs.filter(settings.testRings.contains))
+        var ended: Set<UUID> = [] // test rings whose Stop came during the follow-up: they are over, not real rings
         for id in alarmIDs {
             _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
+            if tests.contains(id), !settings.testRings.contains(id) { ended.insert(id); continue }
             // This ring's backup is not wanted. A repeating alarm gets the next one.
             guard !settings.testRings.contains(id) else { continue } // a test ring leaves the backup alone
             await notifier?.removeBackup(alarmID: id)
             if let alarm = settings.alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty { await setBackup(alarm) }
         }
-        open(alarmIDs)
+        let rung = alarmIDs.filter { !ended.contains($0) }
+        guard !rung.isEmpty else { return }
+        open(rung)
         snoozed = false
         begin()
     }

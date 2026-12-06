@@ -56,7 +56,15 @@ actor FakeAlarmScheduler: AlarmScheduling {
         calls.append("schedule \(alarm.id)")
     }
     func cancel(alarmID: UUID) async { calls.append("cancel \(alarmID)") }
+    private(set) var followUpStarts = 0
+    /// The next follow-up request waits (after it started) until `release()`.
+    private var gate: CheckedContinuation<Void, Never>?
+    private var holdNext = false
+    func holdNextFollowUp() { holdNext = true }
+    func release() { gate?.resume(); gate = nil }
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+        followUpStarts += 1
+        if holdNext { holdNext = false; await withCheckedContinuation { gate = $0 } }
         if refuses { throw Refused() }
         if refusesOverlap {
             if !inFlight.insert(alarmID).inserted { throw Refused() }
@@ -137,6 +145,54 @@ struct AlarmCoordinatorTests {
         await scheduler.setAllowed(false)
         #expect(await coordinator.check() == [ok.id: .permissionOff, lost.id: .permissionOff])
         #expect(await scheduler.checkedOnMain.allSatisfy { !$0 })
+    }
+
+    @Test func checkRunsOffTheMainActor() async throws {
+        settings.add(Alarm(hour: 7, minute: 0, repeatDays: [2]))
+        _ = await coordinator().check()
+        let seen = await scheduler.checkedOnMain
+        #expect(!seen.isEmpty && seen.allSatisfy { !$0 })
+    }
+
+    @Test func aRefusedTestFollowUpLeavesNoTestIDSoTheNextRealRingIsReal() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await scheduler.setRefuses(true)
+        await coordinator.testRing(alarmID: alarm.id)
+        #expect(settings.testRings.isEmpty)
+        await scheduler.setRefuses(false)
+        let challenge = await startRing(coordinator, [alarm.id])
+        #expect(challenge.needed == 5)
+    }
+
+    @Test func aTestFollowUpCancelledBeforeItRingsLeavesNoTestID() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2], isOn: false)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.testRing(alarmID: alarm.id)
+        await coordinator.scheduleAll()   // off: its schedule and follow-up are cancelled
+        #expect(settings.testRings.isEmpty)
+    }
+
+    @Test func aStopDuringATestRingsFollowUpEndsItAndNeverBecomesARealRing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        await coordinator.testRing(alarmID: alarm.id)
+        await scheduler.holdNextFollowUp()   // the ring's follow-up stays in flight
+        let ring = Task { await coordinator.ring([alarm.id]) }
+        for _ in 0..<1000 where await scheduler.followUpStarts < 2 { await Task.yield() }   // the ring's request is in flight
+        #expect(await scheduler.followUpStarts == 2)
+        let stop = Task { await coordinator.stopped(alarmID: alarm.id) }
+        for _ in 0..<50 { await Task.yield() }   // the Stop has ended the test while the request is still held
+        await scheduler.release()
+        await stop.value
+        await ring.value
+        #expect(coordinator.challenge == nil && settings.pendingAlarmIDs.isEmpty && settings.cardsNeeded == nil)
+        #expect(await scheduler.followUps[alarm.id] == nil, "no re-ring")
+        #expect(!(await notifier.calls.contains("remove \(alarm.id)")), "the backup stays")
     }
 
     @Test func eachScheduleSetsABackupAMinuteLaterAndCancelAndRingRemoveIt() async throws {
