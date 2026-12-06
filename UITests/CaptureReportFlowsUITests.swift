@@ -249,7 +249,7 @@ final class CaptureReportFlowsUITests: CaptureFlowTestCase {
     /// nothing crashes and each leaves at once. The count is checked every ten deletes and at the end, not after each:
     /// a query between steps only slows the run. Each round waits
     /// only when an element is not yet showing (`waitForExistence` idles about a second even when it is there).
-    func test10a_deletesInARow_first25() throws { try deleteInARow(25) }
+    func test10_deletesInARow() throws { try deleteInARow(25) }
 
     private func deleteInARow(_ count: Int) throws {
         executionTimeAllowance = 220
