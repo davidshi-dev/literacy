@@ -36,10 +36,9 @@ import os
 /// - `-uitest-talk spoken | typed`: the conversation's tutor is `FakeTutorModel` (opening line, a reply, a show-text command, a
 ///   slower command, then replies) and the microphone is `FakeSpeechListener`: `spoken` hears 我很好 then "show text";
 ///   `typed` hears nothing. The tutor's lines are not spoken aloud (the stand-in synthesizer takes 20 s), and no permission is asked (013).
-/// - `-uitest-hook passing | failcheck | refused | unavailable`: the character hook's text generator is `UITestTextGenerator`
+/// - `-uitest-hook passing | failcheck`: the character hook's text generator is `UITestTextGenerator`
 ///   instead of the phone's language model (022). `passing` names every part with a listed meaning, so the check passes;
-///   `failcheck` writes a hook that names no part (both tries fail); `refused` and `unavailable` are the two outcomes
-///   of a model that will not or cannot write. With `-uitest-hook-delay <ms>` the model answers after that time; with `-uitest-hook-hold <path>` it answers once
+///   `failcheck` writes a hook that names no part (both tries fail). With `-uitest-hook-delay <ms>` the model answers after that time; with `-uitest-hook-hold <path>` it answers once
 ///   a file exists at that path (the flow creates it; the wait is bounded at 60 s).
 /// - `-uitest-word-seed YES`: the list is emptied and the word schedule holds three words shown in the last three hours,
 ///   not yet collected (天气 with an example sentence, 朋友, 学习); every `-uitest-` launch starts from no schedule
@@ -431,8 +430,6 @@ struct UITestTextGenerator: TextGenerating {
             for _ in 0..<1200 where !FileManager.default.fileExists(atPath: path) { try await Task.sleep(for: .milliseconds(50)) }
         }
         switch mode {
-        case "refused": return .refused
-        case "unavailable": return .unavailable
         case "failcheck": return .text("A hook that names none of the parts.")
         default:
             // Parts with a listed meaning are the prompt's `- X means "gloss"` lines.

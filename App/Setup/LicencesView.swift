@@ -10,7 +10,7 @@ struct LicencesView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { offset, paragraph in
                     Text(paragraph).font(.footnote)
-                        .accessibilityIdentifier(offset == paragraphs.count - 1 ? "licences-end" : offset == 0 ? "licences-start" : "licences-paragraph")
+                        .accessibilityIdentifier(offset == 0 ? "licences-start" : "")
                 }
             }
             .padding()

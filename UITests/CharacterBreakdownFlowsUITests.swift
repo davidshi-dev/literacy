@@ -121,23 +121,21 @@ final class CharacterBreakdownFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(renewed.label.hasPrefix("Hook for 测: 氵 is water"), "a new hook replaced the edit: \(renewed.label)")
     }
 
-    /// A hook that fails its check twice, a refusal and a missing model each offer "Write your own"; the line stays.
+    /// A hook that fails its check twice offers "Write your own"; the line stays. (A refusal and a missing model: CharacterHooksTests.)
     func test07_aHookThatCannotBeTrustedOffersWriteYourOwn() throws {
         executionTimeAllowance = 200
-        for mode in ["failcheck", "refused", "unavailable"] {
-            let app = try openDetailWithHook(mode)
-            XCTAssertTrue(any(app, "breakdown-line-测").waitForExistence(timeout: 5), "\(mode): the line shows")
-            let own = app.buttons["hook-own-测"]
-            XCTAssertTrue(own.waitForExistence(timeout: 10), "\(mode): Write your own is offered")
-            XCTAssertFalse(any(app, "hook-text-测").exists, "\(mode): no hook is shown")
-            own.tap()
-            let field = app.textFields["hook-field-测"]
-            field.tap()
-            field.typeText("my hook")
-            app.buttons["hook-save-测"].tap()
-            XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 5), "\(mode): the user's hook is shown")
-            app.terminate()
-        }
+        let app = try openDetailWithHook("failcheck")
+        XCTAssertTrue(any(app, "breakdown-line-测").waitForExistence(timeout: 5), "the line shows")
+        let own = app.buttons["hook-own-测"]
+        XCTAssertTrue(own.waitForExistence(timeout: 10), "Write your own is offered")
+        XCTAssertFalse(any(app, "hook-text-测").exists, "no hook is shown")
+        own.tap()
+        let field = app.textFields["hook-field-测"]
+        field.tap()
+        field.typeText("my hook")
+        app.buttons["hook-save-测"].tap()
+        XCTAssertTrue(any(app, "hook-text-测").waitForExistence(timeout: 5), "the user's hook is shown")
+        app.terminate()
     }
 
     /// The line and the hook at the largest text size, audited.
