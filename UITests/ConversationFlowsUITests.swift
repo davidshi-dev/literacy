@@ -18,26 +18,6 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    /// The tutor opens with its text hidden; typing always works (even with the microphone open); Show text and Slower are buttons.
-    func test01_typingShowTextAndSlower() throws {
-        executionTimeAllowance = 120
-        let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(text(app, "conversation-listening").waitForExistence(timeout: 15), "the microphone opens after the tutor")
-        let tutor = text(app, "conversation-tutor")
-        XCTAssertTrue(tutor.waitForExistence(timeout: 10))
-        XCTAssertFalse(tutor.label.contains("天气"), "the tutor's text is hidden until Show text: \(tutor.label)")
-        let field = app.textFields["conversation-field"]
-        field.tap()
-        field.typeText("我很好")
-        app.buttons["conversation-send"].tap()
-        XCTAssertTrue(text(app, "conversation-user").waitForExistence(timeout: 10), "the typed reply shows")
-        app.buttons["Show text"].tap()
-        XCTAssertTrue(app.staticTexts["很好!你想喝水吗?"].waitForExistence(timeout: 10), "Show text reveals the tutor's lines")
-        app.buttons["Slower"].tap()
-        XCTAssertTrue(app.staticTexts["Slower"].exists && app.buttons["conversation-undo"].firstMatch.exists, "a command shows as done with undo")
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
-    }
-
     /// 013: a word's detail in To Learn offers "Talk about this word" (audited at the largest text size) and opens the conversation.
     func test05_talkAboutThisWordFromTheToLearnDetail() throws {
         executionTimeAllowance = 120
@@ -107,30 +87,34 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertFalse(app.staticTexts["好的。"].exists)
     }
 
-    /// Before the talk: type a topic; the talk shows progress against the 5-minute target.
-    func test03_topicIsTypedBeforeStartingAndProgressShows() throws {
-        executionTimeAllowance = 90
+    /// One typed talk at the largest text size: a topic typed before starting and progress against the 5-minute target;
+    /// the tutor's text hidden until Show text, typing with the microphone open, Slower; then Done opens the summary:
+    /// a judged word flips, a new word is added with the tutor's sentence, and Close saves the flipped answer and
+    /// returns to the Practice overview.
+    func test01_topicTypingShowTextSlowerAndTheSummary() throws {
+        executionTimeAllowance = 180
         let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], begin: false)
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
         let topic = app.textFields["conversation-topic"]
         tapWhenShown(topic, "the topic is optional text")
         topic.typeText("food")
         app.buttons["conversation-start"].tap()
-        let progress = text(app, "conversation-progress")
-        XCTAssertTrue(progress.waitForExistence(timeout: 15), "progress shows during the talk")
+        XCTAssertTrue(text(app, "conversation-progress").waitForExistence(timeout: 15), "progress shows during the talk")
         XCTAssertTrue(app.staticTexts["Target 5 minutes"].exists, "against the fixed 5-minute target")
-        XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the talk began")
-    }
-
-    /// Done opens the summary: a judged word flips, a new word is added with the tutor's sentence, and Close saves the
-    /// flipped answer and returns to the Practice overview.
-    func test04_summaryFlipsAJudgementAddsANewWordAndSavesOnClose() throws {
-        executionTimeAllowance = 150
-        let app = talk("typed", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(text(app, "conversation-listening").waitForExistence(timeout: 15), "the microphone opens after the tutor")
+        let tutor = text(app, "conversation-tutor")
+        XCTAssertTrue(tutor.waitForExistence(timeout: 10), "the talk began")
+        XCTAssertFalse(tutor.label.contains("天气"), "the tutor's text is hidden until Show text: \(tutor.label)")
         let field = app.textFields["conversation-field"]
         tapWhenShown(field, "the reply field")
         field.typeText("我很好")
         app.buttons["conversation-send"].tap()
+        XCTAssertTrue(text(app, "conversation-user").waitForExistence(timeout: 10), "the typed reply shows")
+        app.buttons["Show text"].tap()
+        XCTAssertTrue(app.staticTexts["很好!你想喝水吗?"].waitForExistence(timeout: 10), "Show text reveals the tutor's lines")
+        app.buttons["Slower"].tap()
+        XCTAssertTrue(app.staticTexts["Slower"].exists && app.buttons["conversation-undo"].firstMatch.exists, "a command shows as done with undo")
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
         let replied = NSPredicate { _, _ in app.descendants(matching: .any).matching(identifier: "conversation-tutor").count == 2 }
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: replied, object: nil)], timeout: 15), .completed, "the tutor answered")
         app.buttons["conversation-done"].tap()
