@@ -90,8 +90,12 @@ actor FakeAlarmScheduler: AlarmScheduling {
 actor FakeAlarmNotifier: AlarmNotifying {
     private(set) var calls: [String] = []
     private(set) var backups: [UUID: Date] = [:]
+    private(set) var all: [UUID: [AlarmBackup]] = [:]
     func warn(alarm: Alarm, problem: AlarmProblem) { calls.append("warn \(alarm.id) \(problem.rawValue)") }
-    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) { backups[alarmID] = date; calls.append("backup \(alarmID)") }
+    func setBackups(alarmID: UUID, _ list: [AlarmBackup]) {
+        if list.isEmpty { backups[alarmID] = nil; calls.append("remove \(alarmID)"); return }
+        backups[alarmID] = list.map(\.date).min(); all[alarmID] = list; calls.append("backup \(alarmID)")
+    }
     func removeBackup(alarmID: UUID) { backups[alarmID] = nil; calls.append("remove \(alarmID)") }
     func requestPermission() async -> Bool { true }
     func permissionGranted() async -> Bool { true }
@@ -226,6 +230,26 @@ struct AlarmCoordinatorTests {
         #expect(await notifier.backups[gone.id] != nil)
         try await coordinator.delete(gone.id)
         #expect(await notifier.backups[gone.id] == nil)
+    }
+
+    @Test(arguments: [(7, 0), (23, 59)]) func aRepeatingAlarmHasOneDatedBackupPerRepeatDayAndRingReplacesOnlyItsOwn(hour: Int, minute: Int) async throws {
+        let alarm = Alarm(hour: hour, minute: minute, repeatDays: [2, 4])
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        let before = try #require(await notifier.all[alarm.id])
+        #expect(before.count == 2 && Set(before.map(\.id)).count == 2)
+        let ring = try #require(alarm.nextRing(clock: clock))
+        clock.now = ring
+        await coordinator.ring([alarm.id])
+        let after = try #require(await notifier.all[alarm.id])
+        let started = before.first { $0.date == ring.addingTimeInterval(60) }!
+        let other = before.first { $0 != started }!
+        #expect(after.count == 2 && after.contains(other), "the other repeat day keeps its backup")
+        let next = try #require(after.first { $0.id == started.id })
+        #expect(next.date == ring.addingTimeInterval(7 * 24 * 3600 + 60), "\(hour):\(minute): a week later, not a minute")
+        let c = clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: next.date)
+        #expect(next.components == c && c.day != nil, "a full date, so it cannot match today again")
     }
 
     @Test func aOneTimeAlarmStaysOnWithItsBackupAfterItsTestRingIsMet() async throws {

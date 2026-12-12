@@ -121,11 +121,7 @@ public final class AlarmCoordinator {
     private func syncTestRings() { testRingPending = settings.testRings }
 
     private func setBackup(_ alarm: Alarm) async {
-        guard let next = alarm.nextRing(clock: clock) else {
-            await notifier?.removeBackup(alarmID: alarm.id)
-            return
-        }
-        await notifier?.scheduleBackup(alarmID: alarm.id, at: next.addingTimeInterval(Self.followUpDelay), repeatDays: alarm.repeatDays)
+        await notifier?.setBackups(alarmID: alarm.id, AlarmBackup.requests(for: alarm, clock: clock))
     }
 
     private func scheduleAllNow() async {
