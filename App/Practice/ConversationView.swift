@@ -4,9 +4,20 @@ import SwiftUI
 
 /// 013 Story 1: a spoken conversation with a tutor. An adapter over `ConversationSession`: it speaks the tutor's line,
 /// opens the microphone through the session's turn loop, and draws the state. Typing and the buttons always work.
+@MainActor private final class SessionBox {
+    private var made: ConversationSession?
+    func session(_ services: AppServices) -> ConversationSession {
+        if let made { return made }
+        let new = services.conversationSession()
+        made = new
+        return new
+    }
+}
+
 struct ConversationView: View {
-    /// Made once per presentation: a parent's redraw re-runs this init, but `@State` keeps the first session (#166).
-    @State private var session: ConversationSession
+    /// Made once per presentation, on first use: a parent's redraw re-runs the init, but `@State` keeps the first box (#166).
+    @State private var box = SessionBox()
+    private var session: ConversationSession { box.session(services) }
     let services: AppServices
     let onClose: () -> Void
     /// A word the talk is about (from the word sheet); in To Learn.
@@ -18,7 +29,6 @@ struct ConversationView: View {
     @State private var topic = ""
 
     init(services: AppServices, onClose: @escaping () -> Void, focus: String? = nil) {
-        _session = State(initialValue: services.conversationSession())
         self.services = services
         self.onClose = onClose
         self.focus = focus
