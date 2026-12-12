@@ -9,8 +9,8 @@ struct ConversationPrivacyTests {
                                    "createFile", ".write(", "write(to", "outputURL", "temporaryDirectory", "NSTemporaryDirectory",
                                    "ModelContext", "ModelContainer", "SpeechRecorder", "AVAudioRecorder", "AVAssetWriter"]
 
-    @Test func conversationFilesWriteNothingToDisk(filePath: String = #filePath) throws {
-        let repo = URL(filePath: filePath).deletingLastPathComponent().deletingLastPathComponent()
+    @Test func conversationFilesWriteNothingToDisk() throws {
+        let repo = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let kit = repo.appending(path: "Packages/LiteracyKit/Sources/LiteracyKit/Practice/Conversation")
         let app = repo.appending(path: "App/Practice")
