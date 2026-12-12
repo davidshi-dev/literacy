@@ -206,7 +206,8 @@ summary chip).
 - On the capture screen, deleting a passage removes its sighting from every word it gave, and its box leaves
   the picture.
 - A word left with no sightings stays in To Learn (unlike "Not text" and merge or split, which remove it).
-- Bundled library sentences show no delete.
+- Bundled library sentences show Hide instead of delete, after confirmation: a hidden sentence is never shown
+  again on this phone (on a card, hint or fill-the-gap card); the bundled file is unchanged.
 - The sighting leaves the screen at once and counts ("seen N times", Most seen) drop with it; the store write
   runs off the main actor and is safe whatever instant the screen closes (Story 6).
 - A practice card whose sentence is deleted shows the word's next good sentence, or the library fallback;

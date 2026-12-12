@@ -189,6 +189,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
     the word blanked out; the user types the word. A fill-the-gap card is built only for a sentence whose
     translation exists when the card is built (as translate cards are).
 - Fill the gap is a checked kind: right when the typed text is the word, ignoring spacing. It offers no hint.
+  Its sentence carries the same controls as a hint's: delete or hide (001 Story 12) and Report word (008 Story 2).
 - After a write, reading-aid or translate card is submitted, it shows the user's sentence, a comment from the phone's
   on-device language model (whether the sentence is right, and one line on its main problem) and, on a translate
   card, the original sentence. The user grades it "Forgot" or "Knew"; the comment is advice and is not recorded as
