@@ -157,11 +157,15 @@ public struct AlarmBackup: Equatable, Sendable {
     /// The full date (year to minute) of `date`: a weekday-only trigger would match today's ring again.
     public let components: DateComponents
 
-    public static func idPrefix(_ alarmID: UUID) -> String { "alarm-backup-\(alarmID)-" }
+    public static let prefix = "alarm-backup-"
+    /// How long after a ring the follow-up and the backup come; shared with AlarmCoordinator.
+    public static let followUpDelay: TimeInterval = 60
+
+    public static func idPrefix(_ alarmID: UUID) -> String { "\(prefix)\(alarmID)-" }
 
     public static func requests(for alarm: Alarm, clock: any WallClock) -> [AlarmBackup] {
         alarm.nextRings(clock: clock).map { ring in
-            let date = ring.addingTimeInterval(60) // AlarmCoordinator.followUpDelay (main-actor isolated)
+            let date = ring.addingTimeInterval(followUpDelay)
             return AlarmBackup(id: idPrefix(alarm.id) + "\(clock.calendar.component(.weekday, from: ring))", date: date,
                                components: clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date))
         }

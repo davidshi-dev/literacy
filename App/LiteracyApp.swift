@@ -15,7 +15,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// A tap on the daily talk reminder opens Talk (013).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        await MainActor.run { AppServices.shared.talkRequested = true }
+        let id = response.notification.request.identifier
+        await MainActor.run {
+            if id.hasPrefix(SystemNudgeScheduler.prefix) { AppServices.shared.talkRequested = true }
+            else if id.hasPrefix(UserNotificationAlarmNotifier.warnPrefix) || id.hasPrefix(UserNotificationAlarmNotifier.backupPrefix) {
+                AppServices.shared.alarmsRequested = true
+            }
+        }
     }
 
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
@@ -187,6 +193,9 @@ struct RootView: View {
                 if idle { maintainTelemetry() }
             }
             .task { await alarms.start() }
+            .onChange(of: services.alarmsRequested) { _, requested in
+                if requested { tab = .alarms; services.alarmsRequested = false }
+            }
             #if DEBUG
             .task { if UITestProfile.nudgeTappedAtLaunch { services.talkRequested = true } }
             #endif

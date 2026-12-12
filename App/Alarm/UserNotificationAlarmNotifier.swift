@@ -7,6 +7,9 @@ import UserNotifications
 struct UserNotificationAlarmNotifier: AlarmNotifying {
     private var center: UNUserNotificationCenter { .current() }
 
+    static let backupPrefix = AlarmBackup.prefix
+    static let warnPrefix = "alarm-warn-"
+
     func warn(alarm: Alarm, problem: AlarmProblem) async {
         let content = UNMutableNotificationContent()
         content.title = alarm.label.isEmpty ? "An alarm may not ring" : "\(alarm.label) may not ring"
@@ -14,7 +17,7 @@ struct UserNotificationAlarmNotifier: AlarmNotifying {
         case .permissionOff: "literacy isn't allowed to set alarms. Allow it in Settings."
         case .notRegistered: "The system holds no alarm for it. Open Alarms to set it again."
         }
-        try? await center.add(UNNotificationRequest(identifier: "alarm-warn-\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
+        try? await center.add(UNNotificationRequest(identifier: "\(Self.warnPrefix)\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
     }
 
     func setBackups(alarmID: UUID, _ backups: [AlarmBackup]) async {

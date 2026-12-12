@@ -8,7 +8,7 @@ import Observation
 @Observable
 public final class AlarmCoordinator {
     /// Seconds before the alarm rings again after it rang, the cards closed, or the last answer.
-    public static let followUpDelay: TimeInterval = 60
+    public static let followUpDelay: TimeInterval = AlarmBackup.followUpDelay
     /// Seconds before a test ring.
     public static let testDelay: TimeInterval = 10
     /// Seconds that a snooze (or the system Stop) silences the alarm.

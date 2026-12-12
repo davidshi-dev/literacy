@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Schedules the daily talk reminder as local notifications that open Talk when tapped.
 struct SystemNudgeScheduler: NudgeScheduling {
-    private static let prefix = "daily-talk-"
+    static let prefix = "daily-talk-"
 
     func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
