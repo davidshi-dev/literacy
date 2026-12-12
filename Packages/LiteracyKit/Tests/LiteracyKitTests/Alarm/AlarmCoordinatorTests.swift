@@ -143,6 +143,8 @@ struct AlarmCoordinatorTests {
         let expected = (1...6).map { next.addingTimeInterval(Double($0) * 600) }
         #expect(await scheduler.reRings[alarm.id] == expected)
         await coordinator.ring([alarm.id])
+        #expect(await scheduler.reRings[alarm.id] == expected, "a ring nobody answers keeps its chain")
+        await coordinator.cardShown()
         #expect(await scheduler.reRings[alarm.id] == nil)
     }
 
@@ -155,6 +157,17 @@ struct AlarmCoordinatorTests {
         await coordinator.ring([alarm.id])
         #expect(history.rings.last?.snoozes == 2)
         #expect(coordinator.challenge?.needed == ChallengeProgress.baseCount + 2 * ChallengeProgress.cardsPerSnooze)
+    }
+
+    @Test func theFirstCardAfterAMissedReRingStillSilencesTheRing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        clock.now = try #require(alarm.nextRing(clock: clock)).addingTimeInterval(25 * 60 + 5)
+        await coordinator.ring([alarm.id])
+        await coordinator.cardShown()
+        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(AlarmCoordinator.followUpDelay))
     }
 
     @Test func aRingOpenedAtOnceCountsNoSnooze() async throws {

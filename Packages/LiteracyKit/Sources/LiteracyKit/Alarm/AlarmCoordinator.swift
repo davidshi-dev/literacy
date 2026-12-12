@@ -258,8 +258,8 @@ public final class AlarmCoordinator {
         }
         let rung = alarmIDs.filter { !ended.contains($0) }
         guard !rung.isEmpty else { return }
-        snoozed = false // before open: a missed re-ring sets it
-        await dropReRings(open(rung))
+        snoozed = false
+        open(rung)
         begin()
     }
 
@@ -363,6 +363,8 @@ public final class AlarmCoordinator {
         settings.markPending(ids)
         let counted = missedReRings
         missedReRings = [:]
+        let wasSnoozed = snoozed
+        defer { snoozed = wasSnoozed } // a re-ring nobody took is not a snooze the user took: the first card still silences it
         for n in 1...max(1, counted.values.max() ?? 1) where counted.values.contains(where: { $0 >= n }) {
             addSnooze(counted.filter { $0.value >= n }.map(\.key))
         }
@@ -411,6 +413,8 @@ public final class AlarmCoordinator {
     public func cardShown() async {
         guard challenge != nil, awaitingFirstCard else { return }
         awaitingFirstCard = false
+        // Only the cards showing cancels the chain: a ring nobody answers must still re-ring if the app is killed.
+        await dropReRings(rings.keys.filter { !settings.testRings.contains($0) })
         log("firstCard snoozed=\(snoozed)")
         if !snoozed { await attend() }
     }
