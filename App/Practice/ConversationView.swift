@@ -5,7 +5,8 @@ import SwiftUI
 /// 013 Story 1: a spoken conversation with a tutor. An adapter over `ConversationSession`: it speaks the tutor's line,
 /// opens the microphone through the session's turn loop, and draws the state. Typing and the buttons always work.
 struct ConversationView: View {
-    let session: ConversationSession
+    /// Made once per presentation: a parent's redraw re-runs this init, but `@State` keeps the first session (#166).
+    @State private var session: ConversationSession
     let services: AppServices
     let onClose: () -> Void
     /// A word the talk is about (from the word sheet); in To Learn.
@@ -15,6 +16,13 @@ struct ConversationView: View {
     @State private var started = false
     @State private var beginTask: Task<Void, Never>?
     @State private var topic = ""
+
+    init(services: AppServices, onClose: @escaping () -> Void, focus: String? = nil) {
+        _session = State(initialValue: services.conversationSession())
+        self.services = services
+        self.onClose = onClose
+        self.focus = focus
+    }
 
     private var tutorLines: Int { session.lines.filter(\.fromTutor).count }
     /// The tutor's text is hidden until "Show text", unless there is no voice to hear it with.
@@ -210,6 +218,6 @@ private struct ReadingAid: View {
 extension AppServices {
     /// A conversation, about one word if given: the builder the word sheet, a word's detail and the daily reminder share.
     func talkView(word: String?, close: @escaping () -> Void) -> AnyView {
-        AnyView(ConversationView(session: conversationSession(), services: self, onClose: close, focus: word))
+        AnyView(ConversationView(services: self, onClose: close, focus: word))
     }
 }

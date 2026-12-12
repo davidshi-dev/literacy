@@ -74,6 +74,17 @@ final class ConversationFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the tutor speaks")
     }
 
+    /// #166: the talk opened from the reminder keeps its session when the root redraws (the scene goes inactive and returns).
+    func test09_aTalkKeepsItsSessionWhenTheParentRedraws() throws {
+        executionTimeAllowance = 120
+        let app = launch(capture: nil, extra: ["-uitest-seed-sentence", "YES", "-uitest-talk", "typed", "-uitest-nudge", "tap"])
+        tapWhenShown(app.buttons["conversation-start"], "the reminder opens the talk's set-up", timeout: 20)
+        XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 15), "the tutor speaks")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(text(app, "conversation-tutor").waitForExistence(timeout: 10), "the tutor's line is still there after the root redrew")
+    }
+
     /// A spoken reply is shown; a spoken command is not a reply, shows as done and undo reverses it.
     func test02_aSpokenReplyAndASpokenCommandWithUndo() throws {
         executionTimeAllowance = 120
