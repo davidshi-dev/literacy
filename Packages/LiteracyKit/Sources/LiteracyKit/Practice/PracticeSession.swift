@@ -386,13 +386,13 @@ public final class PracticeSession {
 
     /// Whether the sentence on screen for the card (the hint, or else its own) can be hidden. Any sentence can be hidden, library sentences too.
     public func canHide(for card: Card, hinted: Bool) -> Bool {
-        hidden != nil && (hinted ? lastHint?.card == card.id : card.passage != nil)
+        hidden != nil && (hinted ? lastHint?.card == card.id : card.passage != nil || card.sentenceText != nil)
     }
 
     /// Hides the sentence on screen (the last hint, or else the card's own) for good. No card or hint shows it again. A read
     /// card gets the word's next sentence at once. Grading does not change.
     public func hideSentence(of card: Card, hinted: Bool) async {
-        guard let hidden, let text = hinted ? lastHint?.text : card.passage?.text else { return }
+        guard let hidden, let text = hinted ? lastHint?.text : card.passage?.text ?? card.sentenceText else { return }
         hidden.hide(text)
         if hinted { lastHint = nil }
         hintPool = nil
@@ -400,8 +400,8 @@ public final class PracticeSession {
             repeats[index].passage = await store.passage(for: repeats[index].word, language: language,
                                                          excluding: deleted, hiding: hidden.texts)
         }
-        if let current = self.card, current.id == card.id, current.passage?.text == text {
-            self.card = await withPassage(of: current, excluding: deleted)
+        if let current = self.card, current.id == card.id, (current.passage?.text ?? current.sentenceText) == text {
+            self.card = await freshened(current)
         }
     }
 
@@ -417,7 +417,7 @@ public final class PracticeSession {
     /// found, not after the write, and keeps its identity. False for a library sentence. Grading does not change.
     @discardableResult
     public func deleteSentence(of card: Card) async -> Bool {
-        guard let id = card.passage?.sightingID else { return false }
+        guard let id = card.shownSightingID else { return false }
         return await delete(id, shownOn: card)
     }
 
@@ -433,7 +433,7 @@ public final class PracticeSession {
     /// the card is restored.
     private func delete(_ id: UUID, shownOn card: Card?) async -> Bool {
         let write = Task { await removeSighting(id) }
-        if let card, self.card?.id == card.id, let current = self.card {
+        if let card, card.sentence == nil, self.card?.id == card.id, let current = self.card {
             self.card = await withPassage(of: current, excluding: [id])
         }
         guard await write.value else {
@@ -441,8 +441,8 @@ public final class PracticeSession {
             return false
         }
         // Sightings with the same text were deleted with it. The new sentence can be one of them.
-        if let current = self.card, current.passage?.sightingID.map(deleted.contains) == true {
-            self.card = await withPassage(of: current, excluding: deleted)
+        if let current = self.card, current.shownSightingID.map(deleted.contains) == true {
+            self.card = await freshened(current)
         }
         return true
     }
@@ -477,7 +477,7 @@ public final class PracticeSession {
 
     /// The card's sentence as a word report needs it. Nil for a library sentence, which has no sighting.
     public func reportSource(for card: Card) async -> ReportSighting? {
-        guard let id = card.passage?.sightingID else { return nil }
+        guard let id = card.shownSightingID else { return nil }
         return await store.reportSighting(id)
     }
 
@@ -493,8 +493,8 @@ public final class PracticeSession {
         if lastHint?.sightingID == id { lastHint = nil }
         deleted.insert(id)
         await forgetDeleted()
-        if let current = self.card, current.id == card.id, current.passage?.sightingID == id {
-            self.card = await withPassage(of: current, excluding: deleted)
+        if let current = self.card, current.id == card.id, current.shownSightingID == id {
+            self.card = await freshened(current)
         }
     }
 
@@ -616,16 +616,11 @@ public final class PracticeSession {
     /// fill-gap or translate card that was built in advance on a hidden sentence is built again.
     private func freshened(_ card: Card) async -> Card {
         let hiddenTexts = hidden?.texts ?? []
-        if card.passage?.sightingID.map(deleted.contains) == true || card.passage.map({ hiddenTexts.contains($0.text) }) == true {
+        if card.sentence == nil, card.passage?.sightingID.map(deleted.contains) == true || card.passage.map({ hiddenTexts.contains($0.text) }) == true {
             return await withPassage(of: card, excluding: deleted)
         }
-        let shown: String? = switch card.sentence {
-        case .gap(let pieces, _): pieces.joined(separator: card.word.text)
-        case .translate(_, let original): original
-        case nil: nil
-        }
-        if let shown, hiddenTexts.contains(shown) {
-            return await build(card.word, kind: card.kind, isRepeat: card.isRepeat) ?? card
+        if card.shownSightingID.map(deleted.contains) == true || card.sentenceText.map(hiddenTexts.contains) == true {
+            return await build(card.word, kind: card.kind, isRepeat: card.isRepeat)?.keeping(id: card.id) ?? card
         }
         return card
     }
@@ -697,8 +692,9 @@ public final class PracticeSession {
             let pool = if let pool { pool } else { await sentencePool(for: word) }
             let prompts = sentencePrompts(kind, for: word, from: pool)
             if !prompts.isEmpty {
+                let chosen = prompts[pick(prompts.count)]
                 return Card(kind: kind, word: word, passage: nil, choices: [], rightChoice: nil, isRepeat: isRepeat,
-                            sentence: prompts[pick(prompts.count)])
+                            sentence: chosen.prompt, sentenceSightingID: chosen.sightingID)
             }
             // A repeat whose sentences were deleted is asked as a read card.
             return await readCard(for: word, isRepeat: isRepeat)
@@ -712,12 +708,12 @@ public final class PracticeSession {
 
     /// The prompts that a fill-gap or translate card can have from the pool. Fill gap needs the word in the sentence.
     /// Both need an existing translation (stored, or requested in advance for a read card).
-    private func sentencePrompts(_ kind: CardKind, for word: PracticeWord, from pool: [HintSentence]) -> [SentencePrompt] {
+    private func sentencePrompts(_ kind: CardKind, for word: PracticeWord, from pool: [HintSentence]) -> [(prompt: SentencePrompt, sightingID: UUID?)] {
         pool.compactMap { sentence in
             guard let translation = sentence.translation ?? translated[sentence.text] else { return nil }
-            if kind == .translate { return .translate(translation: translation, original: sentence.text) }
+            if kind == .translate { return (.translate(translation: translation, original: sentence.text), sentence.sightingID) }
             guard sentence.text.contains(word.text) else { return nil }
-            return .gap(pieces: sentence.text.components(separatedBy: word.text), translation: translation)
+            return (.gap(pieces: sentence.text.components(separatedBy: word.text), translation: translation), sentence.sightingID)
         }
     }
 
