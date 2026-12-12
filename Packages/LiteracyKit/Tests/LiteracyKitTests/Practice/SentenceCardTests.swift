@@ -41,6 +41,22 @@ struct SentenceCardTests {
         #expect(session.card?.id == card.id && session.card?.shownSightingID != second.shownSightingID)
     }
 
+    @Test func fillGapSentenceLeavesTheCardBeforeTheWriteReturns() async throws {
+        try await fixture.sight("今天天气很好。", translation: "The weather is nice today.", at: 10)
+        try await fixture.sight("天气很好。", translation: "The weather is nice.", at: 20)
+        let session = await fixture.session([.fillGap], language: try fixture.language())
+        let card = try #require(session.card)
+        let first = try #require(card.sentenceText)
+        nonisolated(unsafe) var countWhenCardChanged: Int?
+        let store = fixture.store
+        withObservationTracking { _ = session.card } onChange: {
+            MainActor.assumeIsolated { countWhenCardChanged = try? store.entry(for: "天气")?.sightingCount }
+        }
+        #expect(await session.deleteSentence(of: card))
+        #expect(countWhenCardChanged == 2)   // the sentence changed while both sightings were still stored
+        #expect(session.card?.sentenceText != first)
+    }
+
     @Test func translateHoldsTheTranslationAndTheOriginal() async throws {
         try await fixture.sight("天气很好。", translation: "The weather is nice.")
         let card = try #require(await fixture.session([.translate], language: try fixture.language()).card)
