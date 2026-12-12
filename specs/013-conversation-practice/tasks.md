@@ -39,7 +39,7 @@ Unit 4 (app, simulator):
 
 ## Story 4: private and offline
 
-- [ ] T008 Kit check: the conversation's speech, tutor and listener write no audio or transcript to disk and keep
+- [x] T008 Kit check: the conversation's speech, tutor and listener write no audio or transcript to disk and keep
   nothing after the talk ends (network is already held by `NoNetworkTests`).
 
 ## Phone checks (advisory)
