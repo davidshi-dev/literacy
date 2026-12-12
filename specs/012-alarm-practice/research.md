@@ -3,7 +3,7 @@
 ## R1 Ringing through silent mode: AlarmKit
 
 - **Decision**: schedule each alarm with the system alarm service for third-party apps (AlarmKit,
-  iOS 26): fixed time or weekly repeat, the default alarm sound (`AlertSound.default`), an alert with "Stop" and a secondary
+  iOS 26): fixed time or weekly repeat, the app's own ~1-minute alarm sound (`AlertSound.named`, owner 2026-12-12; was `.default`), an alert with "Stop" and a secondary
   "Answer" button whose custom behaviour opens literacy on the challenge.
 - **Rationale**: it is the only supported way for a third-party alarm to sound through silent mode,
   focus modes and a restart without the app running.
