@@ -158,7 +158,6 @@ struct CardScreen: View {
     @State private var askedAboutHide: Bool?
     /// The sentence being reported, and the card it was on.
     @State private var report: WordReportDraft?
-    @State private var cardReport: ReportDraft?
 
     var body: some View {
         ScrollView {
@@ -171,12 +170,9 @@ struct CardScreen: View {
                 case .fillGap: fillGap
                 }
                 if let result = session.result { feedback(result) }
-                Button("Feedback", systemImage: "ladybug") {
-                    // The card's word, kind and sentence travel in the report's screen line (006's one report path).
-                    let sentence = card.sentenceText ?? card.passage?.text
-                    cardReport = ReportDraft(screen: "Card: \(card.word.text), \(card.kind)" + (sentence.map { ", \($0)" } ?? ""),
-                                           translatedView: nil, content: nil)
-                }
+                // The card's word, kind and sentence travel in the report's screen line (006's one report path).
+                ReportButton(screen: "Card: \(card.word.text), \(card.kind)" + ((card.sentenceText ?? card.passage?.text).map { ", \($0)" } ?? ""),
+                             title: "Feedback")
                 .font(.footnote).accessibilityIdentifier("practice-feedback")
             }
             .padding()
@@ -201,7 +197,6 @@ struct CardScreen: View {
                 hintAvailable = await session.hintAvailable(for: card)
             }
         }
-        .sheet(item: $cardReport) { ReportView(draft: $0) }
         .sheet(item: $report) { draft in
             WordReportView(draft: draft, reporter: wordReporter) { checked, image in
                 Task { await fileReport(checked, draft: draft, image: image) }

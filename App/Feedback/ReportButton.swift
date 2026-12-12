@@ -7,10 +7,11 @@ import UIKit
 struct ReportButton: View {
     let screen: String
     var capture: CaptureSession?
+    var title = "Report"
     @State private var draft: ReportDraft?
 
     var body: some View {
-        Button("Report", systemImage: "ladybug") {
+        Button(title, systemImage: "ladybug") {
             // The form opens at once. The view and original are kept as they are and encoded when the report is
             // saved. Telemetry is read off the main thread.
             draft = ReportDraft(screen: screen, translatedView: capture == nil ? nil : Self.snapshot(),
