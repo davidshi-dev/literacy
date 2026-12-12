@@ -167,7 +167,7 @@ struct AlarmCoordinatorTests {
         clock.now = try #require(alarm.nextRing(clock: clock)).addingTimeInterval(25 * 60 + 5)
         await coordinator.ring([alarm.id])
         await coordinator.cardShown()
-        #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(AlarmCoordinator.followUpDelay))
+        #expect(await scheduler.calls.contains("stop \(alarm.id)"), "the first card silences the ring")
     }
 
     @Test func aRingOpenedAtOnceCountsNoSnooze() async throws {
