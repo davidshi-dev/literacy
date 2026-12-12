@@ -213,9 +213,10 @@ struct ConversationView: View {
     }
 }
 
-/// The reading aid (pinyin) under a line, looked up off the main actor.
-private struct ReadingAid: View {
+/// The reading aid (pinyin) under a line (also a practice hint's second tap), looked up off the main actor.
+struct ReadingAid: View {
     let text: String
+    var except: String?
     let services: AppServices
     @State private var aid = ""
 
@@ -223,7 +224,7 @@ private struct ReadingAid: View {
         Text(aid).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             .task(id: text) {
                 let language = services.languages.language
-                aid = await Task.detached { language.sentenceReading(of: text, words: language.segmenter.words(in: text)) ?? "" }.value
+                aid = await Task.detached { language.readingAid(of: text, except: except) ?? "" }.value
             }
     }
 }
