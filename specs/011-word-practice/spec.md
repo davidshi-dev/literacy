@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Met (10 of 10 stories met). The practice engine, the three recall card kinds, the
+**Status**: Approved · Partly met (6 of 10 stories met). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -24,7 +24,8 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - "I know this" can be undone for the rest of the session.
 - When nothing is due and the daily limit is used up, the user can learn more new words beyond it.
 - Writing a reading is checked by its letters only; the tones are not checked.
-- A hint shows a random good sentence on every card kind, sentence only; using it doesn't change grading.
+- A hint shows a random good sentence on every card kind, then its reading aid on a second tap; using it doesn't
+  change grading.
 - Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
   translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Written sentences are
   not saved.
@@ -146,7 +147,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - When the To Learn list has fewer words than a routine's session needs, the session is filled with
   the dictionary's most common words; answers to those are not recorded.
 
-### Story 8: See how practice is going (P3) · Met
+### Story 8: See how practice is going (P3) · Partly met
 
 - A summary after each session shows cards answered, how many were right, and words whose
   familiarity changed.
@@ -157,11 +158,11 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Any card has Feedback: a bug or feature report (006), the user picks which, with a typed note, holding the
   card's word, card kind and sentence.
 
-### Story 9: Ask for an example sentence (P2) · Met
+### Story 9: Ask for an example sentence (P2) · Partly met
 
 - Write-the-reading and choose-meaning cards offer a "Hint" control; it shows one good sentence
-  holding the word, with the word highlighted and no reading aid or translation; it is shown once
-  per card.
+  holding the word, with the word highlighted and no reading aid or translation. Tapping Hint again adds the
+  reading aid over every word of that sentence except the highlighted one; after that the control is used up.
 - On a read card, "Hint" replaces the shown sentence with a different good sentence.
 - The sentence is picked at random from all the word's good sentences (Story 2's rule): its own and
   the bundled corpus's together.
@@ -176,7 +177,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
   - Showing a hint takes 1 tap.
   - The hint appears within Story 1's 0.3 s; picking it runs off the main actor.
 
-### Story 10: Use the word in a sentence (P2) · Met
+### Story 10: Use the word in a sentence (P2) · Partly met
 
 - Words at familiarity 2 or higher also get sentence cards; they join the rotation of enabled card kinds.
 - Four sentence card kinds:
