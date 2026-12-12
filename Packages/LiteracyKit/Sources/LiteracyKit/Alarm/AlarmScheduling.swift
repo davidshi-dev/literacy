@@ -19,6 +19,11 @@ public protocol AlarmScheduling: Sendable {
     func scheduleFollowUp(alarmID: UUID, at date: Date) async throws
     /// Removes the follow-up.
     func cancelFollowUp(alarmID: UUID) async
+    /// Sets the alarm's re-rings at these dates (deterministic ids, one per date). They ring even if the app is gone.
+    /// It replaces an earlier chain.
+    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws
+    /// Removes the alarm's re-rings that have not rung.
+    func cancelReRings(alarmID: UUID) async
     /// Silences the alarm that rings now.
     func stopRinging(alarmID: UUID) async
 }

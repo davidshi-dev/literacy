@@ -76,6 +76,10 @@ struct SystemAlarmScheduler: AlarmScheduling {
         try? manager.cancel(id: Self.followUpID(alarmID))
     }
 
+    // T078 wires these to AlarmKit; until then the chain is not set.
+    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {}
+    func cancelReRings(alarmID: UUID) async {}
+
     /// Stops the alarm and its follow-up only while they alert. `stop` on a one-shot alarm deletes it, and the
     /// coordinator has just scheduled the follow-up that brings the alarm back.
     func stopRinging(alarmID: UUID) async {

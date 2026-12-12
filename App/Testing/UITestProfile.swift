@@ -534,6 +534,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
         }
     }
     func cancelFollowUp(alarmID: UUID) async {}
+    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {}
+    func cancelReRings(alarmID: UUID) async {}
     func stopRinging(alarmID: UUID) async {}
 }
 

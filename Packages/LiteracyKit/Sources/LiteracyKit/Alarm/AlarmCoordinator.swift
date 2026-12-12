@@ -14,6 +14,10 @@ public final class AlarmCoordinator {
     /// Seconds that a snooze (or the system Stop) silences the alarm.
     public static let snoozeDelay: TimeInterval = 9 * 60
 
+    /// Re-rings set in advance for an unanswered ring: each comes this long after the one before (the 1-minute sound, then the snooze).
+    public static let reRingStep: TimeInterval = followUpDelay + snoozeDelay
+    public static let reRingCount = 6
+
     /// The challenge of the ring in progress. Nil if nothing rings.
     public private(set) var challenge: AlarmChallenge?
     /// The user refused alarms. Nothing is scheduled and the list says so.
@@ -41,6 +45,8 @@ public final class AlarmCoordinator {
     private var snoozed = false
     /// The cards opened (a ring, Answer, Stop or any opening of the app) and no card showed yet.
     private var awaitingFirstCard = false
+    /// Re-rings that rang before a new ring record was opened, by alarm: each counts as a snooze (see `open`).
+    private var missedReRings: [UUID: Int] = [:]
 
     /// `errors` records each refused schedule as an error entry with the stage that failed. `log`
     /// receives one line for each step of a ring (ring, follow-up and its time, silence, first card, stop) for the phone's
@@ -120,6 +126,21 @@ public final class AlarmCoordinator {
 
     private func syncTestRings() { testRingPending = settings.testRings }
 
+    /// Sets the chain of re-rings for the alarm's occurrence at `next`, so an unanswered ring comes back with the app stopped.
+    private func setReRings(_ alarm: Alarm, at next: Date) async {
+        let dates = (1...Self.reRingCount).map { next.addingTimeInterval(Double($0) * Self.reRingStep) }
+        do { try await scheduler.scheduleReRings(alarmID: alarm.id, at: dates) } catch { errors.record(error, stage: "alarmReRings") }
+    }
+
+    /// The cards opened: the rest of the chain is cancelled. A repeating alarm gets the chain of its next occurrence.
+    private func dropReRings(_ ids: [UUID]) async {
+        for id in ids {
+            await scheduler.cancelReRings(alarmID: id)
+            if let alarm = settings.alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty,
+               let next = alarm.nextRing(clock: clock) { await setReRings(alarm, at: next) }
+        }
+    }
+
     private func setBackup(_ alarm: Alarm) async {
         await notifier?.setBackups(alarmID: alarm.id, AlarmBackup.requests(for: alarm, clock: clock))
     }
@@ -146,14 +167,17 @@ public final class AlarmCoordinator {
                 if await scheduler.holds(alarm, at: next) {
                     log("alarm \(name) held unchanged")
                     await setBackup(alarm)
+                    await setReRings(alarm, at: next)
                     continue
                 }
                 await schedule(alarm, at: next, name: name)
                 await setBackup(alarm)
+                await setReRings(alarm, at: next)
             } else {
                 settings.testRings.remove(alarm.id) // its test follow-up goes with the cancel
                 syncTestRings()
                 await scheduler.cancel(alarmID: alarm.id)
+                await scheduler.cancelReRings(alarmID: alarm.id)
                 await notifier?.removeBackup(alarmID: alarm.id)
                 log("alarm \(name) cancelled")
             }
@@ -214,6 +238,7 @@ public final class AlarmCoordinator {
     public func delete(_ id: UUID) async throws {
         try settings.delete(id)
         await scheduler.cancel(alarmID: id)
+        await scheduler.cancelReRings(alarmID: id)
         await notifier?.removeBackup(alarmID: id)
     }
 
@@ -233,8 +258,8 @@ public final class AlarmCoordinator {
         }
         let rung = alarmIDs.filter { !ended.contains($0) }
         guard !rung.isEmpty else { return }
-        open(rung)
-        snoozed = false
+        snoozed = false // before open: a missed re-ring sets it
+        await dropReRings(open(rung))
         begin()
     }
 
@@ -242,7 +267,8 @@ public final class AlarmCoordinator {
     /// alarms' challenge and record come back, and a snooze stays. Nothing is scheduled. The follow-up is set.
     public func resume() {
         log("resume")
-        open([])
+        let ids = open([])
+        Task { await dropReRings(ids) }
         begin()
     }
 
@@ -275,7 +301,7 @@ public final class AlarmCoordinator {
         let started = generation
         _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop", started: started)
         guard generation == started else { return } // met() ran meanwhile: nothing stays pending
-        open([alarmID])
+        await dropReRings(open([alarmID]))
         addSnooze([alarmID])
     }
 
@@ -313,16 +339,34 @@ public final class AlarmCoordinator {
     /// Locks the alarms and keeps one history record for each ring: the open record of a pending
     /// alarm, or else a new one. Each pending alarm (left by a stopped app) joins the ringing alarms. There is one
     /// challenge and one saved count, and meeting the challenge ends all of them.
-    private func open(_ ids: [UUID]) {
+    /// A ring with no record yet that has a chain re-ring already due rang unanswered with the app away: each such re-ring
+    /// is a snooze. A ring with a record had its cards opened, which cancelled the chain, so nothing is counted twice.
+    @discardableResult
+    private func open(_ ids: [UUID]) -> [UUID] {
         let pending = settings.pendingAlarmIDs
         let ids = ids + pending.subtracting(ids).sorted { $0.uuidString < $1.uuidString }
         for id in ids where rings[id] == nil {
             let resumed = pending.contains(id) ? history.rings.last { $0.alarmID == id && $0.stoppedAt == nil } : nil
             let ring = resumed ?? AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
             rings[id] = ring
-            if resumed == nil { history.save(ring) }
+            if resumed == nil {
+                history.save(ring)
+                if !settings.testRings.contains(id), let alarm = settings.alarms.first(where: { $0.id == id }),
+                   let rang = alarm.latestRing(clock: clock) {
+                    let elapsed = clock.now.timeIntervalSince(rang)
+                    // Only a ring the chain could have followed: a real ring is opened within its hour.
+                    let due = elapsed < Double(Self.reRingCount + 1) * Self.reRingStep ? Int(elapsed / Self.reRingStep) : 0
+                    if due > 0 { missedReRings[id] = due }
+                }
+            }
         }
         settings.markPending(ids)
+        let counted = missedReRings
+        missedReRings = [:]
+        for n in 1...max(1, counted.values.max() ?? 1) where counted.values.contains(where: { $0 >= n }) {
+            addSnooze(counted.filter { $0.value >= n }.map(\.key))
+        }
+        return ids.filter { !settings.testRings.contains($0) }
     }
 
     /// Silences each ringing alarm until `delay` from now. An alarm whose follow-up the system refuses keeps

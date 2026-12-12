@@ -25,3 +25,11 @@ Fixes (app differs from Story 5):
   "didn't ring" notification shows only when that ring did not start. Test across a repeat day and a 23:59 alarm.
 - [x] T076 #167 Tapping an alarm warning or backup notification opens the Alarms tab, not Talk; only the daily
   reminder (013) opens Talk.
+
+Story 3 re-ring chain (#150, owner 2026-12-12):
+- [x] T077 Kit: `AlarmCoordinator` sets 6 re-rings (ring + 10, 20 … 60 min: `reRingStep` = 1-minute sound + 9-minute snooze) when
+  an alarm is scheduled or found held, through `AlarmScheduling.scheduleReRings/cancelReRings`; opening the cards cancels
+  them (a repeating alarm gets its next chain); a new ring record opened with re-rings already due counts one snooze
+  each (+5 cards). Tests first.
+- [ ] T078 App: `SystemAlarmScheduler` sets the chain with deterministic ids (AlarmKit), cancels it; the app's own
+  1-minute alarm sound so the ring falls silent when it ends. (`scheduleReRings` is a stub until then.)
