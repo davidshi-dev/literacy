@@ -196,6 +196,28 @@ struct ConversationSessionTests {
         #expect(try store.entry(for: "苹果")?.occasions.first?.text == "我喜欢苹果。")
     }
 
+    @Test func aReplySentWhileTheTutorIsAnsweringIsNotASecondTurn() async throws {
+        let (s, model) = session([TutorTurn(line: "a"), TutorTurn(line: "b"), TutorTurn(line: "c")])
+        await s.start()
+        let gate = AsyncStream<Void>.makeStream()
+        model.hold = { for await _ in gate.stream { break } }
+        let first = Task { await s.send("嗯") }
+        let start = ContinuousClock.now
+        while model.requests.count < 2, ContinuousClock.now - start < .seconds(5) { await Task.yield() }
+        #expect(model.requests.count == 2, "the turn did not reach the model within 5 s")
+        #expect(s.busy)
+        let second = Task { await s.send("再") }                     // typed while the tutor is answering
+        for _ in 0..<200 { await Task.yield() }
+        #expect(model.requests.count == 2)
+        #expect(s.lines.map(\.text) == ["a", "嗯"])
+        gate.continuation.yield()
+        gate.continuation.yield()                                    // lets an old second turn finish too
+        await first.value
+        await second.value
+        #expect(s.lines.map(\.text) == ["a", "嗯", "b"])
+        #expect(!s.busy)
+    }
+
     @Test func finishDropsALaterTurn() async throws {
         let (s, model) = session([TutorTurn(line: "你好")])
         await s.start()

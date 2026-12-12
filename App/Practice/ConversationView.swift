@@ -184,13 +184,13 @@ struct ConversationView: View {
     }
 
     private var sendButton: some View {
-        Button("Send", action: send).disabled(reply.trimmingCharacters(in: .whitespaces).isEmpty)
+        Button("Send", action: send).disabled(session.busy || reply.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityIdentifier("conversation-send")
     }
 
     private func send() {
         let text = reply.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty, !session.busy else { return }
         reply = ""
         Task { await session.send(text) }
     }
