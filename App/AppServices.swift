@@ -38,6 +38,8 @@ final class AppServices {
     #endif
     /// Set when the user taps the reminder; the root view opens Talk and clears it.
     var talkRequested = false
+    /// Set when the user taps an alarm warning or backup notification; the root view shows the Alarms tab and clears it.
+    var alarmsRequested = false
 
     /// What the practice screen and the bottom bar show; nil when the list can't be read.
     func practiceCounts() async -> PracticeCounts? {

@@ -8,7 +8,9 @@ struct UserNotificationAlarmNotifier: AlarmNotifying {
     private var center: UNUserNotificationCenter { .current() }
 
     /// One request per weekday for a repeating alarm (a calendar trigger can't name several days); 0 for a one-time alarm.
-    private static func ids(_ alarmID: UUID) -> [String] { (0...7).map { "alarm-backup-\(alarmID)-\($0)" } }
+    static let backupPrefix = "alarm-backup-"
+    static let warnPrefix = "alarm-warn-"
+    private static func ids(_ alarmID: UUID) -> [String] { (0...7).map { "\(backupPrefix)\(alarmID)-\($0)" } }
 
     func warn(alarm: Alarm, problem: AlarmProblem) async {
         let content = UNMutableNotificationContent()
@@ -17,7 +19,7 @@ struct UserNotificationAlarmNotifier: AlarmNotifying {
         case .permissionOff: "literacy isn't allowed to set alarms. Allow it in Settings."
         case .notRegistered: "The system holds no alarm for it. Open Alarms to set it again."
         }
-        try? await center.add(UNNotificationRequest(identifier: "alarm-warn-\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
+        try? await center.add(UNNotificationRequest(identifier: "\(Self.warnPrefix)\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
     }
 
     func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async {
