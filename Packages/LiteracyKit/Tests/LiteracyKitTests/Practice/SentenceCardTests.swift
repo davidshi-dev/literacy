@@ -24,6 +24,23 @@ struct SentenceCardTests {
         #expect(card.passage == nil && card.choices.isEmpty)
     }
 
+    @Test func fillGapSentenceCanBeDeletedAndHiddenLikeAHint() async throws {
+        try await fixture.sight("今天天气很好。", translation: "The weather is nice today.", at: 10)
+        try await fixture.sight("天气很好。", translation: "The weather is nice.", at: 20)
+        let hidden = HiddenSentences(defaults: UserDefaults(suiteName: "gap-\(UUID().uuidString)")!)
+        let session = await fixture.session([.fillGap], language: try fixture.language(), hidden: hidden)
+        let card = try #require(session.card)
+        let first = try #require(card.sentenceText)
+        #expect(card.shownSightingID != nil && session.canHide(for: card, hinted: false))
+        #expect(await session.hideSentence(of: card, hinted: false) == ())
+        let second = try #require(session.card)
+        #expect(second.id == card.id && second.kind == .fillGap && second.sentenceText != first)
+        #expect(hidden.texts == [first])
+        #expect(await session.deleteSentence(of: second))
+        #expect(try fixture.store.entry(for: "天气")?.sightingCount == 1)
+        #expect(session.card?.id == card.id && session.card?.shownSightingID != second.shownSightingID)
+    }
+
     @Test func translateHoldsTheTranslationAndTheOriginal() async throws {
         try await fixture.sight("天气很好。", translation: "The weather is nice.")
         let card = try #require(await fixture.session([.translate], language: try fixture.language()).card)

@@ -309,6 +309,7 @@ struct CardScreen: View {
             }
             Text(sentence).font(.title3).fixedSize(horizontal: false, vertical: true).accessibilityLabel(sentence.replacingOccurrences(of: "＿＿＿", with: "blank"))
                 .accessibilityIdentifier("practice-gap-sentence")
+            deleteSentenceControl
             if session.result == nil {
                 AnswerField(prompt: "Type the word", id: "practice-gap-field", text: $typed, submit: submitGap)
                 Button("Check", action: submitGap)
@@ -359,7 +360,7 @@ struct CardScreen: View {
                 .accessibilityHint("Never shows this sentence again on a card or as a hint")
                 .accessibilityIdentifier("practice-hide-sentence")
         }
-        if hinted ? session.hintIsDeletable(for: card) : card.passage?.sightingID != nil {
+        if hinted ? session.hintIsDeletable(for: card) : card.shownSightingID != nil {
             HStack(spacing: 24) {
                 Button("Report", systemImage: "exclamationmark.bubble") { Task { await openReport(hinted: hinted) } }
                     .accessibilityHint("Reports words of this sentence that were read or split wrongly")

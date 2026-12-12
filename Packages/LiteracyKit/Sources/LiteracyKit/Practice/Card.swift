@@ -15,6 +15,23 @@ public struct Card: Identifiable, Equatable, Sendable {
     public let isRepeat: Bool
     /// Fill-gap and translate cards: the sentence of the card.
     public private(set) var sentence: SentencePrompt?
+    /// Fill-gap and translate cards: the sighting of the sentence. Nil for a bundled library sentence.
+    public private(set) var sentenceSightingID: UUID?
+
+    /// The sighting of the sentence on screen: the read card's passage, or the fill-gap or translate card's sentence.
+    public var shownSightingID: UUID? { passage?.sightingID ?? sentenceSightingID }
+
+    /// The sentence of a fill-gap or translate card as one text. Nil for other cards.
+    public var sentenceText: String? {
+        switch sentence {
+        case .gap(let pieces, _): pieces.joined(separator: word.text)
+        case .translate(_, let original): original
+        case nil: nil
+        }
+    }
+
+    /// The same card under another identity (a rebuilt card that replaces the one on screen).
+    func keeping(id: UUID) -> Card { var copy = self; copy.id = id; return copy }
 
     /// Whether `meaning` is the right meaning on a choose-meaning card. Practice and the app gate use this one grading.
     public static func isRight(_ meaning: String, rightChoice: String?) -> Bool { meaning == rightChoice }
