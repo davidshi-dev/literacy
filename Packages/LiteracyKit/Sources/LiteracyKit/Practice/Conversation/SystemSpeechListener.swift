@@ -28,7 +28,14 @@ public final class SystemSpeechListener: SpeechListening, @unchecked Sendable {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             #endif
         }
+        // The session must be recording before the input format is read, or the tap raises.
+        #if os(iOS)
+        let audio = AVAudioSession.sharedInstance()
+        try audio.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
+        try audio.setActive(true)
+        #endif
         let input = engine.inputNode.outputFormat(forBus: 0)
+        guard input.channelCount > 0, input.sampleRate > 0 else { return nil }
         guard let converter = AVAudioConverter(from: input, to: format) else { return nil }
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: input) { buffer, _ in
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / input.sampleRate) + 1
@@ -40,11 +47,6 @@ public final class SystemSpeechListener: SpeechListening, @unchecked Sendable {
             }
             continuation.yield(AnalyzerInput(buffer: out))
         }
-        #if os(iOS)
-        let audio = AVAudioSession.sharedInstance()
-        try audio.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
-        try audio.setActive(true)
-        #endif
         do {
             try engine.start()
             try await analyzer.start(inputSequence: stream)
