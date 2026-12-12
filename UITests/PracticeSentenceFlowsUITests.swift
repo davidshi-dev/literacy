@@ -14,6 +14,21 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         return app
     }
 
+    /// Story 8: any card has Feedback; the report form opens holding the card's word and kind, picks bug or feature, and saves.
+    func test40_aCardHasFeedbackThatFilesAReport() throws {
+        executionTimeAllowance = 120
+        let app = practiceWord("writeReading")
+        tapWhenShown(app.buttons["practice-feedback"], "the card has Feedback", timeout: 10)
+        XCTAssertTrue(app.navigationBars["Report"].waitForExistence(timeout: 5), "the report form opens")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '天气' AND label CONTAINS 'writeReading'")).firstMatch
+            .waitForExistence(timeout: 5), "it holds the card's word and kind")
+        app.buttons["Feature"].tap()
+        let note = app.textFields["Describe it"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5)); note.tap(); note.typeText("more cards")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5), "back on the card")
+    }
+
     /// A write card: Hint shows one highlighted sentence, with no reading or translation, once; grading is as usual.
     func test13_aWriteCardsHintShowsOneSentenceOnceAndGradingIsUnchanged() throws {
         executionTimeAllowance = 120

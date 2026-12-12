@@ -170,6 +170,10 @@ struct CardScreen: View {
                 case .fillGap: fillGap
                 }
                 if let result = session.result { feedback(result) }
+                // The card's word, kind and sentence travel in the report's screen line (006's one report path).
+                ReportButton(screen: "Card: \(card.word.text), \(card.kind)" + ((card.sentenceText ?? card.passage?.text).map { ", \($0)" } ?? ""),
+                             title: "Feedback")
+                .font(.footnote).labelStyle(MinTapTargetLabelStyle()).accessibilityIdentifier("practice-feedback")
             }
             .padding()
         }
