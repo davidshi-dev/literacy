@@ -7,8 +7,6 @@ import UserNotifications
 struct UserNotificationAlarmNotifier: AlarmNotifying {
     private var center: UNUserNotificationCenter { .current() }
 
-    private static func id(_ alarmID: UUID) -> String { "alarm-backup-\(alarmID)" }
-
     func warn(alarm: Alarm, problem: AlarmProblem) async {
         let content = UNMutableNotificationContent()
         content.title = alarm.label.isEmpty ? "An alarm may not ring" : "\(alarm.label) may not ring"
@@ -19,21 +17,23 @@ struct UserNotificationAlarmNotifier: AlarmNotifying {
         try? await center.add(UNNotificationRequest(identifier: "alarm-warn-\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
     }
 
-    func scheduleBackup(alarmID: UUID, at date: Date) async {
+    func setBackups(alarmID: UUID, _ backups: [AlarmBackup]) async {
         await removeBackup(alarmID: alarmID)
         let content = UNMutableNotificationContent()
         content.title = "Your alarm didn't ring"
         content.body = "Open literacy to check your alarms."
         content.sound = .default
-        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        try? await center.add(UNNotificationRequest(identifier: Self.id(alarmID), content: content,
-                                                    trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+        for backup in backups {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: backup.components, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: backup.id, content: content, trigger: trigger))
+        }
     }
 
     func removeBackup(alarmID: UUID) async {
-        let ids = [Self.id(alarmID)]
+        let prefix = AlarmBackup.idPrefix(alarmID)
+        let ids = (await center.pendingNotificationRequests()).map(\.identifier).filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
-        center.removeDeliveredNotifications(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: (await center.deliveredNotifications()).map(\.request.identifier).filter { $0.hasPrefix(prefix) })
     }
 
     func requestPermission() async -> Bool {

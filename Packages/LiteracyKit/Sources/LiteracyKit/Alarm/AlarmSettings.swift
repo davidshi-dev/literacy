@@ -30,6 +30,9 @@ public struct Alarm: Codable, Equatable, Identifiable, Sendable {
         occurrences(clock: clock, direction: .backward).max()
     }
 
+    /// The next ring of each repeat day (one date for a one-time alarm). Empty if it is off.
+    func nextRings(clock: any WallClock) -> [Date] { isOn ? occurrences(clock: clock, direction: .forward) : [] }
+
     private func occurrences(clock: any WallClock, direction: Calendar.SearchDirection) -> [Date] {
         let days: [Int?] = repeatDays.isEmpty ? [nil] : repeatDays.sorted()
         return days.compactMap {
@@ -142,5 +145,25 @@ public struct AlarmSettings: @unchecked Sendable {
 
     private func requireUnlocked(_ id: UUID) throws {
         if lockReason(for: id) != nil { throw AlarmLocked() }
+    }
+}
+
+/// The backup notifications of an alarm ("Your alarm didn't ring"): one dated, one-time request per upcoming
+/// occurrence, a minute after its ring. The app only hands them to UserNotifications.
+public struct AlarmBackup: Equatable, Sendable {
+    /// One per weekday, so one request replaces that weekday's earlier one.
+    public let id: String
+    public let date: Date
+    /// The full date (year to minute) of `date`: a weekday-only trigger would match today's ring again.
+    public let components: DateComponents
+
+    public static func idPrefix(_ alarmID: UUID) -> String { "alarm-backup-\(alarmID)-" }
+
+    public static func requests(for alarm: Alarm, clock: any WallClock) -> [AlarmBackup] {
+        alarm.nextRings(clock: clock).map { ring in
+            let date = ring.addingTimeInterval(60) // AlarmCoordinator.followUpDelay (main-actor isolated)
+            return AlarmBackup(id: idPrefix(alarm.id) + "\(clock.calendar.component(.weekday, from: ring))", date: date,
+                               components: clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date))
+        }
     }
 }
