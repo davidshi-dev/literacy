@@ -173,7 +173,7 @@ struct CardScreen: View {
                 // The card's word, kind and sentence travel in the report's screen line (006's one report path).
                 ReportButton(screen: "Card: \(card.word.text), \(card.kind)" + ((card.sentenceText ?? card.passage?.text).map { ", \($0)" } ?? ""),
                              title: "Feedback")
-                .font(.footnote).accessibilityIdentifier("practice-feedback")
+                .font(.footnote).labelStyle(MinTapTargetLabelStyle()).accessibilityIdentifier("practice-feedback")
             }
             .padding()
         }
