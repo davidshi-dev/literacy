@@ -31,5 +31,5 @@ Story 3 re-ring chain (#150, owner 2026-12-12):
   an alarm is scheduled or found held, through `AlarmScheduling.scheduleReRings/cancelReRings`; opening the cards cancels
   them (a repeating alarm gets its next chain); a new ring record opened with re-rings already due counts one snooze
   each (+5 cards). Tests first.
-- [ ] T078 App: `SystemAlarmScheduler` sets the chain with deterministic ids (AlarmKit), cancels it; the app's own
-  1-minute alarm sound so the ring falls silent when it ends. (`scheduleReRings` is a stub until then.)
+- [x] T078 App: `SystemAlarmScheduler` sets the chain with deterministic ids (AlarmKit), cancels it; the app's own
+  1-minute alarm sound so the ring falls silent when it ends. `tools/build_alarm_sound.py` makes it (licence line in `docs/LICENSES.md`).
