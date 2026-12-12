@@ -141,7 +141,7 @@ struct ConversationView: View {
     @ViewBuilder private var status: some View {
         if micDenied {
             Label("The microphone is off. Type your replies, or allow it in Settings.", systemImage: "mic.slash")
-                .font(.footnote).accessibilityIdentifier("conversation-mic-off").accessibilityValue("spoken \(spokenCount)")
+                .font(.footnote).accessibilityIdentifier("conversation-mic-off").accessibilityValue(services.conversationIsStandIn ? "spoken \(spokenCount)" : "")
         } else if session.listening {
             Label("Listening. Speak, or type below.", systemImage: "mic.fill").font(.footnote)
                 .accessibilityIdentifier("conversation-listening")
