@@ -193,7 +193,7 @@ struct RootView: View {
                 if idle { maintainTelemetry() }
             }
             .task { await alarms.start() }
-            .onChange(of: services.alarmsRequested) { _, requested in
+            .onChange(of: services.alarmsRequested, initial: true) { _, requested in
                 if requested { tab = .alarms; services.alarmsRequested = false }
             }
             #if DEBUG
