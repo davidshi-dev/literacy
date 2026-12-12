@@ -7,8 +7,7 @@ import UserNotifications
 struct UserNotificationAlarmNotifier: AlarmNotifying {
     private var center: UNUserNotificationCenter { .current() }
 
-    /// One request per weekday for a repeating alarm (a calendar trigger can't name several days); 0 for a one-time alarm.
-    private static func ids(_ alarmID: UUID) -> [String] { (0...7).map { "alarm-backup-\(alarmID)-\($0)" } }
+    private static func id(_ alarmID: UUID) -> String { "alarm-backup-\(alarmID)" }
 
     func warn(alarm: Alarm, problem: AlarmProblem) async {
         let content = UNMutableNotificationContent()
@@ -20,28 +19,19 @@ struct UserNotificationAlarmNotifier: AlarmNotifying {
         try? await center.add(UNNotificationRequest(identifier: "alarm-warn-\(alarm.id)-\(problem.rawValue)", content: content, trigger: nil))
     }
 
-    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async {
+    func scheduleBackup(alarmID: UUID, at date: Date) async {
         await removeBackup(alarmID: alarmID)
         let content = UNMutableNotificationContent()
         content.title = "Your alarm didn't ring"
         content.body = "Open literacy to check your alarms."
         content.sound = .default
-        let time = Calendar.current.dateComponents([.hour, .minute], from: date)
-        let requests: [(Int, DateComponents, Bool)] = repeatDays.isEmpty
-            ? [(0, Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date), false)]
-            : repeatDays.sorted().map { day in
-                var parts = time
-                parts.weekday = day
-                return (day, parts, true)
-            }
-        for (n, parts, repeats) in requests {
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: repeats)
-            try? await center.add(UNNotificationRequest(identifier: Self.ids(alarmID)[n], content: content, trigger: trigger))
-        }
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        try? await center.add(UNNotificationRequest(identifier: Self.id(alarmID), content: content,
+                                                    trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
     }
 
     func removeBackup(alarmID: UUID) async {
-        let ids = Self.ids(alarmID)
+        let ids = [Self.id(alarmID)]
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
     }

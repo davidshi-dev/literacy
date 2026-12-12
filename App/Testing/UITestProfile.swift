@@ -541,7 +541,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
 struct FakeAlarmNotifier: AlarmNotifying {
     let allowed: Bool
     func warn(alarm: Alarm, problem: AlarmProblem) async {}
-    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async {}
+    func scheduleBackup(alarmID: UUID, at date: Date) async {}
     func removeBackup(alarmID: UUID) async {}
     func requestPermission() async -> Bool { allowed }
     func permissionGranted() async -> Bool { allowed }

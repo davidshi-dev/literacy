@@ -32,8 +32,8 @@ public enum AlarmProblem: String, Sendable, Equatable {
 public protocol AlarmNotifying: Sendable {
     /// Tells the user the alarm may not ring.
     func warn(alarm: Alarm, problem: AlarmProblem) async
-    /// A notification at `date` (ring time + 1 minute), repeating weekly on `repeatDays` (empty: once). Replaces an earlier one.
-    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) async
+    /// A one-time notification at `date` (the next ring + 1 minute; the coordinator re-arms it on each ring). Replaces an earlier one.
+    func scheduleBackup(alarmID: UUID, at date: Date) async
     func removeBackup(alarmID: UUID) async
     /// Asks for notification permission if not asked yet. False if refused.
     func requestPermission() async -> Bool

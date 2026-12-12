@@ -125,7 +125,7 @@ public final class AlarmCoordinator {
             await notifier?.removeBackup(alarmID: alarm.id)
             return
         }
-        await notifier?.scheduleBackup(alarmID: alarm.id, at: next.addingTimeInterval(Self.followUpDelay), repeatDays: alarm.repeatDays)
+        await notifier?.scheduleBackup(alarmID: alarm.id, at: next.addingTimeInterval(Self.followUpDelay))
     }
 
     private func scheduleAllNow() async {

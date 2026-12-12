@@ -91,7 +91,7 @@ actor FakeAlarmNotifier: AlarmNotifying {
     private(set) var calls: [String] = []
     private(set) var backups: [UUID: Date] = [:]
     func warn(alarm: Alarm, problem: AlarmProblem) { calls.append("warn \(alarm.id) \(problem.rawValue)") }
-    func scheduleBackup(alarmID: UUID, at date: Date, repeatDays: Set<Int>) { backups[alarmID] = date; calls.append("backup \(alarmID)") }
+    func scheduleBackup(alarmID: UUID, at date: Date) { backups[alarmID] = date; calls.append("backup \(alarmID)") }
     func removeBackup(alarmID: UUID) { backups[alarmID] = nil; calls.append("remove \(alarmID)") }
     func requestPermission() async -> Bool { true }
     func permissionGranted() async -> Bool { true }
@@ -226,6 +226,20 @@ struct AlarmCoordinatorTests {
         #expect(await notifier.backups[gone.id] != nil)
         try await coordinator.delete(gone.id)
         #expect(await notifier.backups[gone.id] == nil)
+    }
+
+    @Test(arguments: [(7, 0), (23, 59)]) func aRepeatingAlarmsBackupAfterItsRingIsTheNextRingsNotThisOnes(hour: Int, minute: Int) async throws {
+        do {
+            let alarm = Alarm(hour: hour, minute: minute, repeatDays: Set(1...7))
+            settings.add(alarm)
+            let coordinator = coordinator()
+            await coordinator.scheduleAll()
+            let ringTime = try #require(alarm.nextRing(clock: clock))
+            clock.now = ringTime
+            await coordinator.ring([alarm.id])
+            let backup = try #require(await notifier.backups[alarm.id])
+            #expect(backup == ringTime.addingTimeInterval(24 * 3600 + 60), "\(hour):\(minute): a day later, not a minute")
+        }
     }
 
     @Test func aOneTimeAlarmStaysOnWithItsBackupAfterItsTestRingIsMet() async throws {
