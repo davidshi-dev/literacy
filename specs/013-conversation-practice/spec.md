@@ -1,6 +1,6 @@
 # Spec 013: Conversation Practice (Speak With a Voice Tutor)
 
-**Status**: Approved (owner, 2026-11-28) · Not met (0 of 4 stories met)
+**Status**: Approved (owner, 2026-11-28) · Partly met (1 of 4 stories met)
 **Depends on**: word practice (due words and answers).
 
 A 5–10 minute spoken conversation a day with an on-device AI tutor in the learning language. The
@@ -39,7 +39,7 @@ and listening with the same words.
 
 ## User Stories
 
-### Story 1: Have a short daily conversation that uses my words (P1) · Not met
+### Story 1: Have a short daily conversation that uses my words (P1) · Met
 
 - The user starts a conversation from practice; it runs until they end it, with a 5-minute target,
   shown as progress; reaching it does not end the talk.
@@ -79,14 +79,14 @@ and listening with the same words.
 - Targets:
   - Tone marking agrees with the expected tones on ≥ 85% of syllables in the owner's recorded phrases.
 
-### Story 3: Review the conversation afterwards (P2) · Not met
+### Story 3: Review the conversation afterwards (P2) · Partly met
 
 - At the end, a brief summary (not kept once closed) lists words practised, the tones most often wrong, and new words the tutor
   used; tapping a new word adds it to the To Learn list with the tutor's sentence it was used in.
 - Each due word is shown as right or wrong as the tutor judged it; tapping it flips the judgement before the
   summary closes.
 
-### Story 4: Private and offline (P2) · Not met
+### Story 4: Private and offline (P2) · Partly met
 
 - The tutor, speech recognition, speech and tone feedback run on-device and work offline; nothing
   is sent.

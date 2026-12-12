@@ -23,17 +23,24 @@ Unit 3b (app, simulator):
   it); an optional topic the user types or says, else the tutor picks; speech recognition permission asked with the
   microphone if the listener needs it; flows.
 
+Unit 5 (app, simulator):
+- [x] T006 "Talk about this word" on the word sheet; daily nudge notification on due words; flows.
+
+## Story 3: review the conversation (tones most often wrong wait for Story 2)
+
 Unit 4 (app, simulator):
 - [x] T005 `ConversationSummaryView`: practised words with flip, new words to add with their sentence; answers saved
   on close; flows.
-
-Unit 5 (app, simulator):
-- [x] T006 "Talk about this word" on the word sheet; daily nudge notification on due words; flows.
 
 ## Story 2: pronunciation and tones (after R2 is settled with the owner)
 
 - [ ] T007 `ToneChecking` behind the learning-language layer; the repeat step marks wrong tones, a tap plays the
   syllable; agreement test on the owner's phrases (off git).
+
+## Story 4: private and offline
+
+- [ ] T008 Kit check: the conversation's speech, tutor and listener write no audio or transcript to disk and keep
+  nothing after the talk ends (network is already held by `NoNetworkTests`).
 
 ## Phone checks (advisory)
 
