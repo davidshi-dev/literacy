@@ -198,7 +198,7 @@ summary chip).
 ### Story 12: Remove a bad sentence or picture (P3) · Met
 
 - A sighting from the user's own captures can be deleted, after confirmation, from the word's detail, from a
-  practice card or hint showing it (011), and from its passage on the capture screen.
+  practice or alarm card or hint showing it (011, 012), and from its passage on the capture screen.
 - Deleting removes the whole sighting: sentence, reading, translation and picture, even when a practice card
   showed only one sentence of it. The word's other sightings with the same passage text go with it.
 - While a capture is still collecting, its passages' delete shows disabled with the reason (as merge and split

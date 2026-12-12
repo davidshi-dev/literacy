@@ -47,6 +47,8 @@ lock screen. The system alarm adapter, its widget extension and the Stop and Ans
 - Opening the app in any way while a challenge is unmet shows the challenge.
 - A wrong answer shows the right one and the next card comes; it does not count.
 - Its cards offer practice's hint (011 Story 9); a right answer after a hint counts.
+- Its cards and hint carry practice's sentence controls: delete the sentence (001 Story 12), Report word (008
+  Story 2) and Feedback (011). None counts as an answer, and the ringing rules above are unchanged.
 - Answers count as practice: they move each word's schedule and familiarity.
 - A word answered on the blocking screen (016) is not asked here until it is next due: answers given there
   are saved before the alarm chooses its cards. The easier cards that follow wrong answers ignore due dates and

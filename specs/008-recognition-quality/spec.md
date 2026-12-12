@@ -59,7 +59,7 @@ telemetry. The reference-set targets are unmeasured (no reference set yet).
 The user reports the kind of mistake and, where they can, the correction; To Learn is fixed at once.
 
 - A Report word action is on the word sheet of a capture, on a word's sighting in To Learn, and on the
-  sentence of a practice card or hint (011).
+  sentence of a practice or alarm card or hint (011, 012).
 - The report shows the sentence's picture (when it has one) and the sentence's words as chips below it. The
   word it was opened from starts picked; the user can pick any other words of the same sentence.
 - The user picks one kind for all picked words: not text, misread characters, wrong split, wrong reading or

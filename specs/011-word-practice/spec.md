@@ -154,6 +154,7 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - A word's To Learn detail shows its next due time and its last five answers.
 - A sentence from the user's own captures can be deleted from the card (001 Story 12).
 - The card's sentence can be reported as a word report, picking its wrong words (008 Story 2).
+- Any card has Feedback: a report (006) with a typed note, holding the card's word, card kind and sentence.
 
 ### Story 9: Ask for an example sentence (P2) · Met
 
