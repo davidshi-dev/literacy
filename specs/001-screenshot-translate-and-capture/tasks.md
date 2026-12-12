@@ -14,10 +14,3 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 - [x] L3 App: a Learned list opened from the To Learn screen (browse, search, open a word); lowering familiarity there
   returns the word to To Learn; a word set to 5 stays until the list is next sorted, filtered or reopened; the
   familiarity filter offers 1 to 4. A flow covers each, with the accessibility audit.
-
-
-## Story 12: Delete or hide a sentence (011 Story 10, #173)
-
-- [x] H3 Kit test, then code: a fill-the-gap card's sentence carries the hint's controls: `canHide`/`hideSentence`, `deleteSentence`
-  and `reportSource` use the card's shown sighting (`Card.shownSightingID`), and the card is rebuilt with the same identity. App:
-  `PracticeSessionView.fillGap` shows `deleteSentenceControl`.
