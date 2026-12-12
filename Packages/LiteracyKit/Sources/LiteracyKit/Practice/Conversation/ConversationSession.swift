@@ -94,9 +94,9 @@ public final class ConversationSession {
         return mean < 2.5 ? .beginner : mean < 4 ? .intermediate : .advanced
     }
 
-    /// The user's turn, spoken or typed.
+    /// The user's turn, spoken or typed. Ignored while the tutor is answering (one model session, one turn at a time).
     public func send(_ text: String) async {
-        guard !finished else { return }
+        guard !finished, !busy else { return }
         listenTask?.cancel()   // typing always works: it closes an open microphone
         listenTask = nil
         lines.append(Line(fromTutor: false, text: text))

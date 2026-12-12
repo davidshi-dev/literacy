@@ -13,13 +13,13 @@ struct PracticeView: View {
     @State private var showProgress = false
     @State private var session: PracticeSession?
     @State private var showPreferences = false
-    @State private var conversation: ConversationSession?
+    @State private var talking = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if let conversation {
-                    ConversationView(session: conversation, services: services, onClose: { self.conversation = nil; Task { counts = await services.practiceCounts() } })
+                if talking {
+                    ConversationView(services: services, onClose: { talking = false; Task { counts = await services.practiceCounts() } })
                 } else if let session {
                     PracticeSessionView(session: session, services: services, onClose: { self.session = nil; onClose() })
                 } else {
@@ -30,7 +30,7 @@ struct PracticeView: View {
             .navigationTitle("Practice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if session == nil && conversation == nil {
+                if session == nil && !talking {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "slider.horizontal.3") { showPreferences = true }
                     }
@@ -72,7 +72,7 @@ struct PracticeView: View {
                         .buttonStyle(.borderedProminent).controlSize(.large)
                         .accessibilityIdentifier("practice-start")
                 }
-                Button("Talk", systemImage: "bubble.left.and.bubble.right") { conversation = services.conversationSession() }
+                Button("Talk", systemImage: "bubble.left.and.bubble.right") { talking = true }
                     .buttonStyle(.bordered).controlSize(.large)
                     .accessibilityHint("Starts a spoken conversation that uses your words. You can type your replies.")
                     .accessibilityIdentifier("practice-talk")
