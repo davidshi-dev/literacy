@@ -262,6 +262,13 @@ struct ConversationSessionTests {
         #expect(s.lines.map(\.text) == ["你好!", "我好", "好"] && !s.listening)
     }
 
+    @Test func aRefusedMicrophoneStillHearsTheTutorSpeakAndSendsNothing() async {
+        let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
+        var spoken: [String] = []
+        await s.takeTurn(speak: { spoken.append($0) }, listener: RefusedSpeechListener())
+        #expect(spoken == ["你好!"] && s.lines.map(\.text) == ["你好!"] && !s.listening)
+    }
+
     @Test func typingClosesAnOpenMicrophoneAndIsTheOnlyReplySent() async {
         let s = await started([TutorTurn(line: "你好!"), TutorTurn(line: "好")])
         let listener = FakeSpeechListener([nil])

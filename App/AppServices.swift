@@ -72,6 +72,7 @@ final class AppServices {
     var conversationListener: any SpeechListening { Fake.talk?.listener ?? SystemSpeechListener() }
     /// The stand-ins neither speak nor ask for the microphone.
     var conversationIsStandIn: Bool { Fake.talk != nil }
+    var conversationMicRefused: Bool { Fake.talkMicRefused }
 
     /// One queue for every hook write, so they run one at a time and a repeated character is written once (#138).
     private let hookQueue = HookWriteQueue()

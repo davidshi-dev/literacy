@@ -33,9 +33,9 @@ import os
 ///   seen; `unavailable-<reason>` (`deviceNotEligible`, `notEnabled`, `notReady`, `languageUnsupported`) is a phone with no model;
 ///   `failing` is a model that gives no comment. A sentence holding the word is judged right, any other not. With `-uitest-probes`
 ///   the card carries a one-point `comment-ms` element whose value is the milliseconds from submitting to the comment.
-/// - `-uitest-talk spoken | typed`: the conversation's tutor is `FakeTutorModel` (opening line, a reply, a show-text command, a
+/// - `-uitest-talk spoken | typed | refused`: the conversation's tutor is `FakeTutorModel` (opening line, a reply, a show-text command, a
 ///   slower command, then replies) and the microphone is `FakeSpeechListener`: `spoken` hears 我很好 then "show text";
-///   `typed` hears nothing. The tutor's lines are not spoken aloud (the stand-in synthesizer takes 20 s), and no permission is asked (013).
+///   `typed` hears nothing; `refused` is typed with the microphone refused. The tutor's lines are not spoken aloud (the stand-in synthesizer takes 20 s), and no permission is asked (013).
 /// - `-uitest-hook passing | failcheck`: the character hook's text generator is `UITestTextGenerator`
 ///   instead of the phone's language model (022). `passing` names every part with a listed meaning, so the check passes;
 ///   `failcheck` writes a hook that names no part (both tries fail). With `-uitest-hook-delay <ms>` the model answers after that time; with `-uitest-hook-hold <path>` it answers once
@@ -167,6 +167,9 @@ enum UITestProfile {
         return UITestTextGenerator(mode: mode, delay: .milliseconds(UserDefaults.standard.integer(forKey: "uitest-hook-delay")),
                                     holdUntilFile: UserDefaults.standard.string(forKey: "uitest-hook-hold"))
     }
+
+    /// `-uitest-talk refused`: the microphone permission is refused (the listener is then `RefusedSpeechListener`).
+    static var talkMicRefused: Bool { talk != nil && UserDefaults.standard.string(forKey: "uitest-talk") == "refused" }
 
     /// `-uitest-talk`: see the list above.
     static var talk: (model: any TutorModel, listener: any SpeechListening)? {

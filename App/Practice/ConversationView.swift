@@ -24,6 +24,8 @@ struct ConversationView: View {
     var focus: String?
     @State private var reply = ""
     @State private var micDenied = false
+    /// Lines handed to the voice (the stand-in does not voice them); the mic-off note carries it for the flow.
+    @State private var spokenCount = 0
     @State private var started = false
     @State private var beginTask: Task<Void, Never>?
     @State private var topic = ""
@@ -44,8 +46,8 @@ struct ConversationView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { if !session.finished { Button("Done") { close() }.accessibilityIdentifier("conversation-done") } } }
             .task(id: "\(tutorLines) \(session.finished)") {
-                guard started, !session.finished, !micDenied else { return }
-                await session.takeTurn(speak: speak, listener: services.conversationListener)
+                guard started, !session.finished else { return }
+                await session.takeTurn(speak: speak, listener: micDenied ? RefusedSpeechListener() : services.conversationListener)
             }
             .onChange(of: session.finished) { _, over in if over { services.speaker.stop(); beginTask?.cancel() } }
             .onDisappear { beginTask?.cancel(); services.speaker.stop() }
@@ -64,7 +66,7 @@ struct ConversationView: View {
     private func begin() {
         started = true
         beginTask = Task {
-            if !services.conversationIsStandIn { micDenied = !(await AVAudioApplication.requestRecordPermission()) }
+            micDenied = services.conversationIsStandIn ? services.conversationMicRefused : !(await AVAudioApplication.requestRecordPermission())
             await session.start(topic: topic, focus: focus)
         }
     }
@@ -139,7 +141,7 @@ struct ConversationView: View {
     @ViewBuilder private var status: some View {
         if micDenied {
             Label("The microphone is off. Type your replies, or allow it in Settings.", systemImage: "mic.slash")
-                .font(.footnote).accessibilityIdentifier("conversation-mic-off")
+                .font(.footnote).accessibilityIdentifier("conversation-mic-off").accessibilityValue("spoken \(spokenCount)")
         } else if session.listening {
             Label("Listening. Speak, or type below.", systemImage: "mic.fill").font(.footnote)
                 .accessibilityIdentifier("conversation-listening")
@@ -202,6 +204,7 @@ struct ConversationView: View {
     /// Says the tutor's line and returns when it stops (or at once with no voice or in the stand-in).
     private func speak(_ text: String) async {
         let speaker = services.speaker, language = services.languages.language
+        spokenCount += 1
         guard !services.conversationIsStandIn, speaker.canSpeak(language) else { return }
         speaker.toggle(text, id: "conversation", in: language, rate: session.speechRate)
         for _ in 0..<600 where speaker.speakingID == "conversation" {

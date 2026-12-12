@@ -7,6 +7,12 @@ public protocol SpeechListening: Sendable {
     func listen(language: String) async throws -> String?
 }
 
+/// The microphone is refused: it cannot listen, so the talk is typing only (the tutor still speaks).
+public struct RefusedSpeechListener: SpeechListening {
+    public init() {}
+    public func listen(language: String) async throws -> String? { throw CancellationError() }
+}
+
 #if DEBUG
 /// Scripted listener: call i returns `replies[i]`; `nil` is silence (waits until cancelled, 10 s at most).
 public final class FakeSpeechListener: SpeechListening, @unchecked Sendable {

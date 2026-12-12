@@ -51,4 +51,4 @@ Unit 4 (app, simulator):
 - [x] T009 #166 A talk opened from the reminder, word sheet or word detail keeps its session when the parent redraws
   (one way to host a talk, as practice does).
 - [x] T010 #170 No second turn while the tutor is answering: a reply sent then waits for, or is disabled until, the turn ends.
-- [ ] T011 #169 With the microphone refused the tutor still speaks its lines; the user types.
+- [x] T011 #169 With the microphone refused the tutor still speaks its lines; the user types.
