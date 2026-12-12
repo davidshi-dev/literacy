@@ -19,3 +19,9 @@ Unit B (app, simulator; after A):
 - [x] T074 `AlarmListView` problem row with its fix, notifications-off line; "Test ring" in `AlarmEditView`;
   `FakeAlarmNotifier` and `-uitest-alarm unregistered|permission-off` in `UITestProfile`; flows in
   `AlarmFlowsUITests` for the warning, the fix and the test ring.
+
+Fixes (app differs from Story 5):
+- [ ] T075 #168 A repeating alarm's backup re-armed on `ring(_:)` must not match today's ring again: the
+  "didn't ring" notification shows only when that ring did not start. Test across a repeat day and a 23:59 alarm.
+- [ ] T076 #167 Tapping an alarm warning or backup notification opens the Alarms tab, not Talk; only the daily
+  reminder (013) opens Talk.
