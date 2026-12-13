@@ -2,6 +2,8 @@
 
 literacy ships no third-party code. Bundled data:
 
+- **Alarm sound** (`App/Resources/AlarmRing.wav`): synthesised by `tools/build_alarm_sound.py` (sine beeps), no third-party audio, no licence obligations.
+
 ## CC-CEDICT
 
 - **What**: Chinese–English dictionary, compiled by `tools/build_dict.py` into

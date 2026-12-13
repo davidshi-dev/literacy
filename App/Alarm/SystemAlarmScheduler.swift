@@ -3,7 +3,7 @@ import LiteracyKit
 import SwiftUI
 
 /// The system alarm service (AlarmKit, iOS 26) behind the kit's `AlarmScheduling` (012-alarm-practice, research R1,
-/// R2). Alarms sound through silent mode and focus with the default alarm sound. The system's Stop cannot be held
+/// R2). Alarms sound through silent mode and focus with the app's own 1-minute sound (AlarmRing.wav). The system's Stop cannot be held
 /// back, so its intent asks the coordinator to ring again a minute later. "Answer" opens the challenge. The follow-up
 /// of each alarm (the re-ring after Stop, or a snooze) is a second system alarm. Its id comes from the alarm's id, so
 /// scheduling one replaces the earlier one.
@@ -76,6 +76,30 @@ struct SystemAlarmScheduler: AlarmScheduling {
         try? manager.cancel(id: Self.followUpID(alarmID))
     }
 
+    /// The system id of an alarm's `index`th re-ring (1...6): the alarm's id with its last byte flipped by the index.
+    /// Flipping again by the same index gives the alarm's id back.
+    /// Matches `AlarmCoordinator.reRingCount` (main-actor isolated, so not read here).
+    static let reRingCount = 6
+
+    static func reRingID(_ id: UUID, _ index: Int) -> UUID {
+        var bytes = id.uuid
+        bytes.15 ^= UInt8(index)
+        return UUID(uuid: bytes)
+    }
+
+    /// Fixed system alarms, so they ring with the app not running. Setting the chain replaces the earlier one.
+    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {
+        await cancelReRings(alarmID: alarmID)
+        for (offset, date) in dates.enumerated() {
+            _ = try await manager.schedule(id: Self.reRingID(alarmID, offset + 1),
+                                           configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
+        }
+    }
+
+    func cancelReRings(alarmID: UUID) async {
+        for index in 1...Self.reRingCount { try? manager.cancel(id: Self.reRingID(alarmID, index)) }
+    }
+
     /// Stops the alarm and its follow-up only while they alert. `stop` on a one-shot alarm deletes it, and the
     /// coordinator has just scheduled the follow-up that brings the alarm back.
     func stopRinging(alarmID: UUID) async {
@@ -94,7 +118,7 @@ struct SystemAlarmScheduler: AlarmScheduling {
                     let now = Set(alarms.filter { $0.state == .alerting }.map(\.id))
                     let new = now.subtracting(ringing)
                     ringing = now
-                    if !new.isEmpty { continuation.yield(new.flatMap { [$0, Self.followUpID($0)] }) }
+                    if !new.isEmpty { continuation.yield(new.flatMap { id in [id, Self.followUpID(id)] + (1...Self.reRingCount).map { Self.reRingID(id, $0) } }) }
                 }
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -110,7 +134,7 @@ struct SystemAlarmScheduler: AlarmScheduling {
                       attributes: AlarmAttributes(presentation: presentation, metadata: AlarmData(label: label), tintColor: .orange),
                       stopIntent: StopAlarmIntent(alarmID: alarmID.uuidString),
                       secondaryIntent: AnswerAlarmIntent(alarmID: alarmID.uuidString),
-                      sound: .default)
+                      sound: .named("AlarmRing.wav"))
     }
 
     /// `Calendar` weekday number (1 Sunday ... 7 Saturday) as AlarmKit's.

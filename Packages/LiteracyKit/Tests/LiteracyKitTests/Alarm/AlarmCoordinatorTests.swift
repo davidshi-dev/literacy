@@ -81,6 +81,9 @@ actor FakeAlarmScheduler: AlarmScheduling {
         calls.append("cancelFollowUp \(alarmID)")
         followUps[alarmID] = nil
     }
+    private(set) var reRings: [UUID: [Date]] = [:]
+    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws { reRings[alarmID] = dates }
+    func cancelReRings(alarmID: UUID) async { reRings[alarmID] = nil }
     func stopRinging(alarmID: UUID) async {
         if slowStop { for _ in 0..<100 { await Task.yield() } }
         calls.append("stop \(alarmID)")
@@ -129,6 +132,52 @@ struct AlarmCoordinatorTests {
         let challenge = coordinator.challenge!
         await challenge.start()
         return challenge
+    }
+
+    @Test func scheduleSetsSixReRingsTenMinutesApartAndOpeningTheCardsCancelsThem() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        let next = try #require(alarm.nextRing(clock: clock))
+        let expected = (1...6).map { next.addingTimeInterval(Double($0) * 600) }
+        #expect(await scheduler.reRings[alarm.id] == expected)
+        await coordinator.ring([alarm.id])
+        #expect(await scheduler.reRings[alarm.id] == expected, "a ring nobody answers keeps its chain")
+        await coordinator.cardShown()
+        #expect(await scheduler.reRings[alarm.id] == nil)
+    }
+
+    @Test func reRingsThatRangUnansweredWithTheAppAwayCountAsSnoozesWhenTheCardsOpen() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        clock.now = try #require(alarm.nextRing(clock: clock)).addingTimeInterval(25 * 60 + 5) // the 2nd re-ring rang
+        await coordinator.ring([alarm.id])
+        #expect(history.rings.last?.snoozes == 2)
+        #expect(coordinator.challenge?.needed == ChallengeProgress.baseCount + 2 * ChallengeProgress.cardsPerSnooze)
+    }
+
+    @Test func theFirstCardAfterAMissedReRingStillSilencesTheRing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        clock.now = try #require(alarm.nextRing(clock: clock)).addingTimeInterval(25 * 60 + 5)
+        await coordinator.ring([alarm.id])
+        await coordinator.cardShown()
+        #expect(await scheduler.calls.contains("stop \(alarm.id)"), "the first card silences the ring")
+    }
+
+    @Test func aRingOpenedAtOnceCountsNoSnooze() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        clock.now = try #require(alarm.nextRing(clock: clock)).addingTimeInterval(2)
+        await coordinator.ring([alarm.id])
+        #expect(history.rings.last?.snoozes == 0)
     }
 
     @Test func checkNamesEachOnAlarmThatMayNotRingAndWarnsOnceUntilItClears() async throws {
