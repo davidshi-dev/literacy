@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (6 of 11 stories met; story 11 is a draft, not yet approved). The practice engine, the three recall card kinds, the
+**Status**: Approved · Partly met (6 of 11 stories met). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -215,7 +215,7 @@ the model's wording for Chinese and whether it reads tone-free pinyin are phone 
 
 ### Story 11: Scroll an endless feed of my words (P3) · Not met
 
-- Draft: clarified with the owner, not yet approved; nothing is built until it is.
+- Approved 2026-12-13; built after re-reading (021) and audio practice (018).
 - Feed is chosen from Practice and shows one item per screen; a vertical swipe moves to the next.
 - Items are cards of the enabled kinds, mixed with passages: one of the user's sightings with its crop,
   reading and translation, to read without answering.

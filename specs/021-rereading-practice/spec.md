@@ -1,6 +1,6 @@
 # Spec 021: Re-reading Practice (Old Passages Without Help)
 
-**Status**: Draft, clarified (owner 2026-12-13), not yet approved · Not met (0 of 2 stories met)
+**Status**: Approved (owner 2026-12-13) · Not met (0 of 2 stories met)
 **Depends on**: screenshot capture (sightings), word practice (grading).
 
 The user re-reads passages they captured earlier, with no reading aid and no translation, and taps

@@ -1,6 +1,6 @@
 # Spec 018: Audio Practice (Listen Like an Audiobook)
 
-**Status**: Draft, clarified (owner 2026-12-13), not yet approved · Not met (0 of 3 stories met)
+**Status**: Approved (owner 2026-12-13); word mode first · Not met (0 of 3 stories met)
 **Depends on**: word practice (due words), speak words (the learning-language voice), conversation
 practice (the on-device AI, for stories).
 
