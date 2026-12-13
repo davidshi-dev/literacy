@@ -77,9 +77,8 @@ struct SystemAlarmScheduler: AlarmScheduling {
     }
     static let reRingCount = AlarmCoordinator.reRingCount
 
-
     /// The system id of an alarm's `index`th re-ring (1...6): the alarm's id with its last byte flipped by the index.
-
+    /// Flipping again by the same index gives the alarm's id back.
     static func reRingID(_ id: UUID, _ index: Int) -> UUID {
         var bytes = id.uuid
         bytes.15 ^= UInt8(index)
