@@ -358,3 +358,46 @@ extension VocabEntry {
         familiarity = level
     }
 }
+
+/// Re-reading practice (021).
+extension StoreWorker {
+    static let rereadMinAge: TimeInterval = 7 * 86_400
+    static let rereadRest: TimeInterval = 30 * 86_400
+
+    /// Up to `limit` sightings at least a week old, not re-read in 30 days, of at least three words and holding at
+    /// least one due word, most due words first (oldest first among equals). One query of the due words, then each
+    /// one's sightings, so the work grows with the due words, not with the sightings.
+    func rereadPassages(language: String, native: String, now: Date, limit: Int) throws -> [RereadPassage] {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        let farFuture = Date.distantFuture
+        let due = try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate {
+            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5 && ($0.dueAt ?? farFuture) <= now
+        }))
+        let (oldest, restUntil) = (now.addingTimeInterval(-Self.rereadMinAge), now.addingTimeInterval(-Self.rereadRest))
+        var dueCounts: [UUID: (occasion: Occasion, due: Int)] = [:]
+        for entry in due {
+            for occasion in entry.occasions where occasion.capturedAt <= oldest && (occasion.rereadAt ?? .distantPast) <= restUntil {
+                dueCounts[occasion.id, default: (occasion, 0)].due += 1
+            }
+        }
+        let picked = dueCounts.values.filter { $0.occasion.entries.count >= 3 }
+            .sorted { ($1.due, $0.occasion.capturedAt) < ($0.due, $1.occasion.capturedAt) }.prefix(limit)
+        return picked.map { found in
+            RereadPassage(id: found.occasion.id, text: found.occasion.text, words: found.occasion.entries.map {
+                RereadWord(word: PracticeWord($0), isDue: $0.familiarity != .fullyFamiliar && ($0.dueAt ?? farFuture) <= now)
+            })
+        }
+    }
+
+    /// Marks the sighting as re-read. Nothing happens if it was deleted.
+    func markReread(_ id: UUID, at now: Date) throws {
+        noteThread()
+        let context = ModelContext(modelContainer)
+        var descriptor = FetchDescriptor<Occasion>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let occasion = try context.fetch(descriptor).first else { return }
+        occasion.rereadAt = now
+        try context.save()
+    }
+}

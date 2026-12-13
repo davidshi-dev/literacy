@@ -17,7 +17,7 @@ func answer(_ challenge: AlarmChallenge, right: Bool) async {
     switch card.kind {
     case .writeReading: await challenge.submit(reading: right ? card.word.readings[0].pinyin : "zzz")
     case .chooseMeaning: await challenge.choose(right ? card.rightChoice! : "wrong")
-    case .read, .writeSentence, .writeSentenceReading, .translate:
+    case .read, .writeSentence, .writeSentenceReading, .translate, .reread:
         Issue.record("an alarm never asks a \(card.kind) card")
     case .fillGap: await challenge.submit(gap: right ? card.word.text : "zzz")
     }

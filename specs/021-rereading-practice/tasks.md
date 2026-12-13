@@ -2,7 +2,7 @@
 
 Units in order; each is one worker run.
 
-- [ ] T001 Story 1, kit (U1): `SchemaV11` with `Occasion.rereadAt` and a migration test; `CardKind.reread` kept out of
+- [x] T001 Story 1, kit (U1): `SchemaV11` with `Occasion.rereadAt` and a migration test; `CardKind.reread` kept out of
   preferences, settings rows and session kinds; `RereadSession` picks and orders 5 passages off the main actor and grades
   on "Done" (tapped wrong, untapped due right, others ungraded, `rereadAt` set). `RereadSessionTests`, including 10,000
   sightings with no store job on main.

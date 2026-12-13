@@ -60,6 +60,7 @@ extension CardKind {
         case .writeSentenceReading: "Write a sentence in the reading aid"
         case .translate: "Translate a sentence"
         case .fillGap: "Fill the gap in a sentence"
+        case .reread: "Re-read an old passage"   // an answer kind only: never listed
         }
     }
 }

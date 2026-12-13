@@ -165,7 +165,7 @@ struct CardScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 switch card.kind {
-                case .read: read
+                case .read, .reread: read
                 case .writeReading: write
                 case .chooseMeaning: choose
                 case .writeSentence, .writeSentenceReading, .translate: SentenceCard(session: session, card: card, services: services)
