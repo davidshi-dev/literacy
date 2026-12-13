@@ -4,6 +4,8 @@ Only open tasks; finished ones are in git history. Kit tasks are test-first.
 
 - [ ] ⚑ Collect 20 reference screenshots with the owner and run `ReferenceSetTests` (Stories 1, 3); tune paragraph grouping if under target
 
+  (kit test: the card changes while the sighting is still stored; the view clears the hint before the await).
+
 ## Story 4: Learned list, and no 10,000-word list checks (owner, 2026-11-17; #116)
 
 - [x] L1 Remove the 10,000-entry search (300 ms) and list scroll/search stall checks: `UITests/CaptureScaleFlowsUITests.swift`

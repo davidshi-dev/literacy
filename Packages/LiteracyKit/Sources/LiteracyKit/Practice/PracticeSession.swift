@@ -363,7 +363,9 @@ public final class PracticeSession {
     /// The word's good sentences. Hints and the fill-gap and translate cards use this one pool.
     private func sentencePool(for word: PracticeWord) async -> [HintSentence] {
         let hiddenTexts = hidden?.texts ?? []
-        return await store.hintSentences(for: word, language: language).filter { !hiddenTexts.contains($0.text) }
+        return await store.hintSentences(for: word, language: language).filter {
+            !hiddenTexts.contains($0.text) && $0.sightingID.map(deleted.contains) != true
+        }
     }
 
     private func hintCandidates(for card: Card) async -> [HintSentence] {
@@ -432,11 +434,12 @@ public final class PracticeSession {
     /// Removes the sighting. If `card` shows it, replaces the card's sentence while the write runs. If the write fails,
     /// the card is restored.
     private func delete(_ id: UUID, shownOn card: Card?) async -> Bool {
-        let write = Task { await removeSighting(id) }
-        if let card, card.sentence == nil, self.card?.id == card.id, let current = self.card {
-            self.card = await withPassage(of: current, excluding: [id])
+        deleted.insert(id)   // the next sentence is chosen without it before the write returns
+        if let card, self.card?.id == card.id, let current = self.card {
+            self.card = await freshened(current)
         }
-        guard await write.value else {
+        guard await removeSighting(id) else {
+            deleted.remove(id)
             if let card, self.card?.id == card.id { self.card = card }
             return false
         }

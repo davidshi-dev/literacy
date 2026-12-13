@@ -184,6 +184,7 @@ struct CardScreen: View {
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
                        item: $askedAboutDelete) {
             let hinted = askedAboutDelete == true
+            if hinted { hint = nil }   // the hint leaves at once, before the write
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
                 hint = nil; hintAid = false
