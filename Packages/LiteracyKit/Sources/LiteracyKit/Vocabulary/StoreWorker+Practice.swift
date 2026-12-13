@@ -15,10 +15,8 @@ extension StoreWorker {
     func practiceCounts(language: String, native: String, now: Date, dayStart: Date, newPerDay: Int) throws -> PracticeCounts {
         noteThread()
         let context = ModelContext(modelContainer)
-        let (farFuture, farPast) = (Date.distantFuture, Date.distantPast)
-        let due = try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5 && ($0.dueAt ?? farFuture) <= now
-        }))
+        let farPast = Date.distantPast
+        let due = try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: Self.duePredicate(language: language, native: native, now: now)))
         let newAvailable = try context.fetchCount(FetchDescriptor<VocabEntry>(predicate: #Predicate {
             $0.languageRaw == language && $0.nativeRaw == native && $0.introducedAt == nil && $0.familiarityRaw != 5
         }))
@@ -82,13 +80,16 @@ extension StoreWorker {
         return Set(try context.fetch(descriptor).map(\.text))
     }
 
+    /// The one definition of "due": not fully familiar, and due now (a never-scheduled word is not due).
+    static func duePredicate(language: String, native: String, now: Date) -> Predicate<VocabEntry> {
+        let farFuture = Date.distantFuture
+        return #Predicate { $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5 && ($0.dueAt ?? farFuture) <= now }
+    }
+
     func dueWords(language: String, native: String, limit: Int, now: Date) throws -> [PracticeWord] {
         noteThread()
         let context = ModelContext(modelContainer)
-        let farFuture = Date.distantFuture
-        var descriptor = FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5 && ($0.dueAt ?? farFuture) <= now
-        }, sortBy: [SortDescriptor(\.dueAt), SortDescriptor(\.createdAt)])
+        var descriptor = FetchDescriptor<VocabEntry>(predicate: Self.duePredicate(language: language, native: native, now: now), sortBy: [SortDescriptor(\.dueAt), SortDescriptor(\.createdAt)])
         descriptor.fetchLimit = limit
         return try context.fetch(descriptor).map(PracticeWord.init)
     }
@@ -370,10 +371,7 @@ extension StoreWorker {
     func rereadPassages(language: String, native: String, now: Date, limit: Int) throws -> [RereadPassage] {
         noteThread()
         let context = ModelContext(modelContainer)
-        let farFuture = Date.distantFuture
-        let due = try context.fetch(FetchDescriptor<VocabEntry>(predicate: #Predicate {
-            $0.languageRaw == language && $0.nativeRaw == native && $0.familiarityRaw != 5 && ($0.dueAt ?? farFuture) <= now
-        }))
+        let due = try context.fetch(FetchDescriptor<VocabEntry>(predicate: Self.duePredicate(language: language, native: native, now: now)))
         let (oldest, restUntil) = (now.addingTimeInterval(-Self.rereadMinAge), now.addingTimeInterval(-Self.rereadRest))
         var dueCounts: [UUID: (occasion: Occasion, due: Int)] = [:]
         for entry in due {
@@ -385,7 +383,7 @@ extension StoreWorker {
             .sorted { ($1.due, $0.occasion.capturedAt) < ($0.due, $1.occasion.capturedAt) }.prefix(limit)
         return picked.map { found in
             RereadPassage(id: found.occasion.id, text: found.occasion.text, words: found.occasion.entries.map {
-                RereadWord(word: PracticeWord($0), isDue: $0.familiarity != .fullyFamiliar && ($0.dueAt ?? farFuture) <= now)
+                RereadWord(word: PracticeWord($0), isDue: $0.isDue(now: now))
             })
         }
     }
@@ -400,4 +398,10 @@ extension StoreWorker {
         occasion.rereadAt = now
         try context.save()
     }
+}
+
+
+extension VocabEntry {
+    /// Swift twin of `StoreWorker.duePredicate`, for entries already fetched.
+    func isDue(now: Date) -> Bool { familiarity != .fullyFamiliar && (dueAt ?? .distantFuture) <= now }
 }
