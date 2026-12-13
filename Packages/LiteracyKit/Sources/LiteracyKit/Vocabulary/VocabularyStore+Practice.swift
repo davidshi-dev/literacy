@@ -41,6 +41,15 @@ extension VocabularyStore {
         try await offMain { try await $0.record(answer) }
     }
 
+    /// The sightings to re-read now (021), best first. See `StoreWorker.rereadPassages`.
+    public func rereadPassages(language: String, native: String, now: Date, limit: Int) async throws -> [RereadPassage] {
+        try await offMain { try await $0.rereadPassages(language: language, native: native, now: now, limit: limit) }
+    }
+
+    public func markReread(_ id: UUID, at now: Date) async throws {
+        try await offMain { try await $0.markReread(id, at: now) }
+    }
+
     /// Sets the word to fully familiar (not asked again) and returns what it was, for `restore`.
     public func markKnown(_ word: PracticeWord, at now: Date) async throws -> MemorySnapshot {
         try await offMain { try await $0.markKnown(word, at: now) }

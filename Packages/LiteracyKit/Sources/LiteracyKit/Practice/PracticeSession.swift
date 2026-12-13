@@ -678,7 +678,7 @@ public final class PracticeSession {
         var kind = requested
         if kind == nil { (kind, pool) = await nextKind(for: word) }
         switch kind ?? .read {
-        case .read:
+        case .read, .reread:
             let passage = isRepeat ? repeated : await store.passage(for: word, language: language, hiding: hidden?.texts ?? [])
             return Card(kind: .read, word: word, passage: passage, choices: [], rightChoice: nil, isRepeat: isRepeat)
         case .writeReading:
