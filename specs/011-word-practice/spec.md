@@ -1,6 +1,6 @@
 # Spec 011: Word Practice (Flashcards)
 
-**Status**: Approved · Partly met (6 of 10 stories met). The practice engine, the three recall card kinds, the
+**Status**: Approved · Partly met (6 of 11 stories met; story 11 is a draft, not yet approved). The practice engine, the three recall card kinds, the
 schedule, setup, settings and the word detail are built and checked by unit tests and simulator flows; the phone checks in
 `quickstart.md` are open.
 **Depends on**: screenshot capture (the To Learn list and familiarity), language selection (one list
@@ -29,6 +29,8 @@ same sessions, so some cards are checked by the app rather than self-graded.
 - Once a word is at familiarity 2 it is also practised in sentences: writing, writing in the reading aid,
   translating and filling the gap. The phone's on-device language model comments on a sentence; the user grades it. Written sentences are
   not saved.
+- Practice has a Feed mode that feels like doomscrolling: one item per screen, a vertical swipe to the next,
+  endless. Today's session is unchanged (owner, 2026-12-13).
 
 ## User Stories
 
@@ -211,6 +213,22 @@ same sessions, so some cards are checked by the app rather than self-graded.
 **Open:** the first-card, next-card and comment times are sent as usage events (`practiceFirstCard`, `practiceNextCards`, `practiceComment`, 007 Story 7), but their numbers are unmeasured on the phone;
 the model's wording for Chinese and whether it reads tone-free pinyin are phone checks.
 
+### Story 11: Scroll an endless feed of my words (P3) · Not met
+
+- Draft: clarified with the owner, not yet approved; nothing is built until it is.
+- Feed is chosen from Practice and shows one item per screen; a vertical swipe moves to the next.
+- Items are cards of the enabled kinds, mixed with passages: one of the user's sightings with its crop,
+  reading and translation, to read without answering.
+- Due words come first, then new words, then words practised longest ago, so the feed never ends.
+- An answered card counts as practice; swiping past an unanswered card skips it without grading.
+- A double-tap on a passage, or its visible "Seen" button (for VoiceOver), marks its words as seen today
+  without grading.
+- The feed shows time spent and words practised today. An optional daily feed limit (off by default) shows a
+  stop screen that can be dismissed.
+- Targets:
+  - The next item appears within 0.2 s of a swipe; the next 5 items are prepared ahead, off the main actor.
+  - At least 1 in 3 items is a card that counts as practice (yes/no over 100 items).
+
 ## Edge Cases
 
 - To Learn list empty, or every word fully familiar → practice says there is nothing to practise
@@ -224,6 +242,7 @@ the model's wording for Chinese and whether it reads tone-free pinyin are phone 
 - A word deleted, or its familiarity set by hand, during a session → the session skips it from then
   on; answers already given stay recorded.
 - No practice for weeks → overdue words come most overdue first; nothing is lost or reset.
+- Feed with an empty To Learn list → it explains how words are collected.
 
 ## Key Entities
 

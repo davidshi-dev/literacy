@@ -52,7 +52,7 @@ them, and subtitled watching comes last (owner); the order in between is a propo
 - **Conversation** (`specs/013-conversation-practice`): a 5-10 minute daily spoken conversation
   with an on-device AI tutor that uses your due words, corrects tones and asks you to repeat what
   you said poorly.
-- **Doomscrolling alternative** (`specs/015-practice-feed`): a feed you can scroll endlessly that
+- **Doomscrolling alternative** (Feed mode, `specs/011-word-practice` story 11): a feed you can scroll endlessly that
   teaches your words instead of wasting your time.
 - **Subtitled watching** (`specs/014-subtitled-watching`, lowest priority): shows from your own
   media server (Plex) with reading-aid and translated subtitles; collects nothing. May not fit the

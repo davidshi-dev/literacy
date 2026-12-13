@@ -78,7 +78,7 @@ the two would disagree. "Fully familiar" (5) words are not practised.
 
 Each has its own draft spec; `docs/vision.md` lists them in build order: alarm (012), app gate
 (016), daily word (017), watch (019), re-reading (021), character breakdown (022), progress (020),
-audio (018), conversation (013), feed (015), subtitled watching (014). The daily word and the
+audio (018), conversation (013), feed (011 story 11), subtitled watching (014). The daily word and the
 character breakdown add to cards without running sessions.
 
 ## Planning decisions

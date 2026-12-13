@@ -1,6 +1,6 @@
 # Spec 018: Audio Practice (Listen Like an Audiobook)
 
-**Status**: Draft idea, not clarified · Not met (0 of 3 stories met)
+**Status**: Draft, clarified (owner 2026-12-13), not yet approved · Not met (0 of 3 stories met)
 **Depends on**: word practice (due words), speak words (the learning-language voice), conversation
 practice (the on-device AI, for stories).
 
@@ -8,11 +8,15 @@ Hands-free practice for commuting, walking or cooking. The app reads the user's 
 their meanings and the passages they met them in, or a short story written from those words, like
 an audiobook made from their own list.
 
+**Decisions** (owner):
+- Audio practice is a mode in Practice; the user picks 5, 10 or 20 minutes.
+- Word mode is built first; story mode follows once word mode is met.
+
 ## User Stories
 
 ### Story 1: Listen to my due words hands-free (P1) · Not met
 
-- Audio practice starts from practice with a chosen length (5, 10 or 20 minutes).
+- Audio practice is chosen from Practice with a length (5, 10 or 20 minutes).
 - Word mode plays, for each due word: the word, a pause to recall it, its meaning in the native
   language, then the passage where it was met, read slowly.
 - The screen shows the text being read (word, meaning, passage, or story sentence and its translation),
