@@ -436,8 +436,7 @@ public final class PracticeSession {
     private func delete(_ id: UUID, shownOn card: Card?) async -> Bool {
         deleted.insert(id)   // the next sentence is chosen without it before the write returns
         if let card, self.card?.id == card.id, let current = self.card {
-            self.card = card.sentence == nil ? await withPassage(of: current, excluding: deleted)
-                : await build(current.word, kind: current.kind, isRepeat: current.isRepeat)?.keeping(id: current.id) ?? current
+            self.card = await freshened(current)
         }
         guard await removeSighting(id) else {
             deleted.remove(id)
