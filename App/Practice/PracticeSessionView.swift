@@ -416,7 +416,7 @@ struct CardScreen: View {
             }
                 .buttonStyle(.bordered).labelStyle(MinTapTargetLabelStyle())
                 .disabled(hintAvailable != true || (card.kind != .read && (hintAid || (hintUsed && hint == nil))))
-                .accessibilityHint("Shows an example sentence that holds the word")
+                .accessibilityHint(hintAvailable != true ? "No example sentence for this word" : card.kind != .read && hint != nil ? (hintAid ? "The reading aid is shown" : "Adds the reading aid") : "Shows an example sentence that holds the word")
                 .accessibilityIdentifier("practice-hint")
             if hintAvailable == false {
                 Text("No example sentence for this word.").font(.footnote).foregroundStyle(.secondary)

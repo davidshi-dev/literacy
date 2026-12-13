@@ -16,7 +16,7 @@ public final class AlarmCoordinator {
 
     /// Re-rings set in advance for an unanswered ring: each comes this long after the one before (the 1-minute sound, then the snooze).
     public static let reRingStep: TimeInterval = followUpDelay + snoozeDelay
-    public static let reRingCount = 6
+    nonisolated public static let reRingCount = 6
 
     /// The challenge of the ring in progress. Nil if nothing rings.
     public private(set) var challenge: AlarmChallenge?

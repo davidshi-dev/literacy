@@ -77,6 +77,8 @@ scheduling the follow-up and the launch from the alert) and is unmeasured on the
 
 **Open:** phone checks: the system Stop runs the intent, the alert tap runs it or opens the app, and the app silencing
 the alarm itself does not (the diagnostics log has timed alarm lines for them).
+The ring sound stops at 1 minute rather than looping; re-rings fire with the app killed and the phone locked;
+cancel silences a ringing re-ring.
 
 ### Story 4: Never be stuck with a ringing phone (P2) · Met
 
