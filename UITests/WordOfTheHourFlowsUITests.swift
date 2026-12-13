@@ -44,10 +44,10 @@ final class WordOfTheHourFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5), "the first-hour row is in setup")
         XCTAssertTrue(last.waitForExistence(timeout: 5) && last.isHittable, "the last-hour row is in setup")
         last.tap()
-        let hours = app.buttons.matching(NSPredicate(format: "label MATCHES '[0-9]+.*(AM|PM)'"))
+        let hours = app.buttons.matching(NSPredicate(format: "label MATCHES[c] '[0-9]+.*(AM|PM)'"))
         XCTAssertTrue(hours.firstMatch.waitForExistence(timeout: 5), "the last-hour menu lists hours")
         // The default first hour is 8 AM: no earlier AM hour is offered.
-        let earlier = app.buttons.matching(NSPredicate(format: "label MATCHES '([1-7])[^0-9].*AM'"))
+        let earlier = app.buttons.matching(NSPredicate(format: "label MATCHES[c] '([1-7])[^0-9].*AM'"))
         XCTAssertEqual(earlier.count, 0, "no hour before the first (8 AM) is offered as the last")
         shot("last-hour-menu")
     }
