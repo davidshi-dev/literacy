@@ -152,6 +152,8 @@ struct CardScreen: View {
     @State private var hintAvailable: Bool?
     /// A write or choose card gives one hint, even if the sentence is hidden or deleted afterwards.
     @State private var hintUsed = false
+    /// A write or choose card's second Hint tap shows the reading aid over its hint sentence; then the control is used up.
+    @State private var hintAid = false
     /// The sentence the owner is asked to delete (the card's own or the hint's).
     @State private var askedAboutDelete: Bool?
     /// The sentence the owner is asked to hide (true: the hint's, false: the card's own).
@@ -178,13 +180,13 @@ struct CardScreen: View {
             .padding()
         }
         // A right answer goes to the next card automatically. A wrong answer waits, so the owner can read the answer.
-        .task(id: card.id) { hintUsed = false; hintAvailable = await session.hintAvailable(for: card) }
+        .task(id: card.id) { hintUsed = false; hintAid = false; hintAvailable = await session.hintAvailable(for: card) }
         .confirmDelete("Delete this sentence?", message: "Its reading, translation and picture go too. \(card.word.text) stays in To Learn.",
                        item: $askedAboutDelete) {
             let hinted = askedAboutDelete == true
             Task {
                 if hinted { await session.deleteHint(for: card) } else { await session.deleteSentence(of: card) }
-                hint = nil
+                hint = nil; hintAid = false
                 hintAvailable = await session.hintAvailable(for: card)
             }
         }
@@ -193,7 +195,7 @@ struct CardScreen: View {
             let hinted = askedAboutHide == true
             Task {
                 await session.hideSentence(of: card, hinted: hinted)
-                hint = nil
+                hint = nil; hintAid = false
                 hintAvailable = await session.hintAvailable(for: card)
             }
         }
@@ -348,6 +350,9 @@ struct CardScreen: View {
         if let hint {
             Text(highlighted(hint, word: card.word.text)).font(.title3)
                 .accessibilityIdentifier("practice-hint-sentence")
+            if hintAid {
+                ReadingAid(text: hint, except: card.word.text, services: services).accessibilityIdentifier("practice-hint-reading")
+            }
             deleteSentenceControl
         }
     }
@@ -395,18 +400,21 @@ struct CardScreen: View {
         guard await wordReporter.fileInApp(checked, occasion: draft.occasion, image: image, languagePairID: draft.languagePairID) else { return }
         if checked.mistake != .meaning, let id = draft.occasion {
             await session.sentenceReported(id, on: card)
-            hint = nil
+            hint = nil; hintAid = false
             hintAvailable = await session.hintAvailable(for: card)
         }
     }
 
-    /// Hint on every kind of card. A write or choose card gives one hint. A read card gives a different sentence each tap.
+    /// Hint on every kind of card. A write or choose card gives a sentence, then its reading aid. A read card gives a different sentence each tap.
     /// It is disabled, with the reason beside it, if the word has no sentence to show.
     private var hintControl: some View {
         VStack(spacing: 4) {
-            Button("Hint", systemImage: "lightbulb") { Task { hint = await session.hint(for: card); hintUsed = hint != nil } }
+            Button("Hint", systemImage: "lightbulb") {
+                if card.kind != .read, hint != nil { hintAid = true; return }
+                Task { hint = await session.hint(for: card); hintUsed = hint != nil }
+            }
                 .buttonStyle(.bordered).labelStyle(MinTapTargetLabelStyle())
-                .disabled(hintAvailable != true || (card.kind != .read && hintUsed))
+                .disabled(hintAvailable != true || (card.kind != .read && (hintAid || (hintUsed && hint == nil))))
                 .accessibilityHint("Shows an example sentence that holds the word")
                 .accessibilityIdentifier("practice-hint")
             if hintAvailable == false {

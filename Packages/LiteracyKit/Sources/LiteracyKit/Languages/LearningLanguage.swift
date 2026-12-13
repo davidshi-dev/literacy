@@ -221,3 +221,12 @@ public enum LearningLanguages {
         }
     }
 }
+
+extension LearningLanguage {
+    /// The reading aid (pinyin for Chinese) over every word of `text`. The word `except` (a hint's highlighted word) stays as its characters.
+    /// Segmenting and lookups are synchronous: call it off the main actor.
+    public func readingAid(of text: String, except word: String? = nil) -> String? {
+        let tokens = segmenter.words(in: text).map { $0.text == word ? WordToken(text: word!, readings: []) : $0 }
+        return sentenceReading(of: text, words: tokens)
+    }
+}

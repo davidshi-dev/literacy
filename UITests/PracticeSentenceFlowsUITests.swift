@@ -29,8 +29,8 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(app.textFields["practice-reading-field"].waitForExistence(timeout: 5), "back on the card")
     }
 
-    /// A write card: Hint shows one highlighted sentence, with no reading or translation, once; grading is as usual.
-    func test13_aWriteCardsHintShowsOneSentenceOnceAndGradingIsUnchanged() throws {
+    /// A write card: Hint shows one highlighted sentence, with no reading or translation; a second tap adds the reading aid, then it is used up; grading is as usual.
+    func test13_aWriteCardsHintShowsASentenceThenItsReadingAidAndGradingIsUnchanged() throws {
         executionTimeAllowance = 120
         let app = practiceWord("writeReading")
         let hint = app.buttons["practice-hint"]
@@ -43,7 +43,12 @@ final class PracticeSentenceFlowsUITests: PracticeFlowTestCase {
         XCTAssertTrue(sentence.label.contains("天气"), "that holds the word: \(sentence.label)")
         XCTAssertFalse(app.staticTexts["practice-reading"].exists || app.staticTexts["practice-translation"].exists,
                        "with no reading aid or translation")
-        XCTAssertFalse(hint.isEnabled, "a write card's hint is given once")
+        XCTAssertTrue(hint.isEnabled, "a second tap adds the reading aid")
+        hint.tap()
+        let aid = app.staticTexts["practice-hint-reading"]
+        XCTAssertTrue(aid.waitForExistence(timeout: 5), "the second tap shows the reading aid")
+        XCTAssertFalse(aid.label.isEmpty)
+        XCTAssertFalse(hint.isEnabled, "after the aid the control is used up")
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         app.textFields["practice-reading-field"].tap()
         app.textFields["practice-reading-field"].typeText("tian1 qi4")

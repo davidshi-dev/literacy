@@ -191,3 +191,15 @@ final class CountBox: @unchecked Sendable {
     var value: Int { lock.withLock { stored } }
     func set(_ new: Int) { lock.withLock { stored = new } }
 }
+
+extension HintTests {
+    @Test func theReadingAidCoversEveryWordButTheHighlightedOne() async throws {
+        let language = try await seed()
+        let session = await session(.writeReading, language: language)
+        let card = try #require(session.card)
+        let sentence = try #require(await session.hint(for: card))
+        let aid = try #require(language.readingAid(of: sentence, except: card.word.text))
+        // The test dictionary reads every other word as "x"; the highlighted word keeps its characters.
+        #expect(aid == "x 天气 x x。", "\(aid) for \(sentence)")
+    }
+}
