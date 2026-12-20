@@ -9,7 +9,9 @@ actor FakeAlarmScheduler: AlarmScheduling {
     var allowed = true
     var refuses = false
     private(set) var calls: [String] = []
-    private(set) var followUps: [UUID: Date] = [:]
+    /// The rings held for each alarm, soonest first; `followUps` is the next ring of those with one set after a ring (not just the backups).
+    private(set) var reRings: [UUID: [Date]] = [:]
+    var followUps: [UUID: Date] { reRings.filter { $0.value.count > AlarmCoordinator.reRingCount }.compactMapValues(\.first) }
     /// Called as a follow-up is scheduled; what it returns is kept in `atFollowUp`.
     var observe: (@Sendable () -> String)?
     private(set) var atFollowUp: [String] = []
@@ -62,7 +64,9 @@ actor FakeAlarmScheduler: AlarmScheduling {
     private var holdNext = false
     func holdNextFollowUp() { holdNext = true }
     func release() { gate?.resume(); gate = nil }
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+    /// A hold of one more than the backups is a ring's next ring (followed up); the backups alone are only stored.
+    func hold(alarmID: UUID, at dates: [Date]) async throws {
+        guard dates.count > AlarmCoordinator.reRingCount else { reRings[alarmID] = dates; return }
         followUpStarts += 1
         if holdNext { holdNext = false; await withCheckedContinuation { gate = $0 } }
         if refuses { throw Refused() }
@@ -75,15 +79,12 @@ actor FakeAlarmScheduler: AlarmScheduling {
         if slowFollowUp { let seen = calls.count; for _ in 0..<2000 where !calls.dropFirst(seen).contains(where: { $0.hasPrefix("cancelFollowUp") }) { await Task.yield() } }
         calls.append("followUp \(alarmID)")
         if let observe { atFollowUp.append(observe()) }
-        followUps[alarmID] = date
+        reRings[alarmID] = dates
     }
-    func cancelFollowUp(alarmID: UUID) async {
-        calls.append("cancelFollowUp \(alarmID)")
-        followUps[alarmID] = nil
+    func release(alarmID: UUID) async {
+        if reRings[alarmID] != nil { calls.append("cancelFollowUp \(alarmID)") }
+        reRings[alarmID] = nil
     }
-    private(set) var reRings: [UUID: [Date]] = [:]
-    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws { reRings[alarmID] = dates }
-    func cancelReRings(alarmID: UUID) async { reRings[alarmID] = nil }
     func stopRinging(alarmID: UUID) async {
         if slowStop { for _ in 0..<100 { await Task.yield() } }
         calls.append("stop \(alarmID)")
@@ -134,7 +135,7 @@ struct AlarmCoordinatorTests {
         return challenge
     }
 
-    @Test func scheduleSetsSixReRingsTenMinutesApartAndOpeningTheCardsCancelsThem() async throws {
+    @Test func scheduleSetsSixReRingsTenMinutesApartAndTheyStayHeldUntilTheChallengeIsMet() async throws {
         let alarm = Alarm(hour: 7, minute: 0)
         settings.add(alarm)
         let coordinator = coordinator()
@@ -142,10 +143,14 @@ struct AlarmCoordinatorTests {
         let next = try #require(alarm.nextRing(clock: clock))
         let expected = (1...6).map { next.addingTimeInterval(Double($0) * 600) }
         #expect(await scheduler.reRings[alarm.id] == expected)
-        await coordinator.ring([alarm.id])
-        #expect(await scheduler.reRings[alarm.id] == expected, "a ring nobody answers keeps its chain")
+        let challenge = await startRing(coordinator, [alarm.id])
+        let held = try #require(await scheduler.reRings[alarm.id])
+        #expect(held.count == 7 && held.first == clock.now.addingTimeInterval(60), "the next ring and 6 backups, a step apart")
+        #expect(zip(held, held.dropFirst()).allSatisfy { $1.timeIntervalSince($0) == AlarmCoordinator.reRingStep })
         await coordinator.cardShown()
-        #expect(await scheduler.reRings[alarm.id] == nil)
+        #expect(await scheduler.reRings[alarm.id]?.count == 7, "opening the cards releases nothing")
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        #expect(await scheduler.reRings[alarm.id] == nil, "only meeting the challenge clears them")
     }
 
     @Test func reRingsThatRangUnansweredWithTheAppAwayCountAsSnoozesWhenTheCardsOpen() async throws {
@@ -326,7 +331,7 @@ struct AlarmCoordinatorTests {
         #expect(challenge.needed == 1 && settings.lockReason(for: alarm.id) != nil)
         await answer(challenge, right: true)
         #expect(coordinator.challenge == nil && settings.lockReason(for: alarm.id) == nil)
-        #expect(await scheduler.followUps[alarm.id] == nil)
+        #expect(await scheduler.reRings[alarm.id]?.count == AlarmCoordinator.reRingCount, "the alarm's own backups are back")
     }
 
     @Test func overlappingFollowUpsForOneAlarmAreNotRefusedAndTheLaterDateStands() async throws {
@@ -355,21 +360,19 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.calls.filter { $0 == "stop \(alarm.id)" }.count == 1)
     }
 
-    @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
+    @Test func latencyTheFirstCardDoesNotWaitOnHoldingTheRings() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
-        let (suite, id) = (suite, alarm.id)
-        await scheduler.setObserve {
-            let defaults = UserDefaults(suiteName: suite)!
-            return "locked=\(AlarmSettings(defaults: defaults).lockReason(for: id) != nil) rings=\(AlarmHistory(defaults: defaults).rings.count)"
-        }
-        await coordinator.ring([alarm.id])
-        #expect(await scheduler.calls.first == "followUp \(alarm.id)")
-        #expect(await scheduler.atFollowUp == ["locked=false rings=0"]) // nothing else had happened yet
+        await scheduler.holdNextFollowUp()   // the system is slow to hold the rings
+        var begunBeforeHold = false
+        let ring = Task { await coordinator.ring([alarm.id]) { begunBeforeHold = true } }
+        for _ in 0..<1000 where await scheduler.followUpStarts < 1 { await Task.yield() }
+        #expect(begunBeforeHold && coordinator.challenge != nil && settings.lockReason(for: alarm.id) != nil, "the cards can start while the hold is in flight")
+        #expect(await scheduler.followUps[alarm.id] == nil)
+        await scheduler.release()
+        await ring.value
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
-        #expect(settings.lockReason(for: alarm.id) != nil)
-        #expect(history.rings.map(\.alarmID) == [alarm.id])
     }
 
     @Test func deletingAnAlarmRemovesItsSystemScheduleButAPendingOneStays() async throws {
@@ -395,8 +398,8 @@ struct AlarmCoordinatorTests {
         await coordinator.stopped(alarmID: alarm.id)
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
         #expect(settings.lockReason(for: alarm.id) != nil && coordinator.challenge != nil)
-        #expect(coordinator.challenge?.needed == 10 && coordinator.challenge?.snoozes == 1 && settings.cardsNeeded == 10)
-        #expect(history.rings.first?.snoozes == 1)
+        #expect(coordinator.challenge?.needed == 5 && coordinator.challenge?.snoozes == 0, "a Stop adds no cards")
+        #expect(history.rings.first?.snoozes == 0)
         await coordinator.leave()
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60), "closing the cards keeps the snooze")
     }
@@ -465,7 +468,7 @@ struct AlarmCoordinatorTests {
         await coordinator.testRing(alarmID: alarm.id)
         _ = await startRing(coordinator, [alarm.id])
         await coordinator.stopped(alarmID: alarm.id)
-        #expect(await scheduler.followUps[alarm.id] == nil, "no ring in 9 minutes")
+        #expect(await scheduler.reRings[alarm.id]?.count == AlarmCoordinator.reRingCount, "no ring in 9 minutes, only the backups")
         #expect(coordinator.challenge == nil && settings.cardsNeeded == nil && settings.lockReason(for: alarm.id) == nil)
         #expect(settings.testRings.isEmpty && history.rings.allSatisfy { $0.stoppedAt != nil && $0.snoozes == 0 })
     }
@@ -495,8 +498,7 @@ struct AlarmCoordinatorTests {
         let stoppedAt = clock.now
         coordinator.resume()   // and it opens on the cards
         let challenge = try #require(coordinator.challenge)
-        #expect(challenge.needed == 10, "the Stop added 5 cards")
-        #expect(challenge.snoozes == 1 && challenge.added == 5, "and the screen can say so")
+        #expect(challenge.needed == 5 && challenge.snoozes == 0 && challenge.added == 0, "the Stop added no cards")
         await challenge.start()
         clock.now += 15
         await coordinator.cardShown()
@@ -507,13 +509,15 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60), "an answer ends the snooze")
     }
 
-    @Test func aChallengeResumedAfterTheAppWasKilledStillCountsTheCardsSnoozingAndStoppingAdded() async throws {
+    @Test func aChallengeResumedAfterTheAppWasKilledStillCountsTheCardsRingingAgainAdded() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let first = coordinator()
         let challenge = await startRing(first, [alarm.id])
         await first.snooze()
+        await first.ring([alarm.id])
         await first.stopped(alarmID: alarm.id)
+        await first.ring([alarm.id])
         #expect(challenge.snoozes == 2)
         let second = coordinator()   // killed, then opened by Stop or the alert
         second.resume()
@@ -553,21 +557,20 @@ struct AlarmCoordinatorTests {
         let all = lines.all
         let id = String(alarm.id.uuidString.prefix(8))
         #expect(all.contains { $0.hasPrefix("ring ") && $0.contains(id) })
-        #expect(all.contains { $0.hasPrefix("followUp ") && $0.contains("stage=alarmFollowUpAttend") && $0.contains(id) && $0.contains("at=") })
+        #expect(all.contains { $0.hasPrefix("rings ") && $0.contains("stage=alarmFollowUpAttend") && $0.contains(id) && $0.contains("first=") })
         #expect(all.contains { $0.hasPrefix("silenced ") && $0.contains(id) })
         #expect(all.contains { $0.hasPrefix("firstCard ") })
         #expect(all.contains { $0.hasPrefix("stopped ") && $0.contains(id) })
     }
 
-    @Test func snoozeMovesTheFollowUpToNineMinutesAndAdds5Cards() async throws {
+    @Test func snoozeMovesTheFollowUpToNineMinutesAndAddsNoCards() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
         let challenge = await startRing(coordinator, [alarm.id])
         await coordinator.snooze()
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(9 * 60))
-        #expect(challenge.needed == 10)
-        #expect(history.rings.first?.snoozes == 1)
+        #expect(challenge.needed == 5 && history.rings.first?.snoozes == 0)
     }
 
     @Test func meetingTheChallengeStopsTheAlarmUnlocksItAndCancelsTheFollowUpLast() async throws {
@@ -652,6 +655,7 @@ struct AlarmCoordinatorTests {
         await answer(challenge, right: true)
         _ = await earlier
         #expect(settings.cardsNeeded == nil, "a snooze started before the challenge was met raised the next ring's cards")
+        clock.now += 7 * 24 * 3600   // the next ring is a week later
         #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
     }
 
@@ -669,6 +673,7 @@ struct AlarmCoordinatorTests {
         #expect(settings.pendingAlarmIDs.isEmpty && settings.lockReason(for: alarm.id) == nil, "a Stop begun before the challenge was met locked the alarm again")
         #expect(await scheduler.followUps.isEmpty)
         #expect(settings.cardsNeeded == nil)
+        clock.now += 7 * 24 * 3600   // the next ring is a week later
         #expect(await startRing(coordinator, [alarm.id]).needed == ChallengeProgress.baseCount)
     }
 
@@ -769,13 +774,13 @@ struct AlarmCoordinatorTests {
         let first = coordinator()
         let challenge = await startRing(first, [a.id])
         await answer(challenge, right: true)
-        await first.snooze()   // 5 - 1 + 5 = 9 cards still needed
+        await first.snooze()   // 5 - 1 = 4 cards still needed
 
         let second = coordinator()   // killed; A is still pending when B rings
         let joined = await startRing(second, [b.id])
-        #expect(joined.needed == 9)
-        #expect(settings.cardsNeeded == 9 && settings.pendingAlarmIDs == [a.id, b.id])
-        for _ in 0..<9 { await answer(joined, right: true) }
+        #expect(joined.needed == 4)
+        #expect(settings.cardsNeeded == 4 && settings.pendingAlarmIDs == [a.id, b.id])
+        for _ in 0..<4 { await answer(joined, right: true) }
         #expect(settings.lockReason(for: a.id) == nil && settings.lockReason(for: b.id) == nil)
         #expect(settings.cardsNeeded == nil && second.challenge == nil)
         #expect(history.rings.count == 2 && history.rings.allSatisfy { $0.stoppedAt != nil })
@@ -819,8 +824,9 @@ struct AlarmCoordinatorTests {
         #expect(history.rings.first?.stoppedAt != nil)
 
         clock.now += 5
+        let chain = await scheduler.reRings[alarm.id]
         await coordinator.stopped(alarmID: alarm.id)   // the Stop intent arrives late
-        #expect(await scheduler.followUps[alarm.id] == nil && settings.lockReason(for: alarm.id) == nil)
+        #expect(await scheduler.reRings[alarm.id] == chain && settings.lockReason(for: alarm.id) == nil, "nothing moved")
         #expect(history.rings.count == 1)
 
         clock.now = try #require(alarm.nextRing(clock: clock)) + 3   // tomorrow's ring, never heard, stopped
@@ -946,6 +952,71 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(AlarmCoordinator.followUpDelay))
         #expect(!(await scheduler.calls.contains("schedule \(alarm.id)")), "the ringing alarm itself is left alone")
     }
+
+    @Test func aRingThatSoundsAgainAddsFiveCardsAndStopOrSnoozeKeepEveryRingHeld() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        await coordinator.stopped(alarmID: alarm.id)
+        #expect(challenge.needed == 5)
+        #expect(await scheduler.reRings[alarm.id]?.count == 7)
+        #expect(await scheduler.reRings[alarm.id]?.first == clock.now.addingTimeInterval(AlarmCoordinator.snoozeDelay))
+        await coordinator.ring([alarm.id])   // the held ring sounds
+        #expect(challenge.needed == 10 && challenge.added == 5)
+        await coordinator.snooze()
+        #expect(challenge.needed == 10)
+        #expect(await scheduler.reRings[alarm.id]?.count == 7)
+        for _ in 0..<10 { await answer(challenge, right: true) }
+        #expect(await scheduler.reRings[alarm.id] == nil)
+    }
+
+    @Test func heldRingsThatSoundedUnseenAfterAStopEachAddFiveCardsOnceWhicheverEntryPointSeesThemFirst() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        _ = await startRing(coordinator(), [alarm.id])
+        await coordinator().stopped(alarmID: alarm.id)   // Stop; the app is killed
+        clock.now += AlarmCoordinator.snoozeDelay + AlarmCoordinator.reRingStep + 5   // two held rings sound unseen
+        await coordinator().stopped(alarmID: alarm.id)   // Stop again, unseen
+        clock.now += AlarmCoordinator.snoozeDelay + 5    // one more sounds unseen
+        let resumed = coordinator()
+        resumed.resume()
+        #expect(resumed.challenge?.needed == 20, "3 held rings after the first: 5 + 15 cards")
+        await resumed.ring([alarm.id])   // the same held ring reported again counts nothing twice
+        #expect(resumed.challenge?.needed == 25, "only the ring sounding now is new")
+    }
+
+    @Test func aRingOfAMetChallengeStartsNothing() async throws {
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: [1, 2, 3, 4, 5, 6, 7])
+        settings.add(alarm)
+        clock.now = try #require(alarm.nextRing(clock: clock))
+        let coordinator = coordinator()
+        let challenge = await startRing(coordinator, [alarm.id])
+        clock.now += 120
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        clock.now += 3600 * 10   // another alarm's Stop reports it ringing in the evening
+        await coordinator.ring([alarm.id])
+        #expect(coordinator.challenge == nil && settings.pendingAlarmIDs.isEmpty && history.rings.count == 1)
+    }
+
+    @Test func theLogDatesEveryRingSetMovedAndCleared() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let lines = Stages()
+        let (store, clock, dictionary) = (store, clock, dictionary)
+        let coordinator = AlarmCoordinator(settings: settings, history: history, scheduler: scheduler, clock: clock,
+                                           errors: errorLog.reporter, log: { lines.add($0) }) {
+            AlarmChallenge(store: store, language: SimplifiedChinese(dictionary: dictionary), errors: .test, clock: clock, shuffle: { $0.sorted() })
+        }
+        await coordinator.scheduleAll()
+        let challenge = await startRing(coordinator, [alarm.id])
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        let all = lines.all
+        #expect(all.contains { $0.hasPrefix("rings set ") && $0.contains("first=20") }, "dated")
+        #expect(all.contains { $0.hasPrefix("rings moved ") && $0.contains(" from=20") })
+        #expect(all.contains { $0.hasPrefix("rings cleared ") })
+    }
+
 }
 
 final class Stages: @unchecked Sendable {

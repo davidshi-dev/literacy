@@ -33,3 +33,16 @@ Story 3 re-ring chain (#150, owner 2026-12-12):
   each (+5 cards). Tests first.
 - [x] T078 App: `SystemAlarmScheduler` sets the chain with deterministic ids (AlarmKit), cancels it; the app's own
   1-minute alarm sound so the ring falls silent when it ends. `tools/build_alarm_sound.py` makes it (licence line in `docs/LICENSES.md`).
+
+## Story 3 rework (#177, owner 2026-12-20)
+
+Unit C (kit only, no simulator):
+- [x] T079 `AlarmCoordinator`: until met, the next ring plus 6 backups (every `reRingStep`) are always held; Stop, snooze,
+  answers and closing move them later, only `met()` clears them (no `dropReRings` on open or Stop). Cards are added per
+  ring that sounds again, not at Stop or snooze. A ring whose challenge was met never starts a new one (stale
+  `alerting`). Diagnostics lines carry the date; each ring set, moved and cleared is logged. Tests first.
+
+Unit D (app, simulator; after C):
+- [x] T080 `SystemAlarmScheduler`: each held ring gets its own system id (no reused follow-up id); `StopAlarmIntent` does not
+  open the app; the alert tap opens the cards; snooze button label without "5 more cards"; the first card does not wait on holding the 7 rings
+  (`AlarmCoordinator.ring` awaits it before `begin()` today). Flows in `AlarmFlowsUITests`.

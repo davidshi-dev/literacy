@@ -32,7 +32,7 @@ struct AlarmChallengeView: View {
             Text("Right answers to go: \(challenge.needed)").font(.headline).padding(.top, 8)
                 .accessibilityIdentifier("alarm-left")
             if challenge.added > 0 {
-                Text("+\(challenge.added) for snoozing or stopping").font(.subheadline.weight(.semibold))
+                Text("+\(challenge.added) because the alarm rang again").font(.subheadline.weight(.semibold))
                     .foregroundStyle(.orange)
                     .accessibilityIdentifier("alarm-added")
             }
@@ -52,7 +52,7 @@ struct AlarmChallengeView: View {
             default:
                 ProgressView().frame(maxHeight: .infinity)
             }
-            Button("Snooze 9 minutes, 5 more cards", systemImage: "zzz") {
+            Button("Snooze 9 minutes", systemImage: "zzz") {
                 Task { await alarms.coordinator.snooze() }
             }
             .buttonStyle(.bordered).controlSize(.large).lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding()

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The system's alarm service as the coordinator needs it (AlarmKit in the app, a fake in tests). The app cannot disable the system's
-/// Stop button, so a follow-up alarm enforces the challenge. Only meeting the challenge cancels it.
+/// Stop button, so held rings enforce the challenge. Only meeting the challenge releases them.
 public protocol AlarmScheduling: Sendable {
     /// Asks to set alarms if not asked yet. False if the user refused.
     func requestPermission() async -> Bool
@@ -14,16 +14,11 @@ public protocol AlarmScheduling: Sendable {
     func holds(_ alarm: Alarm, at next: Date) async -> Bool
     /// Removes the alarm's own schedule (the user turned it off or deleted it).
     func cancel(alarmID: UUID) async
-    /// Schedules the alarm to ring again at `date`. It replaces an earlier follow-up. It is for the one-minute
-    /// re-ring after Stop and for snooze.
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws
-    /// Removes the follow-up.
-    func cancelFollowUp(alarmID: UUID) async
-    /// Sets the alarm's re-rings at these dates (deterministic ids, one per date). They ring even if the app is gone.
-    /// It replaces an earlier chain.
-    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws
-    /// Removes the alarm's re-rings that have not rung.
-    func cancelReRings(alarmID: UUID) async
+    /// Holds the alarm's extra rings at exactly these dates (one system alarm each, deterministic ids), replacing the earlier
+    /// ones. They ring even if the app is gone: the next ring after Stop or a snooze, and the backups after it.
+    func hold(alarmID: UUID, at dates: [Date]) async throws
+    /// Removes the alarm's extra rings that have not rung.
+    func release(alarmID: UUID) async
     /// Silences the alarm that rings now.
     func stopRinging(alarmID: UUID) async
 }

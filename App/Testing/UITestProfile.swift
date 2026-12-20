@@ -272,14 +272,15 @@ enum UITestProfile {
         preferences.kinds = Set(named.split(separator: ",").compactMap { CardKind(rawValue: String($0)) })
     }
 
-    enum AlarmLaunch: String { case answer = "ring", pending, stop }
+    enum AlarmLaunch: String { case answer = "ring", pending, stop, missed }
 
-    /// `-uitest-alarm ring | pending | stop`: the alarm that is added at launch and how it reaches the app, else nil.
+    /// `-uitest-alarm ring | pending | stop | missed` (missed: pending, and a held ring sounded unseen): the alarm that is added at launch and how it reaches the app, else nil.
     static func ringAtLaunch(_ settings: AlarmSettings) -> (id: UUID, how: AlarmLaunch)? {
         guard let how = alarmMode.flatMap(AlarmLaunch.init) else { return nil }
         let alarm = Alarm(hour: 7, minute: 30, label: "Wake up")
         settings.add(alarm)
-        if how == .pending { settings.markPending([alarm.id]) }
+        if how == .pending || how == .missed { settings.markPending([alarm.id]) }
+        if how == .missed { settings.heldRings[alarm.id] = [Date().addingTimeInterval(-60)] }
         return (alarm.id, how)
     }
 
@@ -528,7 +529,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
     }
     func holds(_ alarm: Alarm, at next: Date) async -> Bool { held.contains(alarm.id) }
     func cancel(alarmID: UUID) async { held.remove(alarmID) }
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+    func hold(alarmID: UUID, at dates: [Date]) async throws {
+        guard let date = dates.first else { return }
         let wait = date.timeIntervalSinceNow
         guard wait <= 15, let onRing else { return }
         Task {
@@ -536,9 +538,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
             await onRing(alarmID)
         }
     }
-    func cancelFollowUp(alarmID: UUID) async {}
-    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {}
-    func cancelReRings(alarmID: UUID) async {}
+    func release(alarmID: UUID) async {}
     func stopRinging(alarmID: UUID) async {}
 }
 
