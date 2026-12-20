@@ -388,13 +388,13 @@ public final class PracticeSession {
 
     /// Whether the sentence on screen for the card (the hint, or else its own) can be hidden. Any sentence can be hidden, library sentences too.
     public func canHide(for card: Card, hinted: Bool) -> Bool {
-        hidden != nil && (hinted ? lastHint?.card == card.id : card.passage != nil || card.sentenceText != nil)
+        hidden != nil && (hinted ? lastHint?.card == card.id : card.shownText != nil)
     }
 
     /// Hides the sentence on screen (the last hint, or else the card's own) for good. No card or hint shows it again. A read
     /// card gets the word's next sentence at once. Grading does not change.
     public func hideSentence(of card: Card, hinted: Bool) async {
-        guard let hidden, let text = hinted ? lastHint?.text : card.passage?.text ?? card.sentenceText else { return }
+        guard let hidden, let text = hinted ? lastHint?.text : card.shownText else { return }
         hidden.hide(text)
         if hinted { lastHint = nil }
         hintPool = nil
@@ -402,7 +402,7 @@ public final class PracticeSession {
             repeats[index].passage = await store.passage(for: repeats[index].word, language: language,
                                                          excluding: deleted, hiding: hidden.texts)
         }
-        if let current = self.card, current.id == card.id, (current.passage?.text ?? current.sentenceText) == text {
+        if let current = self.card, current.id == card.id, current.shownText == text {
             self.card = await freshened(current)
         }
     }
