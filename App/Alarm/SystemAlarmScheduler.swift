@@ -10,13 +10,6 @@ import SwiftUI
 struct SystemAlarmScheduler: AlarmScheduling {
     private var manager: AlarmManager { .shared }
 
-    /// The system id of an alarm's follow-up: the alarm's id with its last byte flipped.
-    static func followUpID(_ id: UUID) -> UUID {
-        var bytes = id.uuid
-        bytes.15 ^= 0xFF
-        return UUID(uuid: bytes)
-    }
-
     func permissionGranted() async -> Bool { manager.authorizationState == .authorized }
 
     func requestPermission() async -> Bool {
@@ -63,19 +56,10 @@ struct SystemAlarmScheduler: AlarmScheduling {
 
     func cancel(alarmID: UUID) async {
         try? manager.cancel(id: alarmID)
-        await cancelFollowUp(alarmID: alarmID)
+        await release(alarmID: alarmID)
     }
 
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
-        let id = Self.followUpID(alarmID)
-        try? manager.cancel(id: id)
-        _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
-    }
-
-    func cancelFollowUp(alarmID: UUID) async {
-        try? manager.cancel(id: Self.followUpID(alarmID))
-    }
-    static let reRingCount = AlarmCoordinator.reRingCount
+    static let reRingCount = AlarmCoordinator.reRingCount + 1 // the next ring and its backups
 
     /// The system id of an alarm's `index`th re-ring (1...6): the alarm's id with its last byte flipped by the index.
     /// Flipping again by the same index gives the alarm's id back.
@@ -86,15 +70,15 @@ struct SystemAlarmScheduler: AlarmScheduling {
     }
 
     /// Fixed system alarms, so they ring with the app not running. Setting the chain replaces the earlier one.
-    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {
-        await cancelReRings(alarmID: alarmID)
+    func hold(alarmID: UUID, at dates: [Date]) async throws {
+        await release(alarmID: alarmID)
         for (offset, date) in dates.enumerated() {
             _ = try await manager.schedule(id: Self.reRingID(alarmID, offset + 1),
                                            configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
         }
     }
 
-    func cancelReRings(alarmID: UUID) async {
+    func release(alarmID: UUID) async {
         for index in 1...Self.reRingCount { try? manager.cancel(id: Self.reRingID(alarmID, index)) }
     }
 
@@ -102,7 +86,7 @@ struct SystemAlarmScheduler: AlarmScheduling {
     /// coordinator has just scheduled the follow-up that brings the alarm back.
     func stopRinging(alarmID: UUID) async {
         let alerting = Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id))
-        for id in [alarmID, Self.followUpID(alarmID)] where alerting.contains(id) { try? manager.stop(id: id) }
+        for id in [alarmID] + (1...Self.reRingCount).map({ Self.reRingID(alarmID, $0) }) where alerting.contains(id) { try? manager.stop(id: id) }
     }
 
     /// The system alarms that started to ring, as the ids of the alarms they can belong to (itself, or the alarm it
@@ -116,7 +100,7 @@ struct SystemAlarmScheduler: AlarmScheduling {
                     let now = Set(alarms.filter { $0.state == .alerting }.map(\.id))
                     let new = now.subtracting(ringing)
                     ringing = now
-                    if !new.isEmpty { continuation.yield(new.flatMap { id in [id, Self.followUpID(id)] + (1...Self.reRingCount).map { Self.reRingID(id, $0) } }) }
+                    if !new.isEmpty { continuation.yield(new.flatMap { id in [id] + (1...Self.reRingCount).map { Self.reRingID(id, $0) } }) }
                 }
             }
             continuation.onTermination = { _ in task.cancel() }

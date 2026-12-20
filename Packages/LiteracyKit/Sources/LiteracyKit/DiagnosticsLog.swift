@@ -19,10 +19,10 @@ public final class DiagnosticsLog: Sendable {
         self.now = now
     }
 
-    /// `HH:mm:ss.SSS` in UTC, whatever the phone's language.
+    /// `yyyy-MM-dd HH:mm:ss.SSS` in UTC, whatever the phone's language.
     static func stamp(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withTime, .withColonSeparatorInTime, .withFractionalSeconds]
+        formatter.formatOptions = [.withFullDate, .withSpaceBetweenDateAndTime, .withTime, .withColonSeparatorInTime, .withFractionalSeconds]
         return formatter.string(from: date)
     }
 

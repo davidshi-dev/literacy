@@ -528,7 +528,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
     }
     func holds(_ alarm: Alarm, at next: Date) async -> Bool { held.contains(alarm.id) }
     func cancel(alarmID: UUID) async { held.remove(alarmID) }
-    func scheduleFollowUp(alarmID: UUID, at date: Date) async throws {
+    func hold(alarmID: UUID, at dates: [Date]) async throws {
+        guard let date = dates.first else { return }
         let wait = date.timeIntervalSinceNow
         guard wait <= 15, let onRing else { return }
         Task {
@@ -536,9 +537,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
             await onRing(alarmID)
         }
     }
-    func cancelFollowUp(alarmID: UUID) async {}
-    func scheduleReRings(alarmID: UUID, at dates: [Date]) async throws {}
-    func cancelReRings(alarmID: UUID) async {}
+    func release(alarmID: UUID) async {}
     func stopRinging(alarmID: UUID) async {}
 }
 

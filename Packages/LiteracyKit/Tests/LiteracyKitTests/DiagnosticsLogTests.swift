@@ -12,7 +12,7 @@ struct DiagnosticsLogTests {
         let (log, _) = log(now: { Date(timeIntervalSince1970: 3_661.25) })
         log.write("alarm ring")
         log.write("alarm firstCard")
-        #expect(log.contents == "01:01:01.250 alarm ring\n01:01:01.250 alarm firstCard\n")
+        #expect(log.contents == "1970-01-01 01:01:01.250 alarm ring\n1970-01-01 01:01:01.250 alarm firstCard\n")
     }
 
     @Test func theFileStaysBoundedAndKeepsTheNewestWholeLines() {
