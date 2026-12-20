@@ -184,6 +184,13 @@ and nits. A gap that slows every gate or review (a hang, a class near its time l
    filed on the board; its issues come back through step 3.
    - **Full suite.** In the same week, when no unit holds a simulator, dispatch one `spec-worker` in **full mode** on
      `main` (it counts as the worker). Each new failure becomes an issue; record the date and commit on the board.
+   - **Version.** When that run reports no new failure (tests and Release build), release main (owner, 2026-12-20):
+     bump the middle number of `MARKETING_VERSION` in `project.yml` (0.1.0 → 0.2.0), add a section to `CHANGELOG.md`
+     with a few plain lines from the issues closed since the last tag, commit on main, tag `vX.Y.0` (annotated, the
+     same lines), push main and the tag. A failing week keeps the old version. The digest then asks "install X.Y.0?";
+     installing waits for the owner's yes.
+   - **Build number.** Every install on the phone first bumps `CURRENT_PROJECT_VERSION` in `project.yml` by one and
+     commits it on main, so the phone always gets a newer build.
    - **Chats with keys.** For each transcript it reports as a certain match, delete the transcript file and
      the folder of the same name beside it, and remove the matching lines from `~/.claude/history.jsonl`.
      Never delete the transcript of a session that is still running (yours included: compare with

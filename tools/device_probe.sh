@@ -25,7 +25,7 @@ git merge-base --is-ancestor main HEAD \
   || { echo "This checkout is behind main: merge main first (the phone's store is the owner's)." >&2; exit 1; }
 
 bounded 720 xcodebuild build-for-testing -scheme Literacy -destination "id=$DEV" -derivedDataPath build/device \
-  -allowProvisioningUpdates CURRENT_PROJECT_VERSION=2 > "$OUT/build.log" 2>&1 \
+  -allowProvisioningUpdates > "$OUT/build.log" 2>&1 \
   || { grep -E "error:" "$OUT/build.log" | head; echo "The build failed: nothing installed." >&2; exit 1; }
 xcrun devicectl device install app --device "$DEV" --timeout 120 --quiet build/device/Build/Products/Debug-iphoneos/Literacy.app
 START=$(date -u +%H:%M:%S)
