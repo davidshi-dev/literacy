@@ -44,4 +44,5 @@ Unit C (kit only, no simulator):
 
 Unit D (app, simulator; after C):
 - [ ] T080 `SystemAlarmScheduler`: each held ring gets its own system id (no reused follow-up id); `StopAlarmIntent` does not
-  open the app; the alert tap opens the cards; snooze button label without "5 more cards". Flows in `AlarmFlowsUITests`.
+  open the app; the alert tap opens the cards; snooze button label without "5 more cards"; the first card does not wait on holding the 7 rings
+  (`AlarmCoordinator.ring` awaits it before `begin()` today). Flows in `AlarmFlowsUITests`.
