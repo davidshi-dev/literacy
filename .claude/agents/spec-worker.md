@@ -84,6 +84,9 @@ failure is BLOCKED with its log path.
 
 **Full mode** (the prompt says "full", weekly): no new work. In `.worktrees/full-suite` (detached at `main`, reuse it), run
 `tools/test.sh` (everything) once, foreground. Report each failure as known (listed) or new, with its log path.
+Then one Release build (`. tools/bounded.sh; bounded 900 xcodebuild -scheme Literacy -configuration Release
+-destination 'generic/platform=iOS' -derivedDataPath build/release CODE_SIGNING_ALLOWED=NO build`); a failure is
+reported like a test failure (owner, 2026-12-20: it would have caught #178).
 
 Finish with exactly this report, at most 30 lines (the orchestrator reads every one):
 
