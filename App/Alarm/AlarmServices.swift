@@ -73,7 +73,7 @@ final class AlarmServices {
             switch how {
             case .answer: answer(id)
             case .stop: await stopped(id); await show() // the tap on the alert then opens the cards
-            case .pending: break   // `show` finds it, as it finds a challenge left by a killed app
+            case .pending, .missed: break   // `show` finds it, as it finds a challenge left by a killed app
             }
         }
         #endif

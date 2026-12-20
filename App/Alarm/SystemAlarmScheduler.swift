@@ -70,25 +70,33 @@ struct SystemAlarmScheduler: AlarmScheduling {
     /// sounding; one that sounds stays until it is stopped.
     func hold(alarmID: UUID, at dates: [Date]) async throws {
         await release(alarmID: alarmID)
-        var held = Self.heldRings()
-        var ids = held[alarmID.uuidString] ?? []
         for date in dates {
             let id = UUID()
             _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
-            ids.append(id.uuidString)
-            held[alarmID.uuidString] = ids
-            AppGroup.defaults.set(held, forKey: Self.ringsKey)
+            Self.update { $0[alarmID.uuidString, default: []].append(id.uuidString) }
         }
     }
 
     /// Cancels the alarm's held rings that are not sounding.
     func release(alarmID: UUID) async {
         let alerting = alertingIDs()
-        var held = Self.heldRings()
-        let keep = (held[alarmID.uuidString] ?? []).filter { UUID(uuidString: $0).map(alerting.contains) == true }
-        for id in held[alarmID.uuidString] ?? [] where !keep.contains(id) { UUID(uuidString: id).map { try? manager.cancel(id: $0) } }
-        held[alarmID.uuidString] = keep.isEmpty ? nil : keep
-        AppGroup.defaults.set(held, forKey: Self.ringsKey)
+        var gone: [String] = []
+        Self.update { held in
+            let all = held[alarmID.uuidString] ?? []
+            let keep = all.filter { UUID(uuidString: $0).map(alerting.contains) == true }
+            gone = all.filter { !keep.contains($0) }
+            held[alarmID.uuidString] = keep.isEmpty ? nil : keep
+        }
+        for id in gone { UUID(uuidString: id).map { try? manager.cancel(id: $0) } }
+    }
+
+    private static let mapLock = NSLock()
+    /// The one place the ring map is read and written, so two alarms ringing at once cannot lose an id.
+    private static func update(_ change: (inout [String: [String]]) -> Void) {
+        mapLock.lock(); defer { mapLock.unlock() }
+        var held = heldRings()
+        change(&held)
+        AppGroup.defaults.set(held, forKey: ringsKey)
     }
 
     /// Stops the alarm and its held rings only while they alert. `stop` on a one-shot alarm deletes it, and the

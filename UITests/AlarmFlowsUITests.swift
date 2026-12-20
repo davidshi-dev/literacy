@@ -188,6 +188,14 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5", "Stop adds nothing until the alarm rings again")
     }
 
+    /// Story 3: a held ring that sounded unseen adds 5 cards, and the screen says why.
+    func test07b_aRingThatSoundedUnseenAddsCardsAndSaysWhy() throws {
+        executionTimeAllowance = 120
+        let app = ring(mode: "missed")
+        XCTAssertEqual(left(app), "Right answers to go: 10", "the ring that rang again added 5 cards")
+        XCTAssertEqual(app.staticTexts["alarm-added"].label, "+5 because the alarm rang again")
+    }
+
     /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds none.
     func test05_aWrongAnswerShowsTheRightOneAndSnoozeAddsNoCards() throws {
         executionTimeAllowance = 180
