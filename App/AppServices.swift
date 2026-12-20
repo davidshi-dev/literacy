@@ -325,6 +325,7 @@ private enum Fake {
     static var catalog: (any TranslationCatalog)? { nil }
     static var deliveryDefaults: UserDefaults? { nil }
     static var storeFailsOnce: Bool { false }
+    static var talkMicRefused: Bool { false }
     static var collectionGate: CollectionGate { .open }
     static func packCheck(sample: String) -> PackCheck? { nil }
     static func serverTransport(onReply: @escaping @Sendable (DeliveryItem.Payload, DeliveryReply) -> Void) -> DeliveryTransport? { nil }
