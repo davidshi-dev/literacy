@@ -139,6 +139,7 @@ public final class AlarmCoordinator {
 
     private func release(_ id: UUID) async {
         await scheduler.release(alarmID: id)
+        settings.heldRings[id] = nil
         if heldFirst.removeValue(forKey: id) != nil { log("rings cleared \(Self.short(id))") }
     }
 
@@ -236,7 +237,9 @@ public final class AlarmCoordinator {
         for attempt in 1...2 {
             let first = clock.now.addingTimeInterval(delay)
             do {
-                try await hold(id, at: (0...Self.reRingCount).map { first.addingTimeInterval(Double($0) * Self.reRingStep) }, stage: stage)
+                let dates = (0...Self.reRingCount).map { first.addingTimeInterval(Double($0) * Self.reRingStep) }
+                try await hold(id, at: dates, stage: stage)
+                settings.heldRings[id] = dates
                 return true
             } catch {
                 log("rings refused \(Self.short(id)) stage=\(stage) attempt=\(attempt)")
@@ -260,6 +263,7 @@ public final class AlarmCoordinator {
     public func ring(_ alarmIDs: [UUID]) async {
         log("ring \(alarmIDs.map(Self.short).joined(separator: ","))")
         let pending = settings.pendingAlarmIDs
+        takeSoundedRings(sounding: alarmIDs) // before the holds below replace the dates
         // A ring from a challenge that was met is stale (the system reports an alarm as ringing late): it starts nothing.
         let alarmIDs = alarmIDs.filter { settings.testRings.contains($0) || pending.contains($0) || !metAlready($0) }
         let tests = Set(alarmIDs.filter(settings.testRings.contains))
@@ -276,8 +280,6 @@ public final class AlarmCoordinator {
         guard !rung.isEmpty else { return }
         snoozed = false
         open(rung)
-        // Each ring that sounds again before the challenge is met costs 5 cards.
-        addCards(rung.filter { pending.contains($0) && !settings.testRings.contains($0) })
         begin()
     }
 
@@ -320,6 +322,7 @@ public final class AlarmCoordinator {
         if settings.testRings.contains(alarmID) { return await endTestRing(alarmID) } // the owner's call: Stop ends a test
         guard let alarm = settings.alarms.first(where: { $0.id == alarmID }), alarm.isOn else { return }
         if metAlready(alarmID) { return }
+        takeSoundedRings() // held rings that sounded unseen: the hold below replaces their dates
         let started = generation
         _ = await followUp(alarmID, after: Self.snoozeDelay, stage: "alarmFollowUpStop", started: started)
         guard generation == started else { return } // met() ran meanwhile: nothing stays pending
@@ -344,6 +347,18 @@ public final class AlarmCoordinator {
         if rings.isEmpty { challenge = nil; settings.cardsNeeded = nil; snoozed = false }
     }
 
+    /// Counts each held ring of a pending alarm whose time has passed, once (the app may have been away), and drops its date.
+    /// A ring sounding now (`sounding`) counts even if the clock is a little behind. `open` adds the cards.
+    private func takeSoundedRings(sounding: [UUID] = []) {
+        for (id, dates) in settings.heldRings where settings.pendingAlarmIDs.contains(id) && !settings.testRings.contains(id) {
+            var due = dates.filter { $0 <= clock.now }
+            if due.isEmpty, sounding.contains(id), let first = dates.first { due = [first] }
+            guard !due.isEmpty else { continue }
+            settings.heldRings[id] = dates.filter { !due.contains($0) }
+            missedReRings[id, default: 0] += due.count
+        }
+    }
+
     /// Counts a ring that sounded again on these rings and adds the cards. If there is no challenge, only the saved count increases.
     private func addCards(_ ids: [UUID]) {
         guard !ids.isEmpty else { return }
@@ -363,9 +378,10 @@ public final class AlarmCoordinator {
     /// alarm, or else a new one. Each pending alarm (left by a stopped app) joins the ringing alarms. There is one
     /// challenge and one saved count, and meeting the challenge ends all of them.
     /// A ring with no record yet that has a chain re-ring already due rang unanswered with the app away: each such re-ring
-    /// sounded again and adds cards. A ring with a record counts its re-rings as they sound (`ring`), so nothing is counted twice.
+    /// sounded again and adds cards. A ring with a record counts its held rings from their saved dates (`takeSoundedRings`), once each.
     @discardableResult
     private func open(_ ids: [UUID]) -> [UUID] {
+        takeSoundedRings()
         let pending = settings.pendingAlarmIDs
         let ids = ids + pending.subtracting(ids).sorted { $0.uuidString < $1.uuidString }
         for id in ids where rings[id] == nil {

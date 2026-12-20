@@ -973,6 +973,21 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.reRings[alarm.id] == nil)
     }
 
+    @Test func heldRingsThatSoundedUnseenAfterAStopEachAddFiveCardsOnceWhicheverEntryPointSeesThemFirst() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        _ = await startRing(coordinator(), [alarm.id])
+        await coordinator().stopped(alarmID: alarm.id)   // Stop; the app is killed
+        clock.now += AlarmCoordinator.snoozeDelay + AlarmCoordinator.reRingStep + 5   // two held rings sound unseen
+        await coordinator().stopped(alarmID: alarm.id)   // Stop again, unseen
+        clock.now += AlarmCoordinator.snoozeDelay + 5    // one more sounds unseen
+        let resumed = coordinator()
+        resumed.resume()
+        #expect(resumed.challenge?.needed == 20, "3 held rings after the first: 5 + 15 cards")
+        await resumed.ring([alarm.id])   // the same held ring reported again counts nothing twice
+        #expect(resumed.challenge?.needed == 25, "only the ring sounding now is new")
+    }
+
     @Test func aRingOfAMetChallengeStartsNothing() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [1, 2, 3, 4, 5, 6, 7])
         settings.add(alarm)

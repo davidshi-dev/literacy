@@ -104,6 +104,15 @@ public struct AlarmSettings: @unchecked Sendable {
         for id in ids where !tests.contains(id) { modify(id) { if $0.repeatDays.isEmpty { $0.isOn = false } } }
     }
 
+    /// The rings held for each alarm in a ring episode that are not counted yet. They sound with the app away, so the dates are kept here.
+    public var heldRings: [UUID: [Date]] {
+        get {
+            let stored = defaults.dictionary(forKey: "alarm.heldRings") as? [String: [Double]] ?? [:]
+            return Dictionary(uniqueKeysWithValues: stored.compactMap { key, times in UUID(uuidString: key).map { ($0, times.map { Date(timeIntervalSince1970: $0) }) } })
+        }
+        nonmutating set { defaults.set(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.uuidString, $0.value.map(\.timeIntervalSince1970)) }), forKey: "alarm.heldRings") }
+    }
+
     /// Alarms whose pending ring is a test: meeting it leaves the alarm (its on state and schedule) as it was.
     public var testRings: Set<UUID> {
         get { Set((defaults.stringArray(forKey: Self.testKey) ?? []).compactMap(UUID.init(uuidString:))) }
