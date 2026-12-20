@@ -180,7 +180,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5", "opening the app again shows the cards again")
     }
 
-    /// Story 3: the system Stop (and a tap of the alert, which runs it) snoozes without opening the app, and the
+    /// Story 3: the system Stop snoozes without opening the app, and the
     /// tap on the alert (the launch here) opens the cards. Cards are added only when the alarm rings again.
     func test07_stopSnoozesAndTheAlertTapOpensTheCardsWithNoneAdded() throws {
         executionTimeAllowance = 120

@@ -102,7 +102,7 @@ final class AlarmServices {
         await coordinator.challenge?.start()
     }
 
-    /// The app opened (launch, or the scene became active) or Stop ran: a challenge left unmet shows its cards, the
+    /// The app opened (launch, the alert tapped, or the scene became active): a challenge left unmet shows its cards, the
     /// alarm's own follow-up already set. Nothing happens when no challenge is pending.
     func show() async {
         guard !settings.pendingAlarmIDs.isEmpty else { return }
