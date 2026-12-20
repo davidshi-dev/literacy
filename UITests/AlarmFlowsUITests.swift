@@ -180,16 +180,16 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertEqual(left(app), "Right answers to go: 5", "opening the app again shows the cards again")
     }
 
-    /// Story 3: the system Stop (and a tap of the alert, which runs it) snoozes and opens the app on the cards, with
-    /// the cards it added.
-    func test07_stopSnoozesAndOpensTheCardsWithTheCardsItAdded() throws {
+    /// Story 3: the system Stop (and a tap of the alert, which runs it) snoozes without opening the app, and the
+    /// tap on the alert (the launch here) opens the cards. Cards are added only when the alarm rings again.
+    func test07_stopSnoozesAndTheAlertTapOpensTheCardsWithNoneAdded() throws {
         executionTimeAllowance = 120
         let app = ring(mode: "stop")
-        XCTAssertEqual(left(app), "Right answers to go: 10", "Stop added 5 cards")
+        XCTAssertEqual(left(app), "Right answers to go: 5", "Stop adds nothing until the alarm rings again")
     }
 
-    /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds 5 cards.
-    func test05_aWrongAnswerShowsTheRightOneAndSnoozeAdds5Cards() throws {
+    /// Stories 2 and 3 at the largest text size: a wrong answer shows the right one and does not count; snooze adds none.
+    func test05_aWrongAnswerShowsTheRightOneAndSnoozeAddsNoCards() throws {
         executionTimeAllowance = 180
         let app = ring(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertEqual(left(app), "Right answers to go: 5")
@@ -205,8 +205,7 @@ final class AlarmFlowsUITests: CaptureFlowTestCase {
         XCTAssertTrue(app.staticTexts["Not quite"].waitForNonExistence(timeout: 8), "Continue brings the next card")
         let snooze = app.buttons["alarm-snooze"]
         tapWhenShown(snooze, "the cards offer a snooze", timeout: 5)
-        XCTAssertEqual(left(app), "Right answers to go: 10", "a snooze adds 5 cards")
-        XCTAssertEqual(app.staticTexts["alarm-added"].label, "+5 for snoozing or stopping", "and the screen says so")
+        XCTAssertEqual(left(app), "Right answers to go: 5", "a snooze adds no cards until the alarm rings again")
         XCTAssertTrue(app.staticTexts["alarm-left"].exists, "the alarm is still waiting for its cards")
     }
 

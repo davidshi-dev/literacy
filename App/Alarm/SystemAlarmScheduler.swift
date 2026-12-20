@@ -4,9 +4,8 @@ import SwiftUI
 
 /// The system alarm service (AlarmKit, iOS 26) behind the kit's `AlarmScheduling` (012-alarm-practice, research R1,
 /// R2). Alarms sound through silent mode and focus with the app's own 1-minute sound (AlarmRing.wav). The system's Stop cannot be held
-/// back, so its intent asks the coordinator to ring again a minute later. "Answer" opens the challenge. The follow-up
-/// of each alarm (the re-ring after Stop, or a snooze) is a second system alarm. Its id comes from the alarm's id, so
-/// scheduling one replaces the earlier one.
+/// back, so its intent asks the coordinator to ring again later (without opening the app). "Answer" opens the challenge.
+/// Each held ring of an alarm is its own system alarm.
 struct SystemAlarmScheduler: AlarmScheduling {
     private var manager: AlarmManager { .shared }
 
@@ -56,42 +55,53 @@ struct SystemAlarmScheduler: AlarmScheduling {
 
     func cancel(alarmID: UUID) async {
         try? manager.cancel(id: alarmID)
+        await stopRinging(alarmID: alarmID)
         await release(alarmID: alarmID)
     }
 
-    static let reRingCount = AlarmCoordinator.reRingCount + 1 // the next ring and its backups
+    /// The system ids of each alarm's held rings, in the app group's defaults. Every ring is its own system alarm with
+    /// a fresh id, so replacing the chain never touches the ring that sounds now.
+    private static let ringsKey = "alarmHeldRingIDs"
+    private static func heldRings() -> [String: [String]] { AppGroup.defaults.dictionary(forKey: ringsKey) as? [String: [String]] ?? [:] }
 
-    /// The system id of an alarm's `index`th re-ring (1...6): the alarm's id with its last byte flipped by the index.
-    /// Flipping again by the same index gives the alarm's id back.
-    static func reRingID(_ id: UUID, _ index: Int) -> UUID {
-        var bytes = id.uuid
-        bytes.15 ^= UInt8(index)
-        return UUID(uuid: bytes)
-    }
+    private func alertingIDs() -> Set<UUID> { Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id)) }
 
-    /// Fixed system alarms, so they ring with the app not running. Setting the chain replaces the earlier one.
+    /// Fixed system alarms, so they ring with the app not running. Setting the chain replaces the rings that are not
+    /// sounding; one that sounds stays until it is stopped.
     func hold(alarmID: UUID, at dates: [Date]) async throws {
         await release(alarmID: alarmID)
-        for (offset, date) in dates.enumerated() {
-            _ = try await manager.schedule(id: Self.reRingID(alarmID, offset + 1),
-                                           configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
+        var held = Self.heldRings()
+        var ids = held[alarmID.uuidString] ?? []
+        for date in dates {
+            let id = UUID()
+            _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
+            ids.append(id.uuidString)
+            held[alarmID.uuidString] = ids
+            AppGroup.defaults.set(held, forKey: Self.ringsKey)
         }
     }
 
+    /// Cancels the alarm's held rings that are not sounding.
     func release(alarmID: UUID) async {
-        for index in 1...Self.reRingCount { try? manager.cancel(id: Self.reRingID(alarmID, index)) }
+        let alerting = alertingIDs()
+        var held = Self.heldRings()
+        let keep = (held[alarmID.uuidString] ?? []).filter { UUID(uuidString: $0).map(alerting.contains) == true }
+        for id in held[alarmID.uuidString] ?? [] where !keep.contains(id) { UUID(uuidString: id).map { try? manager.cancel(id: $0) } }
+        held[alarmID.uuidString] = keep.isEmpty ? nil : keep
+        AppGroup.defaults.set(held, forKey: Self.ringsKey)
     }
 
-    /// Stops the alarm and its follow-up only while they alert. `stop` on a one-shot alarm deletes it, and the
-    /// coordinator has just scheduled the follow-up that brings the alarm back.
+    /// Stops the alarm and its held rings only while they alert. `stop` on a one-shot alarm deletes it, and the
+    /// coordinator may have just held the rings that bring the alarm back.
     func stopRinging(alarmID: UUID) async {
-        let alerting = Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id))
-        for id in [alarmID] + (1...Self.reRingCount).map({ Self.reRingID(alarmID, $0) }) where alerting.contains(id) { try? manager.stop(id: id) }
+        let alerting = alertingIDs()
+        let ids = [alarmID] + (Self.heldRings()[alarmID.uuidString] ?? []).compactMap(UUID.init(uuidString:))
+        for id in ids where alerting.contains(id) { try? manager.stop(id: id) }
     }
 
-    /// The system alarms that started to ring, as the ids of the alarms they can belong to (itself, or the alarm it
-    /// follows up). The caller keeps the ones that are alarms. A system alarm that already rings is not reported
-    /// again, so scheduling a follow-up (which changes the list) does not loop.
+    /// The system alarms that started to ring, as the ids of the alarms they can belong to (itself, or the alarm whose
+    /// ring it is). The caller keeps the ones that are alarms. A system alarm that already rings is not reported
+    /// again, so holding a ring (which changes the list) does not loop.
     var started: AsyncStream<[UUID]> {
         AsyncStream { continuation in
             let task = Task {
@@ -100,7 +110,9 @@ struct SystemAlarmScheduler: AlarmScheduling {
                     let now = Set(alarms.filter { $0.state == .alerting }.map(\.id))
                     let new = now.subtracting(ringing)
                     ringing = now
-                    if !new.isEmpty { continuation.yield(new.flatMap { id in [id] + (1...Self.reRingCount).map { Self.reRingID(id, $0) } }) }
+                    if new.isEmpty { continue }
+                    let owners = Self.heldRings().flatMap { owner, ids in ids.contains { UUID(uuidString: $0).map(new.contains) == true } ? [UUID(uuidString: owner)].compactMap { $0 } : [] }
+                    continuation.yield(Array(new) + owners)
                 }
             }
             continuation.onTermination = { _ in task.cancel() }

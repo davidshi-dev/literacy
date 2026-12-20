@@ -52,7 +52,7 @@ struct AlarmChallengeView: View {
             default:
                 ProgressView().frame(maxHeight: .infinity)
             }
-            Button("Snooze 9 minutes, 5 more cards", systemImage: "zzz") {
+            Button("Snooze 9 minutes", systemImage: "zzz") {
                 Task { await alarms.coordinator.snooze() }
             }
             .buttonStyle(.bordered).controlSize(.large).lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding()

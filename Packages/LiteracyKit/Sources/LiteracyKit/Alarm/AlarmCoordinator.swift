@@ -260,14 +260,19 @@ public final class AlarmCoordinator {
 
     /// The alarms rang. Alarms that already ring or are pending (a follow-up, also after the app stopped) keep
     /// their challenge and history record. New alarms join them.
-    public func ring(_ alarmIDs: [UUID]) async {
+    /// `begun` runs once the challenge exists, before the rings are held: the first card does not wait on the system.
+    public func ring(_ alarmIDs: [UUID], begun: (() -> Void)? = nil) async {
         log("ring \(alarmIDs.map(Self.short).joined(separator: ","))")
         let pending = settings.pendingAlarmIDs
         takeSoundedRings(sounding: alarmIDs) // before the holds below replace the dates
         // A ring from a challenge that was met is stale (the system reports an alarm as ringing late): it starts nothing.
-        let alarmIDs = alarmIDs.filter { settings.testRings.contains($0) || pending.contains($0) || !metAlready($0) }
+        let wanted = alarmIDs.filter { settings.testRings.contains($0) || pending.contains($0) || !metAlready($0) }
+        for id in Set(alarmIDs).subtracting(wanted) { await scheduler.stopRinging(alarmID: id) } // still alerting after its challenge was met
+        let alarmIDs = wanted
         let tests = Set(alarmIDs.filter(settings.testRings.contains))
         var ended: Set<UUID> = [] // test rings whose Stop came during the follow-up: they are over, not real rings
+        let real = alarmIDs.filter { !tests.contains($0) }
+        if !real.isEmpty { snoozed = false; open(real); begin(); begun?() }
         for id in alarmIDs {
             _ = await followUp(id, after: Self.followUpDelay, stage: "alarmFollowUpRing")
             if tests.contains(id), !settings.testRings.contains(id) { ended.insert(id); continue }
@@ -276,11 +281,12 @@ public final class AlarmCoordinator {
             await notifier?.removeBackup(alarmID: id)
             if let alarm = settings.alarms.first(where: { $0.id == id }), !alarm.repeatDays.isEmpty { await setBackup(alarm) }
         }
-        let rung = alarmIDs.filter { !ended.contains($0) }
+        let rung = tests.subtracting(ended) // a test ring opens once its follow-up is held and its Stop did not end it
         guard !rung.isEmpty else { return }
         snoozed = false
-        open(rung)
+        open(Array(rung))
         begin()
+        begun?()
     }
 
     /// The alarm's latest ring has its challenge met already.

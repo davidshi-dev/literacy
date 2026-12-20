@@ -72,7 +72,7 @@ final class AlarmServices {
         if let (id, how) = launched {
             switch how {
             case .answer: answer(id)
-            case .stop: await stopped(id)
+            case .stop: await stopped(id); await show() // the tap on the alert then opens the cards
             case .pending: break   // `show` finds it, as it finds a challenge left by a killed app
             }
         }
@@ -98,7 +98,7 @@ final class AlarmServices {
     /// shows (`AlarmChallengeView`).
     func ring(_ ids: [UUID]) async {
         isAnswering = true
-        await coordinator.ring(ids)
+        await coordinator.ring(ids) { Task { await self.coordinator.challenge?.start() } }
         await coordinator.challenge?.start()
     }
 
@@ -123,11 +123,10 @@ final class AlarmServices {
         }
     }
 
-    /// The system's Stop was pressed, or the alert tapped: a snooze, and the cards show.
+    /// The system's Stop was pressed: a snooze. The app stays closed; tapping the alert opens it and `show` finds the cards.
     func stopped(_ id: UUID?) async {
         Self.log("stop intent run")
         if let id { await coordinator.stopped(alarmID: id) }
-        await show()
     }
 
     /// The challenge screen closed: an unmet challenge rings again a minute later.

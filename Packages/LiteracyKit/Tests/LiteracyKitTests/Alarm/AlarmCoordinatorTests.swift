@@ -360,21 +360,19 @@ struct AlarmCoordinatorTests {
         #expect(await scheduler.calls.filter { $0 == "stop \(alarm.id)" }.count == 1)
     }
 
-    @Test func aRingSchedulesTheOneMinuteFollowUpBeforeAnythingElse() async throws {
+    @Test func latencyTheFirstCardDoesNotWaitOnHoldingTheRings() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)
         let coordinator = coordinator()
-        let (suite, id) = (suite, alarm.id)
-        await scheduler.setObserve {
-            let defaults = UserDefaults(suiteName: suite)!
-            return "locked=\(AlarmSettings(defaults: defaults).lockReason(for: id) != nil) rings=\(AlarmHistory(defaults: defaults).rings.count)"
-        }
-        await coordinator.ring([alarm.id])
-        #expect(await scheduler.calls.first == "followUp \(alarm.id)")
-        #expect(await scheduler.atFollowUp == ["locked=false rings=0"]) // nothing else had happened yet
+        await scheduler.holdNextFollowUp()   // the system is slow to hold the rings
+        var begunBeforeHold = false
+        let ring = Task { await coordinator.ring([alarm.id]) { begunBeforeHold = true } }
+        for _ in 0..<1000 where await scheduler.followUpStarts < 1 { await Task.yield() }
+        #expect(begunBeforeHold && coordinator.challenge != nil && settings.lockReason(for: alarm.id) != nil, "the cards can start while the hold is in flight")
+        #expect(await scheduler.followUps[alarm.id] == nil)
+        await scheduler.release()
+        await ring.value
         #expect(await scheduler.followUps[alarm.id] == clock.now.addingTimeInterval(60))
-        #expect(settings.lockReason(for: alarm.id) != nil)
-        #expect(history.rings.map(\.alarmID) == [alarm.id])
     }
 
     @Test func deletingAnAlarmRemovesItsSystemScheduleButAPendingOneStays() async throws {
