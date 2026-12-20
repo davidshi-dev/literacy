@@ -21,6 +21,9 @@ public struct Card: Identifiable, Equatable, Sendable {
     /// The sighting of the sentence on screen: the read card's passage, or the fill-gap or translate card's sentence.
     public var shownSightingID: UUID? { passage?.sightingID ?? sentenceSightingID }
 
+    /// The sentence on screen: the read card's passage text, or the fill-gap or translate card's sentence.
+    public var shownText: String? { passage?.text ?? sentenceText }
+
     /// The sentence of a fill-gap or translate card as one text. Nil for other cards.
     public var sentenceText: String? {
         switch sentence {
