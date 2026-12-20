@@ -9,11 +9,11 @@ half-awake brain still gets a short, real review.
 
 **Decisions** (owner):
 - The alarm runs word-practice sessions; it has no cards or scheduling of its own.
-- The challenge starts at 5 cards and each snooze adds 5.
+- The challenge starts at 5 cards and each time the alarm rings again before it is met adds 5 (owner, 2026-12-20, #177).
 - There is no give-up and no way to stop without practising; a user who keeps failing gets easier
   cards instead.
-- Stopping the ringing from outside the app before the challenge is met is a snooze: 9 minutes and
-  5 more cards, and the app opens on the cards.
+- The alert's Stop is a snooze: 9 minutes of quiet, the app does not open. Tapping the alert opens the cards
+  (owner, 2026-12-20, #177).
 - The alarm is silent while its cards are answered; a minute without an answer, or a minute after
   the cards are closed, it rings again.
 - Alarms play the app's own alarm sound, about 1 minute long; there is no sound choice (owner, 2026-12-12).
@@ -57,26 +57,32 @@ lock screen. The system alarm adapter, its widget extension and the Stop and Ans
 - Targets:
   - The first card appears within 1 s of opening the ringing alarm.
   - Stopping takes no taps beyond the answers themselves.
-  - No path silences the alarm for more than 9 minutes without meeting the challenge, and each 9-minute
-    silence adds 5 cards (yes/no).
+  - No path silences the alarm for more than 9 minutes without meeting the challenge, and each ring after the
+    first adds 5 cards (yes/no).
 
 **Open:** phone checks: a slow cold launch or unlock never rings before a minute after the first card, and the real
 alarm service stops only an alerting alarm. The 1 s first card is held only for starting the session (it leaves out
 scheduling the follow-up and the launch from the alert) and is unmeasured on the phone.
 
-### Story 3: Snooze at the cost of 5 more cards (P2) · Partly met
+### Story 3: Snooze, and every ring again costs 5 more cards (P2) · Not met
 
-- Snooze silences the alarm for 9 minutes and adds 5 cards to the challenge, any number of times.
-- Stopping the ringing on the alert (the system Stop), or tapping the alert, is a snooze and opens the
-  app on the cards.
-- The challenge screen says how many cards snoozing and stopping added.
+- Snooze (in the app) and the alert's Stop each silence the alarm for 9 minutes, any number of times. Stop does
+  not open the app; tapping the alert opens the cards, as Answer does.
+- Cards are added only when the alarm rings again before the challenge is met: 5 per ring. A snooze or Stop
+  followed by meeting the challenge before the next ring adds nothing.
+- The challenge screen says how many cards the rings again added.
 - Closing the cards after a snooze keeps the snooze; an answer ends it.
-- A ring nobody answers falls silent when its 1-minute sound ends and counts as a snooze; it rings again 9 minutes
-  later, up to 6 times (an hour), even when the app is not running and the phone is locked. Opening the cards
-  cancels the rest (owner, 2026-12-12, #150).
+- A ring nobody answers falls silent when its 1-minute sound ends; it rings again 9 minutes later.
+- Until the challenge is met, the system always holds the alarm's next ring and a backup ring every 10 minutes
+  for an hour after it, even when the app is not running and the phone is locked. Stop, snooze, answers and
+  closing the cards only move them later; only meeting the challenge clears them. Each ring is its own system
+  alarm, so stopping one never removes another (owner, 2026-12-20, #177).
+- An alarm counts as ringing only while its ring sounds or waits for its challenge; a ring from an earlier
+  challenge that was met never starts a new one.
+- The diagnostics log dates every line and logs each ring set, moved and cleared.
 
-**Open:** phone checks: the system Stop runs the intent, the alert tap runs it or opens the app, and the app silencing
-the alarm itself does not (the diagnostics log has timed alarm lines for them).
+**Open:** phone checks: the system Stop runs the intent without opening the app, the alert tap opens the cards, and the
+app silencing the alarm itself does not (the diagnostics log has timed alarm lines for them).
 The ring sound stops at 1 minute rather than looping; re-rings fire with the app killed and the phone locked;
 cancel silences a ringing re-ring.
 

@@ -13,7 +13,7 @@ so it can be stopped without reaching for the phone.
 - The watch is used only for a ringing alarm. It does no practice at other times: no taps during the day and
   no sessions on demand.
 - A watch card is the gate's Yes/No card ("Does it mean …?").
-- A right answer on the watch counts one toward the same challenge as the phone (5 right, plus 5 per snooze).
+- A right answer on the watch counts one toward the same challenge as the phone (5 right, plus 5 per ring again, 012).
   A wrong answer counts nothing.
 
 ## User Stories
@@ -36,7 +36,7 @@ so it can be stopped without reaching for the phone.
 - While the challenge is unmet, the watch taps whenever the phone rings: when the alarm first rings, and again
   each time it rings because a minute has passed without an answer.
 - Meeting the challenge on either device stops the alarm on both devices and clears the watch's cards.
-- A snooze from the watch follows 012: 9 minutes and 5 more cards.
+- A snooze from the watch follows 012: 9 minutes; 5 more cards only if the alarm rings again.
 - Targets:
   - The phone and the watch stop within 2 s of the last right answer, on either device.
   - No path silences the alarm for more than 9 minutes without meeting the challenge (yes/no, as 012).
