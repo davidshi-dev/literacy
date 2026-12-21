@@ -77,6 +77,8 @@ scheduling the follow-up and the launch from the alert) and is unmeasured on the
   for an hour after it, even when the app is not running and the phone is locked. Stop, snooze, answers and
   closing the cards only move them later; only meeting the challenge clears them. Each ring is its own system
   alarm, so stopping one never removes another (owner, 2026-12-20, #177).
+- On each scheduling the system holds only the alarms and rings the app knows; any other is cancelled. Only an
+  occurrence whose rings were held counts as rung unseen (#182, #183).
 - An alarm counts as ringing only while its ring sounds or waits for its challenge; a ring from an earlier
   challenge that was met never starts a new one.
 - The diagnostics log dates every line and logs each ring set, moved and cleared.

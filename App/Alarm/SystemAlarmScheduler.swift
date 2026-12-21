@@ -104,8 +104,10 @@ struct SystemAlarmScheduler: AlarmScheduling {
     }
 
     func sweep(keeping alarmIDs: Set<UUID>) async -> Int {
+        // The system list first, then the map: a hold() in between is then known, not cancelled as an orphan.
+        let system = (try? manager.alarms) ?? []
         let known = Set(Self.heldRings().values.flatMap { $0 }.compactMap(UUID.init(uuidString:))).union(alarmIDs)
-        let orphans = ((try? manager.alarms) ?? []).filter { $0.state != .alerting && !known.contains($0.id) }
+        let orphans = system.filter { $0.state != .alerting && !known.contains($0.id) }
         for orphan in orphans { try? manager.cancel(id: orphan.id) }
         return orphans.count
     }

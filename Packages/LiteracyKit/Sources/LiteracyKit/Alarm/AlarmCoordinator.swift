@@ -156,7 +156,8 @@ public final class AlarmCoordinator {
         do {
             try await hold(alarm.id, at: dates, stage: "alarmReRings")
             var chained = settings.chained
-            chained[alarm.id] = (chained[alarm.id, default: []].filter { $0 > clock.now.addingTimeInterval(-86_400) } + [next]).suffix(3).map { $0 }
+            let kept = chained[alarm.id, default: []].filter { $0 > clock.now.addingTimeInterval(-86_400) && $0 != next }
+            chained[alarm.id] = (kept + [next]).suffix(3).map { $0 }
             settings.chained = chained
         } catch { errors.record(error, stage: "alarmReRings") }
     }
