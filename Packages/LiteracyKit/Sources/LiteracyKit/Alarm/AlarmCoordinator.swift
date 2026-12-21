@@ -389,7 +389,14 @@ public final class AlarmCoordinator {
     private func open(_ ids: [UUID]) -> [UUID] {
         takeSoundedRings()
         let pending = settings.pendingAlarmIDs
-        let ids = ids + pending.subtracting(ids).sorted { $0.uuidString < $1.uuidString }
+        // An occurrence inside its chain window that the app never saw ring and no answer met is owed too (its held chain rings on).
+        // Not while a test ring is pending: that challenge must not end a real alarm.
+        let window = Double(Self.reRingCount + 1) * Self.reRingStep
+        let unseen = settings.testRings.isEmpty ? settings.alarms.filter { alarm in
+            alarm.isOn && !ids.contains(alarm.id) && !pending.contains(alarm.id) && !metAlready(alarm.id)
+                && alarm.latestRing(clock: clock).map { clock.now.timeIntervalSince($0) < window } == true
+        }.map(\.id) : []
+        let ids = ids + pending.union(unseen).subtracting(ids).sorted { $0.uuidString < $1.uuidString }
         for id in ids where rings[id] == nil {
             let resumed = pending.contains(id) ? history.rings.last { $0.alarmID == id && $0.stoppedAt == nil } : nil
             let ring = resumed ?? AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
@@ -507,13 +514,6 @@ public final class AlarmCoordinator {
             await followUpTail[id]?.value // a request still in flight must land before it is cancelled
             await release(id)
             await restoreReRings(id) // a repeating alarm (or one with a test ring) holds the backups of its next ring
-        }
-        // An occurrence the app never saw ring (its started stream missed it) still holds its chain: the answer ends that too.
-        let window = Double(Self.reRingCount + 1) * Self.reRingStep
-        for alarm in settings.alarms where !ids.contains(alarm.id) && !settings.testRings.contains(alarm.id) {
-            guard let rang = alarm.latestRing(clock: clock), clock.now.timeIntervalSince(rang) < window else { continue }
-            await release(alarm.id)
-            await restoreReRings(alarm.id)
         }
         rings = [:]
         snoozed = false

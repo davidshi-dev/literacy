@@ -574,7 +574,7 @@ struct AlarmCoordinatorTests {
     }
 
     @Test func aMetChallengeReleasesTheHeldRingsOfARingTheAppNeverSawAndHoldsOnlyTheNextOccurrence() async throws {
-        let alarm = Alarm(hour: 7, minute: 0)
+        let alarm = Alarm(hour: 7, minute: 0, repeatDays: Set(1...7))
         settings.add(alarm)
         let coordinator = coordinator()
         await coordinator.scheduleAll()   // holds today's 6 backups
@@ -586,6 +586,9 @@ struct AlarmCoordinatorTests {
         for _ in 0..<5 { await answer(challenge, right: true) }
         let held = try #require(await scheduler.reRings[alarm.id])
         #expect(held.allSatisfy { $0 > rang.addingTimeInterval(3600 * 12) }, "only tomorrow's backups stay: today's would ring every 10 minutes")
+        await coordinator.stopped(alarmID: alarm.id)   // a late Stop and a late started report of that occurrence
+        await coordinator.ring([alarm.id])
+        #expect(await scheduler.reRings[alarm.id] == held && coordinator.challenge == nil, "the occurrence is met: no new chain")
     }
 
     @Test func meetingTheChallengeStopsTheAlarmUnlocksItAndCancelsTheFollowUpLast() async throws {
