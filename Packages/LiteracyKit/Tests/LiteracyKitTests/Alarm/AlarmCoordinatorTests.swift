@@ -573,6 +573,21 @@ struct AlarmCoordinatorTests {
         #expect(challenge.needed == 5 && history.rings.first?.snoozes == 0)
     }
 
+    @Test func aMetChallengeReleasesTheHeldRingsOfARingTheAppNeverSawAndHoldsOnlyTheNextOccurrence() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()   // holds today's 6 backups
+        let rang = try #require(alarm.nextRing(clock: clock))
+        clock.now = rang.addingTimeInterval(30)   // it rang; the app's started stream missed it, so nothing is pending
+        coordinator.resume()
+        let challenge = try #require(coordinator.challenge)
+        await challenge.start()
+        for _ in 0..<5 { await answer(challenge, right: true) }
+        let held = try #require(await scheduler.reRings[alarm.id])
+        #expect(held.allSatisfy { $0 > rang.addingTimeInterval(3600 * 12) }, "only tomorrow's backups stay: today's would ring every 10 minutes")
+    }
+
     @Test func meetingTheChallengeStopsTheAlarmUnlocksItAndCancelsTheFollowUpLast() async throws {
         let alarm = Alarm(hour: 7, minute: 0, repeatDays: [2])
         settings.add(alarm)

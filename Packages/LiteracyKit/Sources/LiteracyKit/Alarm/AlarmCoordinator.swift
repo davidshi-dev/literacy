@@ -508,6 +508,13 @@ public final class AlarmCoordinator {
             await release(id)
             await restoreReRings(id) // a repeating alarm (or one with a test ring) holds the backups of its next ring
         }
+        // An occurrence the app never saw ring (its started stream missed it) still holds its chain: the answer ends that too.
+        let window = Double(Self.reRingCount + 1) * Self.reRingStep
+        for alarm in settings.alarms where !ids.contains(alarm.id) && !settings.testRings.contains(alarm.id) {
+            guard let rang = alarm.latestRing(clock: clock), clock.now.timeIntervalSince(rang) < window else { continue }
+            await release(alarm.id)
+            await restoreReRings(alarm.id)
+        }
         rings = [:]
         snoozed = false
     }
