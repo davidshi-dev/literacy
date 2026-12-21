@@ -85,6 +85,8 @@ actor FakeAlarmScheduler: AlarmScheduling {
         if reRings[alarmID] != nil { calls.append("release \(alarmID)") }
         reRings[alarmID] = nil
     }
+    private(set) var sweptKeeping: [Set<UUID>] = []
+    func sweep(keeping alarmIDs: Set<UUID>) async -> Int { sweptKeeping.append(alarmIDs); return 2 }
     func stopRinging(alarmID: UUID) async {
         if slowStop { for _ in 0..<100 { await Task.yield() } }
         calls.append("stop \(alarmID)")
@@ -571,6 +573,28 @@ struct AlarmCoordinatorTests {
         await coordinator.snooze()
         #expect(await scheduler.rings[alarm.id] == clock.now.addingTimeInterval(9 * 60))
         #expect(challenge.needed == 5 && history.rings.first?.snoozes == 0)
+    }
+
+    @Test func scheduleAllSweepsTheSystemAlarmsOutsideTheAppsMapAndLogsTheCount() async throws {
+        let alarm = Alarm(hour: 7, minute: 0)
+        settings.add(alarm)
+        await coordinator().scheduleAll()
+        #expect(await scheduler.sweptKeeping.last == [alarm.id])
+    }
+
+    @Test func anAlarmMovedToAPassedTimeNeverRangSoItJoinsNoChallenge() async throws {
+        let other = Alarm(hour: 7, minute: 0, repeatDays: Set(1...7))
+        settings.add(other)
+        let coordinator = coordinator()
+        await coordinator.scheduleAll()
+        let rang = try #require(other.nextRing(clock: clock))
+        clock.now = rang.addingTimeInterval(30)
+        let before = clock.now.addingTimeInterval(-1200)   // its time passed 20 minutes ago, after the other rang; no chain was held for it
+        let moved = Alarm(hour: Calendar.current.component(.hour, from: before), minute: Calendar.current.component(.minute, from: before), repeatDays: Set(1...7))
+        settings.add(moved)
+        coordinator.resume()
+        let challenge = try #require(coordinator.challenge)
+        #expect(history.rings.map(\.alarmID) == [other.id] && challenge.needed == 5)
     }
 
     @Test func aMetChallengeReleasesTheHeldRingsOfARingTheAppNeverSawAndHoldsOnlyTheNextOccurrence() async throws {

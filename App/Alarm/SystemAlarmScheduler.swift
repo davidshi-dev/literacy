@@ -72,8 +72,12 @@ struct SystemAlarmScheduler: AlarmScheduling {
         await release(alarmID: alarmID)
         for date in dates {
             let id = UUID()
-            _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date)))
+            // Recorded first: a sweep between the two steps must not see the ring as an orphan.
             Self.update { $0[alarmID.uuidString, default: []].append(id.uuidString) }
+            do { _ = try await manager.schedule(id: id, configuration: configuration(alarmID, label: "", schedule: .fixed(date))) } catch {
+                Self.update { $0[alarmID.uuidString]?.removeAll { $0 == id.uuidString } }
+                throw error
+            }
         }
     }
 
@@ -97,6 +101,13 @@ struct SystemAlarmScheduler: AlarmScheduling {
         var held = heldRings()
         change(&held)
         AppGroup.defaults.set(held, forKey: ringsKey)
+    }
+
+    func sweep(keeping alarmIDs: Set<UUID>) async -> Int {
+        let known = Set(Self.heldRings().values.flatMap { $0 }.compactMap(UUID.init(uuidString:))).union(alarmIDs)
+        let orphans = ((try? manager.alarms) ?? []).filter { $0.state != .alerting && !known.contains($0.id) }
+        for orphan in orphans { try? manager.cancel(id: orphan.id) }
+        return orphans.count
     }
 
     /// Stops the alarm and its held rings only while they alert. `stop` on a one-shot alarm deletes it, and the

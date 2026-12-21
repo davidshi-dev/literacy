@@ -19,6 +19,9 @@ public protocol AlarmScheduling: Sendable {
     func hold(alarmID: UUID, at dates: [Date]) async throws
     /// Removes the alarm's extra rings that have not rung.
     func release(alarmID: UUID) async
+    /// Cancels every system alarm that is neither one of these alarms nor a held ring, so the system holds only what the app
+    /// knows. One that is alerting is left until it stops. Returns how many it cancelled.
+    func sweep(keeping alarmIDs: Set<UUID>) async -> Int
     /// Silences the alarm that rings now.
     func stopRinging(alarmID: UUID) async
 }
