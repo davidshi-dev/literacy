@@ -113,6 +113,15 @@ public struct AlarmSettings: @unchecked Sendable {
         nonmutating set { defaults.set(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.uuidString, $0.value.map(\.timeIntervalSince1970)) }), forKey: "alarm.heldRings") }
     }
 
+    /// The occurrences whose chain was held before they rang: only these rang with the app away.
+    public var chained: [UUID: [Date]] {
+        get {
+            let stored = defaults.dictionary(forKey: "alarm.chained") as? [String: [Double]] ?? [:]
+            return Dictionary(uniqueKeysWithValues: stored.compactMap { key, times in UUID(uuidString: key).map { ($0, times.map { Date(timeIntervalSince1970: $0) }) } })
+        }
+        nonmutating set { defaults.set(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.uuidString, $0.value.map(\.timeIntervalSince1970)) }), forKey: "alarm.chained") }
+    }
+
     /// Alarms whose pending ring is a test: meeting it leaves the alarm (its on state and schedule) as it was.
     public var testRings: Set<UUID> {
         get { Set((defaults.stringArray(forKey: Self.testKey) ?? []).compactMap(UUID.init(uuidString:))) }

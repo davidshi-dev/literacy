@@ -504,6 +504,7 @@ actor FakeAlarmScheduler: AlarmScheduling {
     private var drops: Int
     private var held: Set<UUID> = []
     private var onRing: (@Sendable (UUID) async -> Void)?
+    func sweep(keeping alarmIDs: Set<UUID>) async -> Int { 0 }
 
     init(allowed: Bool, refusesFirstSchedule: Bool, dropsFirstSchedule: Bool = false, reportsNotAllowed: Bool = false) {
         self.allowed = allowed

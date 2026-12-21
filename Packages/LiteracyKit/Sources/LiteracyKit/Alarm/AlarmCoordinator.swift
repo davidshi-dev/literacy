@@ -153,7 +153,12 @@ public final class AlarmCoordinator {
     /// Holds the backups of the alarm's occurrence at `next`, so an unanswered ring comes back with the app stopped.
     private func setReRings(_ alarm: Alarm, at next: Date) async {
         let dates = (1...Self.reRingCount).map { next.addingTimeInterval(Double($0) * Self.reRingStep) }
-        do { try await hold(alarm.id, at: dates, stage: "alarmReRings") } catch { errors.record(error, stage: "alarmReRings") }
+        do {
+            try await hold(alarm.id, at: dates, stage: "alarmReRings")
+            var chained = settings.chained
+            chained[alarm.id] = (chained[alarm.id, default: []].filter { $0 > clock.now.addingTimeInterval(-86_400) } + [next]).suffix(3).map { $0 }
+            settings.chained = chained
+        } catch { errors.record(error, stage: "alarmReRings") }
     }
 
     private func setBackup(_ alarm: Alarm) async {
@@ -197,6 +202,8 @@ public final class AlarmCoordinator {
                 log("alarm \(name) cancelled")
             }
         }
+        let swept = await scheduler.sweep(keeping: Set(settings.alarms.map(\.id)))
+        log("swept \(swept) system alarms outside the app's map")
     }
 
     /// Schedules once more if the system refuses: the scheduler cancels the old schedule first, so a refusal would lose the alarm.
@@ -389,7 +396,17 @@ public final class AlarmCoordinator {
     private func open(_ ids: [UUID]) -> [UUID] {
         takeSoundedRings()
         let pending = settings.pendingAlarmIDs
-        let ids = ids + pending.subtracting(ids).sorted { $0.uuidString < $1.uuidString }
+        // An occurrence inside its chain window that the app never saw ring and no answer met is owed too (its held chain rings on).
+        // Not while a test ring is pending: that challenge must not end a real alarm.
+        let window = Double(Self.reRingCount + 1) * Self.reRingStep
+        let chained = settings.chained // an occurrence counts as rung only if its chain was held before it
+        let unseen = settings.testRings.isEmpty ? settings.alarms.filter { alarm in
+            alarm.isOn && !ids.contains(alarm.id) && !pending.contains(alarm.id) && !metAlready(alarm.id)
+                && alarm.latestRing(clock: clock).map { rang in
+                    clock.now.timeIntervalSince(rang) < window && chained[alarm.id]?.contains { abs($0.timeIntervalSince(rang)) < 1 } == true
+                } == true
+        }.map(\.id) : []
+        let ids = ids + pending.union(unseen).subtracting(ids).sorted { $0.uuidString < $1.uuidString }
         for id in ids where rings[id] == nil {
             let resumed = pending.contains(id) ? history.rings.last { $0.alarmID == id && $0.stoppedAt == nil } : nil
             let ring = resumed ?? AlarmHistory.Ring(alarmID: id, rangAt: clock.now)
