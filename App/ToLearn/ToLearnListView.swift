@@ -122,6 +122,13 @@ struct ToLearnListView: View {
             List {
                 if scope != nil { captureBanner }
                 filterRows
+                if items.isEmpty {
+                    ContentUnavailableView(query.isEmpty ? (learned ? "No fully familiar words yet" : "No words yet") : "No matches",
+                                           systemImage: "character.book.closed",
+                                           description: Text(query.isEmpty && !learned ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
 
                 ForEach(items) { item in
                     rowLink(item) {
@@ -134,13 +141,6 @@ struct ToLearnListView: View {
                     .swipeActions(edge: .trailing) {
                         Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = item }
                     }
-                }
-            }
-            .overlay {
-                if items.isEmpty {
-                    ContentUnavailableView(query.isEmpty ? (learned ? "No fully familiar words yet" : "No words yet") : "No matches",
-                                           systemImage: "character.book.closed",
-                                           description: Text(query.isEmpty && !learned ? "Tap the camera, or press your Translate Screen shortcut, on any \(services.languages.learningName) text — its words are added here automatically." : ""))
                 }
             }
             .safeAreaInset(edge: .bottom) { undoToast }
